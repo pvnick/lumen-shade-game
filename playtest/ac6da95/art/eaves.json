@@ -1,0 +1,283 @@
+[
+ {
+  "i": 0,
+  "x": -11,
+  "z": -70,
+  "wall": [
+   7,
+   6,
+   3.4
+  ],
+  "model": "Cottage_Large",
+  "rot": 0,
+  "sx": 0.875,
+  "sz": 1.0,
+  "eaveOverhang": [
+   0.74,
+   1.12
+  ],
+  "roofTop": 8.01,
+  "occluderTop": 4.8,
+  "hits": []
+ },
+ {
+  "i": 1,
+  "x": 11,
+  "z": -71,
+  "wall": [
+   6,
+   6,
+   3.2
+  ],
+  "model": "Cottage_Wide",
+  "rot": 0,
+  "sx": 1.0,
+  "sz": 1.0,
+  "eaveOverhang": [
+   1.12,
+   1.02
+  ],
+  "roofTop": 8.01,
+  "occluderTop": 4.52,
+  "hits": []
+ },
+ {
+  "i": 2,
+  "x": -15,
+  "z": -58,
+  "wall": [
+   6,
+   7,
+   3.6
+  ],
+  "model": "Cottage_Large",
+  "rot": 1.57,
+  "sx": 0.875,
+  "sz": 1.0,
+  "eaveOverhang": [
+   1.12,
+   0.74
+  ],
+  "roofTop": 8.01,
+  "occluderTop": 5.09,
+  "hits": []
+ },
+ {
+  "i": 3,
+  "x": 8,
+  "z": -59,
+  "wall": [
+   7,
+   5,
+   3.4
+  ],
+  "model": "Cottage_Medium",
+  "rot": 0,
+  "sx": 1.167,
+  "sz": 1.0,
+  "eaveOverhang": [
+   1.31,
+   0.85
+  ],
+  "roofTop": 8.01,
+  "occluderTop": 4.8,
+  "hits": []
+ },
+ {
+  "i": 4,
+  "x": -10,
+  "z": -50,
+  "wall": [
+   6,
+   6,
+   3.8
+  ],
+  "model": "Cottage_Wide",
+  "rot": 0,
+  "sx": 1.0,
+  "sz": 1.0,
+  "eaveOverhang": [
+   1.12,
+   1.02
+  ],
+  "roofTop": 8.01,
+  "occluderTop": 5.37,
+  "hits": []
+ },
+ {
+  "i": 5,
+  "x": 17,
+  "z": -53,
+  "wall": [
+   6,
+   8,
+   3.6
+  ],
+  "model": "Cottage_Large",
+  "rot": 1.57,
+  "sx": 1.0,
+  "sz": 1.0,
+  "eaveOverhang": [
+   1.12,
+   0.84
+  ],
+  "roofTop": 8.01,
+  "occluderTop": 5.09,
+  "hits": []
+ },
+ {
+  "i": 6,
+  "x": -19,
+  "z": -40,
+  "wall": [
+   7,
+   6,
+   3.4
+  ],
+  "model": "Cottage_Large",
+  "rot": 0,
+  "sx": 0.875,
+  "sz": 1.0,
+  "eaveOverhang": [
+   0.74,
+   1.12
+  ],
+  "roofTop": 8.01,
+  "occluderTop": 4.8,
+  "hits": [
+   [
+    "cyl",
+    -16,
+    -45,
+    0.25,
+    7
+   ]
+  ]
+ },
+ {
+  "i": 7,
+  "x": 15,
+  "z": -37,
+  "wall": [
+   8,
+   6,
+   4.4
+  ],
+  "model": "Cottage_Large",
+  "rot": 0,
+  "sx": 1.0,
+  "sz": 1.0,
+  "eaveOverhang": [
+   0.84,
+   1.12
+  ],
+  "roofTop": 8.01,
+  "occluderTop": 6.22,
+  "hits": []
+ },
+ {
+  "i": 8,
+  "x": -8,
+  "z": -30,
+  "wall": [
+   6,
+   6,
+   3.4
+  ],
+  "model": "Cottage_Wide",
+  "rot": 0,
+  "sx": 1.0,
+  "sz": 1.0,
+  "eaveOverhang": [
+   1.12,
+   1.02
+  ],
+  "roofTop": 8.01,
+  "occluderTop": 4.8,
+  "hits": []
+ },
+ {
+  "i": 9,
+  "x": 21,
+  "z": -27,
+  "wall": [
+   6,
+   6,
+   3.4
+  ],
+  "model": "Cottage_Wide",
+  "rot": 0,
+  "sx": 1.0,
+  "sz": 1.0,
+  "eaveOverhang": [
+   1.12,
+   1.02
+  ],
+  "roofTop": 8.01,
+  "occluderTop": 4.8,
+  "hits": []
+ },
+ {
+  "i": 10,
+  "x": -24,
+  "z": -27,
+  "wall": [
+   6,
+   5,
+   3.2
+  ],
+  "model": "Cottage_Medium",
+  "rot": 0,
+  "sx": 1.0,
+  "sz": 1.0,
+  "eaveOverhang": [
+   1.12,
+   0.85
+  ],
+  "roofTop": 8.01,
+  "occluderTop": 4.52,
+  "hits": []
+ },
+ {
+  "i": 11,
+  "x": -24,
+  "z": -74,
+  "wall": [
+   6,
+   6,
+   3.4
+  ],
+  "model": "Cottage_Wide",
+  "rot": 0,
+  "sx": 1.0,
+  "sz": 1.0,
+  "eaveOverhang": [
+   1.12,
+   1.02
+  ],
+  "roofTop": 8.01,
+  "occluderTop": 4.8,
+  "hits": []
+ },
+ {
+  "i": 12,
+  "x": 24,
+  "z": -64,
+  "wall": [
+   6,
+   6,
+   3.6
+  ],
+  "model": "Cottage_Wide",
+  "rot": 0,
+  "sx": 1.0,
+  "sz": 1.0,
+  "eaveOverhang": [
+   1.12,
+   1.02
+  ],
+  "roofTop": 8.01,
+  "occluderTop": 5.09,
+  "hits": []
+ }
+]

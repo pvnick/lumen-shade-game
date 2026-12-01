@@ -15,6 +15,8 @@ for k in "$@"; do case $k in
   collision) conv $S/ac6da95/collision $D/collision ;;
   art) conv $S/ac6da95/art $D/art ;;
   flicker) conv $S/ac6da95/flicker $D/flicker \( -name 'heat.png' -o -name 'zf_heat.png' -o -name 'mask_*.png' -o -name '000.png' -o -name '001.png' -o -name '002.png' \) ;;
-  audio) mkdir -p $D/audio; cp $S/ac6da95/audio/*.json $S/ac6da95/audio/*.webm $S/ac6da95/audio/*.png $D/audio/ 2>/dev/null || true ;;
+  audio) for a in audio audio2; do mkdir -p $D/$a; cp $S/ac6da95/$a/*.json $S/ac6da95/$a/*.webm $S/ac6da95/$a/*.png $D/$a/ 2>/dev/null || true; done ;;
+  annotated) mkdir -p $D/shots-annotated; cp $S/ac6da95/shots-annotated/*.jpg $D/shots-annotated/ ;;
+  report) cp $S/REPORT_ac6da95-art-audio.md /workspace/lumen-playtest-git/playtest/ ;;
   review) mkdir -p $D/review; cp -r $S/ac6da95/review/. $D/review/ ;;
 esac; done

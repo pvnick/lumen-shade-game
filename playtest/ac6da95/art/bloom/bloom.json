@@ -1,0 +1,462 @@
+[
+ {
+  "l": 0,
+  "names": {
+   "|": 1,
+   "|MI_WoodTrim": 72,
+   "|Bark_NormalTree": 51,
+   "|Leaves_NormalTree": 11,
+   "|Mushrooms": 251,
+   "|Wood_Dark": 28,
+   "|Rope": 32,
+   "|Flowers": 11,
+   "|Leaves_Bright": 16,
+   "|Grass": 17,
+   "|Leaves_TwistedTree": 16,
+   "|Rocks": 1,
+   "|PathRocks": 9,
+   "|Temple_Sand": 1,
+   "|Temple_Stone": 1
+  }
+ },
+ {
+  "name": "L0__f0.3_high",
+  "q": "high",
+  "l": 0,
+  "f": 0.3,
+  "n": "",
+  "clipPct": 4.15,
+  "clipPctCentre": 14.12
+ },
+ {
+  "name": "L0__f0.45_high",
+  "q": "high",
+  "l": 0,
+  "f": 0.45,
+  "n": "",
+  "clipPct": 0.02,
+  "clipPctCentre": 0
+ },
+ {
+  "name": "L0__f0.3_high",
+  "q": "high",
+  "l": 0,
+  "f": 0.3,
+  "n": "",
+  "clipPct": 0.25,
+  "clipPctCentre": 0.72
+ },
+ {
+  "name": "L0__f0.45_high",
+  "q": "high",
+  "l": 0,
+  "f": 0.45,
+  "n": "",
+  "clipPct": 0.01,
+  "clipPctCentre": 0
+ },
+ {
+  "name": "L0__f0.3_high",
+  "q": "high",
+  "l": 0,
+  "f": 0.3,
+  "n": "",
+  "clipPct": 0.15,
+  "clipPctCentre": 0.61
+ },
+ {
+  "name": "L0__f0.45_high",
+  "q": "high",
+  "l": 0,
+  "f": 0.45,
+  "n": "",
+  "clipPct": 0.16,
+  "clipPctCentre": 0.63
+ },
+ {
+  "name": "L0__f0.3_high",
+  "q": "high",
+  "l": 0,
+  "f": 0.3,
+  "n": "",
+  "clipPct": 0.18,
+  "clipPctCentre": 0.71
+ },
+ {
+  "name": "L0__f0.45_high",
+  "q": "high",
+  "l": 0,
+  "f": 0.45,
+  "n": "",
+  "clipPct": 0.15,
+  "clipPctCentre": 0.6
+ },
+ {
+  "l": 2,
+  "names": {
+   "|": 1300,
+   "|Mushrooms": 160,
+   "|Wood_Dark": 84,
+   "|Rope": 64,
+   "|Bark_NormalTree": 36,
+   "|Leaves_NormalTree": 36,
+   "|Leaves_TwistedTree": 2,
+   "|Leaves_Bright": 12,
+   "|Rocks": 3,
+   "|Bark_TwistedTree": 2
+  }
+ },
+ {
+  "name": "L2__f0.3_high",
+  "q": "high",
+  "l": 2,
+  "f": 0.3,
+  "n": "",
+  "clipPct": 0.19,
+  "clipPctCentre": 0.76
+ },
+ {
+  "name": "L2__f0.45_high",
+  "q": "high",
+  "l": 2,
+  "f": 0.45,
+  "n": "",
+  "clipPct": 0.19,
+  "clipPctCentre": 0.65
+ },
+ {
+  "name": "L2__f0.3_high",
+  "q": "high",
+  "l": 2,
+  "f": 0.3,
+  "n": "",
+  "clipPct": 0.2,
+  "clipPctCentre": 0.68
+ },
+ {
+  "name": "L2__f0.45_high",
+  "q": "high",
+  "l": 2,
+  "f": 0.45,
+  "n": "",
+  "clipPct": 0.18,
+  "clipPctCentre": 0.62
+ },
+ {
+  "name": "L2__f0.3_high",
+  "q": "high",
+  "l": 2,
+  "f": 0.3,
+  "n": "",
+  "clipPct": 0,
+  "clipPctCentre": 0
+ },
+ {
+  "name": "L2__f0.45_high",
+  "q": "high",
+  "l": 2,
+  "f": 0.45,
+  "n": "",
+  "clipPct": 0,
+  "clipPctCentre": 0
+ },
+ {
+  "name": "L2__f0.3_high",
+  "q": "high",
+  "l": 2,
+  "f": 0.3,
+  "n": "",
+  "clipPct": 0,
+  "clipPctCentre": 0
+ },
+ {
+  "name": "L2__f0.45_high",
+  "q": "high",
+  "l": 2,
+  "f": 0.45,
+  "n": "",
+  "clipPct": 0,
+  "clipPctCentre": 0
+ },
+ {
+  "l": 1,
+  "names": {
+   "|": 173,
+   "|Grass": 77,
+   "|Leaves_Bright": 4,
+   "|PathRocks": 2,
+   "|Leaves.002": 95,
+   "|Flowers": 83
+  }
+ },
+ {
+  "name": "L1__f0.3_high",
+  "q": "high",
+  "l": 1,
+  "f": 0.3,
+  "n": "",
+  "clipPct": 0.23,
+  "clipPctCentre": 0.79
+ },
+ {
+  "name": "L1__f0.45_high",
+  "q": "high",
+  "l": 1,
+  "f": 0.45,
+  "n": "",
+  "clipPct": 0.03,
+  "clipPctCentre": 0
+ },
+ {
+  "name": "L1__f0.3_high",
+  "q": "high",
+  "l": 1,
+  "f": 0.3,
+  "n": "",
+  "clipPct": 0.24,
+  "clipPctCentre": 0.79
+ },
+ {
+  "name": "L1__f0.45_high",
+  "q": "high",
+  "l": 1,
+  "f": 0.45,
+  "n": "",
+  "clipPct": 0,
+  "clipPctCentre": 0
+ },
+ {
+  "name": "L1__f0.3_high",
+  "q": "high",
+  "l": 1,
+  "f": 0.3,
+  "n": "",
+  "clipPct": 0,
+  "clipPctCentre": 0
+ },
+ {
+  "name": "L1__f0.45_high",
+  "q": "high",
+  "l": 1,
+  "f": 0.45,
+  "n": "",
+  "clipPct": 0,
+  "clipPctCentre": 0
+ },
+ {
+  "name": "L1__f0.3_high",
+  "q": "high",
+  "l": 1,
+  "f": 0.3,
+  "n": "",
+  "clipPct": 0,
+  "clipPctCentre": 0
+ },
+ {
+  "name": "L1__f0.45_high",
+  "q": "high",
+  "l": 1,
+  "f": 0.45,
+  "n": "",
+  "clipPct": 0,
+  "clipPctCentre": 0
+ },
+ {
+  "name": "L0__f0.3_low",
+  "q": "low",
+  "l": 0,
+  "f": 0.3,
+  "n": "",
+  "clipPct": 0.8,
+  "clipPctCentre": 2.64
+ },
+ {
+  "name": "L0__f0.45_low",
+  "q": "low",
+  "l": 0,
+  "f": 0.45,
+  "n": "",
+  "clipPct": 0.15,
+  "clipPctCentre": 0.31
+ },
+ {
+  "name": "L0__f0.3_low",
+  "q": "low",
+  "l": 0,
+  "f": 0.3,
+  "n": "",
+  "clipPct": 0.16,
+  "clipPctCentre": 0.36
+ },
+ {
+  "name": "L0__f0.45_low",
+  "q": "low",
+  "l": 0,
+  "f": 0.45,
+  "n": "",
+  "clipPct": 0.14,
+  "clipPctCentre": 0.3
+ },
+ {
+  "name": "L0__f0.3_low",
+  "q": "low",
+  "l": 0,
+  "f": 0.3,
+  "n": "",
+  "clipPct": 0.09,
+  "clipPctCentre": 0.36
+ },
+ {
+  "name": "L0__f0.45_low",
+  "q": "low",
+  "l": 0,
+  "f": 0.45,
+  "n": "",
+  "clipPct": 0.08,
+  "clipPctCentre": 0.3
+ },
+ {
+  "name": "L0__f0.3_low",
+  "q": "low",
+  "l": 0,
+  "f": 0.3,
+  "n": "",
+  "clipPct": 0,
+  "clipPctCentre": 0
+ },
+ {
+  "name": "L0__f0.45_low",
+  "q": "low",
+  "l": 0,
+  "f": 0.45,
+  "n": "",
+  "clipPct": 0.18,
+  "clipPctCentre": 0.69
+ },
+ {
+  "name": "L2__f0.3_low",
+  "q": "low",
+  "l": 2,
+  "f": 0.3,
+  "n": "",
+  "clipPct": 0.09,
+  "clipPctCentre": 0.37
+ },
+ {
+  "name": "L2__f0.45_low",
+  "q": "low",
+  "l": 2,
+  "f": 0.45,
+  "n": "",
+  "clipPct": 0.11,
+  "clipPctCentre": 0.3
+ },
+ {
+  "name": "L2__f0.3_low",
+  "q": "low",
+  "l": 2,
+  "f": 0.3,
+  "n": "",
+  "clipPct": 0.2,
+  "clipPctCentre": 0.61
+ },
+ {
+  "name": "L2__f0.45_low",
+  "q": "low",
+  "l": 2,
+  "f": 0.45,
+  "n": "",
+  "clipPct": 0.17,
+  "clipPctCentre": 0.55
+ },
+ {
+  "name": "L2__f0.3_low",
+  "q": "low",
+  "l": 2,
+  "f": 0.3,
+  "n": "",
+  "clipPct": 0,
+  "clipPctCentre": 0
+ },
+ {
+  "name": "L2__f0.45_low",
+  "q": "low",
+  "l": 2,
+  "f": 0.45,
+  "n": "",
+  "clipPct": 0,
+  "clipPctCentre": 0
+ },
+ {
+  "name": "L2__f0.3_low",
+  "q": "low",
+  "l": 2,
+  "f": 0.3,
+  "n": "",
+  "clipPct": 0.01,
+  "clipPctCentre": 0.05
+ },
+ {
+  "name": "L2__f0.45_low",
+  "q": "low",
+  "l": 2,
+  "f": 0.45,
+  "n": "",
+  "clipPct": 0.01,
+  "clipPctCentre": 0.06
+ },
+ {
+  "name": "L1__f0.3_low",
+  "q": "low",
+  "l": 1,
+  "f": 0.3,
+  "n": "",
+  "clipPct": 0,
+  "clipPctCentre": 0
+ },
+ {
+  "name": "L1__f0.45_low",
+  "q": "low",
+  "l": 1,
+  "f": 0.45,
+  "n": "",
+  "clipPct": 0.01,
+  "clipPctCentre": 0.03
+ },
+ {
+  "name": "L1__f0.3_low",
+  "q": "low",
+  "l": 1,
+  "f": 0.3,
+  "n": "",
+  "clipPct": 0,
+  "clipPctCentre": 0
+ },
+ {
+  "name": "L1__f0.45_low",
+  "q": "low",
+  "l": 1,
+  "f": 0.45,
+  "n": "",
+  "clipPct": 0,
+  "clipPctCentre": 0
+ },
+ {
+  "name": "L1__f0.3_low",
+  "q": "low",
+  "l": 1,
+  "f": 0.3,
+  "n": "",
+  "clipPct": 0,
+  "clipPctCentre": 0
+ },
+ {
+  "name": "L1__f0.45_low",
+  "q": "low",
+  "l": 1,
+  "f": 0.45,
+  "n": "",
+  "clipPct": 0,
+  "clipPctCentre": 0.01
+ }
+]

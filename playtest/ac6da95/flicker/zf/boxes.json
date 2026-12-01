@@ -1,0 +1,97 @@
+{
+ "boxes": [
+  {
+   "id": 1758,
+   "w": 14,
+   "mat": "MeshStandardMaterial",
+   "color": "d8f0c8",
+   "map": true,
+   "po": false,
+   "pos": [
+    4000,
+    19.7,
+    0
+   ]
+  },
+  {
+   "id": 1759,
+   "w": 14,
+   "mat": "MeshStandardMaterial",
+   "color": "d8f0c8",
+   "map": true,
+   "po": false,
+   "pos": [
+    4000,
+    19.7,
+    32
+   ]
+  },
+  {
+   "id": 1760,
+   "w": 12,
+   "mat": "MeshStandardMaterial",
+   "color": "d8f0c8",
+   "map": true,
+   "po": false,
+   "pos": [
+    3972,
+    19.7,
+    40
+   ]
+  },
+  {
+   "id": 1761,
+   "w": 12,
+   "mat": "MeshStandardMaterial",
+   "color": "d8f0c8",
+   "map": true,
+   "po": false,
+   "pos": [
+    3972,
+    19.7,
+    68
+   ]
+  },
+  {
+   "id": 1762,
+   "w": 12,
+   "mat": "MeshStandardMaterial",
+   "color": "d8f0c8",
+   "map": true,
+   "po": false,
+   "pos": [
+    4015,
+    11.7,
+    44
+   ]
+  },
+  {
+   "id": 1763,
+   "w": 12,
+   "mat": "MeshStandardMaterial",
+   "color": "d8f0c8",
+   "map": true,
+   "po": false,
+   "pos": [
+    4015,
+    11.7,
+    68
+   ]
+  },
+  {
+   "id": 1764,
+   "w": 16,
+   "mat": "MeshStandardMaterial",
+   "color": "d8f0c8",
+   "map": true,
+   "po": false,
+   "pos": [
+    4010,
+    19.7,
+    98
+   ]
+  }
+ ],
+ "cam": null,
+ "logDepth": null
+}

@@ -1,0 +1,151 @@
+[
+ {
+  "tag": "high_f0.45_still",
+  "url": "high",
+  "toggle": null,
+  "f": 0.45,
+  "mode": "still",
+  "dist": null,
+  "pitch": null,
+  "frames": 12,
+  "flipPx": 682,
+  "hotPx": 370,
+  "hotPctLowerHalf": 0.141,
+  "maxFlips": 6,
+  "bbox": [
+   173,
+   202,
+   951,
+   524
+  ],
+  "q": "Graphics: High (Q to switch)",
+  "cam": {
+   "yaw": 0.6,
+   "pitch": 0.36,
+   "dist": 7
+  }
+ },
+ {
+  "tag": "high_f0.45_orbit",
+  "url": "high",
+  "toggle": null,
+  "f": 0.45,
+  "mode": "orbit",
+  "dist": null,
+  "pitch": null,
+  "frames": 12,
+  "flipPx": 10356,
+  "hotPx": 2392,
+  "hotPctLowerHalf": 0.869,
+  "maxFlips": 7,
+  "bbox": [
+   169,
+   168,
+   959,
+   530
+  ],
+  "q": "Graphics: High (Q to switch)",
+  "cam": {
+   "yaw": 0.644,
+   "pitch": 0.36,
+   "dist": 7
+  }
+ },
+ {
+  "tag": "high-toghigh_f0.45_orbit",
+  "url": "high",
+  "toggle": "high",
+  "f": 0.45,
+  "mode": "orbit",
+  "frames": 12,
+  "flipPx": 10538,
+  "hotPx": 2445,
+  "hotPctLowerHalf": 0.887,
+  "maxFlips": 7,
+  "bbox": [
+   169,
+   168,
+   959,
+   530
+  ],
+  "q": "Graphics: High (Q to switch)",
+  "cam": {
+   "yaw": 0.644,
+   "pitch": 0.36,
+   "dist": 7
+  }
+ },
+ {
+  "tag": "high_f0.45_orbit_d4p0.15",
+  "url": "high",
+  "toggle": null,
+  "f": 0.45,
+  "mode": "orbit",
+  "dist": 4,
+  "pitch": 0.15,
+  "frames": 12,
+  "flipPx": 27328,
+  "hotPx": 5774,
+  "hotPctLowerHalf": 1.648,
+  "maxFlips": 7,
+  "bbox": [
+   4,
+   0,
+   959,
+   539
+  ],
+  "q": "Graphics: High (Q to switch)",
+  "cam": {
+   "yaw": 0.644,
+   "pitch": 0.15,
+   "dist": 4
+  }
+ },
+ {
+  "tag": "high_f0.45_orbit_d14p0.6",
+  "url": "high",
+  "toggle": null,
+  "f": 0.45,
+  "mode": "orbit",
+  "dist": 14,
+  "pitch": 0.6,
+  "frames": 12,
+  "flipPx": 542,
+  "hotPx": 79,
+  "hotPctLowerHalf": 0.03,
+  "maxFlips": 3,
+  "bbox": [
+   536,
+   353,
+   682,
+   496
+  ],
+  "q": "Graphics: High (Q to switch)",
+  "cam": {
+   "yaw": 0.644,
+   "pitch": 0.6,
+   "dist": 14
+  }
+ },
+ {
+  "tag": "high_f0.45_orbit_d20p1.1",
+  "url": "high",
+  "toggle": null,
+  "f": 0.45,
+  "mode": "orbit",
+  "dist": 20,
+  "pitch": 1.1,
+  "frames": 12,
+  "flipPx": 0,
+  "hotPx": 0,
+  "hotPctLowerHalf": 0,
+  "maxFlips": 0,
+  "bbox": null,
+  "q": "Graphics: High (Q to switch)",
+  "cam": {
+   "yaw": 0.644,
+   "pitch": 1.1,
+   "dist": 20
+  }
+ }
+]

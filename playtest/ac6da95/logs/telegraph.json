@@ -1,0 +1,307 @@
+{
+ "temple_idle": {
+  "died": 10.13,
+  "ev": [
+   {
+    "t": 0.03,
+    "stateChange": "play",
+    "meter": 100
+   },
+   {
+    "t": 10.13,
+    "cue": "die",
+    "meter": 0,
+    "status": "shade",
+    "state": "dead"
+   },
+   {
+    "t": 10.13,
+    "stateChange": "dead",
+    "meter": 0
+   },
+   {
+    "t": 11.23,
+    "cue": "rekindle",
+    "meter": 100,
+    "status": "shade",
+    "state": "play"
+   },
+   {
+    "t": 11.23,
+    "cue": "tick",
+    "meter": 100,
+    "status": "shade",
+    "state": "play"
+   },
+   {
+    "t": 11.23,
+    "stateChange": "play",
+    "meter": 100
+   },
+   {
+    "t": 11.4,
+    "cue": "tick",
+    "meter": 99.4,
+    "status": "shade",
+    "state": "play"
+   },
+   {
+    "t": 12.43,
+    "cue": "tick",
+    "meter": 89.1,
+    "status": "shade",
+    "state": "play"
+   },
+   {
+    "t": 13.43,
+    "cue": "tick",
+    "meter": 79.1,
+    "status": "shade",
+    "state": "play"
+   },
+   {
+    "t": 14.43,
+    "cue": "open",
+    "meter": 69.1,
+    "status": "shade",
+    "state": "play"
+   },
+   {
+    "t": 14.43,
+    "cue": "open",
+    "meter": 69.1,
+    "status": "shade",
+    "state": "play"
+   }
+  ],
+  "sfxLogLen": 8
+ },
+ "isles_idle": {
+  "died": 6.63,
+  "ev": [
+   {
+    "t": 0.03,
+    "cue": "open",
+    "meter": 100,
+    "status": "sun",
+    "state": "play"
+   },
+   {
+    "t": 0.03,
+    "cue": "warn",
+    "meter": 100,
+    "status": "sun",
+    "state": "play"
+   },
+   {
+    "t": 0.03,
+    "stateChange": "play",
+    "meter": 100
+   },
+   {
+    "t": 0.27,
+    "cue": "creep",
+    "meter": 100,
+    "status": "sun",
+    "state": "play"
+   },
+   {
+    "t": 6.63,
+    "cue": "die",
+    "meter": 0,
+    "status": "shade",
+    "state": "dead"
+   },
+   {
+    "t": 6.63,
+    "stateChange": "dead",
+    "meter": 0
+   },
+   {
+    "t": 7.73,
+    "cue": "rekindle",
+    "meter": 100,
+    "status": "sun",
+    "state": "play"
+   },
+   {
+    "t": 7.73,
+    "stateChange": "play",
+    "meter": 100
+   },
+   {
+    "t": 7.77,
+    "cue": "open",
+    "meter": 100,
+    "status": "sun",
+    "state": "play"
+   },
+   {
+    "t": 12.8,
+    "cue": "creep",
+    "meter": 100,
+    "status": "sun",
+    "state": "play"
+   },
+   {
+    "t": 13.3,
+    "cue": "warn",
+    "meter": 100,
+    "status": "sun",
+    "state": "play"
+   }
+  ],
+  "sfxLogLen": 16
+ },
+ "prism_idle": {
+  "died": 33.47,
+  "ev": [
+   {
+    "t": 0.03,
+    "stateChange": "play",
+    "meter": 100
+   },
+   {
+    "t": 29.63,
+    "cue": "tick",
+    "meter": 11.4,
+    "status": "dapple",
+    "state": "play"
+   },
+   {
+    "t": 29.83,
+    "cue": "tick",
+    "meter": 10.8,
+    "status": "dapple",
+    "state": "play"
+   },
+   {
+    "t": 30.83,
+    "cue": "tick",
+    "meter": 7.8,
+    "status": "dapple",
+    "state": "play"
+   },
+   {
+    "t": 31.83,
+    "cue": "tick",
+    "meter": 4.8,
+    "status": "dapple",
+    "state": "play"
+   },
+   {
+    "t": 32.83,
+    "cue": "open",
+    "meter": 1.8,
+    "status": "dapple",
+    "state": "play"
+   },
+   {
+    "t": 33.47,
+    "cue": "die",
+    "meter": 0,
+    "status": "dapple",
+    "state": "dead"
+   },
+   {
+    "t": 33.47,
+    "stateChange": "dead",
+    "meter": 0
+   },
+   {
+    "t": 34.57,
+    "cue": "rekindle",
+    "meter": 100,
+    "status": "dapple",
+    "state": "play"
+   },
+   {
+    "t": 34.57,
+    "stateChange": "play",
+    "meter": 100
+   }
+  ],
+  "sfxLogLen": 23
+ },
+ "canopy_floor": {
+  "died": 8.5,
+  "ev": [
+   {
+    "t": 0.03,
+    "stateChange": "play",
+    "meter": 100
+   },
+   {
+    "t": 8.5,
+    "cue": "die",
+    "meter": 0,
+    "status": "shade",
+    "state": "dead"
+   },
+   {
+    "t": 8.5,
+    "stateChange": "dead",
+    "meter": 0
+   },
+   {
+    "t": 9.6,
+    "cue": "rekindle",
+    "meter": 100,
+    "status": "shade",
+    "state": "play"
+   },
+   {
+    "t": 9.6,
+    "stateChange": "play",
+    "meter": 100
+   }
+  ],
+  "sfxLogLen": 25
+ },
+ "vale_night": {
+  "died": null,
+  "ev": [
+   {
+    "t": 0.03,
+    "stateChange": "play",
+    "meter": 100
+   }
+  ],
+  "sfxLogLen": 25
+ },
+ "tutorial_shade": {
+  "died": 4.3,
+  "ev": [
+   {
+    "t": 0.03,
+    "stateChange": "play",
+    "meter": 100
+   },
+   {
+    "t": 4.3,
+    "cue": "die",
+    "meter": 0,
+    "status": "shade",
+    "state": "dead"
+   },
+   {
+    "t": 4.3,
+    "stateChange": "dead",
+    "meter": 0
+   },
+   {
+    "t": 5.4,
+    "cue": "rekindle",
+    "meter": 100,
+    "status": "shade",
+    "state": "play"
+   },
+   {
+    "t": 5.4,
+    "stateChange": "play",
+    "meter": 100
+   }
+  ],
+  "sfxLogLen": 27
+ }
+}

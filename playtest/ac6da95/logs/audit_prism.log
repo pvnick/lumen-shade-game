@@ -332,3 +332,60 @@
    run Prism Gate Shrine 23 0.73 {"ok":true,"expansions":102148,"tEnd":279,"ms":13928}
    run Prism Gate Shrine 23 0.83 {"ok":true,"expansions":85854,"tEnd":278.8,"ms":10816}
    run Prism Gate Shrine 23 0.94 {"ok":true,"expansions":80050,"tEnd":278.1,"ms":9321}
+   run Prism Gate Shrine 23 1.04 {"ok":true,"expansions":70653,"tEnd":279,"ms":9370}
+   run Prism Gate Shrine 23 1.15 {"ok":true,"expansions":56729,"tEnd":278.8,"ms":7823}
+   run Prism Gate Shrine 30 0.00 {"ok":true,"expansions":48063,"tEnd":78.7,"ms":7207}
+   run Prism Gate Shrine 30 0.10 {"ok":true,"expansions":37155,"tEnd":79.3,"ms":6860}
+   run Prism Gate Shrine 30 0.21 {"ok":true,"expansions":23103,"tEnd":78.6,"ms":3505}
+   run Prism Gate Shrine 30 0.31 {"ok":true,"expansions":11797,"tEnd":79.1,"ms":2241}
+   run Prism Gate Shrine 30 0.42 {"ok":true,"expansions":5369,"tEnd":86.6,"ms":1424}
+   run Prism Gate Shrine 30 0.52 {"ok":true,"expansions":119105,"tEnd":278.7,"ms":16823}
+   run Prism Gate Shrine 30 0.63 {"ok":true,"expansions":114287,"tEnd":278.7,"ms":16102}
+   run Prism Gate Shrine 30 0.73 {"ok":true,"expansions":102348,"tEnd":279.3,"ms":11731}
+   run Prism Gate Shrine 30 0.83 {"ok":true,"expansions":85814,"tEnd":278.3,"ms":9670}
+   run Prism Gate Shrine 30 0.94 {"ok":true,"expansions":80663,"tEnd":278.7,"ms":8554}
+   run Prism Gate Shrine 30 1.04 {"ok":true,"expansions":70852,"tEnd":279.3,"ms":8803}
+   run Prism Gate Shrine 30 1.15 {"ok":true,"expansions":56689,"tEnd":278.3,"ms":6433}
+   run Prism Gate Shrine 31 0.00 {"ok":true,"expansions":48401,"tEnd":78.9,"ms":5694}
+   run Prism Gate Shrine 31 0.10 {"ok":true,"expansions":36612,"tEnd":78.7,"ms":4610}
+   run Prism Gate Shrine 31 0.21 {"ok":true,"expansions":23450,"tEnd":79.2,"ms":3513}
+   run Prism Gate Shrine 31 0.31 {"ok":true,"expansions":11191,"tEnd":78.3,"ms":1683}
+   run Prism Gate Shrine 31 0.42 {"ok":true,"expansions":4978,"tEnd":86,"ms":720}
+   run Prism Gate Shrine 31 0.52 {"ok":true,"expansions":118906,"tEnd":278.3,"ms":11112}
+   run Prism Gate Shrine 31 0.63 {"ok":true,"expansions":114892,"tEnd":279.2,"ms":9924}
+   run Prism Gate Shrine 31 0.73 {"ok":true,"expansions":101724,"tEnd":278.5,"ms":8208}
+   run Prism Gate Shrine 31 0.83 {"ok":true,"expansions":85847,"tEnd":278.3,"ms":7596}
+   run Prism Gate Shrine 31 0.94 {"ok":true,"expansions":81007,"tEnd":278.9,"ms":7573}
+   run Prism Gate Shrine 31 1.04 {"ok":true,"expansions":70229,"tEnd":278.5,"ms":6716}
+   run Prism Gate Shrine 31 1.15 {"ok":true,"expansions":56722,"tEnd":278.3,"ms":6032}
+   run Prism Gate Shrine 32 0.00 {"ok":true,"expansions":47615,"tEnd":78.2,"ms":5394}
+   run Prism Gate Shrine 32 0.10 {"ok":true,"expansions":36635,"tEnd":78.7,"ms":4418}
+   run Prism Gate Shrine 32 0.21 {"ok":true,"expansions":23487,"tEnd":79.2,"ms":3178}
+   run Prism Gate Shrine 32 0.31 {"ok":true,"expansions":11183,"tEnd":78.3,"ms":1542}
+   run Prism Gate Shrine 32 0.42 {"ok":true,"expansions":6181,"tEnd":87.8,"ms":926}
+   run Prism Gate Shrine 32 0.52 {"ok":true,"expansions":120095,"tEnd":278.3,"ms":11733}
+   run Prism Gate Shrine 32 0.63 {"ok":true,"expansions":113830,"tEnd":278.2,"ms":10271}
+   run Prism Gate Shrine 32 0.73 {"ok":true,"expansions":101960,"tEnd":279,"ms":8803}
+   run Prism Gate Shrine 32 0.83 {"ok":true,"expansions":86190,"tEnd":278.8,"ms":6993}
+   run Prism Gate Shrine 32 0.94 {"ok":true,"expansions":80213,"tEnd":278.1,"ms":6391}
+   run Prism Gate Shrine 32 1.04 {"ok":true,"expansions":70465,"tEnd":279,"ms":6423}
+   run Prism Gate Shrine 32 1.15 {"ok":true,"expansions":57065,"tEnd":278.8,"ms":5945}
+   run Prism Gate Shrine 33 0.00 {"ok":true,"expansions":47998,"tEnd":78.6,"ms":5815}
+   run Prism Gate Shrine 33 0.10 {"ok":true,"expansions":36520,"tEnd":78.6,"ms":4699}
+   run Prism Gate Shrine 33 0.21 {"ok":true,"expansions":22817,"tEnd":78.4,"ms":3156}
+   run Prism Gate Shrine 33 0.31 {"ok":true,"expansions":11207,"tEnd":78.3,"ms":1864}
+   run Prism Gate Shrine 33 0.42 {"ok":true,"expansions":5771,"tEnd":87.2,"ms":907}
+   run Prism Gate Shrine 33 0.52 {"ok":true,"expansions":118856,"tEnd":278.4,"ms":11694}
+   run Prism Gate Shrine 33 0.63 {"ok":true,"expansions":114302,"tEnd":278.6,"ms":10004}
+   run Prism Gate Shrine 33 0.73 {"ok":true,"expansions":101808,"tEnd":278.6,"ms":8351}
+   run Prism Gate Shrine 33 0.83 {"ok":true,"expansions":85788,"tEnd":278.4,"ms":6833}
+   run Prism Gate Shrine 33 0.94 {"ok":true,"expansions":80598,"tEnd":278.6,"ms":6561}
+   run Prism Gate Shrine 33 1.04 {"ok":true,"expansions":70316,"tEnd":278.6,"ms":6147}
+   run Prism Gate Shrine 33 1.15 {"ok":true,"expansions":56663,"tEnd":278.4,"ms":5421}
+=== level 3 Prism Hollow: 384 runs, 0 soft-locks, 2693988 ms, max expansions 122010
+  checkpoints: maze start -> (1,1)S; Prism Gate Shrine -> (1,2)L (0.4 m)
+  switch states: 00 01 02 03 10 11 12 13 20 21 22 23 30 31 32 33
+  longest time to goal: 196 s (from maze start, sw=00, start f=0.52)
+TOTAL 384 runs, 0 soft-locks
+ERRORS []
+RESULT PASS

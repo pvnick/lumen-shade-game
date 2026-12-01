@@ -1,0 +1,6 @@
+{"dev":"iphone-portrait","dpr":3,"thr":1,"level":0,"fps":0.2,"p50":5500,"p95":5500,"q":"Graphics: High (Q to switch)","px":[1170,2532]}
+{"dev":"iphone-portrait","dpr":3,"thr":1,"level":2,"fps":0.1,"p50":14616,"p95":14616,"q":"Graphics: High (Q to switch)","px":[1170,2532]}
+{"dev":"iphone-portrait","dpr":3,"thr":1,"level":5,"fps":1,"p50":800,"p95":2600,"q":"Graphics: High (Q to switch)","px":[1170,2532]}
+{"dev":"iphone-portrait","dpr":3,"thr":4,"level":0,"fps":0.2,"p50":6516,"p95":6516,"q":"Graphics: High (Q to switch)","px":[1170,2532]}
+{"dev":"iphone-portrait","dpr":3,"thr":4,"level":2,"fps":0.1,"p50":7283,"p95":7283,"q":"Graphics: High (Q to switch)","px":[1170,2532]}
+{"dev":"iphone-portrait","dpr":3,"thr":4,"level":5,"fps":0.2,"p50":6200,"p95":6200,"q":"Graphics: High (Q to switch)","px":[1170,2532]}

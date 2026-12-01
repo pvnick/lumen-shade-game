@@ -6,3 +6,4 @@ L5 sweep 22256 {"hole-fall":21874,"hole-drop":245,"inside":67,"clip":27,"float":
 L5 colliders 16 pen 0 stepPop>0.3 0 jit>2 0 insideConfirmed 63 / 63 8580 ms
 L4 bake {"tris":13326,"cells":6996,"meshes":42} 56 ms
 L4 sweep 1889 {"float":794,"inside":136,"hole-drop":762,"clip":197} coplanar 3130 159 ms
+L4 colliders 132 pen 2 stepPop>0.3 0 jit>2 0 insideConfirmed 172 / 173 85092 ms
