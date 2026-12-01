@@ -1,10 +1,50 @@
 {
- "../preview/shots/prop_Bell_Root.png": {
+ "../preview/shots/orrery.png": {
   "err": null,
   "probes": {},
   "stats": {
-   "calls": 10,
-   "tris": 1286,
+   "calls": 18,
+   "tris": 3526,
+   "casters": 15,
+   "smap": true,
+   "scl": [
+    -34,
+    34
+   ],
+   "sunpos": [
+    -6,
+    50,
+    10
+   ],
+   "progs": 10
+  }
+ },
+ "../preview/shots/orrery_top.png": {
+  "err": null,
+  "probes": {},
+  "stats": {
+   "calls": 15,
+   "tris": 2962,
+   "casters": 15,
+   "smap": true,
+   "scl": [
+    -34,
+    34
+   ],
+   "sunpos": [
+    -6,
+    50,
+    10
+   ],
+   "progs": 10
+  }
+ },
+ "../preview/shots/gaze.png": {
+  "err": null,
+  "probes": {},
+  "stats": {
+   "calls": 15,
+   "tris": 1644,
    "casters": 10,
    "smap": true,
    "scl": [
@@ -12,151 +52,31 @@
     34
    ],
    "sunpos": [
-    -20,
+    20,
     40,
-    30
+    10
    ],
-   "progs": 4
+   "progs": 12
   }
  },
- "../preview/shots/prop_Moonpetal.png": {
+ "../preview/shots/front.png": {
   "err": null,
   "probes": {},
   "stats": {
-   "calls": 4,
-   "tris": 388,
-   "casters": 4,
+   "calls": 22,
+   "tris": 3502,
+   "casters": 13,
    "smap": true,
    "scl": [
     -34,
     34
    ],
    "sunpos": [
-    -20,
-    40,
-    30
+    -28,
+    42,
+    18
    ],
-   "progs": 3
-  }
- },
- "../preview/shots/prop_Orrery_Crown.png": {
-  "err": null,
-  "probes": {},
-  "stats": {
-   "calls": 6,
-   "tris": 944,
-   "casters": 6,
-   "smap": true,
-   "scl": [
-    -34,
-    34
-   ],
-   "sunpos": [
-    -20,
-    40,
-    30
-   ],
-   "progs": 3
-  }
- },
- "../preview/shots/prop_Louvre_Span.png": {
-  "err": null,
-  "probes": {},
-  "stats": {
-   "calls": 3,
-   "tris": 146,
-   "casters": 3,
-   "smap": true,
-   "scl": [
-    -34,
-    34
-   ],
-   "sunpos": [
-    -20,
-    40,
-    30
-   ],
-   "progs": 4
-  }
- },
- "../preview/shots/prop_Sun_Pipe_Mouth.png": {
-  "err": null,
-  "probes": {},
-  "stats": {
-   "calls": 6,
-   "tris": 474,
-   "casters": 6,
-   "smap": true,
-   "scl": [
-    -34,
-    34
-   ],
-   "sunpos": [
-    -20,
-    40,
-    30
-   ],
-   "progs": 4
-  }
- },
- "../preview/shots/prop_Sun_Brazier.png": {
-  "err": null,
-  "probes": {},
-  "stats": {
-   "calls": 5,
-   "tris": 1008,
-   "casters": 4,
-   "smap": true,
-   "scl": [
-    -34,
-    34
-   ],
-   "sunpos": [
-    -20,
-    40,
-    30
-   ],
-   "progs": 5
-  }
- },
- "../preview/shots/prop_Rime_Lantern.png": {
-  "err": null,
-  "probes": {},
-  "stats": {
-   "calls": 5,
-   "tris": 1876,
-   "casters": 5,
-   "smap": true,
-   "scl": [
-    -34,
-    34
-   ],
-   "sunpos": [
-    -20,
-    40,
-    30
-   ],
-   "progs": 5
-  }
- },
- "../preview/shots/prop_Hour_Mark.png": {
-  "err": null,
-  "probes": {},
-  "stats": {
-   "calls": 3,
-   "tris": 234,
-   "casters": 3,
-   "smap": true,
-   "scl": [
-    -34,
-    34
-   ],
-   "sunpos": [
-    -20,
-    40,
-    30
-   ],
-   "progs": 3
+   "progs": 13
   }
  },
  "../preview/shots/tide.png": {
@@ -184,7 +104,7 @@
   "probes": {},
   "stats": {
    "calls": 14,
-   "tris": 1764,
+   "tris": 1772,
    "casters": 10,
    "smap": true,
    "scl": [
@@ -203,8 +123,8 @@
   "err": null,
   "probes": {},
   "stats": {
-   "calls": 40,
-   "tris": 2298,
+   "calls": 36,
+   "tris": 1914,
    "casters": 30,
    "smap": true,
    "scl": [
@@ -216,7 +136,266 @@
     40,
     -6
    ],
-   "progs": 12
+   "progs": 9,
+   "louvre": [
+    [
+     "open",
+     0,
+     0
+    ],
+    [
+     "rattle",
+     1,
+     1.86
+    ],
+    [
+     "open",
+     1,
+     2.86
+    ],
+    [
+     "rattle",
+     2,
+     4.72
+    ],
+    [
+     "open",
+     2,
+     5.72
+    ],
+    [
+     "close",
+     0,
+     6.3
+    ],
+    [
+     "rattle",
+     3,
+     7.58
+    ],
+    [
+     "open",
+     3,
+     8.58
+    ],
+    [
+     "close",
+     1,
+     9.16
+    ],
+    [
+     "close",
+     2,
+     12.02
+    ],
+    [
+     "close",
+     3,
+     14.88
+    ],
+    [
+     "rattle",
+     0,
+     15
+    ],
+    [
+     "open",
+     0,
+     16
+    ],
+    [
+     "rattle",
+     1,
+     17.86
+    ],
+    [
+     "open",
+     1,
+     18.86
+    ],
+    [
+     "rattle",
+     2,
+     20.72
+    ],
+    [
+     "open",
+     2,
+     21.72
+    ],
+    [
+     "close",
+     0,
+     22.3
+    ],
+    [
+     "rattle",
+     3,
+     23.58
+    ],
+    [
+     "open",
+     3,
+     24.58
+    ],
+    [
+     "close",
+     1,
+     25.16
+    ],
+    [
+     "close",
+     2,
+     28.02
+    ],
+    [
+     "close",
+     3,
+     30.9
+    ],
+    [
+     "rattle",
+     0,
+     31
+    ],
+    [
+     "open",
+     0,
+     32
+    ],
+    [
+     "rattle",
+     1,
+     33.86
+    ],
+    [
+     "open",
+     1,
+     34.86
+    ],
+    [
+     "rattle",
+     2,
+     36.72
+    ],
+    [
+     "open",
+     2,
+     37.72
+    ],
+    [
+     "close",
+     0,
+     38.32
+    ],
+    [
+     "rattle",
+     3,
+     39.58
+    ]
+   ]
+  }
+ },
+ "../preview/shots/eclipse_t-4.png": {
+  "err": null,
+  "probes": {},
+  "stats": {
+   "calls": 12,
+   "tris": 38236,
+   "casters": 7,
+   "smap": true,
+   "scl": [
+    -34,
+    34
+   ],
+   "sunpos": [
+    30,
+    34,
+    -40
+   ],
+   "progs": 11,
+   "fit": [
+    [
+     0.5,
+     -0.054
+    ],
+    [
+     0.497,
+     -0.054
+    ],
+    [
+     0.375,
+     -0.056
+    ]
+   ]
+  }
+ },
+ "../preview/shots/eclipse_t-2.png": {
+  "err": null,
+  "probes": {},
+  "stats": {
+   "calls": 12,
+   "tris": 38236,
+   "casters": 7,
+   "smap": true,
+   "scl": [
+    -34,
+    34
+   ],
+   "sunpos": [
+    30,
+    34,
+    -40
+   ],
+   "progs": 11,
+   "fit": [
+    [
+     0.5,
+     -0.054
+    ],
+    [
+     0.497,
+     -0.054
+    ],
+    [
+     0.375,
+     -0.056
+    ]
+   ]
+  }
+ },
+ "../preview/shots/eclipse_in.png": {
+  "err": null,
+  "probes": {},
+  "stats": {
+   "calls": 12,
+   "tris": 38236,
+   "casters": 7,
+   "smap": true,
+   "scl": [
+    -34,
+    34
+   ],
+   "sunpos": [
+    30,
+    34,
+    -40
+   ],
+   "progs": 11,
+   "fit": [
+    [
+     0.5,
+     -0.054
+    ],
+    [
+     0.497,
+     -0.054
+    ],
+    [
+     0.375,
+     -0.056
+    ]
+   ]
   }
  },
  "../preview/shots/evil.png": {
@@ -259,24 +438,303 @@
    "progs": 13
   }
  },
- "../preview/shots/orrery.png": {
+ "../preview/shots/props.png": {
   "err": null,
   "probes": {},
   "stats": {
-   "calls": 18,
-   "tris": 3526,
-   "casters": 15,
+   "calls": 35,
+   "tris": 6568,
+   "casters": 34,
    "smap": true,
    "scl": [
     -34,
     34
    ],
    "sunpos": [
-    -6,
-    50,
+    -20,
+    40,
+    30
+   ],
+   "progs": 7
+  }
+ },
+ "../preview/shots/swell_lamp.png": {
+  "err": null,
+  "probes": {},
+  "stats": {
+   "calls": 12,
+   "tris": 15220,
+   "casters": 5,
+   "smap": true,
+   "scl": [
+    -34,
+    34
+   ],
+   "sunpos": [
+    30,
+    40,
     10
    ],
-   "progs": 10
+   "progs": 14,
+   "fit": [
+    [
+     0.528,
+     -0.054
+    ]
+   ]
+  }
+ },
+ "../preview/shots/moonpetal_pools.png": {
+  "err": null,
+  "probes": {
+   "pool_in": [
+    402,
+    251
+   ],
+   "dark": [
+    426,
+    213
+   ]
+  },
+  "stats": {
+   "calls": 22,
+   "tris": 8663,
+   "casters": 14,
+   "smap": true,
+   "scl": [
+    -34,
+    34
+   ],
+   "sunpos": [
+    -20,
+    30,
+    20
+   ],
+   "progs": 12
+  }
+ },
+ "../preview/shots/tmp/e0.png": {
+  "err": null,
+  "probes": {},
+  "stats": {
+   "calls": 7,
+   "tris": 36326,
+   "casters": 4,
+   "smap": false,
+   "scl": [
+    -34,
+    34
+   ],
+   "sunpos": [
+    -28,
+    42,
+    18
+   ],
+   "progs": 5,
+   "fit": [
+    [
+     0.528,
+     -0.056
+    ],
+    [
+     0.55,
+     -0.054
+    ],
+    [
+     0.42,
+     -0.056
+    ]
+   ],
+   "ortho": {
+    "cx": 0,
+    "cz": -13,
+    "mpp": 0.035,
+    "rects": [
+     [
+      -2,
+      -9,
+      12,
+      3.2,
+      0
+     ],
+     [
+      5,
+      -17,
+      12,
+      3.2,
+      0.12
+     ]
+    ],
+    "swell": 0,
+    "lamps": [
+     [
+      -6.5,
+      -13.2,
+      4.5
+     ]
+    ]
+   }
+  }
+ },
+ "../preview/shots/tmp/e0n.png": {
+  "err": null,
+  "probes": {},
+  "stats": {
+   "calls": 1,
+   "tris": 2,
+   "casters": 1,
+   "smap": false,
+   "scl": [
+    -34,
+    34
+   ],
+   "sunpos": [
+    -28,
+    42,
+    18
+   ],
+   "progs": 1,
+   "ortho": {
+    "cx": 0,
+    "cz": -13,
+    "mpp": 0.035,
+    "rects": [
+     [
+      -2,
+      -9,
+      12,
+      3.2,
+      0
+     ],
+     [
+      5,
+      -17,
+      12,
+      3.2,
+      0.12
+     ]
+    ],
+    "swell": 0,
+    "lamps": [
+     [
+      -6.5,
+      -13.2,
+      4.5
+     ]
+    ]
+   }
+  }
+ },
+ "../preview/shots/tmp/e4.png": {
+  "err": null,
+  "probes": {},
+  "stats": {
+   "calls": 7,
+   "tris": 36326,
+   "casters": 4,
+   "smap": false,
+   "scl": [
+    -34,
+    34
+   ],
+   "sunpos": [
+    -28,
+    42,
+    18
+   ],
+   "progs": 5,
+   "fit": [
+    [
+     0.528,
+     -0.056
+    ],
+    [
+     0.55,
+     -0.054
+    ],
+    [
+     0.42,
+     -0.056
+    ]
+   ],
+   "ortho": {
+    "cx": 0,
+    "cz": -13,
+    "mpp": 0.035,
+    "rects": [
+     [
+      -2,
+      -9,
+      12,
+      3.2,
+      0
+     ],
+     [
+      5,
+      -17,
+      12,
+      3.2,
+      0.12
+     ]
+    ],
+    "swell": 4,
+    "lamps": [
+     [
+      -6.5,
+      -13.2,
+      4.5
+     ]
+    ]
+   }
+  }
+ },
+ "../preview/shots/tmp/e4n.png": {
+  "err": null,
+  "probes": {},
+  "stats": {
+   "calls": 1,
+   "tris": 2,
+   "casters": 1,
+   "smap": false,
+   "scl": [
+    -34,
+    34
+   ],
+   "sunpos": [
+    -28,
+    42,
+    18
+   ],
+   "progs": 1,
+   "ortho": {
+    "cx": 0,
+    "cz": -13,
+    "mpp": 0.035,
+    "rects": [
+     [
+      -2,
+      -9,
+      12,
+      3.2,
+      0
+     ],
+     [
+      5,
+      -17,
+      12,
+      3.2,
+      0.12
+     ]
+    ],
+    "swell": 4,
+    "lamps": [
+     [
+      -6.5,
+      -13.2,
+      4.5
+     ]
+    ]
+   }
   }
  }
 }

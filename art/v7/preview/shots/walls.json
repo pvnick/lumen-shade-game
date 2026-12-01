@@ -2,25 +2,33 @@
  "../preview/shots/walls_before.png": {
   "err": null,
   "probes": {
-   "wall_front": [
-    318,
-    184
+   "wall_near": [
+    316,
+    175
+   ],
+   "wall_near2": [
+    446,
+    175
    ],
    "wall_far": [
-    456,
-    144
+    518,
+    142
    ],
-   "open_shade": [
-    46,
-    224
+   "shade_tree": [
+    2,
+    233
+   ],
+   "shade_rock": [
+    470,
+    221
    ],
    "sun": [
     393,
     241
    ],
-   "sun_lane": [
-    403,
-    165
+   "sun_far": [
+    600,
+    172
    ]
   },
   "stats": {
@@ -43,25 +51,33 @@
  "../preview/shots/walls_after.png": {
   "err": null,
   "probes": {
-   "wall_front": [
-    318,
-    184
+   "wall_near": [
+    316,
+    175
+   ],
+   "wall_near2": [
+    446,
+    175
    ],
    "wall_far": [
-    456,
-    144
+    518,
+    142
    ],
-   "open_shade": [
-    46,
-    224
+   "shade_tree": [
+    2,
+    233
+   ],
+   "shade_rock": [
+    470,
+    221
    ],
    "sun": [
     393,
     241
    ],
-   "sun_lane": [
-    403,
-    165
+   "sun_far": [
+    600,
+    172
    ]
   },
   "stats": {
@@ -78,31 +94,53 @@
     30,
     10
    ],
-   "progs": 23
+   "progs": 23,
+   "fit": [
+    [
+     0.528,
+     -0.054
+    ],
+    [
+     0.55,
+     -0.054
+    ],
+    [
+     0.42,
+     -0.056
+    ]
+   ]
   }
  },
  "../preview/shots/walls_high_before.png": {
   "err": null,
   "probes": {
-   "wall_front": [
-    335,
-    193
+   "wall_near": [
+    332,
+    180
+   ],
+   "wall_near2": [
+    442,
+    180
    ],
    "wall_far": [
-    453,
-    135
+    509,
+    130
    ],
-   "open_shade": [
-    127,
-    238
+   "shade_tree": [
+    98,
+    249
+   ],
+   "shade_rock": [
+    460,
+    234
    ],
    "sun": [
     400,
     257
    ],
-   "sun_lane": [
-    405,
-    160
+   "sun_far": [
+    577,
+    170
    ]
   },
   "stats": {
@@ -125,25 +163,33 @@
  "../preview/shots/walls_high_after.png": {
   "err": null,
   "probes": {
-   "wall_front": [
-    335,
-    193
+   "wall_near": [
+    332,
+    180
+   ],
+   "wall_near2": [
+    442,
+    180
    ],
    "wall_far": [
-    453,
-    135
+    509,
+    130
    ],
-   "open_shade": [
-    127,
-    238
+   "shade_tree": [
+    98,
+    249
+   ],
+   "shade_rock": [
+    460,
+    234
    ],
    "sun": [
     400,
     257
    ],
-   "sun_lane": [
-    405,
-    160
+   "sun_far": [
+    577,
+    170
    ]
   },
   "stats": {
@@ -160,107 +206,21 @@
     30,
     10
    ],
-   "progs": 23
-  }
- },
- "../preview/shots/orrery.png": {
-  "err": null,
-  "probes": {},
-  "stats": {
-   "calls": 18,
-   "tris": 3526,
-   "casters": 15,
-   "smap": true,
-   "scl": [
-    -34,
-    34
-   ],
-   "sunpos": [
-    -6,
-    50,
-    10
-   ],
-   "progs": 10
-  }
- },
- "../preview/shots/gaze.png": {
-  "err": null,
-  "probes": {},
-  "stats": {
-   "calls": 15,
-   "tris": 1644,
-   "casters": 10,
-   "smap": true,
-   "scl": [
-    -34,
-    34
-   ],
-   "sunpos": [
-    20,
-    40,
-    10
-   ],
-   "progs": 12
-  }
- },
- "../preview/shots/front.png": {
-  "err": null,
-  "probes": {},
-  "stats": {
-   "calls": 22,
-   "tris": 3502,
-   "casters": 13,
-   "smap": true,
-   "scl": [
-    -34,
-    34
-   ],
-   "sunpos": [
-    -28,
-    42,
-    18
-   ],
-   "progs": 13
-  }
- },
- "../preview/shots/eclipse_t-2.png": {
-  "err": null,
-  "probes": {},
-  "stats": {
-   "calls": 12,
-   "tris": 38236,
-   "casters": 7,
-   "smap": true,
-   "scl": [
-    -34,
-    34
-   ],
-   "sunpos": [
-    30,
-    34,
-    -40
-   ],
-   "progs": 11
-  }
- },
- "../preview/shots/eclipse_in.png": {
-  "err": null,
-  "probes": {},
-  "stats": {
-   "calls": 12,
-   "tris": 38236,
-   "casters": 7,
-   "smap": true,
-   "scl": [
-    -34,
-    34
-   ],
-   "sunpos": [
-    30,
-    34,
-    -40
-   ],
-   "progs": 11
+   "progs": 23,
+   "fit": [
+    [
+     0.528,
+     -0.054
+    ],
+    [
+     0.55,
+     -0.054
+    ],
+    [
+     0.42,
+     -0.056
+    ]
+   ]
   }
  }
 }
