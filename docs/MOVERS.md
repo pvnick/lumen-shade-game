@@ -22,7 +22,7 @@ All **gameplay light rules** (`sunExposure()`, `evilAt()`, live meter/status, `s
 
 ## Level Data Schema
 
-A level definition activates the v7 engine when it declares at least one of: `movers`, `suns`, `walls`, `startLamp`, `drainMul`, `clouds`, `zones`, `eclipse`, or `braziers`.
+A level definition activates the v7 engine when it declares at least one of: `movers`, `suns`, `walls`, `startLamp`, `drainMul`, `clouds`, `zones`, `eclipse`, `braziers`, `rooms`, or `moonpetals`.
 
 ```js
 const myLevel = {
@@ -44,6 +44,8 @@ const myLevel = {
   zones: [ ... ],         // exact-volume umbral walls & moving shade shapes
   eclipse: { ... },       // eclipse windows, wall swell, dapple cap, auto events & telegraph
   braziers: [ ... ],      // permanent switch interactables (or build via w.v7.brazier)
+  rooms: [ ... ],         // room rects with optional role ('rest'|'combine') and Counter-Sun `from` bearing (deg)
+  moonpetals: [ ... ],    // moonpetal pools [{ x, z, y?, r: 3.0, openF: 0.93, rate: 12, lightRange <= 1.3*r }]
 };
 ```
 
@@ -273,6 +275,38 @@ Movers and zones may declare `audioKind: '<kind>'` (or `telegraph: { kind: '<kin
 - Plain `'evil'` and `'eclipse'` omit the 4th argument.
 
 Levels with scripted events can also call `w.v7.emitMoverTelegraph(type, dir, eta, kind)` directly.
+
+---
+
+### 11. Art-Readiness Surface (`w.v7.expAt`, `makeExpAt`, `w.v7.fx`, Moonpetals)
+
+#### Future-Time Pure Exposure Query (`w.v7.expAt` & `makeExpAt`)
+```js
+import { makeExpAt } from './movers.js';
+
+const expAt = makeExpAt(w);              // closure bound to w.v7.expAt
+const { good, evil } = w.v7.expAt(x, z, clockT + 2.75);
+```
+- Evaluates world `(x, z)` at ground `y` (via `K.findGround(x, z, P.pos.y + 2)` or `w.floorY`) at any level time `t` (wrapped into `day + night`, e.g. `clockT + 2.75` for `v7fx.js`'s `evilTint` 2.75 s pre-warn edge).
+- Uses the exact **6-sample rule** (`SAMPLES` / `SAMPLES_HIGH`) on every quality preset (`high`, `mobile`, `low`).
+- **Pure / non-disturbing**: saves and restores `curT`, `curSw`, `K.sunDir`, good/evil sun states, and mover poses/colliders/occluders in a `finally` block without touching visual meshes or scene transforms.
+- Honours lamps (absolute: `{ good: 2, evil: 0 }`), eclipses, zones, moonpetal pools, `def.light`, moving occluders, and both suns.
+- Also exposed for tests on `__game.v7.expAtTime(x, z, t)` and `__game.v7.makeExpAt(w)`.
+
+#### Level Data for Art (`w.v7.fx` & `__game.v7.fx`)
+
+| Field | Shape & Notes |
+|---|---|
+| `origin` | `[OX, OZ]` level world origin in metres. |
+| `lamps` | Live getter returning `w.lamps` (`K.lamps`) entries with `{ pos, r, name }` (feed directly to `fx.setLamps(w.v7.fx.lamps, Foto.x, Foto.z)`). |
+| `rooms` | Normalized array from `def.rooms`: `[{ id, rect, worldRect, role, from, travel, counterSunMode }]`. `from` is the per-room Counter-Sun bearing in degrees (`atan2(dz, dx)`, e.g. L8 R2–R3), or `null` when using the default beside-sun home. |
+| `roomAt(xOrP, zOpt)` | Returns the room entry matching world `(x, z)` (or `Vector3`), or `null`. |
+| `shutters` | `[{ id, axis, rect, origin, mech: { segs, period, open, step, phase }, opens: [[tOpen, tClose], ...] }]` where each `[tOpen, tClose]` is that span's open window within `[0, period)`. Every frame in `tick()`, each closed span fires `hooks.onMoverTelegraph('wall', dir, 1.0, 'louvre')` (and `onTelegraph({ kind: 'louvre', ... })`) **1.00 s** before opening. |
+| `gazes` / `gaze` | `gazes`: `[{ id, origin, rect, from, lead, mech: { cx, cz, r0, r1, arms, armW, center, amp, period, phase, pillars } }]` (ready to pass directly into `fx.gaze(g)`). `from` (deg, `atan2(dz, dx)`) resolves from zone `from` -> `mech.from` -> matching room `from` -> bearing from rect center to pivot. `gaze` is `gazes[0] \|\| null`. |
+| `eclipse` / `eclipseWindows` | `eclipse`: `{ windows: [[t0, t1], ...], windowsF: [[f0, f1], ...], swell, dim, lead }` (or `null` if no eclipse), with `windows` converted to **seconds** on the level clock (`f * w.day`). `eclipseWindows` is `[[t0, t1], ...]` (or `[]`). |
+| `moonpetals` | Live array of `[{ id, x, z, y, local: [lx, lz], r, lightRange, openF, rate, pointLight }]` (default `r = 3.0`, `openF = 0.93`, `rate = +12/s`). At dusk/night (`tw >= openF * day`), the `+12/s` safe zone applies strictly inside `r` and wins over tide/wall zones; any attached `THREE.PointLight` has `distance` capped at `<= 1.3 * r` (`<= 3.9 m` for `r = 3.0`). |
+| `evil` | `{ threshold, rate, effect, window, windowSec }` (or `null` when no evil sun). |
+| `expAt` | Reference to `w.v7.expAt(x, z, t)`. |
 
 ---
 

@@ -21,7 +21,7 @@ import { touch, detectTouch, defaultQuality, nextQuality, qualityLabel, applyMos
 import { input, press, release, consume, held, endFrame, clearAll } from './input.js';
 import { LUMEN_VERSION, LUMEN_SHA } from './version.js';
 // V7 ENGINE
-import { attachV7, resolveLevelParam, mazeWalls, evalMotion } from './movers.js';
+import { attachV7, resolveLevelParam, mazeWalls, evalMotion, makeExpAt } from './movers.js';
 import { lowLightWarnDue } from './warn.js';
 import { hooks as audioHooks, setAudioHooks, hookLog, clearHookLog, callAudioHook } from './audio-hooks.js';
 import { SANDBOX_LEVELS } from './levels-sandbox.js';
@@ -2070,12 +2070,14 @@ function update(dt) {
 
   const lampNear = nearLamp(P.pos);
   // V7 ENGINE
-  const v7Zone = (!lampNear && W.v7 && W.v7.zoneAt) ? W.v7.zoneAt(P.pos, clockT, W.sw) : null;
+  const v7Petal = (!lampNear && W.v7 && W.v7.petalAt) ? W.v7.petalAt(P.pos, clockT) : null;
+  const v7Zone = (!lampNear && !v7Petal && W.v7 && W.v7.zoneAt) ? W.v7.zoneAt(P.pos, clockT, W.sw) : null;
   const v7Ecl = !!(W.v7 && W.v7.eclipseAt && W.v7.eclipseAt(clockT));
   let v7Sun = sunExposure(P.pos) * (W.v7 && W.v7.light ? W.v7.light.goodIntensity : 1);
   if (v7Ecl) v7Sun = Math.min(v7Sun, W.v7.eclipseCap ?? 0.55);
   if (v7Zone && v7Zone.hit === 'shade') v7Sun = 0;
-  const e = Math.max(v7Sun, W.def && W.def.light ? W.def.light(W, K, P.pos) : 0);
+  let e = Math.max(v7Sun, W.def && W.def.light ? W.def.light(W, K, P.pos) : 0);
+  if (v7Petal) e = Math.max(e, 0.75);
   // /V7 ENGINE
   expSmooth += (e - expSmooth) * Math.min(1, dt * 8);
   status = lampNear ? 'lamp' : expSmooth > 0.62 ? 'sun' : expSmooth > 0.26 ? 'dapple' : 'shade';
@@ -2107,7 +2109,11 @@ function update(dt) {
     v7DrainPerSec = 0;
     if (W.v7 && !lampNear && !resting) {
       let baseRate = status === 'sun' ? W.rules.sun : status === 'dapple' ? -W.rules.dapple : -(sky.isDay ? W.rules.shade : W.rules.night);
-      if (v7Zone && v7Zone.hit === 'wall') {
+      if (v7Petal) {
+        baseRate = v7Petal.rate;
+        meter = Math.min(100, v7PreMeter + baseRate * simDt);
+        status = 'sun';
+      } else if (v7Zone && v7Zone.hit === 'wall') {
         baseRate = -(W.rules.wall ?? 50);
         meter = v7PreMeter + baseRate * simDt;
         status = 'shade';
@@ -2519,6 +2525,10 @@ window.__game.v7 = {
   evilAt: (x, y, z) => (W.v7 && W.v7.light) ? W.v7.light.evilAt(new V3(x, y, z)) : 0,
   expAt: (x, y, z) => { const p = new V3(x, y, z); if (nearLamp(p)) return 2; return Math.max(sunExposure(p) * (W.v7 && W.v7.light ? W.v7.light.goodIntensity : 1), W.def && W.def.light ? W.def.light(W, K, p) : 0); },
   evalAt: (x, y, z) => { const p = new V3(x, y, z); return (W.v7 && W.v7.light) ? W.v7.light.evalAt(p) : { good: sunExposure(p), evil: 0 }; },
+  expAtTime: (x, z, t, sw) => (W.v7 && W.v7.expAt) ? W.v7.expAt(x, z, t ?? clockT, sw ?? W.sw) : null,
+  makeExpAt: (w = W) => makeExpAt(w),
+  get fx() { return W.v7 ? W.v7.fx : null; },
+  petalAt: (x, y, z, t) => (W.v7 && W.v7.petalAt) ? W.v7.petalAt(new V3(x, y, z), t ?? clockT) : null,
   zoneAt: (x, y, z, t, sw) => (W.v7 && W.v7.zoneAt) ? W.v7.zoneAt(new V3(x, y, z), t ?? clockT, sw ?? W.sw) : null,
   evalRate: (x, y, z, t, sw) => (W.v7 && W.v7.evalRate) ? W.v7.evalRate(new V3(x, y, z), t ?? clockT, sw ?? W.sw) : null,
   eclipseAt: t => (W.v7 && W.v7.eclipseAt) ? W.v7.eclipseAt(t ?? clockT) : false,

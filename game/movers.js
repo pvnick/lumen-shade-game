@@ -420,7 +420,7 @@ export function resolveLevelParam(param, levels, sandboxLevels) {
 export function attachV7(K, w) {
   const def = w.def;
   if (!def) return null;
-  const hasV7 = !!(def.movers || def.suns || def.walls || def.startLamp || (def.drainMul != null) || def.clouds || def.zones || def.eclipse || def.braziers || def.rooms);
+  const hasV7 = !!(def.movers || def.suns || def.walls || def.startLamp || (def.drainMul != null) || def.clouds || def.zones || def.eclipse || def.braziers || def.rooms || def.moonpetals || def.moonpetalPools);
   if (!hasV7) return null;
 
   const { THREE, V3 } = K;
@@ -793,6 +793,7 @@ export function attachV7(K, w) {
   const eclipseTeleFired = new Set();
   const activeTeleKeys = new Set();
   const audioTeleKeys = new Set();
+  const shutterRattled = new Map();
   const swayPrevU = new Map();
   const tidePrevU = new Map();
   const v7Warns = [];
@@ -949,6 +950,47 @@ export function attachV7(K, w) {
     return pts;
   }
 
+  const shutterZones = zones ? zones.list.filter(z => z.mechType === 'shutter') : [];
+
+  function updateShutterTelegraphs(dt, t) {
+    if (dt <= 0 || !shutterZones.length) return;
+    const tw = wrapTime(t, ctx);
+    const P = K.P;
+    for (let zi = 0; zi < shutterZones.length; zi++) {
+      const z = shutterZones[zi];
+      if (z.telegraph === false) continue;
+      const near = rectDistXZ(P.pos.x, P.pos.z, z.rect) <= 24;
+      const segs = z.mech.segs || [];
+      const axis = z.mech.axis || z.shape.axis || 'x';
+      const period = z.mech.period || 16;
+      const open = z.mech.open ?? 7;
+      const step = z.mech.step ?? 2.86;
+      const phase = z.mech.phase || 0;
+      const r = z.rect || [-10, -10, 10, 10];
+      for (let k = 0; k < segs.length; k++) {
+        const ph = ((tw + phase - k * step) % period + period) % period;
+        const closed = ph >= open;
+        const toOpen = closed ? (period - ph) : 0;
+        const key = `${z.id}:${k}`;
+        if (!closed || toOpen > 1.05) {
+          shutterRattled.set(key, false);
+        }
+        if (closed && toOpen <= 1.0 && !shutterRattled.get(key)) {
+          shutterRattled.set(key, true);
+          if (near) {
+            const [a, b] = segs[k];
+            const mid = (a + b) * 0.5;
+            const sx = axis === 'x' ? OX + mid : OX + (r[0] + r[2]) * 0.5;
+            const sz = axis === 'x' ? OZ + (r[1] + r[3]) * 0.5 : OZ + mid;
+            const dir = unitDirFromFoto(sx, z.visY, sz);
+            emitMoverTelegraph('wall', dir, 1.0, z.audioKind || 'louvre');
+            emitTelegraph({ kind: 'louvre', id: z.id, span: k, inSec: 1.0, text: 'Louvre opening' });
+          }
+        }
+      }
+    }
+  }
+
   function updateMovingTelegraphs(dt, t) {
     if (dt <= 0) return;
     const hasDynZones = !!(zones && zones.list.some(z => !z.isStatic && z.telegraph !== false));
@@ -972,35 +1014,8 @@ export function attachV7(K, w) {
         const z = zones.list[zi];
         if (z.isStatic || z.telegraph === false) continue;
 
-        // Shutter / louvre: 1.00 s before each span opens -> kind 'louvre'
-        if (z.mechType === 'shutter') {
-          const near = rectDistXZ(P.pos.x, P.pos.z, z.rect) <= 24;
-          const segs = z.mech.segs || [];
-          const axis = z.mech.axis || z.shape.axis || 'x';
-          const period = z.mech.period || 16;
-          const open = z.mech.open ?? 7;
-          const step = z.mech.step ?? 2.86;
-          const phase = z.mech.phase || 0;
-          const r = z.rect || [-10, -10, 10, 10];
-          for (let k = 0; k < segs.length; k++) {
-            const ph = ((tw + phase - k * step) % period + period) % period;
-            const toOpen = period - ph;
-            const key = `louvre_${z.id}_${k}`;
-            if (near && ph >= open && toOpen > 0 && toOpen <= 1.08) {
-              audioSeenNow.add(key);
-              if (!audioTeleKeys.has(key)) {
-                audioTeleKeys.add(key);
-                const [a, b] = segs[k];
-                const mid = (a + b) * 0.5;
-                const sx = axis === 'x' ? OX + mid : OX + (r[0] + r[2]) * 0.5;
-                const sz = axis === 'x' ? OZ + (r[1] + r[3]) * 0.5 : OZ + mid;
-                const dir = unitDirFromFoto(sx, z.visY, sz);
-                emitMoverTelegraph('wall', dir, +toOpen.toFixed(2), z.audioKind || 'louvre');
-              }
-            }
-          }
-          if (!z.telegraph) continue;
-        }
+        // Shutter / louvre 1.00 s pre-open telegraph runs per-frame in updateShutterTelegraphs
+        if (z.mechType === 'shutter' && !z.telegraph) continue;
 
         // Sway / bough end-of-swing creak at u = 0.25 and 0.75
         if (z.mechType === 'sway') {
@@ -1278,6 +1293,79 @@ export function attachV7(K, w) {
     for (const bs of def.braziers) brazier(bs);
   }
 
+  // 5d-2. Moonpetal pools (Gloamcap: +12/s safe zone at dusk/night strictly inside r, PointLight distance <= 1.3*r)
+  const moonpetals = [];
+  function moonpetal(spec) {
+    const arr = Array.isArray(spec);
+    const id = (!arr && spec.id) || `moonpetal_${moonpetals.length}`;
+    const lx = arr ? (spec[0] ?? 0) : (spec.x ?? 0);
+    const lz = arr ? (spec[1] ?? 0) : (spec.z ?? 0);
+    const py = arr ? 0 : (spec.y ?? 0);
+    const r = (arr ? spec[2] : spec.r) ?? 3.0;
+    const maxLightRange = +(r * 1.3).toFixed(4);
+    const rawRange = !arr && typeof spec.lightRange === 'number' ? spec.lightRange : maxLightRange;
+    const lightRange = Math.min(rawRange, maxLightRange);
+    const openF = (!arr && typeof spec.openF === 'number') ? spec.openF : 0.93;
+    const rate = (!arr && typeof spec.rate === 'number') ? spec.rate : 12;
+    const intensity = (!arr && typeof spec.intensity === 'number') ? spec.intensity : 6;
+    const wx = OX + lx, wz = OZ + lz;
+
+    let pointLight = null;
+    if (!arr && spec.light && typeof spec.light === 'object' && spec.light.isLight) {
+      pointLight = spec.light;
+      pointLight.distance = Math.min(pointLight.distance > 0 ? pointLight.distance : lightRange, maxLightRange);
+    } else if (arr || spec.light !== false) {
+      pointLight = new THREE.PointLight((!arr && spec.color !== undefined) ? spec.color : 0x9fd8ff, 0, lightRange, 2);
+      pointLight.position.set(wx, py + 1.2, wz);
+      w.group.add(pointLight);
+    }
+
+    const rec = {
+      id,
+      x: wx,
+      z: wz,
+      y: py,
+      local: [lx, lz],
+      r,
+      lightRange,
+      maxLightRange,
+      openF,
+      rate,
+      intensity,
+      pointLight,
+    };
+    moonpetals.push(rec);
+    return rec;
+  }
+  const rawMoonpetals = def.moonpetals || def.moonpetalPools;
+  if (Array.isArray(rawMoonpetals)) {
+    for (const ms of rawMoonpetals) moonpetal(ms);
+  }
+
+  function petalAt(p, t = curT) {
+    if (!moonpetals.length) return null;
+    const tw = wrapTime(t, ctx);
+    for (let i = 0; i < moonpetals.length; i++) {
+      const mp = moonpetals[i];
+      if (tw < mp.openF * w.day) continue;
+      if (Math.hypot(p.x - mp.x, p.z - mp.z) <= mp.r) return mp;
+    }
+    return null;
+  }
+
+  function syncMoonpetals(t) {
+    if (!moonpetals.length) return;
+    const tw = wrapTime(t, ctx);
+    for (let i = 0; i < moonpetals.length; i++) {
+      const mp = moonpetals[i];
+      if (!mp.pointLight) continue;
+      if (mp.pointLight.distance > mp.maxLightRange || mp.pointLight.distance === 0) {
+        mp.pointLight.distance = mp.maxLightRange;
+      }
+      mp.pointLight.intensity = tw >= mp.openF * w.day ? mp.intensity : 0;
+    }
+  }
+
   function evalSunsAt(t, sw) {
     const tw = wrapTime(t, ctx);
     const isDay = tw < w.day;
@@ -1375,6 +1463,7 @@ export function attachV7(K, w) {
       zones.updateVisuals(t, curSw, ecl, ecl ? eclipseSwell : 0);
     }
     if (braziers.length) syncBraziers(curSw);
+    if (moonpetals.length) syncMoonpetals(t);
   }
 
   const tintDummy = new THREE.Object3D();
@@ -1487,7 +1576,9 @@ export function attachV7(K, w) {
       zones.updateVisuals(t, w.sw, ecl, ecl ? eclipseSwell : 0);
     }
     if (braziers.length) syncBraziers(w.sw);
+    if (moonpetals.length) syncMoonpetals(t);
     checkEclipseTelegraph(t, dt);
+    updateShutterTelegraphs(dt, t);
     updateMovingTelegraphs(dt, t);
     updateEvilTint(dt);
   }
@@ -1615,7 +1706,7 @@ export function attachV7(K, w) {
   }
 
   function speedMul(p, t = curT, sw = curSw) {
-    if (!zones || K.nearLamp(p)) return 1;
+    if (!zones || K.nearLamp(p) || petalAt(p, t)) return 1;
     const z = zoneAt(p, t, sw);
     return (z && z.staticWall) ? 0.5 : 1;
   }
@@ -1625,6 +1716,20 @@ export function attachV7(K, w) {
     const tw = wrapTime(t, ctx);
     const isDay = tw < w.day;
     const ecl = eclipseAt(tw);
+    const petal = petalAt(p, tw);
+    if (petal) {
+      const ev = (isDay && evilState) ? evilAt(p) : 0;
+      const ex = rateExtra(ev);
+      return {
+        rate: petal.rate + ex,
+        drag: 1,
+        zone: null,
+        evil: ev,
+        evilExtra: ex,
+        good: 0.75,
+        eclipse: ecl,
+      };
+    }
     const z = zones ? zones.query(p, tw, sw, ecl, ecl ? eclipseSwell : 0) : null;
     const gInt = light ? light.goodIntensity : goodState.intensity;
     let g = isDay ? K.sunExposure(p) * gInt : 0;
@@ -1648,6 +1753,331 @@ export function attachV7(K, w) {
       eclipse: ecl,
     };
   }
+
+  // 5d-3. Pure future-time exposure query (Art v7 pass 2): expAt(x, z, t) -> { good, evil }
+  // Evaluates world (x, z) at ground y (via K.findGround or w.floorY) at level time t (e.g. clockT + 2.75),
+  // using the exact 6-sample rule on every preset, without disturbing live pose, sunDir, or visual meshes.
+  const expTmpPt = new V3();
+  const dynamicMovers = movers.filter(m =>
+    (m.motion.type !== 'static' || m.motion.swOffset)
+    && (m.occObj || m.occList || m.colObj || m.kind === 'sun' || m.kind === 'mesh')
+  );
+  const moverSnaps = dynamicMovers.map(m => ({
+    m,
+    pose: null,
+    wx: 0, wy: 0, wz: 0,
+    curC: 1, curS: 0,
+    col: m.colObj ? { x: 0, z: 0, y0: 0, y1: 0, c: 1, s: 0 } : null,
+    occ: m.occObj ? (m.occObj.type === 'sph' ? { x: 0, y: 0, z: 0 } : { x: 0, z: 0, y0: 0, y1: 0, c: 1, s: 0 }) : null,
+    puffs: m.occList ? m.occList.map(() => ({ x: 0, y: 0, z: 0 })) : null,
+  }));
+
+  function applyMoverPoseOnly(m, t, sw) {
+    const pose = evalMotion(m.motion, t, sw, ctx);
+    m.pose = pose;
+    const lx = pose.p[0], ly = pose.p[1], lz = pose.p[2];
+    const wx = OX + lx, wz = OZ + lz;
+    const yaw = (m.target.yaw ?? 0) + (pose.yaw ?? 0);
+    const c = Math.cos(yaw), s = Math.sin(yaw);
+    m.world[0] = wx; m.world[1] = ly; m.world[2] = wz;
+    m.curC = c; m.curS = s;
+
+    if (m.colObj) {
+      m.colObj.x = wx; m.colObj.z = wz;
+      m.colObj.y0 = ly; m.colObj.y1 = ly + m.h;
+      m.colObj.c = c; m.colObj.s = s;
+    }
+    if (m.occObj) {
+      if (m.occObj.type === 'sph') {
+        m.occObj.x = wx; m.occObj.y = ly; m.occObj.z = wz;
+      } else {
+        m.occObj.x = wx; m.occObj.z = wz;
+        m.occObj.y0 = ly; m.occObj.y1 = ly + m.h;
+        m.occObj.c = c; m.occObj.s = s;
+      }
+    }
+    if (m.occList && m.puffDefs) {
+      for (let i = 0; i < m.occList.length; i++) {
+        const d = m.puffDefs[i], o = m.occList[i];
+        o.x = wx + c * d.ox + s * d.oz;
+        o.y = ly + d.oy;
+        o.z = wz - s * d.ox + c * d.oz;
+      }
+    }
+    if (m.kind === 'sun') {
+      const d = dirFromPose(pose, m.motion);
+      const pi = pose.i !== undefined ? pose.i : 1;
+      const tw = wrapTime(t, ctx);
+      const isDay = tw < w.day;
+      if (m.target.sun === 'good') {
+        goodState.dir.set(d[0], d[1], d[2]);
+        goodState.active = isDay && pi > 0;
+      } else if (evilState) {
+        evilState.dir.set(d[0], d[1], d[2]);
+        const f = isDay ? tw / w.day : 1;
+        const win = evilState.window;
+        evilState.active = isDay && f >= win[0] && f <= win[1] && pi > 0;
+        evilState.curIntensity = evilState.active ? evilState.intensity * pi : 0;
+      }
+    }
+  }
+
+  function expAt(x, z, t = curT, sw = curSw) {
+    const useT = t === undefined ? curT : t;
+    const useSw = sw || curSw;
+    const tw = wrapTime(useT, ctx);
+    const isDay = tw < w.day;
+    const f = isDay ? tw / w.day : 1;
+
+    const sCurT = curT, sCurSw = curSw;
+    const sSunX = K.sunDir.x, sSunY = K.sunDir.y, sSunZ = K.sunDir.z;
+    const sGoodX = goodState.dir.x, sGoodY = goodState.dir.y, sGoodZ = goodState.dir.z;
+    const sGoodAct = goodState.active;
+    const sEvilX = evilState ? evilState.dir.x : 0;
+    const sEvilY = evilState ? evilState.dir.y : 0;
+    const sEvilZ = evilState ? evilState.dir.z : 0;
+    const sEvilAct = evilState ? evilState.active : false;
+    const sEvilInt = evilState ? evilState.curIntensity : 0;
+
+    for (let i = 0; i < moverSnaps.length; i++) {
+      const sn = moverSnaps[i], m = sn.m;
+      sn.pose = m.pose;
+      sn.wx = m.world[0]; sn.wy = m.world[1]; sn.wz = m.world[2];
+      sn.curC = m.curC; sn.curS = m.curS;
+      if (sn.col) {
+        sn.col.x = m.colObj.x; sn.col.z = m.colObj.z;
+        sn.col.y0 = m.colObj.y0; sn.col.y1 = m.colObj.y1;
+        sn.col.c = m.colObj.c; sn.col.s = m.colObj.s;
+      }
+      if (sn.occ) {
+        if (m.occObj.type === 'sph') {
+          sn.occ.x = m.occObj.x; sn.occ.y = m.occObj.y; sn.occ.z = m.occObj.z;
+        } else {
+          sn.occ.x = m.occObj.x; sn.occ.z = m.occObj.z;
+          sn.occ.y0 = m.occObj.y0; sn.occ.y1 = m.occObj.y1;
+          sn.occ.c = m.occObj.c; sn.occ.s = m.occObj.s;
+        }
+      }
+      if (sn.puffs) {
+        for (let j = 0; j < sn.puffs.length; j++) {
+          sn.puffs[j].x = m.occList[j].x;
+          sn.puffs[j].y = m.occList[j].y;
+          sn.puffs[j].z = m.occList[j].z;
+        }
+      }
+    }
+
+    const origApply = def._v7OrigApply;
+    const callOrig = typeof origApply === 'function' && origApply.length > 0;
+
+    try {
+      curT = tw;
+      curSw = useSw;
+
+      if (isDay) {
+        const a = Math.PI * clamp(f, 0, 1);
+        K.sunDir.set(Math.cos(a), Math.sin(a) * 0.87, -Math.sin(a) * 0.49).normalize();
+      } else {
+        K.sunDir.set(-1, -0.25, 0).normalize();
+      }
+
+      evalSunsAt(tw, useSw);
+      for (let i = 0; i < moverSnaps.length; i++) {
+        applyMoverPoseOnly(moverSnaps[i].m, tw, useSw);
+      }
+      if ((goodState.motion || goodState.drivenByMover) && isDay) {
+        K.sunDir.copy(goodState.dir);
+      }
+      if (callOrig) origApply(w, K, tw, true, useSw);
+
+      const maxY = (K.P ? K.P.pos.y : 0) + 2;
+      const gy = K.findGround ? K.findGround(x, z, maxY) : (w.floorY ?? 0);
+      expTmpPt.set(x, gy, z);
+
+      if (K.nearLamp(expTmpPt)) {
+        return { good: 2, evil: 0 };
+      }
+
+      const ecl = eclipseAt(tw);
+      const petal = petalAt(expTmpPt, tw);
+      const zHit = (!petal && zones) ? zones.query(expTmpPt, tw, useSw, ecl, ecl ? eclipseSwell : 0) : null;
+      const gInt = light ? light.goodIntensity : goodState.intensity;
+      let good = (isDay && goodState.active) ? K.sunExposure(expTmpPt) * gInt : 0;
+      if (ecl) good = Math.min(good, eclipseCap);
+      if (zHit && zHit.hit === 'shade') good = 0;
+      if (petal) good = Math.max(good, 0.75);
+      if (def.light) good = Math.max(good, def.light(w, K, expTmpPt));
+
+      const evil = (isDay && evilState) ? evilAt(expTmpPt, false) : 0;
+      if (evilState && evilState.effect === 'charge') good = Math.max(good, evil);
+
+      return { good, evil };
+    } finally {
+      curT = sCurT;
+      curSw = sCurSw;
+      K.sunDir.set(sSunX, sSunY, sSunZ);
+      goodState.dir.set(sGoodX, sGoodY, sGoodZ);
+      goodState.active = sGoodAct;
+      if (evilState) {
+        evilState.dir.set(sEvilX, sEvilY, sEvilZ);
+        evilState.active = sEvilAct;
+        evilState.curIntensity = sEvilInt;
+      }
+      for (let i = 0; i < moverSnaps.length; i++) {
+        const sn = moverSnaps[i], m = sn.m;
+        m.pose = sn.pose;
+        m.world[0] = sn.wx; m.world[1] = sn.wy; m.world[2] = sn.wz;
+        m.curC = sn.curC; m.curS = sn.curS;
+        if (sn.col) {
+          m.colObj.x = sn.col.x; m.colObj.z = sn.col.z;
+          m.colObj.y0 = sn.col.y0; m.colObj.y1 = sn.col.y1;
+          m.colObj.c = sn.col.c; m.colObj.s = sn.col.s;
+        }
+        if (sn.occ) {
+          if (m.occObj.type === 'sph') {
+            m.occObj.x = sn.occ.x; m.occObj.y = sn.occ.y; m.occObj.z = sn.occ.z;
+          } else {
+            m.occObj.x = sn.occ.x; m.occObj.z = sn.occ.z;
+            m.occObj.y0 = sn.occ.y0; m.occObj.y1 = sn.occ.y1;
+            m.occObj.c = sn.occ.c; m.occObj.s = sn.occ.s;
+          }
+        }
+        if (sn.puffs) {
+          for (let j = 0; j < sn.puffs.length; j++) {
+            m.occList[j].x = sn.puffs[j].x;
+            m.occList[j].y = sn.puffs[j].y;
+            m.occList[j].z = sn.puffs[j].z;
+          }
+        }
+      }
+      if (callOrig) origApply(w, K, sCurT, true, sCurSw);
+    }
+  }
+
+  // 5d-4. Art FX level-data surface (w.v7.fx): lamps, per-room Counter-Sun `from`, shutters, gazes, eclipse windows in s, moonpetals
+  const fxRooms = Array.isArray(def.rooms)
+    ? def.rooms.map((rm, idx) => {
+        const r = rm && rm.rect ? rm.rect.slice() : null;
+        const from = (rm && typeof rm.from === 'number')
+          ? rm.from
+          : (rm && rm.counterSun && typeof rm.counterSun.from === 'number' ? rm.counterSun.from : null);
+        return {
+          id: (rm && rm.id) || `room_${idx}`,
+          rect: r,
+          worldRect: r ? [OX + r[0], OZ + r[1], OX + r[2], OZ + r[3]] : null,
+          role: (rm && (rm.role === 'rest' || rm.role === 'combine')) ? rm.role : 'default',
+          from,
+          travel: (rm && Array.isArray(rm.travel)) ? rm.travel.slice() : null,
+          counterSunMode: (rm && (rm.counterSunMode ?? rm.counterSun?.mode)) ?? null,
+        };
+      })
+    : [];
+
+  function roomAt(xOrP, zOpt) {
+    if (!fxRooms.length) return null;
+    const wx = (typeof xOrP === 'object' && xOrP) ? xOrP.x : xOrP;
+    const wz = (typeof xOrP === 'object' && xOrP) ? xOrP.z : zOpt;
+    const lx = wx - OX, lz = wz - OZ;
+    for (let i = 0; i < fxRooms.length; i++) {
+      const rm = fxRooms[i];
+      const r = rm.rect;
+      if (r && lx >= r[0] && lx <= r[2] && lz >= r[1] && lz <= r[3]) return rm;
+    }
+    return null;
+  }
+
+  const fxShutters = shutterZones.map(z => {
+    const m = z.mech || {};
+    const segs = Array.isArray(m.segs) ? m.segs.map(s => [s[0], s[1]]) : [];
+    const period = m.period || 16;
+    const open = m.open ?? 7;
+    const step = m.step ?? 2.86;
+    const phase = m.phase || 0;
+    const opens = segs.map((_, k) => {
+      if (open >= period) return [0, period];
+      const tOpen = (((k * step - phase) % period) + period) % period;
+      const tClose = (((tOpen + open) % period) + period) % period;
+      return [+tOpen.toFixed(4), +tClose.toFixed(4)];
+    });
+    return {
+      id: z.id,
+      axis: m.axis || z.shape.axis || 'x',
+      rect: z.rect ? z.rect.slice() : null,
+      origin: origin.slice(),
+      mech: { segs, period, open, step, phase },
+      opens,
+    };
+  });
+
+  const gazeZones = zones ? zones.list.filter(z => z.mechType === 'gaze') : [];
+  const fxGazes = gazeZones.map(z => {
+    const s = z.shape || {}, m = z.mech || {};
+    const cx = s.cx ?? m.cx ?? 0;
+    const cz = s.cz ?? m.cz ?? 0;
+    const r0 = s.r0 ?? m.r0 ?? 0;
+    const r1 = s.r1 ?? m.r1 ?? 10;
+    const arms = s.arms || m.arms || 1;
+    const armW = s.armW ?? m.armW ?? 30;
+    const rect = z.rect ? z.rect.slice() : null;
+    let rcx = 0, rcz = 0;
+    let defaultFrom = 0;
+    if (rect) {
+      rcx = (rect[0] + rect[2]) * 0.5;
+      rcz = (rect[1] + rect[3]) * 0.5;
+      defaultFrom = +(Math.atan2(cz - rcz, cx - rcx) * 180 / Math.PI).toFixed(2);
+    }
+    const matchedRoom = rect ? roomAt(OX + rcx, OZ + rcz) : null;
+    const from = (typeof z.raw.from === 'number') ? z.raw.from
+      : (typeof m.from === 'number') ? m.from
+      : (matchedRoom && typeof matchedRoom.from === 'number') ? matchedRoom.from
+      : defaultFrom;
+    return {
+      id: z.id,
+      origin: origin.slice(),
+      rect,
+      from,
+      lead: (typeof z.telegraph === 'object' && z.telegraph && z.telegraph.lead) || 2.75,
+      mech: {
+        cx, cz, r0, r1, arms, armW,
+        center: m.center ?? 0,
+        amp: m.amp ?? 0,
+        period: m.period || 16,
+        phase: m.phase || 0,
+        pillars: Array.isArray(m.pillars) ? m.pillars.map(p => [p[0], p[1], p[2]]) : [],
+      },
+    };
+  });
+
+  const fxEclipseWindows = eclipseSpec
+    ? eclipseSpec.windows.map(([f0, f1]) => [+(f0 * w.day).toFixed(4), +(f1 * w.day).toFixed(4)])
+    : [];
+
+  const fx = {
+    origin: origin.slice(),
+    get lamps() { return w.lamps; },
+    rooms: fxRooms,
+    roomAt,
+    shutters: fxShutters,
+    gazes: fxGazes,
+    gaze: fxGazes[0] || null,
+    eclipse: eclipseSpec ? {
+      windows: fxEclipseWindows,
+      windowsF: eclipseSpec.windows.map(([f0, f1]) => [f0, f1]),
+      swell: eclipseSwell,
+      dim: eclipseSpec.dim,
+      lead: eclipseSpec.lead,
+    } : null,
+    eclipseWindows: fxEclipseWindows,
+    get moonpetals() { return moonpetals; },
+    evil: evilState ? {
+      threshold: evilState.threshold,
+      rate: evilState.rate,
+      effect: evilState.effect,
+      window: evilState.window.slice(),
+      windowSec: [+(evilState.window[0] * w.day).toFixed(4), +(evilState.window[1] * w.day).toFixed(4)],
+    } : null,
+    expAt,
+  };
 
   // 5e. Live audio hooks (called from live loop only; never from solver)
   const audioState = {
@@ -1782,7 +2212,8 @@ export function attachV7(K, w) {
     // 3a. setUmbral(proximity 0..1, inside bool)
     if (zones || audioState.umbralProx > 0 || audioState.umbralInside) {
       const wd = (activePlay && zones) ? zones.wallDistance(P.pos, t, sw, ecl, swl) : { dist: Infinity, inside: false };
-      const inside = activePlay && !lampNear && !resting && wd.inside;
+      const inPetal = activePlay && !!petalAt(P.pos, t);
+      const inside = activePlay && !lampNear && !resting && !inPetal && wd.inside;
       const prox = inside ? 1 : (activePlay && isFinite(wd.dist) ? +clamp(1 - wd.dist / 6, 0, 1).toFixed(3) : 0);
       const insideFlipped = inside !== audioState.umbralInside;
       const proxChanged = Math.abs(prox - audioState.umbralProx) >= 0.02
@@ -1883,7 +2314,7 @@ export function attachV7(K, w) {
     };
   }
 
-  w.v7 = { movers, zones, braziers, brazier, light, apply, tick, sunAt, sky, at, clear, near, zoneAt, speedMul, evalRate, eclipseAt, eclipseProgress, eclipseCap, onTelegraph, emitTelegraph, emitMoverTelegraph, syncWarns, noteEvilCreep, clearEvilCreep, postHUD, updateAudio, relightRimeLantern, onLevelDone, setSurgeTension, lastDeathKind: null, startCheck, debug };
+  w.v7 = { movers, zones, braziers, brazier, moonpetals, moonpetal, petalAt, light, apply, tick, sunAt, sky, at, clear, near, zoneAt, speedMul, evalRate, expAt, fx, eclipseAt, eclipseProgress, eclipseCap, onTelegraph, emitTelegraph, emitMoverTelegraph, syncWarns, noteEvilCreep, clearEvilCreep, postHUD, updateAudio, relightRimeLantern, onLevelDone, setSurgeTension, lastDeathKind: null, startCheck, debug };
 
   // Wrap def lifecycle methods ONCE per def (and supply defaults for pure-data levels)
   if (!def._v7Wrapped) {
@@ -1893,6 +2324,7 @@ export function attachV7(K, w) {
       def.swInit = () => new Array(maxSw).fill(0);
     }
     const origApply = def.apply;
+    def._v7OrigApply = origApply || null;
     def.apply = (w2, K2, t, quiet, sw) => {
       if (w2.v7) w2.v7.apply(t, sw ?? w2.sw);
       if (origApply) origApply(w2, K2, t, quiet, sw);
@@ -1918,6 +2350,7 @@ export function attachV7(K, w) {
     eclipseTeleFired.clear();
     activeTeleKeys.clear();
     audioTeleKeys.clear();
+    shutterRattled.clear();
     swayPrevU.clear();
     tidePrevU.clear();
     v7Warns.length = 0;
@@ -1942,4 +2375,11 @@ export function attachV7(K, w) {
   // Initial pose at startF
   apply(w.startF * w.day, def.swInit ? def.swInit(w) : []);
   return w.v7;
+}
+
+export function makeExpAt(w) {
+  if (w && w.v7 && typeof w.v7.expAt === 'function') {
+    return (x, z, t, sw) => w.v7.expAt(x, z, t, sw);
+  }
+  return () => ({ good: 0, evil: 0 });
 }

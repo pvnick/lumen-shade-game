@@ -525,6 +525,17 @@ async function main() {
         good: +__game.expAt(OX + x, y, OZ + z).toFixed(6),
         evil: +__game.v7.evilAt(OX + x, y, OZ + z).toFixed(6),
       }));
+      const expFn = __game.v7.makeExpAt(w);
+      const sbFuturePts = [[0, 10], [-12, 35], [6.5, 35], [-6, 35], [0, 22]].map(([x, z]) => {
+        const now = w.v7.expAt(OX + x, OZ + z, 25.5);
+        const fut = expFn(OX + x, OZ + z, 25.5 + 2.75);
+        return {
+          g0: +now.good.toFixed(6),
+          e0: +now.evil.toFixed(6),
+          gF: +fut.good.toFixed(6),
+          eF: +fut.evil.toFixed(6),
+        };
+      });
       // Elder Canopy partial-canopy points
       __game.enter(2);
       const w2 = __game.world;
@@ -532,7 +543,7 @@ async function main() {
       const canPts = [[1000, 6.2, 10], [1004, 6.2, 24], [992, 6.2, 34], [1008, 6.2, 46]].map(([x, y, z]) =>
         +__game.expAt(x, y, z).toFixed(6));
       __game.enter(idx);
-      return { sbPts, canPts };
+      return { sbPts, sbFuturePts, canPts };
     });
 
     const highPtsPage = await browser.newPage({ viewport: { width: 960, height: 600 } });
@@ -1218,6 +1229,294 @@ async function main() {
       && audioMoversRes.teles.some(a => a[0] === 'platform' && isUnitVec3(a[1]))
       && audioMoversRes.teles.some(a => a[0] === 'evil' && isUnitVec3(a[1]) && a.length === 3),
       `Piece 11: onMoverTelegraph fires cloud, platform docking, and plain evil (${JSON.stringify(audioMoversRes.teles.slice(0, 8))})`);
+
+    // =========================================================================
+    // 18. Piece 12: Art-readiness (pure future-time expAt/makeExpAt + w.v7.fx level data)
+    // =========================================================================
+    const artRes = await zonesPage.evaluate(async () => {
+      const G = __game;
+      const MV = await import('/movers.js');
+      const AH = await import('/audio-hooks.js');
+
+      // 18a. Pure future-time expAt(x, z, t) & makeExpAt(w) on sandbox-movers
+      const mIdx = G.LEVELS.findIndex(d => d.id === 'sandbox-movers');
+      G.enter(mIdx);
+      G.hideCard();
+      G.clockT = 12.0;
+      G.frame(2, false);
+      const wm = G.world, Km = G.K;
+      const MOX = wm.def.origin[0], MOZ = wm.def.origin[1];
+      const expFn = MV.makeExpAt(wm);
+
+      // Snapshot live state BEFORE querying future times
+      const snapLive = () => ({
+        clockT: G.clockT,
+        sunDir: [Km.sunDir.x, Km.sunDir.y, Km.sunDir.z],
+        evilDir: wm.v7.debug().evilSun.dir.slice(),
+        movers: wm.v7.movers.map(m => ({
+          id: m.id,
+          p: m.pose.p.slice(),
+          world: m.world.slice(),
+          meshPos: m.mesh ? [m.mesh.position.x, m.mesh.position.y, m.mesh.position.z] : null,
+          occ: m.occObj ? { x: m.occObj.x, z: m.occObj.z, y0: m.occObj.y0, y: m.occObj.y } : null,
+          puff0: m.occList && m.occList[0] ? [m.occList[0].x, m.occList[0].y, m.occList[0].z] : null,
+        })),
+      });
+      const beforeSnap = snapLive();
+
+      // Query future times (+2.75 s and +40 s)
+      const cloudSpotT0 = wm.v7.expAt(MOX + 0, MOZ + 10, 12.0);
+      const cloudSpotFut = expFn(MOX + 0, MOZ + 10, 12.0 + 2.75);
+      const lampExp = expFn(MOX - 1.4, MOZ + 0, 40.0);
+
+      // Find an evil-sun shadow transition across t -> t + 2.75 at (MOX - 6, MOZ + 35)
+      let evilEdgeCross = null;
+      for (let t = 4; t <= 42; t += 0.5) {
+        const r0 = expFn(MOX - 6, MOZ + 35, t);
+        const r1 = expFn(MOX - 6, MOZ + 35, t + 2.75);
+        if (r0.evil <= 0.26 && r1.evil > 0.26) {
+          evilEdgeCross = { t, e0: +r0.evil.toFixed(3), e1: +r1.evil.toFixed(3) };
+          break;
+        }
+      }
+      // Also query cloud crossing: find t where cloud shades (0, 10) at t or t+2.75
+      let cloudFutureDiff = null;
+      for (let t = 15; t <= 45; t += 0.5) {
+        const g0 = expFn(MOX + 0, MOZ + 10, t).good;
+        const g1 = expFn(MOX + 0, MOZ + 10, t + 2.75).good;
+        if (Math.abs(g1 - g0) > 0.3) {
+          cloudFutureDiff = { t, g0: +g0.toFixed(3), g1: +g1.toFixed(3) };
+          break;
+        }
+      }
+      const afterSnap = snapLive();
+      const pureNoDisturb = JSON.stringify(beforeSnap) === JSON.stringify(afterSnap);
+
+      // 18b. w.v7.fx on sandbox-zones (lamps + eclipse windows in seconds)
+      let zIdx = G.LEVELS.findIndex(d => d && d.id === 'sandbox-zones');
+      let pushedZones = false;
+      if (zIdx < 0) {
+        const SB = await import('/levels-sandbox.js');
+        const sz = SB.SANDBOX_LEVELS.find(d => d.id === 'sandbox-zones');
+        G.LEVELS.push(sz);
+        zIdx = G.LEVELS.length - 1;
+        pushedZones = true;
+      }
+      G.enter(zIdx);
+      G.hideCard();
+      const zFx = G.v7.fx;
+      const zFxSummary = {
+        lampCount: zFx.lamps.length,
+        lampNames: zFx.lamps.map(l => l.name),
+        lampsHavePosR: zFx.lamps.every(l => l.pos && typeof l.r === 'number' && typeof l.name === 'string'),
+        eclipseWindows: zFx.eclipse ? zFx.eclipse.windows : null,
+        eclipseWindowsAlias: zFx.eclipseWindows,
+      };
+
+      // 18c. Synthetic Art level: rooms with per-room Counter-Sun `from`, multi-span shutter + 1.00 s pre-open telegraph,
+      // gaze mech/rect/from (explicit + room-inherited), eclipse in s, moonpetal pools (r=3.0, +12 night, wins over tide, PointLight <= 1.3*r)
+      const artDef = {
+        id: 'art-readiness-synth',
+        name: 'Art Readiness Synth',
+        sub: 'fx data, shutters, gaze, moonpetals',
+        goalName: 'Art Goal',
+        intro: 'test',
+        outro: 'done',
+        origin: [9900, 0],
+        day: 120,
+        night: 30,
+        startF: 0.1,
+        floorY: 0,
+        killY: -10,
+        rules: { shade: 14, night: 14, dapple: 3, sun: 30, wall: 50 },
+        theme: { skyTop: 0x4a86c0, skyHor: 0xffe0c0, fog: 0xbfd8c8 },
+        startLamp: { x: 0, z: 0, y: 0, name: 'Art Start Lamp', offset: [0, 1.0] },
+        eclipse: { windows: [[0.58, 0.63]], swell: 4, dim: 'dapple', lead: 2.75 },
+        rooms: [
+          { id: 'r1', rect: [-12, -10, 12, 10], role: 'rest' },
+          { id: 'r2', rect: [-18, 12, 18, 36], role: 'combine', from: 180, travel: [0, 1] },
+          { id: 'r3', rect: [-18, 38, 18, 62], role: 'combine', from: -90 },
+        ],
+        zones: [
+          {
+            id: 'artShutter',
+            kind: 'wall',
+            rect: [-10, -22, 10, -12],
+            mech: { type: 'shutter', axis: 'x', segs: [[-8, -2], [-2, 4], [4, 10]], period: 16, open: 7, step: 2.86, phase: 0 },
+          },
+          {
+            id: 'artGazeRoom',
+            kind: 'wall',
+            shape: { type: 'wedge', cx: -24, cz: 24, r0: 2, r1: 42, armW: 26 },
+            rect: [-16, 14, 16, 34],
+            mech: { type: 'gaze', center: 0, amp: 20, period: 16, phase: 0, pillars: [[-6, 24, 1.5]] },
+          },
+          {
+            id: 'artGazeExplicit',
+            kind: 'wall',
+            from: -90,
+            shape: { type: 'wedge', cx: 0, cz: 32, r0: 2, r1: 30, armW: 22 },
+            rect: [-14, 40, 14, 60],
+            mech: { type: 'gaze', center: 90, amp: 15, period: 14, phase: 2, pillars: [[0, 48, 1.6]] },
+          },
+          {
+            id: 'artTide',
+            kind: 'wall',
+            rect: [14, -10, 34, 10],
+            shape: { type: 'height', elev: () => 0 },
+            mech: { type: 'tide', base: 0.5, amp: 0.2, period: 20, phase: 0, nightRise: 1.0 },
+          },
+        ],
+        moonpetals: [
+          { id: 'petalDefault', x: 24, z: 0 },
+          { id: 'petalCapped', x: 24, z: 7, r: 3.0, lightRange: 7.0 },
+        ],
+        swInit: () => [],
+        build(K2, w2) {
+          w2.bounds = [9870, 9945, -30, 70];
+          w2.goal = { x: 9900, y: 0, z: 60, r: 3 };
+          const fm = new K2.THREE.MeshStandardMaterial({ color: 0xcccccc });
+          K2.box(9908, -1, 20, 70, 1, 96, fm, 0, { occlude: false });
+          // Also test passing an explicit PointLight with distance > 1.3*r
+          w2._rawPetalLight = new K2.THREE.PointLight(0x9fd8ff, 0, 8.5, 2);
+          w2._rawPetalLight.position.set(9924, 1.2, -7);
+          w2.group.add(w2._rawPetalLight);
+        },
+        reset(w2) { w2.sw = []; },
+        apply() {},
+        tick() {},
+      };
+      G.LEVELS.push(artDef);
+      const aIdx = G.LEVELS.length - 1;
+      G.enter(aIdx);
+      G.hideCard();
+      const wa = G.world;
+      // Register a 3rd petal with an oversized explicit PointLight to verify clamping <= 1.3*r
+      wa.v7.moonpetal({ id: 'petalExplicitLight', x: 24, z: -7, r: 3.0, light: wa._rawPetalLight });
+
+      const aFx = wa.v7.fx;
+      const roomR2 = aFx.roomAt(9900, 24);
+      const roomR3 = aFx.roomAt(9900, 50);
+
+      // Verify exact 1.00 s pre-open louvre telegraph timing across a full 16 s period at 30 Hz
+      const louvreLog = [];
+      AH.setAudioHooks({
+        onMoverTelegraph: (type, dir, eta, kind) => {
+          if (kind === 'louvre') louvreLog.push({ t: +G.clockT.toFixed(3), type, dir, eta, kind });
+        },
+      });
+      G.teleport(9900, 0, -16);
+      G.clockT = 13.5; // span 0 opens at 16.0 (0.0) -> pre-open at 15.0; span 1 at 2.86 -> 1.86; span 2 at 5.72 -> 4.72
+      G.frame(1, false);
+      louvreLog.length = 0;
+      for (let i = 0; i < 480; i++) { // 16 s at 30 Hz
+        G.meter = 100;
+        G.frame(1, false);
+      }
+      AH.resetAudioHooks();
+
+      // Moonpetal checks: day vs dusk/night, inside r (2.8 m) vs outside r (3.2 m), winning over tide
+      const petalDayRate = wa.v7.evalRate(new G.K.V3(9924 + 2.8, 0, 0), 60, []);
+      const petalDayLightInt = aFx.moonpetals[0].pointLight.intensity;
+      // Night (t = 125, inside active tide):
+      wa.v7.apply(125, []);
+      const petalNightLightInt = aFx.moonpetals[0].pointLight.intensity;
+      const petalInRate = wa.v7.evalRate(new G.K.V3(9924 + 2.8, 0, 0), 125, []);
+      const petalOutRate = wa.v7.evalRate(new G.K.V3(9924 + 3.2, 0, 0), 125, []);
+      const petalInExp = wa.v7.expAt(9924 + 2.8, 0, 125);
+      const petalOutExp = wa.v7.expAt(9924 + 3.2, 0, 125);
+      const petalDuskRate = wa.v7.evalRate(new G.K.V3(9924 + 2.8, 0, 0), 120 * 0.95, []);
+      // Live meter refill inside moonpetal at night over tide: 1.0 s should add ~12 (from 50 -> ~62)
+      G.clockT = 125;
+      G.teleport(9924 + 2.5, 0, 0);
+      G.meter = 50;
+      G.frame(30, false);
+      const livePetalMeterAfter1s = +G.meter.toFixed(1);
+      const livePetalV7Status = G.v7.status;
+      // Live meter just outside r (3.2 m) over tide: 0.5 s drains ~25 (from 80 -> ~55)
+      G.teleport(9924 + 3.2, 0, 0);
+      G.meter = 80;
+      G.frame(15, false);
+      const liveOutMeterAfterHalfS = +G.meter.toFixed(1);
+
+      const petalLightChecks = aFx.moonpetals.map(mp => ({
+        id: mp.id,
+        r: mp.r,
+        lightRange: mp.lightRange,
+        lightDist: mp.pointLight ? mp.pointLight.distance : null,
+      }));
+
+      const shutter0 = aFx.shutters[0] || null;
+      const gaze0 = aFx.gazes[0] || null;
+      const gaze1 = aFx.gazes[1] || null;
+
+      G.LEVELS.pop();
+      if (pushedZones) G.LEVELS.pop();
+      return {
+        pureNoDisturb,
+        lampExp,
+        evilEdgeCross,
+        cloudFutureDiff,
+        zFxSummary,
+        roomR2From: roomR2 ? roomR2.from : null,
+        roomR3From: roomR3 ? roomR3.from : null,
+        shutter0,
+        louvreLog,
+        gaze0,
+        gaze1,
+        artEclipseWindows: aFx.eclipse ? aFx.eclipse.windows : null,
+        petalLightChecks,
+        petalDayRate: petalDayRate.rate,
+        petalDayLightInt,
+        petalNightLightInt,
+        petalInRate: petalInRate.rate,
+        petalOutRate: petalOutRate.rate,
+        petalDuskRate: petalDuskRate.rate,
+        petalInExp,
+        petalOutExp,
+        livePetalMeterAfter1s,
+        livePetalV7Status,
+        liveOutMeterAfterHalfS,
+      };
+    });
+
+    check(artRes.pureNoDisturb, `Piece 12: w.v7.expAt / makeExpAt does not disturb live sunDir, evilSun, mover poses, occluders, or meshes`);
+    check(artRes.lampExp && artRes.lampExp.good === 2 && artRes.lampExp.evil === 0,
+      `Piece 12: expAt inside lamp returns { good: 2, evil: 0 } (${JSON.stringify(artRes.lampExp)})`);
+    check(artRes.evilEdgeCross && artRes.evilEdgeCross.e0 <= 0.26 && artRes.evilEdgeCross.e1 > 0.26,
+      `Piece 12: expAt(x, z, t + 2.75) detects approaching evil-sun threshold crossing (${JSON.stringify(artRes.evilEdgeCross)})`);
+    check(artRes.cloudFutureDiff && Math.abs(artRes.cloudFutureDiff.g1 - artRes.cloudFutureDiff.g0) > 0.3,
+      `Piece 12: expAt(x, z, t + 2.75) evaluates moving cloud shade at future time (${JSON.stringify(artRes.cloudFutureDiff)})`);
+    check(artRes.zFxSummary.lampCount === 3 && artRes.zFxSummary.lampsHavePosR
+      && JSON.stringify(artRes.zFxSummary.eclipseWindows) === JSON.stringify([[48, 56.4]])
+      && JSON.stringify(artRes.artEclipseWindows) === JSON.stringify([[69.6, 75.6]]),
+      `Piece 12: w.v7.fx exposes lamps ({pos, r, name}) & eclipse windows in seconds (${JSON.stringify({ z: artRes.zFxSummary, art: artRes.artEclipseWindows })})`);
+    check(artRes.roomR2From === 180 && artRes.roomR3From === -90,
+      `Piece 12: w.v7.fx.rooms / roomAt exposes per-room Counter-Sun 'from' bearing (r2=${artRes.roomR2From}, r3=${artRes.roomR3From})`);
+    check(artRes.shutter0 && artRes.shutter0.id === 'artShutter'
+      && artRes.shutter0.mech.segs.length === 3 && artRes.shutter0.mech.period === 16
+      && JSON.stringify(artRes.shutter0.opens) === JSON.stringify([[0, 7], [2.86, 9.86], [5.72, 12.72]]),
+      `Piece 12: w.v7.fx.shutters exposes mech + opens schedule (${JSON.stringify(artRes.shutter0?.opens)})`);
+    // Verify all 3 spans fired within 0.08 s of their exact 1.00 s pre-open times (mod 16: 15.00, 1.86, 4.72)
+    const expectedLouvreTimes = [15.0, 1.86, 4.72];
+    const modDiff = (a, b, p) => { const d = Math.abs((((a - b) % p) + p) % p); return Math.min(d, p - d); };
+    const louvreTimesOk = expectedLouvreTimes.every(et =>
+      artRes.louvreLog.some(ev => modDiff(ev.t, et, 16) <= 0.08 && ev.eta === 1.0 && ev.type === 'wall' && isUnitVec3(ev.dir) && ev.kind === 'louvre')
+    );
+    check(artRes.louvreLog.length === 3 && louvreTimesOk,
+      `Piece 12: shutter 1.00 s pre-open telegraph fires once per span at exact tOpen-1.00s (${JSON.stringify(artRes.louvreLog.map(e => ({ t: e.t, eta: e.eta, kind: e.kind })))})`);
+    check(artRes.gaze0 && artRes.gaze0.from === 180 && artRes.gaze0.mech.cx === -24 && artRes.gaze0.mech.pillars.length === 1 && Array.isArray(artRes.gaze0.rect)
+      && artRes.gaze1 && artRes.gaze1.from === -90 && artRes.gaze1.mech.armW === 22,
+      `Piece 12: w.v7.fx.gazes exposes mech + rect + from (explicit & room-inherited) (${JSON.stringify({ g0: artRes.gaze0?.from, g1: artRes.gaze1?.from })})`);
+    check(artRes.petalLightChecks.length === 3
+      && artRes.petalLightChecks.every(p => p.r === 3.0 && p.lightRange <= p.r * 1.3 + 1e-6 && p.lightDist <= p.r * 1.3 + 1e-6),
+      `Piece 12: moonpetal pools have r=3.0 and PointLight distance capped at <= 1.3*r (${JSON.stringify(artRes.petalLightChecks)})`);
+    check(artRes.petalDayRate < 0 && artRes.petalDayLightInt === 0 && artRes.petalNightLightInt > 0
+      && artRes.petalInRate === 12 && artRes.petalDuskRate === 12 && artRes.petalOutRate === -50
+      && artRes.petalInExp.good >= 0.75 && artRes.petalOutExp.good === 0
+      && artRes.livePetalMeterAfter1s >= 60 && artRes.livePetalMeterAfter1s <= 64 && artRes.livePetalV7Status === 'sun'
+      && artRes.liveOutMeterAfterHalfS < 62,
+      `Piece 12: moonpetal +12/s dusk/night light strictly inside r (wins over tide) (${JSON.stringify({ day: artRes.petalDayRate, inR: artRes.petalInRate, dusk: artRes.petalDuskRate, outR: artRes.petalOutRate, liveIn: artRes.livePetalMeterAfter1s, liveOut: artRes.liveOutMeterAfterHalfS })})`);
 
     await zonesPage.close();
 
