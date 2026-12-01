@@ -1720,7 +1720,7 @@ function updateSky() {
   const label = !isDay ? 'Night' : f < 0.1 ? 'Dawn' : f < 0.38 ? 'Morning' : f < 0.62 ? 'Midday' : f < 0.85 ? 'Afternoon' : 'Dusk';
   ui.clock.textContent = W === W0 ? `Day ${dayNum} · ${label}` : `${label}${waiting ? ' · waiting ⏩' : ''}`;
   // V7 ENGINE
-  if (W.v7) W.v7.sky({ sun, isDay, dayAmt });
+  if (W.v7) W.v7.sky({ sun, isDay, dayAmt, t: clockT });
   // /V7 ENGINE
   return { isDay, f, dayAmt };
 }
@@ -2043,13 +2043,14 @@ function update(dt) {
   const v7Zone = (!lampNear && W.v7 && W.v7.zoneAt) ? W.v7.zoneAt(P.pos, clockT, W.sw) : null;
   const v7Ecl = !!(W.v7 && W.v7.eclipseAt && W.v7.eclipseAt(clockT));
   let v7Sun = sunExposure(P.pos) * (W.v7 && W.v7.light ? W.v7.light.goodIntensity : 1);
-  if (v7Ecl) v7Sun = Math.min(v7Sun, 0.55);
+  if (v7Ecl) v7Sun = Math.min(v7Sun, W.v7.eclipseCap ?? 0.55);
   if (v7Zone && v7Zone.hit === 'shade') v7Sun = 0;
   const e = Math.max(v7Sun, W.def && W.def.light ? W.def.light(W, K, P.pos) : 0);
   // /V7 ENGINE
   expSmooth += (e - expSmooth) * Math.min(1, dt * 8);
   status = lampNear ? 'lamp' : expSmooth > 0.62 ? 'sun' : expSmooth > 0.26 ? 'dapple' : 'shade';
   // V7 ENGINE
+  if (v7Ecl && !lampNear && status === 'sun') status = 'dapple';
   if (v7Zone && !lampNear) {
     if (v7Zone.hit === 'wall' || (v7Zone.hit === 'shade' && e <= 0.26)) status = 'shade';
   }
@@ -2441,6 +2442,7 @@ window.__game.v7 = {
   evalAt: (x, y, z) => { const p = new V3(x, y, z); return (W.v7 && W.v7.light) ? W.v7.light.evalAt(p) : { good: sunExposure(p), evil: 0 }; },
   zoneAt: (x, y, z, t, sw) => (W.v7 && W.v7.zoneAt) ? W.v7.zoneAt(new V3(x, y, z), t ?? clockT, sw ?? W.sw) : null,
   evalRate: (x, y, z, t, sw) => (W.v7 && W.v7.evalRate) ? W.v7.evalRate(new V3(x, y, z), t ?? clockT, sw ?? W.sw) : null,
+  eclipseAt: t => (W.v7 && W.v7.eclipseAt) ? W.v7.eclipseAt(t ?? clockT) : false,
   pose: id => W.v7 ? W.v7.at(id) : null,
   get evil() { return evilSmooth; },
   evalMotion,

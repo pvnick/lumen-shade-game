@@ -649,8 +649,76 @@ export function attachV7(K, w) {
 
   let curT = w.startF * w.day;
   let curSw = def.swInit ? def.swInit(w) : [];
-  function eclipseAt() { return false; }
-  const eclipseSwell = 0;
+
+  // 5c. Eclipse configuration + auto-generated w.events + telegraph hook
+  const eclipseSpec = def.eclipse
+    ? (Array.isArray(def.eclipse)
+        ? { windows: def.eclipse, swell: 4, dim: 'dapple', lead: 2.75 }
+        : {
+            windows: def.eclipse.windows || [],
+            swell: def.eclipse.swell ?? 4,
+            dim: def.eclipse.dim || 'dapple',
+            lead: def.eclipse.lead ?? 2.75,
+          })
+    : null;
+  const eclipseSwell = eclipseSpec ? eclipseSpec.swell : 0;
+  const eclipseCap = eclipseSpec && eclipseSpec.dim === 'shade' ? 0.15 : 0.55;
+
+  function eclipseAt(t = curT) {
+    if (!eclipseSpec || !eclipseSpec.windows.length) return false;
+    const tw = wrapTime(t, ctx);
+    if (tw >= w.day) return false;
+    const f = tw / w.day;
+    for (let i = 0; i < eclipseSpec.windows.length; i++) {
+      const win = eclipseSpec.windows[i];
+      if (f >= win[0] && f <= win[1]) return true;
+    }
+    return false;
+  }
+
+  if (eclipseSpec && eclipseSpec.windows.length) {
+    const baseEvs = Array.isArray(w.events)
+      ? w.events.slice()
+      : (Array.isArray(def.events) ? def.events.map(e => ({ ...e })) : []);
+    for (const [f0, f1] of eclipseSpec.windows) {
+      baseEvs.push({ f: f0, go: false, text: 'Eclipse begins' });
+      baseEvs.push({ f: f1, go: true, text: 'Eclipse ends' });
+    }
+    w.events = baseEvs;
+  }
+
+  const telegraphListeners = [];
+  const eclipseTeleFired = new Set();
+  function onTelegraph(fn) {
+    if (typeof fn === 'function') telegraphListeners.push(fn);
+    return () => {
+      const idx = telegraphListeners.indexOf(fn);
+      if (idx >= 0) telegraphListeners.splice(idx, 1);
+    };
+  }
+  function emitTelegraph(ev) {
+    for (let i = 0; i < telegraphListeners.length; i++) {
+      try { telegraphListeners[i](ev); } catch (e) {}
+    }
+  }
+  function checkEclipseTelegraph(t) {
+    if (!eclipseSpec || !eclipseSpec.windows.length) return;
+    const tw = wrapTime(t, ctx);
+    const lead = eclipseSpec.lead;
+    for (let i = 0; i < eclipseSpec.windows.length; i++) {
+      const [f0, f1] = eclipseSpec.windows[i];
+      const tStart = f0 * w.day;
+      const gap = ((tStart - tw) % ctx.cycle + ctx.cycle) % ctx.cycle;
+      if (gap > 0 && gap <= lead) {
+        if (!eclipseTeleFired.has(i)) {
+          eclipseTeleFired.add(i);
+          emitTelegraph({ kind: 'eclipse', id: `eclipse_${i}`, inSec: +gap.toFixed(2), f0, f1, text: 'Eclipse begins' });
+        }
+      } else if (gap > lead + 1) {
+        eclipseTeleFired.delete(i);
+      }
+    }
+  }
 
   function evalSunsAt(t, sw) {
     const tw = wrapTime(t, ctx);
@@ -790,9 +858,11 @@ export function attachV7(K, w) {
       const ecl = eclipseAt(t);
       zones.updateVisuals(t, w.sw, ecl, ecl ? eclipseSwell : 0);
     }
+    checkEclipseTelegraph(t);
   }
 
   function sunAt(t, sunDir, isDay) {
+    curT = t;
     if (goodState.motion || goodState.drivenByMover) {
       if (goodState.motion && !goodState.drivenByMover) {
         const pose = evalMotion(goodState.motion, t, w.sw, ctx);
@@ -812,10 +882,16 @@ export function attachV7(K, w) {
     if (evilState) evalSunsAt(t, w.sw);
   }
 
+  const eclipseTint = new THREE.Color(0x8878b8);
   function sky(o) {
     if (goodSpec && o && o.sun) {
       if (goodState.color) o.sun.color.multiply(goodState.color);
       if (goodSpec.intensity !== undefined) o.sun.intensity *= goodState.intensity;
+    }
+    const eclNow = eclipseAt(o && o.t !== undefined ? o.t : curT);
+    if (eclNow && o && o.sun) {
+      o.sun.intensity *= 0.28;
+      o.sun.color.lerp(eclipseTint, 0.55);
     }
     if (evilState) {
       const P = K.P;
@@ -921,7 +997,7 @@ export function attachV7(K, w) {
     const z = zones ? zones.query(p, tw, sw, ecl, ecl ? eclipseSwell : 0) : null;
     const gInt = light ? light.goodIntensity : goodState.intensity;
     let g = isDay ? K.sunExposure(p) * gInt : 0;
-    if (ecl) g = Math.min(g, 0.55);
+    if (ecl) g = Math.min(g, eclipseCap);
     if (z && z.hit === 'shade') g = 0;
     if (def.light) g = Math.max(g, def.light(w, K, p));
     let baseRate;
@@ -950,6 +1026,7 @@ export function attachV7(K, w) {
       startLamp: w.startLamp ? w.startLamp.name : null,
       movers: movers.map(m => ({ id: m.id, kind: m.kind, p: m.pose.p.slice(), world: m.world.slice(), yaw: m.pose.yaw, u: m.pose.u })),
       zones: zones ? zones.list.map(z => ({ id: z.id, kind: z.kind, mech: z.mechType, static: z.isStatic })) : [],
+      eclipse: eclipseSpec ? { windows: eclipseSpec.windows, swell: eclipseSwell, dim: eclipseSpec.dim, active: eclipseAt(curT) } : null,
       evilSun: evilState ? {
         active: evilState.active,
         dir: [evilState.dir.x, evilState.dir.y, evilState.dir.z],
@@ -961,7 +1038,7 @@ export function attachV7(K, w) {
     };
   }
 
-  w.v7 = { movers, zones, light, apply, tick, sunAt, sky, at, clear, near, zoneAt, speedMul, evalRate, eclipseAt, debug };
+  w.v7 = { movers, zones, light, apply, tick, sunAt, sky, at, clear, near, zoneAt, speedMul, evalRate, eclipseAt, eclipseCap, onTelegraph, emitTelegraph, debug };
 
   // Wrap def lifecycle methods ONCE per def (and supply defaults for pure-data levels)
   if (!def._v7Wrapped) {
@@ -983,10 +1060,12 @@ export function attachV7(K, w) {
       else w2.sw = def.swInit(w2).slice();
       if (w2.v7) {
         for (const m of w2.v7.movers) m.livePrev = null;
+        if (w2.v7._resetState) w2.v7._resetState();
         w2.v7.apply(w2.startF * w2.day, w2.sw);
       }
     };
   }
+  w.v7._resetState = () => { eclipseTeleFired.clear(); };
 
   // Initial pose at startF
   apply(w.startF * w.day, def.swInit ? def.swInit(w) : []);
