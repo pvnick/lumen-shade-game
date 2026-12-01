@@ -20,6 +20,10 @@ const SAMPLES = {
   warn:               { file: 'warn.mp3',             gain: 0.55 },
   die:                { file: 'death.mp3',            gain: 0.50 },
   chime:              { file: 'level-solved.mp3',     gain: 0.48 },
+  rekindle:           { file: 'rekindle.mp3',         gain: 0.40 },
+  open:               { file: 'open.mp3',             gain: 0.44 },
+  creep:              { file: 'creep.mp3',            gain: 0.42 },
+  tick:               { file: 'tick.mp3',             gain: 0.34 },
 };
 const SURFACES = new Set(['grass', 'stone', 'wood', 'crystal', 'cloud']);
 
