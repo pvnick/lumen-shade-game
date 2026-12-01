@@ -1,0 +1,13 @@
+Inspected the reference textures in `/workspace/dream-tex/` (`bark.png`, `grass.png`, and `moss_soil.png` — all 1024×1024 soft-painterly pastel textures) and launched four parallel image-generation tasks for `vine_bark.png`, `vine_leaves.png`, `vine_flowers.png`, and `vine_moss.png`. Waiting for them to finish so I can inspect and verify each output.
+`vine_leaves.png` and `vine_moss.png` hit an image-generation quota limit (`RESOURCE_EXHAUSTED` / HTTP 429). `vine_bark.png` and `vine_flowers.png` are still running — waiting for them to finish before reporting final status.
+I was only able to generate **1 of the 4 textures** before the image generation tool hit its quota limit (`RESOURCE_EXHAUSTED`, HTTP 429: *"You have exhausted your capacity on this model. Your quota will reset after ~4h30m"*). Per your instructions, I did **not** substitute code-drawn images for the remaining three.
+
+### Generated & Saved
+- [vine_bark.png](file:///workspace/lumen-assets/vine-tex/vine_bark.png) — **1024 × 1024 px** (8-bit RGB PNG). Soft-painterly vertical fibrous vine bark blending the dusty mauve tones of [bark.png](file:///workspace/dream-tex/bark.png) with pastel mossy greens matching [grass.png](file:///workspace/dream-tex/grass.png), seamless in both directions.
+
+### Not Generated (Blocked by Image Generation Quota)
+- `vine_leaves.png` — failed with `RESOURCE_EXHAUSTED` (HTTP 429).
+- `vine_flowers.png` — failed with `RESOURCE_EXHAUSTED` (HTTP 429).
+- `vine_moss.png` — failed with `RESOURCE_EXHAUSTED` (HTTP 429).
+
+Once the image generation quota resets (in ~4h30m), re-run the request for the remaining three textures (`vine_leaves.png`, `vine_flowers.png`, and `vine_moss.png`). You can also use `/schedule` if you'd like to retry automatically after the reset window.
