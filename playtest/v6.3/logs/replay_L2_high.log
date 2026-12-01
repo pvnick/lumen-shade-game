@@ -1,0 +1,4 @@
+REPLAY 2 {"ok":true,"state":"levelwon","f":0.611,"minM":25,"minAt":"wait>Cc2 f=0.552","deaths":0}
+   act pull the root-bell lever @f=0.202 m=100
+ERRORS []
+RESULT PASS

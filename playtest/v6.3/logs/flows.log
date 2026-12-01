@@ -1,0 +1,2 @@
+title {"state":"start","level":0,"meter":100,"status":"lamp","f":0.131,"pos":[0,0,-77],"vel":0,"waiting":false,"resting":false,"cp":null,"deaths":0,"menu":false,"done":false,"deadUI":false,"start":true,"card":false,"hint":"","ev":"","muted":false}
+checkpointStart {"L1_cpAfterStart":null,"L1_afterDeath":{"cp":null,"pos":[5027.5,0,12.5],"state":"play","f":0.087},"L4_cpAfterStart":null,"L4_afterDeath":{"cp":null,"pos":[3052.5,0,7.5],"state":"play","f":0.167}}

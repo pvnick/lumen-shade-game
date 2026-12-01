@@ -1,0 +1,5 @@
+REPLAY 2 {"ok":false,"state":"dead","f":0.53,"minM":0,"minAt":"wait>Co2 f=0.530","deaths":1}
+   act pull the root-bell lever @f=0.202 m=100
+   FAIL went dark / fell at f=0.530 pos=980.1,0.0,24.3
+ERRORS []
+RESULT FAIL

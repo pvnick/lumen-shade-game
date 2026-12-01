@@ -86,7 +86,8 @@ for (const l of LV) {
     for (const w of wps) { if (w === 'J') { await btnTap('tJump'); continue; } const r = w[0] === 'C' ? await go(w[1], w[2], 300, true) : await go(w[0], w[1]); if (r !== 'ok') { o.notes.push(`wp ${JSON.stringify(w)}: ${r}`); if (r === 'dead') { o.deaths++; await F(250); } } const s = await p.evaluate(() => __game.state); if (s === 'won') break; }
     await stickOff(); await F(10); o.result = await p.evaluate(() => __game.state === 'won' ? 'PASS' : 'FAIL'); await F(1, true); await shot('L0_end');
   } else {
-    const plan = await p.evaluate(l => { const x = __game.solve(l, { margin: 25 }); __game.startGame(l); return x.ok ? x.steps : null; }, l); await F(2);
+    let plan = await p.evaluate(l => { const x = __game.solve(l, { margin: 25 }); __game.startGame(l); return x.ok ? x.steps : null; }, l); await F(2);
+    if (process.env.PLANQ && (process.env.PLANL || '2').split(',').includes(String(l))) { const p2 = await b.newPage(); await p2.goto(LIVE + '?capture&q=' + process.env.PLANQ, { timeout: 180000 }); await p2.waitForFunction('window.__game && window.__game.frame'); plan = await p2.evaluate(l => __game.solve(l, { margin: 25 }).steps, l); await p2.close(); o.notes.push('plan solved on ' + process.env.PLANQ + ' (own-quality plan walks off the Co2 edge)'); }
     await F(1, true); await shot(`L${l}_start`);
     for (const s of plan.slice(1)) { const stt = await p.evaluate(() => __game.state); if (stt === 'levelwon') break;
       if (s.type === 'act') { await stickOff(); await F(2); await btnTap('tUse'); await F(2); continue; }
@@ -102,4 +103,4 @@ await p.evaluate(() => { const G = __game; G.startGame(1); G.teleport(G.world.go
 R.levelsMenu = await p.evaluate(() => { const e = document.querySelector('#levels .panel') || document.getElementById('levels'); const r = e.getBoundingClientRect(); const c = document.getElementById('levelsClose').getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom), vh: innerHeight, closeVisible: c.bottom <= innerHeight && c.top >= 0, scrollable: e.scrollHeight > e.clientHeight }; });
 // a death in the Vale shows a Rekindle button: reachable?
 await p.evaluate(() => { __game.startGame(0); __game.frame(3, false); __game.die(); __game.frame(80, false); }); await F(1, true); await shot('vale_dead'); R.respawnBtnReachable = inView(await rect('#respawnBtn'));
-R.errs = errs.slice(0, 5); fs.writeFileSync(`${SH}${dev}.json`, JSON.stringify(R, null, 1)); console.log(JSON.stringify(R)); await b.close();
+R.errs = errs.slice(0, 5); fs.writeFileSync(`${SH}${dev}${process.env.TAG || ""}.json`, JSON.stringify(R, null, 1)); console.log(JSON.stringify(R)); await b.close();

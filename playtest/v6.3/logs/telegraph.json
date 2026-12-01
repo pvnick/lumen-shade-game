@@ -1,0 +1,527 @@
+{
+ "underCard": {
+  "L1": {
+   "cardStill": false,
+   "introHold": false,
+   "df": 0.06875,
+   "meter": 100,
+   "state": "play",
+   "cuesUnderCard": [],
+   "cuesAfterBegin": []
+  },
+  "L2": {
+   "cardStill": false,
+   "introHold": false,
+   "df": 0.06875,
+   "meter": 100,
+   "state": "play",
+   "cuesUnderCard": [],
+   "cuesAfterBegin": []
+  },
+  "L3": {
+   "cardStill": false,
+   "introHold": false,
+   "df": 0.06875,
+   "meter": 67,
+   "state": "play",
+   "cuesUnderCard": [],
+   "cuesAfterBegin": []
+  },
+  "L4": {
+   "cardStill": false,
+   "introHold": false,
+   "df": 0.06875,
+   "meter": 0,
+   "state": "dead",
+   "cuesUnderCard": [
+    "warn",
+    "die"
+   ],
+   "cuesAfterBegin": [
+    "warn",
+    "die",
+    "rekindle",
+    "tick",
+    "tick",
+    "tick"
+   ]
+  },
+  "L5": {
+   "cardStill": false,
+   "introHold": false,
+   "df": 0.06875,
+   "meter": 100,
+   "state": "play",
+   "cuesUnderCard": [
+    "open",
+    "warn",
+    "creep",
+    "warn",
+    "die",
+    "rekindle",
+    "open"
+   ],
+   "cuesAfterBegin": [
+    "open",
+    "warn",
+    "creep",
+    "warn",
+    "die",
+    "rekindle",
+    "open"
+   ]
+  }
+ },
+ "temple_idle": {
+  "died": 10.1,
+  "ev": [
+   {
+    "t": 0.03,
+    "cue": "die",
+    "meter": 99.9,
+    "status": "dapple",
+    "state": "play"
+   },
+   {
+    "t": 0.03,
+    "cue": "rekindle",
+    "meter": 99.9,
+    "status": "dapple",
+    "state": "play"
+   },
+   {
+    "t": 0.03,
+    "cue": "open",
+    "meter": 99.9,
+    "status": "dapple",
+    "state": "play"
+   },
+   {
+    "t": 0.03,
+    "stateChange": "play",
+    "meter": 99.9
+   },
+   {
+    "t": 6.1,
+    "cue": "warn",
+    "meter": 39.8,
+    "status": "shade",
+    "state": "play"
+   },
+   {
+    "t": 10.1,
+    "cue": "die",
+    "meter": 0,
+    "status": "shade",
+    "state": "dead"
+   },
+   {
+    "t": 10.1,
+    "stateChange": "dead",
+    "meter": 0
+   },
+   {
+    "t": 11.2,
+    "cue": "rekindle",
+    "meter": 100,
+    "status": "shade",
+    "state": "play"
+   },
+   {
+    "t": 11.2,
+    "cue": "tick",
+    "meter": 100,
+    "status": "shade",
+    "state": "play"
+   },
+   {
+    "t": 11.2,
+    "stateChange": "play",
+    "meter": 100
+   },
+   {
+    "t": 11.37,
+    "cue": "tick",
+    "meter": 99.4,
+    "status": "shade",
+    "state": "play"
+   },
+   {
+    "t": 12.4,
+    "cue": "tick",
+    "meter": 89.1,
+    "status": "shade",
+    "state": "play"
+   },
+   {
+    "t": 13.4,
+    "cue": "tick",
+    "meter": 79.1,
+    "status": "shade",
+    "state": "play"
+   },
+   {
+    "t": 14.4,
+    "cue": "open",
+    "meter": 69.1,
+    "status": "shade",
+    "state": "play"
+   },
+   {
+    "t": 14.4,
+    "cue": "open",
+    "meter": 69.1,
+    "status": "shade",
+    "state": "play"
+   },
+   {
+    "t": 17.33,
+    "cue": "warn",
+    "meter": 39.8,
+    "status": "shade",
+    "state": "play"
+   }
+  ],
+  "sfxLogLen": 23
+ },
+ "isles_idle": {
+  "died": 6.47,
+  "ev": [
+   {
+    "t": 0.03,
+    "cue": "warn",
+    "meter": 100,
+    "status": "sun",
+    "state": "play"
+   },
+   {
+    "t": 0.03,
+    "cue": "open",
+    "meter": 100,
+    "status": "sun",
+    "state": "play"
+   },
+   {
+    "t": 0.03,
+    "cue": "warn",
+    "meter": 100,
+    "status": "sun",
+    "state": "play"
+   },
+   {
+    "t": 0.03,
+    "stateChange": "play",
+    "meter": 100
+   },
+   {
+    "t": 0.37,
+    "cue": "creep",
+    "meter": 100,
+    "status": "sun",
+    "state": "play"
+   },
+   {
+    "t": 4.67,
+    "cue": "warn",
+    "meter": 39.5,
+    "status": "shade",
+    "state": "play"
+   },
+   {
+    "t": 6.47,
+    "cue": "die",
+    "meter": 0,
+    "status": "shade",
+    "state": "dead"
+   },
+   {
+    "t": 6.47,
+    "stateChange": "dead",
+    "meter": 0
+   },
+   {
+    "t": 7.57,
+    "cue": "rekindle",
+    "meter": 100,
+    "status": "sun",
+    "state": "play"
+   },
+   {
+    "t": 7.57,
+    "stateChange": "play",
+    "meter": 100
+   },
+   {
+    "t": 7.73,
+    "cue": "open",
+    "meter": 100,
+    "status": "sun",
+    "state": "play"
+   },
+   {
+    "t": 13.03,
+    "cue": "creep",
+    "meter": 100,
+    "status": "sun",
+    "state": "play"
+   },
+   {
+    "t": 13.27,
+    "cue": "warn",
+    "meter": 100,
+    "status": "sun",
+    "state": "play"
+   }
+  ],
+  "sfxLogLen": 32
+ },
+ "prism_idle": {
+  "died": 33.43,
+  "ev": [
+   {
+    "t": 0.03,
+    "cue": "open",
+    "meter": 100,
+    "status": "sun",
+    "state": "play"
+   },
+   {
+    "t": 0.03,
+    "cue": "creep",
+    "meter": 100,
+    "status": "sun",
+    "state": "play"
+   },
+   {
+    "t": 0.03,
+    "cue": "warn",
+    "meter": 100,
+    "status": "sun",
+    "state": "play"
+   },
+   {
+    "t": 0.03,
+    "stateChange": "play",
+    "meter": 100
+   },
+   {
+    "t": 20.1,
+    "cue": "warn",
+    "meter": 39.9,
+    "status": "dapple",
+    "state": "play"
+   },
+   {
+    "t": 29.6,
+    "cue": "tick",
+    "meter": 11.4,
+    "status": "dapple",
+    "state": "play"
+   },
+   {
+    "t": 29.8,
+    "cue": "tick",
+    "meter": 10.8,
+    "status": "dapple",
+    "state": "play"
+   },
+   {
+    "t": 30.8,
+    "cue": "tick",
+    "meter": 7.8,
+    "status": "dapple",
+    "state": "play"
+   },
+   {
+    "t": 31.8,
+    "cue": "tick",
+    "meter": 4.8,
+    "status": "dapple",
+    "state": "play"
+   },
+   {
+    "t": 32.8,
+    "cue": "open",
+    "meter": 1.8,
+    "status": "dapple",
+    "state": "play"
+   },
+   {
+    "t": 33.43,
+    "cue": "die",
+    "meter": 0,
+    "status": "dapple",
+    "state": "dead"
+   },
+   {
+    "t": 33.43,
+    "stateChange": "dead",
+    "meter": 0
+   },
+   {
+    "t": 34.53,
+    "cue": "rekindle",
+    "meter": 100,
+    "status": "dapple",
+    "state": "play"
+   },
+   {
+    "t": 34.53,
+    "stateChange": "play",
+    "meter": 100
+   }
+  ],
+  "sfxLogLen": 40
+ },
+ "canopy_floor": {
+  "died": 1.5,
+  "ev": [
+   {
+    "t": 0.03,
+    "cue": "open",
+    "meter": 100,
+    "status": "sun",
+    "state": "play"
+   },
+   {
+    "t": 0.03,
+    "cue": "die",
+    "meter": 100,
+    "status": "sun",
+    "state": "play"
+   },
+   {
+    "t": 0.03,
+    "cue": "rekindle",
+    "meter": 100,
+    "status": "sun",
+    "state": "play"
+   },
+   {
+    "t": 0.03,
+    "stateChange": "play",
+    "meter": 100
+   },
+   {
+    "t": 1.5,
+    "cue": "die",
+    "meter": 0,
+    "status": "shade",
+    "state": "dead"
+   },
+   {
+    "t": 1.5,
+    "stateChange": "dead",
+    "meter": 0
+   },
+   {
+    "t": 2.6,
+    "cue": "rekindle",
+    "meter": 100,
+    "status": "shade",
+    "state": "play"
+   },
+   {
+    "t": 2.6,
+    "stateChange": "play",
+    "meter": 100
+   }
+  ],
+  "sfxLogLen": 42
+ },
+ "vale_night": {
+  "died": null,
+  "ev": [
+   {
+    "t": 0.03,
+    "cue": "rekindle",
+    "meter": 100,
+    "status": "lamp",
+    "state": "play"
+   },
+   {
+    "t": 0.03,
+    "cue": "die",
+    "meter": 100,
+    "status": "lamp",
+    "state": "play"
+   },
+   {
+    "t": 0.03,
+    "cue": "rekindle",
+    "meter": 100,
+    "status": "lamp",
+    "state": "play"
+   },
+   {
+    "t": 0.03,
+    "stateChange": "play",
+    "meter": 100
+   }
+  ],
+  "sfxLogLen": 42
+ },
+ "tutorial_shade": {
+  "died": 4.3,
+  "ev": [
+   {
+    "t": 0.03,
+    "cue": "rekindle",
+    "meter": 100,
+    "status": "sun",
+    "state": "play"
+   },
+   {
+    "t": 0.03,
+    "cue": "die",
+    "meter": 100,
+    "status": "sun",
+    "state": "play"
+   },
+   {
+    "t": 0.03,
+    "cue": "rekindle",
+    "meter": 100,
+    "status": "sun",
+    "state": "play"
+   },
+   {
+    "t": 0.03,
+    "stateChange": "play",
+    "meter": 100
+   },
+   {
+    "t": 2.63,
+    "cue": "warn",
+    "meter": 39.7,
+    "status": "shade",
+    "state": "play"
+   },
+   {
+    "t": 4.3,
+    "cue": "die",
+    "meter": 0,
+    "status": "shade",
+    "state": "dead"
+   },
+   {
+    "t": 4.3,
+    "stateChange": "dead",
+    "meter": 0
+   },
+   {
+    "t": 5.4,
+    "cue": "rekindle",
+    "meter": 100,
+    "status": "shade",
+    "state": "play"
+   },
+   {
+    "t": 5.4,
+    "stateChange": "play",
+    "meter": 100
+   }
+  ],
+  "sfxLogLen": 45
+ }
+}

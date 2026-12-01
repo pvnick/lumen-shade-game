@@ -1,0 +1,241 @@
+{
+ "L1": [
+  {
+   "t": 0.03,
+   "card": true,
+   "introHold": true,
+   "f": 0.08,
+   "meter": 100
+  },
+  {
+   "t": 0.03,
+   "state": "play",
+   "cause": null
+  },
+  {
+   "t": 9.03,
+   "card": false,
+   "introHold": false,
+   "f": 0.0802,
+   "meter": 99.9
+  }
+ ],
+ "L2": [
+  {
+   "t": 0.03,
+   "card": true,
+   "introHold": true,
+   "f": 0.12,
+   "meter": 100
+  },
+  {
+   "t": 0.03,
+   "state": "play",
+   "cause": null
+  },
+  {
+   "t": 9.03,
+   "card": false,
+   "introHold": false,
+   "f": 0.1202,
+   "meter": 100
+  }
+ ],
+ "L3": [
+  {
+   "t": 0.03,
+   "card": true,
+   "introHold": true,
+   "f": 0.12,
+   "meter": 100
+  },
+  {
+   "t": 0.03,
+   "state": "play",
+   "cause": null
+  },
+  {
+   "t": 9.03,
+   "card": false,
+   "introHold": false,
+   "f": 0.1202,
+   "meter": 99.9
+  }
+ ],
+ "L4": [
+  {
+   "t": 0.03,
+   "card": true,
+   "introHold": true,
+   "f": 0.16,
+   "meter": 100
+  },
+  {
+   "t": 0.03,
+   "state": "play",
+   "cause": null
+  },
+  {
+   "t": 9.03,
+   "card": false,
+   "introHold": false,
+   "f": 0.1602,
+   "meter": 99.7
+  },
+  {
+   "t": 15.03,
+   "cue": "warn",
+   "card": false,
+   "meter": 39.7,
+   "status": "shade"
+  },
+  {
+   "t": 19.03,
+   "cue": "die",
+   "card": false,
+   "meter": 0,
+   "status": "shade"
+  },
+  {
+   "t": 19.03,
+   "state": "dead",
+   "cause": "shade"
+  }
+ ],
+ "L5": [
+  {
+   "t": 0.03,
+   "card": true,
+   "introHold": true,
+   "f": 0.12,
+   "meter": 100
+  },
+  {
+   "t": 0.03,
+   "cue": "open",
+   "card": true,
+   "meter": 100,
+   "status": "sun"
+  },
+  {
+   "t": 0.03,
+   "state": "play",
+   "cause": null
+  },
+  {
+   "t": 9.03,
+   "card": false,
+   "introHold": false,
+   "f": 0.1202,
+   "meter": 100
+  },
+  {
+   "t": 9.03,
+   "cue": "warn",
+   "card": false,
+   "meter": 100,
+   "status": "sun"
+  },
+  {
+   "t": 9.17,
+   "cue": "creep",
+   "card": false,
+   "meter": 100,
+   "status": "sun"
+  },
+  {
+   "t": 13.83,
+   "cue": "warn",
+   "card": false,
+   "meter": 39.5,
+   "status": "shade"
+  },
+  {
+   "t": 15.63,
+   "cue": "die",
+   "card": false,
+   "meter": 0,
+   "status": "shade"
+  },
+  {
+   "t": 15.63,
+   "state": "dead",
+   "cause": "shade"
+  }
+ ],
+ "canopyFloor": {
+  "start": [
+   1002.7,
+   7.4,
+   -12.2,
+   0
+  ],
+  "tr": [
+   [
+    0,
+    0,
+    100,
+    "sun",
+    "play"
+   ],
+   [
+    0.2,
+    0,
+    98.9,
+    "shade",
+    "play"
+   ],
+   [
+    0.4,
+    0,
+    96.5,
+    "shade",
+    "play"
+   ],
+   [
+    0.6,
+    0,
+    94.1,
+    "shade",
+    "play"
+   ],
+   [
+    0.8,
+    0,
+    91.7,
+    "shade",
+    "play"
+   ],
+   [
+    1,
+    0,
+    89.3,
+    "shade",
+    "play"
+   ],
+   [
+    1.2,
+    0,
+    86.9,
+    "shade",
+    "play"
+   ],
+   [
+    1.4,
+    0,
+    84.5,
+    "shade",
+    "play"
+   ],
+   [
+    "dead",
+    "fell",
+    [
+     1012.7,
+     0,
+     -2.2
+    ]
+   ]
+  ]
+ }
+}
