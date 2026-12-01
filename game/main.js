@@ -1,4 +1,4 @@
-// Lumen v4: Foto and the moving sun (Blender-built animated Foto, shade-reactive music)
+// Lumen v5: Foto and the moving sun. v4 Blender-built Foto + shade music; v5 adds the Sunlit Vale prologue plus four puzzle mazes (levels.js)
 import * as THREE from 'three';
 import { EffectComposer } from './vendor/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from './vendor/addons/postprocessing/RenderPass.js';
@@ -7,6 +7,8 @@ import { OutputPass } from './vendor/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from './vendor/addons/postprocessing/ShaderPass.js';
 import { music } from './audio.js';
 import { loadFoto } from './foto.js';
+import { LEVELS } from './levels.js';
+import { solveLevel, naiveCheck } from './solver.js';
 
 // ---------------------------------------------------------------- utils
 let seed = 20261130;
@@ -335,17 +337,22 @@ function makeTemplate(kind, lod = 0) {
 }
 
 // ---------------------------------------------------------------- world data
-const boxes = [];   // collision boxes
-const cyls = [];    // trunks/posts
-const ramps = [];
-const occ = [];     // light occluders (analytic, used for light exposure)
-const lamps = [];
+// v5: every world (the Sunlit Vale = level 0, and each puzzle maze) owns its own collision/occluder/lamp lists and
+// scene group; the helpers below always write into the *current* lists/group, swapped by useArrays().
+let boxes = [];   // collision boxes
+let cyls = [];    // trunks/posts
+let ramps = [];
+let occ = [];     // light occluders (analytic, used for light exposure)
+let lamps = [];
+const overWorld = new THREE.Group(); overWorld.name = 'SunlitVale'; scene.add(overWorld);
+let root = overWorld;
+let W = { id: 0, floorY: 0, bounds: [-50, 50, -88, 154] };   // current world (filled in below)
 const BOXG = new THREE.BoxGeometry(1, 1, 1);
 const CYLG = new THREE.CylinderGeometry(1, 1, 1, 10);
 function mesh(geo, m, x, y, z, sx = 1, sy = 1, sz = 1, yaw = 0, cast = true) {
   const o = new THREE.Mesh(geo, m);
   o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.rotation.y = yaw;
-  o.castShadow = cast; o.receiveShadow = true; scene.add(o); return o;
+  o.castShadow = cast; o.receiveShadow = true; root.add(o); return o;
 }
 function colBox(x, y0, z, w, h, d, yaw = 0, o = {}) {
   const b = { x, z, y0, y1: y0 + h, hw: w / 2, hd: d / 2, c: Math.cos(yaw), s: Math.sin(yaw), thin: !!o.thin };
@@ -371,7 +378,7 @@ function flushBatches() {
     const b = batches[k]; if (!b.list.length) continue;
     const chunks = {};
     for (const p of b.list) { const key = Math.floor(p.x / 50) + ',' + Math.floor(p.z / 50); (chunks[key] = chunks[key] || []).push(p); }
-    instMeshes[k] = [];
+    instMeshes[k] = instMeshes[k] || [];
     for (const key in chunks) {
       const list = chunks[key];
       const im = new THREE.InstancedMesh(b.geo, b.m, list.length);
@@ -383,8 +390,9 @@ function flushBatches() {
       im.castShadow = b.cast; im.receiveShadow = true;
       if (b.depthMat) im.customDepthMaterial = b.depthMat;
       im.computeBoundingSphere(); im.userData.full = list.length;
-      scene.add(im); instMeshes[k].push(im);
+      root.add(im); instMeshes[k].push(im);
     }
+    b.list = [];
   }
 }
 
@@ -452,13 +460,13 @@ function birch(x, z) {
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   g.computeVertexNormals();
   const ground = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, map: tex.ground }));
-  ground.receiveShadow = true; scene.add(ground);
+  ground.receiveShadow = true; root.add(ground);
 }
 function pathStrip(x1, z1, x2, z2, w) {
   const dx = x2 - x1, dz = z2 - z1, L = Math.hypot(dx, dz);
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, L + w * 0.6), mat.path);
   m.rotation.order = 'YXZ'; m.rotation.y = Math.atan2(dx, dz); m.rotation.x = -Math.PI / 2;
-  m.position.set((x1 + x2) / 2, 0.02, (z1 + z2) / 2); m.receiveShadow = true; scene.add(m);
+  m.position.set((x1 + x2) / 2, 0.02, (z1 + z2) / 2); m.receiveShadow = true; root.add(m);
 }
 
 // ---------------------------------------------------------------- village
@@ -499,7 +507,7 @@ function stall(x, z, yaw, awn) {
   box(x, 2.3, z, 3.2, 0.06, 2.6, awn, yaw, { thin: true, t: 0.45 });
 }
 function lamp(x, y, z, kind, name) {
-  const g = new THREE.Group(); g.position.set(x, y, z); scene.add(g);
+  const g = new THREE.Group(); g.position.set(x, y, z); root.add(g);
   if (kind === 'post') {
     const p = new THREE.Mesh(CYLG, mat.darkwood); p.scale.set(0.12, 2.6, 0.12); p.position.y = 1.3; p.castShadow = true; g.add(p);
     const arm = new THREE.Mesh(BOXG, mat.darkwood); arm.scale.set(0.8, 0.1, 0.1); arm.position.set(0.35, 2.55, 0); g.add(arm);
@@ -525,7 +533,7 @@ function lamp(x, y, z, kind, name) {
 pathStrip(0, -84, 0, -24, 3.2);
 pathStrip(0, -44, -22, -36, 2.2); pathStrip(0, -44, 20, -30, 2.2);
 pathStrip(0, -64, -14, -66, 1.8); pathStrip(0, -64, 12, -66, 1.8);
-{ const sq = new THREE.Mesh(new THREE.CircleGeometry(7.5, 32), mat.path); sq.rotation.x = -Math.PI / 2; sq.position.set(0, 0.025, -44); sq.receiveShadow = true; scene.add(sq); }
+{ const sq = new THREE.Mesh(new THREE.CircleGeometry(7.5, 32), mat.path); sq.rotation.x = -Math.PI / 2; sq.position.set(0, 0.025, -44); sq.receiveShadow = true; root.add(sq); }
 cottage(-11, -70, 7, 6, 3.4, 0.1, mat.wall, mat.roof);
 cottage(11, -71, 6, 6, 3.2, -0.15, mat.wall2, mat.roof2);
 cottage(-15, -58, 6, 7, 3.6, 0.3, mat.wall3, mat.roof);
@@ -583,13 +591,13 @@ function giant(x, z, idx) {
     grow(wood, tips, new V3(Math.cos(a) * 0.4, y, Math.sin(a) * 0.4), new V3(Math.cos(a), 0.55, Math.sin(a)).normalize(), 6.5, 0.45, 1, o);
   }
   fillCanopy(leaves, new V3(0, 15.5, 0), 7, 4.2, 170, 2.8, lTints.concat(dTints), tips);
-  const wm = new THREE.Mesh(mergeGeos(wood), mat.bark); wm.position.set(x, 0, z); wm.castShadow = wm.receiveShadow = true; scene.add(wm);
-  const lm = new THREE.Mesh(mergeGeos(leaves), leafL.m); lm.customDepthMaterial = leafL.d; lm.position.set(x, 0, z); lm.castShadow = lm.receiveShadow = true; scene.add(lm);
+  const wm = new THREE.Mesh(mergeGeos(wood), mat.bark); wm.position.set(x, 0, z); wm.castShadow = wm.receiveShadow = true; root.add(wm);
+  const lm = new THREE.Mesh(mergeGeos(leaves), leafL.m); lm.customDepthMaterial = leafL.d; lm.position.set(x, 0, z); lm.castShadow = lm.receiveShadow = true; root.add(lm);
   colCyl(x, z, 1.2, 0, 17, { climb: true, climbTop: PLAT + 0.15 });
   occ.push({ type: 'box', x, z, y0: 0, y1: 17, hw: 1.0, hd: 1.0, c: 1, s: 0, t: 0 });
   occSph(x, 15.5, z, 7, 0.6, 0.55);
   const vp = []; for (let i = 0; i <= 70; i++) { const a = i * 0.42, y = 0.2 + i * (PLAT + 0.4) / 70; const rad = 1.62 - y * 0.035; vp.push(new V3(x + Math.cos(a) * rad, y, z + Math.sin(a) * rad)); }
-  scene.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(vp), 180, 0.07, 5), mat.vine));
+  root.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(vp), 180, 0.07, 5), mat.vine));
   box(x, PLAT - 0.4, z, 5.6, 0.4, 5.6, mat.wood, 0, { thin: true });
   for (const [dx, dz] of [[-2.6, -2.6], [2.6, -2.6], [-2.6, 2.6], [2.6, 2.6]]) mesh(CYLG, mat.darkwood, x + dx, PLAT + 0.45, z + dz, 0.08, 0.9, 0.08, 0, false);
   shrooms(x, z, 6);
@@ -615,7 +623,7 @@ function ramp(ax, ay, az, bx, by, bz, w) {
   const dx = bx - ax, dz = bz - az, L2 = Math.hypot(dx, dz), dy = by - ay, L3 = Math.hypot(L2, dy);
   const m = new THREE.Mesh(boxGeo(w, 0.3, L3), mat.wood);
   m.rotation.order = 'YXZ'; m.rotation.y = Math.atan2(dx, dz); m.rotation.x = -Math.atan2(dy, L2);
-  m.position.set((ax + bx) / 2, (ay + by) / 2 - 0.15, (az + bz) / 2); m.receiveShadow = true; m.castShadow = true; scene.add(m);
+  m.position.set((ax + bx) / 2, (ay + by) / 2 - 0.15, (az + bz) / 2); m.receiveShadow = true; m.castShadow = true; root.add(m);
   ramps.push({ ax, ay, az, len: L2, ux: dx / L2, uz: dz / L2, hw: w / 2, dy });
   const n = Math.floor(L2 / 3);
   for (let i = 1; i < n; i++) { const t = i / n; inst('post', ax + dx * t, (ay + dy * t) / 2, az + dz * t, 0.25, ay + dy * t, 0.25); }
@@ -693,8 +701,8 @@ const MAZE = { x0: -28, z0: 64, cell: 8, W: 7, H: 7 };
   for (let i = 0; i < W; i++) for (let j = 0; j <= H; j++) if (hW[i][j]) wall(x0 + i * cell + cell / 2, z0 + j * cell, cell - 1.0, 0.9, hgt());
   for (let i = 0; i <= W; i++) for (let j = 0; j < H; j++) if (vW[i][j]) wall(x0 + i * cell, z0 + j * cell + cell / 2, 0.9, cell - 1.0, hgt());
   for (let i = 0; i <= W; i++) for (let j = 0; j <= H; j++) { const h = 4.8 + mr() * 1.2; const g = boxGeo(1.3, h, 1.3); g.translate(x0 + i * cell, h / 2, z0 + j * cell); geos.push(g); colBox(x0 + i * cell, 0, z0 + j * cell, 1.3, h, 1.3); }
-  const wm = new THREE.Mesh(mergeGeos(geos), mat.stone); wm.castShadow = wm.receiveShadow = true; scene.add(wm);
-  const im = new THREE.Mesh(mergeGeos(ivy), leafD.m); im.customDepthMaterial = leafD.d; im.castShadow = true; scene.add(im);
+  const wm = new THREE.Mesh(mergeGeos(geos), mat.stone); wm.castShadow = wm.receiveShadow = true; root.add(wm);
+  const im = new THREE.Mesh(mergeGeos(ivy), leafD.m); im.customDepthMaterial = leafD.d; im.castShadow = true; root.add(im);
   // vine pergolas: dappled roofs over a few corridors
   const pcells = [[1, 1], [5, 2], [2, 5], [6, 5], [0, 3], [4, 6], [1, 6], [5, 0]];
   for (const [i, j] of pcells) {
@@ -703,9 +711,9 @@ const MAZE = { x0: -28, z0: 64, cell: 8, W: 7, H: 7 };
     for (let b = -3; b <= 3; b += 1.5) { const g = boxGeo(0.18, 0.18, cell - 0.6, 1); g.translate(cx + b, 3.4, cz); perg.push(g); }
     for (let q = 0; q < 14; q++) leafCluster(ivy, new V3(cx + rr(-3.4, 3.4), 3.6, cz + rr(-3.4, 3.4)), 2.0, lTints[q % 3], new V3(cx, 0, cz));
   }
-  const pm = new THREE.Mesh(mergeGeos(perg), mat.darkwood); pm.castShadow = true; scene.add(pm);
-  const lm = new THREE.Mesh(mergeGeos(ivy.splice(0)), leafL.m); lm.customDepthMaterial = leafL.d; lm.castShadow = true; scene.add(lm);
-  scene.remove(im); // ivy + pergola leaves merged above
+  const pm = new THREE.Mesh(mergeGeos(perg), mat.darkwood); pm.castShadow = true; root.add(pm);
+  const lm = new THREE.Mesh(mergeGeos(ivy.splice(0)), leafL.m); lm.customDepthMaterial = leafL.d; lm.castShadow = true; root.add(lm);
+  root.remove(im); // ivy + pergola leaves merged above
   // rubble
   for (let k = 0; k < 40; k++) { const s = rr(0.3, 0.8); inst('rock', x0 + mr() * W * cell, s * 0.3, z0 + mr() * H * cell, s, s * 0.6, s, mr() * 6); }
   for (let k = 0; k < 12; k++) { const x = x0 + mr() * W * cell, z = z0 + mr() * H * cell; shrooms(x, z, 3); }
@@ -723,10 +731,10 @@ const GOAL = new V3(0, 0, 140);
   for (const [x, z] of [[-16, 132], [15, 134], [-12, 150], [14, 148]]) birch(x, z);
 }
 const beaconCrystal = new THREE.Mesh(new THREE.OctahedronGeometry(1.1), new THREE.MeshStandardMaterial({ color: 0xfff6c0, emissive: 0xffd040, emissiveIntensity: 3 }));
-beaconCrystal.position.set(GOAL.x, 3, GOAL.z); scene.add(beaconCrystal);
+beaconCrystal.position.set(GOAL.x, 3, GOAL.z); root.add(beaconCrystal);
 const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.6, 140, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0xfff0a0, transparent: true, opacity: 0.14, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
-beam.position.set(GOAL.x, 70, GOAL.z); scene.add(beam);
-const beaconLight = new THREE.PointLight(0xffe080, 30, 24, 1.5); beaconLight.position.set(GOAL.x, 3.5, GOAL.z); scene.add(beaconLight);
+beam.position.set(GOAL.x, 70, GOAL.z); root.add(beam);
+const beaconLight = new THREE.PointLight(0xffe080, 30, 24, 1.5); beaconLight.position.set(GOAL.x, 3.5, GOAL.z); root.add(beaconLight);
 
 lamp(2.2, 0, -80, 'post', 'Village Gate');
 lamp(-3, 0, -43, 'post', 'Market Square');
@@ -811,7 +819,7 @@ for (let x = -46; x <= 46; x += 4.5) for (let z = -18; z <= 122; z += 4.5) {
 }
 for (let i = 0; i < 40; i++) {
   const m = new THREE.Mesh(shaftGeo, shaftMat.clone()); m.visible = false; m.frustumCulled = false; m.renderOrder = 2;
-  scene.add(m); shafts.push({ m, cand: null, a: 0, target: 0 });
+  root.add(m); shafts.push({ m, cand: null, a: 0, target: 0 });
 }
 let shaftTimer = 0;
 function updateShafts(dt, dayAmt) {
@@ -863,8 +871,12 @@ const fogMat = new THREE.ShaderMaterial({
 const fogPlanes = [];
 for (const [y, s] of [[0.45, 1], [1.2, 0.55]]) {
   const f = new THREE.Mesh(new THREE.PlaneGeometry(110, 170), fogMat.clone()); f.material.uniforms.uTime = windU;
-  f.rotation.x = -Math.PI / 2; f.position.set(0, y, 52); f.renderOrder = 3; f.userData.s = s; scene.add(f); fogPlanes.push(f);
+  f.rotation.x = -Math.PI / 2; f.position.set(0, y, 52); f.renderOrder = 3; f.userData.s = s; root.add(f); fogPlanes.push(f);
 }
+Object.assign(W, { group: overWorld, boxes, cyls, ramps, occ, lamps, day: 240, night: 70, startF: 0.13, rules: { shade: 10, night: 7, dapple: 2.5, sun: 30 }, killY: -1e9, inter: [], def: null });
+const W0 = W;
+const worlds = [W0];
+function useArrays(w) { boxes = w.boxes; cyls = w.cyls; ramps = w.ramps; occ = w.occ; lamps = w.lamps; root = w.group; }
 
 // ---------------------------------------------------------------- particles (embers, smoke, motes, fireflies)
 const pxU = { value: 1 };
@@ -950,7 +962,7 @@ const fotoBright = new THREE.Color(0x7ff6ff), fotoDim = new THREE.Color(0x3a2a48
 const P = { pos: new V3(0, 0, -77), vel: new V3(), r: 0.36, h: 1.0, ground: true, jumps: 0, coyote: 0, climbing: false, touchClimb: null, face: 0 };
 const STEP = 0.5;
 function findGround(x, z, maxY) {
-  let g = 0;
+  let g = W.floorY;
   for (const b of boxes) {
     if (b.y1 > maxY || b.y1 <= g) continue;
     const px = x - b.x, pz = z - b.z, lx = b.c * px - b.s * pz, lz = b.s * px + b.c * pz;
@@ -981,19 +993,24 @@ function resolveWalls() {
     const dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz), m = c.r + P.r;
     if (d < m) { const nx = d > 1e-6 ? dx / d : 1, nz = d > 1e-6 ? dz / d : 0; p.x = c.x + nx * m; p.z = c.z + nz * m; if (c.climb && p.y < c.climbTop) P.touchClimb = c; }
   }
-  p.x = clamp(p.x, -50, 50); p.z = clamp(p.z, -88, 154);
+  const bd = W.bounds; p.x = clamp(p.x, bd[0], bd[1]); p.z = clamp(p.z, bd[2], bd[3]);
 }
 
 // ---------------------------------------------------------------- input
 const keys = {};
 let camYaw = Math.PI, camPitch = 0.36, camDist = 7;
-let jumpQueued = false, restQueued = false;
+let jumpQueued = false, restQueued = false, interactQueued = false, waiting = false;
+const moveInput = () => !!(keys.KeyW || keys.KeyA || keys.KeyS || keys.KeyD || keys.ArrowUp || keys.ArrowDown || keys.ArrowLeft || keys.ArrowRight || Math.hypot(touchMove.x, touchMove.y) > 0.3);
 function lockPointer() { if (isTouch || !canvas.requestPointerLock || params.has('autoplay')) return; try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) {} }
 addEventListener('keydown', e => {
   keys[e.code] = true;
   if (e.code === 'Space') { jumpQueued = true; e.preventDefault(); if (state === 'dead' && deadT > deadUiT()) respawn(); }
   if (e.code === 'Enter' && state === 'dead' && deadT > deadUiT()) respawn();
   if (e.code === 'KeyE') restQueued = true;
+  if (e.code === 'KeyF') interactQueued = true;
+  if (e.code === 'KeyR' && W !== W0 && (state === 'play' || state === 'dead')) enterWorld(W.id);
+  if (e.code === 'KeyL' || (e.code === 'Escape' && !$('levels').classList.contains('hidden'))) toggleLevelMenu();
+  if (!$('lvlCard').classList.contains('hidden') && state === 'play') hideCard();
   if (e.code === 'KeyQ') setQuality(quality === 'high' ? 'low' : 'high');
   if (e.code === 'KeyM') { music.toggleMute(); flashHint(music.muted ? 'Music off (M)' : 'Music on (M)', 1.5); }
   if (e.code === 'Minus' || e.code === 'NumpadSubtract') { music.setVolume(music.volume - 0.1); flashHint(`Music volume ${Math.round(music.volume * 100)}%`, 1.2); }
@@ -1019,6 +1036,7 @@ if (isTouch) {
   canvas.addEventListener('touchmove', e => { for (const t of e.changedTouches) if (t.identifier === lid) { camYaw -= (t.clientX - lx) * 0.006; camPitch = clamp(camPitch + (t.clientY - ly) * 0.005, -0.25, 1.25); lx = t.clientX; ly = t.clientY; } e.preventDefault(); }, { passive: false });
   document.getElementById('tJump').addEventListener('touchstart', e => { jumpQueued = true; e.preventDefault(); });
   document.getElementById('tRest').addEventListener('touchstart', e => { restQueued = true; e.preventDefault(); });
+  document.getElementById('tUse').addEventListener('touchstart', e => { interactQueued = true; e.preventDefault(); });
 }
 
 // ---------------------------------------------------------------- post-processing + quality
@@ -1072,7 +1090,7 @@ addEventListener('resize', () => {
 });
 
 // ---------------------------------------------------------------- game state
-const DAY = 240, NIGHT = 70, CYCLE = DAY + NIGHT;
+let DAY = 240, NIGHT = 70, CYCLE = DAY + NIGHT;
 let clockT = DAY * (params.has('t') ? parseFloat(params.get('t')) : 0.13);
 let dayNum = 1, state = 'start', meter = 100, shadeTime = 0, deaths = 0, playTime = 0, deadT = 0;
 let resting = false, checkpoint = null, expSmooth = 1, status = 'sun', hintOverride = '', hintTimer = 0, shadeAmt = 0, audioShade = 0;
@@ -1081,15 +1099,17 @@ const $ = id => document.getElementById(id);
 const ui = { fill: $('meterFill'), status: $('status'), dot: $('sunDot'), clock: $('clock'), hint: $('hint'), prompt: $('prompt'), vig: $('vignette'), flash: $('flash'), dist: $('dist') };
 function flashHint(t, s = 3) { hintOverride = t; hintTimer = s; }
 
-function startGame() {
-  $('start').classList.add('hidden'); $('hud').classList.remove('hidden');
+function startGame(level) {
+  $('start').classList.add('hidden'); $('hud').classList.remove('hidden'); $('levels').classList.add('hidden');
   if (isTouch) $('touch').classList.remove('hidden');
-  state = 'play'; checkpoint = lamps[0];
   if (!CAPTURE) music.start();
-  flashHint('Guide Foto north to the Sun Beacon. Stay in the light: the shade drinks his luminescence.', 6);
+  if (typeof level === 'number' && level !== W.id) enterWorld(level);
+  else if (typeof level === 'number' && level > 0) enterWorld(level);
+  state = 'play'; checkpoint = checkpoint && lamps.includes(checkpoint) ? checkpoint : lamps[0];
+  if (W === W0) flashHint('Guide Foto north to the Sun Beacon. Stay in the light: the shade drinks his luminescence.', 6);
   lockPointer();
 }
-$('playBtn').addEventListener('click', startGame);
+$('playBtn').addEventListener('click', () => startGame(firstUnsolved()));
 { const btn = $('muteBtn'), vol = $('vol'), lbl = $('musicLbl');
   music.onChange(s => { btn.classList.toggle('off', s.muted); vol.value = Math.round(s.volume * 100); lbl.textContent = s.muted ? 'Music off' : `Music ${Math.round(s.volume * 100)}%`; });
   btn.addEventListener('click', e => { e.stopPropagation(); music.start(); music.toggleMute(); btn.blur(); });
@@ -1098,17 +1118,19 @@ $('playBtn').addEventListener('click', startGame);
   for (const el of [btn, vol]) el.addEventListener('mousedown', e => e.stopPropagation()); }
 $('respawnBtn').addEventListener('click', () => respawn());
 
-function die() {
+function die(fell) {
   if (state !== 'play') return;
+  waiting = false;
   state = 'dead'; deadT = 0; deaths++; meter = 0;
   for (let i = 0; i < 90; i++) { const a = rand() * 6.28, s = rr(0.3, 1.4); smoke.emit(P.pos.x + rr(-0.3, 0.3), P.pos.y + rr(0.2, 0.9), P.pos.z + rr(-0.3, 0.3), Math.cos(a) * s, rr(0.6, 2), Math.sin(a) * s, rr(1.5, 3), 0.25, 1.4, 0.55, smokeA, smokeB); }
   for (let i = 0; i < 70; i++) { const a = rand() * 6.28, s = rr(0.5, 2.5); embers.emit(P.pos.x, P.pos.y + 0.5, P.pos.z, Math.cos(a) * s, rr(1, 3.5), Math.sin(a) * s, rr(0.6, 1.6), 0.09, 0.02, 1, emberA, emberB); }
   document.exitPointerLock?.();
-  $('deadText').textContent = `The shade drank the last of his light. Foto will rekindle at the ${checkpoint ? checkpoint.name : 'Village Gate'}.`;
+  $('deadText').textContent = `${fell ? 'Foto fell from the isles into the cloud sea.' : 'The shade drank the last of his light.'} Foto will rekindle at the ${checkpoint ? checkpoint.name : 'Village Gate'}.`;
 }
 function respawn() {
   const c = checkpoint || lamps[0];
-  P.pos.set(c.pos.x + 1.6, c.pos.y + 0.05, c.pos.z + 1.6); P.vel.set(0, 0, 0);
+  const ro = c.respawn || [1.6, 1.6];
+  P.pos.set(c.pos.x + ro[0], c.pos.y + 0.05, c.pos.z + ro[1]); P.vel.set(0, 0, 0);
   meter = 100; shadeTime = 0; state = 'play'; $('dead').classList.add('hidden'); ui.flash.style.opacity = 0;
   flashHint(`Foto rekindles at the ${c.name}.`, 3); lockPointer();
 }
@@ -1121,23 +1143,31 @@ function win() {
 
 const skyCols = { dayTop: C(0.18, 0.42, 0.85), dayHor: C(0.72, 0.86, 0.95), duskTop: C(0.25, 0.22, 0.55), duskHor: C(1.0, 0.55, 0.35), nightTop: C(0.01, 0.012, 0.04), nightHor: C(0.06, 0.05, 0.14) };
 const tmpC = new THREE.Color(), tmpC2 = new THREE.Color();
-function updateSky() {
-  const isDay = clockT < DAY;
-  const f = isDay ? clockT / DAY : 1;
+// sun path: rises in the east (+x), arcs through the south (-z) sky, sets in the west; t = seconds into the cycle
+function setSunAt(t) {
+  const isDay = t < DAY;
+  const f = isDay ? t / DAY : 1;
   const a = Math.PI * clamp(f, 0, 1);
   sunDir.set(Math.cos(a), Math.sin(a) * 0.87, -Math.sin(a) * 0.49).normalize();
   if (!isDay) sunDir.set(-1, -0.25, 0).normalize();
+  return { isDay, f };
+}
+function updateSky() {
+  const { isDay, f } = setSunAt(clockT);
+  const th = W.theme || null;
   const el = sunDir.y;
   const dayAmt = smooth(-0.03, 0.2, el);
   const dusk = smooth(0.4, 0.05, el) * smooth(-0.08, 0.04, el);
   tmpC.copy(skyCols.nightTop).lerp(skyCols.dayTop, dayAmt).lerp(skyCols.duskTop, dusk * 0.6);
   tmpC2.copy(skyCols.nightHor).lerp(skyCols.dayHor, dayAmt).lerp(skyCols.duskHor, dusk * 0.8);
+  if (th) { tmpC.lerp(th.skyTop, th.skyMix * (0.3 + 0.7 * dayAmt)); tmpC2.lerp(th.skyHor, th.skyMix * (0.3 + 0.7 * dayAmt)); }
   skyU.uTop.value.copy(tmpC); skyU.uHor.value.copy(tmpC2);
   skyU.uSun.value.copy(sunDir); skyU.uSunCol.value.setRGB(1.0, 0.75 - dusk * 0.25, 0.45 - dusk * 0.2).multiplyScalar(isDay ? 1 : 0);
   scene.fog.color.copy(tmpC2).multiplyScalar(0.9);
-  sun.intensity = 3.3 * smooth(0.02, 0.15, el);
+  if (th) scene.fog.color.lerp(tmpC.copy(th.fog).multiplyScalar(0.25 + 0.75 * dayAmt), th.fogMix);
+  sun.intensity = 3.3 * smooth(0.02, 0.15, el) * (th ? th.sun : 1);
   sun.color.setRGB(1.0, 0.86 - dusk * 0.25, 0.66 - dusk * 0.3);
-  hemi.intensity = 0.22 + 0.33 * dayAmt;
+  hemi.intensity = (0.22 + 0.33 * dayAmt) * (th ? th.hemi : 1);
   hemi.color.setRGB(0.32, 0.36, 0.7).lerp(tmpC.set(0.56, 0.68, 0.86), dayAmt);
   hemi.groundColor.setRGB(0.16, 0.1, 0.24).lerp(tmpC.set(0.24, 0.2, 0.3), dayAmt);
   const nf = isDay ? 0 : (clockT - DAY) / NIGHT;
@@ -1153,54 +1183,162 @@ function updateSky() {
   ui.dot.setAttribute('cx', 60 - 52 * Math.cos(Math.PI * df)); ui.dot.setAttribute('cy', 60 - 52 * Math.sin(Math.PI * df));
   ui.dot.setAttribute('fill', isDay ? '#ffd34d' : '#cfd8ff');
   const label = !isDay ? 'Night' : f < 0.1 ? 'Dawn' : f < 0.38 ? 'Morning' : f < 0.62 ? 'Midday' : f < 0.85 ? 'Afternoon' : 'Dusk';
-  ui.clock.textContent = `Day ${dayNum} · ${label}`;
+  ui.clock.textContent = W === W0 ? `Day ${dayNum} · ${label}` : `${label}${waiting ? ' · waiting ⏩' : ''}`;
   return { isDay, f, dayAmt };
 }
+
+
+// ---------------------------------------------------------------- v5: worlds / levels
+// Context handed to levels.js: the same builders the Sunlit Vale uses (they write into the current world's lists).
+const K = {
+  THREE, V3, rr, rand, clamp, lerp, smooth, mesh, box, colBox, colCyl, occSph, lamp, giant, bridge, ramp, oakTree, birch, inst, shrooms,
+  boxGeo, mergeGeos, withColor, leafCluster, fillCanopy, taperTube, grow, roots, canvasTex, noiseFill, M, mat, tex, leafD, leafL, glowTex,
+  dTints, lTints, PLAT, BOXG, CYLG, shaftGeo, shaftMat, fogMat, sunDir, sunExposure, transmit, rayBox, setSunAt, embers, smoke, C,
+  get root() { return root; }, get boxes() { return boxes; }, get occ() { return occ; }, get cyls() { return cyls; }, get lamps() { return lamps; },
+  get P() { return P; }, get animT() { return animT; }, get DAY() { return DAY; }, get quality() { return quality; }, get camera() { return camera; },
+  flashHint: (t, s) => flashHint(t, s), nearLamp: p => nearLamp(p),
+};
+function buildWorld(i) {
+  const def = LEVELS[i];
+  const g = new THREE.Group(); g.name = def.id; g.visible = false; scene.add(g);
+  const w = { id: i, def, group: g, boxes: [], cyls: [], ramps: [], occ: [], lamps: [], inter: [], sw: [], theme: null,
+    day: def.day, night: def.night, startF: def.startF, rules: def.rules, floorY: def.floorY ?? 0, killY: def.killY ?? -1e9 };
+  const keep = [root, boxes, cyls, ramps, occ, lamps];
+  useArrays(w);
+  def.build(K, w);
+  flushBatches();
+  [root, boxes, cyls, ramps, occ, lamps] = keep;
+  const th = def.theme;
+  w.theme = { skyTop: new THREE.Color(th.skyTop), skyHor: new THREE.Color(th.skyHor), skyMix: th.skyMix ?? 0.6, fog: new THREE.Color(th.fog), fogMix: th.fogMix ?? 0.7,
+    fogNear: th.fogNear ?? 40, fogFar: th.fogFar ?? 200, hemi: th.hemi ?? 1, sun: th.sun ?? 1 };
+  return w;
+}
+const levelNames = LEVELS.map((d, i) => i === 0 ? { name: 'Prologue: The Sunlit Vale', sub: 'The original journey to the Sun Beacon' } : { name: `${i}. ${d.name}`, sub: d.sub });
+let solved = {}; try { solved = JSON.parse(localStorage.getItem('lumenSolved') || '{}') || {}; } catch (e) {}
+const firstUnsolved = () => { for (let i = 1; i < LEVELS.length; i++) if (!solved[i]) return i; return 1; };
+function enterWorld(i) {
+  let w = worlds[i]; if (!w) w = worlds[i] = buildWorld(i);
+  W.group.visible = false; W = w; useArrays(w); w.group.visible = true;
+  DAY = w.day; NIGHT = w.night; CYCLE = DAY + NIGHT;
+  const lt = params.get('lt');
+  clockT = DAY * (w === W0 ? (params.has('t') ? parseFloat(params.get('t')) : 0.13) : (lt !== null ? parseFloat(lt) : w.startF));
+  dayNum = 1; meter = 100; resting = false; waiting = false; shadeTime = 0; deaths = 0; playTime = 0; expSmooth = 1; shadeAmt = 0;
+  if (w.def) w.def.reset(w, K);
+  checkpoint = lamps[0] || null;
+  const st = w.def ? w.def.start : [0, 0, -77, 0];
+  P.pos.set(st[0], st[1], st[2]); P.vel.set(0, 0, 0); P.face = st[3]; camYaw = st[3] + Math.PI; camPitch = 0.36;
+  P.climbing = false; P.ground = true;
+  const th = w.theme;
+  scene.fog.near = th ? th.fogNear : 55; scene.fog.far = th ? th.fogFar : 230;
+  camRay = null;
+  camera.position.set(P.pos.x - Math.sin(P.face) * 7, P.pos.y + 4, P.pos.z - Math.cos(P.face) * 7);
+  // sundial marks (the hours that matter in this maze)
+  const g = $('dialMarks'); g.innerHTML = '';
+  for (const m of (w.def ? w.def.marks || [] : [])) {
+    const a = Math.PI * m.f, x = 60 - 52 * Math.cos(a), y = 60 - 52 * Math.sin(a), x2 = 60 - 43 * Math.cos(a), y2 = 60 - 43 * Math.sin(a);
+    g.insertAdjacentHTML('beforeend', `<line x1="${x}" y1="${y}" x2="${x2}" y2="${y2}" stroke="${m.color}" stroke-width="2.5"/><text x="${60 - 34 * Math.cos(a)}" y="${60 - 34 * Math.sin(a) + 3}" fill="${m.color}" font-size="8" text-anchor="middle">${m.label}</text>`);
+  }
+  $('dead').classList.add('hidden'); $('lvlDone').classList.add('hidden'); $('win').classList.add('hidden');
+  if (state === 'levelwon' || state === 'won' || state === 'dead') state = 'play';
+  if (w.def) showCard(w);
+  else hideCard();
+  updateSky();
+}
+let cardT = 0;
+function showCard(w) {
+  $('lvlCardN').textContent = `Level ${w.id}`; $('lvlCardT').textContent = w.def.name; $('lvlCardS').textContent = w.def.sub; $('lvlCardI').innerHTML = w.def.intro;
+  $('lvlCard').classList.remove('hidden'); $('lvlCard').style.opacity = 1; cardT = 9;
+}
+function hideCard() { $('lvlCard').classList.add('hidden'); cardT = 0; }
+function levelDone() {
+  if (state !== 'play') return;
+  state = 'levelwon'; waiting = false; document.exitPointerLock?.();
+  solved[W.id] = Math.min(solved[W.id] || 1e9, Math.round(playTime)); try { localStorage.setItem('lumenSolved', JSON.stringify(solved)); } catch (e) {}
+  const m = Math.floor(playTime / 60), s = Math.floor(playTime % 60).toString().padStart(2, '0');
+  $('lvlDoneT').textContent = `${W.def.name} solved`;
+  $('lvlDoneX').textContent = `${W.def.outro} (${m}:${s}, ${deaths} time${deaths === 1 ? '' : 's'} gone dark)`;
+  const nx = W.id + 1 < LEVELS.length ? W.id + 1 : 0;
+  $('nextBtn').textContent = nx ? `Next: ${LEVELS[nx].name}` : 'Back to the Sunlit Vale';
+  $('nextBtn').onclick = () => { $('lvlDone').classList.add('hidden'); startGame(nx); };
+  $('lvlDone').classList.remove('hidden');
+  for (let i = 0; i < 80; i++) { const a = rand() * 6.28, sp = rr(0.5, 3); embers.emit(P.pos.x, P.pos.y + 1, P.pos.z, Math.cos(a) * sp, rr(1, 4), Math.sin(a) * sp, rr(1, 2.5), 0.12, 0.02, 1, C(3, 2.6, 1.2), C(1.2, 2.2, 2.6)); }
+}
+function nearestInter() {
+  let best = null, bd = 1e9;
+  for (const it of W.inter || []) { const d = Math.hypot(P.pos.x - it.pos.x, P.pos.z - it.pos.z); if (d < (it.r || 2.2) && Math.abs(P.pos.y - it.pos.y) < 2.2 && d < bd) { bd = d; best = it; } }
+  return best;
+}
+function toggleLevelMenu() {
+  const el = $('levels');
+  if (!el.classList.contains('hidden')) { el.classList.add('hidden'); if (state === 'paused') { state = 'play'; lockPointer(); } return; }
+  const list = $('levelList'); list.innerHTML = '';
+  levelNames.forEach((n, i) => {
+    const b = document.createElement('button'); b.className = 'lvlBtn' + (W.id === i && state !== 'start' ? ' cur' : '');
+    b.innerHTML = `<span>${n.name}${solved[i] ? ' <i>✓</i>' : ''}</span><small>${n.sub}</small>`;
+    b.onclick = e => { e.stopPropagation(); el.classList.add('hidden'); startGame(i); };
+    list.appendChild(b);
+  });
+  if (state === 'play') { state = 'paused'; document.exitPointerLock?.(); }
+  el.classList.remove('hidden');
+}
+$('levelsBtn').addEventListener('click', e => { e.stopPropagation(); toggleLevelMenu(); });
+$('levelsClose').addEventListener('click', e => { e.stopPropagation(); toggleLevelMenu(); });
 
 // ---------------------------------------------------------------- main update
 const clock = new THREE.Clock();
 let animT = 0;
 function update(dt) {
   animT += dt; windU.value = animT;
-  const timeScale = resting ? 45 : 1;
-  if (state !== 'won') {
+  if (cardT > 0) { cardT -= dt; $('lvlCard').style.opacity = clamp(cardT / 1.2, 0, 1); if (cardT <= 0) hideCard(); }
+  if (state === 'paused') { updateSky(); animate(0); return; }
+  const timeScale = resting ? 45 : waiting ? 12 : 1;
+  if (state !== 'won' && state !== 'levelwon') {
     clockT += dt * timeScale;
     if (clockT >= CYCLE) { clockT -= CYCLE; dayNum++; }
     if (resting && clockT < DAY && clockT > DAY * 0.1) { resting = false; flashHint('Dawn. The light returns.', 3); }
   }
   const sky = updateSky();
-  if (state === 'play' && !resting) updatePlayer(dt);
+  if (waiting && (moveInput() || state !== 'play')) { waiting = false; flashHint('Foto stops waiting.', 1.2); }
+  if (state === 'play' && interactQueued) { const it = nearestInter(); if (it) { it.use(); if (it.say) flashHint(it.say(), 2.5); } }
+  if (W.def) W.def.tick(W, K, dt, clockT);
+  if (state === 'play' && !resting && !waiting) updatePlayer(dt);
 
   const lampNear = nearLamp(P.pos);
-  const e = sunExposure(P.pos);
+  if (waiting && !lampNear) waiting = false;
+  const e = Math.max(sunExposure(P.pos), W.def && W.def.light ? W.def.light(W, K, P.pos) : 0);
   expSmooth += (e - expSmooth) * Math.min(1, dt * 8);
   status = lampNear ? 'lamp' : expSmooth > 0.62 ? 'sun' : expSmooth > 0.26 ? 'dapple' : 'shade';
   if (state === 'play') {
     if (lampNear) {
       meter = Math.min(100, meter + 40 * dt);
-      if (checkpoint !== lampNear) { checkpoint = lampNear; flashHint(`${lampNear.name}: Foto will rekindle here.`, 3); }
-    } else if (status === 'sun') meter = Math.min(100, meter + 30 * dt);
-    else if (status === 'dapple') meter -= 2.5 * dt;
-    else meter -= (sky.isDay ? 10 : 7) * dt;
+      if (checkpoint !== lampNear) { checkpoint = lampNear; flashHint(`${lampNear.name}: Foto will rekindle here.${W === W0 ? '' : ' Press E to wait for the sun to move.'}`, 3.5); }
+    } else if (status === 'sun') meter = Math.min(100, meter + W.rules.sun * dt);
+    else if (status === 'dapple') meter -= W.rules.dapple * dt;
+    else meter -= (sky.isDay ? W.rules.shade : W.rules.night) * dt;
     shadeTime = status === 'shade' ? shadeTime + dt : 0;
     if (resting) meter = 100;
     if (meter <= 0) die();
-    const canRest = lampNear && (!sky.isDay || sky.f > 0.6);
-    if (canRest && restQueued && !resting) { resting = true; flashHint('Foto rests by the lamp until dawn...', 4); }
-    if (Math.hypot(P.pos.x - GOAL.x, P.pos.z - GOAL.z) < 3.4) win();
-    if (!seenRuins && P.pos.z > 60) { seenRuins = true; flashHint('The Sunken Ruins. Light reaches different corridors as the sun moves: wait in a bright spot if you must.', 7); }
-    if (!seenFallen && P.pos.z > 19 && P.pos.z < 24 && P.pos.y > 6 && P.pos.x > 9) { seenFallen = true; flashHint('The bridge ahead has fallen. Drop down, cross quickly, and climb the next glowing trunk.', 6); }
+    if (P.pos.y < W.killY) die(true);
+    if (W === W0) {
+      const canRest = lampNear && (!sky.isDay || sky.f > 0.6);
+      if (canRest && restQueued && !resting) { resting = true; flashHint('Foto rests by the lamp until dawn...', 4); }
+    } else if (lampNear && restQueued) { waiting = !waiting; flashHint(waiting ? 'Foto waits by the lamp: time flows faster. Move or press E to stop.' : 'Foto stops waiting.', 2.5); }
+    if (W === W0 && Math.hypot(P.pos.x - GOAL.x, P.pos.z - GOAL.z) < 3.4) win();
+    if (W !== W0 && W.goal && Math.hypot(P.pos.x - W.goal.x, P.pos.z - W.goal.z) < W.goal.r && Math.abs(P.pos.y - W.goal.y) < 2.5) levelDone();
+    if (W !== W0) { /* per-level hints come from levels.js */ }
+    else if (!seenRuins && P.pos.z > 60) { seenRuins = true; flashHint('The Sunken Ruins. Light reaches different corridors as the sun moves: wait in a bright spot if you must.', 7); }
+    if (W === W0 && !seenFallen && P.pos.z > 19 && P.pos.z < 24 && P.pos.y > 6 && P.pos.x > 9) { seenFallen = true; flashHint('The bridge ahead has fallen. Drop down, cross quickly, and climb the next glowing trunk.', 6); }
     playTime += dt;
   }
   if (state === 'dead') { deadT += dt; if (deadT > deadUiT()) $('dead').classList.remove('hidden'); if (deadT > 7) respawn(); }
-  restQueued = false; jumpQueued = false;
+  restQueued = false; jumpQueued = false; interactQueued = false;
   // shade amount drives smoke, glow and grading
   const targetShade = state === 'dead' ? 1 : (status === 'lamp' || resting) ? 0 : clamp((0.62 - expSmooth) / 0.5, 0, 1);
   shadeAmt += (targetShade - shadeAmt) * Math.min(1, dt * 4);
   audioShade += (targetShade - audioShade) * Math.min(1, dt * 9);   // faster than the visual shade so the music reacts within ~1 s
   music.update(sky.dayAmt, audioShade, 1 - clamp(meter / 100, 0, 1), state);
   updateParticles(dt, sky);
-  updateShafts(dt, sky.dayAmt);
+  if (W === W0) updateShafts(dt, sky.dayAmt);
   updateHUD(sky, lampNear);
   animate(dt);
 }
@@ -1289,9 +1427,15 @@ function updateHUD(sky, lampNear) {
   else if (sky.isDay && sky.f > 0.8) hint = 'The sun is setting. Find a lamp to rest at.';
   else if (P.touchClimb) hint = 'Push into the glowing vines to climb.';
   ui.hint.textContent = hint;
-  const canRest = lampNear && (!sky.isDay || sky.f > 0.6) && !resting && state === 'play';
-  ui.prompt.textContent = canRest ? (isTouch ? 'Tap E to rest until dawn' : 'Press E to rest until dawn') : '';
-  ui.dist.textContent = `Sun Beacon: ${Math.round(Math.hypot(P.pos.x - GOAL.x, P.pos.z - GOAL.z))} m`;
+  const it = state === 'play' ? nearestInter() : null;
+  if (W === W0) {
+    const canRest = lampNear && (!sky.isDay || sky.f > 0.6) && !resting && state === 'play';
+    ui.prompt.textContent = canRest ? (isTouch ? 'Tap E to rest until dawn' : 'Press E to rest until dawn') : '';
+    ui.dist.textContent = `Sun Beacon: ${Math.round(Math.hypot(P.pos.x - GOAL.x, P.pos.z - GOAL.z))} m`;
+  } else {
+    ui.prompt.textContent = it ? `${isTouch ? 'Tap F' : 'Press F'}: ${it.label()}` : (lampNear && state === 'play' ? (waiting ? 'Waiting... (E or move to stop)' : `${isTouch ? 'Tap E' : 'Press E'}: wait here for the sun to move`) : '');
+    ui.dist.textContent = `${W.def.name} · ${W.def.goalName}: ${Math.round(Math.hypot(P.pos.x - W.goal.x, P.pos.z - W.goal.z))} m · R: restart · L: levels`;
+  }
 }
 
 const camTmp = new V3();
@@ -1373,7 +1517,7 @@ setQuality(quality);
 hintTimer = 0;
 updateSky();
 loop();
-if (params.has('autoplay')) startGame();
+if (params.has('autoplay')) startGame(params.has('level') ? parseInt(params.get('level'), 10) : undefined);
 
 window.__game = {
   music,
@@ -1384,5 +1528,12 @@ window.__game = {
   sky: () => updateSky(),
   sim: sec => { for (let i = 0; i < sec * 30; i++) update(1 / 30); },
   info: () => ({ objects: scene.children.length, occluders: occ.length, boxes: boxes.length, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }),
+  // v5 levels
+  LEVELS, enter: i => { enterWorld(i); hideCard(); state = 'play'; }, get world() { return W; }, get level() { return W.id; }, interact: () => { interactQueued = true; },
+  get waiting() { return waiting; }, wait: on => { waiting = on; }, get clockT() { return clockT; }, set clockT(v) { clockT = v; }, get DAY() { return DAY; },
+  get f() { return clockT / DAY; }, solve: (i, opts) => { if (W.id !== i) enterWorld(i); hideCard(); return solveLevel(K, W, opts || {}); }, K,
+  levelMenu: () => toggleLevelMenu(),
+  naive: i => { if (W.id !== i) enterWorld(i); hideCard(); return naiveCheck(K, W); },
+  nearestInter: () => { const it = nearestInter(); return it ? it.label() : null; },
 };
 if (CAPTURE) Object.defineProperties(window.__game, Object.getOwnPropertyDescriptors({ frame: captureFrame, set driveYaw(v) { driveYaw = v; }, get cam() { return { yaw: camYaw, pitch: camPitch, dist: camDist, pos: camera.position }; }, get meter() { return meter; }, set meter(v) { meter = v; }, setHint: (t, s) => flashHint(t, s), rest: () => { restQueued = true; }, get sunF() { return updateSky().f; } }));

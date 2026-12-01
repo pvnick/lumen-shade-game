@@ -1,4 +1,4 @@
-# Lumen v4: Foto and the moving sun
+# Lumen v5: Foto and the moving sun, with Mazes of Light
 
 Play: open `lumen-standalone.html` directly (a single self-contained file that runs offline), or serve this folder (`python3 -m http.server`) and open `index.html`.
 
@@ -28,3 +28,13 @@ v1 backup: /workspace/shade-game-v1-backup/
 - **Hosting**: `/assets/foto.glb` is served by the Worker `lumen-asset-foto` (base64 inside the Worker, about 1.84 MB upload) through the service binding `ASSET_FOTO` on `lumen-shade-game`. The standalone HTML embeds it as `window.LUMEN_FOTO` (data URI).
 - **Deploy**: `bash /workspace/shade-game-deploy/build.sh`, then Cloudflare MCP `execute` with `$file:/workspace/shade-game-deploy/deploy-asset-foto.js`, then `$file:.../deploy-code.js`. The audio Workers are unchanged, so only redeploy them (`deploy-audio-*.js`) when the mp3s change.
 - **Backup of v3**: `/workspace/shade-game-v3-backup-20261130-1755/` (the `_deploy/` folder inside it holds the v3 deploy payloads, so you can roll back by running `execute` on `_deploy/deploy-code.js`).
+
+## v5: Mazes of Light (2026-11-30)
+Four puzzle mazes played in order after (or instead of) the original Vale. Each is its own world (`levels.js`), built lazily into a scene group at x = 1000·i, with its own colliders, light occluders, lamps, rules (drain rates), day length (160 s day) and sky/fog theme.
+- **Level select**: Levels button on the start screen, or **L** / **Esc** in game. Solved levels get a check mark (localStorage `lumenSolved`). Each level opens with a name/intro card (any key or 9 s hides it) and ends with a "solved" card and a Next button.
+- **Controls added**: **F** use (levers, crystals), **E** at a lamp: wait while the sun moves (time ×12; any move cancels), **R** restart the maze, **L** level menu. Touch: a "use" button.
+- **Sundial HUD** (top right): the sun's arc, and per-level hour marks (e.g. W/N/E gate hours).
+- **Levels**: 1 The Elder Canopy, 2 Prism Hollow, 3 Temple of the Sundial, 4 The Drifting Isles. Logic state is a pure function of (time, switches) via `def.apply`, so the solver can replay any moment.
+- **Solver** (`solver.js`): earliest-arrival search over (node, switch state, time) on each level's nav graph, using the game's own sun-exposure rays, lamps, drain/refill rates, gates and beams, at walking speed (5.6 m/s). Options: `margin` (never let light fall below N), `wait:false` (rush, no waiting), `act:false` (no levers/crystals), `ban` (forbid nodes). `__game.solve(i, opts)` and `__game.naive(i)` in the browser console.
+- **Tests** (`/workspace/shade-game-tests/`): `lv.mjs <level> solve,shot` (solver + naive checks), `replay.mjs <level>` (drives Foto through the solver's plan with the real controls and physics), `probe.mjs` (exposure tables), `shots5.mjs [url] [dir]` (one screenshot per level), `ui5.mjs` (start screen + level menu).
+- **Backup of v4**: `/workspace/shade-game-v4-backup-20261130-2015/` (`_deploy/deploy-code.js` rolls back the live Worker).

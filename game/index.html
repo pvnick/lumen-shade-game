@@ -18,7 +18,7 @@
 <div id="hud" class="hidden">
   <div id="meterWrap"><div id="meterLabel">LUMINESCENCE</div><div id="meter"><div id="meterFill"></div></div></div>
   <div id="status">SUN</div>
-  <div id="sunDial"><svg viewBox="0 0 120 66"><path d="M8 60 A52 52 0 0 1 112 60" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="2" stroke-dasharray="3 4"/><line x1="2" y1="60" x2="118" y2="60" stroke="rgba(255,255,255,0.5)" stroke-width="1.5"/><circle id="sunDot" cx="8" cy="60" r="6" fill="#ffd34d"/></svg><div id="clock">Morning</div></div>
+  <div id="sunDial"><svg viewBox="0 0 120 66"><path d="M8 60 A52 52 0 0 1 112 60" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="2" stroke-dasharray="3 4"/><line x1="2" y1="60" x2="118" y2="60" stroke="rgba(255,255,255,0.5)" stroke-width="1.5"/><g id="dialMarks"></g><circle id="sunDot" cx="8" cy="60" r="6" fill="#ffd34d"/></svg><div id="clock">Morning</div></div>
   <div id="hint"></div>
   <div id="prompt"></div>
   <div id="dist"></div>
@@ -29,7 +29,7 @@
 <div id="start" class="overlay">
   <div class="panel">
     <h1>Lumen</h1>
-    <p class="sub">Foto is a small spirit of light. He must cross the village, the old wood and the sunken ruins to reach the Sun Beacon.</p>
+    <p class="sub">Foto is a small spirit of light. Guide him through four puzzle mazes of mystical terrain, where the moving sun opens some paths and closes others, or take the original journey across the Sunlit Vale.</p>
     <p>The <b class="shade">deep shade</b> drinks his luminescence. Smoke and ash rise off him, and if he goes dark he dies. The <b class="sun">sun</b> refills him quickly, and leafy <b class="dapple">dappled light</b> only drains him slowly. The sun moves across the sky, so the lit paths move with it. When night falls, rest by a <b class="lamp">lamp</b>.</p>
     <div class="controls">
       <div><kbd>W A S D</kbd> / arrows: move</div>
@@ -37,13 +37,39 @@
       <div><kbd>Space</kbd>: jump (double jump)</div>
       <div><kbd>Shift</kbd>: sprint</div>
       <div><kbd>W</kbd> into glowing vines: climb</div>
-      <div><kbd>E</kbd> at a lamp: rest until dawn</div>
+      <div><kbd>E</kbd> at a lamp: wait for the sun (mazes) / rest until dawn</div>
+      <div><kbd>F</kbd>: use levers, turn crystals</div>
+      <div><kbd>R</kbd>: restart maze &nbsp; <kbd>L</kbd>: level select</div>
       <div><kbd>Q</kbd>: graphics quality (high / low)</div>
       <div><kbd>Scroll</kbd>: zoom &nbsp; <kbd>Esc</kbd>: free mouse</div>
       <div><kbd>M</kbd>: music on / off</div>
       <div><kbd>-</kbd> <kbd>=</kbd>: music volume</div>
     </div>
-    <button id="playBtn">Play</button>
+    <div class="btnRow"><button id="playBtn">Play</button><button id="levelsBtn" class="alt">Levels</button></div>
+  </div>
+</div>
+
+<div id="levels" class="overlay hidden">
+  <div class="panel wide">
+    <h1>Mazes of Light</h1>
+    <p class="sub">The sundial in the top right shows where the sun is. Marks on it show the hours that matter in each maze.</p>
+    <div id="levelList"></div>
+    <button id="levelsClose" class="alt">Close</button>
+  </div>
+</div>
+
+<div id="lvlCard" class="hidden">
+  <div class="cardN" id="lvlCardN"></div>
+  <div class="cardT" id="lvlCardT"></div>
+  <div class="cardS" id="lvlCardS"></div>
+  <div class="cardI" id="lvlCardI"></div>
+</div>
+
+<div id="lvlDone" class="overlay hidden">
+  <div class="panel">
+    <h1 id="lvlDoneT">Solved</h1>
+    <p id="lvlDoneX"></p>
+    <div class="btnRow"><button id="nextBtn">Next</button><button class="alt" onclick="document.getElementById('lvlDone').classList.add('hidden');window.__game&&window.__game.levelMenu()">Levels</button></div>
   </div>
 </div>
 
@@ -67,6 +93,7 @@
   <div id="stick"><div id="nub"></div></div>
   <button id="tJump">Jump</button>
   <button id="tRest">E</button>
+  <button id="tUse">F</button>
 </div>
 
 <script type="module" src="main.js"></script>
