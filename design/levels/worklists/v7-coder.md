@@ -118,13 +118,51 @@ verified by the solver. The numbers are in proposal §8.4.
      stretches, not a higher rate.
    Per-level values go in each level's def and must pass margin-25 on high, mobile and low before Paul sees a preview.
 
-### What the engine still needs for the v7 proposal
-- **Umbral walls (per-zone drain):** v7 asks for wall bands that drain 50/s and slow Foto. Today `walls` block and cast
-  ordinary shade. Options: (a) a `drainZone` target kind (box volume, rate, drag) read by the rule and the solver; or (b) use
-  the evil sun plus shade stacking for moving walls, and solid walls for static ones (what the First Light port does).
-  Static walls that block are fine for v7. Moving walls need (a) or the evil-sun route.
-- **Eclipse:** a keyframed good-sun intensity dip (`suns.good.motion` with an `i` channel) plus wall-mover swell keyframes.
-  The schema already allows this; it needs a telegraph hook.
-- **Tug-of-war front:** a `wall` or `occluder` mover whose path depends on switch state (braziers lit). Use
-  `trigger`/keys per brazier count, or a `motion` that reads `sw`. Please confirm `evalMotion` can take a base offset from
-  `sw`.
+### What the engine still needs for the v7 proposal (updated while porting L2–L8 onto 03f6f5d)
+How each gap is stubbed today is in `v7/engine-port/levels-v7-port.js`. The stubs are faithful about *where and when* shade
+falls. Each item says what a stub cannot do. Proposed APIs follow the MOVERS.md style.
+
+1. **Drain zones (umbral walls: 50/s plus a slow).** Needed by L2 boughs and trunk shadows, L3 tide, L4 crown ribs, L5 porch,
+   louvres and eclipse swell, L6 fronts and louvres, L7 black isle and black twin, L8 fronts and swell.
+   API: mover target `{ kind: 'drainZone', shape: 'box'|'sph', size: [w, h, d] | r, rate: 50, drag: 0.6, scaleWithDrainMul: false }`
+   and `w.v7.zoneAt(p) -> { rate, drag } | null`. Used by the live rate (`-zone.rate` unless in a lamp ring; speed × drag) and by
+   `solveLevel`'s `rateAt` and edge time (`dt / drag`). A lamp ring and any light source flagged `safe` win over it (art
+   decisions a and b).
+   Stub today: an invisible `occluder` box around Foto's sample points. It reads as open shade (14–16 × 1.5 = 21–24/s) and
+   doesn't slow Foto. Effect: catches are softer than in the harness. In L2, the sprint-rush and the naive walk survive the
+   morning bands.
+2. **Eclipse with a telegraph.** Needed by L5 (f 0.58–0.63) and L8 (f 0.53–0.57).
+   API: `suns.good.eclipse: { windows: [[f0, f1]], dim: 0.45, telegraph: 6 }`. `evalSunsAt` multiplies the good sun's intensity
+   by `dim` inside a window. Add `w.v7.eclipseAt(t) -> { active, lead }` so HUD and sound can warn `telegraph` seconds ahead,
+   and the solver can read it too. Wall swell already works with keyed `wall`/`drainZone` movers.
+   Stub today: a level-wide occluder veil (t 0.45) keyed over 'cycle', so the sun reads as dapple, plus keyed swell zones.
+   No telegraph and no dimming of the sky.
+3. **Brazier-driven tug-of-war front.** Needed by L6 R2 and L8 R3, plus the plain breathing fronts in L6 R3/R4 and L8 R4.
+   API: `{ kind: 'front', rect: [x0, z0, x1, z1], axis: 'z', dir: ±1, base: [12, 6.66, 1.32, -4] (reach by number of braziers
+   lit, in cells), sw: [0, 1, 2], amp, period, phase, push: { eclipse: 6 }, drain: 'zone'|'shade' }`. Each apply, the engine
+   sizes one box from the rect edge: reach = base[count lit] + amp · (0.5 + 0.5 sin). Nothing spills past the rect.
+   Stub today: one held band per brazier (its `trigger` is that brazier) plus one pulse zone per breathing column.
+   - This matches the harness exactly when braziers are lit in order. Out of order, each brazier removes its own band
+     instead of "one band per brazier lit".
+   - A rigid sliding box can't do this: it spills past the end of the rect into the next room. I hit that bug in the port
+     and fixed it.
+4. **One-way acts in the solver.** Braziers, the root-bell and prisms are one-way in live play (`use` sets 1), but
+   `solveLevel` only knows `toggle` and `cycle`. API: `act: { sw, kind: 'set', v: 1 }` (solver: `sw[a.sw] = a.v`). Today they
+   are `toggle` in the nav, so the audit also covers un-lighting a brazier. That is conservative.
+5. **Light sources as data.** Needed for petals (3 m safe radius, night), crystal pools, beam-lit halls and sun-pipe pools.
+   API: mover target `{ kind: 'light', r: 3, value: 0.75, safe: true }` (keys or a trigger say when it is on), read by a
+   built-in `w.v7.lightAt(p)` that is maxed into exposure both live and in the solver.
+   Stub today: a hand-written `def.light` that reads hidden `mesh` "flag" movers through `w.v7.at(id)`.
+6. **Light-bridges (a platform that exists while its anchor is in sun).** Needed by L7 Skyhearth and Fin Lee.
+   API: a platform option `enabledBy: { exposureAt: [x, z], min: 0.62 }`, evaluated in `apply` (the collider moves away when
+   off), plus `w.v7.enabled(id)` for nav gates.
+   Stub today: `def.tick` toggles a `colBox`, and the nav gate calls `K.sunExposure(anchor)`.
+7. **The evil-sun gaze as a sector, not the whole sky.** The harness gaze is a band sweeping from a pivot. The engine's evil
+   sun lights everything it can see. API: `suns.evil.sector: { pivot: [x, z], halfAngle, rect }`; `evilAt` returns 0 outside.
+   Stub today (L8): the evil sun sits low in the west (22°) and sweeps ±44° every 16 s, with an `i`-channel gap (off 35 % of
+   each sweep). Rime walls west of the bridge run and the rim give a lee, and ice pillars give cover.
+8. **`near()` ignores height.** Bobbing islets and sinking bridges move in y, so `w.v7.near` is always true for them. Add an
+   optional y band (`near(id, x, z, r, { y: [lo, hi] })`) or document `at(id).p[1]`, which the port uses now.
+9. **Same light samples on every preset.** `sunExposure` and `evilAt` use SAMPLES_LOW on mobile and low. Most ported levels
+   give identical results on the three presets, because the zones fully enclose Foto, but L3's real cloud shadows already
+   differ (careful minM 36 on high vs 31 on mobile/low). Thin real shadows (a pillar's lee, cloud edges) will differ more. Ask: one sample set for gameplay on every preset, with fewer samples only for visuals.

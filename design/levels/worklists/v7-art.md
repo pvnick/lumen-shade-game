@@ -38,6 +38,12 @@ without Paul's explicit go-ahead.
 ## A4 Lamps
 - One lamp per room (see proposal §5 lamp names). The start lamp is a Lamp_Shrine; others are Lamp_Post or Lantern_Wall (Canopy).
 - A lamp's ring of safety must be visible on the ground (it's an absolute ward).
+- **Art decisions, 10:25 AM (applied in the harness and the engine port):**
+  (a) Inside a moonpetal's safe radius, the petal wins over the tide of dark (no tide drain there).
+  (b) Where a lamp ring overlaps a wall band, the lamp wins and the wall is cut at the ring (no current v7 map has a static
+  overlap; moving bands that cross a ring drain nothing inside it).
+  (c) The petal safe radius stays 3 m. The petal light visual is capped at about 1.3x that (~3.9 m), with the crisp edge at
+  the real 3 m radius, so the gameplay edge reads exactly.
 - Light ring under Foto (from the v6.1 list) stays: it answers the foreshortened-shade problem on tilted cameras.
 
 ## A5 Props per level (all from ASSET_TABLE.md unless marked NEW)
