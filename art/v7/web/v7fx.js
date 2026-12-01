@@ -772,8 +772,9 @@ export class V7FX {
   // moonpetalPool({ r = 3 }) -> { object, set(open 0..1) }: the petal's lit SAFE zone on the ground (+12 at night, like moonlight
   // and crystal pools). r must be the rule's radius: levels-draft.js (design/levels) uses R = 3.0 m in Gloamcap's def.light;
   // pass the level's value if it changes. Silver-white fill with a gold core, and a crisp bright ring exactly at r (inside edge on
-  // r), drawn above umbral surfaces and the tide. Never violet. Keep the petal's PointLight distance <= r * 1.3 (the draft's 7 m
-  // spills light well past the safe edge). 1 draw call per petal.
+  // r), drawn above umbral surfaces and over the tide (the petal wins inside r, confirmed). Never violet. Light: use pool.light()
+  // or a PointLight with distance = pool.lightRange (o.lightRange, default 1.3 r = 3.9 m, decay 2); the safe edge stays crisp at r.
+  // 1 draw call per petal.
   moonpetalPool(o = {}) {
     const r = o.r ?? 3.0, mat = this._flatMat(/* glsl */`
       float d = length(vL); if (d > uR + 0.25) discard;
@@ -786,7 +787,9 @@ export class V7FX {
       outc = vec4(c * (1.0 + 0.6 * ring + 0.4 * core), clamp((fill + core * 0.3 + ring * 0.9) * shim, 0.0, 0.95) * uOpen);`,
       { uR: { value: r }, uOpen: { value: 0 } }, 'uniform float uR; uniform float uOpen;');
     const m = this._flat(new this.T.CircleGeometry(r + 0.3, 48), mat, o.y ?? 0.07); m.renderOrder = 4; m.name = 'Moonpetal_Pool';
-    return { object: m, r, set: k => { mat.uniforms.uOpen.value = sat(k); m.visible = k > 0.001; } };
+    const lightRange = o.lightRange ?? r * 1.3;
+    return { object: m, r, lightRange, set: k => { mat.uniforms.uOpen.value = sat(k); m.visible = k > 0.001; },
+      light: (color = 0x9fd8ff, intensity = 6) => { const L = new this.T.PointLight(color, intensity, lightRange, 2); L.position.y = 1.2; return L; } };
   }
   // flicker(u): light-bridge fade telegraph. u = 0 steady .. 1 about to vanish (ramp over the 1.5 s before fading).
   // Returns a 0..1 visibility multiplier for plank opacity / emissive (deterministic in time).

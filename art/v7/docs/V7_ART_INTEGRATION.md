@@ -112,7 +112,7 @@ every wall, decal and mover follows.
 | Cloud / train | (existing cloud mesh + shadow; mobile PCF shadows are already hard-edged) | — |
 | Swaying bough (L2) | `fx.leafFall()` → `setTarget(x, z, r)`, `setOn(u)`; `fx.creak(u, dir)` added to the bough's rotation | `u` = 0→1 over the 2.75 s before each swing; target = where the sway band will be at t + 2.75 s |
 | Tide (L3) | `fx.tide([w, d])` → `set(levelY, warn)`; tide-stones: `fx.rim(stoneMaterial)` | `warn` 0→1 over the 3 s before the swell |
-| Moonpetals (L3) | `fx.moonpetal(model, open)` + `pool = fx.moonpetalPool({ r })` → `pool.set(open)` | open 0→1 at dusk (f > 0.93 / night). **The pool is the lit safe zone (+12 at night):** silver-white fill with a gold core and a crisp ring exactly at `r`. `r` = the rule's radius: `R = 3.0` in Gloamcap's `def.light` (`design/levels/levels-draft.js`); pass the level's value. Keep the petal PointLight `distance ≤ 1.3 r` (the draft's 7 m spills light past the safe edge). Greyscale at night: pool 95, tide/dark 25. |
+| Moonpetals (L3) | `fx.moonpetal(model, open)` + `pool = fx.moonpetalPool({ r })` → `pool.set(open)` | open 0→1 at dusk (f > 0.93 / night). **The pool is the lit safe zone (+12 at night):** silver-white fill with a gold core and a crisp ring exactly at `r`. `r` = the rule's radius: `R = 3.0` in Gloamcap's `def.light` (`design/levels/levels-draft.js`); pass the level's value. Use `pool.light()` or a PointLight with `distance = pool.lightRange` (1.3 r = 3.9 m, decay 2; the draft's 7 m spilled past the safe edge); the safe edge stays crisp at r. The petal wins over the tide inside r (confirmed). Greyscale at night: pool 95, tide/dark 25. |
 | Orrery ribs (L4) | crown model + `fx.sectorDecal({ r0, r1: 22.4, width: 80, lead: 33 })` → `set(yaw)` (lead = violet wash + bright leading line on the floor) | rotor yaw; lead 33° = 2.75 s at 1 turn / 30 s |
 | Louvres (L5–L6) | `row = fx.louvreRow({ mech, spans, bands, leakDrop, onRattle, onOpen, onClose })` → `row.update(tw, sunDir)` | `mech` = the engine's shutter mech (segs/period/open/step/phase), `spans[k]` = the Louvre_Span over `segs[k]`. Per span: `onRattle(k)` fires once exactly 1.0 s before it opens (bind the rattle sound), slats shake and warm leaked-light stripes ramp up on the floor under the gaps over that second (shifted along the sun to where the real light lands); `onOpen(k)` at the opening; slats finish closing 0.1 s before the rule closes (`onClose(k)` 0.7 s before). Self-test over 40 s at 50 Hz: every rattle exactly 1.00 s before its open. `leakDrop` = slat height above the gallery floor in span-local units. |
 | Hour-gates (L5) | `Hour_Mark` + `fx.glow(mark, k)` | k from the obelisk shadow tip's distance to the mark |
@@ -181,8 +181,5 @@ contrast in ordinary shade (out of scope of A1), making the orrery crown semi-tr
 7. Evil tint only above threshold, with a 2.75 s early edge/hatch → `fx.evilTint({ threshold, lead })`.
 
 ## Remaining notes for the Level Designer
-- Petal pool vs tide: the pool is drawn over the tide; if the rule lets the tide win inside a petal's radius, tell me and I'll
-  cut the pool out where the tide is above it.
-- Lamps overlapping a hedge band: the wall is cut at the ward and the bushes touching it are dropped. If a level wants a hedge
-  to run through a ward, that's a rule question (the lamp currently wins).
+- Confirmed: petal wins over the tide inside r; lamp wins over a hedge wall (no change).
 - The evil tint is a colour cue; in pure greyscale it is faint by design (the red rim on Foto's ring carries Mobile/Low).
