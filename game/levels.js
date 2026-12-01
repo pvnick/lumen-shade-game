@@ -49,6 +49,12 @@ function groundPlane(K, h, size, col, opts = {}) {
   m.position.set(h.X(opts.cx || 0), opts.y || 0, h.Z(opts.cz || 0)); m.receiveShadow = true; h.add(m);
   return m;
 }
+// v6: find the moments in the day where a sun test flips (used for the sundial countdown events)
+function scanDay(K, day, test, step = 0.0025) {
+  const out = []; let prev = null;
+  for (let f = 0.02; f <= 0.98; f += step) { K.setSunAt(f * K.DAY); /* setSunAt reads the current world's DAY */ const v = !!test(); if (prev !== null && v !== prev) out.push({ f: +f.toFixed(4), on: v }); prev = v; }
+  return out;
+}
 function glowSprite(K, color, scale) {
   const s = new K.THREE.Sprite(new K.THREE.SpriteMaterial({ map: K.glowTex, color, transparent: true, opacity: 0.7, depthWrite: false, blending: K.THREE.AdditiveBlending }));
   s.scale.setScalar(scale); return s;
@@ -86,9 +92,10 @@ const L1 = (() => {
     goalName: 'Heartbloom',
     intro: 'Cross the canopy to the <b>Heartbloom</b>. The forest floor is a gloom that drinks light fast. A wall of colossal <b>Elders</b> splits the wood: its shadow lies <b>west</b> in the morning and swings <b>east</b> in the afternoon. The Heartwood\'s branch-bridge is raised, and its <b>root-bell lever</b> is far away. <i>Lamps let you wait (E) while the sun moves.</i>',
     outro: 'The Heartbloom opens in Foto\'s light.',
-    day: 160, night: 40, startF: 0.12, rules: { shade: 14, night: 8, dapple: 3, sun: 30 },
+    day: 160, night: 40, startF: 0.12, rules: { shade: 12, night: 8, dapple: 2.5, sun: 30 },
     theme: { skyTop: 0x2c6a8a, skyHor: 0xbfe6c8, skyMix: 0.45, fog: 0x6d9a84, fogMix: 0.65, fogNear: 35, fogFar: 170, hemi: 0.95, sun: 1 },
     marks: [{ f: 0.42, color: '#ffb35c', label: 'E' }, { f: 0.58, color: '#9ef7ff', label: 'W' }],
+    events: [{ f: 0.42, text: 'East bridges fall into shade' }, { f: 0.58, text: 'West bridges come into the sun' }],
     start: [OX + 2.7, K_PLAT(), OZ - 12.2, 0],
     bounds: [OX - 44, OX + 44, OZ - 32, OZ + 90],
     swInit: () => [0],
@@ -271,7 +278,7 @@ const L2 = (() => {
   const def = {
     id: 'prism-hollow', name: 'Prism Hollow', sub: 'A crystal cavern where sunbeams are bent by turning prisms',
     goalName: 'Heart Prism',
-    intro: 'The tunnels are pitch dark. Sun enters only through <b>skylight wells</b>. The <b>sun-eye</b> crystal catches it when the sun stands high enough, and <b>prisms</b> turn its beam (F). A beam is light you can walk in, and a <b>sun-lock</b> it strikes opens the crystal door, but only while the beam holds. One beam cannot do everything: watch where the well-light falls, and when.',
+    intro: 'The tunnels are pitch dark. Sun enters only through <b>skylight wells</b>. The <b>sun-eye</b> crystal catches it when the sun stands high enough, and <b>prisms</b> turn its beam (F). Glowing moss dimly lights the entry hall. A beam is light you can walk in, and a <b>sun-lock</b> it strikes opens the crystal door, but only while the beam holds. One beam cannot do everything: watch where the well-light falls, and when.',
     outro: 'The Heart Prism blazes with captured sunlight.',
     day: 160, night: 40, startF: 0.12, rules: { shade: 8, night: 8, dapple: 3, sun: 30 },
     theme: { skyTop: 0x3a4a8a, skyHor: 0xa9b8e8, skyMix: 0.5, fog: 0x1a1430, fogMix: 0.85, fogNear: 16, fogFar: 85, hemi: 0.5, sun: 1.15 },
@@ -313,6 +320,9 @@ const L2 = (() => {
       const px = cx(x) + dx * 2.3 + (dz ? K.rr(-2, 2) : 0), pz = cz(z) + dz * 2.3 + (dx ? K.rr(-2, 2) : 0), s = K.rr(0.3, 0.8);
       for (let j = 0; j < 4; j++) { const g = new THREE.ConeGeometry(s * 0.3, s * K.rr(1.5, 3), 5); g.rotateZ(K.rr(-0.6, 0.6)); g.rotateX(K.rr(-0.6, 0.6)); g.translate(h.X(px + K.rr(-0.3, 0.3)), s, h.Z(pz + K.rr(-0.3, 0.3))); cg.push(g); } } }
     h.add(new THREE.Mesh(K.mergeGeos(cg), cm));
+    { const mg = []; for (let i = 0; i < 40; i++) { const g = new THREE.CircleGeometry(K.rr(0.3, 0.9), 7); g.rotateX(-Math.PI / 2); g.translate(h.X(K.rr(1, 7.8) * CELL), 0.03, h.Z(K.rr(1.05, 2.95) * CELL)); mg.push(g); }
+      h.add(new THREE.Mesh(K.mergeGeos(mg), new THREE.MeshStandardMaterial({ color: 0x60ffd0, emissive: 0x30e0b0, emissiveIntensity: 1.4 })));
+      for (const x of [2.5, 5.5]) { const L = new THREE.PointLight(0x60ffd0, 4, 14, 1.6); L.position.set(h.X(x * CELL), 2.5, h.Z(2 * CELL)); h.add(L); } }
     for (const [x, z] of [[2, 4], [8, 4], [1, 8], [3, 9], [5, 12]]) { const L = new THREE.PointLight(0x8a70ff, 3, 9, 1.8); L.position.set(h.X(cx(x)), 3, h.Z(cz(z))); h.add(L); }
     // well shafts (visual light columns under the holes when the sun is in them)
     w.wells = [];
@@ -356,6 +366,9 @@ const L2 = (() => {
     w.nav = buildNavGrid(K, h, ROWS, CELL, { doorGate: (x, z) => at(x, z) === 'D' ? ((w2) => w2.doorOpen) : null, acts: { [`${Kc[0]},${Kc[1]}`]: { sw: 0, kind: 'cycle', n: 4, label: 'turn the sun-eye' }, [`${Pc[0]},${Pc[1]}`]: { sw: 1, kind: 'cycle', n: 4, label: 'turn the prism' } },
       start: [Sc[0], Sc[1]], goal: [5, 11] });
     w.cellAt = at; w.cx = cx; w.cz = cz;
+    const ev = scanDay(K, def.day, () => K.smooth(0.04, 0.14, K.sunDir.y) * K.transmit(OX + cx(Kc[0]), 1.45, OZ + cz(Kc[1])) > 0.5);
+    w.events = ev.map(e => ({ f: e.f, text: e.on ? 'Sun reaches the sun-eye' : 'Sun leaves the sun-eye' }));
+    w.marks = ev.map(e => ({ f: e.f, color: e.on ? '#ffd27a' : '#9a8aff', label: e.on ? '☀' : '☾' }));
   };
   def.reset = (w, K) => { w.sw = def.swInit(); w.hint1 = w.hint2 = false; };
   // beam tracing over the grid: sun-eye (if sunlit) -> prisms -> sun-lock
@@ -378,6 +391,8 @@ const L2 = (() => {
     w.door.on(!w.doorOpen);
   };
   def.light = (w, K, p) => {
+    // v6: glowing crystal moss lights the entry hall dimly (dappled: a slow drain instead of deep shade)
+    { const px = p.x - OX, pz = p.z - OZ; if (pz > 0 && pz < 3 * CELL && px > 0 && px < 8 * CELL && p.y < 3) return 0.45; }
     for (const [ax, az, bx, bz] of w.segs) {
       const px = p.x - OX, pz = p.z - OZ, dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1;
       const t = Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / L2));
@@ -392,6 +407,12 @@ const L2 = (() => {
     w.eye.cr.material.emissiveIntensity = w.eyeLit ? 3 : 0.4;
     w.prism.cr.material.emissiveIntensity = w.segs.length > 1 ? 2.5 : 0.5;
     w.lock.core.material.emissiveIntensity = w.lockLit ? 4 : 0;
+    if (w.lockLit && !w.prevLock) K.sfx('chime'); w.prevLock = w.lockLit;
+    // telegraph: will the sun-eye still be lit in 3 s? (if not, the door is about to close)
+    w.warns = [];
+    if (w.doorOpen) { K.setSunAt(t + 3); const up = K.smooth(0.04, 0.14, K.sunDir.y), lit = up > 0 && K.transmit(OX + cx(Kc[0]), 1.45, OZ + cz(Kc[1])) * up > 0.5; K.setSunAt(t);
+      if (!lit) w.warns.push({ key: 'door', text: 'The sun is leaving the sun-eye: the crystal door will close!' }); }
+    const dw = w.warns.length > 0; w.door.mesh.material.emissiveIntensity = dw ? (Math.sin(K.animT * 22) > 0 ? 2.2 : 0.3) : 0.8;
     w.door.a += ((w.doorOpen ? 1 : 0) - w.door.a) * Math.min(1, dt * 3); w.door.mesh.position.y = 3.5 - w.door.a * 6.8;
     w.heart.rotation.y += dt * 0.6;
     w.beamMeshes.forEach((m, i) => { const s = w.segs[i]; if (!s) { m.visible = false; return; } m.visible = true; m.position.set(OX + s[0], 1.35, OZ + s[1]); const L = Math.hypot(s[2] - s[0], s[3] - s[1]); m.scale.set(1, 1, Math.max(0.01, L)); m.rotation.y = Math.atan2(s[2] - s[0], s[3] - s[1]); });
@@ -440,6 +461,7 @@ const L3 = (() => {
     day: 160, night: 40, startF: 0.16, rules: { shade: 10, night: 7, dapple: 2.5, sun: 30 },
     theme: { skyTop: 0x3a7ac0, skyHor: 0xffe2b0, skyMix: 0.5, fog: 0xe8c89a, fogMix: 0.55, fogNear: 50, fogFar: 200, hemi: 1.0, sun: 1.15 },
     marks: Object.values(GATES).map(g => ({ f: g.f, color: g.col, label: g.label })),
+    events: Object.values(GATES).flatMap(g => [{ f: g.f - HALF, text: `${g.name} opens` }, { f: g.f + HALF, text: `${g.name} closes` }]),
     start: [OX + cx(Sc[0]), 0, OZ + cz(Sc[1]), 0],
     bounds: [OX + 0.5, OX + NX * CELL - 0.5, OZ + 0.5, OZ + NZ * CELL - 0.5],
     swInit: () => [0],   // dawn lever
@@ -525,8 +547,13 @@ const L3 = (() => {
   def.tick = (w, K, dt, t) => {
     def.apply(w, K, t, false);
     const f = t / def.day;
+    w.warns = [];
     for (const [k, g] of Object.entries(GATES)) {
       const G = w.gates[k]; G.a += ((G.open ? 1 : 0) - G.a) * Math.min(1, dt * 3); G.mesh.position.y = WALLH / 2 - G.a * (WALLH - 0.2);
+      if (G.open && !G.prevOpen) K.sfx('open'); G.prevOpen = G.open;
+      const closing = G.open && (g.f + HALF - f) * def.day < 3;
+      if (closing) w.warns.push({ key: 'gate' + k, text: `The ${g.name} is closing!` });
+      G.mesh.material.emissiveIntensity = closing ? (Math.sin(K.animT * 20) > 0 ? 1.6 : 0.1) : 0.25;
       w.stones[k].material.emissiveIntensity = Math.abs(f - g.f) < HALF ? 2.2 : (Math.abs(f - g.f) < HALF * 2.5 ? 0.6 : 0.12);
     }
     w.lever.set(w.sw[0]); w.lever.tick(dt); w.orb.rotation.y += dt;
@@ -638,6 +665,9 @@ const L4 = (() => {
     E('start', 'Slamp'); E('start', 'Sn'); E('Sn', 'As', 'walk', lb1); E('As', 'Ac'); E('Ac', 'Aw'); E('Aw', 'Be'); E('Be', 'Bc'); E('Bc', 'Bn'); E('Bn', 'B2s'); E('B2s', 'B2c'); E('B2c', 'B2ne'); E('B2ne', 'Gw'); E('Gw', 'Gc');
     E('Ac', 'Ane'); E('Ane', 'Cw', 'drop', { one: true }); E('Cw', 'Cc'); E('Cc', 'Cn'); E('Cn', 'Ds', 'walk', lb2); E('Ds', 'Dc'); E('Dc', 'Dn'); E('Dn', 'Gs'); E('Gs', 'Gc');
     w.nav = { nodes, edges, start: id.start, goal: id.Gc, id };
+    const ev = scanDay(K, def.day, () => K.smooth(0.04, 0.14, K.sunDir.y) * K.transmit(OX + AN2[0], AN2[2], OZ + AN2[1]) > 0.5);
+    w.events = ev.filter(e => e.f > 0.2 && e.f < 0.8).map(e => ({ f: e.f, text: e.on ? 'Sun clears the Shadow Fin: second light-bridge forms' : 'Second light-bridge fades' }));
+    w.marks = w.events.map(e => ({ f: e.f, color: '#ffd36a', label: '2' }));
   };
   def.reset = (w, K) => { w.sw = def.swInit(); w.hint1 = w.hint2 = w.hint3 = false; };
   def.apply = (w, K, t, instant, sw = w.sw) => {
@@ -651,13 +681,117 @@ const L4 = (() => {
   def.tick = (w, K, dt, t) => {
     def.apply(w, K, t, false);
     for (const cl of w.clouds) cl.g.position.set(cl.occ.x, cl.c.y, cl.occ.z);
-    for (const [b, on, cr] of [[w.lb1, w.lb1On, w.an1], [w.lb2, w.lb2On, w.an2]]) { b.a += ((on ? 1 : 0) - b.a) * Math.min(1, dt * 5); b.deck.material.opacity = 0.05 + 0.5 * b.a; b.deck.visible = b.a > 0.02; cr.material.emissiveIntensity = on ? 2.5 : 0.25; cr.rotation.y += dt * (on ? 2 : 0.3); }
+    // telegraph: where will the clouds and the sun be in 1.8 s? A bridge that will fade flickers and warns
+    const LEAD = 2.3; for (const cl of w.clouds) cl.occ.x = OX + cloudX(cl.c, t + LEAD); K.setSunAt(t + LEAD);
+    const upF = K.smooth(0.04, 0.14, K.sunDir.y), f1 = K.transmit(OX + AN1[0], AN1[2], OZ + AN1[1]) * upF > 0.5, f2 = K.transmit(OX + AN2[0], AN2[2], OZ + AN2[1]) * upF > 0.5;
+    for (const cl of w.clouds) cl.occ.x = OX + cloudX(cl.c, t); K.setSunAt(t);
+    w.warns = []; w.lb1Warn = w.lb1On && !f1; w.lb2Warn = w.lb2On && !f2;
+    if (w.lb1Warn) w.warns.push({ key: 'lb1', text: 'A cloud is coming: the first light-bridge is about to fade!', pos: [OX, 20, OZ + 16] });
+    if (w.lb2Warn) w.warns.push({ key: 'lb2', text: 'The second light-bridge is about to fade!', pos: [OX + 12, 12, OZ + 56] });
+    for (const [b, on, cr, warn] of [[w.lb1, w.lb1On, w.an1, w.lb1Warn], [w.lb2, w.lb2On, w.an2, w.lb2Warn]]) {
+      if (on && !b.wasOn) K.sfx('open'); b.wasOn = on;
+      b.a += ((on ? 1 : 0) - b.a) * Math.min(1, dt * 5);
+      const fl = warn ? (0.35 + 0.65 * (Math.sin(K.animT * 26) > 0 ? 1 : 0)) : 1;
+      b.deck.material.opacity = (0.05 + 0.5 * b.a) * fl; b.deck.material.color.setHex(warn ? 0xff9a50 : 0xffd36a); b.deck.visible = b.a > 0.02;
+      cr.material.emissiveIntensity = on ? 2.5 * fl : 0.25; cr.rotation.y += dt * (on ? 2 : 0.3); }
     w.bloom.rotation.y += dt * 0.5; w.rain.position.y = -((K.animT * 14) % 1.6);
     const fl = Math.sin(K.animT * 7.3) * Math.sin(K.animT * 2.1) > 0.92; for (const L of w.storm) L.intensity = fl ? 60 : 0;
     const P = K.P, px = P.pos.x - OX, pz = P.pos.z - OZ;
     if (!w.hint1 && pz > 4 && pz < 9 && Math.abs(px) < 7) { w.hint1 = true; K.flashHint(w.lb1On ? 'The sun-anchor is lit, so the bridge holds. Watch the clouds drifting across the sun.' : 'The sun-anchor is in cloud-shadow: the bridge has faded. Wait for the cloud to pass.', 6); }
     if (!w.hint2 && px < -14 && pz > 30) { w.hint2 = true; K.flashHint('The storm bank swallows the sun. This way is long, and dark all the way.', 5); }
     if (!w.hint3 && px > 8 && P.pos.y < 14 && pz > 36 && pz < 52) { w.hint3 = true; K.flashHint(w.lb2On ? 'The second anchor is in the sun.' : 'The Shadow Fin hides the second sun-anchor from the eastern sun. Only when the sun swings west will it shine here.', 6); }
+  };
+  return def;
+})();
+
+// =====================================================================================================================
+// Tutorial: First Light. Two covered paths around a tall stone spine. Their vine roofs overhang toward the inner side,
+// so light slips in only from the open outer side: the east path is lit while the sun is in the east (morning), the
+// west path only once it has swung west (afternoon). One lamp in the roofed hall between them: wait there (E).
+// =====================================================================================================================
+const LT = (() => {
+  const OX = 5000, OZ = 0, CELL = 5;
+  const MAP = [
+    '#######',
+    '#..L..#',
+    '#.###.#',
+    '#.###.#',
+    '#.###.#',
+    '#.###.#',
+    '#.###.#',
+    '#.###.#',
+    '#.###S#',
+    '#G###.#',
+    '#######',
+  ];
+  const ROWS = MAP.slice().reverse(), NX = ROWS[0].length, NZ = ROWS.length;
+  const at = (x, z) => (x < 0 || z < 0 || x >= NX || z >= NZ) ? '#' : ROWS[z][x];
+  const find = ch => { for (let z = 0; z < NZ; z++) for (let x = 0; x < NX; x++) if (ROWS[z][x] === ch) return [x, z]; return null; };
+  const cx = x => x * CELL + CELL / 2, cz = z => z * CELL + CELL / 2;
+  const Sc = find('S'), Gc = find('G'), Lc = find('L');
+  const RY = 6.4;   // roof underside
+  const def = {
+    id: 'first-light', name: 'First Light', sub: 'A gentle start: one path at dawn, one at dusk, and a lamp between',
+    goalName: 'First Bloom',
+    intro: 'Foto needs light. In <b>sunlight</b> he glows brighter; in <b>shade</b> his light drains away. The sun moves across the sky, and the shade moves with it. The <b>east path</b> is sunlit at dawn but will fall into shade. Follow it to the <b>lamp</b>, then press <b>E</b> to wait there while the sun swings west and lights the <b>west path</b>.',
+    outro: 'The First Bloom opens. Foto has learned to read the sun.',
+    day: 160, night: 40, startF: 0.08, rules: { shade: 24, night: 8, dapple: 3, sun: 30 },
+    theme: { skyTop: 0x4a86c0, skyHor: 0xffe0c0, skyMix: 0.5, fog: 0xbfd8c8, fogMix: 0.6, fogNear: 50, fogFar: 200, hemi: 1.0, sun: 1.1 },
+    marks: [{ f: 0.43, color: '#ffb35c', label: 'E' }, { f: 0.57, color: '#9ef7ff', label: 'W' }],
+    start: [OX + cx(Sc[0]), 0, OZ + cz(Sc[1]), 0],
+    bounds: [OX + 0.5, OX + NX * CELL - 0.5, OZ + 0.5, OZ + NZ * CELL - 0.5],
+    swInit: () => [],
+  };
+  def.build = (K, w) => {
+    const h = helpers(K, OX, OZ), { THREE } = K;
+    w.bounds = def.bounds;
+    groundPlane(K, h, 300, 0x6f9a52, { cx: NX * CELL / 2, cz: NZ * CELL / 2, flat: 40, rise: 0.5 });
+    const stoneM = new THREE.MeshStandardMaterial({ color: 0xb8b0a0, roughness: 0.95, map: K.tex.stone });
+    const mossM = new THREE.MeshStandardMaterial({ color: 0x8fa878, roughness: 0.95, map: K.tex.stone });
+    const geos = [], mgeos = [];
+    for (let z = 0; z < NZ; z++) for (let x = 0; x < NX; x++) {
+      if (at(x, z) !== '#') continue;
+      const spine = x >= 2 && x <= 4 && z >= 1 && z <= NZ - 2, side = (x === 0 || x === NX - 1) && z > 0 && z < NZ - 1;
+      const H = spine ? 7 : side ? 1.0 : 7.4;
+      h.col(cx(x), 0, cz(z), CELL, H, CELL, 0, {});
+      const g = K.boxGeo(CELL, H, CELL, 3); g.translate(h.X(cx(x)), H / 2, h.Z(cz(z))); (side ? mgeos : geos).push(g);
+    }
+    const m1 = new THREE.Mesh(K.mergeGeos(geos), stoneM); m1.castShadow = m1.receiveShadow = true; h.add(m1);
+    const m2 = new THREE.Mesh(K.mergeGeos(mgeos), mossM); m2.castShadow = m2.receiveShadow = true; h.add(m2);
+    // vine roofs: east path roof leaves a strip open on the east side, west path roof on the west side, hall fully roofed
+    const roofM = new THREE.MeshStandardMaterial({ color: 0x4f7a3a, roughness: 1, map: K.tex.stone });
+    const roof = (x0, x1, z0, z1) => { h.occBox((x0 + x1) / 2, RY, (z0 + z1) / 2, x1 - x0, 0.8, z1 - z0, 0); const g = K.boxGeo(x1 - x0, 0.8, z1 - z0, 2); g.translate(h.X((x0 + x1) / 2), RY + 0.4, h.Z((z0 + z1) / 2)); return g; };
+    const rg = [roof(22, 29, 5, 45), roof(6, 13, 5, 45), roof(10, 25, 45, 50)];   // hall roof leaves the two corner cells open
+    const rm = new THREE.Mesh(K.mergeGeos(rg), roofM); rm.castShadow = true; rm.receiveShadow = true; h.add(rm);
+    // trailing vines along the open edges (decor)
+    { const vg = []; for (const ex of [29, 6]) for (let z = 6; z < 45; z += 1.3) { const g = K.boxGeo(0.08, K.rr(0.6, 1.6), 0.25); g.translate(h.X(ex), RY - 0.4, h.Z(z + K.rr(-0.3, 0.3))); vg.push(g); }
+      const vm = new THREE.Mesh(K.mergeGeos(vg), new THREE.MeshStandardMaterial({ color: 0x5f9a46 })); h.add(vm); }
+    h.lamp(cx(Lc[0]), 0, cz(Lc[1]) + 1.2, 'shrine', 'Dawn Shrine', [1.6, -1.6]);
+    { const g = new THREE.Group(); g.position.set(h.X(cx(Gc[0])), 0, h.Z(cz(Gc[1]))); h.add(g);
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.16, 1.6, 6), new THREE.MeshStandardMaterial({ color: 0x4a8a4a })); stem.position.y = 0.8; g.add(stem);
+      const bloom = new THREE.Group(); bloom.position.y = 1.8; g.add(bloom);
+      for (let i = 0; i < 6; i++) { const p = new THREE.Mesh(new THREE.SphereGeometry(0.5, 10, 8), new THREE.MeshStandardMaterial({ color: 0xfff2c0, emissive: 0xffc860, emissiveIntensity: 1.6 })); p.scale.set(0.5, 0.16, 1.1); const a = i / 6 * 6.28; p.position.set(Math.sin(a) * 0.55, 0, Math.cos(a) * 0.55); p.rotation.y = a; bloom.add(p); }
+      bloom.add(glowSprite(K, 0xffe0a0, 4)); w.bloom = bloom;
+      w.goal = { x: h.X(cx(Gc[0])), y: 0, z: h.Z(cz(Gc[1])), r: 2.6 }; }
+    w.nav = buildNavGrid(K, h, ROWS, CELL, { start: Sc, goal: Gc });
+    const E = () => K.transmit(OX + cx(5), 0.6, OZ + 25) * K.smooth(0.04, 0.14, K.sunDir.y) > 0.5, Wt = () => K.transmit(OX + cx(1), 0.6, OZ + 25) * K.smooth(0.04, 0.14, K.sunDir.y) > 0.5;
+    const e1 = scanDay(K, def.day, E).filter(e => !e.on && e.f > 0.2)[0], w1 = scanDay(K, def.day, Wt).filter(e => e.on && e.f < 0.8)[0];
+    w.events = []; w.marks = [];
+    if (e1) { w.events.push({ f: e1.f, text: 'The east path falls into shade' }); w.marks.push({ f: e1.f, color: '#ffb35c', label: 'E' }); }
+    if (w1) { w.events.push({ f: w1.f, text: 'The west path comes into the sun' }); w.marks.push({ f: w1.f, color: '#9ef7ff', label: 'W' }); }
+    w.wOpen = w1 ? w1.f : 0.57;
+  };
+  def.reset = (w, K) => { w.sw = []; w.stage = 0; w.tt = 0; };
+  def.apply = () => {};
+  def.tick = (w, K, dt, t) => {
+    w.bloom.rotation.y += dt * 0.6; w.tt += dt; w.warns = [];
+    const P = K.P, px = P.pos.x - OX, pz = P.pos.z - OZ, f = t / def.day, nearL = Math.hypot(px - cx(Lc[0]), pz - cz(Lc[1])) < 4.5;
+    if (w.stage === 0 && w.tt > 1.5) { w.stage = 1; K.flashHint('Walk north along the sunlit strip of the east path (W). Stay in the light.', 6); }
+    else if (w.stage === 1 && nearL) { w.stage = 2; w.tl = w.tt; }
+    else if (w.stage === 2 && w.tt - w.tl > 2.5) { w.stage = 3; K.flashHint('A lamp keeps Foto lit. Press E to wait here: time flows faster while the sun moves. Watch the sundial (top right).', 8); }
+    else if (w.stage === 3 && f > 0.44) { w.stage = 4; K.flashHint('The east path has fallen into shade behind you. Keep waiting for the sun to reach the west path.', 6); }
+    else if (w.stage >= 3 && w.stage <= 4 && f > w.wOpen + 0.005) { w.stage = 5; K.flashHint('The west path is in sunlight now! Walk west, then south to the First Bloom.', 7); }
+    if (!w.early && w.stage >= 2 && w.stage < 5 && px < 14 && f < w.wOpen) { w.early = true; K.flashHint('The west path is still in shade. Go back to the lamp and wait (E) until the sun swings west.', 6); }
   };
   return def;
 })();
@@ -679,5 +813,5 @@ function buildNavGrid(K, h, ROWS, CELL, o) {
 
 export const LEVELS = [
   { id: 'vale', name: 'The Sunlit Vale', sub: 'The original journey to the Sun Beacon' },
-  L1, L2, L3, L4,
+  LT, L1, L2, L3, L4,
 ];

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Lumen v5: main.js imports levels.js (puzzle mazes) and solver.js; esbuild bundles them into the one IIFE.
+# Lumen v6: main.js imports levels.js (puzzle mazes) and solver.js; esbuild bundles them into the one IIFE.
 # Rebuild lumen-standalone.html (audio embedded as data: URIs) and the Cloudflare MCP execute payload
 # (deploy-code.js) that PUTs three audio Workers + the Foto model Worker (lumen-asset-foto, deploy-asset-foto.js, serves /assets/foto.glb) (lumen-audio-day/night/shade, deploy-audio-*.js) and the main Worker, which serves /audio/*.mp3 through service bindings, and PUTs the Worker "lumen-shade-game".
 set -e

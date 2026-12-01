@@ -6,6 +6,7 @@ import { UnrealBloomPass } from './vendor/addons/postprocessing/UnrealBloomPass.
 import { OutputPass } from './vendor/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from './vendor/addons/postprocessing/ShaderPass.js';
 import { music } from './audio.js';
+import { sfx, sfxLog } from './sfx.js';
 import { loadFoto } from './foto.js';
 import { LEVELS } from './levels.js';
 import { solveLevel, naiveCheck } from './solver.js';
@@ -957,6 +958,7 @@ loadFoto(FOTO_SRC, { scale: 1.15, glow: 0.5 }).then(f => { foto = f; player.add(
 const fxPos = new V3();
 function fotoCore() { if (foto && foto.bones.fx_core) return foto.bones.fx_core.getWorldPosition(fxPos); return fxPos.set(P.pos.x, P.pos.y + 0.55, P.pos.z); }
 const deadUiT = () => (foto ? 1.7 : 1.2);
+const MAZE_DEATH_T = 1.1;   // v6: in mazes, a short death beat and straight back to the last lamp
 const fotoBright = new THREE.Color(0x7ff6ff), fotoDim = new THREE.Color(0x3a2a48), fotoBodyBright = new THREE.Color(0xeaffff), fotoBodyDim = new THREE.Color(0x3c3640);
 
 const P = { pos: new V3(0, 0, -77), vel: new V3(), r: 0.36, h: 1.0, ground: true, jumps: 0, coyote: 0, climbing: false, touchClimb: null, face: 0 };
@@ -1004,7 +1006,7 @@ const moveInput = () => !!(keys.KeyW || keys.KeyA || keys.KeyS || keys.KeyD || k
 function lockPointer() { if (isTouch || !canvas.requestPointerLock || params.has('autoplay')) return; try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) {} }
 addEventListener('keydown', e => {
   keys[e.code] = true;
-  if (e.code === 'Space') { jumpQueued = true; e.preventDefault(); if (state === 'dead' && deadT > deadUiT()) respawn(); }
+  if (e.code === 'Space') { jumpQueued = true; e.preventDefault(); if (state === 'dead' && W === W0 && deadT > deadUiT()) respawn(); }
   if (e.code === 'Enter' && state === 'dead' && deadT > deadUiT()) respawn();
   if (e.code === 'KeyE') restQueued = true;
   if (e.code === 'KeyF') interactQueued = true;
@@ -1121,18 +1123,21 @@ $('respawnBtn').addEventListener('click', () => respawn());
 function die(fell) {
   if (state !== 'play') return;
   waiting = false;
-  state = 'dead'; deadT = 0; deaths++; meter = 0;
+  state = 'dead'; deadT = 0; deaths++; meter = 0; sfx('die');
   for (let i = 0; i < 90; i++) { const a = rand() * 6.28, s = rr(0.3, 1.4); smoke.emit(P.pos.x + rr(-0.3, 0.3), P.pos.y + rr(0.2, 0.9), P.pos.z + rr(-0.3, 0.3), Math.cos(a) * s, rr(0.6, 2), Math.sin(a) * s, rr(1.5, 3), 0.25, 1.4, 0.55, smokeA, smokeB); }
   for (let i = 0; i < 70; i++) { const a = rand() * 6.28, s = rr(0.5, 2.5); embers.emit(P.pos.x, P.pos.y + 0.5, P.pos.z, Math.cos(a) * s, rr(1, 3.5), Math.sin(a) * s, rr(0.6, 1.6), 0.09, 0.02, 1, emberA, emberB); }
   document.exitPointerLock?.();
   $('deadText').textContent = `${fell ? 'Foto fell from the isles into the cloud sea.' : 'The shade drank the last of his light.'} Foto will rekindle at the ${checkpoint ? checkpoint.name : 'Village Gate'}.`;
 }
 function respawn() {
+  if (W !== W0 && !checkpoint) {   // v6: no lamp touched yet in this maze: start the maze over (switches and clock too), no card
+    const d = deaths; enterWorld(W.id); hideCard(); deaths = d; state = 'play'; sfx('rekindle'); flashHint('Foto rekindles at the start of the maze.', 2.5); lockPointer(); return;
+  }
   const c = checkpoint || lamps[0];
   const ro = c.respawn || [1.6, 1.6];
-  P.pos.set(c.pos.x + ro[0], c.pos.y + 0.05, c.pos.z + ro[1]); P.vel.set(0, 0, 0);
-  meter = 100; shadeTime = 0; state = 'play'; $('dead').classList.add('hidden'); ui.flash.style.opacity = 0;
-  flashHint(`Foto rekindles at the ${c.name}.`, 3); lockPointer();
+  P.pos.set(c.pos.x + ro[0], c.pos.y + 0.05, c.pos.z + ro[1]); P.vel.set(0, 0, 0); P.climbing = false;
+  meter = 100; shadeTime = 0; expSmooth = 1; state = 'play'; $('dead').classList.add('hidden'); ui.flash.style.opacity = 0;
+  sfx('rekindle'); flashHint(`Foto rekindles at the ${c.name}${W === W0 ? '' : ' (levers and the sun stay as they were)'}.`, 3); lockPointer();
 }
 function win() {
   state = 'won'; document.exitPointerLock?.();
@@ -1190,13 +1195,77 @@ function updateSky() {
 
 // ---------------------------------------------------------------- v5: worlds / levels
 // Context handed to levels.js: the same builders the Sunlit Vale uses (they write into the current world's lists).
+// ---------------------------------------------------------------- v6: danger telegraphs
+// (1) live warnings from the maze (light-bridges / doors / gates about to close) -> warning cue + HUD line,
+// (2) countdown to the next timed event on the sundial (ticks in the last 3 s, the hour mark pulses),
+// (3) shade creep: ground around Foto that is lit now but will be in deep shade in ~2.5 s shimmers violet, and if Foto's
+//     own spot is about to go dark his glow wavers, the music dips and a hint appears.
+const warnKeys = new Map(); let evTick = -1, creepT = 0, creepOwn = false, creepHintT = 0, landSq = 0, creepCount = 0;
+const creepPts = [];
+const CREEP_N = 64;
+const creepGeo = new THREE.BufferGeometry(); creepGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(CREEP_N * 3).fill(-1e4), 3));
+const creepMat = new THREE.PointsMaterial({ color: 0xb478ff, size: 0.9, map: glowTex, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
+const creepMesh = new THREE.Points(creepGeo, creepMat); creepMesh.frustumCulled = false; scene.add(creepMesh);
+const isGo = e => !/closes|falls|fades|leaves/i.test(e.text);
+let teleInfo = { warn: null, next: null, inSec: null, creep: 0, own: false };
+function updateTelegraphs(dt, sky) {
+  const ts = resting ? 45 : waiting ? 12 : 1, f = clockT / DAY;
+  // (1) live warnings
+  const ws = (state === 'play' && W.def && W.warns) || [], now = new Set();
+  for (const w of ws) { now.add(w.key); if (!warnKeys.has(w.key)) { warnKeys.set(w.key, animT); sfx('warn'); flashHint('⚠ ' + w.text, 2.5); } }
+  for (const k of [...warnKeys.keys()]) if (!now.has(k)) warnKeys.delete(k);
+  // (2) timed events
+  const evs = W.def ? (W.events || W.def.events || []) : [];
+  let next = null, gBest = 1e9;
+  for (const e of evs) {
+    const g = (e.f - f) * DAY;
+    if (state === 'play' && e._last !== undefined && e._last > 0 && g <= 0 && e._last < 30) { sfx(isGo(e) ? 'open' : 'tick'); flashHint(e.text + '.', 3); if (waiting && isGo(e)) { waiting = false; flashHint(e.text + '. Foto stops waiting.', 3.5); } }
+    e._last = g;
+    if (g > 0 && g < gBest) { gBest = g; next = e; }
+  }
+  const inSec = next ? gBest / ts : null;
+  if (next && inSec <= 3.2 && state === 'play') { const c = Math.ceil(inSec); if (c !== evTick) { evTick = c; sfx('tick'); } } else evTick = -1;
+  const el = $('evLine');
+  if (ws.length) { el.textContent = '⚠ ' + ws[0].text; el.className = 'urgent'; }
+  else if (next && inSec < 15) { el.textContent = `${next.text} in ${Math.ceil(inSec)} s`; el.className = inSec < 4 ? 'soon' : ''; }
+  else el.textContent = '';
+  for (const g of $('dialMarks').children) { const mf = +g.dataset.f; g.classList.toggle('pulse', Math.abs(mf - f) < 0.02 || (next && Math.abs(next.f - mf) < 0.03 && inSec < 5)); }
+  // (3) shade creep
+  creepHintT -= dt; creepT -= dt;
+  if (creepT <= 0) {
+    creepT = 0.25; creepCount = 0; creepOwn = false;
+    const pos = creepGeo.attributes.position, lead = 2.5 * ts, t1 = clockT + lead;
+    if (state === 'play' && !resting && clockT < DAY && t1 < DAY * 0.97) {
+      creepPts.length = 0;
+      for (const [r, n] of [[1.3, 6], [2.5, 9], [3.8, 11], [5.2, 12], [7, 13], [9, 13]]) for (let i = 0; i < n; i++) {
+        const a = i / n * Math.PI * 2 + r, x = P.pos.x + Math.cos(a) * r, z = P.pos.z + Math.sin(a) * r, gy = findGround(x, z, P.pos.y + 1.5);
+        creepPts.push({ x, z, y: gy, ok: gy > P.pos.y - 3 });
+      }
+      const up0 = smooth(0.04, 0.14, sunDir.y), lt = (p) => W.def && W.def.light ? W.def.light(W, K, p) : 0;
+      for (const c of creepPts) if (c.ok) c.n = transmit(c.x, c.y + 0.5, c.z) * up0;
+      const own0 = Math.max(sunExposure(P.pos), lt(P.pos));
+      setSunAt(t1); if (W.def) W.def.apply(W, K, t1, true);
+      const up1 = smooth(0.04, 0.14, sunDir.y);
+      for (const c of creepPts) if (c.ok) c.l = transmit(c.x, c.y + 0.5, c.z) * up1;
+      const own1 = Math.max(sunExposure(P.pos), lt(P.pos));
+      setSunAt(clockT); if (W.def) W.def.apply(W, K, clockT, true);
+      creepPts.forEach((c, i) => { const on = c.ok && c.n > 0.5 && c.l < 0.26; if (on) creepCount++; pos.setXYZ(i, on ? c.x : 0, on ? c.y + 0.25 : -1e4, on ? c.z : 0); });
+      creepOwn = !nearLamp(P.pos) && own0 > 0.62 && own1 < 0.26;
+    } else for (let i = 0; i < CREEP_N; i++) pos.setXYZ(i, 0, -1e4, 0);
+    pos.needsUpdate = true;
+    if (creepOwn && creepHintT <= 0) { creepHintT = 8; sfx('creep'); flashHint('The shade is creeping toward Foto: find the light!', 3); }
+  }
+  creepMat.opacity = 0.55 + 0.35 * Math.sin(animT * 9); creepMat.size = 1.25 + 0.35 * Math.sin(animT * 13);
+  teleInfo = { warn: ws.length ? ws[0].key : null, next: next ? next.text : null, inSec, creep: creepCount, own: creepOwn };
+}
+
 const K = {
   THREE, V3, rr, rand, clamp, lerp, smooth, mesh, box, colBox, colCyl, occSph, lamp, giant, bridge, ramp, oakTree, birch, inst, shrooms,
   boxGeo, mergeGeos, withColor, leafCluster, fillCanopy, taperTube, grow, roots, canvasTex, noiseFill, M, mat, tex, leafD, leafL, glowTex,
   dTints, lTints, PLAT, BOXG, CYLG, shaftGeo, shaftMat, fogMat, sunDir, sunExposure, transmit, rayBox, setSunAt, embers, smoke, C,
   get root() { return root; }, get boxes() { return boxes; }, get occ() { return occ; }, get cyls() { return cyls; }, get lamps() { return lamps; },
   get P() { return P; }, get animT() { return animT; }, get DAY() { return DAY; }, get quality() { return quality; }, get camera() { return camera; },
-  flashHint: (t, s) => flashHint(t, s), nearLamp: p => nearLamp(p),
+  flashHint: (t, s) => flashHint(t, s), nearLamp: p => nearLamp(p), sfx,
 };
 function buildWorld(i) {
   const def = LEVELS[i];
@@ -1213,9 +1282,11 @@ function buildWorld(i) {
     fogNear: th.fogNear ?? 40, fogFar: th.fogFar ?? 200, hemi: th.hemi ?? 1, sun: th.sun ?? 1 };
   return w;
 }
-const levelNames = LEVELS.map((d, i) => i === 0 ? { name: 'Prologue: The Sunlit Vale', sub: 'The original journey to the Sun Beacon' } : { name: `${i}. ${d.name}`, sub: d.sub });
-let solved = {}; try { solved = JSON.parse(localStorage.getItem('lumenSolved') || '{}') || {}; } catch (e) {}
-const firstUnsolved = () => { for (let i = 1; i < LEVELS.length; i++) if (!solved[i]) return i; return 1; };
+const levelNames = LEVELS.map((d, i) => i === 0 ? { name: 'Prologue: The Sunlit Vale', sub: 'The original journey to the Sun Beacon' } : i === 1 ? { name: `Tutorial: ${d.name}`, sub: d.sub } : { name: `${i - 1}. ${d.name}`, sub: d.sub });
+let solved = {}; try { solved = JSON.parse(localStorage.getItem('lumenSolved2') || '{}') || {}; } catch (e) {}   // v6: keyed by level id
+const isSolved = i => !!solved[LEVELS[i].id];
+const firstUnsolved = () => { for (let i = 1; i < LEVELS.length; i++) if (!isSolved(i)) return i; return 1; };
+const MENU_ORDER = [1, 0, ...LEVELS.map((d, i) => i).slice(2)];   // the tutorial first, then the Vale prologue, then the mazes
 function enterWorld(i) {
   let w = worlds[i]; if (!w) w = worlds[i] = buildWorld(i);
   W.group.visible = false; W = w; useArrays(w); w.group.visible = true;
@@ -1224,7 +1295,8 @@ function enterWorld(i) {
   clockT = DAY * (w === W0 ? (params.has('t') ? parseFloat(params.get('t')) : 0.13) : (lt !== null ? parseFloat(lt) : w.startF));
   dayNum = 1; meter = 100; resting = false; waiting = false; shadeTime = 0; deaths = 0; playTime = 0; expSmooth = 1; shadeAmt = 0;
   if (w.def) w.def.reset(w, K);
-  checkpoint = lamps[0] || null;
+  checkpoint = w === W0 ? (lamps[0] || null) : null;   // v6: in a maze, Foto rekindles at the last lamp he touched (or the start)
+  warnKeys.clear(); evTick = -1; creepPts.length = 0;
   const st = w.def ? w.def.start : [0, 0, -77, 0];
   P.pos.set(st[0], st[1], st[2]); P.vel.set(0, 0, 0); P.face = st[3]; camYaw = st[3] + Math.PI; camPitch = 0.36;
   P.climbing = false; P.ground = true;
@@ -1234,9 +1306,9 @@ function enterWorld(i) {
   camera.position.set(P.pos.x - Math.sin(P.face) * 7, P.pos.y + 4, P.pos.z - Math.cos(P.face) * 7);
   // sundial marks (the hours that matter in this maze)
   const g = $('dialMarks'); g.innerHTML = '';
-  for (const m of (w.def ? w.def.marks || [] : [])) {
+  for (const m of (w.def ? w.marks || w.def.marks || [] : [])) {
     const a = Math.PI * m.f, x = 60 - 52 * Math.cos(a), y = 60 - 52 * Math.sin(a), x2 = 60 - 43 * Math.cos(a), y2 = 60 - 43 * Math.sin(a);
-    g.insertAdjacentHTML('beforeend', `<line x1="${x}" y1="${y}" x2="${x2}" y2="${y2}" stroke="${m.color}" stroke-width="2.5"/><text x="${60 - 34 * Math.cos(a)}" y="${60 - 34 * Math.sin(a) + 3}" fill="${m.color}" font-size="8" text-anchor="middle">${m.label}</text>`);
+    g.insertAdjacentHTML('beforeend', `<g class="mk" data-f="${m.f}"><line x1="${x}" y1="${y}" x2="${x2}" y2="${y2}" stroke="${m.color}" stroke-width="2.5"/><text x="${60 - 34 * Math.cos(a)}" y="${60 - 34 * Math.sin(a) + 3}" fill="${m.color}" font-size="8" text-anchor="middle">${m.label}</text></g>`);
   }
   $('dead').classList.add('hidden'); $('lvlDone').classList.add('hidden'); $('win').classList.add('hidden');
   if (state === 'levelwon' || state === 'won' || state === 'dead') state = 'play';
@@ -1246,14 +1318,15 @@ function enterWorld(i) {
 }
 let cardT = 0;
 function showCard(w) {
-  $('lvlCardN').textContent = `Level ${w.id}`; $('lvlCardT').textContent = w.def.name; $('lvlCardS').textContent = w.def.sub; $('lvlCardI').innerHTML = w.def.intro;
+  $('lvlCardN').textContent = w.id === 1 ? 'Tutorial' : `Level ${w.id - 1}`; $('lvlCardT').textContent = w.def.name; $('lvlCardS').textContent = w.def.sub; $('lvlCardI').innerHTML = w.def.intro;
   $('lvlCard').classList.remove('hidden'); $('lvlCard').style.opacity = 1; cardT = 9;
 }
 function hideCard() { $('lvlCard').classList.add('hidden'); cardT = 0; }
 function levelDone() {
   if (state !== 'play') return;
   state = 'levelwon'; waiting = false; document.exitPointerLock?.();
-  solved[W.id] = Math.min(solved[W.id] || 1e9, Math.round(playTime)); try { localStorage.setItem('lumenSolved', JSON.stringify(solved)); } catch (e) {}
+  const sid = W.def.id; solved[sid] = Math.min(solved[sid] || 1e9, Math.round(playTime)); try { localStorage.setItem('lumenSolved2', JSON.stringify(solved)); } catch (e) {}
+  sfx('chime');
   const m = Math.floor(playTime / 60), s = Math.floor(playTime % 60).toString().padStart(2, '0');
   $('lvlDoneT').textContent = `${W.def.name} solved`;
   $('lvlDoneX').textContent = `${W.def.outro} (${m}:${s}, ${deaths} time${deaths === 1 ? '' : 's'} gone dark)`;
@@ -1272,9 +1345,9 @@ function toggleLevelMenu() {
   const el = $('levels');
   if (!el.classList.contains('hidden')) { el.classList.add('hidden'); if (state === 'paused') { state = 'play'; lockPointer(); } return; }
   const list = $('levelList'); list.innerHTML = '';
-  levelNames.forEach((n, i) => {
+  MENU_ORDER.forEach(i => { const n = levelNames[i];
     const b = document.createElement('button'); b.className = 'lvlBtn' + (W.id === i && state !== 'start' ? ' cur' : '');
-    b.innerHTML = `<span>${n.name}${solved[i] ? ' <i>✓</i>' : ''}</span><small>${n.sub}</small>`;
+    b.innerHTML = `<span>${n.name}${i && isSolved(i) ? ' <i>✓</i>' : ''}</span><small>${n.sub}</small>`;
     b.onclick = e => { e.stopPropagation(); el.classList.add('hidden'); startGame(i); };
     list.appendChild(b);
   });
@@ -1299,7 +1372,7 @@ function update(dt) {
   }
   const sky = updateSky();
   if (waiting && (moveInput() || state !== 'play')) { waiting = false; flashHint('Foto stops waiting.', 1.2); }
-  if (state === 'play' && interactQueued) { const it = nearestInter(); if (it) { it.use(); if (it.say) flashHint(it.say(), 2.5); } }
+  if (state === 'play' && interactQueued) { const it = nearestInter(); if (it) { it.use(); if (it.say) flashHint(it.say(), 2.5); sfx('use'); for (let i = 0; i < 26; i++) { const a = rand() * 6.28, sp = rr(0.8, 2.6); embers.emit(it.pos.x, it.pos.y + 1.2, it.pos.z, Math.cos(a) * sp, rr(1, 3), Math.sin(a) * sp, rr(0.4, 0.9), 0.08, 0.02, 1, C(3, 2.4, 1), C(2.6, 1.6, 0.6)); } } }
   if (W.def) W.def.tick(W, K, dt, clockT);
   if (state === 'play' && !resting && !waiting) updatePlayer(dt);
 
@@ -1330,17 +1403,19 @@ function update(dt) {
     if (W === W0 && !seenFallen && P.pos.z > 19 && P.pos.z < 24 && P.pos.y > 6 && P.pos.x > 9) { seenFallen = true; flashHint('The bridge ahead has fallen. Drop down, cross quickly, and climb the next glowing trunk.', 6); }
     playTime += dt;
   }
-  if (state === 'dead') { deadT += dt; if (deadT > deadUiT()) $('dead').classList.remove('hidden'); if (deadT > 7) respawn(); }
+  if (state === 'dead') { deadT += dt; if (W !== W0) { if (deadT > MAZE_DEATH_T) respawn(); } else { if (deadT > deadUiT()) $('dead').classList.remove('hidden'); if (deadT > 7) respawn(); } }
   restQueued = false; jumpQueued = false; interactQueued = false;
   // shade amount drives smoke, glow and grading
-  const targetShade = state === 'dead' ? 1 : (status === 'lamp' || resting) ? 0 : clamp((0.62 - expSmooth) / 0.5, 0, 1);
+  const targetShade = state === 'dead' ? 1 : (status === 'lamp' || resting) ? 0 : Math.max(clamp((0.62 - expSmooth) / 0.5, 0, 1), creepOwn ? 0.28 : 0);   // v6: the music and glow dip a little when shade is about to reach Foto
   shadeAmt += (targetShade - shadeAmt) * Math.min(1, dt * 4);
   audioShade += (targetShade - audioShade) * Math.min(1, dt * 9);   // faster than the visual shade so the music reacts within ~1 s
   music.update(sky.dayAmt, audioShade, 1 - clamp(meter / 100, 0, 1), state);
   updateParticles(dt, sky);
   if (W === W0) updateShafts(dt, sky.dayAmt);
+  updateTelegraphs(dt, sky);
   updateHUD(sky, lampNear);
   animate(dt);
+  landSq = Math.max(0, landSq - dt * 5); player.scale.set(1 + 0.14 * landSq, 1 - 0.22 * landSq, 1 + 0.14 * landSq);
 }
 
 function updatePlayer(dt) {
@@ -1376,7 +1451,7 @@ function updatePlayer(dt) {
     resolveWalls();
     const ny = P.pos.y + P.vel.y * h;
     const g = findGround(P.pos.x, P.pos.z, P.pos.y + STEP);
-    if (P.vel.y <= 0 && ny <= g) { P.pos.y = g; P.vel.y = 0; P.ground = true; P.jumps = 0; }
+    if (P.vel.y <= 0 && ny <= g) { if (!P.ground && P.vel.y < -6) { landSq = Math.min(1, -P.vel.y / 16); sfx('land'); } P.pos.y = g; P.vel.y = 0; P.ground = true; P.jumps = 0; }
     else {
       let y2 = ny;
       if (P.vel.y > 0) for (const b of boxes) {
@@ -1475,9 +1550,9 @@ function animate(dt) {
   }
   pLight.intensity = (0.15 + 5 * m) * flick;
   halo.material.opacity = (0.03 + 0.45 * m) * flick * (foto ? 0.55 : 1); halo.scale.setScalar(1.2 + 1.4 * m);
-  if (foto && state === 'dead' && deadT > 1.5 && !deathPuff) { deathPuff = true; const c = fotoCore(); for (let i = 0; i < 60; i++) { const a = rand() * 6.28, s2 = rr(0.2, 1.0); smoke.emit(c.x + rr(-0.4, 0.4), c.y + rr(-0.2, 0.3), c.z + rr(-0.4, 0.4), Math.cos(a) * s2, rr(0.4, 1.4), Math.sin(a) * s2, rr(1.5, 3), 0.25, 1.3, 0.55, smokeA, smokeB); } }
+  if (foto && state === 'dead' && deadT > (W === W0 ? 1.5 : 0.75) && !deathPuff) { deathPuff = true; const c = fotoCore(); for (let i = 0; i < 60; i++) { const a = rand() * 6.28, s2 = rr(0.2, 1.0); smoke.emit(c.x + rr(-0.4, 0.4), c.y + rr(-0.2, 0.3), c.z + rr(-0.4, 0.4), Math.cos(a) * s2, rr(0.4, 1.4), Math.sin(a) * s2, rr(1.5, 3), 0.25, 1.3, 0.55, smokeA, smokeB); } }
   if (state !== 'dead') deathPuff = false;
-  player.visible = state !== 'dead' || deadT < (foto ? 1.55 : 0.25);   // let the death clip play before he fades into ash
+  player.visible = state !== 'dead' || deadT < (W !== W0 ? 0.8 : foto ? 1.55 : 0.25);   // let the death clip play before he fades into ash
   beaconCrystal.rotation.y += dt; beaconCrystal.position.y = 3 + Math.sin(animT * 1.5) * 0.25;
   for (const l of lamps) { const s = l.group.getObjectByName('spin'); if (s) { s.rotation.y += dt * 1.2; s.position.y = 1.4 + Math.sin(animT * 2) * 0.1; } l.light.intensity = 16 + Math.sin(animT * 7 + l.pos.x) * 1.5; }
   // camera
@@ -1535,5 +1610,6 @@ window.__game = {
   levelMenu: () => toggleLevelMenu(),
   naive: i => { if (W.id !== i) enterWorld(i); hideCard(); return naiveCheck(K, W); },
   nearestInter: () => { const it = nearestInter(); return it ? it.label() : null; },
+  get tele() { return teleInfo; }, sfxLog, get checkpoint() { return checkpoint ? checkpoint.name : null; }, get deaths() { return deaths; },
 };
 if (CAPTURE) Object.defineProperties(window.__game, Object.getOwnPropertyDescriptors({ frame: captureFrame, set driveYaw(v) { driveYaw = v; }, get cam() { return { yaw: camYaw, pitch: camPitch, dist: camDist, pos: camera.position }; }, get meter() { return meter; }, set meter(v) { meter = v; }, setHint: (t, s) => flashHint(t, s), rest: () => { restQueued = true; }, get sunF() { return updateSky().f; } }));

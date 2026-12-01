@@ -1,0 +1,67 @@
+=== level 1
+SOLVE {} {"ok":true,"exp":1534,"ms":94,"end":0.599,"minM":"21"}
+SOLVE {"margin":25} {"ok":true,"exp":1333,"ms":85,"end":0.604,"minM":"43"}
+   wait  (3,9)L     f=0.549 m=100  
+SOLVE {"wait":false} {"ok":false,"exp":16,"ms":2}
+SOLVE {"wait":false,"speed":9} {"ok":false,"exp":19,"ms":2}
+SOLVE {"tEnd":88} {"ok":false,"exp":1411,"ms":80}
+NAIVE {"straightLineWalls":4,"shortestLen":95,"rush":{"route":"(5,2)S > (5,3) > (5,4) > (5,5) > (5,6) > (5,7) > (5,8) > (5,9) > (4,9) > (3,9)L > (2,9) > (1,9) > (1,8) > (1,7) > (1,6) > (1,5) > (1,4) > (1,3) > (1,2) > (1,1)G","result":"goes dark at (1,2) after 
+=== level 2
+SOLVE {} {"ok":true,"exp":23784,"ms":2690,"end":0.61,"minM":"34"}
+SOLVE {"margin":25} {"ok":true,"exp":22662,"ms":2693,"end":0.613,"minM":"41"}
+   act   Gc0        f=0.21 m=100 pull the root-bell lever 
+   wait  A>B        f=0.4 m=100  
+   wait  Cc2        f=0.555 m=84  
+SOLVE {"wait":false} {"ok":false,"exp":197,"ms":84}
+SOLVE {"wait":false,"speed":9} {"ok":false,"exp":229,"ms":47}
+SOLVE {"act":false} {"ok":false,"exp":27128,"ms":4747}
+NAIVE {"straightLineWalls":1,"shortest":"no route: the way is shut at the start (a gate/door/bridge must be opened first)","rush":{"route":"start > Ac1 > A>B > B>A > Bc3 > Bc0 > B>C > C>B > Cc3 > Cc0 > C>D > D>C > Dc3 > Dc0 > D>H > H>D","result":"goes dark at 
+=== level 3
+SOLVE {} {"ok":true,"exp":36336,"ms":4333,"end":0.49,"minM":"3"}
+SOLVE {"margin":25} {"ok":true,"exp":34182,"ms":4301,"end":0.496,"minM":"26"}
+   act   (5,2)K     f=0.152 m=90 turn the sun-eye 
+   act   (5,2)K     f=0.155 m=90 turn the sun-eye 
+   act   (5,2)K     f=0.159 m=90 turn the sun-eye 
+   act   (5,2)K     f=0.163 m=90 turn the sun-eye 
+   act   (5,4)P     f=0.178 m=78 turn the prism 
+   wait  (3,2)      f=0.225 m=100  
+   wait  (3,2)      f=0.249 m=100  
+   wait  (4,2)      f=0.304 m=100  
+   act   (5,2)K     f=0.314 m=99 turn the sun-eye 
+   wait  (5,4)P     f=0.4 m=100  
+   wait  (1,7)      f=0.451 m=76  
+SOLVE {"wait":false} {"ok":false,"exp":480,"ms":59}
+SOLVE {"wait":false,"speed":9} {"ok":false,"exp":528,"ms":59}
+SOLVE {"act":false} {"ok":false,"exp":5567,"ms":634}
+NAIVE {"straightLineWalls":10,"shortest":"no route: the way is shut at the start (a gate/door/bridge must be opened first)","rush":{"route":"(1,1)S > (2,1) > (3,1) > (4,1) > (5,1) > (5,2)K > (5,3) > (5,4)P > (4,4) > (3,4) > (2,4) > (1,4) > (1,5) > (1,6) > (1,7
+=== level 4
+SOLVE {} {"ok":true,"exp":7023,"ms":777,"end":0.665,"minM":"45"}
+SOLVE {"margin":25} {"ok":true,"exp":6393,"ms":730,"end":0.665,"minM":"45"}
+   wait  (6,3)      f=0.256 m=100  
+   act   (4,5)V     f=0.282 m=71 pull the dawn lever 
+   wait  (13,5)     f=0.43 m=98  
+   wait  (13,8)     f=0.642 m=100  
+SOLVE {"wait":false} {"ok":false,"exp":44,"ms":8}
+SOLVE {"wait":false,"speed":9} {"ok":false,"exp":44,"ms":8}
+SOLVE {"act":false} {"ok":false,"exp":3272,"ms":471}
+NAIVE {"straightLineWalls":3,"shortest":"no route: the way is shut at the start (a gate/door/bridge must be opened first)","rush":{"route":"(10,1)S > (9,1) > (9,2) > (9,3) > (9,4) > (10,4) > (10,5) > (10,6)n > (10,7) > (11,7) > (12,7) > (13,7) > (13,8) > (14,8
+=== level 5
+SOLVE {} {"ok":true,"exp":1205,"ms":43,"end":0.533,"minM":"77"}
+SOLVE {"margin":25} {"ok":true,"exp":1133,"ms":43,"end":0.533,"minM":"77"}
+   wait  Slamp      f=0.157 m=100  
+   wait  Sn         f=0.178 m=100  
+   wait  Ane        f=0.317 m=100  
+   wait  Cw         f=0.361 m=100  
+   wait  Cw         f=0.393 m=100  
+   wait  Cc         f=0.434 m=100  
+   wait  Cn         f=0.477 m=100  
+SOLVE {"wait":false} {"ok":false,"exp":3,"ms":0}
+SOLVE {"wait":false,"speed":9} {"ok":false,"exp":3,"ms":0}
+SOLVE {"ban":["Ane"]} {"ok":false,"exp":1809,"ms":58}
+SOLVE {"ban":["Aw"],"tEnd":64} {"ok":false,"exp":522,"ms":11}
+NAIVE {"straightLineWalls":0,"shortestLen":135,"rush":{"route":"start > Sn > As > Ac > Ane > Cw > Cc > Cn > Ds > Dc > Dn > Gs > Gc","result":"light-bridge 2 shut at Ds (f=0.16)"}}
+
+NAIVE rush results (levels 2-4, untruncated):
+ level 2: goes dark at H>D after 10 s (f=0.18)
+ level 3: door shut at (5,10)D (f=0.19)
+ level 4: North (noon) gate shut at (10,6)n (f=0.18)

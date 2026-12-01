@@ -58,3 +58,10 @@ button.alt{background:rgba(255,255,255,.14);color:#e9fbff;box-shadow:0 0 12px rg
 /* v5: the level menu sits on top of the start panel; keep it opaque so the two don't blend */
 #levels { background: rgba(4, 8, 16, 0.72); z-index: 30; }
 #levels .panel { background: rgba(14, 20, 32, 0.98); }
+/* v6: sundial countdown + warnings */
+#evLine{font-size:12px;margin-top:2px;width:250px;margin-left:-110px;text-align:right;color:#e8f0ff;text-shadow:0 0 6px #000;min-height:14px}
+#evLine.soon{color:#ffe08a;animation:evp .5s infinite alternate}
+#evLine.urgent{color:#ff9a70;font-weight:600;animation:evp .25s infinite alternate}
+@keyframes evp{from{opacity:1}to{opacity:.45}}
+#dialMarks .mk.pulse{animation:mkp .45s infinite alternate}
+@keyframes mkp{from{opacity:1}to{opacity:.25}}

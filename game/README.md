@@ -1,4 +1,4 @@
-# Lumen v5: Foto and the moving sun, with Mazes of Light
+# Lumen v6: Foto and the moving sun, with Mazes of Light
 
 Play: open `lumen-standalone.html` directly (a single self-contained file that runs offline), or serve this folder (`python3 -m http.server`) and open `index.html`.
 
@@ -38,3 +38,14 @@ Four puzzle mazes played in order after (or instead of) the original Vale. Each 
 - **Solver** (`solver.js`): earliest-arrival search over (node, switch state, time) on each level's nav graph, using the game's own sun-exposure rays, lamps, drain/refill rates, gates and beams, at walking speed (5.6 m/s). Options: `margin` (never let light fall below N), `wait:false` (rush, no waiting), `act:false` (no levers/crystals), `ban` (forbid nodes). `__game.solve(i, opts)` and `__game.naive(i)` in the browser console.
 - **Tests** (`/workspace/shade-game-tests/`): `lv.mjs <level> solve,shot` (solver + naive checks), `replay.mjs <level>` (drives Foto through the solver's plan with the real controls and physics), `probe.mjs` (exposure tables), `shots5.mjs [url] [dir]` (one screenshot per level), `ui5.mjs` (start screen + level menu).
 - **Backup of v4**: `/workspace/shade-game-v4-backup-20261130-2015/` (`_deploy/deploy-code.js` rolls back the live Worker).
+
+## v6: danger telegraphs, fast respawn, tutorial (2026-11-30)
+
+- New level LT "First Light" (tutorial, first in the menu). LEVELS = [vale, LT, L1..L4]. Solved state is keyed by level id (localStorage lumenSolved2).
+- `sfx.js`: synthesized cues on the music AudioContext (use, chime, open, warn, tick, creep, rekindle, land, die).
+- `main.js` updateTelegraphs():
+  - live `W.warns` (bridge, gate and door flicker), timed `events` (countdown line #evLine, ticks, auto-stop of waiting);
+  - shade-creep sampling (64 ring points, t+2.5 s lookahead) drawn as violet points.
+- Maze death: auto-respawn after 1.1 s at the last lamp (checkpoint), keeping time and switches. With no checkpoint, the maze restarts.
+- Budgets: Elder rules shade 12 / dapple 2.5. Prism entry-hall moss (dapple 0.45) plus a shade drain of 8.
+- Tests: tests/v6tele.mjs, tests/shots6.mjs, tests/v6-solver-results.txt.

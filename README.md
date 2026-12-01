@@ -23,3 +23,15 @@ Pick a maze from **Levels** on the start screen, or press **L** in game. Each ma
 **Controls added:** **F** use (levers, crystals), **E** at a lamp to wait while the sun moves (time ×12; moving cancels), **R** restart the maze, **L**/**Esc** level menu, plus a touch "use" button. Existing controls: WASD/arrows move, Space jump, Shift sprint, W into vines climb, Q graphics quality, M/-/= music.
 
 **Solver:** `game/solver.js` checks that each maze can be solved, using the game's own sun-exposure rays, lamps, drain rates, gates and beams at walking speed (`__game.solve(level, opts)` in the console). `tests/lv.mjs` runs the solver and naive-route checks. `tests/replay.mjs` drives Foto through the solver's plan with the real controls and physics.
+
+## v6: danger telegraphs, fast respawn, tutorial
+
+- **Tutorial: First Light** comes first in the level menu, before the Elder Canopy. It has one path that's sunny at dawn and falls into shade later, and a lamp (the Dawn Shrine). It teaches you to wait with **E** at the lamp until the sun opens the west path, with gentle on-screen hints and no levers.
+- **Telegraphs:**
+  - Light-bridges flicker orange and play a warning about 2.3 s before a cloud or the sun's angle takes their anchor dark.
+  - Gates flicker and warn about 3 s before they close.
+  - Ground that will fall into shade within about 2.5 s shimmers violet. When it's under Foto, his glow dims, the music dips and a soft cue plays.
+  - The sundial HUD pulses the next hour mark and shows a line like "North (noon) gate opens in 7.8 s", with ticks in the last 3 seconds. Waiting at a lamp stops by itself when the awaited event happens.
+- **Fast, fair failure:** in mazes Foto respawns about 1.1 s after going dark, at the last lamp he touched. Time of day and switches are kept. With no lamp touched, the maze restarts. Space-to-respawn remains in the Vale.
+- **Light budget:** Elder Canopy drains a little less (shade 12, dapple 2.5). Prism Hollow's entry hall has glowing moss (dapple light). The safe routes now keep 37–77% light (see `tests/v6-solver-results.txt`).
+- **Juice:** synthesized sounds (`game/sfx.js`) for using levers and crystals (with sparks), beam hits, gates and bridges opening, landings (with a squash) and respawn.

@@ -32,6 +32,7 @@ function makeDrone() { // two detuned low saws + a fifth, low-passed, slow tremo
 export const music = {
   get volume() { return volume; }, get muted() { return muted; }, get ready() { return ready; },
   get ctxState() { return ctx ? ctx.state : 'none'; },
+  get ctx() { return ctx; }, get out() { return master; },   // v6: sound effects share the context and master volume
   get levels() {
     const o = {}; for (const k in gains) o[k] = +gains[k].gain.value.toFixed(3);
     if (bus) { o.bus = +bus.gain.value.toFixed(3); o.lowpassHz = Math.round(lp.frequency.value); o.drone = +drone.gain.value.toFixed(3); o.shadeIn = +lastShade.toFixed(3); }

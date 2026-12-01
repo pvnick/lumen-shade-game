@@ -9,8 +9,8 @@ const t0 = Date.now();
 const info = await p.evaluate(() => { const G = __game; return { level: G.level, occ: G.world.occ.length, boxes: G.world.boxes.length, lamps: G.world.lamps.map(l => l.name), nodes: G.world.nav && G.world.nav.nodes.length, edges: G.world.nav && G.world.nav.edges.length }; }).catch(e => ({ err: e.message }));
 console.log('info', JSON.stringify(info), 'buildms', Date.now() - t0);
 if (mode.includes('solve')) {
-  const EXTRA = { 1: [{ act: false }], 2: [{ act: false }], 3: [{ act: false }], 4: [{ ban: ['Ane'] }, { ban: ['Aw'], tEnd: 0.4 * 160 }] }[lvl] || [];
-  for (const o of [{}, { margin: 25 }, { wait: false }, ...EXTRA]) {
+  const EXTRA = { 1: [{ tEnd: 0.55 * 160 }], 2: [{ act: false }], 3: [{ act: false }], 4: [{ act: false }], 5: [{ ban: ['Ane'] }, { ban: ['Aw'], tEnd: 0.4 * 160 }] }[lvl] || [];
+  for (const o of [{}, { margin: 25 }, { wait: false }, { wait: false, speed: 9 }, ...EXTRA]) {
     const r = await p.evaluate((l, o) => __game.solve(+l, o), lvl, o).catch(e => ({ err: e.message }));
     console.log('SOLVE', JSON.stringify(o), JSON.stringify({ ok: r.ok, exp: r.expansions, ms: r.ms, end: r.tEndF, minM: r.minMeter, err: r.err }));
     if (r.steps && o.margin) for (const s of r.steps) if (s.type !== 'walk' || true) console.log('  ', s.type.padEnd(5), String(s.node).padEnd(10), 'f=' + s.f, 'm=' + s.m, s.label || '', s.gate || '');
