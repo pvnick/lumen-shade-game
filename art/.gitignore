@@ -1,0 +1,15 @@
+# Lumen art branch: sources + web assets. Large third-party downloads stay out of git.
+lumen-assets/src/*
+!lumen-assets/src/restyled/
+!lumen-assets/src/**/License*.txt
+!lumen-assets/src/kenney_*/
+lumen-assets/src/kenney_*/*
+!lumen-assets/src/kenney_*/License.txt
+lumen-assets/tools/node_modules/
+lumen-assets/blender/out/
+lumen-assets/glb_exp/
+lumen-assets/deploy/deploy-asset-*.js
+lumen-assets/preview/viewer/_*.html
+lumen-assets/tools/_*.mjs
+*.blend1
+__pycache__/
