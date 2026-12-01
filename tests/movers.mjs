@@ -257,6 +257,33 @@ async function main() {
       `Meter drains in evil-lit sunny yard (${evilRes.yardEndMeter}) while charging in good-sun-only cover (${evilRes.coverEndMeter})`);
 
     // =========================================================================
+    // 5b. Live good-sun intensity consistency (W.v7.light.goodIntensity vs legacy expAt)
+    // =========================================================================
+    const goodIntRes = await page.evaluate(() => {
+      const w = __game.world, K = __game.K;
+      const OX = w.def.origin[0], OZ = w.def.origin[1];
+      const t = 32;
+      const origInt = w.v7.light.goodIntensity;
+      w.v7.light.goodIntensity = 0.4;
+      __game.clockT = t;
+      K.setSunAt(t);
+      w.def.apply(w, K, t, true, w.sw);
+      const legacyExp = __game.expAt(OX + 6.5, 0, OZ + 35);
+      const v7Exp = __game.v7.expAt(OX + 6.5, 0, OZ + 35);
+      __game.teleport(OX + 6.5, 0, OZ + 35);
+      __game.P.vel.set(0, 0, 0);
+      __game.meter = 60;
+      __game.frame(45, false); // 1.5s: expSmooth settles toward 0.4 (dapple), meter should drain instead of charging
+      const liveExp = +__game.exposure.toFixed(3);
+      const liveStatus = __game.status;
+      const endMeter = +__game.meter.toFixed(1);
+      w.v7.light.goodIntensity = origInt;
+      return { legacyExp: +legacyExp.toFixed(3), v7Exp: +v7Exp.toFixed(3), liveExp, liveStatus, endMeter };
+    });
+    check(goodIntRes.legacyExp > 0.9 && Math.abs(goodIntRes.v7Exp - 0.4) < 0.05 && Math.abs(goodIntRes.liveExp - 0.4) < 0.08 && goodIntRes.liveStatus === 'dapple' && goodIntRes.endMeter < 60,
+      `Live update uses W.v7.light.goodIntensity while __game.expAt stays legacy (${JSON.stringify(goodIntRes)})`);
+
+    // =========================================================================
     // 6. Moving wall gate closes/opens over time & collider moves in boxes
     // =========================================================================
     const wallRes = await page.evaluate(() => {
@@ -374,6 +401,132 @@ async function main() {
     for (const r of legacyRes.levels) {
       check(!r.hasV7 && r.ok && r.ok25, `Legacy L${r.i} (${r.id}): W.v7=undefined, solve ok (tEnd=${r.tEnd}s), margin:25 ok (tEnd=${r.tEnd25}s)`);
     }
+
+    await page.close();
+
+    // =========================================================================
+    // 11. Real-physics replay of sandbox solver plan (?capture&autoplay&q=low&level=sandbox-movers)
+    // =========================================================================
+    const replayPage = await browser.newPage({ viewport: { width: 960, height: 600 } });
+    replayPage.on('pageerror', e => pageErrors.push(`replay: ${e.message}`));
+    replayPage.on('console', m => { if (m.type() === 'error') consoleErrors.push(`replay: ${m.text()}`); });
+    await replayPage.goto(`${srv.url}?capture&autoplay&q=low&level=sandbox-movers`, { waitUntil: 'load', timeout: 90000 });
+    await replayPage.waitForFunction(() => !!(window.__game && window.__game.v7 && window.__game.frame), { timeout: 60000 });
+
+    const replayRes = await replayPage.evaluate(() => {
+      const G = __game, log = [];
+      const plan = G.solve(G.level, { margin: 25 });
+      if (!plan.ok) return { ok: false, state: G.state, deaths: G.deaths, log: ['no plan'] };
+      G.enter(G.level);
+      const P = G.P;
+      let minM = 100, minAt = '', cur = 'start';
+      const tick = () => {
+        G.sim(1 / 30);
+        if (G.meter < minM) { minM = G.meter; minAt = `${cur} t=${G.clockT.toFixed(2)}s f=${G.f.toFixed(3)}`; }
+        if (G.state === 'dead') throw new Error(`went dark / fell (${G.deathCause}) at t=${G.clockT.toFixed(2)}s pos=${P.pos.x.toFixed(1)},${P.pos.y.toFixed(1)},${P.pos.z.toFixed(1)}`);
+      };
+      try {
+        for (const s of plan.steps.slice(1)) {
+          if (G.state === 'levelwon') break;
+          cur = `${s.type}>${s.node}`;
+          if (s.type === 'act') {
+            G.interact(); tick(); tick();
+            log.push(`act ${s.label} @t=${G.clockT.toFixed(2)}s m=${G.meter.toFixed(0)}`);
+            continue;
+          }
+          if (s.type === 'wait') {
+            for (const k in G.keys) G.keys[k] = false;
+            let n = 0;
+            while (G.clockT < s.t && n++ < 20000 && G.state === 'play') tick();
+            log.push(`wait@${s.node} until t=${G.clockT.toFixed(2)}s (target ${s.t}s) m=${G.meter.toFixed(0)}`);
+            continue;
+          }
+          const [tx, ty, tz] = s.p;
+          let n = 0, best = 1e9, stuck = 0;
+          while (G.state === 'play') {
+            const dx = tx - P.pos.x, dz = tz - P.pos.z, d = Math.hypot(dx, dz);
+            if (d < 0.8 && (s.type !== 'climb' || P.pos.y > ty - 0.6) && (s.type !== 'drop' || P.pos.y < ty + 0.5)) break;
+            G.yaw = Math.atan2(-dx, -dz);
+            G.keys.KeyW = true;
+            tick();
+            if (d < best - 0.05) { best = d; stuck = 0; }
+            else if (++stuck > 12 && d < 2.0 && s.type !== 'climb') break;
+            else if (stuck > 150 && s.type !== 'climb') throw new Error(`stuck going to ${s.node} (d=${d.toFixed(1)} pos=${P.pos.x.toFixed(1)},${P.pos.y.toFixed(1)},${P.pos.z.toFixed(1)} t=${G.clockT.toFixed(2)}s)`);
+            if (++n > 1200) throw new Error(`timeout going to ${s.node}`);
+          }
+          log.push(`${s.type}>${s.node} @t=${G.clockT.toFixed(2)}s m=${G.meter.toFixed(0)}`);
+        }
+        G.keys.KeyW = false;
+        for (let i = 0; i < 30 && G.state === 'play'; i++) tick();
+      } catch (e) {
+        log.push('FAIL ' + e.message);
+      }
+      for (const k in G.keys) G.keys[k] = false;
+      return {
+        ok: G.state === 'levelwon' && G.deaths === 0,
+        state: G.state,
+        clockT: +G.clockT.toFixed(2),
+        f: +G.f.toFixed(3),
+        minM: Math.round(minM),
+        minAt,
+        deaths: G.deaths,
+        planEnd: plan.tEnd,
+        log,
+      };
+    });
+    console.log('Sandbox real-physics replay:', JSON.stringify({ ok: replayRes.ok, state: replayRes.state, clockT: replayRes.clockT, planEnd: replayRes.planEnd, minM: replayRes.minM, minAt: replayRes.minAt, deaths: replayRes.deaths }));
+    for (const l of replayRes.log) console.log('  ', l);
+    check(replayRes.ok && replayRes.state === 'levelwon' && replayRes.deaths === 0,
+      `Sandbox real-physics replay wins with 0 deaths (state=${replayRes.state}, t=${replayRes.clockT}s, minM=${replayRes.minM}%, deaths=${replayRes.deaths})`);
+
+    // =========================================================================
+    // 12. Perf checks: draw calls (high, mobile) + 4x CPU throttle sim (mobile, low)
+    // =========================================================================
+    const lowCdp = await replayPage.context().newCDPSession(replayPage);
+    await replayPage.evaluate(() => {
+      __game.enter(__game.level);
+      __game.frame(20, false); // warm up
+    });
+    await lowCdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+    const low4xAvg = await replayPage.evaluate(() => {
+      const N = 45;
+      const t0 = performance.now();
+      for (let i = 0; i < N; i++) __game.frame(1, false);
+      return +((performance.now() - t0) / N).toFixed(2);
+    });
+    await lowCdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+    await replayPage.close();
+
+    const mobilePage = await browser.newPage({ viewport: { width: 960, height: 600 } });
+    mobilePage.on('pageerror', e => pageErrors.push(`mobile: ${e.message}`));
+    mobilePage.on('console', m => { if (m.type() === 'error') consoleErrors.push(`mobile: ${m.text()}`); });
+    const mobileCdp = await mobilePage.context().newCDPSession(mobilePage);
+    await mobilePage.goto(`${srv.url}?capture&autoplay&q=mobile&level=sandbox-movers`, { waitUntil: 'load', timeout: 90000 });
+    await mobilePage.waitForFunction(() => !!(window.__game && window.__game.v7 && window.__game.frame), { timeout: 60000 });
+
+    const mobileCalls = await mobilePage.evaluate(() => {
+      __game.hideCard();
+      __game.frame(3, true);
+      return __game.info().calls;
+    });
+    await mobilePage.evaluate(() => {
+      __game.enter(__game.level);
+      __game.frame(20, false); // warm up
+    });
+    await mobileCdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+    const mobile4xAvg = await mobilePage.evaluate(() => {
+      const N = 45;
+      const t0 = performance.now();
+      for (let i = 0; i < N; i++) __game.frame(1, false);
+      return +((performance.now() - t0) / N).toFixed(2);
+    });
+    await mobileCdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+    await mobilePage.close();
+
+    console.log(`PERF sandbox-movers: drawCalls(high=${bootInfo.calls}, mobile=${mobileCalls}), sim4x(mobile=${mobile4xAvg}ms, low=${low4xAvg}ms)`);
+    check(mobileCalls < 150, `Sandbox draw calls on mobile < 150 (got ${mobileCalls})`);
+    check(mobile4xAvg < 16, `Sandbox sim at 4x CPU throttle on mobile < 16 ms avg (got ${mobile4xAvg} ms)`);
+    check(low4xAvg < 16, `Sandbox sim at 4x CPU throttle on low < 16 ms avg (got ${low4xAvg} ms)`);
 
     check(pageErrors.length === 0, `Zero pageerrors (${pageErrors.length})`);
     check(consoleErrors.length === 0, `Zero console errors (${consoleErrors.length})`);

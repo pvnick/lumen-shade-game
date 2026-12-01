@@ -2037,7 +2037,9 @@ function update(dt) {
   if (state === 'play' && !introHold && !resting && !waiting) updatePlayer(simDt);
 
   const lampNear = nearLamp(P.pos);
-  const e = Math.max(sunExposure(P.pos), W.def && W.def.light ? W.def.light(W, K, P.pos) : 0);
+  // V7 ENGINE
+  const e = Math.max(sunExposure(P.pos) * (W.v7 && W.v7.light ? W.v7.light.goodIntensity : 1), W.def && W.def.light ? W.def.light(W, K, P.pos) : 0);
+  // /V7 ENGINE
   expSmooth += (e - expSmooth) * Math.min(1, dt * 8);
   status = lampNear ? 'lamp' : expSmooth > 0.62 ? 'sun' : expSmooth > 0.26 ? 'dapple' : 'shade';
   if (waiting && sunSkip) {
@@ -2413,6 +2415,8 @@ if (CAPTURE) Object.defineProperties(window.__game, Object.getOwnPropertyDescrip
 window.__game.v7 = {
   get info() { return W.v7 ? W.v7.debug() : null; },
   evilAt: (x, y, z) => (W.v7 && W.v7.light) ? W.v7.light.evilAt(new V3(x, y, z)) : 0,
+  expAt: (x, y, z) => { const p = new V3(x, y, z); if (nearLamp(p)) return 2; return Math.max(sunExposure(p) * (W.v7 && W.v7.light ? W.v7.light.goodIntensity : 1), W.def && W.def.light ? W.def.light(W, K, p) : 0); },
+  evalAt: (x, y, z) => { const p = new V3(x, y, z); return (W.v7 && W.v7.light) ? W.v7.light.evalAt(p) : { good: sunExposure(p), evil: 0 }; },
   pose: id => W.v7 ? W.v7.at(id) : null,
   get evil() { return evilSmooth; },
   evalMotion,

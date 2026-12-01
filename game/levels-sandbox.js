@@ -60,7 +60,7 @@ const sandboxMovers = {
       color: 0xa89f96,
       segments: [
         [-4.5, -4, -4.5, 18],   // shields start shrine + cloud stretch from west sun
-        [3.2, 23, 3.2, 42],     // shields the covered east corridor from west sun (open north at z=42..46)
+        [3.2, 26.5, 3.2, 42],   // shields the covered east corridor from west sun (open south z=20..26.5 & north z=42..46)
         [-3.2, 38, -3.2, 46],   // shields the pit waiting ledge + south bridge approach from west sun
         [-3.2, 54, -3.2, 63],   // shields the goal island from west sun
       ],
@@ -220,7 +220,7 @@ const sandboxMovers = {
     N('post_gate', 0, 0, 23);
 
     // Covered east corridor (shielded from western evil sun by the wall at x = 3.2)
-    N('cover_s', 6.5, 0, 26);
+    N('cover_s', 6.5, 0, 23.5);
     N('cover', 6.5, 0, 35);
     N('cover_n', 6.5, 0, 44);
 
