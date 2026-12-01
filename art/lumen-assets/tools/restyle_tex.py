@@ -38,6 +38,15 @@ def pastel(src,dst,desat=0.35,lift=0.15,tint=(1.0,1.0,1.0)):
     Image.fromarray((np.dstack([np.clip(rgb,0,1),a[...,3:]])*255).astype(np.uint8)).save(dst)
 # 2026-11-30 polish: foliage leaves/grass read darker than the pastel palette -> more lift, more desaturation, mint tilt
 pastel(QN+'Leaves.png',O+'Leaves_Dream.png',0.45,0.38,(0.94,1.04,1.0))
+# Fern and Plant_Broad sample the darkest leaves of the atlas: they get their own, lighter copy
+pastel(QN+'Leaves.png',O+'Leaves_Bright_Dream.png',0.5,0.52,(0.95,1.05,1.0))
 pastel(QN+'Grass.png',O+'Grass_Dream.png',0.4,0.28,(0.94,1.04,1.0))
 pastel(QN+'Flowers.png',O+'Flowers_Dream.png',0.2,0.18,(1.0,0.97,1.03))
 print('pastel ok')
+# Plant_Broad maps onto the blue leaf of the atlas (u 0.22-0.37, v 0.04-0.45); recolour that leaf to soft sage-mint
+im = np.asarray(Image.open(O+'Leaves_Bright_Dream.png').convert('RGBA')).astype(np.float32)/255; h, w = im.shape[:2]
+x0, x1, y0, y1 = int(0.215*w), int(0.375*w), int(0.035*h), int(0.455*h); r = im[y0:y1, x0:x1]
+L = (r[..., :3]*np.array([0.3, 0.59, 0.11])).sum(2, keepdims=True); m = r[..., 3:] > 0.05
+Lm = L[m[..., 0]].mean() if m.any() else 0.5
+r[..., :3] = np.clip(0.55*(L/Lm)*np.array([0.70, 0.86, 0.70]) + 0.45*np.array([0.74, 0.88, 0.76]), 0, 1)
+im[y0:y1, x0:x1] = r; Image.fromarray((im*255).astype(np.uint8)).save(O+'Leaves_Bright_Dream.png'); print('broad leaf ok')
