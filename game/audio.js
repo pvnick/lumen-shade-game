@@ -2,6 +2,7 @@
 // v4: the shade is now clearly audible. Day/night run through a "music bus" that ducks to ~35% and is
 // low-passed (muffled) in deep shade; the shade layer + a synthesized low drone fade in. Partial in dappled
 // light, fast recovery in sun. Web Audio, started from the Play click. Volume + mute remembered in localStorage.
+// Batch 2: per-world day music tracks under gains.day with lazy decode, equal-power crossfade, and day.mp3 fallback.
 const TRACKS = ['day', 'night', 'shade'];
 const AMB_GAINS = {
   vale: 0.35,
@@ -11,10 +12,14 @@ const AMB_GAINS = {
   'sundial-temple': 0.35,
   'drifting-isles': 0.36,
 };
+const DAY_WORLDS = new Set(Object.keys(AMB_GAINS));
 const AMB_XFADE = 1.8; // seconds, equal-power crossfade on world switch
+const DAY_XFADE = 1.8; // seconds, equal-power crossfade on day music switch
 let ctx = null, master = null, bus = null, lp = null, drone = null, gains = {}, started = false, ready = false;
 let ambWorld = null;
 const ambBuffers = new Map(), ambLoading = new Set(), ambFailed = new Set(), ambNodes = new Map();
+let dayWorld = null, daySource = null;
+const dayBuffers = new Map(), dayLoading = new Set(), dayFailed = new Set(), dayNodes = new Map();
 let volume = 0.6, muted = false, lastShade = 0;
 try { const v = parseFloat(localStorage.getItem('lumenMusicVol')); if (!isNaN(v)) volume = Math.min(1, Math.max(0, v)); muted = localStorage.getItem('lumenMusicMuted') === '1'; } catch (e) {}
 const listeners = [];
@@ -53,7 +58,72 @@ function rampEqualPower(param, to, dur) {
       ? from + (to - from) * Math.sin(u * Math.PI * 0.5)
       : to + (from - to) * Math.cos(u * Math.PI * 0.5);
   }
-  param.setValueCurveAtTime(curve, t, dur);
+  try { param.setValueCurveAtTime(curve, t, dur); }
+  catch (e) { param.cancelScheduledValues(t); param.setValueAtTime(from, t); param.linearRampToValueAtTime(to, t + dur); }
+}
+
+function switchDaySource(srcId) {
+  if (!ctx || !gains.day) return;
+  const buf = srcId ? dayBuffers.get(srcId) : null;
+  if (!buf) return;
+  const existing = dayNodes.get(srcId);
+  if (daySource === srcId && existing && existing.target === 1) return;
+  daySource = srcId;
+  for (const [k, node] of dayNodes) {
+    if (k === srcId) continue;
+    if (node.stopTimer) clearTimeout(node.stopTimer);
+    node.target = 0;
+    rampEqualPower(node.gain.gain, 0, DAY_XFADE);
+    node.stopTimer = setTimeout(() => {
+      if (daySource !== k && dayNodes.get(k) === node) {
+        try { node.src.stop(); } catch (e) {}
+        try { node.gain.disconnect(); } catch (e) {}
+        dayNodes.delete(k);
+      }
+    }, Math.round((DAY_XFADE + 0.2) * 1000));
+  }
+  if (existing) {
+    if (existing.stopTimer) { clearTimeout(existing.stopTimer); existing.stopTimer = null; }
+    existing.target = 1;
+    rampEqualPower(existing.gain.gain, 1, DAY_XFADE);
+    return;
+  }
+  const g = ctx.createGain(); g.gain.value = 0; g.connect(gains.day);
+  const s = ctx.createBufferSource(); s.buffer = buf; s.loop = true; s.connect(g);
+  s.start(0);
+  const node = { gain: g, src: s, target: 1, stopTimer: null };
+  dayNodes.set(srcId, node);
+  rampEqualPower(g.gain, 1, DAY_XFADE);
+}
+
+function activateDayTrack(id) {
+  if (!ctx || !gains.day) return;
+  if (!id || !DAY_WORLDS.has(id)) {
+    if (dayBuffers.has('day')) switchDaySource('day');
+    return;
+  }
+  if (dayBuffers.has(id)) { switchDaySource(id); return; }
+  if (dayFailed.has(id)) {
+    if (dayBuffers.has('day')) switchDaySource('day');
+    return;
+  }
+  if (!daySource && dayBuffers.has('day')) switchDaySource('day');
+  if (dayLoading.has(id)) return;
+  dayLoading.add(id);
+  fetch(srcFor(`music/${id}`))
+    .then(r => { if (!r.ok) throw new Error(r.status + ' music/' + id); return r.arrayBuffer(); })
+    .then(b => new Promise((res, rej) => ctx.decodeAudioData(b, res, rej)))
+    .then(buf => {
+      dayLoading.delete(id);
+      dayBuffers.set(id, buf);
+      if (dayWorld === id) switchDaySource(id);
+    })
+    .catch(err => {
+      dayLoading.delete(id);
+      dayFailed.add(id);
+      console.warn('Lumen day music: could not load', id, err && err.message);
+      if (dayWorld === id && dayBuffers.has('day')) switchDaySource('day');
+    });
 }
 
 function startAmbienceNode(id, buf) {
@@ -125,23 +195,41 @@ export const music = {
       targetGain: ambWorld ? (AMB_GAINS[ambWorld] ?? 0) : 0,
     };
   },
+  get dayTrack() {
+    const g = {};
+    for (const [k, n] of dayNodes) g[k] = +n.gain.gain.value.toFixed(3);
+    return {
+      world: dayWorld,
+      source: daySource,
+      loaded: [...dayBuffers.keys()],
+      failed: [...dayFailed],
+      active: [...dayNodes.keys()],
+      gains: g,
+    };
+  },
   get levels() {
     const o = {}; for (const k in gains) o[k] = +gains[k].gain.value.toFixed(3);
     if (bus) { o.bus = +bus.gain.value.toFixed(3); o.lowpassHz = Math.round(lp.frequency.value); o.drone = +drone.gain.value.toFixed(3); o.shadeIn = +lastShade.toFixed(3); }
     if (master) o.master = +master.gain.value.toFixed(3);
     let ambSum = 0; for (const n of ambNodes.values()) ambSum += n.gain.gain.value;
     o.ambience = +ambSum.toFixed(3);
+    o.daySource = daySource;
     return o;
   },
   onChange(f) { listeners.push(f); f({ volume, muted, ready }); },
   setWorld(worldId) {
     const next = worldId || null;
-    if (next === ambWorld && (!ctx || !next || ambNodes.has(next) || ambLoading.has(next) || ambFailed.has(next))) return;
+    const ambSame = next === ambWorld && (!ctx || !next || ambNodes.has(next) || ambLoading.has(next) || ambFailed.has(next));
+    const daySame = next === dayWorld && (!ctx || (next && DAY_WORLDS.has(next)
+      ? (daySource === next || dayLoading.has(next) || (dayFailed.has(next) && daySource === 'day'))
+      : daySource === 'day'));
     ambWorld = next;
-    if (ctx) activateAmbience(ambWorld);
+    dayWorld = next;
+    if (ctx && !ambSame) activateAmbience(ambWorld);
+    if (ctx && !daySame) activateDayTrack(dayWorld);
   },
   start() { // call from a user gesture
-    if (started) { if (ctx && ctx.state === 'suspended') ctx.resume(); if (ambWorld) activateAmbience(ambWorld); return; }
+    if (started) { if (ctx && ctx.state === 'suspended') ctx.resume(); if (ambWorld) activateAmbience(ambWorld); activateDayTrack(dayWorld); return; }
     started = true;
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     ctx = new AC(); master = ctx.createGain(); master.gain.value = outLevel(); master.connect(ctx.destination);
@@ -154,12 +242,20 @@ export const music = {
       fetch(srcFor(name)).then(r => { if (!r.ok) throw new Error(r.status + ' ' + name); return r.arrayBuffer(); })
         .then(b => new Promise((res, rej) => ctx.decodeAudioData(b, res, rej)))
         .then(buf => {
+          if (name === 'day') {
+            dayBuffers.set('day', buf);
+            if (!daySource || !dayWorld || !DAY_WORLDS.has(dayWorld) || dayFailed.has(dayWorld)) {
+              switchDaySource('day');
+            }
+            ready = true; notify();
+            return;
+          }
           const s = ctx.createBufferSource(); s.buffer = buf; s.loop = true; s.connect(g);
-          s.start(0, name === 'day' ? 0 : Math.random() * buf.duration * 0.5);
-          if (name === 'day') { ready = true; notify(); }
+          s.start(0, Math.random() * buf.duration * 0.5);
         }).catch(err => console.warn('Lumen music: could not load', name, err && err.message));
     }
     if (ambWorld) activateAmbience(ambWorld);
+    activateDayTrack(dayWorld);
     notify();
   },
   // dayAmt 0..1 (1 = full day), shade 0..1 (0 sun, ~0.3-0.7 dappled, 1 deep shade), drain 0..1 (1 = nearly dark), state string

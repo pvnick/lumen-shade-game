@@ -4,6 +4,7 @@
 #   - deploy-audio-{day,night,shade}.js  (lumen-audio-{day,night,shade})
 #   - deploy-asset-foto.js               (lumen-asset-foto -> /assets/foto.glb)
 #   - deploy-asset-audio.js              (lumen-asset-audio -> /audio/ambience/*.mp3, /audio/sfx/*.mp3)
+#   - deploy-asset-music-{a,b}.js        (lumen-asset-music-{a,b} -> /audio/music/*.mp3)
 #   - deploy-code.js + deploy-worker.js  (lumen-shade-game main Worker)
 #   - lumen-standalone.html              (standalone HTML with day/night/shade + foto embedded)
 set -e
@@ -44,6 +45,16 @@ worker = "const HTML = " + json.dumps(web) + """;
 export default { async fetch(request, env) { const u = new URL(request.url);
   const A = { '/audio/day.mp3': env.AUDIO_DAY, '/audio/night.mp3': env.AUDIO_NIGHT, '/audio/shade.mp3': env.AUDIO_SHADE }[u.pathname];
   if (A) return A.fetch(request);
+  const M = {
+    '/audio/music/vale.mp3': env.ASSET_MUSIC_A,
+    '/audio/music/first-light.mp3': env.ASSET_MUSIC_A,
+    '/audio/music/elder-canopy.mp3': env.ASSET_MUSIC_A,
+    '/audio/music/prism-hollow.mp3': env.ASSET_MUSIC_B,
+    '/audio/music/sundial-temple.mp3': env.ASSET_MUSIC_B,
+    '/audio/music/drifting-isles.mp3': env.ASSET_MUSIC_B,
+  }[u.pathname];
+  if (M) return M.fetch(request);
+  if (u.pathname.startsWith('/audio/music/')) return new Response('not found', { status: 404 });
   if (u.pathname.startsWith('/audio/ambience/') || u.pathname.startsWith('/audio/sfx/')) return env.ASSET_AUDIO.fetch(request);
   if (u.pathname === '/assets/foto.glb') return env.ASSET_FOTO.fetch(request);
   if (u.pathname !== '/' && u.pathname !== '/index.html') return Response.redirect(u.origin + '/', 302);
@@ -90,6 +101,8 @@ const metadata = { main_module: 'worker.js', compatibility_date: '2026-11-01', b
   { type: 'service', name: 'AUDIO_NIGHT', service: 'lumen-audio-night' },
   { type: 'service', name: 'AUDIO_SHADE', service: 'lumen-audio-shade' },
   { type: 'service', name: 'ASSET_AUDIO', service: 'lumen-asset-audio' },
+  { type: 'service', name: 'ASSET_MUSIC_A', service: 'lumen-asset-music-a' },
+  { type: 'service', name: 'ASSET_MUSIC_B', service: 'lumen-asset-music-b' },
   { type: 'service', name: 'ASSET_FOTO', service: 'lumen-asset-foto' } ] };
 const form = new FormData();
 form.append('metadata', new Blob([JSON.stringify(metadata)], { type: 'application/json' }));
@@ -102,5 +115,6 @@ print('deploy-code.js bytes', len(code), 'worker bytes', len(worker))
 PY
 
 python3 "$ROOT/deploy/build-asset-audio.py"
+python3 "$ROOT/deploy/build-asset-music.py"
 ls -l "$OUT/lumen-standalone.html"
 echo -n "deploy-worker.js gzip bytes: "; gzip -c "$OUT/deploy-worker.js" | wc -c
