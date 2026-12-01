@@ -118,6 +118,21 @@ sfx.footstep = function footstep(surface) {
   const s = SURFACES.has(surface) ? surface : 'grass';
   sfx('footstep-' + s);
 };
+let lastRefillMs = 0;
+sfx.refill = function refill(frac = 0.5) {
+  const now = performance.now();
+  if (now - lastRefillMs < 180) return;
+  lastRefillMs = now;
+  sfxLog.push('refill');
+  if (sfxLog.length > 200) sfxLog.shift();
+  try {
+    const f = Math.max(0, Math.min(1, frac));
+    const base = 523.25 * Math.pow(2, f * 0.75);
+    tone('sine', base, base * 1.02, 0.08, 0.01, 0.22, 0);
+    tone('triangle', base * 1.25, base * 1.26, 0.06, 0.01, 0.24, 0.06);
+    tone('sine', base * 1.5, base * 1.52, 0.05, 0.01, 0.28, 0.12);
+  } catch (e) {}
+};
 sfx.preload = preloadSamples;
 Object.defineProperties(sfx, {
   loaded: { get: () => [...buffers.keys()] },

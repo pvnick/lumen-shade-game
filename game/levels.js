@@ -45,7 +45,12 @@ function groundPlane(K, h, size, col, opts = {}) {
     c.copy(base).multiplyScalar(0.85 + K.rand() * 0.3); cols.push(c.r, c.g, c.b);
   }
   g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); g.computeVertexNormals();
-  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, map: opts.map || K.tex.ground, normalMap: opts.normalMap || K.tex.groundN }));
+  const ns = opts.normalScale ?? 1;
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({
+    color: opts.tint || 0xffffff, vertexColors: true, roughness: 1, metalness: 0,
+    map: opts.map || K.tex.ground, normalMap: opts.normalMap || K.tex.groundN,
+    normalScale: new THREE.Vector2(ns, ns),
+  }));
   m.position.set(h.X(opts.cx || 0), opts.y || 0, h.Z(opts.cz || 0)); m.receiveShadow = true; h.add(m);
   return m;
 }
@@ -112,7 +117,7 @@ const L1 = (() => {
   def.build = (K, w) => {
     const h = helpers(K, OX, OZ), { THREE, V3, PLAT } = K;
     w.bounds = def.bounds;
-    groundPlane(K, h, 320, 0x3a4c44, { cz: 30, flat: 52, rise: 0.8, map: K.tex.moss, normalMap: K.tex.mossN });   // v6.1: painterly mossy soil under the gloom
+    groundPlane(K, h, 320, 0x24352c, { cz: 30, flat: 52, rise: 0.8, map: K.tex.moss, normalMap: K.tex.mossN, normalScale: 0.4, tint: 0x7a8a6a });   // v6.2 B10: darker moss, milder normals so High bloom does not blow the floor white
     // giant platform trees (vines climbable), bridges between them
     const idx = { A: 0, B: 1, C: 2, D: 3, E: 4, F: 5, G: 6, H: 7 };
     for (const k of 'ABCDEFG') K.giant(h.X(T[k][0]), h.Z(T[k][1]), idx[k]);
@@ -147,6 +152,7 @@ const L1 = (() => {
     // root-bell lever on the far north-east tree (G)
     w.lever = lever(K, h, T.G[0] + 2.35, PLAT, T.G[1] + 2.35, Math.PI * 0.75);
     w.inter.push({ pos: h.v(T.G[0] + 2.35, PLAT, T.G[1] + 2.35), r: 2.0, sfx: 'lever',
+      nudgePos: h.v((T.D[0] + T.H[0]) / 2, PLAT + 1, (T.D[1] + T.H[1]) / 2),
       label: () => w.sw[0] ? 'lift the root-bell lever (raise the Heartwood bridge)' : 'pull the root-bell lever',
       use: () => { w.sw[0] ^= 1; }, say: () => w.sw[0] ? 'A deep bell tolls. Far to the west, the Heartwood lowers its branch-bridge to the western bough.' : 'The Heartwood\'s branch-bridge creaks back up.' });
     // the Elder wall: colossal dark trees + hanging moss, one big light-blocker
@@ -387,8 +393,38 @@ const L2 = (() => {
       return { g, head, cr };
     };
     w.eye = mkCrystal(Kc, 0xffd27a, true); w.prism = mkCrystal(Pc, 0x9ef7ff, false);
+    const traceBeam = (d0, d1, doorOpen) => {
+      const segs = []; let hitLock = false, hitPrism = false;
+      let x = Kc[0], z = Kc[1], d = d0, guard = 0, sx = cx(x), sz = cz(z);
+      while (guard++ < 40) {
+        const nx = x + DIRS[d][0], nz = z + DIRS[d][1], c = at(nx, nz);
+        if (c === '#' || (c === 'D' && !doorOpen) || c === 'K') { segs.push([sx, sz, cx(x) + DIRS[d][0] * 2.5, cz(z) + DIRS[d][1] * 2.5]); break; }
+        x = nx; z = nz;
+        if (c === 'R') { segs.push([sx, sz, cx(x) + 2.2, cz(z)]); hitLock = true; break; }
+        if (c === 'P') { segs.push([sx, sz, cx(x), cz(z)]); sx = cx(x); sz = cz(z); d = d1; hitPrism = true; }
+      }
+      return { segs, hitLock, hitPrism };
+    };
+    const rayGrid = (ox, oz, yaw, doorOpen) => {
+      const ux = Math.sin(yaw), uz = Math.cos(yaw);
+      let dist = 0.5;
+      for (; dist < 48; dist += 0.35) {
+        const px = ox + ux * dist, pz = oz + uz * dist;
+        const c = at(Math.floor(px / CELL), Math.floor(pz / CELL));
+        if (c === '#' || (c === 'D' && !doorOpen)) break;
+      }
+      return [ox, oz, ox + ux * dist, oz + uz * dist];
+    };
+    w.traceBeam = traceBeam; w.rayGrid = rayGrid;
     const turn = (i, nm) => ({ pos: h.v(cx(i === 0 ? Kc[0] : Pc[0]), 0, cz(i === 0 ? Kc[1] : Pc[1])), r: 2.3, sfx: 'crystal-turn',
-      label: () => `turn the ${nm} (now facing ${DIRN[w.sw[i]]})`, use: () => { w.sw[i] = (w.sw[i] + 1) % 4; }, say: () => `The ${nm} now faces ${DIRN[w.sw[i]]}.` });
+      label: () => {
+        const nextD = (w.sw[i] + 1) % 4;
+        const n0 = i === 0 ? nextD : w.sw[0], n1 = i === 1 ? nextD : w.sw[1];
+        const tr = traceBeam(n0, n1, w.doorOpen);
+        const dest = tr.hitLock ? 'hits sun-lock!' : (i === 0 && tr.hitPrism ? 'hits prism' : `beam goes ${DIRN[nextD]}`);
+        return `turn the ${nm} → ${DIRN[nextD]} (${dest})`;
+      },
+      use: () => { w.sw[i] = (w.sw[i] + 1) % 4; }, say: () => `The ${nm} now faces ${DIRN[w.sw[i]]}.` });
     w.inter.push(turn(0, 'sun-eye'), turn(1, 'prism'));
     { // sun-lock socket on the east wall of R's cell
       const g = new THREE.Group(); g.position.set(h.X(cx(Rc[0]) + 2.2), 1.3, h.Z(cz(Rc[1]))); h.add(g);
@@ -401,20 +437,31 @@ const L2 = (() => {
       const b = h.col(cx(Dc[0]), 0, cz(Dc[1]), CELL, WALLH, 1.2, 0, { occlude: false });
       const mesh = h.mesh(new THREE.BoxGeometry(CELL, WALLH, 1.2), m, cx(Dc[0]), WALLH / 2, cz(Dc[1]));
       for (const s of [-1, 1]) h.box(cx(Dc[0]) + s * (CELL / 2 - 0.4), 0, cz(Dc[1]) + 1.6, 0.8, WALLH, 2.2, rockM, 0, { occlude: false });
-      w.door = { on: switchable(b), mesh, a: 0 };
+      w.door = { on: switchable(b), mesh, a: 0, get solid() { return b.y0 > -40; } };
       if (K.lib?.has('Crystal_Cluster_B')) {
         for (const s of [-1, 1]) K.artInst('Crystal_Cluster_B', { x: h.X(cx(Dc[0]) + s * 2.4), y: 0, z: h.Z(cz(Dc[1]) + 1.4), yaw: 0, s: 0.6 }, { cast: true });
       }
     }
-    // goal chamber: the Heart Prism
+    // goal chamber: the Heart Prism (B8: warm sunlit visual fill; HUD reads sunlit inside chamber without altering solver def.light)
     { const G = [5, 11.5]; const g = new THREE.Group(); g.position.set(h.X(cx(G[0])), 0, h.Z(G[1] * CELL + CELL / 2)); h.add(g);
-      const hp = new THREE.Mesh(new THREE.OctahedronGeometry(1.2, 0), new THREE.MeshStandardMaterial({ color: 0xfff6c0, emissive: 0xffd040, emissiveIntensity: 2.6, flatShading: true })); hp.position.y = 2.4; hp.scale.y = 1.5; g.add(hp);
-      const L = new THREE.PointLight(0xffe0a0, 20, 22, 1.5); L.position.y = 2.4; g.add(L); g.add(glowSprite(K, 0xffe0a0, 6)).position.y = 2.4; w.heart = hp;
-      w.goal = { x: h.X(cx(G[0])), y: 0, z: h.Z(G[1] * CELL + CELL / 2), r: 3.2 }; }
+      const hp = new THREE.Mesh(new THREE.OctahedronGeometry(1.2, 0), new THREE.MeshStandardMaterial({ color: 0xfff6c0, emissive: 0xffd040, emissiveIntensity: 2.8, flatShading: true })); hp.position.y = 2.4; hp.scale.y = 1.5; g.add(hp);
+      const L = new THREE.PointLight(0xffe0a0, 34, 28, 1.4); L.position.y = 2.8; g.add(L); g.add(glowSprite(K, 0xffe0a0, 7.5)).position.y = 2.4; w.heart = hp;
+      for (const sx of [-7, 7]) { const fl2 = new THREE.PointLight(0xffe6b0, 16, 18, 1.5); fl2.position.set(sx, 3.2, 0); g.add(fl2); }
+      const floorGlow = new THREE.Mesh(new THREE.CircleGeometry(6.5, 28), new THREE.MeshBasicMaterial({ map: K.glowTex, color: 0xffe098, transparent: true, opacity: 0.42, blending: THREE.AdditiveBlending, depthWrite: false }));
+      floorGlow.rotation.x = -Math.PI / 2; floorGlow.position.y = 0.04; g.add(floorGlow);
+      w.goal = { x: h.X(cx(G[0])), y: 0, z: h.Z(G[1] * CELL + CELL / 2), r: 3.2 };
+      w.inGoalGlow = (p) => { const px = p.x - OX, pz = p.z - OZ; return px >= 3 * CELL - 0.5 && px <= 8 * CELL + 0.5 && pz >= 11 * CELL - 0.5 && pz <= 13 * CELL + 0.5; }; }
     // lamp in the entry hall
     h.lamp(cx(Lc[0]) - 1.5, 0, cz(Lc[1]) + 1.5, 'shrine', 'Prism Gate Shrine', [1.8, -1.2]);
-    // beams (one mesh per possible segment)
+    // beams (one mesh per possible segment) + ghost preview beams when standing at a crystal
     w.beamMeshes = [0, 1, 2].map(() => { const m = beamMesh(K, 0xffe9a0); h.add(m); return m; });
+    const mkGhost = (col, op, rad) => {
+      const gg = new THREE.CylinderGeometry(rad, rad, 1, 8, 1, true); gg.rotateX(Math.PI / 2); gg.translate(0, 0, 0.5);
+      const mm = new THREE.Mesh(gg, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+      mm.visible = false; mm.frustumCulled = false; h.add(mm); return mm;
+    };
+    w.ghostCur = [0, 1].map(() => mkGhost(0xfff0b0, 0.22, 0.09));
+    w.ghostNext = [0, 1].map(() => mkGhost(0x70ffd8, 0.34, 0.11));
     w.segs = [];
     w.nav = buildNavGrid(K, h, ROWS, CELL, { doorGate: (x, z) => at(x, z) === 'D' ? ((w2) => w2.doorOpen) : null, acts: { [`${Kc[0]},${Kc[1]}`]: { sw: 0, kind: 'cycle', n: 4, label: 'turn the sun-eye' }, [`${Pc[0]},${Pc[1]}`]: { sw: 1, kind: 'cycle', n: 4, label: 'turn the prism' } },
       start: [Sc[0], Sc[1]], goal: [5, 11] });
@@ -424,7 +471,10 @@ const L2 = (() => {
     w.marks = ev.map(e => ({ f: e.f, color: e.on ? '#ffd27a' : '#9a8aff', label: e.on ? '☀' : '☾' }));
   };
   def.reset = (w, K) => { w.sw = def.swInit(); w.hint1 = w.hint2 = false;   // review #17: complete reset of the door and beam
-    w.doorOpen = false; w.prevLock = false; w.lockLit = false; w.segs.length = 0; w.door.a = 0; w.door.mesh.position.y = 3.5; w.door.on(true); };
+    w.doorOpen = false; w.prevLock = false; w.lockLit = false; w.segs.length = 0; w.door.a = 0; w.door.mesh.position.y = 3.5; w.door.on(true);
+    const yawOf = d => Math.atan2(DIRS[d][0], DIRS[d][1]);
+    w.eye.head.rotation.y = yawOf(w.sw[0]); w.prism.head.rotation.y = yawOf(w.sw[1]);
+    for (const m of [...w.ghostCur, ...w.ghostNext]) m.visible = false; };
   // beam tracing over the grid: sun-eye (if sunlit) -> prisms -> sun-lock
   def.apply = (w, K, t, instant, sw = w.sw) => {
     const sunUp = K.smooth(0.04, 0.14, K.sunDir.y);
@@ -458,20 +508,45 @@ const L2 = (() => {
   def.tick = (w, K, dt, t) => {
     def.apply(w, K, t, false);
     const yawOf = d => Math.atan2(DIRS[d][0], DIRS[d][1]);
-    for (const [i, c] of [[0, w.eye], [1, w.prism]]) { const ty = yawOf(w.sw[i]); let dy = ty - c.head.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); c.head.rotation.y += dy * Math.min(1, dt * 8); }
+    const angDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
+    for (const [i, c] of [[0, w.eye], [1, w.prism]]) { const dy = angDiff(yawOf(w.sw[i]), c.head.rotation.y); c.head.rotation.y += dy * Math.min(1, dt * 8); }
     w.eye.cr.material.emissiveIntensity = w.eyeLit ? 3 : 0.4;
     w.prism.cr.material.emissiveIntensity = w.segs.length > 1 ? 2.5 : 0.5;
     w.lock.core.material.emissiveIntensity = w.lockLit ? 4 : 0;
-    if (w.lockLit && !w.prevLock) K.sfx('beam-hit'); w.prevLock = w.lockLit;
+    if (w.lockLit && !w.prevLock) { K.sfx('beam-hit'); K.nudge([OX + cx(Dc[0]), 3.5, OZ + cz(Dc[1])], 1.0, 0.28); } w.prevLock = w.lockLit;
     // telegraph: will the sun-eye still be lit in 3 s? (if not, the door is about to close)
     w.warns = [];
     if (w.doorOpen) { K.setSunAt(t + 3); const up = K.smooth(0.04, 0.14, K.sunDir.y), lit = up > 0 && K.transmit(OX + cx(Kc[0]), 1.45, OZ + cz(Kc[1])) * up > 0.5; K.setSunAt(t);
       if (!lit) w.warns.push({ key: 'door', text: 'The sun is leaving the sun-eye: the crystal door will close!' }); }
     const dw = w.warns.length > 0; w.door.mesh.material.emissiveIntensity = dw ? (Math.sin(K.animT * 22) > 0 ? 2.2 : 0.3) : 0.8;
-    w.door.a += ((w.doorOpen ? 1 : 0) - w.door.a) * Math.min(1, dt * 3); w.door.mesh.position.y = 3.5 - w.door.a * 6.8;
+    // B3: slide the mesh, then drive the player collider from door.a. def.apply still snaps on() instantly for the solver.
+    { const tgt = w.doorOpen ? 1 : 0; w.door.a += (tgt - w.door.a) * Math.min(1, dt * 3); }
+    w.door.mesh.position.y = 3.5 - w.door.a * 6.8;
+    w.door.on(w.door.a < 0.7);
     w.heart.rotation.y += dt * 0.6;
-    w.beamMeshes.forEach((m, i) => { const s = w.segs[i]; if (!s) { m.visible = false; return; } m.visible = true; m.position.set(OX + s[0], 1.35, OZ + s[1]); const L = Math.hypot(s[2] - s[0], s[3] - s[1]); m.scale.set(1, 1, Math.max(0.01, L)); m.rotation.y = Math.atan2(s[2] - s[0], s[3] - s[1]); });
+    // visual beam meshes: sweep smoothly while a crystal head is turning; w.segs stays exact for def.light/solver
+    const placeSeg = (m, s, y = 1.35) => { if (!s) { m.visible = false; return; } m.visible = true; m.position.set(OX + s[0], y, OZ + s[1]); const L = Math.hypot(s[2] - s[0], s[3] - s[1]); m.scale.set(1, 1, Math.max(0.01, L)); m.rotation.y = Math.atan2(s[2] - s[0], s[3] - s[1]); };
+    const eyeDiff = Math.abs(angDiff(yawOf(w.sw[0]), w.eye.head.rotation.y));
+    const prismDiff = Math.abs(angDiff(yawOf(w.sw[1]), w.prism.head.rotation.y));
+    let visSegs = w.segs;
+    if (w.eyeLit && eyeDiff > 0.02) visSegs = [w.rayGrid(cx(Kc[0]), cz(Kc[1]), w.eye.head.rotation.y, w.doorOpen)];
+    else if (w.segs.length > 1 && prismDiff > 0.02) visSegs = [w.segs[0], w.rayGrid(cx(Pc[0]), cz(Pc[1]), w.prism.head.rotation.y, w.doorOpen)];
+    w.beamMeshes.forEach((m, i) => placeSeg(m, visSegs[i]));
+    // ghost beam preview when Foto stands within interact radius of the sun-eye or prism
     const P = K.P;
+    let nearCrystal = -1;
+    for (let i = 0; i < 2; i++) { const it = w.inter[i]; if (Math.hypot(P.pos.x - it.pos.x, P.pos.z - it.pos.z) < it.r && Math.abs(P.pos.y - it.pos.y) < 2.2) { nearCrystal = i; break; } }
+    if (nearCrystal >= 0) {
+      const curTr = w.traceBeam(w.sw[0], w.sw[1], w.doorOpen);
+      const n0 = nearCrystal === 0 ? (w.sw[0] + 1) % 4 : w.sw[0], n1 = nearCrystal === 1 ? (w.sw[1] + 1) % 4 : w.sw[1];
+      const nextTr = w.traceBeam(n0, n1, w.doorOpen);
+      const pulse = 0.72 + 0.28 * Math.sin(K.animT * 6);
+      w.ghostCur.forEach((m, i) => { placeSeg(m, curTr.segs[i], 1.28); m.material.opacity = 0.2; });
+      w.ghostNext.forEach((m, i) => { placeSeg(m, nextTr.segs[i], 1.42); m.material.color.setHex(nextTr.hitLock ? 0xffd860 : 0x70ffd8); m.material.opacity = 0.32 * pulse; });
+    } else {
+      for (const m of w.ghostCur) m.visible = false;
+      for (const m of w.ghostNext) m.visible = false;
+    }
     if (!w.hint1 && Math.hypot(P.pos.x - (OX + cx(Kc[0])), P.pos.z - (OZ + cz(Kc[1]))) < 6) { w.hint1 = true; K.flashHint(w.eyeLit ? 'The sun-eye is drinking sunlight from the well above. Turn it with F.' : 'The sun-eye is dull: the sun is not yet high enough to shine down its well. Turn it with F.', 5); }
     if (!w.hint2 && Math.hypot(P.pos.x - (OX + cx(1)), P.pos.z - (OZ + cz(6))) < 6) { w.hint2 = true; K.flashHint('A skylight well above this tunnel. Its light reaches the floor only at certain hours.', 5); }
   };
@@ -582,6 +657,7 @@ const L3 = (() => {
     // dawn lever in the far corner of the West Keep (a crack in the roof lets a little light onto it)
     w.lever = lever(K, h, cx(Vc[0]), 0, cz(Vc[1]) + 1.4, Math.PI);
     w.inter.push({ pos: h.v(cx(Vc[0]), 0, cz(Vc[1]) + 1.4), r: 2.4, sfx: 'lever',
+      nudgePos: h.v(cx(GATES.n.c[0]), 3.5, cz(GATES.n.c[1])),
       label: () => w.sw[0] ? 'reset the dawn lever (seal the North gate)' : 'pull the dawn lever',
       use: () => { w.sw[0] ^= 1; }, say: () => w.sw[0] ? 'Stone grinds far away: the North gate\'s seal is lifted. It will open at noon.' : 'The North gate is sealed again.' });
     // the Noon Shrine lamp in the north wing, the Sun Altar in the east cloister
@@ -637,7 +713,7 @@ const L3 = (() => {
     w.warns = [];
     for (const [k, g] of Object.entries(GATES)) {
       const G = w.gates[k]; G.a += ((G.open ? 1 : 0) - G.a) * Math.min(1, dt * 3); G.mesh.position.y = WALLH / 2 - G.a * (WALLH - 0.2);
-      if (G.open && !G.prevOpen) K.sfx('open'); G.prevOpen = G.open;
+      if (G.open && !G.prevOpen) { K.sfx('open'); K.nudge([OX + cx(g.c[0]), 3.5, OZ + cz(g.c[1])], 0.9, 0.25); } G.prevOpen = G.open;
       const closing = G.open && (g.f + HALF - f) * def.day < 3;
       if (closing) w.warns.push({ key: 'gate' + k, text: `The ${g.name} is closing!` });
       G.mesh.material.emissiveIntensity = closing ? (Math.sin(K.animT * 20) > 0 ? 1.6 : 0.1) : 0.25;
@@ -688,12 +764,14 @@ const L4 = (() => {
     const rockM = new THREE.MeshStandardMaterial({ color: 0xb8a8c0, roughness: 0.95, map: K.tex.cloudRock, normalMap: K.tex.cloudRockN, flatShading: true });
     for (const [k, [x, z, hs, y]] of Object.entries(ISLES)) {
       h.col(x, y - 3, z, hs * 2, 3, hs * 2, 0, { surface: 'cloud' });
-      const top = new THREE.Mesh(K.boxGeo(hs * 2, 0.6, hs * 2, 3), grassM); top.position.set(h.X(x), y - 0.3, h.Z(z)); top.receiveShadow = true; top.castShadow = true; h.add(top);
+      // procedural grass cap; hide it when the art island is present — both tops sit at y and otherwise z-fight (live v6.2 flicker)
+      const top = new THREE.Mesh(K.boxGeo(hs * 2, 0.6, hs * 2, 3), grassM); top.position.set(h.X(x), y - 0.3, h.Z(z)); top.receiveShadow = true; top.castShadow = true;
       const isleName = (k.charCodeAt(0) % 2 ? 'Island_A' : 'Island_B');
       if (K.lib?.has(isleName)) {
         const lod = isleName + '_LOD1';
-        K.artInst(K.quality === 'low' && K.lib.has(lod) ? lod : isleName, { x: h.X(x), y, z: h.Z(z), yaw: K.rand() * 6.28, sx: hs * 1.35, sy: hs * 0.9, sz: hs * 1.35 }, { lod1: lod, lodDist: 90, cast: true });
+        K.artInst(K.quality === 'low' && K.lib.has(lod) ? lod : isleName, { x: h.X(x), y, z: h.Z(z), yaw: K.rand() * 6.28, sx: hs * 1.35, sy: hs * 0.9, sz: hs * 1.35 }, { lod1: lod, lodDist: 90, cast: true, receive: true });
       } else {
+        h.add(top);
         const under = new THREE.Mesh(new THREE.CylinderGeometry(hs * 1.35, 0.6, hs * 2.6, 7, 3), rockM); under.position.set(h.X(x), y - 0.6 - hs * 1.3, h.Z(z)); under.scale.set(1, 1, 1); under.castShadow = true; h.add(under);
         const pg = under.geometry.attributes.position; for (let i = 0; i < pg.count; i++) { const yy = pg.getY(i); if (yy < hs * 1.25) { pg.setX(i, pg.getX(i) * K.rr(0.8, 1.15)); pg.setZ(i, pg.getZ(i) * K.rr(0.8, 1.15)); } } under.geometry.computeVertexNormals();
       }
@@ -748,6 +826,17 @@ const L4 = (() => {
     const cloudM = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, emissive: 0x9aa8c0, emissiveIntensity: 0.35, flatShading: true });
     const puff = (r, sy) => { const g = new THREE.Group(); for (let i = 0; i < 9; i++) { const rr = r * K.rr(0.35, 0.6), a = K.rand() * 6.28, d = r - rr; const m = new THREE.Mesh(new THREE.IcosahedronGeometry(rr, 1), cloudM); m.position.set(Math.cos(a) * d * K.rr(0.3, 1), K.rr(-0.2, 0.3) * r * sy, Math.sin(a) * d * K.rr(0.3, 1)); m.scale.y = sy * 1.6; m.castShadow = true; g.add(m); } return g; };
     w.clouds = CLOUDS.map(c => { const o = h.sph(0, c.y, c.z, c.r, c.sy, 0.12); const occ = K.occ[K.occ.length - 1]; const g = puff(c.r, c.sy); h.add(g); return { c, occ, g }; });
+    // v6.2: visible cloud-shadow violet fringe + dark ground tint on island tops (visual only; occluders untouched)
+    {
+      const eN = 128, fN = 96;
+      const eg = new THREE.BufferGeometry(); eg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(eN * 3).fill(-1e4), 3));
+      const em = new THREE.PointsMaterial({ color: 0xb474ff, size: 1.3, map: K.glowTex, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
+      w.cloudEdge = new THREE.Points(eg, em); w.cloudEdge.frustumCulled = false; w.cloudEdge.renderOrder = 3; h.add(w.cloudEdge);
+      const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(fN * 3).fill(-1e4), 3));
+      const fm = new THREE.PointsMaterial({ color: 0x1a0e32, size: 4.6, map: K.glowTex, transparent: true, opacity: 0.42, depthWrite: false, blending: THREE.NormalBlending, fog: false });
+      w.cloudFill = new THREE.Points(fg, fm); w.cloudFill.frustumCulled = false; w.cloudFill.renderOrder = 2; h.add(w.cloudFill);
+      w.cloudFxT = 0;
+    }
     // the storm bank over the western isles
     h.occBox(-29, 25, 57, 34, 4, 54, 0.04);
     h.occBox(-29, 14, 57, 34, 11, 54, 0.2);   // the rain under it (sun slanting in under the bank is drowned too)
@@ -801,11 +890,60 @@ const L4 = (() => {
     if (w.lb1Warn) w.warns.push({ key: 'lb1', text: 'A cloud is coming: the first light-bridge is about to fade!', pos: [OX, 20, OZ + 16] });
     if (w.lb2Warn) w.warns.push({ key: 'lb2', text: 'The second light-bridge is about to fade!', pos: [OX + 12, 12, OZ + 56] });
     for (const [b, on, cr, warn] of [[w.lb1, w.lb1On, w.an1, w.lb1Warn], [w.lb2, w.lb2On, w.an2, w.lb2Warn]]) {
-      if (on && !b.wasOn) K.sfx('open'); b.wasOn = on;
+      if (on && !b.wasOn) { K.sfx('open'); K.nudge(b.deck.position, 0.85, 0.22); } b.wasOn = on;
       b.a += ((on ? 1 : 0) - b.a) * Math.min(1, dt * 5);
       const fl = warn ? (0.35 + 0.65 * (Math.sin(K.animT * 26) > 0 ? 1 : 0)) : 1;
       b.deck.material.opacity = (0.05 + 0.5 * b.a) * fl; b.deck.material.color.setHex(warn ? 0xff9a50 : 0xffd36a); b.deck.visible = b.a > 0.02;
       cr.material.emissiveIntensity = on ? 2.5 * fl : 0.25; cr.rotation.y += dt * (on ? 2 : 0.3); }
+    // v6.2: project moving cloud-shadow edges + interior tint onto island tops so cloud shadows read on pastel grass
+    if (w.cloudEdge) {
+      w.cloudFxT -= dt;
+      if (w.cloudFxT <= 0) {
+        w.cloudFxT = 0.08;
+        const ep = w.cloudEdge.geometry.attributes.position, fp = w.cloudFill.geometry.attributes.position;
+        let ei = 0, fi = 0;
+        const sdx = K.sunDir.x, sdy = K.sunDir.y, sdz = K.sunDir.z;
+        const onSurface = (lx, lz) => {
+          for (const [ix, iz, hs, iy] of Object.values(ISLES)) {
+            if (Math.abs(lx - ix) <= hs && Math.abs(lz - iz) <= hs) return iy;
+          }
+          if (w.lb1On && Math.abs(lx) <= 1.1 && lz >= 7 && lz <= 25) return 20;
+          return null;
+        };
+        if (sdy > 0.08) {
+          const ANGS = 48;
+          for (const cl of w.clouds) {
+            const dy = cl.c.y - 20;
+            const cx0 = cl.occ.x - OX - sdx * (dy / sdy), cz0 = cl.occ.z - OZ - sdz * (dy / sdy);
+            // quick reject if cloud shadow is far from all islands
+            if (cx0 < -55 || cx0 > 45) continue;
+            for (let k = 0; k < ANGS && ei < ep.count; k++) {
+              const a = (k / ANGS) * Math.PI * 2, ux = Math.cos(a), uz = Math.sin(a);
+              let lo = 0, hi = 24;
+              for (let it = 0; it < 6; it++) {
+                const mid = (lo + hi) * 0.5;
+                if (K.raySph(cl.occ, OX + cx0 + ux * mid, 20.5, OZ + cz0 + uz * mid, sdx, sdy, sdz)) lo = mid; else hi = mid;
+              }
+              if (lo < 1) continue;
+              const px = cx0 + ux * lo, pz = cz0 + uz * lo, sy = onSurface(px, pz);
+              if (sy !== null) ep.setXYZ(ei++, OX + px, sy + 0.16, OZ + pz);
+              if (k % 2 === 0 && fi < fp.count) {
+                for (const frac of [0.35, 0.72]) {
+                  if (fi >= fp.count) break;
+                  const fx = cx0 + ux * lo * frac, fz = cz0 + uz * lo * frac, fy = onSurface(fx, fz);
+                  if (fy !== null) fp.setXYZ(fi++, OX + fx, fy + 0.12, OZ + fz);
+                }
+              }
+            }
+          }
+        }
+        for (; ei < ep.count; ei++) ep.setXYZ(ei, 0, -1e4, 0);
+        for (; fi < fp.count; fi++) fp.setXYZ(fi, 0, -1e4, 0);
+        ep.needsUpdate = true; fp.needsUpdate = true;
+      }
+      w.cloudEdge.material.opacity = 0.6 + 0.3 * Math.sin(K.animT * 8);
+      w.cloudEdge.material.size = 1.2 + 0.3 * Math.sin(K.animT * 11);
+    }
     w.bloom.rotation.y += dt * 0.5; w.rain.position.y = -((K.animT * 14) % 1.6);
     const fl = Math.sin(K.animT * 7.3) * Math.sin(K.animT * 2.1) > 0.92; for (const L of w.storm) L.intensity = fl ? 60 : 0;
     const P = K.P, px = P.pos.x - OX, pz = P.pos.z - OZ;
