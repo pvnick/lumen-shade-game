@@ -1032,8 +1032,8 @@ const L4 = (() => {
       const isleName = (k.charCodeAt(0) % 2 ? 'Island_A' : 'Island_B');
       if (K.lib?.has(isleName)) {
         const lod = isleName + '_LOD1';
-        // Island_A/B local top radius reaches ~1.05; scale by 0.99*hs so visual edge matches the hs box within ±0.15 m on every island
-        K.artInst(K.quality === 'low' && K.lib.has(lod) ? lod : isleName, { x: h.X(x), y, z: h.Z(z), yaw: K.rand() * 6.28, sx: hs * 0.99, sy: hs * 0.9, sz: hs * 0.99 }, { lod1: lod, lodDist: 90, cast: true, receive: true });
+        // Island_A/B local top radius reaches ~1.05; scale by 0.97*hs (v6.4: measured top-ring radius ~1.04) so visual edge matches the hs box within ±0.15 m on every island
+        K.artInst(K.quality === 'low' && K.lib.has(lod) ? lod : isleName, { x: h.X(x), y, z: h.Z(z), yaw: K.rand() * 6.28, sx: hs * 0.97, sy: hs * 0.9, sz: hs * 0.97 }, { lod1: lod, lodDist: 90, cast: true, receive: true });
       } else {
         h.add(top);
         const under = new THREE.Mesh(new THREE.CylinderGeometry(hs * 1.0, 0.6, hs * 2.6, 7, 3), rockM); under.position.set(h.X(x), y - 0.6 - hs * 1.3, h.Z(z)); under.scale.set(1, 1, 1); under.castShadow = true; h.add(under);

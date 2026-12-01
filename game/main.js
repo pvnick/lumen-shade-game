@@ -1667,8 +1667,9 @@ function currentDrainRate(ctx) {
   if (ctx.lampNear || ctx.resting || ctx.inGoal) return 0;
   let rate = 0;
   if (ctx.onCanopyFloor) rate += 2 * (ctx.isDay ? W.rules.shade : W.rules.night);
+  else if (!ctx.isDay) rate += W.rules.night;
   else if (ctx.status === 'dapple') rate += W.rules.dapple;
-  else if (ctx.status === 'shade' || !ctx.isDay) rate += ctx.isDay ? W.rules.shade : W.rules.night;
+  else if (ctx.status === 'shade') rate += W.rules.shade;
   return rate;
 }
 // C-P5: time-based low-light warning (<= 4 s to dark at current total drain), replacing meter < 40.
@@ -2370,7 +2371,7 @@ function update(dt) {
         meter = Math.min(100, meter + 40 * simDt);
         if (meter > prevM + 0.01 && prevM < 99.5 && refillSfxT <= 0) { refillSfxT = 0.38; sfx.refill(meter / 100); }
         if (checkpoint !== lampNear) { checkpoint = lampNear; const L = ctl(); flashHint(`${lampNear.name}: Foto will rekindle here.${W === W0 ? '' : ` ${L.act} ${L.rest} to wait for the sun to move.`}`, 3.5); }
-      } else if (status === 'sun') meter = Math.min(100, meter + W.rules.sun * simDt);
+      } else if (status === 'sun' && sky.isDay) meter = Math.min(100, meter + W.rules.sun * simDt);
       else if (drainRate > 0) meter -= drainRate * simDt;
     }
     shadeTime = (status === 'shade' || onCanopyFloor) ? shadeTime + simDt : 0;
@@ -2379,7 +2380,7 @@ function update(dt) {
     const ttd = drainRate > 0 ? meter / drainRate : Infinity;
     if (lowLightWarn(meter, drainRate, drainCtx) && !lowWarnLatched) {
       lowWarnLatched = true; lastWarnLead = isFinite(ttd) ? +ttd.toFixed(2) : 0; sfx('warn');
-    } else if (lampNear || status === 'sun' || inGoalNow || resting || drainRate === 0 || ttd > 5.5) {
+    } else if (lampNear || (status === 'sun' && sky.isDay) || inGoalNow || resting || drainRate === 0 || ttd > 5.5) {
       lowWarnLatched = false;
     }
     // C-P3: Canopy floor drains at 2x shade rate; death only when meter empties (no timed floorGloomT kill)

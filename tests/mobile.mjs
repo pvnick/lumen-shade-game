@@ -189,6 +189,177 @@ async function waitForReady(page) {
   await page.waitForFunction(() => !document.getElementById('artLoadNote'), { timeout: 45000 }).catch(() => {});
 }
 
+// v6.4 modal & touch-control non-overlap + hit-target verification across panels
+async function verifyModalPanel(page, label, panelId, targetSelectors, { checkPortraitClose = false } = {}) {
+  const res = await page.evaluate(({ panelId, targetSelectors, checkPortraitClose }) => {
+    const TOUCH_IDS = ['stick', 'tJump', 'tSprint', 'tRest', 'tUse', 'tMenu', 'tQual', 'tRestart'];
+    const isVisible = el => {
+      if (!el) return false;
+      const cs = getComputedStyle(el);
+      if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) <= 0.01) return false;
+      const r = el.getBoundingClientRect();
+      return r.width > 0.5 && r.height > 0.5;
+    };
+    const overlap = (a, b) => !(a.right <= b.left + 0.5 || b.right <= a.left + 0.5 || a.bottom <= b.top + 0.5 || b.bottom <= a.top + 0.5);
+    const panel = document.getElementById(panelId);
+    const panelVisible = isVisible(panel) && !panel.classList.contains('hidden');
+    const modalOpenClass = document.body.classList.contains('modal-open');
+    const touchHiddenReason = window.__game?.touchHiddenReason ?? null;
+
+    const visibleTouch = [];
+    for (const id of TOUCH_IDS) {
+      const el = document.getElementById(id);
+      if (isVisible(el)) visibleTouch.push({ id, rect: el.getBoundingClientRect() });
+    }
+
+    const listEl = panelId === 'levels' ? document.getElementById('levelList') : null;
+    const listRect = listEl ? listEl.getBoundingClientRect() : null;
+
+    const overlaps = [];
+    const hitFails = [];
+    let targetsChecked = 0;
+    let buttonsHitTested = 0;
+    for (const sel of targetSelectors) {
+      const els = [...document.querySelectorAll(sel)];
+      for (const el of els) {
+        if (!isVisible(el)) continue;
+        const r = el.getBoundingClientRect();
+        targetsChecked++;
+        for (const tc of visibleTouch) {
+          if (overlap(r, tc.rect)) overlaps.push(`${tc.id} overlaps ${sel} (${el.id || el.textContent.slice(0, 24)})`);
+        }
+        if (el.tagName === 'BUTTON') {
+          const cx = r.left + r.width / 2;
+          const cy = r.top + r.height / 2;
+          const inVp = cx >= 1 && cx <= window.innerWidth - 1 && cy >= 1 && cy <= window.innerHeight - 1;
+          const inList = !listRect || !listEl.contains(el) || (cy >= listRect.top + 1 && cy <= listRect.bottom - 1);
+          if (inVp && inList) {
+            buttonsHitTested++;
+            const hit = document.elementFromPoint(cx, cy);
+            if (!hit || (hit !== el && !el.contains(hit))) {
+              hitFails.push(`${sel} (${el.id || el.textContent.slice(0, 20)}): hit ${hit ? (hit.tagName + '#' + hit.id + '.' + hit.className) : 'null'}`);
+            }
+          }
+        }
+      }
+    }
+
+    let closeCheck = null;
+    if (checkPortraitClose && panelId === 'levels') {
+      const closeBtn = document.getElementById('levelsClose');
+      const cr = closeBtn ? closeBtn.getBoundingClientRect() : null;
+      const pnl = panel?.querySelector('.panel');
+      closeCheck = {
+        top: cr ? +cr.top.toFixed(1) : -1,
+        bottom: cr ? +cr.bottom.toFixed(1) : -1,
+        innerHeight: window.innerHeight,
+        inViewport: !!(cr && cr.top >= 0 && cr.bottom <= window.innerHeight + 0.5),
+        levelsScrollTop: panel ? panel.scrollTop : -1,
+        panelScrollTop: pnl ? pnl.scrollTop : -1,
+        listScrollTop: listEl ? listEl.scrollTop : -1,
+      };
+    }
+
+    return {
+      panelVisible,
+      modalOpenClass,
+      touchHiddenReason,
+      visibleTouchIds: visibleTouch.map(t => t.id),
+      targetsChecked,
+      buttonsHitTested,
+      overlaps,
+      hitFails,
+      closeCheck,
+    };
+  }, { panelId, targetSelectors, checkPortraitClose });
+
+  check(res.panelVisible, `${label} #${panelId}: panel is visible`);
+  check(res.modalOpenClass && res.visibleTouchIds.length === 0, `${label} #${panelId}: touch controls hidden (modalOpen=${res.modalOpenClass}, reason=${res.touchHiddenReason}, visibleTouch=${JSON.stringify(res.visibleTouchIds)})`);
+  check(res.targetsChecked > 0 && res.overlaps.length === 0, `${label} #${panelId}: zero touch/panel overlaps (targets=${res.targetsChecked}, overlaps=${JSON.stringify(res.overlaps)})`);
+  const expectsButtons = targetSelectors.some(s => /Close|Btn|Levels|lvlBtn|respawn/i.test(s));
+  if (expectsButtons) {
+    check(res.buttonsHitTested > 0 && res.hitFails.length === 0, `${label} #${panelId}: elementFromPoint hits buttons cleanly (tested=${res.buttonsHitTested}, fails=${JSON.stringify(res.hitFails)})`);
+  }
+  if (res.closeCheck) {
+    const cc = res.closeCheck;
+    check(cc.inViewport && cc.levelsScrollTop === 0 && cc.panelScrollTop === 0 && cc.listScrollTop === 0, `${label} #levels portrait: #levelsClose in viewport (${cc.top}..${cc.bottom} <= ${cc.innerHeight}) and scrollTop=0 (${cc.levelsScrollTop}/${cc.panelScrollTop}/${cc.listScrollTop})`);
+  }
+}
+
+async function verifyTouchRestored(page, label) {
+  const res = await page.evaluate(() => {
+    const touchEl = document.getElementById('touch');
+    const stick = document.getElementById('stick')?.getBoundingClientRect();
+    const menu = document.getElementById('tMenu')?.getBoundingClientRect();
+    return {
+      modalOpen: document.body.classList.contains('modal-open'),
+      touchHidden: touchEl?.classList.contains('hidden'),
+      reason: window.__game?.touchHiddenReason ?? null,
+      stickVis: !!(stick && stick.width > 10 && stick.height > 10),
+      menuVis: !!(menu && menu.width > 10 && menu.height > 10),
+    };
+  });
+  check(!res.modalOpen && !res.touchHidden && res.stickVis && res.menuVis, `${label}: touch controls visible again after closing panel (${JSON.stringify(res)})`);
+}
+
+async function runModalSuiteForViewport(page, cdp, label, isPortrait) {
+  // 1) #lvlCard intro card (already open on first entry, or re-show if needed)
+  const cardOpen = await page.evaluate(() => !document.getElementById('lvlCard').classList.contains('hidden'));
+  if (!cardOpen) {
+    await page.evaluate(() => {
+      if (__game.level === 0) __game.enter(1);
+      __game.showCard();
+    });
+    await nextFrames(page, 2);
+  }
+  await verifyModalPanel(page, label, 'lvlCard', ['#lvlCardN', '#lvlCardT']);
+  await tapEl(page, cdp, '#lvlCard');
+  await sleep(150);
+  await verifyTouchRestored(page, `${label} after #lvlCard`);
+
+  // 2) #levels opened via tapping #tMenu
+  await tapEl(page, cdp, '#tMenu');
+  await sleep(150);
+  await verifyModalPanel(page, label, 'levels', ['#levelsClose', '#levelList .lvlBtn'], { checkPortraitClose: isPortrait });
+  await tapEl(page, cdp, '#levelsClose');
+  await sleep(150);
+  await verifyTouchRestored(page, `${label} after #levels`);
+
+  // 3) #lvlDone solved panel via __game.levelDone()
+  await page.evaluate(() => {
+    if (__game.level === 0) __game.enter(1);
+    __game.levelDone();
+  });
+  await nextFrames(page, 2);
+  await verifyModalPanel(page, label, 'lvlDone', ['#nextBtn', '#lvlDoneLevels']);
+  // Close solved panel by moving to play state via #nextBtn (dismiss card if it opens)
+  await tapEl(page, cdp, '#nextBtn');
+  await sleep(180);
+  const cardAfterNext = await page.evaluate(() => !document.getElementById('lvlCard').classList.contains('hidden'));
+  if (cardAfterNext) {
+    await tapEl(page, cdp, '#lvlCard');
+    await sleep(150);
+  }
+  await verifyTouchRestored(page, `${label} after #lvlDone`);
+
+  // 4) #dead death overlay in Vale via __game.die('shade')
+  await page.evaluate(() => {
+    __game.enter(0);
+    __game.die('shade');
+    __game.sim(1.9);
+  });
+  await nextFrames(page, 2);
+  const deadShown = await page.evaluate(() => !document.getElementById('dead').classList.contains('hidden'));
+  if (deadShown) {
+    await verifyModalPanel(page, label, 'dead', ['#respawnBtn']);
+    await tapEl(page, cdp, '#respawnBtn');
+    await sleep(150);
+    await verifyTouchRestored(page, `${label} after #dead`);
+  } else {
+    check(false, `${label} #dead: expected #dead overlay to show in Vale after die('shade') + 1.9s`);
+  }
+}
+
 async function main() {
   fs.mkdirSync(SHOTS_DIR, { recursive: true });
   const srv = await startServer(GAME_DIR);
@@ -252,8 +423,14 @@ async function main() {
       prompt: document.getElementById('lvlCardP')?.textContent || '',
     }));
     check(cardBefore.visible, `Intro card visible on entering First Light`);
-    check(/tap\s+<b>E<\/b>/i.test(cardBefore.html) && !/press\s+<b>E<\/b>/i.test(cardBefore.html), `Intro card rewrote 'press <b>E</b>' -> 'tap <b>E</b>'`);
+    check(
+      /Rest/i.test(cardBefore.html) && !/\b(press|tap|hold|release)\s+(?:<[^>]+>)?E(?:<\/[^>]+>)?\b/i.test(cardBefore.html) && !/\(E\)/i.test(cardBefore.html),
+      `Intro card uses touch 'Rest' wording without standalone E instruction ('${cardBefore.html.replace(/<[^>]+>/g, '')}')`
+    );
     check(/tap anywhere/i.test(cardBefore.prompt), `Intro card shows touch prompt (${cardBefore.prompt})`);
+
+    // v6.4: verify #lvlCard hides touch controls & zero overlaps on Pixel 7 portrait
+    await verifyModalPanel(page, 'Pixel7-portrait', 'lvlCard', ['#lvlCardN', '#lvlCardT']);
 
     await sleep(300);
     await page.screenshot({ path: path.join(SHOTS_DIR, 'mobile-portrait-intro.png') });
@@ -263,6 +440,7 @@ async function main() {
     await sleep(150);
     const cardHidden = await page.evaluate(() => document.getElementById('lvlCard').classList.contains('hidden'));
     check(cardHidden, `Intro card dismissed by tap`);
+    await verifyTouchRestored(page, 'Pixel7-portrait after #lvlCard');
 
     // Capture playing HUD portrait screenshot
     await sleep(250);
@@ -408,7 +586,7 @@ async function main() {
     const distAfterPinch = await page.evaluate(() => __game.cam.dist);
     check(distAfterPinch > distBeforePinch + 0.3, `Two-finger pinch zoomed camera (${distBeforePinch.toFixed(2)} -> ${distAfterPinch.toFixed(2)})`);
 
-    // 8. Open and close pause/level menu via #tMenu, and cycle quality via #tQual
+    // 8. Open pause/level menu via #tMenu, verify v6.4 modal rules, close via #levelsClose, and cycle quality via #tQual
     await tapEl(page, cdp, '#tMenu');
     await sleep(150);
     const menuOpen = await page.evaluate(() => ({
@@ -416,14 +594,40 @@ async function main() {
       shown: !document.getElementById('levels').classList.contains('hidden'),
     }));
     check(menuOpen.shown && menuOpen.state === 'paused', `#tMenu opened pause/level menu (state=${menuOpen.state})`);
+    await verifyModalPanel(page, 'Pixel7-portrait', 'levels', ['#levelsClose', '#levelList .lvlBtn'], { checkPortraitClose: true });
 
-    await tapEl(page, cdp, '#tMenu');
+    await tapEl(page, cdp, '#levelsClose');
     await sleep(150);
     const menuClosed = await page.evaluate(() => ({
       state: __game.state,
       hidden: document.getElementById('levels').classList.contains('hidden'),
     }));
-    check(menuClosed.hidden && menuClosed.state === 'play', `#tMenu closed pause/level menu (state=${menuClosed.state})`);
+    check(menuClosed.hidden && menuClosed.state === 'play', `#levelsClose closed pause/level menu (state=${menuClosed.state})`);
+    await verifyTouchRestored(page, 'Pixel7-portrait after #levels');
+
+    // Also verify #lvlDone and #dead modal rules on Pixel 7 portrait
+    await page.evaluate(() => {
+      if (__game.level === 0) __game.enter(1);
+      __game.levelDone();
+    });
+    await nextFrames(page, 2);
+    await verifyModalPanel(page, 'Pixel7-portrait', 'lvlDone', ['#nextBtn', '#lvlDoneLevels']);
+    await page.evaluate(() => { __game.enter(1); });
+    await nextFrames(page, 2);
+    await verifyTouchRestored(page, 'Pixel7-portrait after #lvlDone');
+
+    await page.evaluate(() => {
+      __game.enter(0);
+      __game.die('shade');
+      __game.sim(1.9);
+    });
+    await nextFrames(page, 2);
+    await verifyModalPanel(page, 'Pixel7-portrait', 'dead', ['#respawnBtn']);
+    await tapEl(page, cdp, '#respawnBtn');
+    await sleep(150);
+    await verifyTouchRestored(page, 'Pixel7-portrait after #dead');
+    await page.evaluate(() => { __game.enter(1); });
+    await nextFrames(page, 2);
 
     // Quality cycle via #tQual: mobile -> low -> high -> mobile
     const qSeq = [await page.evaluate(() => __game.quality)];
@@ -557,7 +761,8 @@ async function main() {
     await tapEl(p2.page, p2.cdp, '#playBtn');
     await p2.page.waitForFunction(() => __game.state === 'play', { timeout: 15000 });
     await sleep(200);
-    await tapEl(p2.page, p2.cdp, '#lvlCard');
+    await runModalSuiteForViewport(p2.page, p2.cdp, 'Pixel7-landscape', false);
+    await p2.page.evaluate(() => { __game.enter(1); });
     await sleep(250);
     await p2.page.screenshot({ path: path.join(SHOTS_DIR, 'mobile-landscape-hud.png') });
     console.log('Saved screenshot: mobile-landscape-hud.png');
@@ -599,7 +804,8 @@ async function main() {
     await tapEl(p3.page, p3.cdp, '#playBtn');
     await p3.page.waitForFunction(() => __game.state === 'play', { timeout: 15000 });
     await sleep(200);
-    await tapEl(p3.page, p3.cdp, '#lvlCard');
+    await runModalSuiteForViewport(p3.page, p3.cdp, 'iPhone14-portrait', true);
+    await p3.page.evaluate(() => { __game.enter(1); });
     await sleep(250);
     await p3.page.screenshot({ path: path.join(SHOTS_DIR, 'mobile-iphone-hud.png') });
     console.log('Saved screenshot: mobile-iphone-hud.png');
@@ -627,6 +833,24 @@ async function main() {
     allPageErrors.push(...p3.pageErrors);
     allConsoleErrors.push(...p3.consoleErrors);
     await p3.context.close();
+
+    // =========================================================================
+    // 4) iPhone 14-size Landscape (844 x 390, dsf 3) — modal & touch overlap sweep
+    // =========================================================================
+    console.log('\n--- Landscape: iPhone 14 (844x390, dsf 3) ---');
+    const p4 = await createMobilePage(
+      browser, 844, 390, 3,
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'
+    );
+    await p4.page.goto(baseUrl, { waitUntil: 'load', timeout: 90000 });
+    await waitForReady(p4.page);
+    await tapEl(p4.page, p4.cdp, '#playBtn');
+    await p4.page.waitForFunction(() => __game.state === 'play', { timeout: 15000 });
+    await sleep(200);
+    await runModalSuiteForViewport(p4.page, p4.cdp, 'iPhone14-landscape', false);
+    allPageErrors.push(...p4.pageErrors);
+    allConsoleErrors.push(...p4.consoleErrors);
+    await p4.context.close();
 
     // =========================================================================
     // Error summary
