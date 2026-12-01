@@ -1,0 +1,36 @@
+{"dev":"iphone-portrait","dpr":3,"thr":1,"q":"low","level":0,"defaultQ":"Graphics: High (Q to switch)","fps":0.32,"n":2,"p50":3167,"p95":3167,"canvas":[390,844]}
+{"dev":"iphone-portrait","dpr":3,"thr":1,"q":"low","level":2,"defaultQ":"Graphics: High (Q to switch)","fps":0.51,"n":3,"p50":2067,"p95":3783,"canvas":[390,844]}
+{"dev":"iphone-portrait","dpr":3,"thr":1,"q":"low","level":5,"defaultQ":"Graphics: High (Q to switch)","fps":2.97,"n":15,"p50":250,"p95":1167,"canvas":[390,844]}
+{"dev":"iphone-portrait","dpr":3,"thr":1,"q":"high","level":0,"defaultQ":"Graphics: High (Q to switch)","fps":0.68,"n":4,"p50":2567,"p95":2800,"canvas":[585,1266]}
+{"dev":"iphone-portrait","dpr":3,"thr":1,"q":"high","level":2,"defaultQ":"Graphics: High (Q to switch)","fps":0.39,"n":3,"p50":3000,"p95":4700,"canvas":[585,1266]}
+{"dev":"iphone-portrait","dpr":3,"thr":1,"q":"high","level":5,"defaultQ":"Graphics: High (Q to switch)","fps":0.17,"n":1,"p50":6000,"p95":6000,"canvas":[585,1266]}
+{"dev":"iphone-portrait","dpr":3,"thr":4,"q":"low","level":0,"defaultQ":"Graphics: High (Q to switch)","fps":0.28,"n":2,"p50":3633,"p95":3633,"canvas":[390,844]}
+file:///workspace/lumen-playtest/scripts/node_modules/puppeteer-core/lib/puppeteer/common/CallbackRegistry.js:88
+            this._reject(callback, new TargetCloseError('Target closed'));
+                                   ^
+
+TargetCloseError: Protocol error (Runtime.callFunctionOn): Target closed
+    at CallbackRegistry.clear (file:///workspace/lumen-playtest/scripts/node_modules/puppeteer-core/lib/puppeteer/common/CallbackRegistry.js:88:36)
+    at CdpCDPSession.onClosed (file:///workspace/lumen-playtest/scripts/node_modules/puppeteer-core/lib/puppeteer/cdp/CdpSession.js:121:25)
+    at #onClose (file:///workspace/lumen-playtest/scripts/node_modules/puppeteer-core/lib/puppeteer/cdp/Connection.js:223:21)
+    at WebSocket.<anonymous> (file:///workspace/lumen-playtest/scripts/node_modules/puppeteer-core/lib/puppeteer/node/NodeWebSocketTransport.js:61:30)
+    at callListener (/workspace/lumen-playtest/scripts/node_modules/ws/lib/event-target.js:290:14)
+    at WebSocket.onClose (/workspace/lumen-playtest/scripts/node_modules/ws/lib/event-target.js:220:9)
+    at WebSocket.emit (node:events:514:28)
+    at WebSocket.emitClose (/workspace/lumen-playtest/scripts/node_modules/ws/lib/websocket.js:300:10)
+    at Socket.socketOnClose (/workspace/lumen-playtest/scripts/node_modules/ws/lib/websocket.js:1436:15)
+    at Socket.emit (node:events:514:28) {
+  cause: ProtocolError
+      at <instance_members_initializer> (file:///workspace/lumen-playtest/scripts/node_modules/puppeteer-core/lib/puppeteer/common/CallbackRegistry.js:108:14)
+      at new Callback (file:///workspace/lumen-playtest/scripts/node_modules/puppeteer-core/lib/puppeteer/common/CallbackRegistry.js:112:16)
+      at CallbackRegistry.create (file:///workspace/lumen-playtest/scripts/node_modules/puppeteer-core/lib/puppeteer/common/CallbackRegistry.js:27:26)
+      at Connection._rawSend (file:///workspace/lumen-playtest/scripts/node_modules/puppeteer-core/lib/puppeteer/cdp/Connection.js:131:26)
+      at CdpCDPSession.send (file:///workspace/lumen-playtest/scripts/node_modules/puppeteer-core/lib/puppeteer/cdp/CdpSession.js:72:14)
+      at #evaluate (file:///workspace/lumen-playtest/scripts/node_modules/puppeteer-core/lib/puppeteer/cdp/ExecutionContext.js:388:50)
+      at ExecutionContext.evaluate (file:///workspace/lumen-playtest/scripts/node_modules/puppeteer-core/lib/puppeteer/cdp/ExecutionContext.js:302:36)
+      at IsolatedWorld.evaluate (file:///workspace/lumen-playtest/scripts/node_modules/puppeteer-core/lib/puppeteer/cdp/IsolatedWorld.js:104:30)
+      at CdpFrame.evaluate (file:///workspace/lumen-playtest/scripts/node_modules/puppeteer-core/lib/puppeteer/api/Frame.js:364:43)
+      at CdpFrame.<anonymous> (file:///workspace/lumen-playtest/scripts/node_modules/puppeteer-core/lib/puppeteer/util/decorators.js:101:27)
+}
+
+Node.js v24.22.1

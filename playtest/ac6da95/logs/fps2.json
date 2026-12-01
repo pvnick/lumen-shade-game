@@ -1,0 +1,114 @@
+[
+ {
+  "dev": "iphone-portrait",
+  "dpr": 3,
+  "thr": 1,
+  "q": "low",
+  "level": 0,
+  "defaultQ": "Graphics: High (Q to switch)",
+  "fps": 0.32,
+  "n": 2,
+  "p50": 3167,
+  "p95": 3167,
+  "canvas": [
+   390,
+   844
+  ]
+ },
+ {
+  "dev": "iphone-portrait",
+  "dpr": 3,
+  "thr": 1,
+  "q": "low",
+  "level": 2,
+  "defaultQ": "Graphics: High (Q to switch)",
+  "fps": 0.51,
+  "n": 3,
+  "p50": 2067,
+  "p95": 3783,
+  "canvas": [
+   390,
+   844
+  ]
+ },
+ {
+  "dev": "iphone-portrait",
+  "dpr": 3,
+  "thr": 1,
+  "q": "low",
+  "level": 5,
+  "defaultQ": "Graphics: High (Q to switch)",
+  "fps": 2.97,
+  "n": 15,
+  "p50": 250,
+  "p95": 1167,
+  "canvas": [
+   390,
+   844
+  ]
+ },
+ {
+  "dev": "iphone-portrait",
+  "dpr": 3,
+  "thr": 1,
+  "q": "high",
+  "level": 0,
+  "defaultQ": "Graphics: High (Q to switch)",
+  "fps": 0.68,
+  "n": 4,
+  "p50": 2567,
+  "p95": 2800,
+  "canvas": [
+   585,
+   1266
+  ]
+ },
+ {
+  "dev": "iphone-portrait",
+  "dpr": 3,
+  "thr": 1,
+  "q": "high",
+  "level": 2,
+  "defaultQ": "Graphics: High (Q to switch)",
+  "fps": 0.39,
+  "n": 3,
+  "p50": 3000,
+  "p95": 4700,
+  "canvas": [
+   585,
+   1266
+  ]
+ },
+ {
+  "dev": "iphone-portrait",
+  "dpr": 3,
+  "thr": 1,
+  "q": "high",
+  "level": 5,
+  "defaultQ": "Graphics: High (Q to switch)",
+  "fps": 0.17,
+  "n": 1,
+  "p50": 6000,
+  "p95": 6000,
+  "canvas": [
+   585,
+   1266
+  ]
+ },
+ {
+  "dev": "iphone-portrait",
+  "dpr": 3,
+  "thr": 4,
+  "q": "low",
+  "level": 0,
+  "defaultQ": "Graphics: High (Q to switch)",
+  "fps": 0.28,
+  "n": 2,
+  "p50": 3633,
+  "p95": 3633,
+  "canvas": [
+   390,
+   844
+  ]
+ }
+]

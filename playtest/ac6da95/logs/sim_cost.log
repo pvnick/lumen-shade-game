@@ -1,0 +1,10 @@
+{"thr":1,"q":"low","level":0,"simMs":1.33,"simPlusDrawMs":1503,"objects":11,"occluders":573,"boxes":162,"calls":1101,"tris":1101128,"canvas":[390,844]}
+{"thr":1,"q":"low","level":2,"simMs":4.7,"simPlusDrawMs":533,"objects":12,"occluders":28,"boxes":18,"calls":139,"tris":564685,"canvas":[390,844]}
+{"thr":1,"q":"low","level":5,"simMs":0.31,"simPlusDrawMs":828,"objects":13,"occluders":12,"boxes":13,"calls":104,"tris":61555,"canvas":[390,844]}
+{"thr":1,"q":"high","level":0,"simMs":2.01,"simPlusDrawMs":14,"objects":11,"occluders":573,"boxes":162,"calls":1133,"tris":1622623,"canvas":[585,1266]}
+{"thr":1,"q":"high","level":2,"simMs":6.48,"simPlusDrawMs":1047,"objects":12,"occluders":28,"boxes":18,"calls":175,"tris":707768,"canvas":[585,1266]}
+{"thr":1,"q":"high","level":5,"simMs":0.29,"simPlusDrawMs":1096,"objects":13,"occluders":12,"boxes":13,"calls":122,"tris":185959,"canvas":[585,1266]}
+{"thr":4,"q":"low","level":0,"simMs":4.74,"simPlusDrawMs":1410,"objects":11,"occluders":573,"boxes":162,"calls":1101,"tris":1101128,"canvas":[390,844]}
+{"thr":4,"q":"low","level":2,"simMs":18.99,"simPlusDrawMs":393,"objects":12,"occluders":28,"boxes":18,"calls":139,"tris":564685,"canvas":[390,844]}
+{"thr":4,"q":"low","level":5,"simMs":0.84,"simPlusDrawMs":691,"objects":13,"occluders":12,"boxes":13,"calls":104,"tris":61555,"canvas":[390,844]}
+{"thr":4,"q":"high","level":0,"simMs":5.33,"simPlusDrawMs":3077,"objects":11,"occluders":573,"boxes":162,"calls":1133,"tris":1622623,"canvas":[585,1266]}
