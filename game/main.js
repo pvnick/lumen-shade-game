@@ -2508,6 +2508,16 @@ window.__game.v7 = {
   pose: id => W.v7 ? W.v7.at(id) : null,
   get evil() { return evilSmooth; },
   get status() { return W.v7 ? v7Status : status; },
+  get startCheck() {
+    if (W.v7 && W.v7.startCheck) return W.v7.startCheck;
+    const st = W.def ? W.def.start : [0, 0, -77, 0];
+    let best = null, bd = Infinity;
+    for (const l of W.lamps || []) {
+      const d = Math.hypot(st[0] - l.pos.x, (st[1] ?? l.pos.y) - l.pos.y, st[2] - l.pos.z);
+      if (d < bd) { bd = d; best = l; }
+    }
+    return { ok: bd <= 1.5 + 1e-6, dist: isFinite(bd) ? +bd.toFixed(3) : Infinity, maxDist: 1.5, lamp: best ? best.name : null, inRing: !!(best && bd < best.r), warned: false };
+  },
   evalMotion,
   lowLightWarnDue,
 };

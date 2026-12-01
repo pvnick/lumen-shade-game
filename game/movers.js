@@ -437,17 +437,66 @@ export function attachV7(K, w) {
     wall: w.rules.wall ?? 50,
   };
 
-  // 2. Start lamp
+  // 2. Start lamp (coordinates form OR { lamp: 'Existing Lamp Name' } reference form)
+  let startCheck = null;
+  function inferStartFace(sx, sz) {
+    if (w.nav && Array.isArray(w.nav.nodes) && w.nav.nodes.length > 1) {
+      let target = null;
+      const stIdx = w.nav.start ?? 0;
+      if (Array.isArray(w.nav.edges)) {
+        for (const e of w.nav.edges) {
+          const other = e.a === stIdx ? e.b : (e.b === stIdx ? e.a : -1);
+          if (other >= 0 && w.nav.nodes[other]) { target = w.nav.nodes[other].p; break; }
+        }
+      }
+      if (!target) target = w.nav.nodes[1].p;
+      if (target) {
+        const dx = target[0] - sx, dz = target[2] - sz;
+        if (Math.hypot(dx, dz) > 0.1) return Math.atan2(dx, dz);
+      }
+    }
+    return 0;
+  }
+
   if (def.startLamp) {
-    const sl = def.startLamp;
-    const sy = sl.y ?? 0;
-    const offset = sl.offset || [0, 1.6];
-    K.lamp(OX + sl.x, sy, OZ + sl.z, sl.kind || 'shrine', sl.name || 'Start Lamp');
-    const lampEntry = K.lamps[K.lamps.length - 1];
-    lampEntry.respawn = offset;
-    w.startLamp = lampEntry;
-    if (!def.start) {
-      def.start = [OX + sl.x + offset[0], sy, OZ + sl.z + offset[1], sl.face ?? 0];
+    const sl = typeof def.startLamp === 'string' ? { lamp: def.startLamp } : def.startLamp;
+    const offset = sl.offset || [0, 1.2];
+    let lampEntry = null;
+    if (sl.lamp) {
+      lampEntry = K.lamps.find(l => l.name === sl.lamp)
+        || K.lamps.find(l => l.name && l.name.toLowerCase() === sl.lamp.toLowerCase())
+        || null;
+      if (!lampEntry) {
+        console.warn(`Lumen v7 startCheck: level "${def.id}" startLamp "${sl.lamp}" not found in w.lamps`);
+      }
+    } else {
+      const sy = sl.y ?? 0;
+      K.lamp(OX + sl.x, sy, OZ + sl.z, sl.kind || 'shrine', sl.name || 'Start Lamp');
+      lampEntry = K.lamps[K.lamps.length - 1];
+    }
+
+    if (lampEntry) {
+      lampEntry.respawn = offset;
+      w.startLamp = lampEntry;
+      const sx = lampEntry.pos.x + offset[0];
+      const sy = lampEntry.pos.y;
+      const sz = lampEntry.pos.z + offset[1];
+      const face = typeof sl.face === 'number' ? sl.face : inferStartFace(sx, sz);
+      if (!def.start || sl.snap) {
+        def.start = [sx, sy, sz, face];
+      }
+      const st = def.start;
+      const dist = Math.hypot(st[0] - lampEntry.pos.x, (st[1] ?? sy) - lampEntry.pos.y, st[2] - lampEntry.pos.z);
+      const ok = dist <= 1.5 + 1e-6;
+      const inRing = dist < lampEntry.r;
+      let warned = false;
+      if (!ok) {
+        warned = true;
+        console.warn(`Lumen v7 startCheck: level "${def.id}" start is ${dist.toFixed(2)} m from startLamp "${lampEntry.name}" (> 1.5 m)`);
+      }
+      startCheck = { ok, dist: +dist.toFixed(3), maxDist: 1.5, lamp: lampEntry.name, inRing, warned };
+    } else {
+      startCheck = { ok: false, dist: Infinity, maxDist: 1.5, lamp: null, inRing: false, warned: true };
     }
   }
 
@@ -1378,6 +1427,7 @@ export function attachV7(K, w) {
       drainMul,
       rules: { ...w.rules },
       startLamp: w.startLamp ? w.startLamp.name : null,
+      startCheck,
       movers: movers.map(m => ({ id: m.id, kind: m.kind, p: m.pose.p.slice(), world: m.world.slice(), yaw: m.pose.yaw, u: m.pose.u })),
       zones: zones ? zones.list.map(z => ({ id: z.id, kind: z.kind, mech: z.mechType, static: z.isStatic })) : [],
       braziers: braziers.map(b => ({ id: b.id, sw: b.sw, name: b.name, lit: !!(w.sw && w.sw[b.sw]) })),
@@ -1395,7 +1445,7 @@ export function attachV7(K, w) {
     };
   }
 
-  w.v7 = { movers, zones, braziers, brazier, light, apply, tick, sunAt, sky, at, clear, near, zoneAt, speedMul, evalRate, eclipseAt, eclipseCap, onTelegraph, emitTelegraph, syncWarns, noteEvilCreep, clearEvilCreep, postHUD, lastDeathKind: null, debug };
+  w.v7 = { movers, zones, braziers, brazier, light, apply, tick, sunAt, sky, at, clear, near, zoneAt, speedMul, evalRate, eclipseAt, eclipseCap, onTelegraph, emitTelegraph, syncWarns, noteEvilCreep, clearEvilCreep, postHUD, lastDeathKind: null, startCheck, debug };
 
   // Wrap def lifecycle methods ONCE per def (and supply defaults for pure-data levels)
   if (!def._v7Wrapped) {
