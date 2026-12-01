@@ -8,7 +8,7 @@ non-free, attribution-required, or unclear license. Credits below are voluntary 
 |---|---|---|---|---|
 | lumen-trees.glb, lumen-trees-elder.glb | Tree_Oak_A/B (CommonTree_1/3), Tree_Elder_A/B/C (TwistedTree_1/3/5), Tree_Gloom (DeadTree_2) + LOD1s; bark normal maps, leaf alpha masks | Stylized Nature MegaKit [Standard], Quaternius | https://quaternius.com/packs/stylizednaturemegakit.html · https://quaternius.itch.io/stylized-nature-megakit | CC0 1.0 |
 | lumen-foliage.glb | Bush, Bush_Flowers, Fern, Plant_Broad, Plant_Low, Grass_Tall, Grass_Short, Flowers_A/B, Clover, Mushroom, Mushroom_Shelf, Rock_A/B/C, Pebble_A/B, Stepping_Stones | Stylized Nature MegaKit [Standard], Quaternius | same as above | CC0 1.0 |
-| lumen-village.glb | Cottage_Small/Long/Wide/Large (assembled in Blender from the modular wall/roof/door/window/chimney/vine pieces), Wagon, Crate, Fence, Vine_Hang_A/B | Medieval Village MegaKit [Standard], Quaternius | https://quaternius.itch.io/medieval-village-megakit | CC0 1.0 |
+| lumen-village.glb | Cottage_Small/Medium/Long/Wide/Large (assembled in Blender from the modular wall/roof/door/window/chimney/vine pieces), Wagon, Crate, Fence, Vine_Hang_A/B | Medieval Village MegaKit [Standard], Quaternius | https://quaternius.itch.io/medieval-village-megakit | CC0 1.0 |
 | lumen-village.glb | Barrel, Stall, Bench, Lantern_Wall, Banner, Crate_Apples, Bucket | Fantasy Props MegaKit [Standard], Quaternius | https://quaternius.itch.io/fantasy-props-megakit | CC0 1.0 |
 
 The license was confirmed on each itch.io page ("Creative Commons Zero v1.0 Universal") on 2026-11-30.
@@ -26,7 +26,7 @@ match, so the temple pieces were modelled in Blender instead.
 | Painterly textures used across packs (bark, grass, stone, temple_tile, cloud_rock) | Gemini Neon in Antigravity (`/workspace/dream-tex/`, earlier session) |
 | `vine_bark` (seamless vine bark) | Gemini Neon in Antigravity (`vine-tex/agy-out.txt`) |
 | `vine_leaves`, `vine_flowers` (alpha atlases), `vine_moss` (seamless overlay) | Grok Bot's built-in image generator, used because Neon hit its image quota (HTTP 429, resets after about 4.5 h); keyed, made seamless and given normal maps by `tools/vine_tex.py` |
-| Dreamy recolours (Leaves_Oak/Elder_Dream, Roof/Plaster/WoodTrim_Dream, Leaves/Grass/Flowers_Dream) | Derived from the CC0 Quaternius textures by `tools/restyle_tex.py` (CC0 lets us modify them) |
+| Dreamy recolours (Leaves_Oak/Elder_Dream, Roof/Plaster/WoodTrim_Dream, Leaves/Leaves_Bright/Grass/Flowers_Dream) | Derived from the CC0 Quaternius textures by `tools/restyle_tex.py` (CC0 lets us modify them) |
 | `code/vines.js`, `code/assets.js`, the preview viewer and the tools/ scripts | Written for Lumen |
 
 ## Code dependencies
@@ -37,3 +37,4 @@ match, so the temple pieces were modelled in Blender instead.
 
 ## Polish pass 2026-11-30
 No new third-party content. Cottage_Large is assembled from the same CC0 Medieval Village MegaKit pieces. The Crate_Apples decimation and the foliage, column and texture edits are modifications of CC0 sources and of project-owned work.
+Polish pass 2: Cottage_Medium is assembled from the same CC0 Medieval Village MegaKit pieces, and Leaves_Bright_Dream is a recolour of the CC0 Quaternius `Leaves.png`. No new third-party content.

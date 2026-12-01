@@ -233,6 +233,12 @@ def pack_foliage():
         elif m.name.startswith('Leaves'): swap_basecolor(m, RS + '/Leaves_Dream.png')
         elif m.name.startswith('Grass'): swap_basecolor(m, RS + '/Grass_Dream.png')
         if m.name.startswith('Mushrooms'): set_tint(m, (1.0, 0.92, 1.0)); m['lumen_emissive'] = [0.35, 0.25, 0.45]
+    # 2026-11-30 polish 2: Fern and Plant_Broad use the darkest leaves of the atlas; give them a lighter leaf texture
+    for n in ('Fern', 'Plant_Broad'):
+        for sl in bpy.data.objects[n].material_slots:
+            if sl.material and sl.material.name.startswith('Leaves'):
+                sl.material = sl.material.copy(); sl.material.name = 'Leaves_Bright'; swap_basecolor(sl.material, RS + '/Leaves_Bright_Dream.png')
+                sl.material['lumen_emissive'] = [0.16, 0.18, 0.15]   # soft self-light so the shaded side of the tall leaves stays pastel
     export('lumen-foliage', roots)
 
 # ===================================================================== VILLAGE
@@ -248,7 +254,7 @@ def place(src, loc=(0, 0, 0), rot=0, d=QV):
     bpy.context.view_layer.update()
     return objs
 
-def cottage(name, W, D):
+def cottage(name, W, D, ys=1.0):
     """W x D metres (multiples of 2), single storey, round-tile roof, gables, door, windows, chimney, vines."""
     parts = []; H = 3.12
     hw, hd = W / 2, D / 2
@@ -291,10 +297,18 @@ def cottage(name, W, D):
     # door, windows (glass picks up a warm emissive in post), chimney, vines
     # the door leaf's origin is its hinge edge, 0.53 m left of the opening centre; the opening is wall segment (W//2)//2
     parts += place('Door_1_Round', (-0.53 + (-hw + 1 + 2 * ((W // 2) // 2)), -hd - 0.02, 0), 0)
-    parts += place('Prop_Chimney', (hw * 0.45, hd * 0.35, H + 0.6))
+    chim = place('Prop_Chimney', (hw * 0.45, hd * 0.35, H + 0.6)); parts += chim
     parts += place('Prop_Vine1', (-hw + 0.6, -hd - 0.12, 2.6), 0)
     parts += place('Prop_Vine2', (hw + 0.12, 0.4, 2.7), 90)
-    o = join(parts, name); cleanup_empties(); ground_origin(o)
+    if ys != 1.0:   # squash the depth but keep the chimney at true scale (just move it with the roof)
+        for t in [p_ for p_ in parts if p_.parent is None]:
+            if t in chim: t.matrix_world = Matrix.Translation((0, t.matrix_world.translation.y * (ys - 1), 0)) @ t.matrix_world
+            else: t.matrix_world = Matrix.Diagonal((1.0, ys, 1.0, 1.0)) @ t.matrix_world
+        bpy.context.view_layer.update()
+    o = join(parts, name); cleanup_empties()
+    xs = [v.co for v in o.data.vertices]
+    print('COTTAGE', name, 'walls', W, D, 'aabb_centre_offset', [round((max(v[i] for v in xs) + min(v[i] for v in xs)) / 2, 3) for i in range(2)])
+    ground_origin(o)
     return o
 
 def slim_apple_crate(o):
@@ -366,7 +380,10 @@ def pack_village():
     roots.append(cottage('Cottage_Small', 4, 4))
     roots.append(cottage('Cottage_Long', 6, 4))
     roots.append(cottage('Cottage_Wide', 6, 6))
-    roots.append(cottage('Cottage_Large', 8, 6))   # 8 m eave front (door side) x 6 m deep; Roof_RoundTiles_6x8 turned 90 deg, gables east/west
+    roots.append(cottage('Cottage_Large', 8, 6))
+    # 6 x 5 m walls: the 6x6 build with its depth scaled 5/6 (kit walls come in 2 m modules; side windows and the roof
+    # tiles along the ridge get ~17% narrower; front/back walls, door, gables, chimney and height stay at true scale)
+    roots.append(cottage('Cottage_Medium', 6, 6, ys=5 / 6))   # chimney kept at true scale   # 8 m eave front (door side) x 6 m deep; Roof_RoundTiles_6x8 turned 90 deg, gables east/west
     for src, name, d in [('Prop_Wagon', 'Wagon', QV), ('Prop_Crate', 'Crate', QV), ('Prop_WoodenFence_Single', 'Fence', QV),
                          ('Prop_Vine1', 'Vine_Hang_A', QV), ('Prop_Vine4', 'Vine_Hang_B', QV), ('Barrel', 'Barrel', QP), ('Stall_Empty', 'Stall', QP),
                          ('Bench', 'Bench', QP), ('Lantern_Wall', 'Lantern_Wall', QP), ('Banner_1', 'Banner', QP), ('FarmCrate_Apple', 'Crate_Apples', QP),
