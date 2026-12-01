@@ -1,0 +1,6 @@
+v6.3 build verification 2026-12-01 07:52 EST
+live URL: https://lumen-shade-game.pvnick.workers.dev/
+source: origin/main b8fa6db (version.js: v6.3 / 35e6526)
+esbuild bundle of b8fa6db game/main.js is inlined verbatim in the live HTML: yes
+060d3119a74666eeceb67ad790fccd147db1fc04ca90ff7a4ce12548fe850809  live_index.html
+3f380f22e7cb1b717c18fc9215b3ebdcd34dc5552224db2bac6fc522d92823aa  bundle.js

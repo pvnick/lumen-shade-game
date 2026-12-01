@@ -1,0 +1,5 @@
+L1_terrain_sink_east {"pos":[5029.64,0,15.5],"state":"play","status":"sun"}
+L1_terrain_sink_west {"pos":[5006,0,14.5],"state":"play","status":"shade"}
+L2_floor_terrain_sink {"pos":[1010.5,0,8.5],"state":"play","status":"shade"}
+L2_floor_terrain_sink_w {"pos":[975.5,0,7.5],"state":"play","status":"shade"}
+L2_rockC_walkthrough {"st":"dead","end":[998.51,0,-9],"minY":0,"tr":[[1000.93,0,-9],[999.26,0,-9],[998.51,0,-9]],"pos":[998.51,0,-9],"state":"play","status":"shade"}
