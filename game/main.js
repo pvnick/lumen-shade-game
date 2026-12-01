@@ -22,6 +22,7 @@ import { input, press, release, consume, held, endFrame, clearAll } from './inpu
 import { LUMEN_VERSION, LUMEN_SHA } from './version.js';
 // V7 ENGINE
 import { attachV7, resolveLevelParam, mazeWalls, evalMotion } from './movers.js';
+import { lowLightWarnDue } from './warn.js';
 import { SANDBOX_LEVELS } from './levels-sandbox.js';
 // /V7 ENGINE
 
@@ -2099,15 +2100,19 @@ function update(dt) {
     // V7 ENGINE
     v7PrevStatus = v7Status;
     let v7EvilDraining = false;
+    let v7DrainPerSec = 0;
     if (W.v7 && !lampNear && !resting) {
+      let baseRate = status === 'sun' ? W.rules.sun : status === 'dapple' ? -W.rules.dapple : -(sky.isDay ? W.rules.shade : W.rules.night);
       if (v7Zone && v7Zone.hit === 'wall') {
-        meter = v7PreMeter - (W.rules.wall ?? 50) * simDt;
+        baseRate = -(W.rules.wall ?? 50);
+        meter = v7PreMeter + baseRate * simDt;
         status = 'shade';
       }
+      let ex = 0;
       if (W.v7.light) {
         const ev = W.v7.light.evilAt(P.pos);
         evilSmooth += (ev - evilSmooth) * Math.min(1, dt * 8);
-        const ex = W.v7.light.rateExtra(evilSmooth);
+        ex = W.v7.light.rateExtra(evilSmooth);
         if (ex < 0) {
           v7EvilDraining = true;
           const net = W.rules.sun + ex;
@@ -2116,6 +2121,7 @@ function update(dt) {
           if (status === 'sun' && net < 0) status = 'shade';
         }
       } else evilSmooth = 0;
+      v7DrainPerSec = Math.max(0, -(baseRate + ex));
     } else evilSmooth = 0;
     v7Status = !W.v7 ? status : lampNear ? 'lamp' : (v7Zone && v7Zone.hit === 'wall') ? 'umbral' : v7EvilDraining ? 'burning' : status;
     if (W.v7 && v7Status === 'burning' && v7PrevStatus !== 'burning') sfx('burn');
@@ -2125,6 +2131,17 @@ function update(dt) {
     // v6.3: warn before Foto goes dark on every level (once per drain episode; resets on recovery/light)
     const inGoalNow = !!(W.inGoalGlow && W.inGoalGlow(P.pos));
     const draining = !lampNear && !resting && !inGoalNow && (status === 'shade' || status === 'dapple' || !sky.isDay);
+    // V7 ENGINE
+    if (W.v7) {
+      const v7InWall = v7Status === 'umbral';
+      const v7EnteredWall = v7InWall && v7PrevStatus !== 'umbral';
+      if (!inGoalNow && !lampNear && !resting && lowLightWarnDue({ meter, drainPerSec: v7DrainPerSec, enteredWall: v7EnteredWall, latched: lowWarnLatched })) {
+        lowWarnLatched = true; sfx('warn');
+      } else if (lampNear || inGoalNow || (!v7InWall && (v7DrainPerSec <= 0 || meter / v7DrainPerSec > 5.5))) {
+        lowWarnLatched = false;
+      }
+    } else
+    // /V7 ENGINE
     if (draining && meter > 0 && meter < 40 && !lowWarnLatched) { lowWarnLatched = true; sfx('warn'); }
     else if (lampNear || status === 'sun' || inGoalNow || meter >= 55) lowWarnLatched = false;
     if (meter <= 0) die(sky.isDay ? 'shade' : 'night');
@@ -2492,5 +2509,6 @@ window.__game.v7 = {
   get evil() { return evilSmooth; },
   get status() { return W.v7 ? v7Status : status; },
   evalMotion,
+  lowLightWarnDue,
 };
 // /V7 ENGINE
