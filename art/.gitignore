@@ -13,3 +13,5 @@ lumen-assets/preview/viewer/_*.html
 lumen-assets/tools/_*.mjs
 *.blend1
 __pycache__/
+lumen-assets/vine-tex/neon2/*.png
+lumen-assets/vine-tex/neon2/proc/
