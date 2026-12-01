@@ -278,13 +278,16 @@ async function main() {
 
     // 5b. Hold-E vs Tap-E semantics on #tRest
     const restC = await boxCenter(page, '#tRest');
-    // Teleport near First Light's lamp to test tap-E waiting vs hold-E skipping
-    await page.evaluate(() => {
+    // Waiting at a lamp is a maze-level mechanic (W0 / First Light uses E for dusk-to-dawn rest instead).
+    const mazeIdx = await page.evaluate(() => __game.LEVELS.findIndex(l => l.id === 'prism-hollow'));
+    await page.evaluate(idx => {
+      __game.enter(idx);
       const L = __game.world.lamps[0];
       __game.teleport(L.pos.x + 1.0, L.pos.y, L.pos.z);
       __game.P.vel.set(0, 0, 0);
+      if (window.__touch && typeof __touch.clear === 'function') __touch.clear();
       __game.wait(false);
-    });
+    }, mazeIdx);
     await nextFrames(page, 2);
     // Long hold (> 320ms): keys.KeyE should be true while held, and releasing should NOT toggle waiting
     await touchStart(cdp, [{ x: restC.x, y: restC.y, id: 3 }]);
@@ -461,7 +464,7 @@ async function main() {
 
     // 11. Elder Canopy B10 floor check on mobile preset
     const canopyInfo = await page.evaluate(() => {
-      const idx = __game.LEVELS.findIndex(l => l.id === 'elder-canopy');
+      const idx = __game.LEVELS.findIndex(l => l.id === 'prism-hollow');
       __game.enter(idx);
       __game.setQuality('mobile');
       __game.setTime(0.32); // morning sunlight across the mossy forest floor

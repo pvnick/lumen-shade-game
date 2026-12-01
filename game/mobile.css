@@ -152,12 +152,13 @@ html.touch #tUse {
 }
 
 html.touch #tMenu {
-  top: calc(114px + env(safe-area-inset-top));
+  /* Below the sundial (svg ~62 + clock + evLine), not just the svg. */
+  top: calc(168px + env(safe-area-inset-top));
   right: calc(12px + env(safe-area-inset-right));
 }
 
 html.touch #tQual {
-  top: calc(114px + env(safe-area-inset-top));
+  top: calc(168px + env(safe-area-inset-top));
   right: calc(78px + env(safe-area-inset-right));
 }
 
