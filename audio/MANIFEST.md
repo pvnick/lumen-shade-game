@@ -1,6 +1,6 @@
 # Lumen audio manifest
 
-Updated: 2026-11-30 23:12 America/New_York.
+Updated: 2026-11-30 23:30 America/New_York.
 
 Batch 1A (6 ambience loops) and 1B (14 SFX) are generated. ElevenLabs flow: [Lumen audio batch 1](https://elevenlabs.io/app/flows/jUQN1nf8ki05CFTZTCxQ) (`jUQN1nf8ki05CFTZTCxQ`), model `eleven_text_to_sound_v3`, one take each. Prompts are the Neon-drafted, reviewed text in `PLAN.md` §7.
 
@@ -46,4 +46,27 @@ Delivery: MP3, 48 kHz, 96 kbps. Ambience stereo, loudnorm ≈ −20 LUFS. SFX mo
 | `sfx/death.mp3` | existing `sfx('die')` | 0.50 | 17,900 | 1.417 s | -3.60 | 18 |
 | `sfx/level-solved.mp3` | existing `sfx('chime')` in `levelDone()` only | 0.48 | 25,388 | 2.054 s | -3.60 | 25 |
 
-Batch 1C and music were not generated. Full prompts and hook strings: `manifest.json` and `PLAN.md` §7. Raw ElevenLabs MP3s (44.1 kHz stereo 128 kbps) are in `/workspace/lumen-audio/raw/` on the box and are not committed.
+Batch 1C was not generated. Batch 2 per-world day music is below. Full prompts and hook strings: `manifest.json` and `PLAN.md` §7 / `neon-draft/MUSIC-PROMPTS.md`. Raw ElevenLabs takes are in `/workspace/lumen-audio/raw/` on the box and are not committed.
+
+## Batch 2 — per-world day music (generated)
+
+Neon-drafted, reviewed prompts (see `neon-draft/MUSIC-PROMPTS.md`). Model `eleven_music_v2_5` on flow [Lumen music batch 2](https://elevenlabs.io/app/flows/RJvJHmsO3hNJ7bq3ppoA) (`RJvJHmsO3hNJ7bq3ppoA`). Forced instrumental (`lyrics_type=instrumental`, `instrumental=true`). One take per world.
+
+A 75 s estimate for all six was **6,750 credits** (1,125 each), over the ~6,000 cap, so duration was shortened to 60 s (still in the approved 60–90 s range). Re-estimate and exact billed cost: **900 credits per track, 5,400 total**. The first vale take was confirmed at 900 before the rest ran. Remaining account balance is still unknown (`account_get_usage` lacks `user_read`). Cumulative known spend with Batch 1: 6,916 credits.
+
+These tracks **replace the shared `audio/day.mp3`** when `LEVELS[].id` matches the world. They stay on the existing **music bus** (shade ducks to 0.35 and low-passes 18 kHz→650 Hz; **M** mutes them with music). Global `night.mp3` and `shade.mp3` (`shade-v3a` + synth drone, which bypass the muffler) are unchanged. Suggested playback gain **0.9**, the same multiplier as the shipped day layer.
+
+Delivery: 48 kHz stereo 96 kbps MP3, loudnorm ≈ −18 LUFS. Beat-aligned 1.5–3 s equal-power loop crossfade plus a 250 ms post-loudnorm seam fix.
+
+**Worker splitting:** each file is ~0.65–0.67 MB, well under the 3 MiB *per-file* limit, but the six tracks together are **4,161,288 bytes (3.97 MiB)** and already exceed 3 MiB as one bundle — before counting shipped day/night/shade (3.17 MiB) or Batch 1A ambience. Host these in split Workers (or equivalent), not one free-plan Worker.
+
+| File | World | Loop | Gain | Bytes | Duration | LUFS | TP | Seam jump | Credits | Vocals |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|---|
+| `music/vale.mp3` | `vale` | yes | 0.90 | 698,732 | 58.171 s | -18.3 | -1.8 | 0.0112 (-39.0 dBFS) | 900 | clean (metadata instrumental; local heuristic did not flag) |
+| `music/first-light.mp3` | `first-light` | yes | 0.90 | 693,836 | 57.750 s | -18.4 | -1.8 | 0.0041 (-47.7 dBFS) | 900 | clean (metadata instrumental; local heuristic did not flag) |
+| `music/elder-canopy.mp3` | `elder-canopy` | yes | 0.90 | 692,108 | 57.607 s | -18.3 | -2.6 | 0.0030 (-50.4 dBFS) | 900 | clean (metadata instrumental; local heuristic did not flag) |
+| `music/prism-hollow.mp3` | `prism-hollow` | yes | 0.90 | 696,716 | 57.985 s | -18.8 | -3.2 | 0.0000 (-112.4 dBFS) | 900 | clean (metadata instrumental; local heuristic did not flag) |
+| `music/sundial-temple.mp3` | `sundial-temple` | yes | 0.90 | 684,044 | 56.938 s | -18.4 | -7.4 | 0.0161 (-35.9 dBFS) | 900 | clean (metadata instrumental; local heuristic did not flag) |
+| `music/drifting-isles.mp3` | `drifting-isles` | yes | 0.90 | 695,852 | 57.932 s | -18.6 | -1.9 | 0.0005 (-65.5 dBFS) | 900 | clean (metadata instrumental; local heuristic did not flag) |
+
+Total Batch 2 music: **4,161,288 bytes**. No vocal flags. Prompts used are the reviewed Neon drafts, with duration wording changed from 75 s to 60 s after the budget estimate.
