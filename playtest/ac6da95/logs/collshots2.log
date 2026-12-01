@@ -1,0 +1,16 @@
+L5_goal_isle_edge_drive {"st":"levelwon","end":[4012,20,98],"minY":20,"tr":[[4012,20,98]],"pos":[4012,20,98],"state":"levelwon","status":"sun"}
+L5_goal_isle_edge_t3 {"pos":[4019.4,19.73,98],"state":"play","status":"sun"}
+L5_goal_isle_edge_t12 {"pos":[4019.4,17.57,98],"state":"play","status":"sun"}
+L5_isle32_edge_drive {"st":"play","end":[4000,10.64,43.47],"minY":10.64,"tr":[[4000,20,33.07],[4000,20,34.74],[4000,20,36.61],[4000,20,38.47],[4000,19.25,40.34],[4000,15.92,42.21]],"pos":[4000,5.92,43.6],"state":"play","status":"shade"}
+L5_isle32_edge_t3 {"pos":[4000,19.73,40.4],"state":"play","status":"sun"}
+L5_rock_walkthrough_wide {"st":"play","end":[3973.03,20,44.5],"minY":20,"tr":[[3969.07,20,44.5],[3970.74,20,44.5],[3972.61,20,44.5],[3972.97,20,44.5]],"pos":[3973.1,20,44.5],"state":"play","status":"shade"}
+L2_rockC_walkthrough_wide {"st":"play","end":[996.97,0,-9],"minY":0,"tr":[[1000.93,0,-9],[999.26,0,-9],[997.39,0,-9],[997.03,0,-9]],"pos":[996.9,0,-9],"state":"play","status":"shade"}
+L2_floor_sink_wide {"pos":[1010.5,0,8.5],"state":"play","status":"shade"}
+L1_terrain_sink_wide {"pos":[5029.64,0,15.5],"state":"play","status":"sun"}
+L4_sundial_sand_wide {"pos":[3052.5,0,16.64],"state":"play","status":"shade"}
+L0_cottage0_jump_onto {"st":"play","end":[-11.33,0,-73.34],"minY":0,"tr":[[-11,0,-74.43],[-11.06,1.17,-73.37],[-11.21,2.25,-73.36],[-11.3,0.85,-73.35],[-11.32,0,-73.34],[-11.33,0,-73.34]],"pos":[-11.33,0,-73.34],"state":"play","status":"sun"}
+L0_cottage3_jump_onto {"st":"play","end":[8,0,-61.86],"minY":0,"tr":[[8,0,-62.93],[8,1.17,-61.86],[8,2.25,-61.86],[8,0.85,-61.86],[8,0,-61.86],[8,0,-61.86]],"pos":[8,0,-61.86],"state":"play","status":"sun"}
+L0_cottage3_roof_stand {"pos":[5,3.4,-59],"state":"play","status":"dapple"}
+L0_lowrock_dodeca {"st":"play","end":[21.42,0,28],"minY":0,"tr":[[24.93,0,28],[23.26,0,28],[21.39,0,28],[21.5,0,28]],"pos":[21.28,0,28],"state":"play","status":"sun"}
+L0_box1x1_clip {"pos":[15.5,0,23.5],"state":"play","status":"sun"}
+L0_cone_roof_12m {"pos":[8,12,-46],"state":"play","status":"shade"}

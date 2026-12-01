@@ -1,0 +1,149 @@
+{
+ "dev": "pixel-landscape",
+ "W": 915,
+ "H": 412,
+ "levels": {
+  "0": {
+   "result": "PASS",
+   "deaths": 0,
+   "notes": [
+    "wp [0,137.3]: won"
+   ]
+  },
+  "1": {
+   "result": "PASS",
+   "deaths": 0,
+   "notes": [],
+   "nextReachable": true,
+   "levelsBtnReachable": true
+  },
+  "2": {
+   "result": "PASS",
+   "deaths": 0,
+   "notes": [],
+   "nextReachable": true,
+   "levelsBtnReachable": true
+  },
+  "3": {
+   "result": "PASS",
+   "deaths": 0,
+   "notes": [],
+   "nextReachable": true,
+   "levelsBtnReachable": true
+  },
+  "4": {
+   "result": "PASS",
+   "deaths": 0,
+   "notes": [],
+   "nextReachable": true,
+   "levelsBtnReachable": true
+  },
+  "5": {
+   "result": "PASS",
+   "deaths": 0,
+   "notes": [],
+   "nextReachable": true,
+   "levelsBtnReachable": true
+  }
+ },
+ "title": {
+  "playReachable": false,
+  "levelsReachable": false,
+  "panel": {
+   "x": 142.5,
+   "y": -82.1875,
+   "w": 630,
+   "h": 576.375,
+   "vis": true
+  },
+  "playTapStarted": false
+ },
+ "controls": {
+  "#stick": {
+   "reachable": true,
+   "x": 30,
+   "y": 240,
+   "w": 132,
+   "h": 132
+  },
+  "#tJump": {
+   "reachable": true,
+   "x": 795,
+   "y": 272,
+   "w": 90,
+   "h": 90
+  },
+  "#tRest": {
+   "reachable": true,
+   "x": 715,
+   "y": 292,
+   "w": 60,
+   "h": 60
+  },
+  "#tUse": {
+   "reachable": true,
+   "x": 715,
+   "y": 222,
+   "w": 60,
+   "h": 60
+  },
+  "#muteBtn": {
+   "reachable": true,
+   "x": 24,
+   "y": 98,
+   "w": 30,
+   "h": 30
+  },
+  "#vol": {
+   "reachable": true,
+   "x": 64,
+   "y": 105,
+   "w": 90,
+   "h": 16
+  },
+  "#levelsBtn": {
+   "reachable": false,
+   "x": 0,
+   "y": 0,
+   "w": 0,
+   "h": 0
+  },
+  "#qual": {
+   "reachable": true,
+   "x": 739,
+   "y": 351,
+   "w": 152,
+   "h": 17
+  },
+  "overlaps": [
+   "stick~lvlCard",
+   "tJump~qual",
+   "tJump~lvlCard",
+   "tRest~qual",
+   "tRest~lvlCard",
+   "tUse~lvlCard"
+  ]
+ },
+ "cardDismissByTap": false,
+ "cameraDrag": -0.54,
+ "fonts": {
+  "status": 22,
+  "hint": 16,
+  "prompt": 20,
+  "evLine": 12,
+  "clock": 13,
+  "dist": 13,
+  "qual": 12,
+  "meterLabel": 12,
+  "musicLbl": 12
+ },
+ "levelsMenu": {
+  "top": -106,
+  "bottom": 518,
+  "vh": 412,
+  "closeVisible": false,
+  "scrollable": false
+ },
+ "respawnBtnReachable": true,
+ "errs": []
+}

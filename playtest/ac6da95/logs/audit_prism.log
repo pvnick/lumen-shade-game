@@ -1,0 +1,334 @@
+   run maze start 00 0.00 {"ok":true,"expansions":48435,"tEnd":79.2,"ms":10343}
+   run maze start 00 0.10 {"ok":true,"expansions":35255,"tEnd":79.2,"ms":8806}
+   run maze start 00 0.21 {"ok":true,"expansions":22024,"tEnd":78.7,"ms":4989}
+   run maze start 00 0.31 {"ok":true,"expansions":10654,"tEnd":78.2,"ms":2875}
+   run maze start 00 0.42 {"ok":true,"expansions":4808,"tEnd":86.9,"ms":1934}
+   run maze start 00 0.52 {"ok":true,"expansions":119918,"tEnd":279,"ms":25468}
+   run maze start 00 0.63 {"ok":true,"expansions":111946,"tEnd":279.2,"ms":12241}
+   run maze start 00 0.73 {"ok":true,"expansions":100429,"tEnd":278.3,"ms":11130}
+   run maze start 00 0.83 {"ok":true,"expansions":85919,"tEnd":279,"ms":9015}
+   run maze start 00 0.94 {"ok":true,"expansions":79863,"tEnd":279.2,"ms":7623}
+   run maze start 00 1.04 {"ok":true,"expansions":69042,"tEnd":278.3,"ms":7124}
+   run maze start 00 1.15 {"ok":true,"expansions":56469,"tEnd":279,"ms":6852}
+   run maze start 01 0.00 {"ok":true,"expansions":47581,"tEnd":78.1,"ms":6265}
+   run maze start 01 0.10 {"ok":true,"expansions":35027,"tEnd":78.8,"ms":5811}
+   run maze start 01 0.21 {"ok":true,"expansions":21614,"tEnd":78.3,"ms":4113}
+   run maze start 01 0.31 {"ok":true,"expansions":10889,"tEnd":78.6,"ms":1947}
+   run maze start 01 0.42 {"ok":true,"expansions":4435,"tEnd":86.3,"ms":811}
+   run maze start 01 0.52 {"ok":true,"expansions":119672,"tEnd":278.5,"ms":14099}
+   run maze start 01 0.63 {"ok":true,"expansions":111274,"tEnd":278.4,"ms":10335}
+   run maze start 01 0.73 {"ok":true,"expansions":100631,"tEnd":278.4,"ms":9310}
+   run maze start 01 0.83 {"ok":true,"expansions":85617,"tEnd":278.5,"ms":8313}
+   run maze start 01 0.94 {"ok":true,"expansions":79173,"tEnd":278.4,"ms":7144}
+   run maze start 01 1.04 {"ok":true,"expansions":69244,"tEnd":278.4,"ms":7456}
+   run maze start 01 1.15 {"ok":true,"expansions":56167,"tEnd":278.5,"ms":6763}
+   run maze start 02 0.00 {"ok":true,"expansions":48132,"tEnd":78.9,"ms":6595}
+   run maze start 02 0.10 {"ok":true,"expansions":34415,"tEnd":78.2,"ms":5181}
+   run maze start 02 0.21 {"ok":true,"expansions":21827,"tEnd":78.5,"ms":3941}
+   run maze start 02 0.31 {"ok":true,"expansions":10904,"tEnd":78.6,"ms":2077}
+   run maze start 02 0.42 {"ok":true,"expansions":5513,"tEnd":88.1,"ms":1095}
+   run maze start 02 0.52 {"ok":true,"expansions":119674,"tEnd":278.6,"ms":12779}
+   run maze start 02 0.63 {"ok":true,"expansions":111623,"tEnd":278.9,"ms":10660}
+   run maze start 02 0.73 {"ok":true,"expansions":100616,"tEnd":278.6,"ms":8681}
+   run maze start 02 0.83 {"ok":true,"expansions":85663,"tEnd":278.6,"ms":7993}
+   run maze start 02 0.94 {"ok":true,"expansions":79566,"tEnd":278.9,"ms":7068}
+   run maze start 02 1.04 {"ok":true,"expansions":69229,"tEnd":278.6,"ms":6780}
+   run maze start 02 1.15 {"ok":true,"expansions":56213,"tEnd":278.6,"ms":6589}
+   run maze start 03 0.00 {"ok":true,"expansions":47716,"tEnd":78.3,"ms":5812}
+   run maze start 03 0.10 {"ok":true,"expansions":34603,"tEnd":78.2,"ms":4648}
+   run maze start 03 0.21 {"ok":true,"expansions":21890,"tEnd":78.7,"ms":3780}
+   run maze start 03 0.31 {"ok":true,"expansions":11177,"tEnd":78.8,"ms":1835}
+   run maze start 03 0.42 {"ok":true,"expansions":5178,"tEnd":87.5,"ms":951}
+   run maze start 03 0.52 {"ok":true,"expansions":119711,"tEnd":278.7,"ms":12436}
+   run maze start 03 0.63 {"ok":true,"expansions":111212,"tEnd":278.3,"ms":11088}
+   run maze start 03 0.73 {"ok":true,"expansions":100502,"tEnd":278.2,"ms":8819}
+   run maze start 03 0.83 {"ok":true,"expansions":85633,"tEnd":278.7,"ms":7487}
+   run maze start 03 0.94 {"ok":true,"expansions":79085,"tEnd":278.3,"ms":7450}
+   run maze start 03 1.04 {"ok":true,"expansions":69115,"tEnd":278.2,"ms":7246}
+   run maze start 03 1.15 {"ok":true,"expansions":56184,"tEnd":278.7,"ms":7290}
+   run maze start 10 0.00 {"ok":true,"expansions":47746,"tEnd":78.5,"ms":6284}
+   run maze start 10 0.10 {"ok":true,"expansions":35094,"tEnd":78.8,"ms":5522}
+   run maze start 10 0.21 {"ok":true,"expansions":22150,"tEnd":78.5,"ms":4191}
+   run maze start 10 0.31 {"ok":true,"expansions":11900,"tEnd":79.8,"ms":2105}
+   run maze start 10 0.42 {"ok":true,"expansions":6060,"tEnd":88.7,"ms":1059}
+   run maze start 10 0.52 {"ok":true,"expansions":121925,"tEnd":279,"ms":13853}
+   run maze start 10 0.63 {"ok":true,"expansions":111093,"tEnd":278.5,"ms":10772}
+   run maze start 10 0.73 {"ok":true,"expansions":100425,"tEnd":278.6,"ms":9221}
+   run maze start 10 0.83 {"ok":true,"expansions":85619,"tEnd":278.4,"ms":7602}
+   run maze start 10 0.94 {"ok":true,"expansions":79077,"tEnd":278.5,"ms":7679}
+   run maze start 10 1.04 {"ok":true,"expansions":69038,"tEnd":278.6,"ms":7899}
+   run maze start 10 1.15 {"ok":true,"expansions":56169,"tEnd":278.4,"ms":7220}
+   run maze start 11 0.00 {"ok":true,"expansions":47655,"tEnd":78.4,"ms":6333}
+   run maze start 11 0.10 {"ok":true,"expansions":35091,"tEnd":78.6,"ms":5070}
+   run maze start 11 0.21 {"ok":true,"expansions":22078,"tEnd":78.5,"ms":3703}
+   run maze start 11 0.31 {"ok":true,"expansions":10927,"tEnd":78.6,"ms":1802}
+   run maze start 11 0.42 {"ok":true,"expansions":5659,"tEnd":88.1,"ms":966}
+   run maze start 11 0.52 {"ok":true,"expansions":121367,"tEnd":278.4,"ms":12899}
+   run maze start 11 0.63 {"ok":true,"expansions":111069,"tEnd":278.4,"ms":11740}
+   run maze start 11 0.73 {"ok":true,"expansions":100598,"tEnd":278.6,"ms":9965}
+   run maze start 11 0.83 {"ok":true,"expansions":85451,"tEnd":278.4,"ms":8103}
+   run maze start 11 0.94 {"ok":true,"expansions":78989,"tEnd":278.4,"ms":7929}
+   run maze start 11 1.04 {"ok":true,"expansions":69211,"tEnd":278.6,"ms":7395}
+   run maze start 11 1.15 {"ok":true,"expansions":56000,"tEnd":278.4,"ms":7941}
+   run maze start 12 0.00 {"ok":true,"expansions":47790,"tEnd":78.7,"ms":6995}
+   run maze start 12 0.10 {"ok":true,"expansions":34596,"tEnd":78.2,"ms":6554}
+   run maze start 12 0.21 {"ok":true,"expansions":22189,"tEnd":78.6,"ms":5364}
+   run maze start 12 0.31 {"ok":true,"expansions":11489,"tEnd":79.2,"ms":2354}
+   run maze start 12 0.42 {"ok":true,"expansions":6879,"tEnd":89.9,"ms":1309}
+   run maze start 12 0.52 {"ok":true,"expansions":121256,"tEnd":278.2,"ms":13101}
+   run maze start 12 0.63 {"ok":true,"expansions":110823,"tEnd":278.2,"ms":10867}
+   run maze start 12 0.73 {"ok":true,"expansions":100568,"tEnd":278.6,"ms":9946}
+   run maze start 12 0.83 {"ok":true,"expansions":85437,"tEnd":278.2,"ms":8649}
+   run maze start 12 0.94 {"ok":true,"expansions":79136,"tEnd":278.7,"ms":9151}
+   run maze start 12 1.04 {"ok":true,"expansions":69181,"tEnd":278.6,"ms":8990}
+   run maze start 12 1.15 {"ok":true,"expansions":55987,"tEnd":278.2,"ms":9034}
+   run maze start 13 0.00 {"ok":true,"expansions":47813,"tEnd":78.5,"ms":7264}
+   run maze start 13 0.10 {"ok":true,"expansions":34805,"tEnd":78.2,"ms":5832}
+   run maze start 13 0.21 {"ok":true,"expansions":21873,"tEnd":78.3,"ms":3659}
+   run maze start 13 0.31 {"ok":true,"expansions":10667,"tEnd":78.2,"ms":1873}
+   run maze start 13 0.42 {"ok":true,"expansions":6470,"tEnd":89.3,"ms":1088}
+   run maze start 13 0.52 {"ok":true,"expansions":122010,"tEnd":279.2,"ms":13084}
+   run maze start 13 0.63 {"ok":true,"expansions":111016,"tEnd":278.3,"ms":11154}
+   run maze start 13 0.73 {"ok":true,"expansions":100531,"tEnd":278.5,"ms":8607}
+   run maze start 13 0.83 {"ok":true,"expansions":86107,"tEnd":279.2,"ms":7461}
+   run maze start 13 0.94 {"ok":true,"expansions":79879,"tEnd":279.4,"ms":7105}
+   run maze start 13 1.04 {"ok":true,"expansions":69144,"tEnd":278.5,"ms":6686}
+   run maze start 13 1.15 {"ok":true,"expansions":56657,"tEnd":279.2,"ms":6409}
+   run maze start 20 0.00 {"ok":true,"expansions":48030,"tEnd":78.9,"ms":5602}
+   run maze start 20 0.10 {"ok":true,"expansions":34739,"tEnd":78.2,"ms":4565}
+   run maze start 20 0.21 {"ok":true,"expansions":22032,"tEnd":78.5,"ms":3066}
+   run maze start 20 0.31 {"ok":true,"expansions":10944,"tEnd":78.6,"ms":1629}
+   run maze start 20 0.42 {"ok":true,"expansions":5672,"tEnd":88.1,"ms":1029}
+   run maze start 20 0.52 {"ok":true,"expansions":121311,"tEnd":278.6,"ms":11604}
+   run maze start 20 0.63 {"ok":true,"expansions":111556,"tEnd":278.9,"ms":10797}
+   run maze start 20 0.73 {"ok":true,"expansions":100601,"tEnd":278.6,"ms":8684}
+   run maze start 20 0.83 {"ok":true,"expansions":85465,"tEnd":278.6,"ms":7353}
+   run maze start 20 0.94 {"ok":true,"expansions":79425,"tEnd":278.9,"ms":8739}
+   run maze start 20 1.04 {"ok":true,"expansions":69214,"tEnd":278.6,"ms":6620}
+   run maze start 20 1.15 {"ok":true,"expansions":56016,"tEnd":278.6,"ms":7209}
+   run maze start 21 0.00 {"ok":true,"expansions":47556,"tEnd":78.3,"ms":5647}
+   run maze start 21 0.10 {"ok":true,"expansions":34932,"tEnd":78.2,"ms":5107}
+   run maze start 21 0.21 {"ok":true,"expansions":22352,"tEnd":78.9,"ms":3530}
+   run maze start 21 0.31 {"ok":true,"expansions":11217,"tEnd":78.8,"ms":1658}
+   run maze start 21 0.42 {"ok":true,"expansions":5310,"tEnd":87.5,"ms":814}
+   run maze start 21 0.52 {"ok":true,"expansions":121254,"tEnd":278.2,"ms":11838}
+   run maze start 21 0.63 {"ok":true,"expansions":111062,"tEnd":278.3,"ms":11105}
+   run maze start 21 0.73 {"ok":true,"expansions":100604,"tEnd":278.7,"ms":9522}
+   run maze start 21 0.83 {"ok":true,"expansions":85216,"tEnd":278.2,"ms":7621}
+   run maze start 21 0.94 {"ok":true,"expansions":79337,"tEnd":278.7,"ms":8507}
+   run maze start 21 1.04 {"ok":true,"expansions":69218,"tEnd":278.7,"ms":7132}
+   run maze start 21 1.15 {"ok":true,"expansions":55765,"tEnd":278.2,"ms":6522}
+   run maze start 22 0.00 {"ok":true,"expansions":47938,"tEnd":78.7,"ms":6093}
+   run maze start 22 0.10 {"ok":true,"expansions":34793,"tEnd":78.2,"ms":4675}
+   run maze start 22 0.21 {"ok":true,"expansions":22112,"tEnd":78.7,"ms":3560}
+   run maze start 22 0.31 {"ok":true,"expansions":10691,"tEnd":78.2,"ms":1867}
+   run maze start 22 0.42 {"ok":true,"expansions":6489,"tEnd":89.3,"ms":1103}
+   run maze start 22 0.52 {"ok":true,"expansions":121769,"tEnd":279.2,"ms":15420}
+   run maze start 22 0.63 {"ok":true,"expansions":111161,"tEnd":278.3,"ms":12108}
+   run maze start 22 0.73 {"ok":true,"expansions":100419,"tEnd":278.5,"ms":9247}
+   run maze start 22 0.83 {"ok":true,"expansions":85981,"tEnd":279.2,"ms":7231}
+   run maze start 22 0.94 {"ok":true,"expansions":79971,"tEnd":279.4,"ms":7264}
+   run maze start 22 1.04 {"ok":true,"expansions":69033,"tEnd":278.5,"ms":6806}
+   run maze start 22 1.15 {"ok":true,"expansions":56531,"tEnd":279.2,"ms":6112}
+   run maze start 23 0.00 {"ok":true,"expansions":47745,"tEnd":78.5,"ms":5555}
+   run maze start 23 0.10 {"ok":true,"expansions":34838,"tEnd":78.1,"ms":4650}
+   run maze start 23 0.21 {"ok":true,"expansions":22132,"tEnd":78.5,"ms":3234}
+   run maze start 23 0.31 {"ok":true,"expansions":11928,"tEnd":79.8,"ms":1975}
+   run maze start 23 0.42 {"ok":true,"expansions":6087,"tEnd":88.7,"ms":954}
+   run maze start 23 0.52 {"ok":true,"expansions":121847,"tEnd":279,"ms":11423}
+   run maze start 23 0.63 {"ok":true,"expansions":111232,"tEnd":278.5,"ms":9801}
+   run maze start 23 0.73 {"ok":true,"expansions":100483,"tEnd":278.6,"ms":8718}
+   run maze start 23 0.83 {"ok":true,"expansions":85669,"tEnd":278.8,"ms":8272}
+   run maze start 23 0.94 {"ok":true,"expansions":79203,"tEnd":278.5,"ms":7062}
+   run maze start 23 1.04 {"ok":true,"expansions":69096,"tEnd":278.6,"ms":6893}
+   run maze start 23 1.15 {"ok":true,"expansions":56219,"tEnd":278.8,"ms":6764}
+   run maze start 30 0.00 {"ok":true,"expansions":48312,"tEnd":79.3,"ms":5901}
+   run maze start 30 0.10 {"ok":true,"expansions":34630,"tEnd":78.2,"ms":5460}
+   run maze start 30 0.21 {"ok":true,"expansions":22219,"tEnd":78.9,"ms":4778}
+   run maze start 30 0.31 {"ok":true,"expansions":10535,"tEnd":78.2,"ms":1643}
+   run maze start 30 0.42 {"ok":true,"expansions":5089,"tEnd":87.5,"ms":859}
+   run maze start 30 0.52 {"ok":true,"expansions":119713,"tEnd":278.7,"ms":11143}
+   run maze start 30 0.63 {"ok":true,"expansions":111844,"tEnd":279.3,"ms":9480}
+   run maze start 30 0.73 {"ok":true,"expansions":100443,"tEnd":278.2,"ms":8152}
+   run maze start 30 0.83 {"ok":true,"expansions":85714,"tEnd":278.7,"ms":7117}
+   run maze start 30 0.94 {"ok":true,"expansions":79902,"tEnd":279.3,"ms":6947}
+   run maze start 30 1.04 {"ok":true,"expansions":69057,"tEnd":278.2,"ms":6596}
+   run maze start 30 1.15 {"ok":true,"expansions":56264,"tEnd":278.7,"ms":6195}
+   run maze start 31 0.00 {"ok":true,"expansions":48737,"tEnd":79.9,"ms":7825}
+   run maze start 31 0.10 {"ok":true,"expansions":34779,"tEnd":78.6,"ms":4950}
+   run maze start 31 0.21 {"ok":true,"expansions":21833,"tEnd":78.3,"ms":3273}
+   run maze start 31 0.31 {"ok":true,"expansions":10629,"tEnd":78.2,"ms":1843}
+   run maze start 31 0.42 {"ok":true,"expansions":4745,"tEnd":86.9,"ms":865}
+   run maze start 31 0.52 {"ok":true,"expansions":119520,"tEnd":278.5,"ms":11536}
+   run maze start 31 0.63 {"ok":true,"expansions":111534,"tEnd":279,"ms":10520}
+   run maze start 31 0.73 {"ok":true,"expansions":100641,"tEnd":278.6,"ms":9599}
+   run maze start 31 0.83 {"ok":true,"expansions":85304,"tEnd":278.3,"ms":8841}
+   run maze start 31 0.94 {"ok":true,"expansions":79577,"tEnd":279,"ms":6830}
+   run maze start 31 1.04 {"ok":true,"expansions":69254,"tEnd":278.6,"ms":7132}
+   run maze start 31 1.15 {"ok":true,"expansions":55854,"tEnd":278.3,"ms":6812}
+   run maze start 32 0.00 {"ok":true,"expansions":47625,"tEnd":78.5,"ms":6667}
+   run maze start 32 0.10 {"ok":true,"expansions":34616,"tEnd":78.1,"ms":5150}
+   run maze start 32 0.21 {"ok":true,"expansions":21995,"tEnd":78.5,"ms":4030}
+   run maze start 32 0.31 {"ok":true,"expansions":11790,"tEnd":79.8,"ms":2293}
+   run maze start 32 0.42 {"ok":true,"expansions":5826,"tEnd":88.7,"ms":1144}
+   run maze start 32 0.52 {"ok":true,"expansions":119638,"tEnd":278.6,"ms":13763}
+   run maze start 32 0.63 {"ok":true,"expansions":111154,"tEnd":278.5,"ms":13154}
+   run maze start 32 0.73 {"ok":true,"expansions":100661,"tEnd":278.6,"ms":10987}
+   run maze start 32 0.83 {"ok":true,"expansions":85800,"tEnd":278.8,"ms":7781}
+   run maze start 32 0.94 {"ok":true,"expansions":79218,"tEnd":278.5,"ms":7712}
+   run maze start 32 1.04 {"ok":true,"expansions":69274,"tEnd":278.6,"ms":7113}
+   run maze start 32 1.15 {"ok":true,"expansions":56350,"tEnd":278.8,"ms":7357}
+   run maze start 33 0.00 {"ok":true,"expansions":47851,"tEnd":78.9,"ms":6221}
+   run maze start 33 0.10 {"ok":true,"expansions":34483,"tEnd":78.2,"ms":4776}
+   run maze start 33 0.21 {"ok":true,"expansions":22047,"tEnd":78.6,"ms":3121}
+   run maze start 33 0.31 {"ok":true,"expansions":11348,"tEnd":79.2,"ms":1750}
+   run maze start 33 0.42 {"ok":true,"expansions":5439,"tEnd":88.1,"ms":895}
+   run maze start 33 0.52 {"ok":true,"expansions":119738,"tEnd":278.6,"ms":12594}
+   run maze start 33 0.63 {"ok":true,"expansions":111435,"tEnd":278.9,"ms":9950}
+   run maze start 33 0.73 {"ok":true,"expansions":100726,"tEnd":278.6,"ms":8803}
+   run maze start 33 0.83 {"ok":true,"expansions":85679,"tEnd":278.6,"ms":9300}
+   run maze start 33 0.94 {"ok":true,"expansions":79497,"tEnd":278.9,"ms":9023}
+   run maze start 33 1.04 {"ok":true,"expansions":69340,"tEnd":278.6,"ms":7212}
+   run maze start 33 1.15 {"ok":true,"expansions":56236,"tEnd":278.6,"ms":7276}
+   run Prism Gate Shrine 00 0.00 {"ok":true,"expansions":47997,"tEnd":78.6,"ms":6186}
+   run Prism Gate Shrine 00 0.10 {"ok":true,"expansions":36695,"tEnd":78.7,"ms":5451}
+   run Prism Gate Shrine 00 0.21 {"ok":true,"expansions":23315,"tEnd":79.2,"ms":4193}
+   run Prism Gate Shrine 00 0.31 {"ok":true,"expansions":11429,"tEnd":78.7,"ms":2280}
+   run Prism Gate Shrine 00 0.42 {"ok":true,"expansions":4847,"tEnd":86,"ms":1032}
+   run Prism Gate Shrine 00 0.52 {"ok":true,"expansions":119643,"tEnd":278.3,"ms":15642}
+   run Prism Gate Shrine 00 0.63 {"ok":true,"expansions":114355,"tEnd":278.6,"ms":13507}
+   run Prism Gate Shrine 00 0.73 {"ok":true,"expansions":102374,"tEnd":279.2,"ms":14454}
+   run Prism Gate Shrine 00 0.83 {"ok":true,"expansions":85630,"tEnd":278.5,"ms":10526}
+   run Prism Gate Shrine 00 0.94 {"ok":true,"expansions":80573,"tEnd":278.6,"ms":9711}
+   run Prism Gate Shrine 00 1.04 {"ok":true,"expansions":70878,"tEnd":279.2,"ms":10525}
+   run Prism Gate Shrine 00 1.15 {"ok":true,"expansions":56505,"tEnd":278.5,"ms":9968}
+   run Prism Gate Shrine 01 0.00 {"ok":true,"expansions":47897,"tEnd":78.5,"ms":7953}
+   run Prism Gate Shrine 01 0.10 {"ok":true,"expansions":36378,"tEnd":78.3,"ms":7263}
+   run Prism Gate Shrine 01 0.21 {"ok":true,"expansions":22989,"tEnd":78.8,"ms":4463}
+   run Prism Gate Shrine 01 0.31 {"ok":true,"expansions":11009,"tEnd":78.1,"ms":2279}
+   run Prism Gate Shrine 01 0.42 {"ok":true,"expansions":4490,"tEnd":85.4,"ms":1069}
+   run Prism Gate Shrine 01 0.52 {"ok":true,"expansions":119722,"tEnd":278.3,"ms":16242}
+   run Prism Gate Shrine 01 0.63 {"ok":true,"expansions":114715,"tEnd":279,"ms":12797}
+   run Prism Gate Shrine 01 0.73 {"ok":true,"expansions":101704,"tEnd":278.5,"ms":10329}
+   run Prism Gate Shrine 01 0.83 {"ok":true,"expansions":85507,"tEnd":278.3,"ms":8865}
+   run Prism Gate Shrine 01 0.94 {"ok":true,"expansions":80934,"tEnd":279,"ms":8325}
+   run Prism Gate Shrine 01 1.04 {"ok":true,"expansions":70209,"tEnd":278.5,"ms":7980}
+   run Prism Gate Shrine 01 1.15 {"ok":true,"expansions":56382,"tEnd":278.3,"ms":7766}
+   run Prism Gate Shrine 02 0.00 {"ok":true,"expansions":47999,"tEnd":78.6,"ms":6990}
+   run Prism Gate Shrine 02 0.10 {"ok":true,"expansions":36602,"tEnd":78.6,"ms":5524}
+   run Prism Gate Shrine 02 0.21 {"ok":true,"expansions":22757,"tEnd":78.4,"ms":3594}
+   run Prism Gate Shrine 02 0.31 {"ok":true,"expansions":11158,"tEnd":78.3,"ms":1953}
+   run Prism Gate Shrine 02 0.42 {"ok":true,"expansions":5620,"tEnd":87.2,"ms":1156}
+   run Prism Gate Shrine 02 0.52 {"ok":true,"expansions":119823,"tEnd":278.6,"ms":13293}
+   run Prism Gate Shrine 02 0.63 {"ok":true,"expansions":114364,"tEnd":278.6,"ms":11813}
+   run Prism Gate Shrine 02 0.73 {"ok":true,"expansions":101828,"tEnd":278.6,"ms":9848}
+   run Prism Gate Shrine 02 0.83 {"ok":true,"expansions":85674,"tEnd":278.6,"ms":8355}
+   run Prism Gate Shrine 02 0.94 {"ok":true,"expansions":80583,"tEnd":278.6,"ms":8218}
+   run Prism Gate Shrine 02 1.04 {"ok":true,"expansions":70334,"tEnd":278.6,"ms":8704}
+   run Prism Gate Shrine 02 1.15 {"ok":true,"expansions":56548,"tEnd":278.6,"ms":6635}
+   run Prism Gate Shrine 03 0.00 {"ok":true,"expansions":47989,"tEnd":78.7,"ms":6543}
+   run Prism Gate Shrine 03 0.10 {"ok":true,"expansions":37249,"tEnd":79.3,"ms":5254}
+   run Prism Gate Shrine 03 0.21 {"ok":true,"expansions":22879,"tEnd":78.6,"ms":3252}
+   run Prism Gate Shrine 03 0.31 {"ok":true,"expansions":11732,"tEnd":79.1,"ms":2062}
+   run Prism Gate Shrine 03 0.42 {"ok":true,"expansions":5212,"tEnd":86.6,"ms":861}
+   run Prism Gate Shrine 03 0.52 {"ok":true,"expansions":119780,"tEnd":278.4,"ms":11800}
+   run Prism Gate Shrine 03 0.63 {"ok":true,"expansions":114445,"tEnd":278.7,"ms":10171}
+   run Prism Gate Shrine 03 0.73 {"ok":true,"expansions":102500,"tEnd":279.3,"ms":8852}
+   run Prism Gate Shrine 03 0.83 {"ok":true,"expansions":85820,"tEnd":278.7,"ms":7304}
+   run Prism Gate Shrine 03 0.94 {"ok":true,"expansions":80663,"tEnd":278.7,"ms":6810}
+   run Prism Gate Shrine 03 1.04 {"ok":true,"expansions":71008,"tEnd":279.3,"ms":6437}
+   run Prism Gate Shrine 03 1.15 {"ok":true,"expansions":56694,"tEnd":278.7,"ms":6187}
+   run Prism Gate Shrine 10 0.00 {"ok":true,"expansions":47833,"tEnd":78.2,"ms":5797}
+   run Prism Gate Shrine 10 0.10 {"ok":true,"expansions":36861,"tEnd":78.7,"ms":4808}
+   run Prism Gate Shrine 10 0.21 {"ok":true,"expansions":22675,"tEnd":78.6,"ms":3206}
+   run Prism Gate Shrine 10 0.31 {"ok":true,"expansions":11649,"tEnd":78.7,"ms":2037}
+   run Prism Gate Shrine 10 0.42 {"ok":true,"expansions":6260,"tEnd":87.8,"ms":1050}
+   run Prism Gate Shrine 10 0.52 {"ok":true,"expansions":120359,"tEnd":278.3,"ms":11583}
+   run Prism Gate Shrine 10 0.63 {"ok":true,"expansions":114014,"tEnd":278.2,"ms":11417}
+   run Prism Gate Shrine 10 0.73 {"ok":true,"expansions":102020,"tEnd":279,"ms":8986}
+   run Prism Gate Shrine 10 0.83 {"ok":true,"expansions":85835,"tEnd":278.8,"ms":7645}
+   run Prism Gate Shrine 10 0.94 {"ok":true,"expansions":80194,"tEnd":278.1,"ms":6891}
+   run Prism Gate Shrine 10 1.04 {"ok":true,"expansions":70525,"tEnd":279,"ms":7264}
+   run Prism Gate Shrine 10 1.15 {"ok":true,"expansions":56710,"tEnd":278.8,"ms":6690}
+   run Prism Gate Shrine 11 0.00 {"ok":true,"expansions":47815,"tEnd":78.2,"ms":5770}
+   run Prism Gate Shrine 11 0.10 {"ok":true,"expansions":36723,"tEnd":78.6,"ms":5647}
+   run Prism Gate Shrine 11 0.21 {"ok":true,"expansions":22527,"tEnd":78.4,"ms":3385}
+   run Prism Gate Shrine 11 0.31 {"ok":true,"expansions":11426,"tEnd":78.3,"ms":2061}
+   run Prism Gate Shrine 11 0.42 {"ok":true,"expansions":5859,"tEnd":87.2,"ms":1170}
+   run Prism Gate Shrine 11 0.52 {"ok":true,"expansions":120442,"tEnd":278.6,"ms":12952}
+   run Prism Gate Shrine 11 0.63 {"ok":true,"expansions":114064,"tEnd":278.2,"ms":11007}
+   run Prism Gate Shrine 11 0.73 {"ok":true,"expansions":101711,"tEnd":278.6,"ms":9311}
+   run Prism Gate Shrine 11 0.83 {"ok":true,"expansions":85642,"tEnd":278.6,"ms":8178}
+   run Prism Gate Shrine 11 0.94 {"ok":true,"expansions":80204,"tEnd":278.2,"ms":8250}
+   run Prism Gate Shrine 11 1.04 {"ok":true,"expansions":70214,"tEnd":278.6,"ms":7814}
+   run Prism Gate Shrine 11 1.15 {"ok":true,"expansions":56518,"tEnd":278.6,"ms":6792}
+   run Prism Gate Shrine 12 0.00 {"ok":true,"expansions":48300,"tEnd":78.6,"ms":6577}
+   run Prism Gate Shrine 12 0.10 {"ok":true,"expansions":36672,"tEnd":78.6,"ms":5285}
+   run Prism Gate Shrine 12 0.21 {"ok":true,"expansions":22627,"tEnd":78.6,"ms":3720}
+   run Prism Gate Shrine 12 0.31 {"ok":true,"expansions":11470,"tEnd":78.4,"ms":1869}
+   run Prism Gate Shrine 12 0.42 {"ok":true,"expansions":7090,"tEnd":89,"ms":1290}
+   run Prism Gate Shrine 12 0.52 {"ok":true,"expansions":121097,"tEnd":279.3,"ms":12522}
+   run Prism Gate Shrine 12 0.63 {"ok":true,"expansions":114085,"tEnd":278.2,"ms":11097}
+   run Prism Gate Shrine 12 0.73 {"ok":true,"expansions":101407,"tEnd":278.2,"ms":8742}
+   run Prism Gate Shrine 12 0.83 {"ok":true,"expansions":86269,"tEnd":279.3,"ms":7466}
+   run Prism Gate Shrine 12 0.94 {"ok":true,"expansions":80567,"tEnd":278.6,"ms":8240}
+   run Prism Gate Shrine 12 1.04 {"ok":true,"expansions":69914,"tEnd":278.2,"ms":7060}
+   run Prism Gate Shrine 12 1.15 {"ok":true,"expansions":57146,"tEnd":279.3,"ms":6655}
+   run Prism Gate Shrine 13 0.00 {"ok":true,"expansions":48328,"tEnd":78.8,"ms":5692}
+   run Prism Gate Shrine 13 0.10 {"ok":true,"expansions":37385,"tEnd":79.3,"ms":4710}
+   run Prism Gate Shrine 13 0.21 {"ok":true,"expansions":22410,"tEnd":78.2,"ms":3145}
+   run Prism Gate Shrine 13 0.31 {"ok":true,"expansions":12203,"tEnd":79.3,"ms":1872}
+   run Prism Gate Shrine 13 0.42 {"ok":true,"expansions":6693,"tEnd":88.4,"ms":1080}
+   run Prism Gate Shrine 13 0.52 {"ok":true,"expansions":120265,"tEnd":278.3,"ms":11841}
+   run Prism Gate Shrine 13 0.63 {"ok":true,"expansions":114721,"tEnd":279,"ms":10458}
+   run Prism Gate Shrine 13 0.73 {"ok":true,"expansions":101973,"tEnd":278.9,"ms":8964}
+   run Prism Gate Shrine 13 0.83 {"ok":true,"expansions":85417,"tEnd":278.3,"ms":7485}
+   run Prism Gate Shrine 13 0.94 {"ok":true,"expansions":80269,"tEnd":278.3,"ms":7182}
+   run Prism Gate Shrine 13 1.04 {"ok":true,"expansions":70476,"tEnd":278.9,"ms":6904}
+   run Prism Gate Shrine 13 1.15 {"ok":true,"expansions":56292,"tEnd":278.3,"ms":6289}
+   run Prism Gate Shrine 20 0.00 {"ok":true,"expansions":47877,"tEnd":78.2,"ms":6376}
+   run Prism Gate Shrine 20 0.10 {"ok":true,"expansions":36412,"tEnd":78.4,"ms":4616}
+   run Prism Gate Shrine 20 0.21 {"ok":true,"expansions":22739,"tEnd":78.4,"ms":3399}
+   run Prism Gate Shrine 20 0.31 {"ok":true,"expansions":11170,"tEnd":78.3,"ms":1813}
+   run Prism Gate Shrine 20 0.42 {"ok":true,"expansions":5939,"tEnd":87.2,"ms":930}
+   run Prism Gate Shrine 20 0.52 {"ok":true,"expansions":120416,"tEnd":278.6,"ms":11897}
+   run Prism Gate Shrine 20 0.63 {"ok":true,"expansions":113951,"tEnd":278.2,"ms":12890}
+   run Prism Gate Shrine 20 0.73 {"ok":true,"expansions":101463,"tEnd":278.1,"ms":12073}
+   run Prism Gate Shrine 20 0.83 {"ok":true,"expansions":85810,"tEnd":278.6,"ms":11328}
+   run Prism Gate Shrine 20 0.94 {"ok":true,"expansions":80266,"tEnd":278.2,"ms":9144}
+   run Prism Gate Shrine 20 1.04 {"ok":true,"expansions":69969,"tEnd":278.1,"ms":9150}
+   run Prism Gate Shrine 20 1.15 {"ok":true,"expansions":56686,"tEnd":278.6,"ms":8842}
+   run Prism Gate Shrine 21 0.00 {"ok":true,"expansions":48828,"tEnd":79.4,"ms":7083}
+   run Prism Gate Shrine 21 0.10 {"ok":true,"expansions":36486,"tEnd":78.3,"ms":5940}
+   run Prism Gate Shrine 21 0.21 {"ok":true,"expansions":23014,"tEnd":78.9,"ms":3959}
+   run Prism Gate Shrine 21 0.31 {"ok":true,"expansions":11748,"tEnd":79.1,"ms":2075}
+   run Prism Gate Shrine 21 0.42 {"ok":true,"expansions":5535,"tEnd":86.6,"ms":949}
+   run Prism Gate Shrine 21 0.52 {"ok":true,"expansions":120504,"tEnd":278.7,"ms":14368}
+   run Prism Gate Shrine 21 0.63 {"ok":true,"expansions":114397,"tEnd":278.9,"ms":12218}
+   run Prism Gate Shrine 21 0.73 {"ok":true,"expansions":101581,"tEnd":278.3,"ms":9637}
+   run Prism Gate Shrine 21 0.83 {"ok":true,"expansions":85899,"tEnd":278.7,"ms":7736}
+   run Prism Gate Shrine 21 0.94 {"ok":true,"expansions":80697,"tEnd":278.9,"ms":7100}
+   run Prism Gate Shrine 21 1.04 {"ok":true,"expansions":70086,"tEnd":278.3,"ms":7385}
+   run Prism Gate Shrine 21 1.15 {"ok":true,"expansions":56774,"tEnd":278.7,"ms":6800}
+   run Prism Gate Shrine 22 0.00 {"ok":true,"expansions":48399,"tEnd":78.8,"ms":6092}
+   run Prism Gate Shrine 22 0.10 {"ok":true,"expansions":37294,"tEnd":79.3,"ms":4999}
+   run Prism Gate Shrine 22 0.21 {"ok":true,"expansions":22577,"tEnd":78.2,"ms":3049}
+   run Prism Gate Shrine 22 0.31 {"ok":true,"expansions":11911,"tEnd":79.3,"ms":1690}
+   run Prism Gate Shrine 22 0.42 {"ok":true,"expansions":6793,"tEnd":88.4,"ms":1216}
+   run Prism Gate Shrine 22 0.52 {"ok":true,"expansions":120158,"tEnd":278.3,"ms":12114}
+   run Prism Gate Shrine 22 0.63 {"ok":true,"expansions":114593,"tEnd":279,"ms":11925}
+   run Prism Gate Shrine 22 0.73 {"ok":true,"expansions":102102,"tEnd":278.9,"ms":9920}
+   run Prism Gate Shrine 22 0.83 {"ok":true,"expansions":85558,"tEnd":278.3,"ms":9642}
+   run Prism Gate Shrine 22 0.94 {"ok":true,"expansions":80316,"tEnd":278.3,"ms":8768}
+   run Prism Gate Shrine 22 1.04 {"ok":true,"expansions":70608,"tEnd":278.9,"ms":10289}
+   run Prism Gate Shrine 22 1.15 {"ok":true,"expansions":56433,"tEnd":278.3,"ms":10581}
+   run Prism Gate Shrine 23 0.00 {"ok":true,"expansions":47769,"tEnd":78.2,"ms":12039}
+   run Prism Gate Shrine 23 0.10 {"ok":true,"expansions":36845,"tEnd":78.7,"ms":5966}
+   run Prism Gate Shrine 23 0.21 {"ok":true,"expansions":22797,"tEnd":78.6,"ms":4775}
+   run Prism Gate Shrine 23 0.31 {"ok":true,"expansions":11134,"tEnd":78.3,"ms":2305}
+   run Prism Gate Shrine 23 0.42 {"ok":true,"expansions":6350,"tEnd":87.8,"ms":1119}
+   run Prism Gate Shrine 23 0.52 {"ok":true,"expansions":120149,"tEnd":278.3,"ms":15138}
+   run Prism Gate Shrine 23 0.63 {"ok":true,"expansions":113743,"tEnd":278.2,"ms":14511}
+   run Prism Gate Shrine 23 0.73 {"ok":true,"expansions":102148,"tEnd":279,"ms":13928}
+   run Prism Gate Shrine 23 0.83 {"ok":true,"expansions":85854,"tEnd":278.8,"ms":10816}
+   run Prism Gate Shrine 23 0.94 {"ok":true,"expansions":80050,"tEnd":278.1,"ms":9321}

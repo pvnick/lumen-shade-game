@@ -1,0 +1,8 @@
+L1 bake {"tris":8562,"cells":3653,"meshes":32} 152 ms
+L1 sweep 575 {"float":16,"hole-drop":479,"clip":64,"inside":5,"sink":11} coplanar 436 284 ms
+L1 colliders 57 pen 0 stepPop>0.3 0 jit>2 0 insideConfirmed 39 / 39 16819 ms
+L5 bake {"tris":44903,"cells":33968,"meshes":114} 78 ms
+L5 sweep 22256 {"hole-fall":21874,"hole-drop":245,"inside":67,"clip":27,"float":43} coplanar 5245 623 ms
+L5 colliders 16 pen 0 stepPop>0.3 0 jit>2 0 insideConfirmed 63 / 63 8580 ms
+L4 bake {"tris":13326,"cells":6996,"meshes":42} 56 ms
+L4 sweep 1889 {"float":794,"inside":136,"hole-drop":762,"clip":197} coplanar 3130 159 ms

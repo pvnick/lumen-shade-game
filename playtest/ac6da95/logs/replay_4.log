@@ -1,0 +1,4 @@
+REPLAY 4 {"ok":true,"state":"levelwon","f":0.663,"minM":65,"minAt":"walk>(10,7) f=0.455","deaths":0}
+   act pull the dawn lever @f=0.279 m=90
+ERRORS []
+RESULT PASS

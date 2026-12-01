@@ -1,0 +1,5 @@
+REPLAY 3 {"ok":true,"state":"levelwon","f":0.495,"minM":47,"minAt":"walk>(5,11)G f=0.495","deaths":0}
+   act turn the prism @f=0.163 m=75
+   act turn the sun-eye @f=0.296 m=98
+ERRORS []
+RESULT PASS

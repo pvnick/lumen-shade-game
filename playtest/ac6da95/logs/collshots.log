@@ -1,0 +1,13 @@
+L1_terrain_sink_east {"pos":[5029.64,0,15.5],"state":"play","status":"sun"}
+L1_terrain_sink_west {"pos":[5006,0,14.5],"state":"play","status":"shade"}
+L2_floor_terrain_sink {"pos":[1010.5,0,8.5],"state":"play","status":"shade"}
+L2_floor_terrain_sink_w {"pos":[975.5,0,7.5],"state":"play","status":"shade"}
+L2_rockC_walkthrough {"st":"play","end":[996.97,0,-9],"minY":0,"tr":[[1000.93,0,-9],[999.26,0,-9],[997.39,0,-9],[997.03,0,-9]],"pos":[996.9,0,-9],"state":"play","status":"shade"}
+L2_rockA_walkthrough {"st":"play","end":[982.09,0,48.5],"minY":0,"tr":[[985.93,0,48.5],[984.27,0,48.46],[982.4,0,48.49],[981.9,0,48.5]],"pos":[982.27,0,48.49],"state":"play","status":"shade"}
+L2_mushroom_shelf {"pos":[1017,0,52],"state":"play","status":"shade"}
+L2_bridge_rope_start {"pos":[1000,0,-15.56],"state":"play","status":"shade"}
+L4_sundial_sand_sink {"pos":[3052.5,0,16.64],"state":"play","status":"shade"}
+L4_box122 {"box":{"x":3027.5,"z":17.5,"y0":0,"y1":9,"hw":0.5,"hd":2.5,"c":1,"s":0,"thin":false,"surface":null},"st":"play","end":[3028.36,0,17.5],"minY":0,"tr":[[3030.89,0,17.5],[3028.36,0,17.5],[3028.36,0,17.5],[3028.36,0,17.5]],"pos":[3028.36,0,17.5],"state":"play","status":"shade"}
+L4_box33 {"box":{"x":3027.5,"z":12.5,"y0":0,"y1":13,"hw":2.5,"hd":2.5,"c":1,"s":0,"thin":false,"surface":null},"st":"play","end":[3030.36,0,12.5],"minY":0,"tr":[[3030.93,0,12.5],[3030.36,0,12.5],[3030.36,0,12.5],[3030.36,0,12.5]],"pos":[3030.36,0,12.5],"state":"play","status":"shade"}
+L5_rock_inside_lower {"st":"dead","end":[4016.5,3.33,62.19],"minY":3.33,"tr":[[4016.5,11.6,59.52],[4016.5,8.8,60.55],[4016.5,3.33,62.19]],"pos":[4016.5,3.3,62.19],"state":"dead","status":"sun"}
+L5_rock_inside_start {"st":"play","end":[3973.03,20,44.5],"minY":20,"tr":[[3969.07,20,44.5],[3970.74,20,44.5],[3972.61,20,44.5],[3972.97,20,44.5]],"pos":[3973.1,20,44.5],"state":"play","status":"shade"}
