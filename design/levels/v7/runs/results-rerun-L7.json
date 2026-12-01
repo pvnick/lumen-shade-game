@@ -1,0 +1,305 @@
+[
+ {
+  "level": 7,
+  "name": "The Drifting Isles",
+  "preset": "high",
+  "runs": {
+   "default": {
+    "ok": true,
+    "secs": 77.6,
+    "minM": 11
+   },
+   "margin15": {
+    "ok": true,
+    "secs": 77.6,
+    "minM": 26
+   },
+   "margin25": {
+    "ok": true,
+    "secs": 77.7,
+    "minM": 37
+   },
+   "rush": {
+    "ok": false
+   },
+   "rushSprint": {
+    "ok": false
+   }
+  },
+  "naive": "blocked: gate shut at (8,3) after 4 s",
+  "rooms": [
+   {
+    "room": "Skyhearth",
+    "lamp": "Skyhearth",
+    "arriveF": 0.11999999999999993,
+    "secs": 19.1,
+    "minM": 100,
+    "planMin": 100,
+    "rush": "fails",
+    "sprint": "fails",
+    "blindFail": 50,
+    "blindFailSprint": 50,
+    "routeCatch": false,
+    "actCatch": false,
+    "naive": "blocked: gate shut at (8,3)",
+    "catchBites": true
+   },
+   {
+    "room": "Drift",
+    "lamp": "Drift Lamp",
+    "arriveF": 0.2396428571428572,
+    "secs": 12.9,
+    "minM": 100,
+    "planMin": 100,
+    "rush": "passes",
+    "sprint": "passes",
+    "blindFail": 68,
+    "blindFailSprint": 65,
+    "routeCatch": false,
+    "actCatch": false,
+    "naive": "REACHES the goal with 100%",
+    "catchBites": true
+   },
+   {
+    "room": "Fin Lee",
+    "lamp": "Fin Lee Lamp",
+    "arriveF": 0.320000000000001,
+    "secs": 24.3,
+    "minM": 11,
+    "planMin": 37,
+    "rush": "fails",
+    "sprint": "passes",
+    "blindFail": 58,
+    "blindFailSprint": 48,
+    "routeCatch": false,
+    "actCatch": false,
+    "naive": "blocked: gate shut at (46,3)",
+    "catchBites": true
+   },
+   {
+    "room": "Mirror Storm",
+    "lamp": "Storm Lamp",
+    "arriveF": 0.4816071428571448,
+    "secs": 19.3,
+    "minM": 18,
+    "planMin": 39,
+    "rush": "fails",
+    "sprint": "fails",
+    "blindFail": 60,
+    "blindFailSprint": 55,
+    "routeCatch": true,
+    "actCatch": false,
+    "naive": "goes dark at (65,5)",
+    "catchBites": true
+   }
+  ],
+  "audit": {
+   "runs": 32,
+   "softlocks": 0,
+   "worst": 140,
+   "fails": []
+  }
+ },
+ {
+  "level": 7,
+  "name": "The Drifting Isles",
+  "preset": "low",
+  "runs": {
+   "default": {
+    "ok": true,
+    "secs": 80.6,
+    "minM": 16
+   },
+   "margin15": {
+    "ok": true,
+    "secs": 81.6,
+    "minM": 22
+   },
+   "margin25": {
+    "ok": true,
+    "secs": 85.3,
+    "minM": 34
+   },
+   "rush": {
+    "ok": false
+   },
+   "rushSprint": {
+    "ok": false
+   }
+  },
+  "naive": "blocked: gate shut at (8,3) after 4 s",
+  "rooms": [
+   {
+    "room": "Skyhearth",
+    "lamp": "Skyhearth",
+    "arriveF": 0.11999999999999993,
+    "secs": 19.1,
+    "minM": 100,
+    "planMin": 100,
+    "rush": "fails",
+    "sprint": "fails",
+    "blindFail": 53,
+    "blindFailSprint": 55,
+    "routeCatch": false,
+    "actCatch": false,
+    "naive": "blocked: gate shut at (8,3)",
+    "catchBites": true
+   },
+   {
+    "room": "Drift",
+    "lamp": "Drift Lamp",
+    "arriveF": 0.2396428571428572,
+    "secs": 12.9,
+    "minM": 100,
+    "planMin": 100,
+    "rush": "passes",
+    "sprint": "passes",
+    "blindFail": 88,
+    "blindFailSprint": 65,
+    "routeCatch": false,
+    "actCatch": false,
+    "naive": "REACHES the goal with 100%",
+    "catchBites": true
+   },
+   {
+    "room": "Fin Lee",
+    "lamp": "Fin Lee Lamp",
+    "arriveF": 0.320000000000001,
+    "secs": 26.3,
+    "minM": 22,
+    "planMin": 34,
+    "rush": "fails",
+    "sprint": "fails",
+    "blindFail": 68,
+    "blindFailSprint": 58,
+    "routeCatch": false,
+    "actCatch": false,
+    "naive": "blocked: gate shut at (44,3)",
+    "catchBites": true
+   },
+   {
+    "room": "Mirror Storm",
+    "lamp": "Storm Lamp",
+    "arriveF": 0.5503571428571448,
+    "secs": 16.4,
+    "minM": 66,
+    "planMin": 66,
+    "rush": "passes",
+    "sprint": "passes",
+    "blindFail": 75,
+    "blindFailSprint": 43,
+    "routeCatch": false,
+    "actCatch": false,
+    "naive": "REACHES the goal with 100%",
+    "catchBites": true
+   }
+  ],
+  "audit": {
+   "runs": 32,
+   "softlocks": 0,
+   "worst": 141,
+   "fails": []
+  }
+ },
+ {
+  "level": 7,
+  "name": "The Drifting Isles",
+  "preset": "mobile",
+  "runs": {
+   "default": {
+    "ok": true,
+    "secs": 102.3,
+    "minM": 29
+   },
+   "margin15": {
+    "ok": true,
+    "secs": 102.3,
+    "minM": 22
+   },
+   "margin25": {
+    "ok": true,
+    "secs": 104.3,
+    "minM": 39
+   },
+   "rush": {
+    "ok": false
+   },
+   "rushSprint": {
+    "ok": false
+   }
+  },
+  "naive": "blocked: gate shut at (8,3) after 5 s",
+  "rooms": [
+   {
+    "room": "Skyhearth",
+    "lamp": "Skyhearth",
+    "arriveF": 0.11999999999999993,
+    "secs": 20.3,
+    "minM": 100,
+    "planMin": 100,
+    "rush": "fails",
+    "sprint": "fails",
+    "blindFail": 50,
+    "blindFailSprint": 53,
+    "routeCatch": false,
+    "actCatch": false,
+    "naive": "blocked: gate shut at (8,3)",
+    "catchBites": true
+   },
+   {
+    "room": "Drift",
+    "lamp": "Drift Lamp",
+    "arriveF": 0.2467857142857147,
+    "secs": 31.5,
+    "minM": 54,
+    "planMin": 54,
+    "rush": "fails",
+    "sprint": "passes",
+    "blindFail": 85,
+    "blindFailSprint": 68,
+    "routeCatch": false,
+    "actCatch": false,
+    "naive": "blocked: gate shut at (23,3)",
+    "catchBites": true
+   },
+   {
+    "room": "Fin Lee",
+    "lamp": "Fin Lee Lamp",
+    "arriveF": 0.45408613445378165,
+    "secs": 17.1,
+    "minM": 13,
+    "planMin": 39,
+    "rush": "fails",
+    "sprint": "fails",
+    "blindFail": 73,
+    "blindFailSprint": 60,
+    "routeCatch": false,
+    "actCatch": false,
+    "naive": "blocked: gate shut at (44,3)",
+    "catchBites": true
+   },
+   {
+    "room": "Mirror Storm",
+    "lamp": "Storm Lamp",
+    "arriveF": 0.5653781512605022,
+    "secs": 31,
+    "minM": 29,
+    "planMin": 71,
+    "rush": "fails",
+    "sprint": "passes",
+    "blindFail": 85,
+    "blindFailSprint": 55,
+    "routeCatch": true,
+    "actCatch": false,
+    "naive": "goes dark at (72,5)",
+    "catchBites": true
+   }
+  ],
+  "audit": {
+   "runs": 32,
+   "softlocks": 0,
+   "worst": 148,
+   "fails": []
+  }
+ }
+]

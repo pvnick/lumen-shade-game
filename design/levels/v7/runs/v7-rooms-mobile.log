@@ -1,0 +1,138 @@
+
+== L1 First Light [mobile]
+  default     ok     104 s  minM   9  ends f 0.750
+  margin15    ok   133.7 s  minM  24  ends f 0.935
+  margin25    ok   135.7 s  minM  35  ends f 0.948
+  rush        no plan
+  rushSprint  no plan
+  naive       goes dark at (10,3) after 7 s
+   R1 Dawn Shrine              arrive f 0.10  solo 30.6s (active 12.6s, longest lamp-to-lamp 10.9s) minM 9  plan-min 35  blind-go fails 50% (sprint 0%)  naive: goes dark at (10,3)
+   R2 Hedge of Dusk            arrive f 0.30  solo 20.2s (active 20.2s, longest lamp-to-lamp 20.2s) minM 100  plan-min 100  blind-go fails 0% (sprint 0%)  naive: goes dark at (19,3)
+   R3 Cloud Meadow             arrive f 0.43  solo 15.1s (active 15.1s, longest lamp-to-lamp 15.1s) minM 12  plan-min 35  blind-go fails 75% (sprint 25%)  naive: REACHES the goal with 39%
+   R4 Sun-Ledge                arrive f 0.74  solo 16.8s (active 16.8s, longest lamp-to-lamp 16.8s) minM 59  plan-min 59  blind-go fails 83% (sprint 70%)  naive: REACHES the goal with 100%
+   R5 First Bloom              arrive f 0.85  solo 16s (active 16s, longest lamp-to-lamp 16s) minM 71  plan-min 71  blind-go fails 63% (sprint 45%)  naive: goes dark at (63,3)
+  AUDIT 0 runs (5 lamps x 1 switch states x 0 times): 0 soft-locks, worst time-to-goal 0 s
+
+== L2 The Elder Canopy [mobile]
+  default     ok    94.2 s  minM  22  ends f 0.709
+  margin15    ok    94.2 s  minM  37  ends f 0.709
+  margin25    ok    94.2 s  minM  37  ends f 0.709
+  rush        no plan
+  rushSprint  no plan
+  noAct       no plan
+  naive       goes dark at (33,1) after 32 s
+   R1 Rootlamp Ring            arrive f 0.12  solo 14.3s (active 14.3s, longest lamp-to-lamp 14.3s) minM 22  plan-min 37  blind-go fails 35% (sprint 33%)  naive: REACHES the goal with 100%
+   R2 The Elder Wall           arrive f 0.23  solo 45.2s (active 25.2s, longest lamp-to-lamp 15.1s) minM 37  plan-min 37  blind-go fails 53% (sprint 68%)  naive: goes dark at (33,1)
+   R3 Root-bell                arrive f 0.51  solo 17.4s (active 17.4s, longest lamp-to-lamp 17.4s) minM 99  plan-min 99  blind-go fails 0% (sprint 0%)  no-act fails  naive: blocked: gate shut at (46,3)
+   R4 Heartwood                arrive f 0.62  solo 14.3s (active 14.3s, longest lamp-to-lamp 14.3s) minM 100  plan-min 100  blind-go fails 75% (sprint 68%)  naive: REACHES the goal with 100%
+  AUDIT 0 runs (5 lamps x 2 switch states x 0 times): 0 soft-locks, worst time-to-goal 0 s
+
+== L3 Gloamcap Hollow [mobile]
+  default     ok    92.2 s  minM  10  ends night
+  margin15    ok    93.2 s  minM  22  ends night
+  margin25    ok    95.2 s  minM  32  ends night
+  rush        no plan
+  rushSprint  no plan
+  naive       goes dark at (7,3) after 5 s
+   R1 Threshold Meadow         arrive f 0.58  solo 17.6s (active 17.6s, longest lamp-to-lamp 17.6s) minM 97  plan-min 97  blind-go fails 28% (sprint 23%)  naive: goes dark at (7,3)
+   R2 Tide Flats               arrive f 0.71  solo 22.1s (active 15.1s, longest lamp-to-lamp 15.1s) minM 37  plan-min 37  blind-go fails 90% (sprint 60%)  naive: goes dark at (23,3)
+   R3 The Gloam                arrive f 0.86  solo 24.2s (active 23.2s, longest lamp-to-lamp 19.8s) minM 10  plan-min 32  blind-go fails 20% (sprint 15%)  naive: goes dark at (44,3)
+   R4 Moonpool                 arrive f nt  solo 26.3s (active 26.3s, longest lamp-to-lamp 26.3s) minM 15  plan-min 46  blind-go fails 100% (sprint 95%)  naive: goes dark at (66,3)
+  AUDIT 0 runs (4 lamps x 1 switch states x 0 times): 0 soft-locks, worst time-to-goal 0 s
+
+== L4 Prism Hollow [mobile]
+  default     ok    74.7 s  minM  12  ends f 0.587
+  margin15    ok    74.7 s  minM  23  ends f 0.587
+  margin25    ok      75 s  minM  33  ends f 0.589
+  rush        no plan
+  rushSprint  no plan
+  noAct       no plan
+  naive       blocked: gate shut at (43,8) after 37 s
+   R1 Crystal Mouth            arrive f 0.12  solo 12.6s (active 12.6s, longest lamp-to-lamp 12.6s) minM 45  plan-min 45  blind-go fails 0% (sprint 0%)  naive: REACHES the goal with 73%
+   R2 Orrery Hall              arrive f 0.20  solo 21.3s (active 19.3s, longest lamp-to-lamp 19.3s) minM 96  plan-min 56  blind-go fails 40% (sprint 40%)  naive: REACHES the goal with 100%
+   R3 One Sunbeam, Two Doors   arrive f 0.33  solo 22.8s (active 21.8s, longest lamp-to-lamp 21.8s) minM 4  plan-min 33  blind-go fails 15% (sprint 13%)  naive: blocked: gate shut at (43,8)
+   !! mobile L4 room One Sunbeam, Two Doors: rush, sprint and naive all pass (no catch)
+   R4 Heart Prism              arrive f 0.49  solo 15.9s (active 14.9s, longest lamp-to-lamp 14.9s) minM 82  plan-min 82  blind-go fails 40% (sprint 38%)  no-act fails  naive: blocked: gate shut at (60,5)
+  AUDIT 0 runs (4 lamps x 4 switch states x 0 times): 0 soft-locks, worst time-to-goal 0 s
+
+== L5 Temple of the Sundial [mobile]
+  default     ok     104 s  minM   4  ends f 0.810
+  margin15    ok     104 s  minM  23  ends f 0.810
+  margin25    ok     104 s  minM  33  ends f 0.810
+  rush        no plan
+  rushSprint  no plan
+  naive       goes dark at (11,3) after 8 s
+   R1 Dawn Porch               arrive f 0.16  solo 23.3s (active 14.3s, longest lamp-to-lamp 12.6s) minM 4  plan-min 33  blind-go fails 28% (sprint 0%)  naive: goes dark at (11,3)
+   R2 Louvre Gallery           arrive f 0.32  solo 15.1s (active 15.1s, longest lamp-to-lamp 15.1s) minM 39  plan-min 39  blind-go fails 70% (sprint 60%)  naive: REACHES the goal with 100%
+   R3 Court of Hours           arrive f 0.41  solo 20.2s (active 20.2s, longest lamp-to-lamp 10.9s) minM 100  plan-min 68  blind-go fails 85% (sprint 95%)  naive: blocked: gate shut at (50,3)
+   R4 Eclipse Court            arrive f 0.54  solo 25.4s (active 13.4s, longest lamp-to-lamp 13.4s) minM 51  plan-min 51  blind-go fails 28% (sprint 28%)  naive: goes dark at (67,3)
+   R5 Sun Altar                arrive f 0.70  solo 18s (active 16s, longest lamp-to-lamp 14.3s) minM 79  plan-min 79  blind-go fails 75% (sprint 68%)  naive: goes dark at (78,3)
+  AUDIT 0 runs (6 lamps x 1 switch states x 0 times): 0 soft-locks, worst time-to-goal 0 s
+
+== L6 The Hourpipe Gallery [mobile]
+  default     ok    94.4 s  minM   7  ends f 0.770
+  margin15    ok    94.1 s  minM  21  ends f 0.768
+  margin25    ok    94.5 s  minM  34  ends f 0.770
+  rush        no plan
+  rushSprint  no plan
+  noAct       no plan
+  naive       goes dark at (13,3) after 10 s
+   R1 Gallery Mouth            arrive f 0.18  solo 21.6s (active 17.6s, longest lamp-to-lamp 17.6s) minM 12  plan-min 39  blind-go fails 53% (sprint 18%)  naive: goes dark at (13,3)
+   R2 Terrace of the Two Suns  arrive f 0.34  solo 27s (active 27s, longest lamp-to-lamp 27s) minM 49  plan-min 49  blind-go fails 3% (sprint 0%)  no-act fails  naive: goes dark at (24,3)
+   R3 Pools and Front          arrive f 0.51  solo 27.8s (active 23.8s, longest lamp-to-lamp 22.2s) minM 9  plan-min 52  blind-go fails 100% (sprint 80%)  naive: goes dark at (41,3)
+   R4 Amber Heart              arrive f 0.69  solo 12.6s (active 12.6s, longest lamp-to-lamp 12.6s) minM 47  plan-min 34  blind-go fails 63% (sprint 53%)  naive: REACHES the goal with 100%
+  AUDIT 0 runs (4 lamps x 8 switch states x 0 times): 0 soft-locks, worst time-to-goal 0 s
+
+== L7 The Drifting Isles [mobile]
+  default     ok   102.3 s  minM  29  ends f 0.759
+  margin15    ok   102.3 s  minM  22  ends f 0.759
+  margin25    ok   104.3 s  minM  39  ends f 0.772
+  rush        no plan
+  rushSprint  no plan
+  naive       blocked: gate shut at (8,3) after 5 s
+   R1 Skyhearth                arrive f 0.12  solo 20.3s (active 14.3s, longest lamp-to-lamp 14.3s) minM 100  plan-min 100  blind-go fails 50% (sprint 53%)  naive: blocked: gate shut at (8,3)
+   R2 Drift                    arrive f 0.25  solo 31.5s (active 18.5s, longest lamp-to-lamp 18.5s) minM 54  plan-min 54  blind-go fails 85% (sprint 68%)  naive: blocked: gate shut at (23,3)
+   R3 Fin Lee                  arrive f 0.45  solo 17.1s (active 16.1s, longest lamp-to-lamp 16.1s) minM 13  plan-min 39  blind-go fails 73% (sprint 60%)  naive: blocked: gate shut at (44,3)
+   R4 Mirror Storm             arrive f 0.57  solo 31s (active 21s, longest lamp-to-lamp 21s) minM 29  plan-min 71  blind-go fails 85% (sprint 55%)  naive: goes dark at (72,5)
+  AUDIT 0 runs (4 lamps x 1 switch states x 0 times): 0 soft-locks, worst time-to-goal 0 s
+
+== L8 The Rimeglass Crevasse [mobile]
+  default     ok    92.5 s  minM   8  ends f 0.698
+  margin15    ok    98.4 s  minM  29  ends f 0.735
+  margin25    ok   113.8 s  minM  38  ends f 0.831
+  rush        no plan
+  rushSprint  no plan
+  noAct       no plan
+  naive       goes dark at (25,5) after 20 s
+   R1 Mirror Shelf             arrive f 0.12  solo 16s (active 16s, longest lamp-to-lamp 16s) minM 22  plan-min 39  blind-go fails 48% (sprint 20%)  naive: REACHES the goal with 100%
+   R2 Beam and Bridge          arrive f 0.23  solo 22.8s (active 20.8s, longest lamp-to-lamp 19.1s) minM 96  plan-min 54  blind-go fails 43% (sprint 35%)  no-act fails  naive: goes dark at (23,5)
+   R3 Tug at the Rim           arrive f 0.37  solo 37.5s (active 32.5s, longest lamp-to-lamp 11.8s) minM 8  plan-min 38  blind-go fails 95% (sprint 65%)  no-act fails  naive: goes dark at (46,5)
+   R4 Rime Lantern             arrive f 0.74  solo 14.3s (active 14.3s, longest lamp-to-lamp 14.3s) minM 54  plan-min 54  blind-go fails 38% (sprint 13%)  naive: REACHES the goal with 100%
+  AUDIT 0 runs (5 lamps x 16 switch states x 0 times): 0 soft-locks, worst time-to-goal 0 s
+
+MOVING WALL PEAK SPEEDS (m/s)
+  L1 cloud   shade 3.0  (slower than a walking Foto on mobile: OK)
+  L1 cloud   shade 3.0  (slower than a walking Foto on mobile: OK)
+  L1 cloud   shade 3.0  (slower than a walking Foto on mobile: OK)
+  L2 sway    wall  5.2  (crossing hazard: telegraphed rhythm)
+  L2 sway    wall  5.2  (crossing hazard: telegraphed rhythm)
+  L2 sway    wall  5.2  (crossing hazard: telegraphed rhythm)
+  L2 sway    wall  6.3  (crossing hazard: telegraphed rhythm)
+  L2 sway    wall  7.0  (crossing hazard: telegraphed rhythm)
+  L2 sway    wall  7.0  (crossing hazard: telegraphed rhythm)
+  L3 cloud   shade 2.5  (slower than a walking Foto on mobile: OK)
+  L4 rotor   wall  4.7  (crossing hazard: telegraphed rhythm)
+  L6 front   wall  2.1  (slower than a walking Foto on mobile: OK)
+  L6 front   wall  3.1  (slower than a walking Foto on mobile: OK)
+  L6 front   wall  2.1  (slower than a walking Foto on mobile: OK)
+  L7 cloud   shade 3.0  (slower than a walking Foto on mobile: OK)
+  L7 cloud   wall  2.0  (slower than a walking Foto on mobile: OK)
+  L7 cloud   shade 3.0  (slower than a walking Foto on mobile: OK)
+  L7 cloud   shade 3.0  (slower than a walking Foto on mobile: OK)
+  L8 gaze    wall  swing 10 deg/s (constant)  (crossing hazard: telegraphed rhythm)
+  L8 gaze    wall  swing 11 deg/s (constant)  (crossing hazard: telegraphed rhythm)
+  L8 front   wall  2.1  (slower than a walking Foto on mobile: OK)
+  L8 gaze    wall  swing 10 deg/s (constant)  (crossing hazard: telegraphed rhythm)
+  L8 front   wall  2.9  (slower than a walking Foto on mobile: OK)
+
+RESULT: 1 check(s) failed

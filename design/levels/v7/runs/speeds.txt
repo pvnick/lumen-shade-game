@@ -1,0 +1,28 @@
+L1 cloud 3 m/s period 110
+L1 cloud 3 m/s period 40
+L1 cloud 3 m/s period 40
+L2 sway 5.2 m/s peak period 12
+L2 sway 5.2 m/s peak period 12
+L2 sway 5.2 m/s peak period 12
+L2 sway 6.3 m/s peak period 10
+L2 sway 7.0 m/s peak period 9
+L2 sway 7.0 m/s peak period 9
+L3 cloud 2.5 m/s period 45
+L3 tide period 20 s period 20
+L3 tide period 20 s period 20
+L4 rotor 4.7 m/s at rim period 30
+L5 shutter period 16 s period 16
+L5 shutter period 12 s period 12
+L6 front 2.1 m/s period 24
+L6 front 3.1 m/s period 24
+L6 front 2.1 m/s period 24
+L6 shutter period 14 s period 14
+L7 cloud 3 m/s period 30
+L7 cloud 2 m/s period 22
+L7 cloud 3 m/s period 40
+L7 cloud 3 m/s period 30
+L8 gaze 9.8 deg/s period 18
+L8 gaze 11.4 deg/s period 14
+L8 front 2.1 m/s period 24
+L8 gaze 10.0 deg/s period 16
+L8 front 2.9 m/s period 22

@@ -1,0 +1,11 @@
+
+=== L6 v7 Two Suns test (evil 40, drainMul 1.5) q=high {"q":"high","name":"v7 Two Suns test (evil 40, drainMul 1.5)","rules":{"shade":21,"night":21,"dapple":4.5,"sun":30,"evil":40},"startF":0.12,"lamps":["Mid Lamp","Far Lamp","Terrace Shrine"],"nearestLampToStart":"Terrace Shrine","dist":1.5,"nodes":47}
+SKIPPROBE {"startExposureHeldSun_s":141,"leavesSunAtF":null}
+SOLVE default2cyc  {"ok":true,"secs":20,"minM":"70","waits":""}
+SOLVE margin25     {"ok":true,"secs":20,"minM":"70","waits":""}
+SOLVE margin15     {"ok":true,"secs":20,"minM":"70","waits":""}
+SOLVE rush         {"ok":true,"secs":20,"minM":"70","waits":""}
+SOLVE rushSprint   {"ok":true,"secs":12.4,"minM":"81","waits":""}
+NAIVE {"route":"1,2 > 2,2 > 3,2 > 4,2 > 5,2 > 6,2 > 7,2 > 8,2 > 9,2 > 10,2 > 11,2 > 12,2 > 13,2 > 14,2 > 15,2 > 16,2 > 17,2 > 18,2 > 19,2 > 20,2 > 21,2 > 22,2 > 23,2 > 24,2 > 25,2 > 26,2 > 27,2 > 28,2 > 29,2","result":"reaches the goal with 100% light"}
+AUDIT q=high L6: 16 runs (4 cps x 1 sw x 4 t), softlocks=0, worst 111 s
+ERRORS []

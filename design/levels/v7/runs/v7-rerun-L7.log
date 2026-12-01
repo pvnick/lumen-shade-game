@@ -1,0 +1,47 @@
+
+== L7 The Drifting Isles [high]
+  default     ok    77.6 s  minM  11  ends f 0.605
+  margin15    ok    77.6 s  minM  26  ends f 0.605
+  margin25    ok    77.7 s  minM  37  ends f 0.606
+  rush        no plan
+  rushSprint  no plan
+  naive       blocked: gate shut at (8,3) after 4 s
+   R1 Skyhearth                arrive f 0.12  solo 19.1s minM 100  plan-min 100  blind-go fails 50% (sprint 50%)  naive: blocked: gate shut at (8,3)
+   R2 Drift                    arrive f 0.24  solo 12.9s minM 100  plan-min 100  blind-go fails 68% (sprint 65%)  naive: REACHES the goal with 100%
+   R3 Fin Lee                  arrive f 0.32  solo 24.3s minM 11  plan-min 37  blind-go fails 58% (sprint 48%)  naive: blocked: gate shut at (46,3)
+   R4 Mirror Storm             arrive f 0.48  solo 19.3s minM 18  plan-min 39  blind-go fails 60% (sprint 55%)  naive: goes dark at (65,5)
+  AUDIT 32 runs (4 lamps x 1 switch states x 8 times): 0 soft-locks, worst time-to-goal 140 s
+
+== L7 The Drifting Isles [low]
+  default     ok    80.6 s  minM  16  ends f 0.624
+  margin15    ok    81.6 s  minM  22  ends f 0.630
+  margin25    ok    85.3 s  minM  34  ends f 0.653
+  rush        no plan
+  rushSprint  no plan
+  naive       blocked: gate shut at (8,3) after 4 s
+   R1 Skyhearth                arrive f 0.12  solo 19.1s minM 100  plan-min 100  blind-go fails 53% (sprint 55%)  naive: blocked: gate shut at (8,3)
+   R2 Drift                    arrive f 0.24  solo 12.9s minM 100  plan-min 100  blind-go fails 88% (sprint 65%)  naive: REACHES the goal with 100%
+   R3 Fin Lee                  arrive f 0.32  solo 26.3s minM 22  plan-min 34  blind-go fails 68% (sprint 58%)  naive: blocked: gate shut at (44,3)
+   R4 Mirror Storm             arrive f 0.55  solo 16.4s minM 66  plan-min 66  blind-go fails 75% (sprint 43%)  naive: REACHES the goal with 100%
+  AUDIT 32 runs (4 lamps x 1 switch states x 8 times): 0 soft-locks, worst time-to-goal 141 s
+
+== L7 The Drifting Isles [mobile]
+  default     ok   102.3 s  minM  29  ends f 0.759
+  margin15    ok   102.3 s  minM  22  ends f 0.759
+  margin25    ok   104.3 s  minM  39  ends f 0.772
+  rush        no plan
+  rushSprint  no plan
+  naive       blocked: gate shut at (8,3) after 5 s
+   R1 Skyhearth                arrive f 0.12  solo 20.3s minM 100  plan-min 100  blind-go fails 50% (sprint 53%)  naive: blocked: gate shut at (8,3)
+   R2 Drift                    arrive f 0.25  solo 31.5s minM 54  plan-min 54  blind-go fails 85% (sprint 68%)  naive: blocked: gate shut at (23,3)
+   R3 Fin Lee                  arrive f 0.45  solo 17.1s minM 13  plan-min 39  blind-go fails 73% (sprint 60%)  naive: blocked: gate shut at (44,3)
+   R4 Mirror Storm             arrive f 0.57  solo 31s minM 29  plan-min 71  blind-go fails 85% (sprint 55%)  naive: goes dark at (72,5)
+  AUDIT 32 runs (4 lamps x 1 switch states x 8 times): 0 soft-locks, worst time-to-goal 148 s
+
+MOVING WALL PEAK SPEEDS (m/s)
+  L7 cloud   shade 3.0  (slower than a walking Foto on mobile: OK)
+  L7 cloud   wall  2.0  (slower than a walking Foto on mobile: OK)
+  L7 cloud   shade 3.0  (slower than a walking Foto on mobile: OK)
+  L7 cloud   shade 3.0  (slower than a walking Foto on mobile: OK)
+
+RESULT: PASS (all checks)

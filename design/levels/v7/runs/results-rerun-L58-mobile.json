@@ -1,0 +1,250 @@
+[
+ {
+  "level": 5,
+  "name": "Temple of the Sundial",
+  "preset": "mobile",
+  "runs": {
+   "default": {
+    "ok": true,
+    "secs": 104,
+    "minM": 4
+   },
+   "margin15": {
+    "ok": true,
+    "secs": 104,
+    "minM": 23
+   },
+   "margin25": {
+    "ok": true,
+    "secs": 104,
+    "minM": 33
+   },
+   "rush": {
+    "ok": false
+   },
+   "rushSprint": {
+    "ok": false
+   }
+  },
+  "naive": "goes dark at (11,3) after 8 s",
+  "rooms": [
+   {
+    "room": "Dawn Porch",
+    "lamp": "Dawn Porch Lamp",
+    "arriveF": 0.15999999999999998,
+    "secs": 23.3,
+    "active": 14.3,
+    "lampWait": 9,
+    "stretch": 12.6,
+    "minM": 4,
+    "planMin": 33,
+    "rush": "fails",
+    "sprint": "passes",
+    "blindFail": 28,
+    "blindFailSprint": 0,
+    "routeCatch": true,
+    "actCatch": false,
+    "naive": "goes dark at (11,3)",
+    "catchBites": true
+   },
+   {
+    "room": "Louvre Gallery",
+    "lamp": "Louvre Lamp",
+    "arriveF": 0.31803571428571525,
+    "secs": 15.1,
+    "active": 15.1,
+    "lampWait": 0,
+    "stretch": 15.1,
+    "minM": 39,
+    "planMin": 39,
+    "rush": "passes",
+    "sprint": "passes",
+    "blindFail": 70,
+    "blindFailSprint": 60,
+    "routeCatch": false,
+    "actCatch": false,
+    "naive": "REACHES the goal with 100%",
+    "catchBites": true
+   },
+   {
+    "room": "Court of Hours",
+    "lamp": "Noon Shrine",
+    "arriveF": 0.4125735294117668,
+    "secs": 20.2,
+    "active": 20.2,
+    "lampWait": 0,
+    "stretch": 10.9,
+    "minM": 100,
+    "planMin": 68,
+    "rush": "fails",
+    "sprint": "fails",
+    "blindFail": 85,
+    "blindFailSprint": 95,
+    "routeCatch": false,
+    "actCatch": false,
+    "naive": "blocked: gate shut at (50,3)",
+    "catchBites": true
+   },
+   {
+    "room": "Eclipse Court",
+    "lamp": "Eclipse Ward",
+    "arriveF": 0.5386239495798314,
+    "secs": 25.4,
+    "active": 13.4,
+    "lampWait": 12,
+    "stretch": 13.4,
+    "minM": 51,
+    "planMin": 51,
+    "rush": "fails",
+    "sprint": "passes",
+    "blindFail": 28,
+    "blindFailSprint": 28,
+    "routeCatch": true,
+    "actCatch": false,
+    "naive": "goes dark at (67,3)",
+    "catchBites": true
+   },
+   {
+    "room": "Sun Altar",
+    "lamp": "Altar Steps Lamp",
+    "arriveF": 0.6976575630252079,
+    "secs": 18,
+    "active": 16,
+    "lampWait": 2,
+    "stretch": 14.3,
+    "minM": 79,
+    "planMin": 79,
+    "rush": "fails",
+    "sprint": "passes",
+    "blindFail": 75,
+    "blindFailSprint": 68,
+    "routeCatch": true,
+    "actCatch": false,
+    "naive": "goes dark at (78,3)",
+    "catchBites": true
+   }
+  ],
+  "audit": {
+   "runs": 48,
+   "softlocks": 0,
+   "worst": 274,
+   "fails": []
+  }
+ },
+ {
+  "level": 8,
+  "name": "The Rimeglass Crevasse",
+  "preset": "mobile",
+  "runs": {
+   "default": {
+    "ok": true,
+    "secs": 92.5,
+    "minM": 8
+   },
+   "margin15": {
+    "ok": true,
+    "secs": 98.4,
+    "minM": 29
+   },
+   "margin25": {
+    "ok": true,
+    "secs": 113.8,
+    "minM": 38
+   },
+   "rush": {
+    "ok": false
+   },
+   "rushSprint": {
+    "ok": false
+   },
+   "noAct": {
+    "ok": false
+   }
+  },
+  "naive": "goes dark at (25,5) after 20 s",
+  "rooms": [
+   {
+    "room": "Mirror Shelf",
+    "lamp": "Rime Gate Lamp",
+    "arriveF": 0.11999999999999993,
+    "secs": 16,
+    "active": 16,
+    "lampWait": 0,
+    "stretch": 16,
+    "minM": 22,
+    "planMin": 39,
+    "rush": "passes",
+    "sprint": "passes",
+    "blindFail": 48,
+    "blindFailSprint": 20,
+    "routeCatch": false,
+    "actCatch": false,
+    "naive": "REACHES the goal with 100%",
+    "catchBites": true
+   },
+   {
+    "room": "Beam and Bridge",
+    "lamp": "Mid-Shelf Lamp",
+    "arriveF": 0.22603991596638656,
+    "secs": 22.8,
+    "active": 20.8,
+    "lampWait": 2,
+    "stretch": 19.1,
+    "minM": 96,
+    "planMin": 54,
+    "rush": "fails",
+    "sprint": "fails",
+    "blindFail": 43,
+    "blindFailSprint": 35,
+    "routeCatch": true,
+    "actCatch": true,
+    "naive": "goes dark at (23,5)",
+    "catchBites": true
+   },
+   {
+    "room": "Tug at the Rim",
+    "lamp": "Rim Lamp",
+    "arriveF": 0.3683403361344556,
+    "secs": 37.5,
+    "active": 32.5,
+    "lampWait": 5,
+    "stretch": 11.8,
+    "minM": 8,
+    "planMin": 38,
+    "rush": "fails",
+    "sprint": "fails",
+    "blindFail": 95,
+    "blindFailSprint": 65,
+    "routeCatch": true,
+    "actCatch": true,
+    "naive": "goes dark at (46,5)",
+    "catchBites": true
+   },
+   {
+    "room": "Rime Lantern",
+    "lamp": "Lantern Steps Lamp",
+    "arriveF": 0.7416701680672254,
+    "secs": 14.3,
+    "active": 14.3,
+    "lampWait": 0,
+    "stretch": 14.3,
+    "minM": 54,
+    "planMin": 54,
+    "rush": "passes",
+    "sprint": "passes",
+    "blindFail": 38,
+    "blindFailSprint": 13,
+    "routeCatch": false,
+    "actCatch": false,
+    "naive": "REACHES the goal with 100%",
+    "catchBites": true
+   }
+  ],
+  "audit": {
+   "runs": 640,
+   "softlocks": 0,
+   "worst": 233,
+   "fails": []
+  }
+ }
+]

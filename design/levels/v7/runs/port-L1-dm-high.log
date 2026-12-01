@@ -1,0 +1,43 @@
+
+=== L6 v7 First Light (drainMul 1) q=high {"q":"high","name":"v7 First Light (drainMul 1)","rules":{"shade":14,"night":14,"dapple":3,"sun":30},"startF":0.1,"lamps":["Hedgegate Lamp","Meadow Stone","Ledge Lamp","Bloom Lamp","Dawn Shrine"],"nearestLampToStart":"Dawn Shrine","dist":1.5,"nodes":207}
+SKIPPROBE {"startExposureHeldSun_s":144,"leavesSunAtF":null}
+SOLVE default2cyc  {"ok":true,"secs":82.9,"minM":"6","waits":"2,3@f0.238"}
+SOLVE margin25     {"ok":true,"secs":84.9,"minM":"28","waits":"2,3@f0.251"}
+SOLVE margin15     {"ok":true,"secs":84.3,"minM":"22","waits":"2,3@f0.247"}
+SOLVE rush         {"ok":false,"secs":null,"waits":""}
+SOLVE rushSprint   {"ok":true,"secs":38.2,"minM":"38","waits":""}
+NAIVE {"route":"1,3 > 2,3 > 3,3 > 4,3 > 5,3 > 6,3 > 7,3 > 8,3 > 9,3 > 10,3 > 11,3 > 12,3 > 13,3 > 14,3 > 15,3 > 15,4 > 15,5 > 16,5 > 17,5 > 18,5 > 19,5 > 20,5 > 20,4 > 20,3 > 20,2 > 20,1 > 21,1 > 22,1 > 23,1 > 24,1 > 25,1 > 25,2 > 25,3 > 26,3 > 27,3 > 28,3 > 29,3 > 30,3 > 31,3 > 32,3 > 33,3 > 34,3 > 35,3 > 36,3 > 37,3 > 38,3 > 39,3 > 40,3 > 41,3 > 42,3 > 43,3 > 44,3 > 45,3 > 46,3 > 47,3 > 48,3 > 49,3 > 50,3 > 51,3 > 52,3 > 53,3 > 54,3 > 55,3 > 56,3 > 57,3 > 58,3 > 59,3 > 60,3 > 61,3 > 61,2 > 62,2 > 63,2 > 64,2 > 65,2 > 66,2 > 67,2 > 68,2 > 69,2 > 70,2 > 71,2 > 72,2 > 73,2 > 74,2 > 75,2 > 76,2 > 76,3 > 77,3","result":"reaches the goal with 100% light"}
+AUDIT q=high L6: 24 runs (6 cps x 1 sw x 4 t), softlocks=0, worst 99 s
+
+=== L6 v7 First Light (drainMul 1.5) q=high {"q":"high","name":"v7 First Light (drainMul 1.5)","rules":{"shade":21,"night":21,"dapple":4.5,"sun":30},"startF":0.1,"lamps":["Hedgegate Lamp","Meadow Stone","Ledge Lamp","Bloom Lamp","Dawn Shrine"],"nearestLampToStart":"Dawn Shrine","dist":1.5,"nodes":207}
+SKIPPROBE {"startExposureHeldSun_s":144,"leavesSunAtF":null}
+SOLVE default2cyc  {"ok":true,"secs":126.3,"minM":"7","waits":"2,3@f0.26 49,3@f0.755"}
+SOLVE margin25     {"ok":false,"secs":null,"waits":""}
+SOLVE margin15     {"ok":false,"secs":null,"waits":""}
+SOLVE rush         {"ok":false,"secs":null,"waits":""}
+SOLVE rushSprint   {"ok":false,"secs":null,"waits":""}
+NAIVE {"route":"1,3 > 2,3 > 3,3 > 4,3 > 5,3 > 6,3 > 7,3 > 8,3 > 9,3 > 10,3 > 11,3 > 12,3 > 13,3 > 14,3 > 15,3 > 15,4 > 15,5 > 16,5 > 17,5 > 18,5 > 19,5 > 20,5 > 20,4 > 20,3 > 20,2 > 20,1 > 21,1 > 22,1 > 23,1 > 24,1 > 25,1 > 25,2 > 25,3 > 26,3 > 27,3 > 28,3 > 29,3 > 30,3 > 31,3 > 32,3 > 33,3 > 34,3 > 35,3 > 36,3 > 37,3 > 38,3 > 39,3 > 40,3 > 41,3 > 42,3 > 43,3 > 44,3 > 45,3 > 46,3 > 47,3 > 48,3 > 49,3 > 50,3 > 51,3 > 52,3 > 53,3 > 54,3 > 55,3 > 56,3 > 57,3 > 58,3 > 59,3 > 60,3 > 61,3 > 61,2 > 62,2 > 63,2 > 64,2 > 65,2 > 66,2 > 67,2 > 68,2 > 69,2 > 70,2 > 71,2 > 72,2 > 73,2 > 74,2 > 75,2 > 76,2 > 76,3 > 77,3","result":"goes dark at 12,3 after 5 s (f=0.13)"}
+AUDIT q=high L6: 24 runs (6 cps x 1 sw x 4 t), softlocks=0, worst 142 s
+
+=== L6 v7 First Light (drainMul 1.75) q=high {"q":"high","name":"v7 First Light (drainMul 1.75)","rules":{"shade":24.5,"night":24.5,"dapple":5.25,"sun":30},"startF":0.1,"lamps":["Hedgegate Lamp","Meadow Stone","Ledge Lamp","Bloom Lamp","Dawn Shrine"],"nearestLampToStart":"Dawn Shrine","dist":1.5,"nodes":207}
+SKIPPROBE {"startExposureHeldSun_s":144,"leavesSunAtF":null}
+SOLVE default2cyc  {"ok":false,"secs":null,"waits":""}
+SOLVE margin25     {"ok":false,"secs":null,"waits":""}
+SOLVE margin15     {"ok":false,"secs":null,"waits":""}
+SOLVE rush         {"ok":false,"secs":null,"waits":""}
+SOLVE rushSprint   {"ok":false,"secs":null,"waits":""}
+NAIVE {"route":"1,3 > 2,3 > 3,3 > 4,3 > 5,3 > 6,3 > 7,3 > 8,3 > 9,3 > 10,3 > 11,3 > 12,3 > 13,3 > 14,3 > 15,3 > 15,4 > 15,5 > 16,5 > 17,5 > 18,5 > 19,5 > 20,5 > 20,4 > 20,3 > 20,2 > 20,1 > 21,1 > 22,1 > 23,1 > 24,1 > 25,1 > 25,2 > 25,3 > 26,3 > 27,3 > 28,3 > 29,3 > 30,3 > 31,3 > 32,3 > 33,3 > 34,3 > 35,3 > 36,3 > 37,3 > 38,3 > 39,3 > 40,3 > 41,3 > 42,3 > 43,3 > 44,3 > 45,3 > 46,3 > 47,3 > 48,3 > 49,3 > 50,3 > 51,3 > 52,3 > 53,3 > 54,3 > 55,3 > 56,3 > 57,3 > 58,3 > 59,3 > 60,3 > 61,3 > 61,2 > 62,2 > 63,2 > 64,2 > 65,2 > 66,2 > 67,2 > 68,2 > 69,2 > 70,2 > 71,2 > 72,2 > 73,2 > 74,2 > 75,2 > 76,2 > 76,3 > 77,3","result":"goes dark at 11,3 after 5 s (f=0.13)"}
+AUDIT q=high L6: 24 runs (6 cps x 1 sw x 4 t), softlocks=20, worst 63 s
+  FAIL maze start sw=- f=0.00
+  FAIL maze start sw=- f=0.31
+  FAIL maze start sw=- f=0.63
+  FAIL maze start sw=- f=0.94
+  FAIL Hedgegate Lamp sw=- f=0.00
+  FAIL Hedgegate Lamp sw=- f=0.31
+  FAIL Hedgegate Lamp sw=- f=0.63
+  FAIL Hedgegate Lamp sw=- f=0.94
+  FAIL Meadow Stone sw=- f=0.00
+  FAIL Meadow Stone sw=- f=0.31
+  FAIL Meadow Stone sw=- f=0.63
+  FAIL Meadow Stone sw=- f=0.94
+ERRORS []

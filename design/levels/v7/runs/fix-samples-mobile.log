@@ -1,0 +1,11 @@
+
+=== L2 The Elder Canopy q=mobile {"q":"mobile","name":"The Elder Canopy","rules":{"shade":12,"night":12,"dapple":2.5,"sun":30},"startF":0.12,"lamps":["Rootlamp","East Bough Lantern"],"nearestLampToStart":"Rootlamp","dist":6.2,"nodes":122}
+SKIPPROBE {"startExposureHeldSun_s":39,"leavesSunAtF":0.364}
+SOLVE default2cyc  {"ok":true,"secs":78.3,"minM":"34","waits":"A>B@f0.5"}
+SOLVE margin25     {"ok":true,"secs":78.9,"minM":"41","waits":"A>B@f0.4 Cc2@f0.555"}
+SOLVE margin15     {"ok":true,"secs":78.3,"minM":"34","waits":"A>B@f0.5"}
+SOLVE rush         {"ok":false,"secs":null,"waits":""}
+SOLVE rushSprint   {"ok":false,"secs":null,"waits":""}
+NAIVE {"route":"start > Ac1 > A>B > B>A > Bc3 > Bc0 > B>C > C>B > Cc3 > Cc0 > C>D > D>C > Dc3 > Dc0 > D>H > H>D","result":"goes dark at H>D after 10 s (f=0.18)"}
+AUDIT q=mobile L2: 24 runs (3 cps x 2 sw x 4 t), softlocks=0, worst 198 s
+ERRORS []

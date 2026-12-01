@@ -1,0 +1,956 @@
+[
+ {
+  "level": 1,
+  "name": "First Light",
+  "preset": "high",
+  "runs": {
+   "default": {
+    "ok": true,
+    "secs": 99.1,
+    "minM": 13
+   },
+   "margin15": {
+    "ok": true,
+    "secs": 100.1,
+    "minM": 23
+   },
+   "margin25": {
+    "ok": true,
+    "secs": 100.1,
+    "minM": 35
+   },
+   "rush": {
+    "ok": false
+   },
+   "rushSprint": {
+    "ok": false
+   }
+  },
+  "naive": "goes dark at (11,3) after 7 s",
+  "rooms": [
+   {
+    "room": "Dawn Shrine",
+    "lamp": "Dawn Shrine",
+    "arriveF": 0.1,
+    "secs": 29.3,
+    "active": 9.3,
+    "lampWait": 20,
+    "stretch": 9.3,
+    "minM": 13,
+    "planMin": 35,
+    "rush": "fails",
+    "sprint": "passes",
+    "blindFail": 50,
+    "blindFailSprint": 0,
+    "routeCatch": true,
+    "actCatch": false,
+    "naive": "goes dark at (11,3)",
+    "catchBites": true
+   },
+   {
+    "room": "Hedge of Dusk",
+    "lamp": "Hedgegate Lamp",
+    "arriveF": 0.29553571428571496,
+    "secs": 17.1,
+    "active": 17.1,
+    "lampWait": 0,
+    "stretch": 17.1,
+    "minM": 100,
+    "planMin": 100,
+    "rush": "passes",
+    "sprint": "passes",
+    "blindFail": 0,
+    "blindFailSprint": 0,
+    "routeCatch": true,
+    "actCatch": false,
+    "naive": "goes dark at (19,3)",
+    "catchBites": true
+   },
+   {
+    "room": "Cloud Meadow",
+    "lamp": "Meadow Stone",
+    "arriveF": 0.40267857142857333,
+    "secs": 12.9,
+    "active": 12.9,
+    "lampWait": 0,
+    "stretch": 12.9,
+    "minM": 55,
+    "planMin": 55,
+    "rush": "passes",
+    "sprint": "passes",
+    "blindFail": 53,
+    "blindFailSprint": 0,
+    "routeCatch": false,
+    "actCatch": false,
+    "naive": "REACHES the goal with 84%",
+    "catchBites": true
+   },
+   {
+    "room": "Sun-Ledge",
+    "lamp": "Ledge Lamp",
+    "arriveF": 0.48303571428571707,
+    "secs": 24.3,
+    "active": 14.3,
+    "lampWait": 10,
+    "stretch": 14.3,
+    "minM": 14,
+    "planMin": 48,
+    "rush": "fails",
+    "sprint": "fails",
+    "blindFail": 25,
+    "blindFailSprint": 30,
+    "routeCatch": true,
+    "actCatch": false,
+    "naive": "goes dark at (53,3)",
+    "catchBites": true
+   },
+   {
+    "room": "First Bloom",
+    "lamp": "Bloom Lamp",
+    "arriveF": 0.6410714285714303,
+    "secs": 13.6,
+    "active": 13.6,
+    "lampWait": 0,
+    "stretch": 13.6,
+    "minM": 100,
+    "planMin": 100,
+    "rush": "passes",
+    "sprint": "passes",
+    "blindFail": 0,
+    "blindFailSprint": 0,
+    "routeCatch": true,
+    "actCatch": false,
+    "naive": "goes dark at (63,3)",
+    "catchBites": true
+   }
+  ],
+  "audit": {
+   "runs": 0,
+   "softlocks": 0,
+   "worst": 0,
+   "fails": []
+  }
+ },
+ {
+  "level": 2,
+  "name": "The Elder Canopy",
+  "preset": "high",
+  "runs": {
+   "default": {
+    "ok": true,
+    "secs": 87.6,
+    "minM": 11
+   },
+   "margin15": {
+    "ok": true,
+    "secs": 88.6,
+    "minM": 46
+   },
+   "margin25": {
+    "ok": true,
+    "secs": 88.6,
+    "minM": 46
+   },
+   "rush": {
+    "ok": false
+   },
+   "rushSprint": {
+    "ok": false
+   },
+   "noAct": {
+    "ok": false
+   }
+  },
+  "naive": "goes dark at (33,1) after 27 s",
+  "rooms": [
+   {
+    "room": "Rootlamp Ring",
+    "lamp": "Rootlamp",
+    "arriveF": 0.11999999999999993,
+    "secs": 12.1,
+    "active": 12.1,
+    "lampWait": 0,
+    "stretch": 12.1,
+    "minM": 100,
+    "planMin": 100,
+    "rush": "passes",
+    "sprint": "passes",
+    "blindFail": 35,
+    "blindFailSprint": 0,
+    "routeCatch": false,
+    "actCatch": false,
+    "naive": "REACHES the goal with 100%",
+    "catchBites": true
+   },
+   {
+    "room": "The Elder Wall",
+    "lamp": "East Bough Lantern",
+    "arriveF": 0.1958928571428565,
+    "secs": 48.4,
+    "active": 21.4,
+    "lampWait": 27,
+    "stretch": 11.4,
+    "minM": 11,
+    "planMin": 46,
+    "rush": "fails",
+    "sprint": "fails",
+    "blindFail": 73,
+    "blindFailSprint": 85,
+    "routeCatch": true,
+    "actCatch": false,
+    "naive": "goes dark at (33,1)",
+    "catchBites": true
+   },
+   {
+    "room": "Root-bell",
+    "lamp": "Root-bell Lamp",
+    "arriveF": 0.5048214285714294,
+    "secs": 14.9,
+    "active": 14.9,
+    "lampWait": 0,
+    "stretch": 14.9,
+    "minM": 55,
+    "planMin": 55,
+    "rush": "passes",
+    "sprint": "passes",
+    "blindFail": 0,
+    "blindFailSprint": 0,
+    "routeCatch": false,
+    "actCatch": true,
+    "naive": "blocked: gate shut at (46,3)",
+    "catchBites": true
+   },
+   {
+    "room": "Heartwood",
+    "lamp": "Heartwood Lamp",
+    "arriveF": 0.5978571428571449,
+    "secs": 12.1,
+    "active": 12.1,
+    "lampWait": 0,
+    "stretch": 12.1,
+    "minM": 84,
+    "planMin": 84,
+    "rush": "passes",
+    "sprint": "passes",
+    "blindFail": 63,
+    "blindFailSprint": 58,
+    "routeCatch": false,
+    "actCatch": false,
+    "naive": "REACHES the goal with 100%",
+    "catchBites": true
+   }
+  ],
+  "audit": {
+   "runs": 0,
+   "softlocks": 0,
+   "worst": 0,
+   "fails": []
+  }
+ },
+ {
+  "level": 3,
+  "name": "Gloamcap Hollow",
+  "preset": "high",
+  "runs": {
+   "default": {
+    "ok": true,
+    "secs": 88.3,
+    "minM": 6
+   },
+   "margin15": {
+    "ok": true,
+    "secs": 88.3,
+    "minM": 23
+   },
+   "margin25": {
+    "ok": true,
+    "secs": 88.3,
+    "minM": 33
+   },
+   "rush": {
+    "ok": false
+   },
+   "rushSprint": {
+    "ok": false
+   }
+  },
+  "naive": "goes dark at (7,3) after 5 s",
+  "rooms": [
+   {
+    "room": "Threshold Meadow",
+    "lamp": "Threshold Ward",
+    "arriveF": 0.58,
+    "secs": 15,
+    "active": 15,
+    "lampWait": 0,
+    "stretch": 15,
+    "minM": 100,
+    "planMin": 100,
+    "rush": "passes",
+    "sprint": "passes",
+    "blindFail": 20,
+    "blindFailSprint": 0,
+    "routeCatch": true,
+    "actCatch": false,
+    "naive": "goes dark at (7,3)",
+    "catchBites": true
+   },
+   {
+    "room": "Tide Flats",
+    "lamp": "Tide Stone Lamp",
+    "arriveF": 0.6871428571428583,
+    "secs": 19.9,
+    "active": 12.9,
+    "lampWait": 7,
+    "stretch": 12.9,
+    "minM": 25,
+    "planMin": 82,
+    "rush": "fails",
+    "sprint": "fails",
+    "blindFail": 83,
+    "blindFailSprint": 55,
+    "routeCatch": true,
+    "actCatch": false,
+    "naive": "goes dark at (29,3)",
+    "catchBites": true
+   },
+   {
+    "room": "The Gloam",
+    "lamp": "Gloam Ward",
+    "arriveF": 0.836122448979594,
+    "secs": 25.1,
+    "active": 21.1,
+    "lampWait": 4,
+    "stretch": 18.3,
+    "minM": 6,
+    "planMin": 38,
+    "rush": "fails",
+    "sprint": "fails",
+    "blindFail": 28,
+    "blindFailSprint": 20,
+    "routeCatch": true,
+    "actCatch": false,
+    "naive": "goes dark at (45,3)",
+    "catchBites": true
+   },
+   {
+    "room": "Moonpool",
+    "lamp": "Moonpool Lamp",
+    "arriveF": null,
+    "secs": 25.1,
+    "active": 23.1,
+    "lampWait": 2,
+    "stretch": 23.1,
+    "minM": 33,
+    "planMin": 33,
+    "rush": "fails",
+    "sprint": "fails",
+    "blindFail": 100,
+    "blindFailSprint": 85,
+    "routeCatch": true,
+    "actCatch": false,
+    "naive": "goes dark at (62,3)",
+    "catchBites": true
+   }
+  ],
+  "audit": {
+   "runs": 0,
+   "softlocks": 0,
+   "worst": 0,
+   "fails": []
+  }
+ },
+ {
+  "level": 4,
+  "name": "Prism Hollow",
+  "preset": "high",
+  "runs": {
+   "default": {
+    "ok": true,
+    "secs": 66.3,
+    "minM": 10
+   },
+   "margin15": {
+    "ok": true,
+    "secs": 67.3,
+    "minM": 25
+   },
+   "margin25": {
+    "ok": true,
+    "secs": 68.3,
+    "minM": 36
+   },
+   "rush": {
+    "ok": false
+   },
+   "rushSprint": {
+    "ok": false
+   },
+   "noAct": {
+    "ok": false
+   }
+  },
+  "naive": "goes dark at (21,5) after 14 s",
+  "rooms": [
+   {
+    "room": "Crystal Mouth",
+    "lamp": "Prism Gate Shrine",
+    "arriveF": 0.11999999999999993,
+    "secs": 10.7,
+    "active": 10.7,
+    "lampWait": 0,
+    "stretch": 10.7,
+    "minM": 53,
+    "planMin": 53,
+    "rush": "passes",
+    "sprint": "passes",
+    "blindFail": 0,
+    "blindFailSprint": 0,
+    "routeCatch": false,
+    "actCatch": false,
+    "naive": "REACHES the goal with 77%",
+    "catchBites": false
+   },
+   {
+    "room": "Orrery Hall",
+    "lamp": "Orrery Lamp",
+    "arriveF": 0.18696428571428517,
+    "secs": 12.1,
+    "active": 12.1,
+    "lampWait": 0,
+    "stretch": 12.1,
+    "minM": 25,
+    "planMin": 46,
+    "rush": "passes",
+    "sprint": "passes",
+    "blindFail": 15,
+    "blindFailSprint": 5,
+    "routeCatch": true,
+    "actCatch": false,
+    "naive": "goes dark at (21,5)",
+    "catchBites": true
+   },
+   {
+    "room": "One Sunbeam, Two Doors",
+    "lamp": "Beam Lamp",
+    "arriveF": 0.269107142857143,
+    "secs": 31.1,
+    "active": 17.1,
+    "lampWait": 14,
+    "stretch": 17.1,
+    "minM": 10,
+    "planMin": 36,
+    "rush": "fails",
+    "sprint": "fails",
+    "blindFail": 35,
+    "blindFailSprint": 43,
+    "routeCatch": false,
+    "actCatch": false,
+    "naive": "blocked: gate shut at (43,8)",
+    "catchBites": true
+   },
+   {
+    "room": "Heart Prism",
+    "lamp": "Heart Lamp",
+    "arriveF": 0.47625000000000134,
+    "secs": 11.3,
+    "active": 11.3,
+    "lampWait": 0,
+    "stretch": 11.3,
+    "minM": 85,
+    "planMin": 85,
+    "rush": "passes",
+    "sprint": "passes",
+    "blindFail": 38,
+    "blindFailSprint": 30,
+    "routeCatch": false,
+    "actCatch": true,
+    "naive": "blocked: gate shut at (60,5)",
+    "catchBites": true
+   }
+  ],
+  "audit": {
+   "runs": 0,
+   "softlocks": 0,
+   "worst": 0,
+   "fails": []
+  }
+ },
+ {
+  "level": 5,
+  "name": "Temple of the Sundial",
+  "preset": "high",
+  "runs": {
+   "default": {
+    "ok": true,
+    "secs": 101.9,
+    "minM": 10
+   },
+   "margin15": {
+    "ok": true,
+    "secs": 102.9,
+    "minM": 23
+   },
+   "margin25": {
+    "ok": true,
+    "secs": 102.9,
+    "minM": 35
+   },
+   "rush": {
+    "ok": false
+   },
+   "rushSprint": {
+    "ok": false
+   }
+  },
+  "naive": "goes dark at (13,3) after 8 s",
+  "rooms": [
+   {
+    "room": "Dawn Porch",
+    "lamp": "Dawn Porch Lamp",
+    "arriveF": 0.15999999999999998,
+    "secs": 21.7,
+    "active": 10.7,
+    "lampWait": 11,
+    "stretch": 10.7,
+    "minM": 10,
+    "planMin": 35,
+    "rush": "fails",
+    "sprint": "passes",
+    "blindFail": 28,
+    "blindFailSprint": 0,
+    "routeCatch": true,
+    "actCatch": false,
+    "naive": "goes dark at (13,3)",
+    "catchBites": true
+   },
+   {
+    "room": "Louvre Gallery",
+    "lamp": "Louvre Lamp",
+    "arriveF": 0.30821428571428644,
+    "secs": 12.9,
+    "active": 12.9,
+    "lampWait": 0,
+    "stretch": 12.9,
+    "minM": 100,
+    "planMin": 100,
+    "rush": "passes",
+    "sprint": "passes",
+    "blindFail": 60,
+    "blindFailSprint": 55,
+    "routeCatch": false,
+    "actCatch": false,
+    "naive": "REACHES the goal with 100%",
+    "catchBites": true
+   },
+   {
+    "room": "Court of Hours",
+    "lamp": "Noon Shrine",
+    "arriveF": 0.3885714285714304,
+    "secs": 23.1,
+    "active": 17.1,
+    "lampWait": 6,
+    "stretch": 9.3,
+    "minM": 100,
+    "planMin": 100,
+    "rush": "fails",
+    "sprint": "fails",
+    "blindFail": 90,
+    "blindFailSprint": 98,
+    "routeCatch": false,
+    "actCatch": false,
+    "naive": "blocked: gate shut at (50,3)",
+    "catchBites": true
+   },
+   {
+    "room": "Eclipse Court",
+    "lamp": "Eclipse Ward",
+    "arriveF": 0.5367857142857169,
+    "secs": 23.4,
+    "active": 11.4,
+    "lampWait": 12,
+    "stretch": 11.4,
+    "minM": 23,
+    "planMin": 99,
+    "rush": "fails",
+    "sprint": "passes",
+    "blindFail": 30,
+    "blindFailSprint": 23,
+    "routeCatch": true,
+    "actCatch": false,
+    "naive": "goes dark at (69,3)",
+    "catchBites": true
+   },
+   {
+    "room": "Sun Altar",
+    "lamp": "Altar Steps Lamp",
+    "arriveF": 0.6957142857142891,
+    "secs": 16.1,
+    "active": 12.1,
+    "lampWait": 4,
+    "stretch": 12.1,
+    "minM": 18,
+    "planMin": 46,
+    "rush": "fails",
+    "sprint": "fails",
+    "blindFail": 70,
+    "blindFailSprint": 68,
+    "routeCatch": true,
+    "actCatch": false,
+    "naive": "goes dark at (86,3)",
+    "catchBites": true
+   }
+  ],
+  "audit": {
+   "runs": 0,
+   "softlocks": 0,
+   "worst": 0,
+   "fails": []
+  }
+ },
+ {
+  "level": 6,
+  "name": "The Hourpipe Gallery",
+  "preset": "high",
+  "runs": {
+   "default": {
+    "ok": true,
+    "secs": 89.2,
+    "minM": 14
+   },
+   "margin15": {
+    "ok": true,
+    "secs": 91.9,
+    "minM": 16
+   },
+   "margin25": {
+    "ok": true,
+    "secs": 92.1,
+    "minM": 31
+   },
+   "rush": {
+    "ok": false
+   },
+   "rushSprint": {
+    "ok": false
+   },
+   "noAct": {
+    "ok": false
+   }
+  },
+  "naive": "goes dark at (13,3) after 8 s",
+  "rooms": [
+   {
+    "room": "Gallery Mouth",
+    "lamp": "Gallery Mouth Lamp",
+    "arriveF": 0.18000000000000008,
+    "secs": 19.6,
+    "active": 13.6,
+    "lampWait": 6,
+    "stretch": 13.6,
+    "minM": 14,
+    "planMin": 65,
+    "rush": "fails",
+    "sprint": "fails",
+    "blindFail": 48,
+    "blindFailSprint": 15,
+    "routeCatch": true,
+    "actCatch": false,
+    "naive": "goes dark at (13,3)",
+    "catchBites": true
+   },
+   {
+    "room": "Terrace of the Two Suns",
+    "lamp": "Terrace Lamp",
+    "arriveF": 0.3425000000000006,
+    "secs": 23.2,
+    "active": 23.2,
+    "lampWait": 0,
+    "stretch": 23.2,
+    "minM": 31,
+    "planMin": 31,
+    "rush": "passes",
+    "sprint": "passes",
+    "blindFail": 0,
+    "blindFailSprint": 0,
+    "routeCatch": true,
+    "actCatch": true,
+    "naive": "goes dark at (24,3)",
+    "catchBites": true
+   },
+   {
+    "room": "Pools and Front",
+    "lamp": "Pipe-Front Lamp",
+    "arriveF": 0.5553571428571452,
+    "secs": 15.3,
+    "active": 14.3,
+    "lampWait": 1,
+    "stretch": 14.3,
+    "minM": 15,
+    "planMin": 39,
+    "rush": "fails",
+    "sprint": "passes",
+    "blindFail": 93,
+    "blindFailSprint": 55,
+    "routeCatch": true,
+    "actCatch": false,
+    "naive": "goes dark at (53,3)",
+    "catchBites": true
+   },
+   {
+    "room": "Amber Heart",
+    "lamp": "Amber Steps Lamp",
+    "arriveF": 0.6821428571428605,
+    "secs": 10.7,
+    "active": 10.7,
+    "lampWait": 0,
+    "stretch": 10.7,
+    "minM": 55,
+    "planMin": 48,
+    "rush": "passes",
+    "sprint": "passes",
+    "blindFail": 53,
+    "blindFailSprint": 43,
+    "routeCatch": false,
+    "actCatch": false,
+    "naive": "REACHES the goal with 100%",
+    "catchBites": true
+   }
+  ],
+  "audit": {
+   "runs": 0,
+   "softlocks": 0,
+   "worst": 0,
+   "fails": []
+  }
+ },
+ {
+  "level": 7,
+  "name": "The Drifting Isles",
+  "preset": "high",
+  "runs": {
+   "default": {
+    "ok": true,
+    "secs": 77.6,
+    "minM": 11
+   },
+   "margin15": {
+    "ok": true,
+    "secs": 77.6,
+    "minM": 26
+   },
+   "margin25": {
+    "ok": true,
+    "secs": 77.7,
+    "minM": 37
+   },
+   "rush": {
+    "ok": false
+   },
+   "rushSprint": {
+    "ok": false
+   }
+  },
+  "naive": "blocked: gate shut at (8,3) after 4 s",
+  "rooms": [
+   {
+    "room": "Skyhearth",
+    "lamp": "Skyhearth",
+    "arriveF": 0.11999999999999993,
+    "secs": 19.1,
+    "active": 12.1,
+    "lampWait": 7,
+    "stretch": 12.1,
+    "minM": 100,
+    "planMin": 100,
+    "rush": "fails",
+    "sprint": "fails",
+    "blindFail": 50,
+    "blindFailSprint": 50,
+    "routeCatch": false,
+    "actCatch": false,
+    "naive": "blocked: gate shut at (8,3)",
+    "catchBites": true
+   },
+   {
+    "room": "Drift",
+    "lamp": "Drift Lamp",
+    "arriveF": 0.2396428571428572,
+    "secs": 12.9,
+    "active": 12.9,
+    "lampWait": 0,
+    "stretch": 12.9,
+    "minM": 100,
+    "planMin": 100,
+    "rush": "passes",
+    "sprint": "passes",
+    "blindFail": 68,
+    "blindFailSprint": 65,
+    "routeCatch": false,
+    "actCatch": false,
+    "naive": "REACHES the goal with 100%",
+    "catchBites": true
+   },
+   {
+    "room": "Fin Lee",
+    "lamp": "Fin Lee Lamp",
+    "arriveF": 0.320000000000001,
+    "secs": 24.3,
+    "active": 18.3,
+    "lampWait": 6,
+    "stretch": 18.3,
+    "minM": 11,
+    "planMin": 37,
+    "rush": "fails",
+    "sprint": "passes",
+    "blindFail": 58,
+    "blindFailSprint": 48,
+    "routeCatch": false,
+    "actCatch": false,
+    "naive": "blocked: gate shut at (46,3)",
+    "catchBites": true
+   },
+   {
+    "room": "Mirror Storm",
+    "lamp": "Storm Lamp",
+    "arriveF": 0.4816071428571448,
+    "secs": 19.3,
+    "active": 19.3,
+    "lampWait": 0,
+    "stretch": 19.3,
+    "minM": 18,
+    "planMin": 39,
+    "rush": "fails",
+    "sprint": "fails",
+    "blindFail": 60,
+    "blindFailSprint": 55,
+    "routeCatch": true,
+    "actCatch": false,
+    "naive": "goes dark at (65,5)",
+    "catchBites": true
+   }
+  ],
+  "audit": {
+   "runs": 0,
+   "softlocks": 0,
+   "worst": 0,
+   "fails": []
+  }
+ },
+ {
+  "level": 8,
+  "name": "The Rimeglass Crevasse",
+  "preset": "high",
+  "runs": {
+   "default": {
+    "ok": true,
+    "secs": 87.5,
+    "minM": 25
+   },
+   "margin15": {
+    "ok": true,
+    "secs": 87.5,
+    "minM": 25
+   },
+   "margin25": {
+    "ok": true,
+    "secs": 87.8,
+    "minM": 31
+   },
+   "rush": {
+    "ok": false
+   },
+   "rushSprint": {
+    "ok": false
+   },
+   "noAct": {
+    "ok": false
+   }
+  },
+  "naive": "goes dark at (8,5) after 4 s",
+  "rooms": [
+   {
+    "room": "Mirror Shelf",
+    "lamp": "Rime Gate Lamp",
+    "arriveF": 0.11999999999999993,
+    "secs": 13.6,
+    "active": 13.6,
+    "lampWait": 0,
+    "stretch": 13.6,
+    "minM": 39,
+    "planMin": 39,
+    "rush": "passes",
+    "sprint": "passes",
+    "blindFail": 30,
+    "blindFailSprint": 10,
+    "routeCatch": true,
+    "actCatch": false,
+    "naive": "goes dark at (8,5)",
+    "catchBites": true
+   },
+   {
+    "room": "Beam and Bridge",
+    "lamp": "Mid-Shelf Lamp",
+    "arriveF": 0.20482142857142804,
+    "secs": 24.7,
+    "active": 20.7,
+    "lampWait": 4,
+    "stretch": 20.7,
+    "minM": 29,
+    "planMin": 52,
+    "rush": "fails",
+    "sprint": "fails",
+    "blindFail": 40,
+    "blindFailSprint": 40,
+    "routeCatch": false,
+    "actCatch": true,
+    "naive": "blocked: gate shut at (28,5)",
+    "catchBites": true
+   },
+   {
+    "room": "Tug at the Rim",
+    "lamp": "Rim Lamp",
+    "arriveF": 0.3585714285714296,
+    "secs": 24.7,
+    "active": 24.7,
+    "lampWait": 0,
+    "stretch": 12,
+    "minM": 31,
+    "planMin": 31,
+    "rush": "passes",
+    "sprint": "passes",
+    "blindFail": 83,
+    "blindFailSprint": 33,
+    "routeCatch": true,
+    "actCatch": true,
+    "naive": "goes dark at (47,5)",
+    "catchBites": true
+   },
+   {
+    "room": "Rime Lantern",
+    "lamp": "Lantern Steps Lamp",
+    "arriveF": 0.5126785714285742,
+    "secs": 25,
+    "active": 15,
+    "lampWait": 10,
+    "stretch": 12.1,
+    "minM": 39,
+    "planMin": 39,
+    "rush": "fails",
+    "sprint": "fails",
+    "blindFail": 48,
+    "blindFailSprint": 20,
+    "routeCatch": true,
+    "actCatch": false,
+    "naive": "goes dark at (67,5)",
+    "catchBites": true
+   }
+  ],
+  "audit": {
+   "runs": 0,
+   "softlocks": 0,
+   "worst": 0,
+   "fails": []
+  }
+ }
+]

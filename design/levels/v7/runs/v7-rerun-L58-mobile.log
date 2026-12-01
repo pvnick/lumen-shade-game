@@ -1,0 +1,37 @@
+
+== L5 Temple of the Sundial [mobile]
+  default     ok     104 s  minM   4  ends f 0.810
+  margin15    ok     104 s  minM  23  ends f 0.810
+  margin25    ok     104 s  minM  33  ends f 0.810
+  rush        no plan
+  rushSprint  no plan
+  naive       goes dark at (11,3) after 8 s
+   R1 Dawn Porch               arrive f 0.16  solo 23.3s (active 14.3s, longest lamp-to-lamp 12.6s) minM 4  plan-min 33  blind-go fails 28% (sprint 0%)  naive: goes dark at (11,3)
+   R2 Louvre Gallery           arrive f 0.32  solo 15.1s (active 15.1s, longest lamp-to-lamp 15.1s) minM 39  plan-min 39  blind-go fails 70% (sprint 60%)  naive: REACHES the goal with 100%
+   R3 Court of Hours           arrive f 0.41  solo 20.2s (active 20.2s, longest lamp-to-lamp 10.9s) minM 100  plan-min 68  blind-go fails 85% (sprint 95%)  naive: blocked: gate shut at (50,3)
+   R4 Eclipse Court            arrive f 0.54  solo 25.4s (active 13.4s, longest lamp-to-lamp 13.4s) minM 51  plan-min 51  blind-go fails 28% (sprint 28%)  naive: goes dark at (67,3)
+   R5 Sun Altar                arrive f 0.70  solo 18s (active 16s, longest lamp-to-lamp 14.3s) minM 79  plan-min 79  blind-go fails 75% (sprint 68%)  naive: goes dark at (78,3)
+  AUDIT 48 runs (6 lamps x 1 switch states x 8 times): 0 soft-locks, worst time-to-goal 274 s
+
+== L8 The Rimeglass Crevasse [mobile]
+  default     ok    92.5 s  minM   8  ends f 0.698
+  margin15    ok    98.4 s  minM  29  ends f 0.735
+  margin25    ok   113.8 s  minM  38  ends f 0.831
+  rush        no plan
+  rushSprint  no plan
+  noAct       no plan
+  naive       goes dark at (25,5) after 20 s
+   R1 Mirror Shelf             arrive f 0.12  solo 16s (active 16s, longest lamp-to-lamp 16s) minM 22  plan-min 39  blind-go fails 48% (sprint 20%)  naive: REACHES the goal with 100%
+   R2 Beam and Bridge          arrive f 0.23  solo 22.8s (active 20.8s, longest lamp-to-lamp 19.1s) minM 96  plan-min 54  blind-go fails 43% (sprint 35%)  no-act fails  naive: goes dark at (23,5)
+   R3 Tug at the Rim           arrive f 0.37  solo 37.5s (active 32.5s, longest lamp-to-lamp 11.8s) minM 8  plan-min 38  blind-go fails 95% (sprint 65%)  no-act fails  naive: goes dark at (46,5)
+   R4 Rime Lantern             arrive f 0.74  solo 14.3s (active 14.3s, longest lamp-to-lamp 14.3s) minM 54  plan-min 54  blind-go fails 38% (sprint 13%)  naive: REACHES the goal with 100%
+  AUDIT 640 runs (5 lamps x 16 switch states x 8 times): 0 soft-locks, worst time-to-goal 233 s
+
+MOVING WALL PEAK SPEEDS (m/s)
+  L8 gaze    wall  swing 10 deg/s (constant)  (crossing hazard: telegraphed rhythm)
+  L8 gaze    wall  swing 11 deg/s (constant)  (crossing hazard: telegraphed rhythm)
+  L8 front   wall  2.1  (slower than a walking Foto on mobile: OK)
+  L8 gaze    wall  swing 10 deg/s (constant)  (crossing hazard: telegraphed rhythm)
+  L8 front   wall  2.9  (slower than a walking Foto on mobile: OK)
+
+RESULT: PASS (all checks)

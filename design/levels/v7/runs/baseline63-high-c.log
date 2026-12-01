@@ -1,0 +1,21 @@
+
+=== L4 Temple of the Sundial q=high {"q":"high","name":"Temple of the Sundial","rules":{"shade":10,"night":10,"dapple":2.5,"sun":30},"startF":0.16,"lamps":["Noon Shrine"],"nearestLampToStart":"Noon Shrine","dist":37.9,"nodes":68}
+SKIPPROBE {"startExposureHeldSun_s":0,"leavesSunAtF":0.16}
+SOLVE default2cyc  {"ok":true,"secs":80.7,"minM":"70","waits":"(6,3)@f0.256 (13,5)@f0.43 (13,8)@f0.642"}
+SOLVE margin25     {"ok":true,"secs":80.7,"minM":"70","waits":"(6,3)@f0.256 (13,5)@f0.43 (13,8)@f0.642"}
+SOLVE margin15     {"ok":true,"secs":80.7,"minM":"70","waits":"(6,3)@f0.256 (13,5)@f0.43 (13,8)@f0.642"}
+SOLVE rush         {"ok":false,"secs":null,"waits":""}
+SOLVE rushSprint   {"ok":false,"secs":null,"waits":""}
+NAIVE {"route":"(10,1)S > (9,1) > (9,2) > (9,3) > (9,4) > (10,4) > (10,5) > (10,6)n > (10,7) > (11,7) > (12,7) > (13,7) > (13,8) > (14,8)e > (15,8) > (16,8) > (17,8)A","result":"North (noon) gate shut at (10,6)n (f=0.18)"}
+AUDIT q=high L4: 8 runs (2 cps x 2 sw x 2 t), softlocks=0, worst 106 s
+
+=== L5 The Drifting Isles q=high {"q":"high","name":"The Drifting Isles","rules":{"shade":22,"night":22,"dapple":3,"sun":30},"startF":0.12,"lamps":["Skyhearth"],"nearestLampToStart":"Skyhearth","dist":6.3,"nodes":22}
+SKIPPROBE {"startExposureHeldSun_s":2,"leavesSunAtF":0.133}
+SOLVE default2cyc  {"ok":true,"secs":66.1,"minM":"77","waits":"Slamp@f0.157 Sn@f0.178 Ane@f0.317 Cw@f0.361 Cw@f0.393 Cc@f0.434 Cn@f0.477"}
+SOLVE margin25     {"ok":true,"secs":66.1,"minM":"77","waits":"Slamp@f0.157 Sn@f0.178 Ane@f0.317 Cw@f0.361 Cw@f0.393 Cc@f0.434 Cn@f0.477"}
+SOLVE margin15     {"ok":true,"secs":66.1,"minM":"77","waits":"Slamp@f0.157 Sn@f0.178 Ane@f0.317 Cw@f0.361 Cw@f0.393 Cc@f0.434 Cn@f0.477"}
+SOLVE rush         {"ok":false,"secs":null,"waits":""}
+SOLVE rushSprint   {"ok":false,"secs":null,"waits":""}
+NAIVE {"route":"start > Sn > As > Ac > Ane > Cw > Cc > Cn > Ds > Dc > Dn > Gs > Gc","result":"light-bridge 2 shut at Ds (f=0.16)"}
+AUDIT q=high L5: 4 runs (2 cps x 1 sw x 2 t), softlocks=0, worst 86 s
+ERRORS []
