@@ -807,12 +807,12 @@ export function attachV7(K, w) {
     }
   }
 
-  function evilAt(p) {
+  function evilAt(p, fast = false) {
     if (!evilState || !evilState.active || evilState.curIntensity <= 0) return 0;
     const d = evilState.dir;
     const up = K.smooth(0.04, 0.14, d.y);
     if (up <= 0) return 0;
-    const smp = K.quality === 'high' ? SAMPLES_HIGH : SAMPLES_LOW;
+    const smp = (fast && K.quality !== 'high') ? SAMPLES_LOW : SAMPLES_HIGH;
     let s = 0;
     for (let i = 0; i < smp.length; i++) {
       const [ox, oy, oz] = smp[i];

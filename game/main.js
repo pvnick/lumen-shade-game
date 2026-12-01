@@ -1157,7 +1157,9 @@ const SAMPLES_FAST = [[0, 0.55, 0], [0, 0.9, 0]];   // v6.3: center + head on mo
 const sunUp = () => smooth(0.04, 0.14, sunDir.y);
 function sunExposure(p) {
   const up = sunUp(); if (up <= 0) return 0;
-  const smp = quality === 'high' ? SAMPLES : SAMPLES_FAST;
+  // V7 ENGINE
+  const smp = SAMPLES;
+  // /V7 ENGINE
   let s = 0; for (let i = 0; i < smp.length; i++) { const [a, b, c] = smp[i]; s += transmit(p.x + a, p.y + b, p.z + c); }
   return (s / smp.length) * up;
 }
