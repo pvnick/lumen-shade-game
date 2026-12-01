@@ -82,6 +82,7 @@ const CUES = {
   rekindle: () => { tone('sine', 392, 784, 0.14, 0.02, 0.5); tone('triangle', 988, 988, 0.06, 0.01, 0.6, 0.15); },
   land: () => noise(0.12, 0.12, 500),
   die: () => { tone('sine', 330, 110, 0.15, 0.01, 0.8); noise(0.06, 0.5, 900); },
+  burn: () => { tone('sawtooth', 260, 140, 0.08, 0.01, 0.22); noise(0.07, 0.24, 1800, 0.02); },
 };
 
 function playSample(name, opts) {

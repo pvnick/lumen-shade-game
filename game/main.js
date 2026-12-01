@@ -39,7 +39,7 @@ const CAPTURE = params.has('capture');
 let driveYaw = null;
 // V7 ENGINE
 const V7_LEVEL = resolveLevelParam(params.get('level'), LEVELS, SANDBOX_LEVELS);
-let evilSmooth = 0;
+let evilSmooth = 0, v7Status = 'sun', v7PrevStatus = 'sun';
 // /V7 ENGINE
 // MOBILE v6.2
 const isTouch = detectTouch();
@@ -1640,6 +1640,16 @@ function die(cause) {
   const reason = c === 'fell' ? fellTxt : c === 'night' ? 'Night swallowed the last of his light.' : 'The shade drank the last of his light.';
   $('deadText').textContent = `${reason} Foto will rekindle at the ${checkpoint ? checkpoint.name : 'Village Gate'}.`;
   if (W !== W0) flashHint(reason, 2.5);
+  // V7 ENGINE
+  if (W.v7 && c === 'shade' && (v7Status === 'burning' || v7Status === 'umbral')) {
+    const v7Reason = v7Status === 'burning' ? "The Counter-Sun burned away Foto's light." : "The umbral wall swallowed Foto's light.";
+    W.v7.lastDeathKind = v7Status;
+    $('deadText').textContent = `${v7Reason} Foto will rekindle at the ${checkpoint ? checkpoint.name : 'Village Gate'}.`;
+    if (W !== W0) flashHint(v7Reason, 2.5);
+  } else if (W.v7) {
+    W.v7.lastDeathKind = null;
+  }
+  // /V7 ENGINE
 }
 function respawn() {
   // v6.1: a mistake never forces a restart. Levers, crystals and the clock stay as they are; Foto rekindles at the last lamp
@@ -1839,6 +1849,7 @@ function buildWorld(i) {
   useArrays(w);
   // V7 ENGINE
   if (!K.v7) K.v7 = { mazeWalls, evalMotion };
+  if (!K.findGround) K.findGround = findGround;
   // /V7 ENGINE
   def.build(K, w);
   // V7 ENGINE
@@ -1873,7 +1884,8 @@ function enterWorld(i) {
   if (bloom) { const b = quality === 'mobile' ? MOBILE_PRESET.bloom : { strength: BLOOM_STR, threshold: BLOOM_THR }; bloom.strength = b.strength; bloom.threshold = b.threshold; }
   if (w.def) w.def.reset(w, K);
   // V7 ENGINE
-  evilSmooth = 0;
+  evilSmooth = 0; v7Status = 'sun'; v7PrevStatus = 'sun';
+  if (ui.fill && ui.fill.parentElement) { ui.fill.parentElement.style.boxShadow = ''; ui.fill.parentElement.style.borderColor = ''; }
   checkpoint = w === W0 ? (lamps[0] || null) : (w.startLamp || null);
   // /V7 ENGINE
   warnKeys.clear(); evTick = -1; creepPts.length = 0;
@@ -2085,6 +2097,8 @@ function update(dt) {
     else if (status === 'dapple') meter -= W.rules.dapple * simDt;
     else meter -= (sky.isDay ? W.rules.shade : W.rules.night) * simDt;
     // V7 ENGINE
+    v7PrevStatus = v7Status;
+    let v7EvilDraining = false;
     if (W.v7 && !lampNear && !resting) {
       if (v7Zone && v7Zone.hit === 'wall') {
         meter = v7PreMeter - (W.rules.wall ?? 50) * simDt;
@@ -2095,6 +2109,7 @@ function update(dt) {
         evilSmooth += (ev - evilSmooth) * Math.min(1, dt * 8);
         const ex = W.v7.light.rateExtra(evilSmooth);
         if (ex < 0) {
+          v7EvilDraining = true;
           const net = W.rules.sun + ex;
           if (status === 'sun' && meter >= 100) meter = Math.min(100, 100 + net * simDt);
           else meter += ex * simDt;
@@ -2102,6 +2117,8 @@ function update(dt) {
         }
       } else evilSmooth = 0;
     } else evilSmooth = 0;
+    v7Status = !W.v7 ? status : lampNear ? 'lamp' : (v7Zone && v7Zone.hit === 'wall') ? 'umbral' : v7EvilDraining ? 'burning' : status;
+    if (W.v7 && v7Status === 'burning' && v7PrevStatus !== 'burning') sfx('burn');
     // /V7 ENGINE
     shadeTime = status === 'shade' ? shadeTime + simDt : 0;
     if (resting) meter = 100;
@@ -2159,6 +2176,9 @@ function update(dt) {
   if (W === W0) updateShafts(dt, sky.dayAmt);
   updateTelegraphs(dt, sky);
   hudDt = dt; updateHUD(sky, lampNear);
+  // V7 ENGINE
+  if (W.v7 && W.v7.postHUD) W.v7.postHUD({ ui, status: v7Status, state, deathCause, meterEl: ui.fill.parentElement, inGoal });
+  // /V7 ENGINE
   animate(dt);
   landSq = Math.max(0, landSq - dt * 5);
   const celPunch = celT > 0 ? Math.sin((1.6 - celT) * Math.PI * 5) * 0.14 * clamp(celT / 1.2, 0, 1) : 0;
@@ -2351,6 +2371,18 @@ function animate(dt) {
       lightRing.scale.setScalar(sc);
       lightRing.material.opacity = clamp(op * hFade, 0, 0.95);
     }
+    // V7 ENGINE
+    if (W.v7 && v7Status === 'burning' && state === 'play') {
+      lightRing.material.color.setHex(0xff3830);
+      lightRing.material.opacity = clamp(0.85 + 0.12 * Math.sin(animT * 11), 0, 0.98);
+      halo.material.color.setHex(0xff5a4a);
+    } else if (W.v7 && v7Status === 'umbral' && state === 'play') {
+      lightRing.material.color.setHex(0x9a48ff);
+      halo.material.color.setHex(0xb478ff);
+    } else {
+      halo.material.color.setHex(0x9ff8ff);
+    }
+    // /V7 ENGINE
   }
   beaconCrystal.rotation.y += dt; beaconCrystal.position.y = 3 + Math.sin(animT * 1.5) * 0.25;
   for (const l of lamps) { const s = l.group.getObjectByName('spin'); if (s) { s.rotation.y += dt * 1.2; s.position.y = 1.4 + Math.sin(animT * 2) * 0.1; } l.light.intensity = 16 + Math.sin(animT * 7 + l.pos.x) * 1.5; }
@@ -2458,6 +2490,7 @@ window.__game.v7 = {
   eclipseAt: t => (W.v7 && W.v7.eclipseAt) ? W.v7.eclipseAt(t ?? clockT) : false,
   pose: id => W.v7 ? W.v7.at(id) : null,
   get evil() { return evilSmooth; },
+  get status() { return W.v7 ? v7Status : status; },
   evalMotion,
 };
 // /V7 ENGINE

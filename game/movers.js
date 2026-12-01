@@ -515,11 +515,29 @@ export function attachV7(K, w) {
     core.renderOrder = -1;
     w.group.add(core);
 
+    // Red-violet ground tint cue around Foto where evil exposure > threshold (ONE draw call, all presets)
+    const MAX_TINT = 196;
+    const tintGeo = new THREE.PlaneGeometry(1.92, 1.92);
+    tintGeo.rotateX(-Math.PI / 2);
+    const tintMat = new THREE.MeshBasicMaterial({
+      color: 0xb82460,
+      transparent: true,
+      opacity: 0.34,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+    const tintMesh = new THREE.InstancedMesh(tintGeo, tintMat, MAX_TINT);
+    tintMesh.count = 0;
+    tintMesh.visible = false;
+    tintMesh.frustumCulled = false;
+    tintMesh.renderOrder = 2;
+    w.group.add(tintMesh);
+
     evilState = {
       color,
       intensity: sp.intensity ?? 1,
       effect: sp.effect || 'drain',
-      rate: sp.rate ?? w.rules.evil ?? 18,
+      rate: sp.rate ?? w.rules.evil ?? 40,
       threshold: sp.threshold ?? 0.26,
       motion: sp.motion || null,
       window: sp.window || (sp.motion && sp.motion.window) || [0, 1],
@@ -530,6 +548,10 @@ export function attachV7(K, w) {
       light,
       disc,
       core,
+      tintMesh,
+      tintMax: MAX_TINT,
+      tintAcc: 0,
+      tintCount: 0,
     };
     return evilState;
   }
@@ -1078,6 +1100,75 @@ export function attachV7(K, w) {
     if (braziers.length) syncBraziers(curSw);
   }
 
+  const tintDummy = new THREE.Object3D();
+  const tintTmpPt = new V3();
+  function updateEvilTint(dt) {
+    if (!evilState || !evilState.tintMesh) return;
+    const tm = evilState.tintMesh;
+    if (evilState.effect !== 'drain' || !evilState.active || evilState.curIntensity <= 0) {
+      tm.count = 0;
+      tm.visible = false;
+      evilState.tintCount = 0;
+      return;
+    }
+    evilState.tintAcc -= dt;
+    if (evilState.tintAcc > 0) return;
+    evilState.tintAcc = 0.22; // ~4.5 Hz
+    const P = K.P;
+    const gx0 = Math.round(P.pos.x * 0.5) * 2;
+    const gz0 = Math.round(P.pos.z * 0.5) * 2;
+    let count = 0;
+    for (let ix = -7; ix <= 7; ix++) {
+      for (let iz = -7; iz <= 7; iz++) {
+        if (ix * ix + iz * iz > 49) continue; // ~14 m radius
+        if (count >= evilState.tintMax) break;
+        const wx = gx0 + ix * 2, wz = gz0 + iz * 2;
+        const gy = K.findGround ? K.findGround(wx, wz, P.pos.y + 2) : P.pos.y;
+        if (gy < P.pos.y - 4) continue;
+        tintTmpPt.set(wx, gy, wz);
+        if (K.nearLamp(tintTmpPt)) continue;
+        const ev = evilAt(tintTmpPt, true); // cheap 2-point visual sample on mobile/low
+        if (ev > evilState.threshold) {
+          tintDummy.position.set(wx, gy + 0.07, wz);
+          tintDummy.rotation.set(0, 0, 0);
+          tintDummy.scale.set(1, 1, 1);
+          tintDummy.updateMatrix();
+          tm.setMatrixAt(count++, tintDummy.matrix);
+        }
+      }
+    }
+    tm.count = count;
+    tm.visible = count > 0;
+    evilState.tintCount = count;
+    if (count > 0) tm.instanceMatrix.needsUpdate = true;
+  }
+
+  function postHUD({ ui, status: v7St, state, deathCause, meterEl, inGoal }) {
+    if (state === 'play' && !inGoal && v7St === 'burning') {
+      ui.status.textContent = '🔥 BURNING';
+      ui.status.style.color = '#ff5244';
+      if (meterEl) {
+        meterEl.style.boxShadow = '0 0 0 2px #ff4438, 0 0 12px rgba(255,68,56,0.75)';
+        meterEl.style.borderColor = '#ff4438';
+      }
+    } else if (state === 'play' && !inGoal && v7St === 'umbral') {
+      ui.status.textContent = '▮ UMBRAL WALL';
+      ui.status.style.color = '#b86cff';
+      if (meterEl) {
+        meterEl.style.boxShadow = '0 0 0 2px #9e52ff, 0 0 12px rgba(158,82,255,0.65)';
+        meterEl.style.borderColor = '#9e52ff';
+      }
+    } else if (meterEl) {
+      meterEl.style.boxShadow = '';
+      meterEl.style.borderColor = '';
+    }
+    if (state === 'dead' && deathCause === 'shade' && w.v7 && w.v7.lastDeathKind) {
+      ui.prompt.textContent = w.v7.lastDeathKind === 'burning'
+        ? 'Burned by the Counter-Sun'
+        : 'Swallowed by an umbral wall';
+    }
+  }
+
   function tick(dt, t) {
     const P = K.P;
     curT = t;
@@ -1121,6 +1212,7 @@ export function attachV7(K, w) {
     if (braziers.length) syncBraziers(w.sw);
     checkEclipseTelegraph(t);
     updateMovingTelegraphs(dt, t);
+    updateEvilTint(dt);
   }
 
   function sunAt(t, sunDir, isDay) {
@@ -1297,11 +1389,13 @@ export function attachV7(K, w) {
         rate: evilState.rate,
         threshold: evilState.threshold,
         intensity: evilState.curIntensity,
+        tintCount: evilState.tintCount,
+        tintVisible: !!(evilState.tintMesh && evilState.tintMesh.visible),
       } : null,
     };
   }
 
-  w.v7 = { movers, zones, braziers, brazier, light, apply, tick, sunAt, sky, at, clear, near, zoneAt, speedMul, evalRate, eclipseAt, eclipseCap, onTelegraph, emitTelegraph, syncWarns, noteEvilCreep, clearEvilCreep, debug };
+  w.v7 = { movers, zones, braziers, brazier, light, apply, tick, sunAt, sky, at, clear, near, zoneAt, speedMul, evalRate, eclipseAt, eclipseCap, onTelegraph, emitTelegraph, syncWarns, noteEvilCreep, clearEvilCreep, postHUD, lastDeathKind: null, debug };
 
   // Wrap def lifecycle methods ONCE per def (and supply defaults for pure-data levels)
   if (!def._v7Wrapped) {
@@ -1338,6 +1432,12 @@ export function attachV7(K, w) {
     v7Warns.length = 0;
     teleAcc = 0;
     evilCreepActive = false;
+    if (evilState) {
+      evilState.tintAcc = 0;
+      evilState.tintCount = 0;
+      if (evilState.tintMesh) { evilState.tintMesh.count = 0; evilState.tintMesh.visible = false; }
+    }
+    w.v7.lastDeathKind = null;
   };
 
   // Initial pose at startF
