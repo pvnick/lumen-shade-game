@@ -75,7 +75,7 @@ export function solveLevel(K, w, opts = {}) {
     const nd = nodes[l.node];
     if (allowAct && nd.act) { const sw = l.sw.slice(); const a = nd.act; sw[a.sw] = a.kind === 'toggle' ? 1 - sw[a.sw] : (sw[a.sw] + 1) % a.n; const P = nd.p, am = Math.min(100, l.m + rate(sample(P[0], P[1], P[2], l.t, l.sw), l.t) * 0.6);   // acting takes time and drains like standing there
       if (am > FLOOR) add(l.node, sw, l.t + 0.6, am, l, { type: 'act', label: a.label, sw: sw.slice() }); }
-    if (allowWait) { let t = l.t, m = l.m, ok = true; const P = nd.p; for (let i = 0; i < 4; i++) { const v = sample(P[0], P[1], P[2], t, l.sw); m = Math.min(100, m + rate(v, t) * WAITSTEP / 4); t += WAITSTEP / 4; if (m <= FLOOR || t > tEnd) { ok = false; break; } }
+    if (allowWait && !nd.noWait) { let t = l.t, m = l.m, ok = true; const P = nd.p; for (let i = 0; i < 4; i++) { const v = sample(P[0], P[1], P[2], t, l.sw); m = Math.min(100, m + rate(v, t) * WAITSTEP / 4); t += WAITSTEP / 4; if (m <= FLOOR || t > tEnd) { ok = false; break; } }
       if (ok) add(l.node, l.sw, t, m, l, { type: 'wait' }); }
   }
   const res = { ok: !!found, expansions: exp, ms: Math.round(performance.now() - T0), t0, f0: t0 / DAY, samples: cache.size };

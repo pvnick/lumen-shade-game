@@ -14,6 +14,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:"Treb
 #clock{font-size:13px;opacity:.85;margin-top:-4px;text-shadow:0 0 6px #000}
 #hint{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);font-size:16px;text-align:center;max-width:80vw;text-shadow:0 0 6px #000,0 0 2px #000;opacity:.95}
 #prompt{position:absolute;left:50%;top:58%;transform:translateX(-50%);font-size:20px;color:#ffe9a8;text-shadow:0 0 8px #000}
+#lampArrowWrap{position:absolute;left:50%;top:calc(58% - 40px);transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:4px 12px;border-radius:18px;background:rgba(12,14,26,.65);border:1px solid rgba(255,216,120,.45);color:#ffe9a8;font-size:14px;text-shadow:0 0 6px #000;pointer-events:none;white-space:nowrap}
+#lampArrow{width:26px;height:26px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 0 6px rgba(255,210,96,.85));transition:transform .08s linear}
 #dist{position:absolute;right:24px;bottom:24px;font-size:13px;opacity:.8;text-shadow:0 0 4px #000}
 .overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,rgba(20,30,50,.55),rgba(5,0,15,.9))}
 .panel{max-width:560px;padding:28px 34px;background:rgba(10,14,30,.75);border:1px solid rgba(180,230,255,.3);border-radius:16px;box-shadow:0 0 40px rgba(120,200,255,.25);line-height:1.45}

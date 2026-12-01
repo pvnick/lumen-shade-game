@@ -298,6 +298,12 @@ html.touch #prompt {
   text-align: center;
 }
 
+html.touch #lampArrowWrap {
+  top: auto;
+  bottom: calc(268px + env(safe-area-inset-bottom));
+  font-size: 14px;
+}
+
 html.touch #dist {
   left: 50%;
   right: auto;
@@ -556,6 +562,11 @@ html.touch .cardP {
     bottom: calc(66px + env(safe-area-inset-bottom));
     max-width: 48vw;
     font-size: 15px;
+  }
+
+  html.touch #lampArrowWrap {
+    bottom: calc(96px + env(safe-area-inset-bottom));
+    font-size: 14px;
   }
 
   html.touch #lvlCard {

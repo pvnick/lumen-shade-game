@@ -220,18 +220,22 @@ async function main() {
     check(b2Temple.clockAfterHide > 0.8, `B2 Temple: clock advances after hideCard (${b2Temple.clockAfterHide.toFixed(2)})`);
 
     // =========================================================================
-    // B9 + Fun #4: Elder Canopy forest floor gloom drain (3–4.6 s death, respawn soon after) + maze death cause
+    // B9 + Fun #4: Elder Canopy forest floor gloom drain (2x open-shade rate; alive at 3 s, dies when meter reaches 0, then respawns)
     // =========================================================================
     const b9Res = await page.evaluate(() => {
       __game.enter(2); // Elder Canopy
-      // Teleport to open forest floor (y = 0, away from trunks)
+      const shadeRate = __game.world.rules.shade;
+      const expectedRate = 2 * shadeRate;
+      const expectedDeathT = 100 / expectedRate;
+      // Teleport to open forest floor (y = 0, away from trunks and ladders)
       __game.teleport(1008, 0, 18);
       __game.P.vel.set(0, 0, 0);
-      let at15 = null, diedAt = null, diedInfo = null, at5s = null;
-      for (let i = 1; i <= 150; i++) { // 5.0 s at 30 fps
+      let at3s = null, diedAt = null, diedInfo = null;
+      const maxSteps = Math.ceil((expectedDeathT + 1.5) * 30);
+      for (let i = 1; i <= maxSteps; i++) { // 30 fps
         __game.frame(1, false);
         const t = i / 30;
-        if (i === 45) at15 = { state: __game.state, meter: __game.meter, floorGloomT: __game.floorGloomT };
+        if (i === 90) at3s = { state: __game.state, meter: __game.meter, floorGloomT: __game.floorGloomT };
         if (diedAt === null && __game.state === 'dead') {
           diedAt = t;
           diedInfo = {
@@ -244,17 +248,16 @@ async function main() {
             prompt: document.getElementById('prompt').textContent,
           };
         }
-        if (i === 150) at5s = { state: __game.state, y: __game.P.pos.y, meter: __game.meter, deaths: __game.deaths };
       }
       // Step ~1.2 s more if respawn hasn't completed yet (MAZE_DEATH_T = 1.1 s)
-      if (!(at5s.state === 'play' && at5s.y > 6)) __game.frame(40, false);
+      if (!(__game.state === 'play' && __game.P.pos.y > 6)) __game.frame(45, false);
       const afterRespawn = { state: __game.state, y: __game.P.pos.y, meter: __game.meter, deaths: __game.deaths, floorGloomT: __game.floorGloomT };
-      return { at15, diedAt, diedInfo, at5s, afterRespawn };
+      return { shadeRate, expectedRate, expectedDeathT, at3s, diedAt, diedInfo, afterRespawn };
     });
-    check(b9Res.at15 && b9Res.at15.state === 'play' && b9Res.at15.meter < 80 && b9Res.at15.floorGloomT > 1.0, `B9 Canopy: floor gloom drains visibly during grace (${JSON.stringify(b9Res.at15)})`);
-    check(b9Res.diedAt !== null && b9Res.diedAt >= 3.0 && b9Res.diedAt <= 4.6, `B9 Canopy: floor gloom kills between 3.0 and 4.6 s (diedAt=${b9Res.diedAt?.toFixed?.(2)})`);
-    check(!(b9Res.at5s.state === 'play' && b9Res.at5s.y < 2), `B9 Canopy: not still in 'play' on floor at 5 s (${JSON.stringify(b9Res.at5s)})`);
-    check(b9Res.diedInfo && b9Res.diedInfo.deaths >= 1 && b9Res.diedInfo.cause === 'fell', `B9 Canopy: floor gloom caused fell death (${JSON.stringify(b9Res.diedInfo)})`);
+    const expM3 = 100 - b9Res.expectedRate * 3;
+    check(b9Res.at3s && b9Res.at3s.state === 'play' && Math.abs(b9Res.at3s.meter - expM3) <= 4 && b9Res.at3s.floorGloomT >= 2.9, `B9 Canopy: alive at 3 s on floor with ~2x shade drain (expected meter ~${expM3.toFixed(1)}, got ${JSON.stringify(b9Res.at3s)})`);
+    check(b9Res.diedAt !== null && Math.abs(b9Res.diedAt - b9Res.expectedDeathT) <= 0.35, `B9 Canopy: dies when meter empties at ~${b9Res.expectedDeathT.toFixed(2)} s (diedAt=${b9Res.diedAt?.toFixed?.(2)})`);
+    check(b9Res.diedInfo && b9Res.diedInfo.deaths >= 1 && (b9Res.diedInfo.cause === 'fell' || b9Res.diedInfo.cause === 'shade'), `B9 Canopy: floor gloom caused death (${JSON.stringify(b9Res.diedInfo)})`);
     check(b9Res.diedInfo && (b9Res.diedInfo.hint.toLowerCase().includes('gloom') || b9Res.diedInfo.prompt.toLowerCase().includes('gloom')), `Fun #4: maze shows death cause ("${b9Res.diedInfo?.hint}" / "${b9Res.diedInfo?.prompt}")`);
     check(b9Res.afterRespawn.state === 'play' && b9Res.afterRespawn.y > 6 && b9Res.afterRespawn.meter > 90 && b9Res.afterRespawn.floorGloomT === 0, `B9 Canopy: respawned back onto canopy platform soon after (y=${b9Res.afterRespawn.y.toFixed(2)}, meter=${b9Res.afterRespawn.meter.toFixed(1)})`);
 
@@ -358,27 +361,24 @@ async function main() {
     check(b6Res.clock.includes('Night') && b6Res.evLine.length > 5 && b6Res.evLine.toLowerCase().includes('next:'), `B6: event line populated overnight away from lamp (clock="${b6Res.clock}", evLine="${b6Res.evLine}")`);
 
     // =========================================================================
-    // Fun #1: hold E in a safe sunlit spot skips ahead, auto-stops 3 s before the window
+    // Fun #1: C-P4 sun-skip — non-lamp spot that stays sun to next window skips ahead & auto-stops 3 s before;
+    // spot that darkens before next window refuses non-lamp skip and points to nearest lamp
     // =========================================================================
     const skipRes = await page.evaluate(() => {
-      __game.enter(1); // First Light
-      // find a sunlit time at the start
-      let found = false;
-      for (const f of [0.15, 0.25, 0.35, 0.5, 0.62]) {
-        __game.setTime(f);
-        const st = __game.world.def.start;
-        __game.teleport(st[0], st[1], st[2]);
-        __game.P.vel.set(0, 0, 0);
-        __game.frame(4, false);
-        if (__game.status === 'sun') { found = true; break; }
-      }
+      // (a) Temple Court of Hours at f=0.185 (louvres in full sun all the way to West gate at f=0.25, away from Hour-stone Lamp at z=25)
+      __game.enter(4);
+      __game.setTime(0.185);
+      __game.teleport(3052.5, 0, 15.0);
+      __game.P.vel.set(0, 0, 0);
+      __game.frame(4, false);
+      const found = __game.status === 'sun';
       const prompt = document.getElementById('prompt').textContent;
       const t0 = __game.clockT;
       const gap0 = __game.nextGoGap;
       __game.keys.KeyE = true;
       __game.press('rest');
       __game.input.restHeld = true;
-      __game.frame(30, false); // 1 s real ≈ 12 s game
+      __game.frame(15, false); // ~0.5 s real ≈ 6 s game (stops 3 s before West gate at t=40)
       const during = {
         found, status: __game.status, prompt,
         waiting: __game.waiting, sunSkip: __game.sunSkip,
@@ -386,19 +386,30 @@ async function main() {
         ev: document.getElementById('evLine').textContent,
         promptDuring: document.getElementById('prompt').textContent,
       };
-      // jump to 3.2 s before the next window and confirm auto-stop
-      const gap = __game.nextGoGap;
-      if (gap < 1e8) __game.clockT = __game.clockT + Math.max(0, gap - 3.2);
-      __game.frame(8, false);
+      // let it finish reaching 3 s before the window and confirm auto-stop
+      __game.frame(15, false);
       const stopped = { waiting: __game.waiting, sunSkip: __game.sunSkip, gap: __game.nextGoGap };
       __game.keys.KeyE = false;
       __game.input.restHeld = false;
-      return { during, stopped };
+
+      // (b) First Light start at f=0.15 (falls into shade before west window opens -> refuses non-lamp skip, shows lamp arrow)
+      __game.enter(1);
+      __game.setTime(0.15);
+      __game.frame(4, false);
+      const blockedPrompt = document.getElementById('prompt').textContent;
+      const arrowShown = !document.getElementById('lampArrowWrap').classList.contains('hidden');
+      const arrowTransform = document.getElementById('lampArrow').style.transform;
+      __game.keys.KeyE = true; __game.press('rest'); __game.input.restHeld = true;
+      __game.frame(6, false);
+      const blockedWaiting = __game.waiting;
+      __game.keys.KeyE = false; __game.input.restHeld = false;
+      return { during, stopped, blocked: { prompt: blockedPrompt, arrowShown, arrowTransform, waiting: blockedWaiting } };
     });
-    check(skipRes.during.found && skipRes.during.status === 'sun', `Fun #1: found a sunlit start (found=${skipRes.during.found}, status=${skipRes.during.status})`);
-    check(skipRes.during.waiting && skipRes.during.sunSkip && skipRes.during.advanced > 8, `Fun #1: hold E in the sun fast-forwards time (waiting=${skipRes.during.waiting}, dClock=${skipRes.during.advanced.toFixed(2)}, prompt="${skipRes.during.promptDuring}")`);
+    check(skipRes.during.found && skipRes.during.status === 'sun', `Fun #1: found a sunlit spot that stays sun to window (found=${skipRes.during.found}, status=${skipRes.during.status})`);
+    check(skipRes.during.waiting && skipRes.during.sunSkip && skipRes.during.advanced > 4.5, `Fun #1: hold E in safe sun fast-forwards time (waiting=${skipRes.during.waiting}, dClock=${skipRes.during.advanced.toFixed(2)}, prompt="${skipRes.during.promptDuring}")`);
     check(/hold E|skip/i.test(skipRes.during.prompt + ' ' + skipRes.during.promptDuring + ' ' + skipRes.during.ev), `Fun #1: on-screen prompt mentions the E-skip ("${skipRes.during.prompt}" / "${skipRes.during.promptDuring}" / "${skipRes.during.ev}")`);
     check(!skipRes.stopped.waiting && skipRes.stopped.gap <= 3.3, `Fun #1: auto-stops about 3 s before the window (waiting=${skipRes.stopped.waiting}, gap=${skipRes.stopped.gap.toFixed(2)})`);
+    check(!skipRes.blocked.waiting && /rest at the lamp/i.test(skipRes.blocked.prompt) && skipRes.blocked.arrowShown && /rotate\(/.test(skipRes.blocked.arrowTransform), `Fun #1 (C-P4): spot darkening before window refuses non-lamp skip & shows lamp arrow (${JSON.stringify(skipRes.blocked)})`);
 
     // =========================================================================
     // Fun #2: Vignette ramps strongly in deep shade (low quality too)

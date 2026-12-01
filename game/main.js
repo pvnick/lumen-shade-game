@@ -428,7 +428,7 @@ function mesh(geo, m, x, y, z, sx = 1, sy = 1, sz = 1, yaw = 0, cast = true) {
   o.castShadow = cast; o.receiveShadow = true; root.add(o); return o;
 }
 function colBox(x, y0, z, w, h, d, yaw = 0, o = {}) {
-  const b = { x, z, y0, y1: y0 + h, hw: w / 2, hd: d / 2, c: Math.cos(yaw), s: Math.sin(yaw), thin: !!o.thin, surface: o.surface || null };
+  const b = { x, z, y0, y1: y0 + h, hw: w / 2, hd: d / 2, c: Math.cos(yaw), s: Math.sin(yaw), thin: !!o.thin, lip: !!o.lip, surface: o.surface || null };
   if (o.collide !== false) boxes.push(b);
   if (o.occlude !== false) occ.push({ type: 'box', ...b, t: o.t ?? 0 });
   return b;
@@ -1170,7 +1170,27 @@ function raySph(o, ox, oy, oz, dx, dy, dz) {
   return (-b + Math.sqrt(disc)) / a > 0;
 }
 const sunDir = new V3(0, 1, 0);
-const _occSub = [];
+function transmit(ox, oy, oz) {
+  let T = 1; const dx = sunDir.x, dy = sunDir.y, dz = sunDir.z;
+  for (let i = 0; i < occ.length; i++) {
+    const o = occ[i];
+    const hit = o.type === 'box' ? rayBox(o, ox, oy, oz, dx, dy, dz) >= 0 : raySph(o, ox, oy, oz, dx, dy, dz);
+    if (hit) { T *= o.t; if (T < 0.01) return 0; }
+  }
+  return T;
+}
+const SAMPLES = [[0, 0.55, 0], [0.3, 0.35, 0], [-0.3, 0.35, 0], [0, 0.35, 0.3], [0, 0.35, -0.3], [0, 0.9, 0]];
+const SAMPLES_FAST = [[0, 0.55, 0], [0, 0.9, 0]];   // v6.3: center + head on mobile/low
+const sunUp = () => smooth(0.04, 0.14, sunDir.y);
+function sunExposure(p) {
+  const up = sunUp(); if (up <= 0) return 0;
+  const smp = quality === 'high' ? SAMPLES : SAMPLES_FAST;
+  let s = 0; for (let i = 0; i < smp.length; i++) { const [a, b, c] = smp[i]; s += transmit(p.x + a, p.y + b, p.z + c); }
+  return (s / smp.length) * up;
+}
+function nearLamp(p) { for (const l of lamps) if (p.distanceTo(l.pos) < l.r) return l; return null; }
+
+// Broadphase helpers used ONLY by god-ray shafts and shade-creep telegraphs (not the light/exposure core)
 const _creepOcc = [];
 function collectRayOcc(cx, cy, cz, dx, dy, dz, pad, out) {
   out.length = 0;
@@ -1206,19 +1226,6 @@ function transmitList(ox, oy, oz, list) {
   }
   return T;
 }
-function transmit(ox, oy, oz) { return transmitList(ox, oy, oz, occ); }
-const SAMPLES = [[0, 0.55, 0], [0.3, 0.35, 0], [-0.3, 0.35, 0], [0, 0.35, 0.3], [0, 0.35, -0.3], [0, 0.9, 0]];
-const sunUp = () => smooth(0.04, 0.14, sunDir.y);
-function sunExposure(p) {
-  const up = sunUp(); if (up <= 0) return 0;
-  // v6.4: quality-independent 6-sample exposure with per-call bounding-sphere broadphase
-  collectRayOcc(p.x, p.y + 0.55, p.z, sunDir.x, sunDir.y, sunDir.z, 1.2, _occSub);
-  if (_occSub.length === 0) return up;
-  let s = 0;
-  for (let i = 0; i < SAMPLES.length; i++) { const [a, b, c] = SAMPLES[i]; s += transmitList(p.x + a, p.y + b, p.z + c, _occSub); }
-  return (s / SAMPLES.length) * up;
-}
-function nearLamp(p) { for (const l of lamps) if (p.distanceTo(l.pos) < l.r) return l; return null; }
 
 // ---------------------------------------------------------------- god rays: light shafts where sun really reaches the ground under canopy
 const shaftGeo = new THREE.CylinderGeometry(1.5, 0.6, 1, 14, 1, true); shaftGeo.translate(0, 0.5, 0);
@@ -1440,7 +1447,7 @@ const STEP = 0.5;
 function findGround(x, z, maxY) {
   let g = W.floorY, surf = null;
   for (const b of boxes) {
-    if (b.y1 > maxY || b.y1 < g || (b.y1 === g && (!b.surface || surf))) continue;
+    if (b.lip || b.y1 > maxY || b.y1 < g || (b.y1 === g && (!b.surface || surf))) continue;
     const px = x - b.x, pz = z - b.z, lx = b.c * px - b.s * pz, lz = b.s * px + b.c * pz;
     if (Math.abs(lx) <= b.hw + 0.12 && Math.abs(lz) <= b.hd + 0.12) { g = b.y1; surf = b.surface || null; }
   }
@@ -1474,7 +1481,9 @@ function playerSurface() {
 function resolveWalls() {
   const p = P.pos; P.touchClimb = null;
   for (const b of boxes) {
-    if (b.thin || b.y1 <= p.y + STEP || b.y0 >= p.y + P.h) continue;
+    if (b.lip) {
+      if (P.climbing || b.y1 <= p.y || b.y0 >= p.y + P.h) continue;
+    } else if (b.thin || b.y1 <= p.y + STEP || b.y0 >= p.y + P.h) continue;
     const px = p.x - b.x, pz = p.z - b.z; let lx = b.c * px - b.s * pz, lz = b.s * px + b.c * pz;
     const cx = clamp(lx, -b.hw, b.hw), cz = clamp(lz, -b.hd, b.hd);
     const ddx = lx - cx, ddz = lz - cz, d = Math.hypot(ddx, ddz);
@@ -1649,10 +1658,27 @@ let clockT = DAY * (params.has('t') ? parseFloat(params.get('t')) : 0.13);
 let respawnT = 0, dayNum = 1, state = 'start', meter = 100, shadeTime = 0, deaths = 0, playTime = 0, deadT = 0;
 let resting = false, restNight = false, checkpoint = null, expSmooth = 1, status = 'sun', hintOverride = '', hintTimer = 0, shadeAmt = 0, audioShade = 0;
 let seenRuins = false, seenFallen = false;
-let deathCause = null, floorGloomT = 0, floorGloomRate = 0, refillSfxT = 0, celT = 0, lowWarnLatched = false, lastWarnLead = null;
-let sunSkipInfo = { active: false, until: null, reason: null, _rem: 0 };
-let sunSkipHintLatched = false, lampBeaconT = 0;
-// v6.4: visual-only pulsing beacon over the nearest lamp when sun-skip stops before approaching shade (no collider)
+let deathCause = null, floorGloomT = 0, refillSfxT = 0, celT = 0, lowWarnLatched = false, lastWarnLead = null;
+let sunSkipInfo = { active: false, until: null, reason: null, atLamp: false, _rem: 0 };
+let sunSkipHintLatched = false, skipDoneLatch = false, lampBeaconT = 0, lampPromptT = 0, lampHoldT = 0, lampSkipFromTap = false;
+let spotSkipCache = { wid: -1, x: 1e9, y: 1e9, z: 1e9, t: -1e9, sw: '', ok: false };
+// C-P5: sum all active drain sources in one place so v7-engine can add evil-sun / umbral-wall drain here
+function currentDrainRate(ctx) {
+  if (ctx.lampNear || ctx.resting || ctx.inGoal) return 0;
+  let rate = 0;
+  if (ctx.onCanopyFloor) rate += 2 * (ctx.isDay ? W.rules.shade : W.rules.night);
+  else if (ctx.status === 'dapple') rate += W.rules.dapple;
+  else if (ctx.status === 'shade' || !ctx.isDay) rate += ctx.isDay ? W.rules.shade : W.rules.night;
+  return rate;
+}
+// C-P5: time-based low-light warning (<= 4 s to dark at current total drain), replacing meter < 40.
+// ctx.enteredWall (default false): v7-engine hook — warn at once on entering an umbral wall (v6 has no umbral walls).
+function lowLightWarn(m, drainRate, ctx = {}) {
+  if (ctx.enteredWall) return true;
+  if (drainRate <= 0 || m <= 0) return false;
+  return (m / drainRate) <= 4.0;
+}
+// v6.4: visual-only pulsing beacon over the nearest lamp when sun-skip points to a lamp (no collider)
 const lampBeacon = new THREE.Group();
 const lbBeamMat = new THREE.MeshBasicMaterial({ color: 0xffd36a, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
 const lbBeamGeo = new THREE.CylinderGeometry(0.22, 0.65, 18, 12, 1, true); lbBeamGeo.translate(0, 9, 0);
@@ -1687,33 +1713,58 @@ function pulseLampBeacon(l, dur = 5.5) {
   lampBeaconT = dur;
   lampBeacon.visible = true;
 }
-function predictSpotDark(pos, startT, maxDt) {
+// C-P4(b): non-mutating 1 s forward exposure scan (using unmodified sunExposure) until next window - 3 s
+function scanSpotStaysSun(pos, startT, untilDt) {
+  if (untilDt <= 0) return false;
   const sx = sunDir.x, sy = sunDir.y, sz = sunDir.z;
   const doorSolid = W.door ? W.door.solid : null;
-  const lim = Math.min(maxDt, CYCLE);
-  let darkDt = Infinity;
+  const lim = Math.min(untilDt, CYCLE);
+  let ok = true;
   try {
-    for (let d = 0.5; d <= lim; d += 0.5) {
+    for (let d = 0; d <= lim; d += 1) {
       const tf = (startT + d) % CYCLE;
       setSunAt(tf);
       if (W.def) W.def.apply(W, K, tf, true);
       const e = tf >= DAY ? 0 : Math.max(sunExposure(pos), W.def && W.def.light ? W.def.light(W, K, pos) : 0);
-      if (e <= 0.26) { darkDt = d; break; }
+      if (e <= 0.62) { ok = false; break; }
+    }
+    if (ok && lim > 0) {
+      const tf = (startT + lim) % CYCLE;
+      setSunAt(tf);
+      if (W.def) W.def.apply(W, K, tf, true);
+      const e = tf >= DAY ? 0 : Math.max(sunExposure(pos), W.def && W.def.light ? W.def.light(W, K, pos) : 0);
+      if (e <= 0.62) ok = false;
     }
   } finally {
     sunDir.set(sx, sy, sz);
     if (W.def) W.def.apply(W, K, clockT, true);
     if (W.door && doorSolid !== null) W.door.on(doorSolid);
   }
-  return darkDt;
+  return ok;
+}
+function canNonLampSunSkip(force = false) {
+  if (W === W0 || state !== 'play') return false;
+  const gap = nextGoGap();
+  if (gap <= 3 || gap >= 1e8) return false;
+  const sw = W.sw ? W.sw.join(',') : '';
+  if (!force && spotSkipCache.wid === W.id && spotSkipCache.sw === sw
+    && Math.abs(clockT - spotSkipCache.t) < 0.5
+    && Math.hypot(P.pos.x - spotSkipCache.x, P.pos.y - spotSkipCache.y, P.pos.z - spotSkipCache.z) < 0.35) {
+    return spotSkipCache.ok;
+  }
+  const ok = scanSpotStaysSun(P.pos, clockT, Math.max(0, gap - 3));
+  spotSkipCache = { wid: W.id, x: P.pos.x, y: P.pos.y, z: P.pos.z, t: clockT, sw, ok };
+  return ok;
 }
 function stopSunSkip(reason, hintMsg = null, showLamp = false) {
   waiting = false; sunSkip = false;
-  sunSkipInfo = { active: false, until: null, reason, _rem: 0 };
+  if (reason === 'window') skipDoneLatch = true;
+  sunSkipInfo = { active: false, until: null, reason, atLamp: false, _rem: 0 };
   if (showLamp && lamps.length) {
     const l = nearestLampTo(P.pos);
     pulseLampBeacon(l, 5.5);
-    flashHint(hintMsg || `This spot falls into shade soon. Wait at the ${l.name} (${lampDirText(l)}) to skip further.`, 4.5);
+    lampPromptT = 5.5;
+    flashHint(hintMsg || `Rest at the ${l.name} (${lampDirText(l)}) to skip.`, 4.5);
   } else if (hintMsg) flashHint(hintMsg, 2.5);
 }
 const queuedCues = new Map();
@@ -1755,7 +1806,7 @@ function emitCelebration(x, y, z) {
   }
 }
 const $ = id => document.getElementById(id);
-const ui = { fill: $('meterFill'), status: $('status'), dot: $('sunDot'), clock: $('clock'), hint: $('hint'), prompt: $('prompt'), vig: $('vignette'), flash: $('flash'), dist: $('dist') };
+const ui = { fill: $('meterFill'), status: $('status'), dot: $('sunDot'), clock: $('clock'), hint: $('hint'), prompt: $('prompt'), vig: $('vignette'), flash: $('flash'), dist: $('dist'), lampArrowWrap: $('lampArrowWrap'), lampArrow: $('lampArrow'), lampArrowName: $('lampArrowName') };
 // MOBILE v6.4: single source of truth for hiding #touch whenever any modal/card/overlay is open
 const MODAL_IDS = ['start', 'levels', 'lvlCard', 'lvlDone', 'dead', 'win'];
 let touchHiddenReason = 'start';
@@ -1821,8 +1872,8 @@ $('respawnBtn').addEventListener('click', () => respawn());
 
 function die(cause) {
   if (state !== 'play') return;
-  waiting = false; sunSkip = false; sunSkipInfo = { active: false, until: null, reason: null, _rem: 0 };
-  floorGloomT = 0; floorGloomRate = 0; lowWarnLatched = false;
+  waiting = false; sunSkip = false; sunSkipInfo = { active: false, until: null, reason: null, atLamp: false, _rem: 0 };
+  floorGloomT = 0; lowWarnLatched = false; lampPromptT = 0; lampHoldT = 0;
   const c = cause === true ? 'fell' : (cause || (clockT >= DAY ? 'night' : 'shade'));
   deathCause = c;
   state = 'dead'; deadT = 0; deaths++; meter = 0; sfx('die');
@@ -1839,7 +1890,7 @@ function respawn() {
   // v6.1: a mistake never forces a restart. Levers, crystals and the clock stay as they are; Foto rekindles at the last lamp
   // he touched, or at the maze entrance if he has touched none. If the entrance cannot lead to the goal from this time of
   // day (def.startOK says so), time moves on to the next dawn instead of rewinding: progress is never lost.
-  clearAll(); floorGloomT = 0; floorGloomRate = 0; lowWarnLatched = false;
+  clearAll(); floorGloomT = 0; lowWarnLatched = false; lampPromptT = 0; lampHoldT = 0; spotSkipCache.wid = -1;
   let c = checkpoint;
   if (W !== W0 && !c) {
     const st = W.def.start;
@@ -1943,7 +1994,7 @@ function updateTelegraphs(dt, sky) {
   for (const e of evs) {
     // v6.1: the day cycles, so every window comes back: time to the event wraps through the night to the next day
     const g = (((e.f * DAY - clockT) % CYCLE) + CYCLE) % CYCLE;
-    if (state === 'play' && !isIntroHold() && e._last !== undefined && e._last < 30 && g > e._last + 1) { sfx(isGo(e) ? 'open' : 'tick'); flashHint(e.text + '.', 3); if (waiting && isGo(e)) { waiting = false; sunSkip = false; sunSkipInfo = { active: false, until: null, reason: 'window', _rem: 0 }; flashHint(e.text + '. Foto stops waiting.', 3.5); } }
+    if (state === 'play' && !isIntroHold() && e._last !== undefined && e._last < 30 && g > e._last + 1) { sfx(isGo(e) ? 'open' : 'tick'); flashHint(e.text + '.', 3); if (waiting && isGo(e)) { waiting = false; sunSkip = false; sunSkipInfo = { active: false, until: null, reason: 'window', atLamp: false, _rem: 0 }; flashHint(e.text + '. Foto stops waiting.', 3.5); } }
     e._last = g;
     if (g > 0 && g < gBest) { gBest = g; next = e; }
     if (isGo(e) && g > 0 && g < gGo) { gGo = g; nextGo = e; }
@@ -1958,7 +2009,7 @@ function updateTelegraphs(dt, sky) {
   else if (nextGo && W.def && state === 'play') {
     // v6.2: always show the next opening window in mazes, including dusk/night
     const L = ctl();
-    const gs = gGo / (waiting ? 12 : 1), lampTxt = waiting ? (sunSkip ? 'skipping ⏩' : 'waiting ⏩') : nearLamp(P.pos) ? `${L.actL} ${L.rest} to wait` : `hold ${L.rest} in the sun to skip`;
+    const gs = gGo / (waiting ? 12 : 1), lampTxt = waiting ? (sunSkip ? 'skipping ⏩' : 'waiting ⏩') : nearLamp(P.pos) ? `${L.actL} ${L.rest} to wait` : canNonLampSunSkip(false) ? `hold ${L.rest} to skip` : 'rest at the lamp to skip';
     el.textContent = `Next: ${nextGo.text.toLowerCase()} in ${gs >= 90 ? Math.round(gs / 60) + ' min' : Math.ceil(gs) + ' s'} · ${lampTxt}`; el.className = '';
   }
   else el.textContent = '';
@@ -2046,8 +2097,8 @@ function enterWorld(i, opts = {}) {
   const lt = params.get('lt');
   clockT = DAY * (w === W0 ? (params.has('t') ? parseFloat(params.get('t')) : 0.13) : (lt !== null ? parseFloat(lt) : w.startF));
   dayNum = 1; meter = 100; resting = false; waiting = false; sunSkip = false; shadeTime = 0; deaths = 0; playTime = 0; expSmooth = 1; shadeAmt = 0;
-  deathCause = null; floorGloomT = 0; floorGloomRate = 0; refillSfxT = 0; celT = 0; nudgeT = 0; nudgeSlowT = 0; lowWarnLatched = false; lastWarnLead = null;
-  sunSkipInfo = { active: false, until: null, reason: null, _rem: 0 }; sunSkipHintLatched = false; lampBeaconT = 0; lampBeacon.visible = false;
+  deathCause = null; floorGloomT = 0; refillSfxT = 0; celT = 0; nudgeT = 0; nudgeSlowT = 0; lowWarnLatched = false; lastWarnLead = null;
+  sunSkipInfo = { active: false, until: null, reason: null, atLamp: false, _rem: 0 }; sunSkipHintLatched = false; skipDoneLatch = false; lampBeaconT = 0; lampBeacon.visible = false; lampPromptT = 0; lampHoldT = 0; spotSkipCache.wid = -1;
   queuedCues.clear(); queuedHint = null; hintTimer = 0; hintOverride = '';
   if (bloom) { const b = quality === 'mobile' ? MOBILE_PRESET.bloom : { strength: BLOOM_STR, threshold: BLOOM_THR }; bloom.strength = b.strength; bloom.threshold = b.threshold; }
   if (w.def) w.def.reset(w, K);
@@ -2113,7 +2164,7 @@ function showCard(w) {
 function hideCard() { $('lvlCard').classList.add('hidden'); cardT = 0; flushQueuedCues(); updateTouchVisibility(); }
 function levelDone() {
   if (state !== 'play') return;
-  state = 'levelwon'; waiting = false; sunSkip = false; sunSkipInfo = { active: false, until: null, reason: null, _rem: 0 }; document.exitPointerLock?.();
+  state = 'levelwon'; waiting = false; sunSkip = false; sunSkipInfo = { active: false, until: null, reason: null, atLamp: false, _rem: 0 }; document.exitPointerLock?.();
   const sid = W.def.id, rec = Math.round(playTime);
   solved[sid] = Math.min(solved[sid] || 1e9, rec); try { localStorage.setItem('lumenSolved2', JSON.stringify(solved)); } catch (e) {}
   const prev = badges[sid] || {};
@@ -2281,86 +2332,96 @@ function update(dt) {
   const e = Math.max(sunExposure(P.pos), W.def && W.def.light ? W.def.light(W, K, P.pos) : 0);
   expSmooth += (e - expSmooth) * Math.min(1, dt * 8);
   status = lampNear ? 'lamp' : expSmooth > 0.62 ? 'sun' : expSmooth > 0.26 ? 'dapple' : 'shade';
+  if (lampPromptT > 0) lampPromptT = Math.max(0, lampPromptT - dt);
   if (waiting && sunSkip) {
     sunSkipInfo._rem -= simDt * timeScale;
-    // v6.4: hysteresis — brief dapple does not cancel; cancel on real 'shade', meter < 50, window - 3 s, or predicted dark - 1.5 s
-    if (status === 'shade' || meter < 50) stopSunSkip(meter < 50 ? 'meter' : 'shade', null, true);
-    else if (nextGoGap() <= 3) stopSunSkip('window', 'The next window is close. Foto stops waiting.', false);
-    else if (sunSkipInfo._rem <= 0) {
-      if (sunSkipInfo.reason === 'shade') stopSunSkip('shade', null, true);
-      else stopSunSkip('window', 'The next window is close. Foto stops waiting.', false);
+    if (sunSkipInfo.atLamp) {
+      lampHoldT += dt;
+      // C-P4(a): skip started at a lamp continues through shade/night like lamp wait, until next window - 3 s
+      if (!lampNear) stopSunSkip('moved', 'Foto stops waiting.', false);
+      else if (nextGoGap() <= 3 || sunSkipInfo._rem <= 0) stopSunSkip('window', 'The next window is close. Foto stops waiting.', false);
+      else if (!restIsHeld()) {
+        if (!isTouch && lampHoldT < 0.25 && lampSkipFromTap) {
+          sunSkip = false;
+          sunSkipInfo = { active: false, until: null, reason: null, atLamp: false, _rem: 0 };
+        } else {
+          stopSunSkip('released', null, false);
+        }
+      }
+    } else {
+      if (status === 'shade' || meter < 50) stopSunSkip(meter < 50 ? 'meter' : 'shade', null, true);
+      else if (nextGoGap() <= 3 || sunSkipInfo._rem <= 0) stopSunSkip('window', 'The next window is close. Foto stops waiting.', false);
+      else if (!restIsHeld() && !isTouch) stopSunSkip('released', null, false);
     }
-    else if (!restIsHeld() && !isTouch) stopSunSkip('released', null, false);
   } else if (waiting && !lampNear) waiting = false;
   if (state === 'play' && !introHold) {
     refillSfxT = Math.max(0, refillSfxT - simDt);
+    const inGoalNow = !!(W.inGoalGlow && W.inGoalGlow(P.pos));
     const onCanopyFloor = W.def?.id === 'elder-canopy' && P.pos.y < 2.0 && !P.climbing && !lampNear && !resting;
+    const drainCtx = { lampNear, resting, inGoal: inGoalNow, onCanopyFloor, status, isDay: sky.isDay, enteredWall: false };
+    const drainRate = currentDrainRate(drainCtx);
     if (onCanopyFloor) {
-      if (floorGloomT === 0) floorGloomRate = Math.max(30, meter / 3.5);
       floorGloomT += simDt;
-      meter -= floorGloomRate * simDt;
+      meter -= drainRate * simDt;
     } else {
-      floorGloomT = 0; floorGloomRate = 0;
+      floorGloomT = 0;
       if (lampNear) {
         const prevM = meter;
         meter = Math.min(100, meter + 40 * simDt);
         if (meter > prevM + 0.01 && prevM < 99.5 && refillSfxT <= 0) { refillSfxT = 0.38; sfx.refill(meter / 100); }
         if (checkpoint !== lampNear) { checkpoint = lampNear; const L = ctl(); flashHint(`${lampNear.name}: Foto will rekindle here.${W === W0 ? '' : ` ${L.act} ${L.rest} to wait for the sun to move.`}`, 3.5); }
       } else if (status === 'sun') meter = Math.min(100, meter + W.rules.sun * simDt);
-      else if (status === 'dapple') meter -= W.rules.dapple * simDt;
-      else meter -= (sky.isDay ? W.rules.shade : W.rules.night) * simDt;
+      else if (drainRate > 0) meter -= drainRate * simDt;
     }
     shadeTime = (status === 'shade' || onCanopyFloor) ? shadeTime + simDt : 0;
     if (resting) meter = 100;
-    // v6.4: warn by estimated time-to-death (<= 4.0 s) OR meter < 40, once per drain episode (gated under intro card)
-    const inGoalNow = !!(W.inGoalGlow && W.inGoalGlow(P.pos));
-    let drainRate = 0;
-    if (!lampNear && !resting && !inGoalNow) {
-      if (onCanopyFloor) drainRate = floorGloomRate;
-      else if (status === 'dapple') drainRate = W.rules.dapple;
-      else if (status === 'shade' || !sky.isDay) drainRate = sky.isDay ? W.rules.shade : W.rules.night;
-    }
+    // C-P5: time-based low-light warning (<= 4 s to dark at current total drain), once per episode, intro-card gated
     const ttd = drainRate > 0 ? meter / drainRate : Infinity;
-    if (drainRate > 0 && meter > 0 && (ttd <= 4.0 || meter < 40) && !lowWarnLatched) {
-      lowWarnLatched = true; lastWarnLead = +ttd.toFixed(2); sfx('warn');
-    } else if (lampNear || status === 'sun' || inGoalNow || resting || (drainRate === 0 && meter >= 55) || (meter >= 55 && ttd > 5.5)) {
+    if (lowLightWarn(meter, drainRate, drainCtx) && !lowWarnLatched) {
+      lowWarnLatched = true; lastWarnLead = isFinite(ttd) ? +ttd.toFixed(2) : 0; sfx('warn');
+    } else if (lampNear || status === 'sun' || inGoalNow || resting || drainRate === 0 || ttd > 5.5) {
       lowWarnLatched = false;
     }
-    if (onCanopyFloor && (meter <= 0 || floorGloomT >= 4.0)) die('fell');
+    // C-P3: Canopy floor drains at 2x shade rate; death only when meter empties (no timed floorGloomT kill)
+    if (onCanopyFloor && meter <= 0) die('fell');
     else if (meter <= 0) die(sky.isDay ? 'shade' : 'night');
     if (P.pos.y < W.killY) die('fell');
-    if (!restIsHeld()) sunSkipHintLatched = false;
+    if (!restIsHeld()) { sunSkipHintLatched = false; skipDoneLatch = false; }
     const restTap = consume('rest');
     if (W === W0) {
       const canRest = lampNear && (!sky.isDay || sky.f > 0.6);
       if (canRest && restTap && !resting) { resting = true; restNight = clockT >= DAY; sfx('lamp-rest'); flashHint('Foto rests by the lamp until dawn...', 4); }
       else if (lampNear && restTap && !canRest && !resting) { flashHint('Foto can rest here from late afternoon.', 3); }
-    } else if (lampNear && restTap) {
-      waiting = !waiting; sunSkip = false;
-      if (waiting) { P.vel.x = 0; P.vel.z = 0; }
-      sunSkipInfo = { active: false, until: null, reason: null, _rem: 0 };
-      const L = ctl();
-      flashHint(waiting ? `Foto waits by the lamp: time flows faster. Move or ${L.actL} ${L.rest} to stop.` : 'Foto stops waiting.', 2.5);
-    } else if (W !== W0 && !lampNear && nextGoGap() > 3 && (restIsHeld() || restTap) && !waiting) {
-      // v6.4: predict when spot goes dark and skip until min(next window - 3 s, spot-goes-dark - 1.5 s)
-      if (status === 'sun' || (status === 'dapple' && meter >= 60)) {
+    } else if (lampNear) {
+      if (waiting && !sunSkip && restTap) {
+        waiting = false; sunSkip = false;
+        sunSkipInfo = { active: false, until: null, reason: null, atLamp: false, _rem: 0 };
+        flashHint('Foto stops waiting.', 2.5);
+      } else if (!waiting && !skipDoneLatch && restIsHeld() && nextGoGap() > 3) {
+        // C-P4(a): holding Rest at a lamp skips through shade/night until next window - 3 s
         const gap = nextGoGap(), winDt = Math.max(0, gap - 3);
-        const darkDt = predictSpotDark(P.pos, clockT, Math.min(gap, DAY));
-        const darkStop = darkDt < Infinity ? darkDt - 1.5 : Infinity;
-        const targetDt = Math.min(winDt, darkStop);
-        const reason = darkStop < winDt ? 'shade' : 'window';
-        if (targetDt > 0.5) {
-          waiting = true; sunSkip = true; P.vel.x = 0; P.vel.z = 0;
-          sunSkipInfo = { active: true, until: +((clockT + targetDt) % CYCLE).toFixed(2), reason, _rem: targetDt };
-          flashHint(reason === 'window' ? 'Skipping to the next sun window. Foto will stop 3 seconds before it opens.' : 'Skipping ahead while the sun holds here...', 3);
-        } else if (!sunSkipHintLatched) {
-          sunSkipHintLatched = true;
-          stopSunSkip('shade', null, true);
-        }
+        waiting = true; sunSkip = true; lampHoldT = 0; lampSkipFromTap = !!restTap;
+        P.vel.x = 0; P.vel.z = 0;
+        sunSkipInfo = { active: true, until: +((clockT + winDt) % CYCLE).toFixed(2), reason: 'lamp', atLamp: true, _rem: winDt };
+        flashHint('Skipping at the lamp to the next sun window. Foto will stop 3 seconds before it opens.', 3);
+      } else if (!waiting && restTap) {
+        waiting = true; sunSkip = false; P.vel.x = 0; P.vel.z = 0;
+        sunSkipInfo = { active: false, until: null, reason: null, atLamp: false, _rem: 0 };
+        const L = ctl();
+        flashHint(`Foto waits by the lamp: time flows faster. Move or ${L.actL} ${L.rest} to stop.`, 2.5);
+      }
+    } else if (W !== W0 && !lampNear && nextGoGap() > 3 && !skipDoneLatch && (restIsHeld() || restTap) && !waiting) {
+      // C-P4(b): non-lamp skip offered/started ONLY if 1 s forward scan shows spot stays sun until next window - 3 s
+      if (canNonLampSunSkip(true)) {
+        const gap = nextGoGap(), winDt = Math.max(0, gap - 3);
+        waiting = true; sunSkip = true; P.vel.x = 0; P.vel.z = 0;
+        sunSkipInfo = { active: true, until: +((clockT + winDt) % CYCLE).toFixed(2), reason: 'window', atLamp: false, _rem: winDt };
+        flashHint('Skipping to the next sun window. Foto will stop 3 seconds before it opens.', 3);
       } else if (!sunSkipHintLatched) {
         sunSkipHintLatched = true;
+        lampPromptT = 5.5;
         const l = nearestLampTo(P.pos);
-        stopSunSkip('shade', l ? `This spot is in shade. Wait at the ${l.name} (${lampDirText(l)}) to skip further.` : 'This spot is in shade.', true);
+        stopSunSkip('shade', l ? `Rest at the ${l.name} (${lampDirText(l)}) to skip.` : 'Rest at the lamp to skip.', true);
       }
     }
     if (W === W0 && Math.hypot(P.pos.x - GOAL.x, P.pos.z - GOAL.z) < 3.4) win();
@@ -2489,19 +2550,24 @@ function updateHUD(sky, lampNear) {
     grade.uniforms.uDesat.value = desatAmt;
   }
   const cardUp = isIntroHold() || cardVisible();
+  const hudOnFloor = W.def?.id === 'elder-canopy' && P.pos.y < 2.0 && !P.climbing && !lampNear && !resting;
+  const hudDrainCtx = { lampNear, resting, inGoal, onCanopyFloor: hudOnFloor, status, isDay: sky.isDay, enteredWall: false };
+  const hudWarn = lowLightWarn(meter, currentDrainRate(hudDrainCtx), hudDrainCtx);
   let hint = '';
   if (!cardUp) {
     if (hintTimer > 0) { hint = hintOverride; hintTimer -= hudDt; }
     else if (resting) hint = 'Foto rests by the lamp until dawn...';
     else if (!sky.isDay && !lampNear && !inGoal) hint = 'Night has fallen. Get Foto to a lamp!';
-    else if (hudStatus === 'shade') hint = meter < 40 ? 'Foto is going dark! Get into the light!' : 'The shade is drinking Foto\'s light...';
+    else if (hudStatus === 'shade' || hudOnFloor) hint = hudWarn ? 'Foto is going dark! Get into the light!' : 'The shade is drinking Foto\'s light...';
     else if (sky.isDay && sky.f > 0.8 && !inGoal) hint = 'The sun is setting. Find a lamp to rest at.';
     else if (P.touchClimb) hint = 'Push into the glowing vines to climb.';
   }
   ui.hint.textContent = hint;
   const it = (state === 'play' && !cardUp) ? nearestInter() : null;
-  // MOBILE v6.4: device-aware control prompts
+  // MOBILE v6.4: device-aware control prompts + C-P4 lamp arrow
   const L = ctl();
+  let showLampArrow = false;
+  const nearL = lamps.length ? nearestLampTo(P.pos) : null;
   if (W === W0) {
     const canRest = lampNear && (!sky.isDay || sky.f > 0.6) && !resting && state === 'play';
     ui.prompt.textContent = canRest ? `${L.act} ${L.rest} to rest until dawn` : '';
@@ -2510,14 +2576,36 @@ function updateHUD(sky, lampNear) {
     const deadBanner = state === 'dead'
       ? (deathCause === 'fell' ? (W.def?.id === 'elder-canopy' ? 'Fell into the gloom' : 'Fell into the clouds') : deathCause === 'night' ? 'Swallowed by night' : 'Consumed by deep shade')
       : '';
-    const sunSkipPrompt = (state === 'play' && !cardUp && (status === 'sun' || (waiting && sunSkip)) && !lampNear && nextGoGap() > 3)
-      ? (waiting && sunSkip ? `Skipping to the next sun window... (release ${L.rest} or move to stop)` : `Hold ${L.rest}: skip to the next sun window`)
-      : '';
-    const lampWaitPrompt = waiting
-      ? (L.touch ? 'Waiting... (tap Rest or move to stop)' : 'Waiting... (E or move to stop)')
-      : `${L.act} ${L.rest}: wait here for the sun to move`;
+    const gap = nextGoGap();
+    const canSkipHere = state === 'play' && !cardUp && !lampNear && gap > 3 && canNonLampSunSkip(false);
+    const needLampSkip = state === 'play' && !cardUp && !lampNear && !waiting && gap > 3 && !canSkipHere && (status === 'sun' || lampPromptT > 0);
+    const sunSkipPrompt = (waiting && sunSkip && !lampNear)
+      ? `Skipping to the next sun window... (release ${L.rest} or move to stop)`
+      : canSkipHere
+        ? `Hold ${L.rest}: skip to the next sun window`
+        : needLampSkip
+          ? (L.touch ? 'Rest at the lamp to skip' : 'Rest at the lamp (E) to skip')
+          : '';
+    const lampWaitPrompt = (waiting && sunSkip)
+      ? `Skipping to the next sun window... (release ${L.rest} or move to stop)`
+      : waiting
+        ? (L.touch ? 'Waiting... (tap Rest or move to stop)' : 'Waiting... (E or move to stop)')
+        : `${L.act} ${L.rest}: wait here (hold ${L.rest} to skip)`;
     ui.prompt.textContent = deadBanner || (it ? `${L.act} ${L.use}: ${it.label()}` : (lampNear && state === 'play' && !cardUp ? lampWaitPrompt : sunSkipPrompt));
+    showLampArrow = !deadBanner && !it && needLampSkip && !!nearL;
     ui.dist.textContent = `${W.def.name} · ${W.def.goalName}: ${Math.round(Math.hypot(P.pos.x - W.goal.x, P.pos.z - W.goal.z))} m · ${L.touch ? 'Menu for levels' : 'R: restart · L: levels'}`;
+  }
+  if (ui.lampArrowWrap) {
+    if (showLampArrow && nearL) {
+      const dx = nearL.pos.x - P.pos.x, dz = nearL.pos.z - P.pos.z;
+      const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw), rx = Math.cos(camYaw), rz = -Math.sin(camYaw);
+      const deg = Math.atan2(dx * rx + dz * rz, dx * fx + dz * fz) * 180 / Math.PI;
+      ui.lampArrow.style.transform = `rotate(${deg.toFixed(1)}deg)`;
+      ui.lampArrowName.textContent = `${nearL.name} · ${Math.round(Math.hypot(dx, dz))} m`;
+      ui.lampArrowWrap.classList.remove('hidden');
+    } else {
+      ui.lampArrowWrap.classList.add('hidden');
+    }
   }
   // /MOBILE v6.4
 }
@@ -2755,10 +2843,11 @@ window.__game = {
   LEVELS, enter: i => { enterWorld(i, { noCard: true }); hideCard(); state = 'play'; updateTouchVisibility(); }, get world() { return W; }, get level() { return W.id; }, interact: () => press('interact'), die: cause => die(cause), get checkpointName() { return checkpoint ? checkpoint.name : null; },
   get introHold() { return isIntroHold(); }, get cardVisible() { return cardVisible(); }, get deathCause() { return deathCause; }, get menuOpen() { return isMenuOpen(); },
   hideCard: () => hideCard(), showCard: () => { if (W.def) showCard(W); },
-  get waiting() { return waiting; }, wait: on => { waiting = !!on; if (!waiting) { sunSkip = false; sunSkipInfo = { active: false, until: null, reason: null, _rem: 0 }; } else { P.vel.x = 0; P.vel.z = 0; } }, get sunSkip() { return sunSkip; },
-  get sunSkipInfo() { return { active: sunSkipInfo.active, until: sunSkipInfo.until, reason: sunSkipInfo.reason }; },
+  get waiting() { return waiting; }, wait: on => { waiting = !!on; if (!waiting) { sunSkip = false; sunSkipInfo = { active: false, until: null, reason: null, atLamp: false, _rem: 0 }; } else { P.vel.x = 0; P.vel.z = 0; } }, get sunSkip() { return sunSkip; },
+  get sunSkipInfo() { return { active: sunSkipInfo.active, until: sunSkipInfo.until, reason: sunSkipInfo.reason, atLamp: !!sunSkipInfo.atLamp }; },
   get floorGloomT() { return floorGloomT; },
   get lastWarnLead() { return lastWarnLead; },
+  lowLightWarn, currentDrainRate, canNonLampSunSkip: () => canNonLampSunSkip(true),
   get lampBeaconActive() { return lampBeaconT > 0 && lampBeacon.visible; },
   get clockT() { return clockT; }, set clockT(v) { clockT = v; }, get DAY() { return DAY; }, get nextGoGap() { return nextGoGap(); },
   get f() { return clockT / DAY; }, solve: (i, opts) => { if (W.id !== i) enterWorld(i, { noCard: true }); hideCard(); return solveLevel(K, W, opts || {}); }, K,
