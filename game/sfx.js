@@ -1,18 +1,26 @@
-// Lumen v6: tiny synthesized sound effects (no files). They share the music's AudioContext and master gain, so the
-// music volume / mute apply to them too. Silent until the music has been started by a user gesture.
+// Lumen v6: tiny synthesized sound effects (no files). They share the music's AudioContext but (v6.1, review #21) go
+// through their own gain bus straight to the speakers, so muting the music keeps the danger cues audible.
+// Silent until the music has been started by a user gesture.
 import { music } from './audio.js';
 export const sfxLog = [];   // tests read this to confirm cues fire even when audio is not running
+let bus = null, busCtx = null, noiseBuf = null;
+function sfxOut() {
+  const ctx = music.ctx; if (!ctx) return null;
+  if (busCtx !== ctx) { busCtx = ctx; bus = ctx.createGain(); bus.gain.value = 0.9; bus.connect(ctx.destination); noiseBuf = null; }
+  return bus;
+}
 function env(ctx, out, t, peak, a, d) { const g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0008, t + a + d); g.connect(out); return g; }
 function tone(type, f0, f1, peak, a, d, delay = 0) {
-  const ctx = music.ctx, out = music.out; if (!ctx || !out || ctx.state !== 'running') return;
+  const ctx = music.ctx, out = sfxOut(); if (!ctx || !out || ctx.state !== 'running') return;
   const t = ctx.currentTime + delay, o = ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, t); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + a + d);
   o.connect(env(ctx, out, t, peak, a, d)); o.start(t); o.stop(t + a + d + 0.05);
 }
 function noise(peak, d, hz, delay = 0) {
-  const ctx = music.ctx, out = music.out; if (!ctx || !out || ctx.state !== 'running') return;
-  const t = ctx.currentTime + delay, n = Math.floor(ctx.sampleRate * d), b = ctx.createBuffer(1, n, ctx.sampleRate), ch = b.getChannelData(0);
-  for (let i = 0; i < n; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / n);
-  const s = ctx.createBufferSource(); s.buffer = b; const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = hz; s.connect(f); f.connect(env(ctx, out, t, peak, 0.005, d)); s.start(t);
+  const ctx = music.ctx, out = sfxOut(); if (!ctx || !out || ctx.state !== 'running') return;
+  // review #21: one reusable second of white noise; the envelope shapes each cue
+  if (!noiseBuf) { const n = ctx.sampleRate, ch = (noiseBuf = ctx.createBuffer(1, n, ctx.sampleRate)).getChannelData(0); for (let i = 0; i < n; i++) ch[i] = Math.random() * 2 - 1; }
+  const t = ctx.currentTime + delay;
+  const s = ctx.createBufferSource(); s.buffer = noiseBuf; const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = hz; s.connect(f); f.connect(env(ctx, out, t, peak, 0.005, d)); s.start(t); s.stop(t + d + 0.05);
 }
 const CUES = {
   use: () => { tone('triangle', 660, 990, 0.18, 0.005, 0.18); tone('sine', 1320, 1320, 0.07, 0.005, 0.25, 0.04); },

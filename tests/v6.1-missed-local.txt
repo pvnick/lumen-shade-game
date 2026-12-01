@@ -1,0 +1,21 @@
+MISSED 1 {"lvl":1,"missedAt":0.949,"planWindowF":0.549,"scenario":"overstayed the last wait","respawnAfter":1.13,"checkpoint":"Dawn Shrine","swKept":true,"state":"play","deaths":1,"clockKept":true,"rekindleF":0.956,"replanMargin":40,"replanOk":true,"replanFrom":"(3,9)L","replanDays":0.72,"ok":true,"final":"levelwon","f":0.6}
+RESULT PASS
+MISSED 1 {"lvl":1,"missedAt":0.45,"scenario":"no lamp touched","respawnAfter":140.77,"checkpoint":"maze entrance","swKept":true,"state":"play","deaths":1,"clockKept":true,"rekindleF":0.08,"replanMargin":40,"replanOk":true,"replanFrom":"(5,2)S","replanDays":0.42,"ok":true,"final":"levelwon","f":0.601}
+RESULT PASS
+MISSED 2 {"lvl":2,"missedAt":0.955,"planWindowF":0.555,"scenario":"overstayed the last wait","respawnAfter":1.13,"checkpoint":"Rootlamp","swKept":true,"state":"play","deaths":1,"clockKept":true,"rekindleF":0.962,"replanMargin":40,"replanOk":true,"replanFrom":"Ac2","replanDays":0.72,"ok":true,"final":"levelwon","f":0.61}
+RESULT PASS
+MISSED 2 {"lvl":2,"missedAt":0.7,"scenario":"no lamp touched","respawnAfter":1.13,"checkpoint":"maze entrance","swKept":true,"state":"play","deaths":1,"clockKept":true,"rekindleF":0.707,"replanMargin":40,"replanOk":true,"replanFrom":"start","replanDays":0.93,"ok":true,"final":"levelwon","f":0.614}
+RESULT PASS
+MISSED 3 {"lvl":3,"missedAt":0.639,"planWindowF":0.451,"scenario":"overstayed the last wait","respawnAfter":1.1,"checkpoint":"Prism Gate Shrine","swKept":true,"state":"play","deaths":1,"clockKept":true,"rekindleF":0.646,"replanMargin":40,"replanOk":true,"replanFrom":"(1,2)L","replanDays":0.88,"ok":false,"final":"dead","f":0.755}
+RESULT FAIL
+MISSED 3 {"lvl":3,"missedAt":0.8,"scenario":"no lamp touched","respawnAfter":1.13,"checkpoint":"maze entrance","swKept":true,"state":"play","deaths":1,"clockKept":true,"rekindleF":0.807,"replanMargin":40,"replanOk":true,"replanFrom":"(1,1)S","replanDays":0.75,"ok":true,"final":"levelwon","f":0.497}
+RESULT PASS
+MISSED 4 {"lvl":4,"missedAt":0.969,"planWindowF":0.642,"scenario":"overstayed the last wait","respawnAfter":1.1,"checkpoint":"Noon Shrine","swKept":true,"state":"play","deaths":1,"clockKept":true,"rekindleF":0.976,"replanMargin":40,"replanOk":true,"replanFrom":"(12,8)L","replanDays":0.75,"ok":true,"final":"levelwon","f":0.662}
+RESULT PASS
+MISSED 4 {"lvl":4,"missedAt":0.5,"scenario":"no lamp touched","respawnAfter":145.57,"checkpoint":"maze entrance","swKept":true,"state":"play","deaths":1,"clockKept":true,"rekindleF":0.16,"replanMargin":40,"replanOk":true,"replanFrom":"(10,1)S","replanDays":0.4,"ok":true,"final":"levelwon","f":0.661}
+RESULT PASS
+MISSED 5 {"lvl":5,"missedAt":0.817,"planWindowF":0.477,"scenario":"overstayed the last wait","respawnAfter":1.1,"checkpoint":"Skyhearth","swKept":true,"state":"play","deaths":1,"clockKept":true,"rekindleF":0.824,"replanMargin":40,"replanOk":true,"replanFrom":"Slamp","replanDays":0.77,"ok":true,"final":"levelwon","f":0.53}
+RESULT PASS
+MISSED 5 {"lvl":5,"missedAt":0.6,"scenario":"no lamp touched","respawnAfter":1.13,"checkpoint":"maze entrance","swKept":true,"state":"play","deaths":1,"clockKept":true,"rekindleF":0.607,"replanMargin":40,"replanOk":true,"replanFrom":"start","replanDays":0.1,"ok":true,"final":"levelwon","f":0.731}
+RESULT PASS
+(Prism overstay re-run after solver act-drain fix: PASS both scenarios)

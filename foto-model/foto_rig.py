@@ -97,7 +97,8 @@ def skin(body, rig):
     bpy.ops.object.vertex_group_normalize_all(group_select_mode='ALL', lock_active=False)
     # any vertex left without weights (e.g. skin that only the eye bones had claimed) copies its nearest weighted neighbour
     from mathutils import kdtree
-    wv = [v for v in me.vertices if v.groups]; kd = kdtree.KDTree(len(wv))
+    # review #13: never copy weights from the eyeballs, or the eyelid skin would be re-bound to the eye bones
+    wv = [v for v in me.vertices if v.groups and v.index not in eye_verts]; kd = kdtree.KDTree(len(wv))
     for i, v in enumerate(wv): kd.insert(v.co, i)
     kd.balance()
     for v in [v for v in me.vertices if not v.groups]:

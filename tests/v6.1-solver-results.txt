@@ -1,0 +1,281 @@
+### level 1
+info {"level":1,"occ":59,"boxes":56,"lamps":["Dawn Shrine"],"nodes":21,"edges":20} buildms 1
+SOLVE {} {"ok":true,"exp":1534,"ms":116,"end":0.599,"minM":"21"}
+SOLVE {"margin":25} {"ok":true,"exp":1333,"ms":98,"end":0.604,"minM":"43"}
+   start (5,2)S     f=0.08 m=100  
+   walk  (5,3)      f=0.086 m=97  
+   walk  (5,4)      f=0.091 m=95  
+   walk  (5,5)      f=0.097 m=100  
+   walk  (5,6)      f=0.102 m=100  
+   walk  (5,7)      f=0.108 m=100  
+   walk  (5,8)      f=0.113 m=100  
+   walk  (5,9)      f=0.119 m=100  
+   walk  (5,8)      f=0.125 m=100  
+   walk  (5,7)      f=0.13 m=100  
+   walk  (5,6)      f=0.136 m=100  
+   walk  (5,5)      f=0.141 m=100  
+   walk  (5,4)      f=0.147 m=100  
+   walk  (5,5)      f=0.153 m=100  
+   walk  (5,6)      f=0.158 m=100  
+   walk  (5,7)      f=0.164 m=100  
+   walk  (5,8)      f=0.169 m=100  
+   walk  (5,9)      f=0.175 m=100  
+   walk  (4,9)      f=0.18 m=100  
+   walk  (3,9)L     f=0.186 m=100  
+   wait  (3,9)L     f=0.549 m=100  
+   walk  (2,9)      f=0.554 m=96  
+   walk  (1,9)      f=0.56 m=74  
+   walk  (1,8)      f=0.565 m=53  
+   walk  (1,7)      f=0.571 m=43  
+   walk  (1,6)      f=0.576 m=69  
+   walk  (1,5)      f=0.582 m=96  
+   walk  (1,4)      f=0.588 m=100  
+   walk  (1,3)      f=0.593 m=100  
+   walk  (1,2)      f=0.599 m=100  
+   walk  (1,1)G     f=0.604 m=91  
+SOLVE {"wait":false} {"ok":false,"exp":16,"ms":2}
+SOLVE {"wait":false,"speed":9} {"ok":false,"exp":19,"ms":2}
+SOLVE {"tEnd":88} {"ok":false,"exp":1411,"ms":95}
+NAIVE {"straightLineWalls":4,"shortestLen":95,"shortestPath":["(5,2)S","(5,3)","(5,4)","(5,5)","(5,6)","(5,7)","(5,8)","(5,9)","(4,9)","(3,9)L","(2,9)","(1,9)","(1,8)","(1,7)","(1,6)","(1,5)","(1,4)","(1,3)","(1,2)","(1,1)G"],"rush":{"route":"(5,2)S > (5,3) > (5,4) > (5,5) > (5,6) > (5,7) > (5,8) > (5,9) > (4,9) > (3,9)L > (2,9) > (1,9) > (1,8) > (1,7) > (1,6) > (1,5) > (1,4) > (1,3) > (1,2) > (1,1)G","result":"goes dark at (1,2) after 10 s (f=0.14)"}}
+ERRORS []
+RESULT PASS
+exit 0
+### level 2
+info {"level":2,"occ":28,"boxes":18,"lamps":["Rootlamp","East Bough Lantern"],"nodes":122,"edges":336} buildms 2
+SOLVE {} {"ok":true,"exp":23554,"ms":3320,"end":0.61,"minM":"34"}
+SOLVE {"margin":25} {"ok":true,"exp":22365,"ms":2918,"end":0.613,"minM":"41"}
+   start start      f=0.12 m=100  
+   walk  Ac0        f=0.121 m=100  
+   walk  A>E        f=0.121 m=100  
+   walk  E>A        f=0.144 m=100  
+   walk  Ec2        f=0.145 m=100  
+   walk  Ec1        f=0.149 m=99  
+   walk  E>F        f=0.152 m=100  
+   walk  F>E        f=0.17 m=100  
+   walk  Fc2        f=0.173 m=100  
+   walk  Fc1        f=0.178 m=99  
+   walk  F>G        f=0.18 m=100  
+   walk  G>F        f=0.199 m=100  
+   walk  Gc3        f=0.201 m=100  
+   walk  Gc0        f=0.206 m=100  
+   act   Gc0        f=0.21 m=100 pull the root-bell lever 
+   walk  Gc3        f=0.214 m=100  
+   walk  G>F        f=0.217 m=100  
+   walk  F>G        f=0.235 m=100  
+   walk  Fc0        f=0.238 m=100  
+   walk  Fc3        f=0.242 m=100  
+   walk  F>E        f=0.245 m=100  
+   walk  E>F        f=0.264 m=100  
+   walk  Ec1        f=0.266 m=97  
+   walk  Ec2        f=0.271 m=97  
+   walk  E>A        f=0.271 m=99  
+   walk  A>E        f=0.294 m=100  
+   walk  Ac0        f=0.295 m=100  
+   walk  Ac1        f=0.299 m=100  
+   walk  A>B        f=0.3 m=100  
+   wait  A>B        f=0.4 m=100  
+   walk  B>A        f=0.423 m=100  
+   walk  A>B        f=0.445 m=100  
+   walk  B>A        f=0.468 m=96  
+   walk  A>B        f=0.491 m=100  
+   walk  B>A        f=0.514 m=96  
+   walk  Bc3        f=0.514 m=95  
+   walk  Bc0        f=0.519 m=86  
+   walk  B>C        f=0.521 m=81  
+   walk  C>B        f=0.54 m=45  
+   walk  Cc2        f=0.543 m=41  
+   wait  Cc2        f=0.555 m=84  
+   walk  Cc1        f=0.56 m=82  
+   walk  C>D        f=0.562 m=79  
+   walk  D>C        f=0.581 m=100  
+   walk  Dc3        f=0.583 m=97  
+   walk  Dc0        f=0.588 m=88  
+   walk  D>H        f=0.589 m=86  
+   walk  H>D        f=0.613 m=100  Heartwood branch-bridge
+SOLVE {"wait":false} {"ok":false,"exp":197,"ms":46}
+SOLVE {"wait":false,"speed":9} {"ok":false,"exp":229,"ms":53}
+SOLVE {"act":false} {"ok":false,"exp":27128,"ms":5394}
+NAIVE {"straightLineWalls":1,"shortest":"no route: the way is shut at the start (a gate/door/bridge must be opened first)","rush":{"route":"start > Ac1 > A>B > B>A > Bc3 > Bc0 > B>C > C>B > Cc3 > Cc0 > C>D > D>C > Dc3 > Dc0 > D>H > H>D","result":"goes dark at H>D after 10 s (f=0.18)"}}
+ERRORS []
+RESULT PASS
+exit 0
+### level 3
+info {"level":3,"occ":127,"boxes":113,"lamps":["Prism Gate Shrine"],"nodes":44,"edges":53} buildms 2
+SOLVE {} {"ok":true,"exp":33130,"ms":3807,"end":0.492,"minM":"3"}
+SOLVE {"margin":25} {"ok":true,"exp":30819,"ms":4061,"end":0.495,"minM":"26"}
+   start (1,1)S     f=0.12 m=100  
+   walk  (1,2)L     f=0.126 m=100  
+   walk  (2,2)      f=0.131 m=98  
+   walk  (3,2)      f=0.137 m=96  
+   walk  (4,2)      f=0.142 m=93  
+   walk  (5,2)K     f=0.148 m=90  
+   walk  (5,3)      f=0.153 m=85  
+   walk  (5,4)P     f=0.159 m=78  
+   act   (5,4)P     f=0.163 m=73 turn the prism 
+   walk  (5,3)      f=0.168 m=66  
+   walk  (5,2)K     f=0.174 m=61  
+   walk  (4,2)      f=0.18 m=59  
+   walk  (3,2)      f=0.185 m=56  
+   walk  (2,2)      f=0.191 m=71  
+   walk  (3,2)      f=0.196 m=86  
+   walk  (2,2)      f=0.202 m=100  
+   walk  (3,2)      f=0.207 m=99  
+   walk  (3,1)      f=0.213 m=97  
+   walk  (3,2)      f=0.219 m=100  
+   walk  (4,2)      f=0.224 m=98  
+   walk  (5,2)K     f=0.23 m=95  
+   walk  (6,2)      f=0.235 m=92  
+   walk  (6,1)      f=0.241 m=90  
+   walk  (5,1)      f=0.247 m=87  
+   walk  (5,2)K     f=0.252 m=84  
+   walk  (4,2)      f=0.258 m=82  
+   walk  (3,2)      f=0.263 m=100  
+   walk  (3,1)      f=0.269 m=97  
+   walk  (3,2)      f=0.274 m=100  
+   walk  (4,2)      f=0.28 m=100  
+   walk  (5,2)K     f=0.286 m=98  
+   act   (5,2)K     f=0.289 m=96 turn the sun-eye 
+   walk  (4,2)      f=0.295 m=100  
+   wait  (4,2)      f=0.307 m=100  
+   walk  (5,2)K     f=0.313 m=99  
+   walk  (5,3)      f=0.319 m=94  
+   walk  (5,4)P     f=0.324 m=86  
+   wait  (5,4)P     f=0.399 m=100  
+   walk  (4,4)      f=0.405 m=94  
+   walk  (3,4)      f=0.41 m=87  
+   walk  (2,4)      f=0.416 m=80  
+   walk  (1,4)      f=0.421 m=73  
+   walk  (1,5)      f=0.427 m=66  
+   walk  (1,6)      f=0.433 m=59  
+   walk  (1,7)      f=0.438 m=51  
+   wait  (1,7)      f=0.451 m=76  
+   walk  (1,8)      f=0.456 m=76  
+   walk  (1,9)      f=0.462 m=68  
+   walk  (2,9)      f=0.467 m=61  
+   walk  (3,9)      f=0.473 m=54  
+   walk  (4,9)      f=0.479 m=47  
+   walk  (5,9)      f=0.484 m=40  
+   walk  (5,10)D    f=0.49 m=33  door
+   walk  (5,11)G    f=0.495 m=26  door
+SOLVE {"wait":false} {"ok":false,"exp":455,"ms":54}
+SOLVE {"wait":false,"speed":9} {"ok":false,"exp":528,"ms":55}
+SOLVE {"act":false} {"ok":false,"exp":5653,"ms":699}
+NAIVE {"straightLineWalls":10,"shortest":"no route: the way is shut at the start (a gate/door/bridge must be opened first)","rush":{"route":"(1,1)S > (2,1) > (3,1) > (4,1) > (5,1) > (5,2)K > (5,3) > (5,4)P > (4,4) > (3,4) > (2,4) > (1,4) > (1,5) > (1,6) > (1,7) > (1,8) > (1,9) > (2,9) > (3,9) > (4,9) > (5,9) > (5,10)D > (5,11)G","result":"door shut at (5,10)D (f=0.19)"}}
+ERRORS []
+RESULT PASS
+exit 0
+### level 4
+info {"level":4,"occ":131,"boxes":131,"lamps":["Noon Shrine"],"nodes":68,"edges":102} buildms 1
+SOLVE {} {"ok":true,"exp":6766,"ms":843,"end":0.665,"minM":"70"}
+SOLVE {"margin":25} {"ok":true,"exp":6183,"ms":1053,"end":0.665,"minM":"70"}
+   start (10,1)S    f=0.16 m=100  
+   walk  (9,1)      f=0.166 m=91  
+   walk  (9,2)      f=0.171 m=100  
+   walk  (8,2)      f=0.177 m=100  
+   walk  (7,2)      f=0.182 m=100  
+   walk  (6,2)      f=0.188 m=100  
+   walk  (6,3)      f=0.193 m=100  
+   wait  (6,3)      f=0.256 m=100  
+   walk  (5,3)w     f=0.262 m=100  West (dawn) gate
+   walk  (4,3)      f=0.267 m=94  West (dawn) gate
+   walk  (4,4)      f=0.273 m=98  
+   walk  (4,5)V     f=0.278 m=89  
+   act   (4,5)V     f=0.282 m=83 pull the dawn lever 
+   walk  (4,4)      f=0.288 m=74  
+   walk  (4,3)      f=0.293 m=73  
+   walk  (5,3)w     f=0.299 m=73  West (dawn) gate
+   walk  (6,3)      f=0.304 m=100  West (dawn) gate
+   walk  (7,3)      f=0.31 m=100  
+   walk  (8,3)      f=0.316 m=100  
+   walk  (8,4)      f=0.321 m=100  
+   walk  (9,4)      f=0.327 m=100  
+   walk  (10,4)     f=0.332 m=100  
+   walk  (11,4)     f=0.338 m=100  
+   walk  (12,4)     f=0.343 m=100  
+   walk  (12,5)     f=0.349 m=100  
+   walk  (13,5)     f=0.355 m=100  
+   wait  (13,5)     f=0.43 m=98  
+   walk  (12,5)     f=0.435 m=95  
+   walk  (11,5)     f=0.441 m=88  
+   walk  (10,5)     f=0.446 m=79  
+   walk  (10,6)n    f=0.452 m=70  North (noon) gate
+   walk  (10,7)     f=0.458 m=82  North (noon) gate
+   walk  (10,8)     f=0.463 m=100  
+   walk  (11,8)     f=0.469 m=100  
+   walk  (12,8)L    f=0.474 m=100  
+   walk  (13,8)     f=0.48 m=100  
+   wait  (13,8)     f=0.642 m=100  
+   walk  (14,8)e    f=0.648 m=100  East (evening) gate
+   walk  (15,8)     f=0.653 m=91  East (evening) gate
+   walk  (16,8)     f=0.659 m=82  
+   walk  (17,8)A    f=0.665 m=73  
+SOLVE {"wait":false} {"ok":false,"exp":44,"ms":9}
+SOLVE {"wait":false,"speed":9} {"ok":false,"exp":44,"ms":9}
+SOLVE {"act":false} {"ok":false,"exp":3454,"ms":590}
+NAIVE {"straightLineWalls":3,"shortest":"no route: the way is shut at the start (a gate/door/bridge must be opened first)","rush":{"route":"(10,1)S > (9,1) > (9,2) > (9,3) > (9,4) > (10,4) > (10,5) > (10,6)n > (10,7) > (11,7) > (12,7) > (13,7) > (13,8) > (14,8)e > (15,8) > (16,8) > (17,8)A","result":"North (noon) gate shut at (10,6)n (f=0.18)"}}
+ERRORS []
+RESULT PASS
+exit 0
+### level 5
+info {"level":5,"occ":12,"boxes":13,"lamps":["Skyhearth"],"nodes":22,"edges":22} buildms 2
+SOLVE {} {"ok":true,"exp":1205,"ms":49,"end":0.533,"minM":"77"}
+SOLVE {"margin":25} {"ok":true,"exp":1133,"ms":37,"end":0.533,"minM":"77"}
+   start start      f=0.12 m=100  
+   walk  Slamp      f=0.124 m=100  
+   walk  start      f=0.128 m=100  
+   walk  Slamp      f=0.132 m=100  
+   wait  Slamp      f=0.157 m=100  
+   walk  start      f=0.161 m=89  
+   walk  Sn         f=0.166 m=77  
+   wait  Sn         f=0.178 m=100  
+   walk  As         f=0.199 m=100  light-bridge 1
+   walk  Ac         f=0.207 m=100  
+   walk  Ane        f=0.217 m=100  
+   wait  Ane        f=0.317 m=100  
+   drop  Cw         f=0.323 m=100  
+   wait  Cw         f=0.361 m=100  
+   walk  Cc         f=0.364 m=93  
+   walk  Cw         f=0.368 m=100  
+   wait  Cw         f=0.393 m=100  
+   walk  Cc         f=0.397 m=100  
+   wait  Cc         f=0.434 m=100  
+   walk  Cn         f=0.439 m=100  
+   wait  Cn         f=0.477 m=100  
+   walk  Ds         f=0.491 m=100  light-bridge 2
+   walk  Dc         f=0.498 m=100  
+   walk  Dn         f=0.504 m=100  
+   walk  Gs         f=0.523 m=100  
+   walk  Gc         f=0.533 m=100  
+SOLVE {"wait":false} {"ok":false,"exp":3,"ms":0}
+SOLVE {"wait":false,"speed":9} {"ok":false,"exp":3,"ms":0}
+SOLVE {"ban":["Ane"]} {"ok":false,"exp":1809,"ms":65}
+SOLVE {"ban":["Aw"],"tEnd":64} {"ok":false,"exp":522,"ms":12}
+NAIVE {"straightLineWalls":0,"shortestLen":135,"shortestPath":["start","Sn","As","Ac","Aw","Be","Bc","Bn","B2s","B2c","B2ne","Gw","Gc"],"rush":{"route":"start > Sn > As > Ac > Ane > Cw > Cc > Cn > Ds > Dc > Dn > Gs > Gc","result":"light-bridge 2 shut at Ds (f=0.16)"}}
+ERRORS []
+RESULT PASS
+exit 0
+### replay 1 margin 25
+REPLAY 1 {"ok":true,"state":"levelwon","f":0.602,"minM":45,"minAt":"walk>(1,7) f=0.571","deaths":0}
+ERRORS []
+RESULT PASS
+exit 0
+### replay 2 margin 40
+REPLAY 2 {"ok":true,"state":"levelwon","f":0.615,"minM":37,"minAt":"wait>Cc2 f=0.552","deaths":0}
+ERRORS []
+RESULT PASS
+exit 0
+### replay 3 margin 25
+REPLAY 3 {"ok":true,"state":"levelwon","f":0.495,"minM":47,"minAt":"walk>(5,11)G f=0.495","deaths":0}
+ERRORS []
+RESULT PASS
+exit 0
+### replay 4 margin 25
+REPLAY 4 {"ok":true,"state":"levelwon","f":0.663,"minM":65,"minAt":"walk>(10,7) f=0.455","deaths":0}
+ERRORS []
+RESULT PASS
+exit 0
+### replay 5 margin 25
+REPLAY 5 {"ok":true,"state":"levelwon","f":0.53,"minM":77,"minAt":"wait>Sn f=0.166","deaths":0}
+ERRORS []
+RESULT PASS
+exit 0

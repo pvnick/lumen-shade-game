@@ -26,3 +26,6 @@ for (const s of SHOTS) {
   await p.close();
 }
 console.log('ERRORS', errs); await b.close();
+
+// v6.1 (review #15): fail the run on page errors
+{ const E = typeof errs !== 'undefined' ? errs : []; if (E.length) { console.log('RESULT FAIL'); process.exitCode = 1; } else console.log('RESULT PASS'); }

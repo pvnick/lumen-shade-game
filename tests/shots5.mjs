@@ -3,10 +3,10 @@ const base = process.argv[2] || 'http://localhost:8765/';
 const outDir = process.argv[3] || '/tmp/s5';
 const SHOTS = [
   { lvl: 0, name: 'v5-0-vale', f: 0.35 },
-  { lvl: 1, name: 'v5-1-elder-canopy', f: 0.6, pos: [984, 7.4, 20], face: 0, pitch: 0.25, dist: 7 },
-  { lvl: 2, name: 'v5-2-prism-hollow', f: 0.47, sw: [0, 1], pos: [2038, 0, 23.5], face: -Math.PI / 2, pitch: 0.22, dist: 6 },
-  { lvl: 3, name: 'v5-3-sundial-temple', f: 0.31, pos: [3045, 0, 10], face: Math.PI * 0.2, pitch: 0.35, dist: 9 },
-  { lvl: 4, name: 'v5-4-drifting-isles', f: 0.5, pos: [4012, 12, 45], face: 0, pitch: 0.3, dist: 9 },
+  { lvl: 2, name: 'v5-1-elder-canopy', f: 0.6, pos: [984, 7.4, 20], face: 0, pitch: 0.25, dist: 7 },
+  { lvl: 3, name: 'v5-2-prism-hollow', f: 0.47, sw: [0, 1], pos: [2038, 0, 23.5], face: -Math.PI / 2, pitch: 0.22, dist: 6 },
+  { lvl: 4, name: 'v5-3-sundial-temple', f: 0.31, pos: [3045, 0, 10], face: Math.PI * 0.2, pitch: 0.35, dist: 9 },
+  { lvl: 5, name: 'v5-4-drifting-isles', f: 0.5, pos: [4012, 12, 45], face: 0, pitch: 0.3, dist: 9 },
 ];
 const b = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', args: ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox'] });
 const errs = [];
@@ -25,3 +25,6 @@ for (const s of SHOTS) {
   await p.close();
 }
 console.log('ERRORS', errs); await b.close();
+
+// v6.1 (review #15): fail the run on page errors
+{ const E = typeof errs !== 'undefined' ? errs : []; if (E.length) { console.log('RESULT FAIL'); process.exitCode = 1; } else console.log('RESULT PASS'); }

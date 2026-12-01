@@ -12,3 +12,6 @@ await p.screenshot({ path: out + '-menu.png' });
 const items = await p.evaluate(() => [...document.querySelectorAll('#levels button, #levels .lvl')].map(e => e.textContent.trim().slice(0, 60)));
 console.log('menu items', JSON.stringify(items));
 console.log('ERR', errs); await b.close();
+
+// v6.1 (review #15): fail the run on page errors
+{ const E = typeof errs !== 'undefined' ? errs : []; if (E.length) { console.log('RESULT FAIL'); process.exitCode = 1; } else console.log('RESULT PASS'); }

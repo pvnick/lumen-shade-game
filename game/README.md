@@ -1,4 +1,4 @@
-# Lumen v6: Foto and the moving sun, with Mazes of Light
+# Lumen v6.1: Foto and the moving sun, with Mazes of Light
 
 Play: open `lumen-standalone.html` directly (a single self-contained file that runs offline), or serve this folder (`python3 -m http.server`) and open `index.html`.
 
@@ -49,3 +49,16 @@ Four puzzle mazes played in order after (or instead of) the original Vale. Each 
 - Maze death: auto-respawn after 1.1 s at the last lamp (checkpoint), keeping time and switches. With no checkpoint, the maze restarts.
 - Budgets: Elder rules shade 12 / dapple 2.5. Prism entry-hall moss (dapple 0.45) plus a shade drain of 8.
 - Tests: tests/v6tele.mjs, tests/shots6.mjs, tests/v6-solver-results.txt.
+
+## v6.1: no soft-locks, day cycles, dreamy textures (2026-11-30)
+
+- **Day cycle:** every maze loops day (160 s), night (40 s), next dawn. Night now drains like deep shade (rules.night = rules.shade), so only lamps carry Foto through it. E at any lamp fast-forwards ×12 for as long as needed, through the night too, and stops when the awaited event happens. Every timed window (gates, bridges, sun-eye, paths) recurs daily. The sundial countdown wraps through the night, and at a lamp or after a respawn it shows "Next: … in N s · press E to wait".
+- **Respawn never resets progress:** levers, crystals and the clock are kept. Foto rekindles at the last lamp he touched, or at the entrance if he touched none. Where the entrance cannot reach the goal from the current time of day (def.startOK: tutorial f 0.05–0.40, Temple f 0.10–0.30), the clock moves forward to the next dawn (startF) rather than rewinding.
+- **Solver:** time wraps modulo the cycle; opts.start / sw0 / m0 start a search from any checkpoint. tests/audit.mjs checks every checkpoint × switch state × time of day (2-cycle horizon). tests/missed.mjs misses a window, dies, re-plans and finishes with real physics.
+- **Dreamy visuals:**
+  - dreamtex.js holds 8 seamless 1024 px tiles plus a pastel sky panorama, generated with Gemini 4 Neon via Google Antigravity (agy) and embedded as WebP data URLs (~0.58 MB). Sources are in assets/dream/.
+  - Normal maps are derived at runtime from tile luminance.
+  - The painterly drifting-cloud sky takes the hour's hue, with pastel dawn/dusk, stars and faint aurora at night.
+  - Lavender haze, pastel pollen, and swaying meadow tufts with glowing flower heads (half density on low quality).
+  - Per level: mossy soil (Elder), crystal floor + lilac rock (Prism), sun-engraved tiles (Temple), meadow tops + cloud rock (Isles), flagstone path + meadow (tutorial; replaces the plain pale floor).
+- Neon code-review fixes #1–#11, #13, #16, #17, #19 (partly), #21 and #24 are in main.js, levels.js, audio.js, sfx.js and the foto-model scripts. foto.glb was rebuilt (1.29 MB, normal map as lossless WebP).
