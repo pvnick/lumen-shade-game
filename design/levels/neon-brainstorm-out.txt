@@ -1,0 +1,47 @@
+1. HOURPIPE GALLERY
+
+Critique:
+- Catch clarity: Very clear. Light pools stepping down a dark corridor teach "stay in the moving spotlight" without text.
+- Does rushing fail? Yes: outrunning the wave puts Foto in shade, while lagging leaves him stranded behind. Pool overlap needs careful tuning; too much allows sprinting, zero feels punishing.
+- Soft-lock risks: No true soft-lock, but a long run without a mid-gallery lamp makes late mistakes tedious (fast-forwarding a full cycle at the start to replay the walk).
+- Telegraphs: Needs pre-ignition and decay cues so players see which pipe lights next and when their current pool is dying; otherwise junctions feel like guesswork.
+
+Sharper twist: Place a gate lever inside a dark side-niche midway down the gallery. Foto cannot detour for it from a pool's center; you must sprint in on a pool's leading edge, hit the lever, and step into the next pipe the instant it ignites. That turns passive pacing into an active timing puzzle.
+
+Name & terrain flavor: "Sunpipe Cloister" - a vaulted honey-sandstone gallery carved beneath an overhanging cliff, pierced by angled sky-shafts.
+Signature props: (1) fluted amber crystal ceiling pipes; (2) brass hour-rings inlaid under each pool; (3) golden dust shafts that pre-glow before igniting; (4) carved sandstone sun-direction chevrons; (5) shuttered bronze skylight irises.
+
+2. GLOAMCAP HOLLOW
+
+Critique:
+- Catch clarity: Strong, memorable inversion ("darkness is the key"), refreshing after five daylight levels.
+- Does rushing fail? Yes: stepping into the shaded hollow by day drains Foto immediately, and entering too late at night traps him when dawn snaps blooms shut.
+- Soft-lock / pacing risk: High friction risk. Night lasts only 40 s versus 160 s of day, creating a tight crossing window and a long wait if missed. Players may also mistake open night air for safe ground instead of only the blooms' pools.
+- Telegraphs: Moonpetal pools must clearly read as safe (cool cyan light matching Foto's charged aura), with buds swelling and chiming at dusk and petals curling inward 5 seconds before sunrise.
+
+Sharper twist: Make it a twilight relay. The outer canyon is sunlit by day and lethal at night; the inner mushroom sinkhole is shaded by day and bloom-lit at night. Players reach the threshold lamp right before sunset, ride the 40-second night across the grotto, and emerge onto the eastern cliff just as dawn breaks, cutting dead wait time.
+
+Name & terrain flavor: "Moonveil Grotto" - a mossy limestone sinkhole roofed by giant shelf-fungi and mist, opening onto sunlit upper ledges.
+Signature props: (1) articulated moonpetal chalices that open at dusk; (2) terraced bioluminescent shelf caps; (3) hanging dewdrop tendrils that chime at nightfall; (4) fallen hollow-log walkways over dark spore beds; (5) glowing night-moths drifting along active blooms.
+
+3. RIMEGLASS CREVASSE
+
+Critique:
+- Catch clarity: Cleverest "aha" catch of the three ("prepare now for a later sun"), rewarding foresight over reflexes.
+- Does rushing fail? Yes: sprinting across the morning bridge without aiming the start sun-eye strands you on the middle shelf beside an unpowered second bridge.
+- Soft-lock risks: Severe frustration risk if the morning bridge vanishes after crossing. Discovering a mis-aim on the middle shelf forces jumping into the crevasse to reset or waiting two full day cycles to backtrack and re-cross.
+- Telegraphs: Aiming an unlit sun-eye blind feels unfair unless it projects a dormant frost-glint sightline or snaps to notched bearings, and both sun-eye and anchors clearly display morning/afternoon sun-arc icons.
+
+Sharper twist: Make "rehearse then execute" the intended solution. Put a lamp beside the start sun-eye so players fast-forward to Day 1 afternoon, aim the live beam directly into the middle prism with zero guesswork, lock it, then fast-forward to Day 2 morning to cross and meet their own beam on the far shelf.
+
+Name & terrain flavor: "Frostlens Chasm" - razor-edged blue glacial shelves suspended over misty abyssal rifts under a crisp alpine sky.
+Signature props: (1) notched brass-and-ice sun-eye turntable; (2) faceted glacier-prism obelisks; (3) etched ice-pane windbreaks showing sun arcs; (4) jagged icicle curtains framing drop-offs; (5) frost-rimed anchor pylons that chime while bridges solidify.
+
+ALTERNATIVE PITCH: STILLWATER CLOISTER
+
+Concept: A sunken marble aqueduct roofed by solid arches, keeping its floor permanently shaded. Along its open southern terrace sit shallow reflecting basins. Only low morning and late-afternoon sun strikes the water shallowly enough to bounce bright caustic light deep under the arches; high noon reflects straight up, plunging the cloister into darkness. A simple sluice valve floods only one basin at a time, so players choose which pool illuminates the next shaded hall and learn to distrust seemingly "safest" midday.
+
+Why it fits: One clear optical catch ("low sun reaches deepest"), rushing at noon fails cleanly, shimmering caustic patches naturally telegraph arriving and retreating light, and lamps beside sluices prevent soft-locks.
+
+Terrain & props: Pale travertine aqueducts above turquoise water channels; (1) bronze sluice wheels; (2) stepped mirror-basins; (3) rippling caustic light pools on shaded stone; (4) mossy colonnade arches; (5) carved water-level sun gauges.
+EXIT 0
