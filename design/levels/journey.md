@@ -1,73 +1,135 @@
-**Premise: the Sun-Road relay.** Long ago, a chain of sun-shrines carried the light from the summit of the world down to
-the Vale. One by one the shrines went dark. The Sun Beacon in the Vale now flickers at its last ember. Foto was kindled at
-the Dawn Shrine, on the lowest step of the Road. He climbs the Sun-Road upward, relighting each shrine's heart (each
-level's goal). His aim is the **Rime Lantern** on the summit glacier, the source. When it is lit, the whole chain blazes
-back down to the Vale. Every goal is a relay node, so every level ends by sending a beam *up* toward the next.
+*Revised 11:37 PM ET to follow Paul's direction: darkness has risen to stand as light's equal, and that is wrong. Light is
+rightfully supreme. Foto restores the true order.*
 
-Every level's goal is already a "heart" or "bloom" (Heartbloom, Heart Prism, Sun Altar, Zenith Bloom), and the lamps are
-the Road's waystations, so the premise fits the shipped levels without rewriting them.
+### Premise: the Counter-Sun
 
-**Geography:** one continuous climb. Hillside cradle → village vale → giant forest canopy → down through the roots into the
-sinkhole → under the mesa → onto the mesa top → up its amber cliff → above the cloud sea → the summit glacier.
+In the true order, light rules and the dark is only its absence: a pause, a resting place, never a power of its own. Then
+something rose that should not be. Opposite the sun, a **Counter-Sun** climbed into the sky: a black disc with a violet
+rim, the dark crowned as the sun's *equal*. It wasn't a war but a false peace, *half the world each*. Under that false
+balance, the shade learned to **imitate** light and to **feed**: it drains life and glow as if it had a right to them. That
+is why shade drains Foto.
 
-**Time arc:** one great day and night across the journey. Dawn (First Light), morning (Vale, Canopy), dusk and night
-(Gloamcap), the next dawn underground (Prism), the full day on the mesa (Temple), the afternoon climb (Hourpipe), the high
-morning above the clouds (Isles), and the cold afternoon at the summit (Rimeglass). The mechanics follow the same arc:
-first *read* the sun, then *wait* for it, *use* the dark, *steer* the light, *schedule* it, *pace* it, *stand on* it, and
-finally *plan around* it.
+The **Sun-Road** was the true order's spine: a chain of sun-shrines from the summit down to the Vale, each holding a
+sun-heart. Under the Counter-Sun the shrines went dark one by one. Where each one failed, the dark set up a mock shrine of
+its own. The Vale's Beacon is down to its last ember.
 
-| # | Level | Story beat: why here | Mechanic beat: why after the last | Entry (what Foto sees or carries) | Exit lure (what draws him on) |
+Foto is kindled at the lowest shrine. He climbs the Road and relights each sun-heart (each level's goal). A relit heart
+**tips the false balance back**: the Counter-Sun visibly shrinks in that level's sky, and the mock shrines go out. At the
+summit, the **Rime Lantern** is the Road's source. When it burns, the Counter-Sun is gone and the order is right again:
+one sun, and a night that is only night.
+
+The premise is never spoken in labels. It's carried by imagery: a **false balance**, a dark that **copies** light, and
+**things that should not be**.
+
+### The imagery of the false equal
+
+Every item below is dressing and presentation. None of it adds a hidden hazard.
+
+- **The Counter-Sun** on the skybox, opposite the real sun's arc. It's largest in early levels and shrinks with each relit
+  heart. It casts nothing: Foto's light is ruled by the real sun only.
+- **Shadow-lamps:** mock wards the dark builds beside dead shrines. Black iron, a violet-black flame that burns
+  *downward*, and an **inverted** sun-glyph on the base.
+- **Inverted sun-glyphs:** the Road's sun-and-flower crest carved upside-down, rays pointing inward, on walls the dark has
+  claimed.
+- **Mirror-shade:** in deep shade, a dim violet silhouette of Foto walks a step behind him, copying his glow as a dark
+  outline. It's a cosmetic reflection only, and it fades instantly in sunlight.
+- **Scales out of true:** balance-scales and twin pillars, one gold and one black, set level. Purified, the gold pan sinks
+  and the black pillar cracks.
+- **Things that should not be:** flowers that face *away* from the sun; ferns that grow toward shade; shadows that point
+  the wrong way for a beat before snapping true. That last one is decor only, away from any route.
+
+### Fairness rules for the dark's mimicry
+
+These rules are binding for every level.
+
+1. **A false light never helps or hurts by itself.** Shadow-lamps are **not** lamps in code. They aren't in `w.lamps`,
+   give no E prompt, and set no checkpoint. Standing near one is exactly as dark as the shade around it, so the meter
+   tells the truth instantly.
+2. **False is readable before it can matter.** Three cues that can't be confused:
+   - Colour: **violet-black is never safe, warm gold or white is always safe**.
+   - Shape: the flame burns down and the glyph is inverted.
+   - Behaviour: no warm ring on the ground, and the meter doesn't rise.
+
+   Shadow-lamps are never placed where the player has to choose a ward under time pressure. They stand only by dead
+   shrines, in the open, and away from the critical path.
+3. **The real telegraphs stay exactly as in v6:**
+   - Shade-creep motes 2.5 s ahead. Now drawn as violet tendrils, same timing and sound.
+   - Bridge and gate flicker ~2.3–3 s ahead.
+   - Event countdowns and E-wait auto-stop.
+
+   The mimicry never imitates a telegraph. Nothing flickers like a fading bridge unless a bridge is fading.
+4. **Mirror-shade only ever appears where Foto is already losing light.** It confirms the meter and never contradicts it.
+
+**Sound:** the existing shade layer (low-pass, ducking, drone) becomes the Counter-Sun's voice. Add a faint *reversed*
+echo of Foto's own glow chime inside the drone: the dark copying him. Each relit heart plays a clean major chord that
+resolves the drone, and the reversed echo is silent from then on.
+
+### Gloamcap Hollow: the last true light in the dark
+
+Moonlight is **sunlight held in the night**, the sun's own light still ruling after it sets. That's the proof that the
+dark was never light's equal. Under the Elder Canopy, the **moonpetals** are the last flowers that still drink it. The
+Counter-Sun's shade owns the hollow by day (the Gloam drains 18/s), and at night it expects the hollow to be its own. But
+at dusk the moonpetals open and shine with the sun's borrowed light, which is **true light** holding out in the dark.
+
+- The catch, *"the dark is the key"*, now reads: *"even at night, the light is still the sun's."*
+- Foto doesn't walk "with" the dark. He walks the moonpetals' path *through* it.
+- The **Moon Chalice** at the end gathers that held sunlight, and its silver beam joins the Road.
+
+Fairness: the moonpetals glow **silver-white with a gold core**, never violet. Around them the dark has planted
+**mock-petals**: black, closed, and turned away. They stand off the trail and give no light, and the meter shows that
+at once.
+
+The mechanics don't change. Intro card:
+
+> *"By day the shade under the caps is the deepest Foto has seen. But at dusk the moonpetals open, and they shine with
+> the sun's light, held through the night. Wait at the Threshold ward; go when they open; stay petal to petal. Trust only
+> the silver."*
+
+### The journey, level by level
+
+| # | Level | Story beat | Mechanic beat: why after the last | Entry (what Foto sees or carries) | Exit lure (what draws him on) |
 |---|---|---|---|---|---|
-| 1 | **First Light** (tutorial) | Foto is kindled at the Dawn Shrine, the Road's first step | Light good, shade bad; the sun moves; wait at a lamp (E) | Dawn; a newborn glow in a vine-roofed hillside walk | The First Bloom opens. Below, the Vale's Sun Beacon flickers weakly |
-| 2 | **The Sunlit Vale** (prologue) | He goes down to the village to reach the failing Beacon | Free roam: lamps, climbing, the moving sun at scale | Morning; cottages, giant trees, the dim Beacon | The Beacon flares just enough to throw a thin beam into the Elder forest. The Road begins there |
-| 3 | **Elder Canopy** | The Road climbs into the canopy toward the Heartwood | The first lever. The whole forest's shadow swings at noon | Morning; rope bridges, and the Beacon-beam ending in the Heartwood | The Heartbloom opens at dusk. Its petals point *down*: a moon-pale glow under the roots |
-| 4 | **Gloamcap Hollow** (NEW) | The next shrine is under the forest, in the sinkhole the roots hold up | Night becomes a resource. Only lamp-waiting is reused | Late afternoon; the canopy's roots overhead; a Heartbloom petal drifts down with him | The Moon Chalice fills at night. At dawn its light runs into a crystal fissure in the mesa wall |
-| 5 | **Prism Hollow** | The fissure leads under the mesa to the Heart Prism | Steering light: a sun-eye, prisms, a beam lock. A beam is walkable light, like the petals' | Dawn; a cave mouth lit by the Chalice's blue glow, then the first skylight well | The Heart Prism fires a beam up through the mesa roof. A sun is engraved where it lands, on the temple floor above |
-| 6 | **Temple of the Sundial** | The beam marks the temple on the mesa top | Scheduling: hour-gates and louvres. Plan a whole day | Morning; Foto climbs out of a floor-shaft into the Court of Hours | The Sun Altar lights. The gnomon's shadow points at a stair cut into the amber cliff behind the temple |
-| 7 | **Hourpipe Gallery** (NEW) | The temple's back stair climbs the cliff through the old pipe-gallery | Pacing: hours as a moving path. A breather after Temple | Morning; the gnomon-shadow arrow on the gallery mouth; cloud islands visible far above through the pipes | The Amber Heart catches the last pool and lights a skyward ray. At the cliff top, the first floating isle is moored by a light-bridge |
-| 8 | **Drifting Isles** | Above the cliff, the Road crosses the cloud sea | Standing on light: light-bridges and clouds. A falling death | Morning; the Amber ray ending at the Skyhearth; the glacier peak behind the clouds | The Zenith Bloom opens. Its beam strikes the summit glacier, and an ice ridge glints with a sleeping sun-eye |
-| 9 | **The Rimeglass Crevasse** (NEW) | The summit glacier and the source, the Rime Lantern | Planning around light: L5's beams feed L8's bridges | Late morning; the Zenith beam frozen into the ridge ice | Lighting the Rime Lantern sends the relay back down through every shrine. The ending shows the Vale Beacon blazing |
+| 1 | **First Light** (tutorial) | Foto is kindled at the Dawn Shrine. A small Counter-Sun hangs low opposite the dawn | Light heals, shade drains; the sun moves; wait at a ward (E) | Dawn; a newborn glow; one inverted glyph under the west path's roof | The First Bloom flares and the glyph cracks. Below, the Vale's Beacon gutters beside a black twin, a shadow-lamp |
+| 2 | **The Sunlit Vale** (prologue) | A village living by the false balance: cottages with one gold shutter and one black, shadow-lamps on half the posts | Free roam at scale: wards, climbing, the sun | Morning; the dimming Beacon and its black twin | The Beacon flares and its twin goes out. A beam strikes into the Elder forest, where the Counter-Sun's shade is deepest |
+| 3 | **Elder Canopy** | The Elders' great shadow-wall has been taught to move like a second sun's shade | First lever; the shadow-wall swings at noon | Morning; rope bridges; ferns growing *toward* the gloom; the Beacon-beam at the Heartwood | The Heartbloom opens and the ferns turn back to the light. Below the roots, a silver glow holds out |
+| 4 | **Gloamcap Hollow** (NEW) | The last true light in the night: the moonpetals | Night crossing; only ward-waiting is reused | Late afternoon; a Heartbloom petal drifts down with Foto; mock-petals turned away | The Moon Chalice fills. At dawn its silver runs into a crystal fissure where the mesa's crystals have been turned to black glass |
+| 5 | **Prism Hollow** | Crystals that should bend sunlight have been mirrored dark: half the prisms are black twins | Steering light: sun-eye, prisms, beam lock | Dawn; the Chalice's silver at the cave mouth | The Heart Prism fires up through the mesa and burns a true, upright sun-glyph into the temple floor |
+| 6 | **Temple of the Sundial** | The temple keeps two gnomons now, one gold and one black, and the black one casts no shadow. The hours have been made "equal" | Scheduling: hour-gates and louvres | Morning; Foto rises into the Court of Hours | The Sun Altar lights, the black gnomon falls, and the true shadow points at a stair in the amber cliff |
+| 7 | **Hourpipe Gallery** (NEW) | Every sun-pipe has a black counter-pipe beside it that pours nothing | Pacing: hours as a moving path. A breather after Temple | Morning; the true shadow's arrow on the gallery mouth | The Amber Heart drinks the last pool and the counter-pipes shatter. Above the cliff, the first sky-isle hangs moored by a light-bridge |
+| 8 | **Drifting Isles** | The storm bank is the Counter-Sun's court. Black clouds drift in perfect step with the white ones | Standing on light: light-bridges, clouds, falling | Morning; the Amber ray ending at the Skyhearth; the Counter-Sun huge over the summit | The Zenith Bloom splits the storm bank. Its beam strikes the summit glacier, where a sun-eye sleeps in the ice |
+| 9 | **The Rimeglass Crevasse** (NEW) | The source. The Counter-Sun stands at its zenith over the glacier, and the ice mirrors it everywhere | Planning around light: L5's beams feed L8's bridges | Late morning; the Zenith beam frozen into the ridge | The Rime Lantern burns and the Counter-Sun goes out. The ending runs down the Road, each shrine flaring and each black twin falling. One sun; night is only night |
 
-**Why the inserts sit where they do:**
-- **Gloamcap at 4:** it's the simplest new idea (only waiting is reused), so it belongs early. Geographically it's the only
-  sensible way down from the canopy into the mesa caves. Its night gives a natural "next dawn" start for Prism Hollow.
-- **Hourpipe at 7:** it keeps Temple's hour-reading but removes gates, which eases the curve after the hardest level.
-  It's also the physical climb from the mesa top to the clouds.
-- **Rimeglass at 9:** it combines Prism's beams with the Isles' bridges, so it has to come after both. As the summit, it
-  is the natural ending.
+**Why the inserts sit where they do:** unchanged from v1.
+- **Gloamcap at 4:** night is taught early and alone, it's the way down from the canopy, and it gives Prism its next-dawn
+  start.
+- **Hourpipe at 7:** a gentler pacing level after the hardest one, and the climb to the clouds.
+- **Rimeglass at 9:** it combines beams and bridges, so it comes after both, and it's the summit.
 
-There's no reorder of existing levels: the menu becomes `[1, 0, 2, G, 3, 4, H, 5, R]`, with the new indices wherever
-Coder appends them.
+The order of existing levels doesn't change.
 
-**Make the flow felt: connecting props and vistas.**
+### Dressing, telegraphs and sound per level
 
-1. **Relic motes** (Art + Coder): each solved goal adds a small mote that orbits Foto in later levels, and he carries them
-   into the next level:
-   - leaf-green (Heartbloom)
-   - moon-cyan (Chalice)
-   - prism-white (Heart Prism)
-   - gold (Sun Altar)
-   - amber (Amber Heart)
-   - zenith-pink (Zenith Bloom)
+These are proposals only. Nothing has been sent to Art, Coder or Sound.
 
-   Code: a per-save list from `lumenSolved2` adds sprites to Foto.
-2. **Relay beams on the skybox** (Coder): each solved level adds a thin vertical beam far off in its direction, visible
-   from later levels. The `theme` could take a `relayBeams` list.
-3. **Next-level vista** (Art + Coder):
-   - Each maze places the next level's landmark on its horizon: the Isles silhouette from Hourpipe's cliff, the Elder wall
-     from the Vale.
-   - Cheapest version: one billboard or low-poly landmark per level, placed beyond `bounds` in the exit direction.
-4. **Exit lures** (Coder): `outro` card text plus a short camera tilt toward the exit vista on `levelDone`. For example,
-   on Temple's outro the camera follows the gnomon shadow to the cliff stair.
-5. **Sun-Road waystones** (Art): a shared carved sun-and-flower disc at every maze entrance, dressed per biome (moss,
-   quartz, sandstone, amber, ice), so the player recognizes "the Road" everywhere.
-6. **Shared lamp silhouette** (Art): one lamp design (the existing `Lamp_Shrine`) with a per-biome trim: vines, a cap,
-   quartz, a sandstone collar, amber, frost.
-7. **Start times that carry over** (Coder, data only):
-   - Gloamcap startF 0.60 (already in the draft).
-   - Prism stays 0.12, which reads as the dawn after Gloamcap's night.
-   - Rimeglass 0.10, after the Zenith morning.
+| Level | Imagery of the false equal (Art) | Telegraph tie-in (Coder, timing unchanged) | Sound |
+|---|---|---|---|
+| First Light | Inverted glyph under the west roof; flowers facing away from the sun | Creep motes as violet tendrils | Reversed-chime echo in the shade drone |
+| Vale | Gold/black shutters; shadow-lamps on posts; the Beacon's black twin | None new. Shadow-lamps have no E prompt and no ring | Same |
+| Elder Canopy | Ferns leaning toward shade; ash bark on the shadow sides | Unchanged | Gloom drone below the bridges |
+| Gloamcap | Silver-gold moonpetals vs black, turned-away mock-petals off the trail | Petal close: strobe, 3 s, unchanged | Clean bell for petals; drone for the Gloam |
+| Prism Hollow | Black twin crystals beside the true ones (decor, not interactable) | Interactables keep their gold arrow; black twins have none | Crystal ring when cleansed |
+| Temple | The black gnomon (no shadow); scales set level | Gate flicker unchanged; the hour stones stay gold | Stone grind |
+| Hourpipe | Black counter-pipes that never pour | Only true pipes pre-glow (gold); counter-pipes never glow | Pipe pour vs a hollow silence |
+| Drifting Isles | Black clouds mirroring the white | Bridge-fade flicker unchanged (orange) | Storm with reversed echoes |
+| Rimeglass | Mirror-ice reflecting the Counter-Sun; frost veins | Bridge flicker unchanged; the socket glows gold when fed | Ice crackle |
 
-   No timing changes are needed for existing levels.
-8. **Sound** (Sound): a relay "beam-up" stinger on every level completion, pitched one step higher per shrine, so the
-   climb is heard too.
+**Connecting props and vistas:**
+1. **The shrinking Counter-Sun:** one skybox element whose size is driven by the number of solved hearts. It's the
+   game's whole progress bar, written in the sky.
+2. **Sun-heart motes:** a gold mote per relit heart orbits Foto in later levels.
+3. **Black twins fall:** every goal has a dark mock-twin nearby that collapses on `levelDone`.
+4. **Next-shrine vista:** each maze shows the next level's landmark in the exit direction.
+5. **Wards vs shadow-lamps:** one shared true-ward silhouette (`Lamp_Shrine`), always gold with a warm ground ring, next
+   to its readable counterfeit.
+6. **Waystones:** an upright sun-glyph where the order holds, an inverted one where the dark has claimed. Each flips
+   upright when its heart is relit.

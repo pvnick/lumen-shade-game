@@ -129,7 +129,7 @@ export function makeDrafts(H) {
     const def = {
       id: 'gloamcap-hollow', name: 'Gloamcap Hollow', sub: 'Moonpetals that open only in the dark',
       goalName: 'Moon Chalice',
-      intro: 'Under the giant <b>gloamcaps</b> lies the deepest shade Foto has ever seen. No sun reaches it, ever. But the <b>moonpetals</b> that line the Gloam drink the dark: at <b>dusk</b> they open and glow until <b>dawn</b>. Cross the sunny Ring Meadow by day, wait at the <b>Threshold Lamp</b>, and go when the petals open. Stay petal to petal: the night air drains as fast as shade.',
+      intro: 'By day the shade under the giant <b>gloamcaps</b> is the deepest Foto has ever seen. But at <b>dusk</b> the <b>moonpetals</b> open, and they shine with the sun\'s own light, held through the night until <b>dawn</b>. Cross the sunny Ring Meadow, wait at the <b>Threshold Lamp</b> (E), and go when they open. Stay petal to petal: the night air drains as fast as shade. <i>Trust only the silver.</i>',
       outro: 'The Moon Chalice fills with petal-light. Foto has learned the night can be kind.',
       day: 160, night: 40, startF: 0.60, rules: { shade: 18, night: 18, dapple: 3, sun: 30 },   // starts late afternoon: Foto drops in from the Elder Canopy as the day wanes
       theme: { skyTop: 0x3a4a9a, skyHor: 0xd8c0f0, skyMix: 0.5, fog: 0x4a4070, fogMix: 0.7, fogNear: 30, fogFar: 150, hemi: 0.85, sun: 1.05 },
