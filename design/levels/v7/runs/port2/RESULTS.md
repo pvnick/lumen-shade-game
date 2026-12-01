@@ -25,3 +25,5 @@ Longest lamp-to-lamp = longest stretch of the careful plan between lamp rings, n
 | L7 Drifting Isles | mobile | 73.4 / 36 | 18.5 | 70.6 / 19 | fails | fails | Skyhearth light-bridge shut at 8,3 (f=0.14) | 10 / 0 |
 | L7 Drifting Isles | low | 73.4 / 36 | 18.5 | 70.6 / 19 | fails | fails | Skyhearth light-bridge shut at 8,3 (f=0.14) | 10 / 0 |
 | L8 Rimeglass Crevasse | high | 80.9 / 35 | 15 | 69.2 / 13 | fails | fails | goes dark at 70,5 after 33 s (f=0.32) | 192 / 0 |
+| L8 Rimeglass Crevasse | mobile | 80.9 / 33 | 15 | 69.2 / 13 | fails | fails | rime bridge shut at 28,5 (f=0.20) | 192 / 0 |
+| L8 Rimeglass Crevasse | low | 80.9 / 33 | 15 | 69.2 / 13 | fails | fails | rime bridge shut at 28,5 (f=0.20) | 192 / 0 |
