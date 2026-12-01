@@ -3,7 +3,18 @@
 // low-passed (muffled) in deep shade; the shade layer + a synthesized low drone fade in. Partial in dappled
 // light, fast recovery in sun. Web Audio, started from the Play click. Volume + mute remembered in localStorage.
 const TRACKS = ['day', 'night', 'shade'];
+const AMB_GAINS = {
+  vale: 0.35,
+  'first-light': 0.30,
+  'elder-canopy': 0.38,
+  'prism-hollow': 0.34,
+  'sundial-temple': 0.35,
+  'drifting-isles': 0.36,
+};
+const AMB_XFADE = 1.8; // seconds, equal-power crossfade on world switch
 let ctx = null, master = null, bus = null, lp = null, drone = null, gains = {}, started = false, ready = false;
+let ambWorld = null;
+const ambBuffers = new Map(), ambLoading = new Set(), ambFailed = new Set(), ambNodes = new Map();
 let volume = 0.6, muted = false, lastShade = 0;
 try { const v = parseFloat(localStorage.getItem('lumenMusicVol')); if (!isNaN(v)) volume = Math.min(1, Math.max(0, v)); muted = localStorage.getItem('lumenMusicMuted') === '1'; } catch (e) {}
 const listeners = [];
@@ -29,18 +40,108 @@ function makeDrone() { // two detuned low saws + a fifth, low-passed, slow tremo
   return out;
 }
 
+function rampEqualPower(param, to, dur) {
+  const t = ctx.currentTime;
+  const from = param.value;
+  if (param.cancelAndHoldAtTime) { try { param.cancelAndHoldAtTime(t); } catch (e) { param.cancelScheduledValues(t); param.setValueAtTime(from, t); } }
+  else { param.cancelScheduledValues(t); param.setValueAtTime(from, t); }
+  if (Math.abs(to - from) < 1e-4 || dur <= 0) { param.setValueAtTime(to, t); return; }
+  const N = 33, curve = new Float32Array(N), fadeIn = to > from;
+  for (let i = 0; i < N; i++) {
+    const u = i / (N - 1);
+    curve[i] = fadeIn
+      ? from + (to - from) * Math.sin(u * Math.PI * 0.5)
+      : to + (from - to) * Math.cos(u * Math.PI * 0.5);
+  }
+  param.setValueCurveAtTime(curve, t, dur);
+}
+
+function startAmbienceNode(id, buf) {
+  if (!ctx || !bus || ambWorld !== id) return;
+  const existing = ambNodes.get(id);
+  const target = AMB_GAINS[id] ?? 0;
+  if (existing) {
+    if (existing.stopTimer) { clearTimeout(existing.stopTimer); existing.stopTimer = null; }
+    existing.target = target;
+    rampEqualPower(existing.gain.gain, target, AMB_XFADE);
+    return;
+  }
+  const g = ctx.createGain(); g.gain.value = 0; g.connect(bus);
+  const s = ctx.createBufferSource(); s.buffer = buf; s.loop = true; s.connect(g);
+  s.start(0);
+  const node = { gain: g, src: s, target, stopTimer: null };
+  ambNodes.set(id, node);
+  rampEqualPower(g.gain, target, AMB_XFADE);
+}
+
+function activateAmbience(id) {
+  if (!ctx || !bus) return;
+  for (const [k, node] of ambNodes) {
+    if (k === id) continue;
+    if (node.stopTimer) clearTimeout(node.stopTimer);
+    node.target = 0;
+    rampEqualPower(node.gain.gain, 0, AMB_XFADE);
+    node.stopTimer = setTimeout(() => {
+      if (ambWorld !== k && ambNodes.get(k) === node) {
+        try { node.src.stop(); } catch (e) {}
+        try { node.gain.disconnect(); } catch (e) {}
+        ambNodes.delete(k);
+      }
+    }, Math.round((AMB_XFADE + 0.2) * 1000));
+  }
+  if (!id || !(id in AMB_GAINS)) return;
+  if (ambNodes.has(id)) { startAmbienceNode(id, ambBuffers.get(id)); return; }
+  if (ambBuffers.has(id)) { startAmbienceNode(id, ambBuffers.get(id)); return; }
+  if (ambLoading.has(id) || ambFailed.has(id)) return;
+  ambLoading.add(id);
+  fetch(srcFor(`ambience/${id}`))
+    .then(r => { if (!r.ok) throw new Error(r.status + ' ambience/' + id); return r.arrayBuffer(); })
+    .then(b => new Promise((res, rej) => ctx.decodeAudioData(b, res, rej)))
+    .then(buf => {
+      ambLoading.delete(id);
+      ambBuffers.set(id, buf);
+      if (ambWorld === id) startAmbienceNode(id, buf);
+    })
+    .catch(err => {
+      ambLoading.delete(id);
+      ambFailed.add(id);
+      console.warn('Lumen ambience: could not load', id, err && err.message);
+    });
+}
+
 export const music = {
   get volume() { return volume; }, get muted() { return muted; }, get ready() { return ready; },
   get ctxState() { return ctx ? ctx.state : 'none'; },
   get ctx() { return ctx; }, get out() { return master; },   // v6: sound effects share the context and master volume
+  get ambience() {
+    const g = {};
+    for (const [k, n] of ambNodes) g[k] = +n.gain.gain.value.toFixed(3);
+    return {
+      world: ambWorld,
+      loaded: [...ambBuffers.keys()],
+      failed: [...ambFailed],
+      active: [...ambNodes.keys()],
+      gains: g,
+      targetGain: ambWorld ? (AMB_GAINS[ambWorld] ?? 0) : 0,
+    };
+  },
   get levels() {
     const o = {}; for (const k in gains) o[k] = +gains[k].gain.value.toFixed(3);
     if (bus) { o.bus = +bus.gain.value.toFixed(3); o.lowpassHz = Math.round(lp.frequency.value); o.drone = +drone.gain.value.toFixed(3); o.shadeIn = +lastShade.toFixed(3); }
+    if (master) o.master = +master.gain.value.toFixed(3);
+    let ambSum = 0; for (const n of ambNodes.values()) ambSum += n.gain.gain.value;
+    o.ambience = +ambSum.toFixed(3);
     return o;
   },
   onChange(f) { listeners.push(f); f({ volume, muted, ready }); },
+  setWorld(worldId) {
+    const next = worldId || null;
+    if (next === ambWorld && (!ctx || !next || ambNodes.has(next) || ambLoading.has(next) || ambFailed.has(next))) return;
+    ambWorld = next;
+    if (ctx) activateAmbience(ambWorld);
+  },
   start() { // call from a user gesture
-    if (started) { if (ctx && ctx.state === 'suspended') ctx.resume(); return; }
+    if (started) { if (ctx && ctx.state === 'suspended') ctx.resume(); if (ambWorld) activateAmbience(ambWorld); return; }
     started = true;
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     ctx = new AC(); master = ctx.createGain(); master.gain.value = outLevel(); master.connect(ctx.destination);
@@ -58,6 +159,7 @@ export const music = {
           if (name === 'day') { ready = true; notify(); }
         }).catch(err => console.warn('Lumen music: could not load', name, err && err.message));
     }
+    if (ambWorld) activateAmbience(ambWorld);
     notify();
   },
   // dayAmt 0..1 (1 = full day), shade 0..1 (0 sun, ~0.3-0.7 dappled, 1 deep shade), drain 0..1 (1 = nearly dark), state string
