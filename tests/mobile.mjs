@@ -122,6 +122,34 @@ async function tapEl(page, cdp, selector, holdMs = 45) {
   return c;
 }
 
+// In-page PointerEvents so tap vs hold is not inflated by CDP + a slow swiftshader frame.
+async function pointerTapEl(page, selector) {
+  await page.evaluate(sel => {
+    const el = document.querySelector(sel);
+    const r = el.getBoundingClientRect();
+    const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    const common = { bubbles: true, cancelable: true, pointerId: 21, pointerType: 'touch', clientX: x, clientY: y, isPrimary: true };
+    el.dispatchEvent(new PointerEvent('pointerdown', common));
+    el.dispatchEvent(new PointerEvent('pointerup', common));
+  }, selector);
+}
+async function pointerHoldEl(page, selector, holdMs) {
+  await page.evaluate(sel => {
+    const el = document.querySelector(sel);
+    const r = el.getBoundingClientRect();
+    const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 22, pointerType: 'touch', clientX: x, clientY: y, isPrimary: true }));
+  }, selector);
+  await page.waitForFunction(() => window.__touch && __touch.hold.down, { timeout: 5000 });
+  await sleep(holdMs);
+  await page.evaluate(sel => {
+    const el = document.querySelector(sel);
+    const r = el.getBoundingClientRect();
+    const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    el.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, pointerId: 22, pointerType: 'touch', clientX: x, clientY: y, isPrimary: true }));
+  }, selector);
+}
+
 async function dragTouch(cdp, x0, y0, x1, y1, steps = 8, stepMs = 35, holdEndMs = 0, id = 1) {
   await touchStart(cdp, [{ x: x0, y: y0, id }]);
   for (let i = 1; i <= steps; i++) {
@@ -290,15 +318,15 @@ async function main() {
     }, mazeIdx);
     await nextFrames(page, 2);
     // Long hold (> 320ms): keys.KeyE should be true while held, and releasing should NOT toggle waiting
-    await touchStart(cdp, [{ x: restC.x, y: restC.y, id: 3 }]);
-    await sleep(360);
+    const holdPromise = pointerHoldEl(page, '#tRest', 400);
+    await page.waitForFunction(() => window.__touch && __touch.hold.down, { timeout: 5000 });
     const duringHold = await page.evaluate(() => ({
       keyE: !!__game.keys.KeyE,
       holdDown: __touch.hold.down,
       holdDur: __touch.hold.duration,
       hasClass: document.getElementById('tRest').classList.contains('holding'),
     }));
-    await touchEnd(cdp, []);
+    await holdPromise;
     await nextFrames(page, 2);
     const afterHold = await page.evaluate(() => ({
       keyE: !!__game.keys.KeyE,
@@ -310,7 +338,8 @@ async function main() {
     check(!afterHold.keyE && !afterHold.holdDown && afterHold.relDur >= 0.28 && !afterHold.waiting, `Hold-E release (${afterHold.relDur.toFixed(2)}s) does NOT trigger short-tap wait`);
 
     // Short tap (< 280ms) on #tRest near lamp -> toggles waiting ON
-    await tapAt(cdp, restC.x, restC.y, 60);
+    // Dispatch down+up in one task so a slow frame cannot stretch the press past the tap threshold.
+    await pointerTapEl(page, '#tRest');
     await nextFrames(page, 2);
     const afterTapE = await page.evaluate(() => ({
       waiting: __game.waiting,
@@ -322,7 +351,7 @@ async function main() {
     }));
     check(afterTapE.waiting === true, `Short-tap #tRest toggles waiting at lamp (${JSON.stringify(afterTapE)})`);
     // Short tap again -> stops waiting
-    await tapAt(cdp, restC.x, restC.y, 40);
+    await pointerTapEl(page, '#tRest');
     await nextFrames(page, 2);
 
     // 6. Interact via #tUse in Prism Hollow
