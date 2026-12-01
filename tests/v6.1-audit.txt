@@ -1,4 +1,4 @@
-# v6.1 soft-lock audit (local build, solver with act drain). Prism pending.
+# v6.1 soft-lock audit (solver: wrapped day cycle, act drains like waiting). Every checkpoint x switch state x 8 times of day, 2-cycle horizon.
 === level 1 First Light: 16 runs, 0 soft-locks, 1359 ms, max expansions 2532
   checkpoints: maze start -> (5,2)S; Dawn Shrine -> (3,9)L (1.6 m)
   switch states: -
@@ -15,3 +15,11 @@
   checkpoints: maze start -> start; Rootlamp -> Ac2 (1.6 m); East Bough Lantern -> Fc3 (1.6 m)
   switch states: 0 1
   longest time to goal: 223 s (from East Bough Lantern, sw=0, start f=0.47)
+=== level 3 Prism Hollow: 256 runs, 0 soft-locks, 1469295 ms, max expansions 132464
+  checkpoints: maze start -> (1,1)S; Prism Gate Shrine -> (1,2)L (0.4 m)
+  switch states: 00 01 02 03 10 11 12 13 20 21 22 23 30 31 32 33
+  longest time to goal: 204 s (from maze start, sw=12, start f=0.47)
+TOTAL 368 runs, 0 soft-locks
+ERRORS []
+RESULT PASS
+EXIT 0
