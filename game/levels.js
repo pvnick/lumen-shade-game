@@ -71,10 +71,19 @@ function beamMesh(K, color) {
 function lever(K, h, x, y, z, yaw) {
   const { THREE } = K;
   const g = new THREE.Group(); g.position.set(h.X(x), y, h.Z(z)); g.rotation.y = yaw; h.add(g);
-  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.45, 0.4, 8), K.mat.darkwood); base.position.y = 0.2; base.castShadow = true; g.add(base);
-  const arm = new THREE.Group(); arm.position.y = 0.4; g.add(arm);
-  const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 1.1, 6), K.mat.darkwood); stick.position.y = 0.55; arm.add(stick);
-  const knob = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), new THREE.MeshStandardMaterial({ color: 0xffe9b0, emissive: 0xffb040, emissiveIntensity: 2 })); knob.position.y = 1.1; arm.add(knob);
+  let arm;
+  if (K.lib?.has('Lever_Base')) {
+    const mdl = K.lib.clone('Lever_Base'); g.add(mdl);
+    arm = mdl.getObjectByName('Lever_Arm') || mdl;
+    if (arm === mdl) {
+      arm = new THREE.Group(); arm.position.y = 0.4; g.add(arm);
+    }
+  } else {
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.45, 0.4, 8), K.mat.darkwood); base.position.y = 0.2; base.castShadow = true; g.add(base);
+    arm = new THREE.Group(); arm.position.y = 0.4; g.add(arm);
+    const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 1.1, 6), K.mat.darkwood); stick.position.y = 0.55; arm.add(stick);
+    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), new THREE.MeshStandardMaterial({ color: 0xffe9b0, emissive: 0xffb040, emissiveIntensity: 2 })); knob.position.y = 1.1; arm.add(knob);
+  }
   arm.rotation.x = -0.7;
   return { g, arm, set(on) { arm.userData.t = on ? 0.7 : -0.7; }, tick(dt) { const t = arm.userData.t ?? -0.7; arm.rotation.x += (t - arm.rotation.x) * Math.min(1, dt * 6); } };
 }
@@ -109,8 +118,12 @@ const L1 = (() => {
     for (const k of 'ABCDEFG') K.giant(h.X(T[k][0]), h.Z(T[k][1]), idx[k]);
     // the Heartwood (goal tree): same giant, but thorned instead of vined, so it can only be reached by its bridge
     const n0 = K.root.children.length;
-    K.giant(h.X(T.H[0]), h.Z(T.H[1]), 7);
+    K.giant(h.X(T.H[0]), h.Z(T.H[1]), 7, { noVines: true });
     for (const o of K.root.children.slice(n0)) if (o.material === K.mat.vine) o.visible = false;
+    if (K.lib?.has('Tree_Gloom')) {
+      const gloom = K.lib.clone(K.quality === 'low' && K.lib.has('Tree_Gloom_LOD1') ? 'Tree_Gloom_LOD1' : 'Tree_Gloom');
+      gloom.position.set(h.X(T.H[0]), 0, h.Z(T.H[1] + 6)); gloom.scale.setScalar(1.3); h.add(gloom);
+    }
     for (const c of K.cyls) if (Math.abs(c.x - h.X(T.H[0])) < 0.01 && Math.abs(c.z - h.Z(T.H[1])) < 0.01) c.climb = false;
     const thornM = new THREE.MeshStandardMaterial({ color: 0x3a1420, roughness: 0.6, emissive: 0x200008 });
     const thorns = [];
@@ -164,6 +177,13 @@ const L1 = (() => {
       const blm = new THREE.Mesh(K.mergeGeos(bl), K.leafD.m); blm.customDepthMaterial = K.leafD.d; blm.position.set(h.X(0), 0, h.Z(0)); blm.castShadow = true; h.add(blm);
       h.col(0, 0, (WALL.z0 + WALL.z1) / 2, 6.4, WALL.top, WALL.z1 - WALL.z0, 0, { occlude: false });
       h.occBox(0, 5, (WALL.z0 + WALL.z1) / 2, WALL.x1 - WALL.x0, WALL.top - 5, WALL.z1 - WALL.z0, 0);
+      if (K.lib?.has('Tree_Elder_A')) {
+        const names = ['Tree_Elder_A', 'Tree_Elder_B', 'Tree_Elder_C'].filter(n => K.lib.has(n));
+        for (let k = 0; k < 7; k++) {
+          const z = WALL.z0 + 4 + k * 9.3, nm = names[k % names.length], s = 2.6 + (k % 3) * 0.13;
+          K.artInst(K.quality === 'low' && K.lib.has(nm + '_LOD1') ? nm + '_LOD1' : nm, { x: h.X(0), y: 0, z: h.Z(z), yaw: k * 0.4, s }, { lod1: nm + '_LOD1', lodDist: 80 });
+        }
+      }
     }
     // fern sea over the floor: everything below ~3.3 m is gloom
     {
@@ -180,6 +200,17 @@ const L1 = (() => {
       im.castShadow = true; im.receiveShadow = true; h.add(im);
       h.occBox(0, 3.0, 29, 84, 0.4, 124, 0.08);
       for (let i = 0; i < 60; i++) K.shrooms(h.X(K.rr(-38, 38)), h.Z(K.rr(-28, 86)), 3);
+      if (K.lib) {
+        const flora = ['Fern', 'Bush', 'Mushroom_Shelf'].filter(n => K.lib.has(n));
+        const rocks = ['Rock_A', 'Rock_B', 'Rock_C'].filter(n => K.lib.has(n));
+        const n = K.quality === 'low' ? 20 : 50;
+        for (let i = 0; i < n && flora.length; i++) {
+          const x = K.rr(-38, 38), z = K.rr(-28, 86);
+          if (x > WALL.x0 - 0.5 && x < WALL.x1 + 0.5 && z > WALL.z0 && z < WALL.z1) continue;
+          K.artInst(flora[Math.floor(K.rand() * flora.length)], { x: h.X(x), y: 0, z: h.Z(z), yaw: K.rand() * 6.28, s: K.rr(0.8, 1.2) }, { cast: false });
+        }
+        for (let i = 0; i < 10 && rocks.length; i++) K.artInst(rocks[i % rocks.length], { x: h.X(K.rr(-36, 36)), y: 0, z: h.Z(K.rr(-26, 84)), yaw: K.rand() * 6, s: K.rr(0.4, 0.8) }, { cast: true });
+      }
     }
     // perimeter wood
     for (let a = 0; a < 6.28; a += 0.09) { const x = Math.cos(a) * 58, z = 29 + Math.sin(a) * 76; K.oakTree(h.X(x + K.rr(-3, 3)), h.Z(z + K.rr(-3, 3)), K.rr(1.4, 1.9), false, true); }
@@ -293,6 +324,7 @@ const L2 = (() => {
     w.bounds = def.bounds;
     // floor + walls + roof
     const rockM = new THREE.MeshStandardMaterial({ color: 0x4a4560, roughness: 0.95, map: K.tex.cloudRock, normalMap: K.tex.cloudRockN, emissive: 0x2a2048, emissiveIntensity: 0.9 });
+    if (K.vines) K.vines.mossify(rockM, 0.35);
     const FS = Math.max(NX, NZ) * CELL + 40, crysT = K.dreamTex('crystal', FS / 7), crysN = K.dreamNormal('crystal', FS / 7, 4);   // v6.1: crystal floor tiles ~7 m
     const floorM = new THREE.MeshStandardMaterial({ color: 0x3a3a58, roughness: 0.55, metalness: 0.1, map: crysT, normalMap: crysN, emissive: 0x1e1838, emissiveIntensity: 0.9 });
     const fl = new THREE.Mesh(new THREE.PlaneGeometry(FS, FS), floorM); fl.rotation.x = -Math.PI / 2; fl.position.set(h.X(NX * CELL / 2), 0, h.Z(NZ * CELL / 2)); fl.receiveShadow = true; h.add(fl);
@@ -315,11 +347,19 @@ const L2 = (() => {
     mesa.position.set(h.X(NX * CELL / 2), 5, h.Z(NZ * CELL / 2)); h.add(mesa);
     // crystal clusters (decor + soft glow)
     const cg = []; const cm = new THREE.MeshStandardMaterial({ color: 0xb8a8ff, emissive: 0x6a40ff, emissiveIntensity: 1.3, roughness: 0.2, metalness: 0.1, flatShading: true });
+    const packCrystals = ['Crystal_Cluster_A', 'Crystal_Cluster_B', 'Crystal_Cluster_C'].filter(n => K.lib?.has(n));
+    const tints = [0xb8a8ff, 0x88e0e8, 0xf0a0c0];
     for (let z = 0; z < NZ; z++) for (let x = 0; x < NX; x++) { if (at(x, z) === '#' || at(x, z) === 'D') continue; for (let i = 0; i < 3; i++) { if (K.rand() < 0.35) continue;
       const side = Math.floor(K.rand() * 4), [dx, dz] = DIRS[side]; if (at(x + dx, z + dz) !== '#') continue;
       const px = cx(x) + dx * 2.3 + (dz ? K.rr(-2, 2) : 0), pz = cz(z) + dz * 2.3 + (dx ? K.rr(-2, 2) : 0), s = K.rr(0.3, 0.8);
-      for (let j = 0; j < 4; j++) { const g = new THREE.ConeGeometry(s * 0.3, s * K.rr(1.5, 3), 5); g.rotateZ(K.rr(-0.6, 0.6)); g.rotateX(K.rr(-0.6, 0.6)); g.translate(h.X(px + K.rr(-0.3, 0.3)), s, h.Z(pz + K.rr(-0.3, 0.3))); cg.push(g); } } }
-    h.add(new THREE.Mesh(K.mergeGeos(cg), cm));
+      if (packCrystals.length) {
+        const nm = packCrystals[Math.floor(K.rand() * packCrystals.length)];
+        K.artInst(nm, { x: h.X(px), y: 0, z: h.Z(pz), yaw: K.rand() * 6.28, s: s * 1.1, color: tints[Math.floor(K.rand() * 3)] }, { cast: true });
+      } else {
+        for (let j = 0; j < 4; j++) { const g = new THREE.ConeGeometry(s * 0.3, s * K.rr(1.5, 3), 5); g.rotateZ(K.rr(-0.6, 0.6)); g.rotateX(K.rr(-0.6, 0.6)); g.translate(h.X(px + K.rr(-0.3, 0.3)), s, h.Z(pz + K.rr(-0.3, 0.3))); cg.push(g); }
+      }
+    } }
+    if (cg.length) h.add(new THREE.Mesh(K.mergeGeos(cg), cm));
     { const mg = []; for (let i = 0; i < 40; i++) { const g = new THREE.CircleGeometry(K.rr(0.3, 0.9), 7); g.rotateX(-Math.PI / 2); g.translate(h.X(K.rr(1, 7.8) * CELL), 0.03, h.Z(K.rr(1.05, 2.95) * CELL)); mg.push(g); }
       h.add(new THREE.Mesh(K.mergeGeos(mg), new THREE.MeshStandardMaterial({ color: 0x60ffd0, emissive: 0x30e0b0, emissiveIntensity: 1.4 })));
       for (const x of [2.5, 5.5]) { const L = new THREE.PointLight(0x60ffd0, 4, 14, 1.6); L.position.set(h.X(x * CELL), 2.5, h.Z(2 * CELL)); h.add(L); } }
@@ -329,6 +369,16 @@ const L2 = (() => {
     // sun-eye, prism, sun-lock, door
     const mkCrystal = (c, col, big) => {
       const g = new THREE.Group(); g.position.set(h.X(cx(c[0])), 0, h.Z(cz(c[1]))); h.add(g);
+      if (K.lib?.has('Prism_Base') && K.lib.has('Prism_Head')) {
+        g.add(K.lib.clone('Prism_Base'));
+        const headWrap = K.lib.clone('Prism_Head');
+        const head = headWrap.getObjectByName('Prism_Head') || headWrap.children[0] || headWrap;
+        g.add(headWrap);
+        let cr = null; head.traverse(o => { if (!cr && o.isMesh) cr = o; });
+        if (cr) { cr.material = cr.material.clone(); cr.material.color.set(col); cr.material.emissive = new THREE.Color(col); cr.material.emissiveIntensity = 0.6; }
+        K.colCyl(h.X(cx(c[0])), h.Z(cz(c[1])), 0.7, 0, 1.6);
+        return { g, head, cr: cr || head };
+      }
       const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.75, 0.8, 8), rockM); ped.position.y = 0.4; ped.castShadow = true; g.add(ped);
       const head = new THREE.Group(); head.position.y = 1.35; g.add(head);
       const cr = new THREE.Mesh(new THREE.OctahedronGeometry(big ? 0.55 : 0.45, 0), new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.6, roughness: 0.15, flatShading: true })); cr.scale.set(1, 1.4, 1); head.add(cr);
@@ -352,6 +402,9 @@ const L2 = (() => {
       const mesh = h.mesh(new THREE.BoxGeometry(CELL, WALLH, 1.2), m, cx(Dc[0]), WALLH / 2, cz(Dc[1]));
       for (const s of [-1, 1]) h.box(cx(Dc[0]) + s * (CELL / 2 - 0.4), 0, cz(Dc[1]) + 1.6, 0.8, WALLH, 2.2, rockM, 0, { occlude: false });
       w.door = { on: switchable(b), mesh, a: 0 };
+      if (K.lib?.has('Crystal_Cluster_B')) {
+        for (const s of [-1, 1]) K.artInst('Crystal_Cluster_B', { x: h.X(cx(Dc[0]) + s * 2.4), y: 0, z: h.Z(cz(Dc[1]) + 1.4), yaw: 0, s: 0.6 }, { cast: true });
+      }
     }
     // goal chamber: the Heart Prism
     { const G = [5, 11.5]; const g = new THREE.Group(); g.position.set(h.X(cx(G[0])), 0, h.Z(G[1] * CELL + CELL / 2)); h.add(g);
@@ -500,9 +553,17 @@ const L3 = (() => {
       const m = new THREE.Mesh(K.mergeGeos(sg), new THREE.MeshStandardMaterial({ color: 0x9a6a3a, map: K.tex.wood, roughness: 0.8 })); m.castShadow = true; h.add(m); }
     // the gnomon (an obelisk with a gold cap) and its hour stones
     { const gx = cx(Oc[0]), gz = cz(Oc[1]);
-      h.box(gx, 0, gz, 1.0, 8, 1.0, sandM, 0, {});
-      const cap = new THREE.Mesh(new THREE.ConeGeometry(0.75, 1.4, 4), new THREE.MeshStandardMaterial({ color: 0xffd36a, emissive: 0xa06010, emissiveIntensity: 0.5, metalness: 0.6, roughness: 0.3 })); cap.position.set(h.X(gx), 8.7, h.Z(gz)); cap.rotation.y = Math.PI / 4; cap.castShadow = true; h.add(cap);
-      const dial = new THREE.Mesh(new THREE.RingGeometry(1.5, 7.5, 48, 1, Math.PI, Math.PI), new THREE.MeshStandardMaterial({ color: 0xc8a070, roughness: 0.8, side: THREE.DoubleSide })); dial.rotation.x = -Math.PI / 2; dial.position.set(h.X(gx), 0.04, h.Z(gz)); dial.receiveShadow = true; h.add(dial);
+      h.box(gx, 0, gz, 1.0, 8, 1.0, sandM, 0, { mesh: !K.lib?.has('Gnomon') });
+      if (K.lib?.has('Gnomon')) {
+        const gn = K.lib.clone('Gnomon'); gn.position.set(h.X(gx), 0, h.Z(gz)); h.add(gn);
+      } else {
+        const cap = new THREE.Mesh(new THREE.ConeGeometry(0.75, 1.4, 4), new THREE.MeshStandardMaterial({ color: 0xffd36a, emissive: 0xa06010, emissiveIntensity: 0.5, metalness: 0.6, roughness: 0.3 })); cap.position.set(h.X(gx), 8.7, h.Z(gz)); cap.rotation.y = Math.PI / 4; cap.castShadow = true; h.add(cap);
+      }
+      if (K.lib?.has('Sundial')) {
+        const sd = K.lib.clone('Sundial'); sd.position.set(h.X(gx), 0, h.Z(gz)); sd.scale.setScalar(15 / 12.4); h.add(sd);
+      } else {
+        const dial = new THREE.Mesh(new THREE.RingGeometry(1.5, 7.5, 48, 1, Math.PI, Math.PI), new THREE.MeshStandardMaterial({ color: 0xc8a070, roughness: 0.8, side: THREE.DoubleSide })); dial.rotation.x = -Math.PI / 2; dial.position.set(h.X(gx), 0.04, h.Z(gz)); dial.receiveShadow = true; h.add(dial);
+      }
       w.stones = {};
       for (const [k, g] of Object.entries(GATES)) {
         const a = Math.PI * g.f, sx = -Math.cos(a), sz = 0.49 * Math.sin(a), L = Math.hypot(sx, sz);
@@ -526,7 +587,8 @@ const L3 = (() => {
     // the Noon Shrine lamp in the north wing, the Sun Altar in the east cloister
     h.lamp(cx(Lc[0]), 0, cz(Lc[1]) + 1.6, 'shrine', 'Noon Shrine', [1.6, -1.6]);
     { const g = new THREE.Group(); g.position.set(h.X(cx(Ac[0])), 0, h.Z(cz(Ac[1]))); h.add(g);
-      const alt = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.8, 1.2, 8), sandM); alt.position.y = 0.6; alt.castShadow = true; g.add(alt);
+      if (K.lib?.has('Altar')) g.add(K.lib.clone('Altar'));
+      else { const alt = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.8, 1.2, 8), sandM); alt.position.y = 0.6; alt.castShadow = true; g.add(alt); }
       const orb = new THREE.Mesh(new THREE.IcosahedronGeometry(0.8, 1), new THREE.MeshStandardMaterial({ color: 0xfff0b0, emissive: 0xffb020, emissiveIntensity: 2.5 })); orb.position.y = 2.4; g.add(orb); w.orb = orb;
       g.add(glowSprite(K, 0xffd080, 5)).position.y = 2.4;
       w.goal = { x: h.X(cx(Ac[0])), y: 0, z: h.Z(cz(Ac[1])), r: 3 }; }
@@ -535,6 +597,21 @@ const L3 = (() => {
     const navRows = ROWS.map(r => r.replace('O', '#'));
     // v6.1: sparse dreamy tufts and glowing flowers in the sand around the temple
     K.meadow([[h.X(-40), h.Z(-40), h.X(NX * CELL + 40), h.Z(-2)], [h.X(-40), h.Z(NZ * CELL + 2), h.X(NX * CELL + 40), h.Z(NZ * CELL + 40)], [h.X(-40), h.Z(-2), h.X(-2), h.Z(NZ * CELL + 2)], [h.X(NX * CELL + 2), h.Z(-2), h.X(NX * CELL + 40), h.Z(NZ * CELL + 2)]], { density: 0.18, flowers: 0.12, tint: [1.0, 0.95, 0.75] });
+    if (K.lib) {
+      const cols = ['Column', 'Column_Broken', 'Arch', 'Wall_Block'].filter(n => K.lib.has(n));
+      const spots = [[1, 0], [NX - 2, 0], [1, NZ - 1], [NX - 2, NZ - 1], [0, 3], [NX - 1, 3], [6, 0], [10, 0]];
+      for (const [x, z] of spots) {
+        if (!cols.length) break;
+        const nm = cols[(x + z) % cols.length];
+        K.artInst(nm, { x: h.X(cx(x)), y: 0, z: h.Z(cz(z)), yaw: (x < 2 ? 0 : Math.PI / 2), s: 1 }, { cast: true });
+      }
+    }
+    if (K.vines) {
+      const hangs = [];
+      for (let i = 0; i < 16; i++) hangs.push(K.vines.hang(new THREE.Vector3(h.X(6 * CELL + 0.75 + i * 2.8), 9.1, h.Z(3.5 * CELL + K.rr(-8, 8))), K.rr(1.6, 3.2)));
+      if (hangs.length) h.add(K.vines.build(hangs, { seed: 19, leafSize: 0.32, flowers: 0.08 }));
+      if (K.vines.mossify) K.vines.mossify(sandM, 0.28);
+    }
     w.nav = buildNavGrid(K, h, navRows, CELL, {
       doorGate: (x, z) => { const c = at(x, z); return GATES[c] ? ((w2) => w2.gates[c].open) : null; },
       acts: { [`${Vc[0]},${Vc[1]}`]: { sw: 0, kind: 'toggle', label: 'pull the dawn lever' } },
@@ -612,10 +689,21 @@ const L4 = (() => {
     for (const [k, [x, z, hs, y]] of Object.entries(ISLES)) {
       h.col(x, y - 3, z, hs * 2, 3, hs * 2, 0, {});
       const top = new THREE.Mesh(K.boxGeo(hs * 2, 0.6, hs * 2, 3), grassM); top.position.set(h.X(x), y - 0.3, h.Z(z)); top.receiveShadow = true; top.castShadow = true; h.add(top);
-      const under = new THREE.Mesh(new THREE.CylinderGeometry(hs * 1.35, 0.6, hs * 2.6, 7, 3), rockM); under.position.set(h.X(x), y - 0.6 - hs * 1.3, h.Z(z)); under.scale.set(1, 1, 1); under.castShadow = true; h.add(under);
-      const pg = under.geometry.attributes.position; for (let i = 0; i < pg.count; i++) { const yy = pg.getY(i); if (yy < hs * 1.25) { pg.setX(i, pg.getX(i) * K.rr(0.8, 1.15)); pg.setZ(i, pg.getZ(i) * K.rr(0.8, 1.15)); } } under.geometry.computeVertexNormals();
+      const isleName = (k.charCodeAt(0) % 2 ? 'Island_A' : 'Island_B');
+      if (K.lib?.has(isleName)) {
+        const lod = isleName + '_LOD1';
+        K.artInst(K.quality === 'low' && K.lib.has(lod) ? lod : isleName, { x: h.X(x), y, z: h.Z(z), yaw: K.rand() * 6.28, sx: hs * 1.35, sy: hs * 0.9, sz: hs * 1.35 }, { lod1: lod, lodDist: 90, cast: true });
+      } else {
+        const under = new THREE.Mesh(new THREE.CylinderGeometry(hs * 1.35, 0.6, hs * 2.6, 7, 3), rockM); under.position.set(h.X(x), y - 0.6 - hs * 1.3, h.Z(z)); under.scale.set(1, 1, 1); under.castShadow = true; h.add(under);
+        const pg = under.geometry.attributes.position; for (let i = 0; i < pg.count; i++) { const yy = pg.getY(i); if (yy < hs * 1.25) { pg.setX(i, pg.getX(i) * K.rr(0.8, 1.15)); pg.setZ(i, pg.getZ(i) * K.rr(0.8, 1.15)); } } under.geometry.computeVertexNormals();
+      }
       // tufts / stones
-      for (let i = 0; i < 5; i++) { const r = K.rr(0.15, 0.4); const s = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 0), rockM); s.position.set(h.X(x + K.rr(-hs + 1, hs - 1) * (i % 2 ? 1 : 0.95)), y + r * 0.2, h.Z(z + (K.rand() < 0.5 ? -1 : 1) * K.rr(hs - 2, hs - 0.6))); h.add(s); }
+      for (let i = 0; i < 5; i++) {
+        const r = K.rr(0.15, 0.4);
+        const rockName = ['Rock_A', 'Rock_B', 'Rock_C'][i % 3];
+        if (K.lib?.has(rockName)) K.artInst(rockName, { x: h.X(x + K.rr(-hs + 1, hs - 1) * (i % 2 ? 1 : 0.95)), y, z: h.Z(z + (K.rand() < 0.5 ? -1 : 1) * K.rr(hs - 2, hs - 0.6)), yaw: K.rand() * 6, s: r * 2.4 }, { cast: true });
+        else { const s = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 0), rockM); s.position.set(h.X(x + K.rr(-hs + 1, hs - 1) * (i % 2 ? 1 : 0.95)), y + r * 0.2, h.Z(z + (K.rand() < 0.5 ? -1 : 1) * K.rr(hs - 2, hs - 0.6))); h.add(s); }
+      }
     }
     // v6.1: dreamy meadow tufts and glowing flowers on every island top
     for (const [x, z, hs, y] of Object.values(ISLES)) K.meadow([[h.X(x - hs + 0.4), h.Z(z - hs + 0.4), h.X(x + hs - 0.4), h.Z(z + hs - 0.4)]], { y, density: 0.7, flowers: 0.15 });
@@ -635,6 +723,16 @@ const L4 = (() => {
     w.lb1 = lightBridge(0, 7, 0, 25, 20); w.lb2 = lightBridge(12, 50, 12, 62, 12);
     // sun-anchors (crystals on pedestals; their light feeds the bridges)
     const anchor = (p) => { const g = new THREE.Group(); g.position.set(h.X(p[0]), p[2] - 1.4, h.Z(p[1])); h.add(g);
+      if (K.lib?.has('Anchor_Base') && K.lib.has('Anchor_Crystal')) {
+        g.add(K.lib.clone('Anchor_Base'));
+        const wrap = K.lib.clone('Anchor_Crystal');
+        const pivot = wrap.getObjectByName('Anchor_Crystal') || wrap.children[0] || wrap;
+        g.add(wrap);
+        let mesh = null; pivot.traverse(o => { if (!mesh && o.isMesh) mesh = o; });
+        if (mesh) { mesh.material = mesh.material.clone(); pivot.material = mesh.material; }
+        K.colCyl(h.X(p[0]), h.Z(p[1]), 0.6, p[2] - 1.4, p[2] + 0.3);
+        return pivot;
+      }
       const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.6, 0.9, 8), rockM); ped.position.y = 0.45; g.add(ped);
       const cr = new THREE.Mesh(new THREE.OctahedronGeometry(0.5, 0), new THREE.MeshStandardMaterial({ color: 0xfff0a0, emissive: 0xffc040, emissiveIntensity: 2, flatShading: true })); cr.position.y = 1.4; cr.scale.y = 1.5; g.add(cr);
       K.colCyl(h.X(p[0]), h.Z(p[1]), 0.6, p[2] - 1.4, p[2] + 0.3); return cr; };
@@ -794,7 +892,16 @@ const LT = (() => {
     // v6.1: dreamy meadow in the open corridors and around the maze
     { const rs = []; for (let z = 0; z < NZ; z++) for (let x = 0; x < NX; x++) if (at(x, z) !== '#') rs.push([h.X(cx(x) - CELL / 2 + 0.6), h.Z(cz(z) - CELL / 2 + 0.6), h.X(cx(x) + CELL / 2 - 0.6), h.Z(cz(z) + CELL / 2 - 0.6)]);
       K.meadow(rs, { density: 0.9, flowers: 0.14, tint: [0.95, 1.05, 0.85] });
-      K.meadow([[h.X(-30), h.Z(-30), h.X(NX * CELL + 30), h.Z(0)], [h.X(-30), h.Z(NZ * CELL), h.X(NX * CELL + 30), h.Z(NZ * CELL + 30)], [h.X(-30), h.Z(0), h.X(0), h.Z(NZ * CELL)], [h.X(NX * CELL), h.Z(0), h.X(NX * CELL + 30), h.Z(NZ * CELL)]], { density: 0.25, flowers: 0.1 }); }
+      K.meadow([[h.X(-30), h.Z(-30), h.X(NX * CELL + 30), h.Z(0)], [h.X(-30), h.Z(NZ * CELL), h.X(NX * CELL + 30), h.Z(NZ * CELL + 30)], [h.X(-30), h.Z(0), h.X(0), h.Z(NZ * CELL)], [h.X(NX * CELL), h.Z(0), h.X(NX * CELL + 30), h.Z(NZ * CELL)]], { density: 0.25, flowers: 0.1 });
+      if (K.lib) {
+        const flora = ['Clover', 'Flowers_A', 'Fern', 'Stepping_Stones'].filter(n => K.lib.has(n));
+        for (let z = 1; z < NZ - 1; z++) for (const x of [1, 5]) if (at(x, z) !== '#' && flora.length) {
+          if (K.rand() < 0.45) continue;
+          const nm = flora[Math.floor(K.rand() * flora.length)];
+          K.artInst(nm, { x: h.X(cx(x) + K.rr(-1.2, 1.2)), y: 0, z: h.Z(cz(z) + K.rr(-1.2, 1.2)), yaw: K.rand() * 6.28, s: nm === 'Stepping_Stones' ? 0.5 : K.rr(0.7, 1.1) }, { cast: false });
+        }
+      }
+    }
     w.nav = buildNavGrid(K, h, ROWS, CELL, { start: Sc, goal: Gc });
     const E = () => K.transmit(OX + cx(5), 0.6, OZ + 25) * K.smooth(0.04, 0.14, K.sunDir.y) > 0.5, Wt = () => K.transmit(OX + cx(1), 0.6, OZ + 25) * K.smooth(0.04, 0.14, K.sunDir.y) > 0.5;
     const e1 = scanDay(K, def.day, E).filter(e => !e.on && e.f > 0.2)[0], w1 = scanDay(K, def.day, Wt).filter(e => e.on && e.f < 0.8)[0];

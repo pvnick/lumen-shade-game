@@ -11,6 +11,10 @@ import { loadFoto } from './foto.js';
 import { LEVELS } from './levels.js';
 import { solveLevel, naiveCheck } from './solver.js';
 import { DREAM } from './dreamtex.js';
+import { GLTFLoader } from './vendor/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from './assets/vendor/meshopt_decoder.module.js';
+import { AssetLib } from './assets/assets.js';
+import { VineKit } from './assets/vines.js';
 
 // ---------------------------------------------------------------- utils
 let seed = 20261130;
@@ -415,6 +419,7 @@ function colBox(x, y0, z, w, h, d, yaw = 0, o = {}) {
 }
 function box(x, y0, z, w, h, d, m, yaw = 0, o = {}) {
   colBox(x, y0, z, w, h, d, yaw, o);
+  if (o.mesh === false) return null;
   return mesh(o.tex ? boxGeo(w, h, d) : BOXG, m, x, y0 + h / 2, z, o.tex ? 1 : w, o.tex ? 1 : h, o.tex ? 1 : d, yaw, o.cast !== false);
 }
 function colCyl(x, z, r, y0, y1, o = {}) { cyls.push({ x, z, r, y0, y1, climb: !!o.climb, climbTop: o.climbTop ?? y1 }); }
@@ -447,6 +452,7 @@ function flushBatches() {
     }
     b.list = [];
   }
+  flushArt();
 }
 
 // tree templates (several variants each, instanced)
@@ -484,6 +490,11 @@ function meadow(rects, o = {}) {
       const sc = rr(0.6, 1.25);
       inst('grass', x, gy, z, sc, sc * rr(0.8, 1.3), sc, rand() * 6.28, new THREE.Color(tint[0] * rr(0.85, 1.1), tint[1] * rr(0.9, 1.1), tint[2] * rr(0.85, 1.1)).getHex());
       if (rand() < (o.flowers ?? 0.12)) { const s2 = rr(0.05, 0.09); inst('glowtip', x + rr(-0.15, 0.15), gy + sc * rr(0.45, 0.75), z + rr(-0.15, 0.15), s2, s2, s2, 0); const im = batches.glowtip.list[batches.glowtip.list.length - 1]; im.color = tipCols[Math.floor(rand() * 4)].clone(); }
+      if (lib && rand() < (quality === 'low' ? 0.08 : 1 / 6)) {
+        const names = quality === 'low' ? ['Grass_Tall', 'Grass_Short', 'Clover'] : ['Grass_Tall', 'Grass_Short', 'Clover', 'Flowers_A', 'Flowers_B'];
+        const nm = names[Math.floor(rand() * names.length)];
+        if (lib.has(nm)) artInst(nm, { x, y: gy, z, yaw: rand() * 6.28, s: rr(0.85, 1.15) }, { cast: false });
+      }
       n++;
     }
   }
@@ -493,14 +504,29 @@ const shroomCols = [new THREE.Color(0.5, 2.2, 2.0), new THREE.Color(1.6, 0.8, 2.
 function shrooms(x, z, n = 3) {
   for (let i = 0; i < n; i++) {
     const a = rand() * 6.28, d = rr(0.7, 1.4), s = rr(0.08, 0.17), px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d;
-    inst('stem', px, s * 0.8, pz, s * 0.5, s * 1.6, s * 0.5);
-    inst('shroom', px, s * 1.5, pz, s * 1.4, s, s * 1.4, 0, shroomCols[Math.floor(rand() * 3)]);
+    const col = shroomCols[Math.floor(rand() * 3)];
+    const pack = (i === 0 && lib?.has('Mushroom_Shelf')) ? 'Mushroom_Shelf' : 'Mushroom';
+    if (lib?.has(pack)) {
+      artInst(pack, { x: px, y: 0, z: pz, yaw: rand() * 6.28, s: s * 8, color: col.getHex() }, { cast: false });
+    } else {
+      inst('stem', px, s * 0.8, pz, s * 0.5, s * 1.6, s * 0.5);
+      inst('shroom', px, s * 1.5, pz, s * 1.4, s, s * 1.4, 0, col);
+    }
   }
 }
 function oakTree(x, z, s = 1, occlude = true, far = false) {
   const arr = far ? T.oakFar : T.oak; const t = arr[Math.floor(rand() * arr.length)];
   const yaw = rand() * 6.28, ss = s * rr(0.95, 1.05);
-  inst(t.w, x, 0, z, ss, s, ss, yaw); inst(t.l, x, 0, z, ss, s, ss, yaw);
+  const variant = rand() < 0.5 ? 'A' : 'B';
+  const low = quality === 'low' || far;
+  const name = low ? `Tree_Oak_${variant}_LOD1` : `Tree_Oak_${variant}`;
+  if (lib?.has(name) || lib?.has(`Tree_Oak_${variant}`)) {
+    const use = lib.has(name) ? name : `Tree_Oak_${variant}`;
+    const o = low ? { cast: !far } : { lod1: `Tree_Oak_${variant}_LOD1`, lodDist: 60, cast: true };
+    artInst(use, { x, y: 0, z, yaw, s: 1.5 * ss }, o);
+  } else {
+    inst(t.w, x, 0, z, ss, s, ss, yaw); inst(t.l, x, 0, z, ss, s, ss, yaw);
+  }
   colCyl(x, z, 0.5 * s, 0, 6 * s);
   if (occlude) {
     occSph(x, t.can.y * s, z, t.can.rx * ss, t.can.ry / t.can.rx, 0.03);
@@ -510,10 +536,110 @@ function oakTree(x, z, s = 1, occlude = true, far = false) {
 }
 function birch(x, z) {
   const t = T.birch[Math.floor(rand() * T.birch.length)], s = rr(0.85, 1.05), yaw = rand() * 6.28;
-  inst(t.w, x, 0, z, s, s, s, yaw); inst(t.l, x, 0, z, s, s, s, yaw);
+  const low = quality === 'low';
+  const name = low ? 'Tree_Oak_B_LOD1' : 'Tree_Oak_B';
+  if (lib?.has(name) || lib?.has('Tree_Oak_B')) {
+    const use = lib.has(name) ? name : 'Tree_Oak_B';
+    artInst(use, { x, y: 0, z, yaw, s: 1.2 * s }, low ? {} : { lod1: 'Tree_Oak_B_LOD1', lodDist: 60 });
+  } else {
+    inst(t.w, x, 0, z, s, s, s, yaw); inst(t.l, x, 0, z, s, s, s, yaw);
+  }
   colCyl(x, z, 0.25, 0, 7);
   occSph(x, t.can.y * s, z, t.can.rx * s, t.can.ry / t.can.rx, 0.5);
 }
+
+
+// ---------------------------------------------------------------- art packs (visuals only; colliders and occluders stay procedural)
+const PACK_NAMES = ['lumen-trees', 'lumen-trees-elder', 'lumen-foliage', 'lumen-village', 'lumen-mystic', 'lumen-temple'];
+const STANDALONE = typeof window !== 'undefined' && typeof window.LUMEN_FOTO === 'string' && window.LUMEN_FOTO.startsWith('data:');
+let lib = null, vines = null;
+const lodGroups = [];
+let lodT = 0;
+const artBatches = {};
+const vineCurves = [];
+const COTTAGE_SIZE = {
+  Cottage_Small: { w: 5.5, d: 5.6, h: 6.9 },
+  Cottage_Long: { w: 8.2, d: 5.6, h: 8.0 },
+  Cottage_Wide: { w: 8.2, d: 8.0, h: 8.0 },
+  Cottage_Large: { w: 9.7, d: 8.3, h: 8.0 },
+};
+const cottageLog = [];
+
+function artInst(name, t, o = {}) {
+  const b = artBatches[name] || (artBatches[name] = { list: [], lod1: o.lod1, lodDist: o.lodDist, cast: o.cast });
+  if (o.lod1) b.lod1 = o.lod1;
+  if (o.lodDist != null) b.lodDist = o.lodDist;
+  if (o.cast != null) b.cast = o.cast;
+  b.list.push(t);
+}
+function flushArt() {
+  if (lib) {
+    for (const name of Object.keys(artBatches)) {
+      const b = artBatches[name];
+      if (!b.list.length || !lib.has(name)) { b.list = []; continue; }
+      const g = lib.instanced(name, b.list, { lod1: b.lod1, lodDist: b.lodDist, cast: b.cast ?? true });
+      root.add(g);
+      if (g.userData.updateLOD) lodGroups.push(g);
+      b.list = [];
+    }
+  } else {
+    for (const k of Object.keys(artBatches)) artBatches[k].list = [];
+  }
+  if (vines && vineCurves.length) {
+    root.add(vines.build(vineCurves.splice(0, vineCurves.length), { seed: 11 + (root.id || 0) }));
+  } else vineCurves.length = 0;
+}
+function placeClone(name, x, y, z, o = {}) {
+  const g = lib.clone(name);
+  g.position.set(x, y, z);
+  if (o.yaw) g.rotation.y = o.yaw;
+  if (o.sx != null) g.scale.set(o.sx, o.sy ?? o.sx, o.sz ?? o.sx);
+  else if (o.s != null) g.scale.setScalar(o.s);
+  root.add(g);
+  return g;
+}
+function pickCottage(w, d) {
+  // Prefer the INTEGRATION.md variant, then the lowest XZ stretch vs actual AABB. May yaw+π/2 (swap axes).
+  const cands = [];
+  for (const [name, sz] of Object.entries(COTTAGE_SIZE)) {
+    for (const rot of [0, Math.PI / 2]) {
+      const aw = rot ? sz.d : sz.w, ad = rot ? sz.w : sz.d;
+      const sx = w / aw, szs = d / ad;
+      const stretch = Math.max(sx, szs) / Math.min(sx, szs);
+      cands.push({ name, rot, sx, sz: szs, stretch, aw, ad });
+    }
+  }
+  cands.sort((a, b) => a.stretch - b.stretch || Math.abs(a.sx - a.sz) - Math.abs(b.sx - b.sz));
+  const sq = Math.abs(w - d) < 0.35;
+  const near = (a, b) => Math.abs(a - b) <= 0.6;
+  let hit = null;
+  if (near(w, 8) && near(d, 6)) hit = cands.find(c => c.name === 'Cottage_Large' && c.rot === 0);
+  if (!hit && sq) hit = cands.find(c => c.name === 'Cottage_Wide' && c.rot === 0 && c.stretch < 1.35) || cands.find(c => c.name === 'Cottage_Small' && c.stretch < 1.2);
+  if (!hit) hit = cands.find(c => c.stretch <= 1.3) || cands[0];
+  return hit;
+}
+
+async function loadArt() {
+  const panel = document.querySelector('#start .panel');
+  let note = null;
+  if (panel) { note = document.createElement('p'); note.id = 'artLoadNote'; note.textContent = 'Loading art…'; note.style.opacity = '0.8'; panel.appendChild(note); }
+  if (STANDALONE) { note?.remove(); return; }
+  try {
+    const L = new AssetLib(THREE, GLTFLoader, MeshoptDecoder, {
+      base: 'assets/packs/',
+      tweak: (m, assetName) => { if (m.alphaTest > 0) addWind(m, 0.05, assetName); },
+    });
+    const V = new VineKit(THREE, { base: 'assets/vines/' });
+    const timeout = new Promise((_, rej) => setTimeout(() => rej(new Error('art pack load timeout')), 30000));
+    await Promise.race([L.load(PACK_NAMES), timeout]);
+    lib = L; vines = V;
+  } catch (e) {
+    console.warn('Lumen art packs unavailable, using procedural visuals', e);
+    lib = null; vines = null;
+  }
+  note?.remove();
+}
+await loadArt();
 
 // ---------------------------------------------------------------- ground
 {
@@ -545,50 +671,78 @@ function pathStrip(x1, z1, x2, z2, w) {
 // ---------------------------------------------------------------- village
 const roofGeo = new THREE.ConeGeometry(1, 1, 4); roofGeo.rotateY(Math.PI / 4); roofGeo.translate(0, 0.5, 0);
 function cottage(x, z, w, d, h, yaw, wallM, roofM) {
-  box(x, 0, z, w, h, d, wallM, yaw, { tex: true });
+  const pick = lib && (lib.has('Cottage_Wide') || lib.has('Cottage_Small') || lib.has('Cottage_Long') || lib.has('Cottage_Large')) ? pickCottage(w, d) : null;
+  const usePack = !!(pick && lib.has(pick.name));
+  box(x, 0, z, w, h, d, wallM, yaw, { tex: true, mesh: !usePack });
   const rh = h * 0.75;
-  mesh(roofGeo, roofM, x, h, z, w * 0.78, rh, d * 0.78, yaw);
+  if (!usePack) mesh(roofGeo, roofM, x, h, z, w * 0.78, rh, d * 0.78, yaw);
   occ.push({ type: 'box', x, z, y0: h, y1: h + rh * 0.55, hw: w * 0.42, hd: d * 0.42, c: Math.cos(yaw), s: Math.sin(yaw), t: 0 });
   const c = Math.cos(yaw), s = Math.sin(yaw);
   const L = (lx, lz) => [x + c * lx + s * lz, z - s * lx + c * lz];
-  for (const side of [-1, 1]) {
-    const [dx, dz] = L(0, side * (d / 2 + 0.03));
-    mesh(BOXG, side < 0 ? mat.door : mat.window, dx, side < 0 ? 0.95 : 1.8, dz, side < 0 ? 1.1 : 1.2, side < 0 ? 1.9 : 0.8, 0.08, yaw, false);
-    const [wx, wz] = L(w * 0.3, side * (d / 2 + 0.03));
-    mesh(BOXG, mat.window, wx, 1.9, wz, 0.9, 0.8, 0.08, yaw, false);
+  if (usePack) {
+    const sy = (pick.sx + pick.sz) * 0.5;
+    placeClone(pick.name, x, 0, z, { yaw: yaw + pick.rot, sx: pick.sx, sy, sz: pick.sz });
+    cottageLog.push({ x, z, w, d, h, yaw, model: pick.name, rot: pick.rot, sx: +pick.sx.toFixed(3), sy: +sy.toFixed(3), sz: +pick.sz.toFixed(3), stretch: +pick.stretch.toFixed(3) });
+  } else {
+    for (const side of [-1, 1]) {
+      const [dx, dz] = L(0, side * (d / 2 + 0.03));
+      mesh(BOXG, side < 0 ? mat.door : mat.window, dx, side < 0 ? 0.95 : 1.8, dz, side < 0 ? 1.1 : 1.2, side < 0 ? 1.9 : 0.8, 0.08, yaw, false);
+      const [wx, wz] = L(w * 0.3, side * (d / 2 + 0.03));
+      mesh(BOXG, mat.window, wx, 1.9, wz, 0.9, 0.8, 0.08, yaw, false);
+    }
+    for (const lx of [-w / 2, w / 2]) for (const lz of [-d / 2, d / 2]) { const [bx, bz] = L(lx, lz); mesh(BOXG, mat.darkwood, bx, h / 2, bz, 0.25, h, 0.25, yaw, false); }
+    const [cx, cz] = L(w * 0.25, d * 0.15);
+    mesh(BOXG, mat.stone, cx, h + rh * 0.5, cz, 0.6, rh * 0.9, 0.6, yaw);
   }
-  // timber frame beams
-  for (const lx of [-w / 2, w / 2]) for (const lz of [-d / 2, d / 2]) { const [bx, bz] = L(lx, lz); mesh(BOXG, mat.darkwood, bx, h / 2, bz, 0.25, h, 0.25, yaw, false); }
-  const [cx, cz] = L(w * 0.25, d * 0.15);
-  mesh(BOXG, mat.stone, cx, h + rh * 0.5, cz, 0.6, rh * 0.9, 0.6, yaw);
 }
 function fence(x1, z1, x2, z2) {
   const dx = x2 - x1, dz = z2 - z1, L = Math.hypot(dx, dz), yaw = Math.atan2(dx, dz);
-  box((x1 + x2) / 2, 0.55, (z1 + z2) / 2, 0.12, 0.12, L, mat.wood, yaw, { collide: false, occlude: false, cast: false });
-  box((x1 + x2) / 2, 0.25, (z1 + z2) / 2, 0.12, 0.12, L, mat.wood, yaw, { collide: false, occlude: false, cast: false });
   colBox((x1 + x2) / 2, 0, (z1 + z2) / 2, 0.3, 0.8, L, yaw, { occlude: false });
-  const n = Math.ceil(L / 2);
-  for (let i = 0; i <= n; i++) inst('post', x1 + dx * i / n, 0.4, z1 + dz * i / n, 0.16, 0.8, 0.16, yaw);
+  if (lib?.has('Fence')) {
+    const fyaw = Math.atan2(dx, dz) + Math.PI / 2;
+    for (let t = 0; t < L - 0.2; t += 2.05) {
+      const u = (t + 1.05) / L;
+      artInst('Fence', { x: x1 + dx * Math.min(u, 1), y: 0, z: z1 + dz * Math.min(u, 1), yaw: fyaw, s: 1 });
+    }
+  } else {
+    box((x1 + x2) / 2, 0.55, (z1 + z2) / 2, 0.12, 0.12, L, mat.wood, yaw, { collide: false, occlude: false, cast: false });
+    box((x1 + x2) / 2, 0.25, (z1 + z2) / 2, 0.12, 0.12, L, mat.wood, yaw, { collide: false, occlude: false, cast: false });
+    const n = Math.ceil(L / 2);
+    for (let i = 0; i <= n; i++) inst('post', x1 + dx * i / n, 0.4, z1 + dz * i / n, 0.16, 0.8, 0.16, yaw);
+  }
 }
 function stall(x, z, yaw, awn) {
   const c = Math.cos(yaw), s = Math.sin(yaw);
+  const use = !!(lib?.has('Stall'));
   for (const [lx, lz] of [[-1.4, -1], [1.4, -1], [-1.4, 1], [1.4, 1]]) {
     const px = x + c * lx + s * lz, pz = z - s * lx + c * lz;
-    mesh(CYLG, mat.wood, px, 1.15, pz, 0.08, 2.3, 0.08); colCyl(px, pz, 0.1, 0, 2.3);
+    if (!use) mesh(CYLG, mat.wood, px, 1.15, pz, 0.08, 2.3, 0.08);
+    colCyl(px, pz, 0.1, 0, 2.3);
   }
-  box(x, 0, z, 2.6, 0.9, 1.0, mat.wood, yaw, { occlude: false });
-  box(x, 2.3, z, 3.2, 0.06, 2.6, awn, yaw, { thin: true, t: 0.45 });
+  box(x, 0, z, 2.6, 0.9, 1.0, mat.wood, yaw, { occlude: false, mesh: !use });
+  box(x, 2.3, z, 3.2, 0.06, 2.6, awn, yaw, { thin: true, t: 0.45, mesh: !use });
+  if (use) placeClone('Stall', x, 0, z, { yaw, s: 1.4 });
 }
 function lamp(x, y, z, kind, name) {
   const g = new THREE.Group(); g.position.set(x, y, z); root.add(g);
   if (kind === 'post') {
-    const p = new THREE.Mesh(CYLG, mat.darkwood); p.scale.set(0.12, 2.6, 0.12); p.position.y = 1.3; p.castShadow = true; g.add(p);
-    const arm = new THREE.Mesh(BOXG, mat.darkwood); arm.scale.set(0.8, 0.1, 0.1); arm.position.set(0.35, 2.55, 0); g.add(arm);
-    const lan = new THREE.Mesh(new THREE.OctahedronGeometry(0.28), mat.lampGlow); lan.position.set(0.7, 2.25, 0); g.add(lan);
+    if (lib?.has('Lamp_Post')) {
+      const mdl = lib.clone('Lamp_Post'); g.add(mdl);
+      const glow = mdl.getObjectByName('Lamp_Post_Glow'); if (glow) { glow.traverse(o => { if (o.isMesh) o.material = mat.lampGlow; }); }
+    } else {
+      const p = new THREE.Mesh(CYLG, mat.darkwood); p.scale.set(0.12, 2.6, 0.12); p.position.y = 1.3; p.castShadow = true; g.add(p);
+      const arm = new THREE.Mesh(BOXG, mat.darkwood); arm.scale.set(0.8, 0.1, 0.1); arm.position.set(0.35, 2.55, 0); g.add(arm);
+      const lan = new THREE.Mesh(new THREE.OctahedronGeometry(0.28), mat.lampGlow); lan.position.set(0.7, 2.25, 0); g.add(lan);
+    }
     colCyl(x, z, 0.18, y, y + 2.6);
   } else {
-    const b = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.9, 0.5, 8), mat.stone); b.position.y = 0.25; b.castShadow = true; b.receiveShadow = true; g.add(b);
-    const cr = new THREE.Mesh(new THREE.OctahedronGeometry(0.38), mat.lampGlow); cr.position.y = 1.4; cr.name = 'spin'; g.add(cr);
+    if (lib?.has('Lamp_Shrine')) {
+      const mdl = lib.clone('Lamp_Shrine'); g.add(mdl);
+      const crys = mdl.getObjectByName('Lamp_Shrine_Crystal'); if (crys) crys.name = 'spin';
+    } else {
+      const b = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.9, 0.5, 8), mat.stone); b.position.y = 0.25; b.castShadow = true; b.receiveShadow = true; g.add(b);
+      const cr = new THREE.Mesh(new THREE.OctahedronGeometry(0.38), mat.lampGlow); cr.position.y = 1.4; cr.name = 'spin'; g.add(cr);
+    }
     for (let i = 0; i < 5; i++) {
       const a = i * 1.3, m = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6, 0, Math.PI * 2, 0, Math.PI / 2), mat.lampGlow);
       m.position.set(Math.cos(a) * 1.2, 0.1, Math.sin(a) * 1.2); m.scale.setScalar(0.6 + i * 0.12); g.add(m);
@@ -652,7 +806,7 @@ function segDist(px, pz, pts) {
 }
 for (let i = 0; i < groundPath.length - 1; i++) pathStrip(...groundPath[i], ...groundPath[i + 1], 1.6);
 
-function giant(x, z, idx) {
+function giant(x, z, idx, opt = {}) {
   const wood = [], leaves = [], tips = [];
   // massive gnarled trunk (kept near the collider radius at the bottom so climbing lines up)
   const pts = []; for (let k = 0; k <= 6; k++) pts.push(new V3(k > 1 ? rr(-0.35, 0.35) : 0, -0.3 + k * 2.9, k > 1 ? rr(-0.35, 0.35) : 0));
@@ -669,8 +823,13 @@ function giant(x, z, idx) {
   colCyl(x, z, 1.2, 0, 17, { climb: true, climbTop: PLAT + 0.15 });
   occ.push({ type: 'box', x, z, y0: 0, y1: 17, hw: 1.0, hd: 1.0, c: 1, s: 0, t: 0 });
   occSph(x, 15.5, z, 7, 0.6, 0.55);
-  const vp = []; for (let i = 0; i <= 70; i++) { const a = i * 0.42, y = 0.2 + i * (PLAT + 0.4) / 70; const rad = 1.62 - y * 0.035; vp.push(new V3(x + Math.cos(a) * rad, y, z + Math.sin(a) * rad)); }
-  root.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(vp), 180, 0.07, 5), mat.vine));
+  if (!opt.noVines) {
+    if (vines) vineCurves.push(vines.spiral(new V3(x, 0, z), 1.75, PLAT + 1, 2.6));
+    else {
+      const vp = []; for (let i = 0; i <= 70; i++) { const a = i * 0.42, y = 0.2 + i * (PLAT + 0.4) / 70; const rad = 1.62 - y * 0.035; vp.push(new V3(x + Math.cos(a) * rad, y, z + Math.sin(a) * rad)); }
+      root.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(vp), 180, 0.07, 5), mat.vine));
+    }
+  }
   box(x, PLAT - 0.4, z, 5.6, 0.4, 5.6, mat.wood, 0, { thin: true });
   for (const [dx, dz] of [[-2.6, -2.6], [2.6, -2.6], [-2.6, 2.6], [2.6, 2.6]]) mesh(CYLG, mat.darkwood, x + dx, PLAT + 0.45, z + dz, 0.08, 0.9, 0.08, 0, false);
   shrooms(x, z, 6);
@@ -683,13 +842,41 @@ function bridge(ax, az, bx, bz, gap) {
     return;
   }
   const dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz), yaw = Math.atan2(dx, dz);
-  box((ax + bx) / 2, PLAT - 0.25, (az + bz) / 2, 1.7, 0.25, L, mat.wood, yaw, { thin: true, occlude: false, cast: false });
+  const use = !!(lib?.has('Bridge_Plank'));
+  box((ax + bx) / 2, PLAT - 0.25, (az + bz) / 2, 1.7, 0.25, L, mat.wood, yaw, { thin: true, occlude: false, cast: false, mesh: !use });
   const c = Math.cos(yaw), s = Math.sin(yaw);
-  for (const side of [-1, 1]) {
-    const ox = c * side * 0.85, oz = -s * side * 0.85;
-    mesh(BOXG, M(0xc8b088), (ax + bx) / 2 + ox, PLAT + 0.85, (az + bz) / 2 + oz, 0.05, 0.05, L, yaw, false);
+  if (use) {
+    for (let t = 0; t < L; t += 0.34) {
+      const u = t / L, px = ax + dx * u, pz = az + dz * u;
+      artInst('Bridge_Plank', { x: px, y: PLAT - 0.12 + rr(-0.02, 0.02), z: pz, yaw: yaw + rr(-0.04, 0.04), s: 1 });
+    }
     const n = Math.ceil(L / 2.5);
-    for (let i = 1; i < n; i++) inst('post', ax + dx * i / n + ox, PLAT + 0.42, az + dz * i / n + oz, 0.08, 0.85, 0.08, yaw);
+    for (const side of [-1, 1]) {
+      const ox = c * side * 0.85, oz = -s * side * 0.85;
+      for (let i = 1; i < n; i++) {
+        if (lib.has('Bridge_Post')) artInst('Bridge_Post', { x: ax + dx * i / n + ox, y: PLAT, z: az + dz * i / n + oz, yaw, sy: 0.85, sx: 1, sz: 1 });
+      }
+      const a = new V3(ax + ox, PLAT + 0.85, az + oz), b = new V3(bx + ox, PLAT + 0.85, bz + oz);
+      if (lib.has('Bridge_Rope')) {
+        const segs = 4;
+        for (let i = 0; i < segs; i++) {
+          const t0 = i / segs, t1 = (i + 1) / segs, sag = (t) => Math.sin(t * Math.PI) * 0.18;
+          const p0 = a.clone().lerp(b, t0); p0.y -= sag(t0);
+          const p1 = a.clone().lerp(b, t1); p1.y -= sag(t1);
+          const len = p0.distanceTo(p1), mid = p0.clone().lerp(p1, 0.5);
+          const ry = Math.atan2(p1.x - p0.x, p1.z - p0.z);
+          artInst('Bridge_Rope', { x: mid.x, y: mid.y, z: mid.z, yaw: ry, sx: 1, sy: 1, sz: len });
+        }
+      }
+      if (vines) vineCurves.push(vines.drape(a, b, 1.15));
+    }
+  } else {
+    for (const side of [-1, 1]) {
+      const ox = c * side * 0.85, oz = -s * side * 0.85;
+      mesh(BOXG, M(0xc8b088), (ax + bx) / 2 + ox, PLAT + 0.85, (az + bz) / 2 + oz, 0.05, 0.05, L, yaw, false);
+      const n = Math.ceil(L / 2.5);
+      for (let i = 1; i < n; i++) inst('post', ax + dx * i / n + ox, PLAT + 0.42, az + dz * i / n + oz, 0.08, 0.85, 0.08, yaw);
+    }
   }
 }
 function ramp(ax, ay, az, bx, by, bz, w) {
@@ -826,6 +1013,36 @@ for (let i = 0; i < 2800; i++) {
   if (findGround(x, z, 10) > 0.05) continue;
   if (Math.abs(x) < 2 && z < -24) continue;
   inst('grass', x, 0, z, rr(0.7, 1.4), rr(0.6, 1.3), rr(0.7, 1.4), rand() * 6);
+}
+if (lib) {
+  const nFoliage = quality === 'low' ? 40 : 90;
+  const flora = ['Fern', 'Plant_Broad', 'Bush', 'Bush_Flowers', 'Grass_Tall'].filter(n => lib.has(n));
+  const rocks = ['Rock_A', 'Rock_B', 'Rock_C'].filter(n => lib.has(n));
+  for (let i = 0; i < nFoliage && flora.length; i++) {
+    const x = rr(-40, 40), z = rr(-80, 55);
+    if (Math.abs(x) < 3 && z < -24) continue;
+    if (findGround(x, z, 10) > 0.2) continue;
+    const nm = flora[Math.floor(rand() * flora.length)];
+    artInst(nm, { x, y: 0, z, yaw: rand() * 6.28, s: rr(0.8, 1.2) }, { cast: false });
+  }
+  for (let i = 0; i < (quality === 'low' ? 8 : 18) && rocks.length; i++) {
+    const x = rr(-48, 48), z = rr(-14, 56);
+    if (segDist(x, z, groundPath) < 2) continue;
+    artInst(rocks[Math.floor(rand() * rocks.length)], { x, y: 0, z, yaw: rand() * 6, s: rr(0.35, 0.7) }, { cast: true });
+  }
+  if (lib.has('Stepping_Stones')) {
+    for (const [x1, z1, x2, z2] of [[0, -84, 0, -24], [0, -44, -22, -36], [0, -44, 20, -30]]) {
+      for (let u = 0.2; u < 1; u += 0.28) artInst('Stepping_Stones', { x: x1 + (x2 - x1) * u + rr(-0.4, 0.4), y: 0.02, z: z1 + (z2 - z1) * u + rr(-0.4, 0.4), yaw: rand() * 6, s: 0.55 }, { cast: false });
+    }
+  }
+  // ruin decorations (visual only — no new colliders)
+  const ruin = ['Column', 'Column_Broken', 'Arch', 'Rubble', 'Wall_Block'].filter(n => lib.has(n));
+  for (let i = 0; i < (quality === 'low' ? 6 : 14) && ruin.length; i++) {
+    const x = rr(-26, 26), z = rr(64, 124);
+    if (Math.abs(x) < 3) continue;
+    artInst(ruin[Math.floor(rand() * ruin.length)], { x, y: 0, z, yaw: rand() * 6.28, s: rr(0.85, 1.15) }, { cast: true });
+  }
+  if (vines && mat.stone) vines.mossify(mat.stone, 0.3);
 }
 flushBatches();
 
@@ -1360,6 +1577,7 @@ const K = {
   get root() { return root; }, get boxes() { return boxes; }, get occ() { return occ; }, get cyls() { return cyls; }, get lamps() { return lamps; },
   get P() { return P; }, get animT() { return animT; }, get DAY() { return DAY; }, get quality() { return quality; }, get camera() { return camera; },
   flashHint: (t, s) => flashHint(t, s), nearLamp: p => nearLamp(p), sfx, dreamTex, dreamNormal, meadow: (...a) => meadow(...a),
+  get lib() { return lib; }, get vines() { return vines; }, artInst, placeClone,
 };
 function buildWorld(i) {
   const def = LEVELS[i];
@@ -1458,6 +1676,8 @@ const clock = new THREE.Clock();
 let animT = 0;
 function update(dt) {
   animT += dt; windU.value = animT;
+  if (vines) vines.tick(animT);
+  lodT += dt; if (lodT > 0.5) { lodT = 0; for (const g of lodGroups) if (g.userData.updateLOD) g.userData.updateLOD(camera); }
   if (cardT > 0) { cardT -= dt; $('lvlCard').style.opacity = clamp(cardT / 1.2, 0, 1); if (cardT <= 0) hideCard(); }
   if (state === 'paused') { updateSky(); animate(0); return; }
   const timeScale = resting ? 45 : waiting ? 12 : 1;
