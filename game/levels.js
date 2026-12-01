@@ -212,15 +212,7 @@ const L1 = (() => {
       if (K.lib) {
         const flora = ['Fern', 'Bush', 'Mushroom_Shelf'].filter(n => K.lib.has(n));
         const rocks = ['Rock_A', 'Rock_B', 'Rock_C'].filter(n => K.lib.has(n));
-        const n = K.quality === 'low' ? 20 : 50;
-        for (let i = 0; i < n && flora.length; i++) {
-          const x = K.rr(-38, 38), z = K.rr(-28, 86);
-          if (x > WALL.x0 - 0.5 && x < WALL.x1 + 0.5 && z > WALL.z0 && z < WALL.z1) continue;
-          const fnm = flora[Math.floor(K.rand() * flora.length)];
-          const isShelf = fnm === 'Mushroom_Shelf';
-          K.artInst(fnm, { x: h.X(x), y: isShelf ? -0.08 : 0, z: h.Z(z), yaw: K.rand() * 6.28, s: isShelf ? K.rr(0.65, 0.95) : K.rr(0.8, 1.2) }, { cast: false });
-        }
-        // v6.3: tight colCyl colliders (no occluders) for forest-floor decorative rocks
+        // v6.4: place rock colliders before quality-dependent decorative flora so colliders & RNG match on every quality
         const rockSpec = { Rock_A: [1.45, 2.1], Rock_B: [1.3, 1.85], Rock_C: [1.55, 2.2] };
         const fixedRocks = [
           { nm: 'Rock_C', x: -3, z: -9, yaw: 1.1, sx: 0.72, sy: 0.78, sz: 0.72, r: 1.15, h: 1.8 },    // world (997, -9)
@@ -239,6 +231,16 @@ const L1 = (() => {
           const rn = rocks[i % rocks.length], [rkR, rkH] = rockSpec[rn];
           K.artInst(rn, { x: h.X(rx), y: 0, z: h.Z(rz), yaw, s }, { cast: true });
           h.cyl(rx, rz, s * rkR, 0, s * rkH);
+        }
+        const n = K.quality === 'low' ? 20 : 50;
+        for (let i = 0; i < 50 && flora.length; i++) {
+          const x = K.rr(-38, 38), z = K.rr(-28, 86);
+          const fnm = flora[Math.floor(K.rand() * flora.length)];
+          const isShelf = fnm === 'Mushroom_Shelf';
+          const yaw = K.rand() * 6.28, s = isShelf ? K.rr(0.65, 0.95) : K.rr(0.8, 1.2);
+          if (i >= n) continue;
+          if (x > WALL.x0 - 0.5 && x < WALL.x1 + 0.5 && z > WALL.z0 && z < WALL.z1) continue;
+          K.artInst(fnm, { x: h.X(x), y: isShelf ? -0.08 : 0, z: h.Z(z), yaw, s }, { cast: false });
         }
       } else {
         h.cyl(-3, -9, 1.15, 0, 1.8);
@@ -271,7 +273,7 @@ const L1 = (() => {
     w.bloom.rotation.y += dt * 0.5;
     const P = K.P;
     if (!w.hintD && !w.sw[0] && Math.hypot(P.pos.x - (OX + T.D[0]), P.pos.z - (OZ + T.D[1])) < 4 && P.pos.y > 6) { w.hintD = true; K.flashHint('The Heartwood\'s branch-bridge is raised. Its root-bell lever hangs on the far north-east tree.', 5); }
-    if (!w.hintG && Math.hypot(P.pos.x - (OX + T.G[0]), P.pos.z - (OZ + T.G[1])) < 4 && P.pos.y > 6) { w.hintG = true; K.flashHint('The old east bridge has fallen. The root-bell lever is here (F).', 4); }
+    if (!w.hintG && Math.hypot(P.pos.x - (OX + T.G[0]), P.pos.z - (OZ + T.G[1])) < 4 && P.pos.y > 6) { w.hintG = true; K.flashHint(`The old east bridge has fallen. The root-bell lever is here (${K.ctl?.touch ? 'tap Use' : 'F'}).`, 4); }
   };
   function buildNavL1(K, h, w) {
     const PLAT = K.PLAT, nodes = [], edges = [], id = {};
@@ -292,7 +294,7 @@ const L1 = (() => {
       N(`${k}base`, T[k][0], 0, T[k][1] - 1.75); N(`${k}top`, T[k][0], PLAT + 0.15, T[k][1] - 1.75);
       E(`${k}base`, `${k}top`, 'climb', { one: true, trunk: [h.X(T[k][0]), h.Z(T[k][1])] }); E(`${k}top`, `${k}c2`, 'walk', { one: true }); E(`${k}top`, `${k}c3`, 'walk', { one: true });
       floorNodes.push(`${k}base`);
-      for (let i = 0; i < 4; i++) { const [dx, dz] = CORN[i]; const o = `${k}o${i}`, f = `${k}f${i}`; N(o, T[k][0] + dx * 1.62, PLAT, T[k][1] + dz * 1.62); N(f, T[k][0] + dx * 1.62, 0, T[k][1] + dz * 1.62);
+      for (let i = 0; i < 4; i++) { const [dx, dz] = CORN[i]; const o = `${k}o${i}`, f = `${k}f${i}`; N(o, T[k][0] + dx * 1.15, PLAT, T[k][1] + dz * 1.15); N(f, T[k][0] + dx * 1.62, 0, T[k][1] + dz * 1.62);
         E(`${k}c${i}`, o, 'walk', { one: true }); E(o, f, 'drop', { one: true }); E(f, `${k}base`); floorNodes.push(f); }
     }
     for (const [nm, x, z] of [['n1', -7, 63], ['n2', 7, 63], ['s1', -7, -9], ['s2', 7, -9], ['hb', 0, 64]]) { N(nm, x, 0, z); floorNodes.push(nm); }
@@ -585,7 +587,7 @@ const L2 = (() => {
       for (const m of w.ghostCur) m.visible = false;
       for (const m of w.ghostNext) m.visible = false;
     }
-    if (!w.hint1 && Math.hypot(P.pos.x - (OX + cx(Kc[0])), P.pos.z - (OZ + cz(Kc[1]))) < 6) { w.hint1 = true; K.flashHint(w.eyeLit ? 'The sun-eye is drinking sunlight from the well above. Turn it with F.' : 'The sun-eye is dull: the sun is not yet high enough to shine down its well. Turn it with F.', 5); }
+    if (!w.hint1 && Math.hypot(P.pos.x - (OX + cx(Kc[0])), P.pos.z - (OZ + cz(Kc[1]))) < 6) { w.hint1 = true; const u = K.ctl ? K.ctl.use : 'F'; K.flashHint(w.eyeLit ? `The sun-eye is drinking sunlight from the well above. Turn it with ${u}.` : `The sun-eye is dull: the sun is not yet high enough to shine down its well. Turn it with ${u}.`, 5); }
     if (!w.hint2 && Math.hypot(P.pos.x - (OX + cx(1)), P.pos.z - (OZ + cz(6))) < 6) { w.hint2 = true; K.flashHint('A skylight well above this tunnel. Its light reaches the floor only at certain hours.', 5); }
   };
   return def;
@@ -1120,12 +1122,13 @@ const LT = (() => {
   def.tick = (w, K, dt, t) => {
     w.bloom.rotation.y += dt * 0.6; w.tt += dt; w.warns = [];
     const P = K.P, px = P.pos.x - OX, pz = P.pos.z - OZ, f = t / def.day, nearL = Math.hypot(px - cx(Lc[0]), pz - cz(Lc[1])) < 4.5;
-    if (w.stage === 0 && w.tt > 1.5) { w.stage = 1; K.flashHint('Walk north along the sunlit strip of the east path (W). Stay in the light.', 6); }
+    const c = K.ctl || { touch: false, act: 'Press', rest: 'E' };
+    if (w.stage === 0 && w.tt > 1.5) { w.stage = 1; K.flashHint(`Walk north along the sunlit strip of the east path (${c.touch ? 'move with the stick' : 'W'}). Stay in the light.`, 6); }
     else if (w.stage === 1 && nearL) { w.stage = 2; w.tl = w.tt; }
-    else if (w.stage === 2 && w.tt - w.tl > 2.5) { w.stage = 3; K.flashHint('A lamp keeps Foto lit. Press E to wait here: time flows faster while the sun moves. Watch the sundial (top right).', 8); }
+    else if (w.stage === 2 && w.tt - w.tl > 2.5) { w.stage = 3; K.flashHint(`A lamp keeps Foto lit. ${c.act} ${c.rest} to wait here: time flows faster while the sun moves. Watch the sundial (top right).`, 8); }
     else if (w.stage === 3 && f > 0.44) { w.stage = 4; K.flashHint('The east path has fallen into shade behind you. Keep waiting for the sun to reach the west path.', 6); }
     else if (w.stage >= 3 && w.stage <= 4 && f > w.wOpen + 0.005) { w.stage = 5; K.flashHint('The west path is in sunlight now! Walk west, then south to the First Bloom.', 7); }
-    if (!w.early && w.stage >= 2 && w.stage < 5 && px < 14 && f < w.wOpen) { w.early = true; K.flashHint('The west path is still in shade. Go back to the lamp and wait (E) until the sun swings west.', 6); }
+    if (!w.early && w.stage >= 2 && w.stage < 5 && px < 14 && f < w.wOpen) { w.early = true; K.flashHint(`The west path is still in shade. Go back to the lamp and wait (${c.touch ? 'tap Rest' : 'E'}) until the sun swings west.`, 6); }
   };
   return def;
 })();

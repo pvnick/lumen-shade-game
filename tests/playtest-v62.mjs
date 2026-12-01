@@ -220,30 +220,43 @@ async function main() {
     check(b2Temple.clockAfterHide > 0.8, `B2 Temple: clock advances after hideCard (${b2Temple.clockAfterHide.toFixed(2)})`);
 
     // =========================================================================
-    // B9 + Fun #4: Elder Canopy forest floor gloom respawn + maze death cause
+    // B9 + Fun #4: Elder Canopy forest floor gloom drain (3–4.6 s death, respawn soon after) + maze death cause
     // =========================================================================
     const b9Res = await page.evaluate(() => {
       __game.enter(2); // Elder Canopy
       // Teleport to open forest floor (y = 0, away from trunks)
       __game.teleport(1008, 0, 18);
       __game.P.vel.set(0, 0, 0);
-      __game.frame(60, false); // 2.0 s -> should already be dead/dying, not still 'play' on floor
-      const at2s = {
-        state: __game.state,
-        y: __game.P.pos.y,
-        cause: __game.deathCause,
-        deaths: __game.deaths,
-        hint: document.getElementById('hint').textContent,
-        prompt: document.getElementById('prompt').textContent,
-      };
-      __game.frame(35, false); // total ~3.16 s -> should have respawned on platform (y ~ 7.4)
-      const at3s = { state: __game.state, y: __game.P.pos.y, meter: __game.meter, deaths: __game.deaths };
-      return { at2s, at3s };
+      let at15 = null, diedAt = null, diedInfo = null, at5s = null;
+      for (let i = 1; i <= 150; i++) { // 5.0 s at 30 fps
+        __game.frame(1, false);
+        const t = i / 30;
+        if (i === 45) at15 = { state: __game.state, meter: __game.meter, floorGloomT: __game.floorGloomT };
+        if (diedAt === null && __game.state === 'dead') {
+          diedAt = t;
+          diedInfo = {
+            t: +t.toFixed(2),
+            state: __game.state,
+            y: __game.P.pos.y,
+            cause: __game.deathCause,
+            deaths: __game.deaths,
+            hint: document.getElementById('hint').textContent,
+            prompt: document.getElementById('prompt').textContent,
+          };
+        }
+        if (i === 150) at5s = { state: __game.state, y: __game.P.pos.y, meter: __game.meter, deaths: __game.deaths };
+      }
+      // Step ~1.2 s more if respawn hasn't completed yet (MAZE_DEATH_T = 1.1 s)
+      if (!(at5s.state === 'play' && at5s.y > 6)) __game.frame(40, false);
+      const afterRespawn = { state: __game.state, y: __game.P.pos.y, meter: __game.meter, deaths: __game.deaths, floorGloomT: __game.floorGloomT };
+      return { at15, diedAt, diedInfo, at5s, afterRespawn };
     });
-    check(!(b9Res.at2s.state === 'play' && b9Res.at2s.y < 2), `B9 Canopy: not stuck in 'play' on floor at 2 s (${JSON.stringify(b9Res.at2s)})`);
-    check(b9Res.at2s.deaths >= 1 && b9Res.at2s.cause === 'fell', `B9 Canopy: floor gloom caused fell death (deaths=${b9Res.at2s.deaths}, cause=${b9Res.at2s.cause})`);
-    check(b9Res.at2s.hint.toLowerCase().includes('gloom') || b9Res.at2s.prompt.toLowerCase().includes('gloom'), `Fun #4: maze shows death cause ("${b9Res.at2s.hint}" / "${b9Res.at2s.prompt}")`);
-    check(b9Res.at3s.state === 'play' && b9Res.at3s.y > 6 && b9Res.at3s.meter > 90, `B9 Canopy: respawned back onto canopy platform within ~3 s (y=${b9Res.at3s.y.toFixed(2)}, meter=${b9Res.at3s.meter.toFixed(1)})`);
+    check(b9Res.at15 && b9Res.at15.state === 'play' && b9Res.at15.meter < 80 && b9Res.at15.floorGloomT > 1.0, `B9 Canopy: floor gloom drains visibly during grace (${JSON.stringify(b9Res.at15)})`);
+    check(b9Res.diedAt !== null && b9Res.diedAt >= 3.0 && b9Res.diedAt <= 4.6, `B9 Canopy: floor gloom kills between 3.0 and 4.6 s (diedAt=${b9Res.diedAt?.toFixed?.(2)})`);
+    check(!(b9Res.at5s.state === 'play' && b9Res.at5s.y < 2), `B9 Canopy: not still in 'play' on floor at 5 s (${JSON.stringify(b9Res.at5s)})`);
+    check(b9Res.diedInfo && b9Res.diedInfo.deaths >= 1 && b9Res.diedInfo.cause === 'fell', `B9 Canopy: floor gloom caused fell death (${JSON.stringify(b9Res.diedInfo)})`);
+    check(b9Res.diedInfo && (b9Res.diedInfo.hint.toLowerCase().includes('gloom') || b9Res.diedInfo.prompt.toLowerCase().includes('gloom')), `Fun #4: maze shows death cause ("${b9Res.diedInfo?.hint}" / "${b9Res.diedInfo?.prompt}")`);
+    check(b9Res.afterRespawn.state === 'play' && b9Res.afterRespawn.y > 6 && b9Res.afterRespawn.meter > 90 && b9Res.afterRespawn.floorGloomT === 0, `B9 Canopy: respawned back onto canopy platform soon after (y=${b9Res.afterRespawn.y.toFixed(2)}, meter=${b9Res.afterRespawn.meter.toFixed(1)})`);
 
     // =========================================================================
     // B3 + B8 + Fun #3: Prism Hollow door speed, ghost beam, beam sweep, sunlit goal HUD
