@@ -1,0 +1,88 @@
+# Lumen audio manifest
+
+Updated: 2026-11-30 23:35 America/New_York.
+
+Batch 1A (6 ambience loops) and 1B (14 SFX) are generated. ElevenLabs flow: [Lumen audio batch 1](https://elevenlabs.io/app/flows/jUQN1nf8ki05CFTZTCxQ) (`jUQN1nf8ki05CFTZTCxQ`), model `eleven_text_to_sound_v3`, one take each. Prompts are the Neon-drafted, reviewed text in `PLAN.md` §7.
+
+**Credits:** `account_get_usage` still could not be read (missing `user_read`). Costs below are exactly as each run/generation result reported. **Total used this turn: 1,516 credits** (estimate for 20×1 was also 1,516). Remaining balance unknown. First attempt at `warn` and `level-solved` hit a free-plan per-minute limit and did not start (not charged); a retry after a wait succeeded.
+
+Delivery: MP3, 48 kHz, 96 kbps. Ambience stereo, loudnorm ≈ −20 LUFS. SFX mono, peak-normalized to −3 dBFS (integrated LUFS is often unmeasurable on short transients). Suggested playback `gain` is unchanged from the mixer-math review.
+
+## Shipped music (unchanged)
+
+| File | Hook | Loop | Bytes | Duration | LUFS |
+|---|---|---|---:|---:|---:|
+| `audio/day.mp3` | `music.update` day gain | yes | 1,392,812 | 116.000 s | −17.6 |
+| `audio/night.mp3` | `music.update` night gain | yes | 1,366,316 | 113.800 s | −20.1 |
+| `audio/shade.mp3` (v3a) | `music.update` shade gain | yes | 560,516 | 80.000 s | −22.5 |
+
+## Batch 1A — ambience (generated)
+
+| File | World | Hook | Loop | Gain | Bytes | Duration | LUFS | TP | Credits |
+|---|---|---|---|---:|---:|---:|---:|---:|---:|
+| `ambience/vale.mp3` | `vale` | new ambience on music bus | yes | 0.35 | 248,012 | 20.600 s | -20.3 | -5.9 | 220 |
+| `ambience/first-light.mp3` | `first-light` | new ambience on music bus | yes | 0.30 | 248,012 | 20.600 s | -20.6 | -7.4 | 220 |
+| `ambience/elder-canopy.mp3` | `elder-canopy` | new ambience on music bus | yes | 0.38 | 271,916 | 22.600 s | -19.9 | -7.3 | 240 |
+| `ambience/prism-hollow.mp3` | `prism-hollow` | new ambience on music bus | yes | 0.34 | 259,820 | 21.600 s | -20.4 | -4.2 | 240 |
+| `ambience/sundial-temple.mp3` | `sundial-temple` | new ambience on music bus | yes | 0.35 | 248,012 | 20.600 s | -20.5 | -8.5 | 220 |
+| `ambience/drifting-isles.mp3` | `drifting-isles` | new ambience on music bus | yes | 0.36 | 271,916 | 22.600 s | -20.6 | -7.6 | 240 |
+
+## Batch 1B — core SFX (generated)
+
+| File | Cue / hook | Gain | Bytes | Duration | Peak dBFS | Credits |
+|---|---|---:|---:|---:|---:|---:|
+| `sfx/footstep-grass.mp3` | footstep-grass — **new** walk cycle | 0.18 | 5,516 | 0.399 s | -3.44 | 5 |
+| `sfx/footstep-stone.mp3` | footstep-stone — **new** | 0.20 | 6,380 | 0.476 s | -3.38 | 5 |
+| `sfx/footstep-wood.mp3` | footstep-wood — **new** | 0.22 | 6,668 | 0.481 s | -3.45 | 5 |
+| `sfx/footstep-crystal.mp3` | footstep-crystal — **new** | 0.18 | 5,228 | 0.378 s | -3.27 | 5 |
+| `sfx/footstep-cloud.mp3` | footstep-cloud — **new** | 0.15 | 7,820 | 0.600 s | -3.53 | 6 |
+| `sfx/jump.mp3` | jump — **new** (Space) | 0.28 | 7,532 | 0.576 s | -3.80 | 6 |
+| `sfx/land.mp3` | existing `sfx('land')` | 0.32 | 6,668 | 0.481 s | -3.40 | 5 |
+| `sfx/lever.mp3` | split `sfx('use')` for levers | 0.36 | 9,836 | 0.765 s | -3.58 | 8 |
+| `sfx/crystal-turn.mp3` | split `sfx('use')` for crystals | 0.36 | 10,124 | 0.773 s | -4.57 | 9 |
+| `sfx/beam-hit.mp3` | split Prism `K.sfx('chime')` on lockLit | 0.46 | 17,036 | 1.351 s | -4.25 | 14 |
+| `sfx/lamp-rest.mp3` | **new** when resting starts | 0.34 | 17,036 | 1.355 s | -5.07 (TP −4.5) | 16 |
+| `sfx/warn.mp3` | existing `sfx('warn')` | 0.55 | 11,276 | 0.880 s | -3.49 | 9 |
+| `sfx/death.mp3` | existing `sfx('die')` | 0.50 | 17,900 | 1.417 s | -3.60 | 18 |
+| `sfx/level-solved.mp3` | existing `sfx('chime')` in `levelDone()` only | 0.48 | 25,388 | 2.054 s | -3.60 | 25 |
+
+lamp-rest.mp3 was re-encoded from the original raw take so its true peak is −4.5 dBFS (was −2.9); no new generation credits. Batch 1C is below. Batch 2 per-world day music is below. Full prompts and hook strings: `manifest.json` and `PLAN.md` §7 / `neon-draft/MUSIC-PROMPTS.md`. Raw ElevenLabs takes are in `/workspace/lumen-audio/raw/` on the box and are not committed.
+
+## Batch 2 — per-world day music (generated)
+
+Neon-drafted, reviewed prompts (see `neon-draft/MUSIC-PROMPTS.md`). Model `eleven_music_v2_5` on flow [Lumen music batch 2](https://elevenlabs.io/app/flows/RJvJHmsO3hNJ7bq3ppoA) (`RJvJHmsO3hNJ7bq3ppoA`). Forced instrumental (`lyrics_type=instrumental`, `instrumental=true`). One take per world.
+
+A 75 s estimate for all six was **6,750 credits** (1,125 each), over the ~6,000 cap, so duration was shortened to 60 s (still in the approved 60–90 s range). Re-estimate and exact billed cost: **900 credits per track, 5,400 total**. The first vale take was confirmed at 900 before the rest ran. Remaining account balance is still unknown (`account_get_usage` lacks `user_read`). Cumulative known spend with Batch 1: 6,916 credits.
+
+These tracks **replace the shared `audio/day.mp3`** when `LEVELS[].id` matches the world. They stay on the existing **music bus** (shade ducks to 0.35 and low-passes 18 kHz→650 Hz; **M** mutes them with music). Global `night.mp3` and `shade.mp3` (`shade-v3a` + synth drone, which bypass the muffler) are unchanged. Suggested playback gain **0.9**, the same multiplier as the shipped day layer.
+
+Delivery: 48 kHz stereo 96 kbps MP3, loudnorm ≈ −18 LUFS. Beat-aligned 1.5–3 s equal-power loop crossfade plus a 250 ms post-loudnorm seam fix.
+
+**Worker splitting:** each file is ~0.65–0.67 MB, well under the 3 MiB *per-file* limit, but the six tracks together are **4,161,288 bytes (3.97 MiB)** and already exceed 3 MiB as one bundle — before counting shipped day/night/shade (3.17 MiB) or Batch 1A ambience. Host these in split Workers (or equivalent), not one free-plan Worker.
+
+| File | World | Loop | Gain | Bytes | Duration | LUFS | TP | Seam jump | Credits | Vocals |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|---|
+| `music/vale.mp3` | `vale` | yes | 0.90 | 698,732 | 58.171 s | -18.3 | -1.8 | 0.0112 (-39.0 dBFS) | 900 | clean (metadata instrumental; local heuristic did not flag) |
+| `music/first-light.mp3` | `first-light` | yes | 0.90 | 693,836 | 57.750 s | -18.4 | -1.8 | 0.0041 (-47.7 dBFS) | 900 | clean (metadata instrumental; local heuristic did not flag) |
+| `music/elder-canopy.mp3` | `elder-canopy` | yes | 0.90 | 692,108 | 57.607 s | -18.3 | -2.6 | 0.0030 (-50.4 dBFS) | 900 | clean (metadata instrumental; local heuristic did not flag) |
+| `music/prism-hollow.mp3` | `prism-hollow` | yes | 0.90 | 696,716 | 57.985 s | -18.8 | -3.2 | 0.0000 (-112.4 dBFS) | 900 | clean (metadata instrumental; local heuristic did not flag) |
+| `music/sundial-temple.mp3` | `sundial-temple` | yes | 0.90 | 684,044 | 56.938 s | -18.4 | -7.4 | 0.0161 (-35.9 dBFS) | 900 | clean (metadata instrumental; local heuristic did not flag) |
+| `music/drifting-isles.mp3` | `drifting-isles` | yes | 0.90 | 695,852 | 57.932 s | -18.6 | -1.9 | 0.0005 (-65.5 dBFS) | 900 | clean (metadata instrumental; local heuristic did not flag) |
+
+Total Batch 2 music: **4,161,288 bytes**. No vocal flags. Prompts used are the reviewed Neon drafts, with duration wording changed from 75 s to 60 s after the budget estimate.
+
+## Batch 1C — remaining live synth cues (generated)
+
+Generated on the existing Batch 1 flow [Lumen audio batch 1](https://elevenlabs.io/app/flows/jUQN1nf8ki05CFTZTCxQ) (`jUQN1nf8ki05CFTZTCxQ`), model `eleven_text_to_sound_v3`, one take each, using the approved Neon/PLAN.md prompts. These replace the synthesized `sfx('rekindle')`, `sfx('open')`, `sfx('creep')`, and `sfx('tick')` cues. `tick` and `creep` fire repeatedly, so they were kept short and subtle.
+
+**Credits (exact as reported):** rekindle 13, open 15, creep 12, tick 5 + 5. The first tick take peaked around −60 dBFS and was discarded; take 2 (5 more credits) is the delivery file. **Total billed: 50 credits**, under the ~300 cap. No quota failure.
+
+Delivery: mono 48 kHz 96 kbps MP3, peak-normalized to about −3 dBFS plus a limiter (same as 1B).
+
+| File | Cue / hook | Gain | Bytes | Duration | Peak dBFS | TP | Credits |
+|---|---|---:|---:|---:|---:|---:|---:|
+| `sfx/rekindle.mp3` | existing `sfx('rekindle')` (respawn) | 0.40 | 13,004 | 1.014 s | -3.37 | -3.4 | 13 |
+| `sfx/open.mp3` | existing `sfx('open')` / `K.sfx('open')` | 0.44 | 17,324 | 1.373 s | -3.36 | -3.4 | 15 |
+| `sfx/creep.mp3` | existing `sfx('creep')` (repeated) | 0.42 | 14,156 | 1.107 s | -3.88 | -3.9 | 12 |
+| `sfx/tick.mp3` | existing `sfx('tick')` (repeated) | 0.34 | 2,060 | 0.115 s | -3.92 | -3.9 | 10 |
+

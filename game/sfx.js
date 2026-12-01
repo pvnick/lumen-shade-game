@@ -1,14 +1,63 @@
-// Lumen v6: tiny synthesized sound effects (no files). They share the music's AudioContext but (v6.1, review #21) go
-// through their own gain bus straight to the speakers, so muting the music keeps the danger cues audible.
-// Silent until the music has been started by a user gesture.
+// Lumen sound effects: Batch 1 MP3 samples with synthesized Web Audio fallbacks.
+// Shares the music's AudioContext on its own sfx gain bus (0.9) straight to destination,
+// so muting music keeps danger and gameplay SFX audible.
 import { music } from './audio.js';
+
 export const sfxLog = [];   // tests read this to confirm cues fire even when audio is not running
-let bus = null, busCtx = null, noiseBuf = null;
+
+const SAMPLES = {
+  'footstep-grass':   { file: 'footstep-grass.mp3',   gain: 0.18, jitter: [0.90, 1.12] },
+  'footstep-stone':   { file: 'footstep-stone.mp3',   gain: 0.20, jitter: [0.90, 1.12] },
+  'footstep-wood':    { file: 'footstep-wood.mp3',    gain: 0.22, jitter: [0.90, 1.10] },
+  'footstep-crystal': { file: 'footstep-crystal.mp3', gain: 0.18, jitter: [0.92, 1.08] },
+  'footstep-cloud':   { file: 'footstep-cloud.mp3',   gain: 0.15, jitter: [0.92, 1.10] },
+  jump:               { file: 'jump.mp3',             gain: 0.28, jitter: [0.95, 1.05] },
+  land:               { file: 'land.mp3',             gain: 0.32, jitter: [0.92, 1.08] },
+  lever:              { file: 'lever.mp3',            gain: 0.36, jitter: [0.96, 1.04] },
+  'crystal-turn':     { file: 'crystal-turn.mp3',     gain: 0.36, jitter: [0.97, 1.03] },
+  'beam-hit':         { file: 'beam-hit.mp3',         gain: 0.46 },
+  'lamp-rest':        { file: 'lamp-rest.mp3',        gain: 0.34 },
+  warn:               { file: 'warn.mp3',             gain: 0.55 },
+  die:                { file: 'death.mp3',            gain: 0.50 },
+  chime:              { file: 'level-solved.mp3',     gain: 0.48 },
+  rekindle:           { file: 'rekindle.mp3',         gain: 0.40 },
+  open:               { file: 'open.mp3',             gain: 0.44 },
+  creep:              { file: 'creep.mp3',            gain: 0.42 },
+  tick:               { file: 'tick.mp3',             gain: 0.34 },
+};
+const SURFACES = new Set(['grass', 'stone', 'wood', 'crystal', 'cloud']);
+
+let bus = null, busCtx = null, noiseBuf = null, preloadCtx = null;
+const buffers = new Map(), failed = new Set();
+
+function sfxSrc(file) {
+  const emb = (typeof window !== 'undefined' && window.LUMEN_AUDIO) || null;
+  const k = 'sfx/' + file.replace(/\.mp3$/, '');
+  return (emb && emb[k]) ? emb[k] : `audio/sfx/${file}`;
+}
+
 function sfxOut() {
   const ctx = music.ctx; if (!ctx) return null;
   if (busCtx !== ctx) { busCtx = ctx; bus = ctx.createGain(); bus.gain.value = 0.9; bus.connect(ctx.destination); noiseBuf = null; }
   return bus;
 }
+
+function preloadSamples() {
+  const ctx = music.ctx;
+  if (!ctx || preloadCtx === ctx) return;
+  preloadCtx = ctx;
+  for (const [cue, spec] of Object.entries(SAMPLES)) {
+    fetch(sfxSrc(spec.file))
+      .then(r => { if (!r.ok) throw new Error(r.status + ' ' + spec.file); return r.arrayBuffer(); })
+      .then(b => new Promise((res, rej) => ctx.decodeAudioData(b, res, rej)))
+      .then(buf => { buffers.set(cue, buf); })
+      .catch(err => { failed.add(cue); console.warn('Lumen sfx: could not load', spec.file, err && err.message); });
+  }
+}
+
+// Kick off lazy SFX preloading as soon as music.start() creates the AudioContext
+music.onChange(() => { if (music.ctx) preloadSamples(); });
+
 function env(ctx, out, t, peak, a, d) { const g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0008, t + a + d); g.connect(out); return g; }
 function tone(type, f0, f1, peak, a, d, delay = 0) {
   const ctx = music.ctx, out = sfxOut(); if (!ctx || !out || ctx.state !== 'running') return;
@@ -22,6 +71,7 @@ function noise(peak, d, hz, delay = 0) {
   const t = ctx.currentTime + delay;
   const s = ctx.createBufferSource(); s.buffer = noiseBuf; const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = hz; s.connect(f); f.connect(env(ctx, out, t, peak, 0.005, d)); s.start(t); s.stop(t + d + 0.05);
 }
+
 const CUES = {
   use: () => { tone('triangle', 660, 990, 0.18, 0.005, 0.18); tone('sine', 1320, 1320, 0.07, 0.005, 0.25, 0.04); },
   chime: () => { [880, 1108, 1320, 1760].forEach((f, i) => tone('sine', f, f, 0.12, 0.01, 0.9, i * 0.07)); },
@@ -33,4 +83,45 @@ const CUES = {
   land: () => noise(0.12, 0.12, 500),
   die: () => { tone('sine', 330, 110, 0.15, 0.01, 0.8); noise(0.06, 0.5, 900); },
 };
-export function sfx(name) { sfxLog.push(name); if (sfxLog.length > 200) sfxLog.shift(); try { CUES[name] && CUES[name](); } catch (e) {} }
+
+function playSample(name, opts) {
+  const buf = buffers.get(name), spec = SAMPLES[name];
+  if (!buf || !spec) return false;
+  const ctx = music.ctx, out = sfxOut();
+  if (!ctx || !out || ctx.state !== 'running') return true; // buffer exists; skip playback while suspended
+  const src = ctx.createBufferSource();
+  src.buffer = buf;
+  let rate = (opts && opts.rate) || 1;
+  if (spec.jitter) {
+    const [lo, hi] = spec.jitter;
+    rate *= lo + Math.random() * (hi - lo);
+  }
+  src.playbackRate.value = rate;
+  const g = ctx.createGain();
+  g.gain.value = spec.gain;
+  src.connect(g);
+  g.connect(out);
+  src.start(0);
+  return true;
+}
+
+export function sfx(name, opts) {
+  sfxLog.push(name);
+  if (sfxLog.length > 200) sfxLog.shift();
+  try {
+    preloadSamples();
+    if (!playSample(name, opts) && CUES[name]) CUES[name]();
+  } catch (e) {}
+}
+
+sfx.footstep = function footstep(surface) {
+  const s = SURFACES.has(surface) ? surface : 'grass';
+  sfx('footstep-' + s);
+};
+sfx.preload = preloadSamples;
+Object.defineProperties(sfx, {
+  loaded: { get: () => [...buffers.keys()] },
+  failed: { get: () => [...failed] },
+  cues:   { get: () => Object.keys(SAMPLES) },
+  busGain:{ get: () => bus ? +bus.gain.value.toFixed(3) : null },
+});
