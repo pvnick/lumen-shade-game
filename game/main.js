@@ -10,6 +10,7 @@ import { sfx, sfxLog } from './sfx.js';
 import { loadFoto } from './foto.js';
 import { LEVELS } from './levels.js';
 import { solveLevel, naiveCheck } from './solver.js';
+import { DREAM } from './dreamtex.js';
 
 // ---------------------------------------------------------------- utils
 let seed = 20261130;
@@ -132,6 +133,44 @@ const tex = {
   wood: canvasTex(128, (g, s) => { g.fillStyle = '#8a6440'; g.fillRect(0, 0, s, s); for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(40,20,10,${rr(0.1, 0.4)})`; g.fillRect(0, rand() * s, s, rr(1, 3)); } }, 1),
 };
 
+// ---------------------------------------------------------------- v6.1 dreamy textures (Gemini 4 Neon tiles, see dreamtex.js)
+const texLoader = new THREE.TextureLoader();
+function dreamTex(key, repeat = 1) {
+  const t = texLoader.load(DREAM[key]); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat, repeat);
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+// normal map derived from the tile's luminance (wrap-around Sobel), so the painterly tiles catch light with relief
+const normalCache = {};
+function dreamNormal(key, repeat = 1, strength = 2.5) {
+  const c = document.createElement('canvas'); c.width = c.height = 256; const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat, repeat);
+  const fill = (src) => { const g = c.getContext('2d'); g.putImageData(src, 0, 0); t.needsUpdate = true; };
+  const ck = key + strength;
+  if (normalCache[ck]) { if (normalCache[ck].data) fill(normalCache[ck].data); else normalCache[ck].wait.push(fill); return t; }
+  normalCache[ck] = { wait: [fill] };
+  const img = new Image();
+  img.onload = () => {
+    const N = 256, g = c.getContext('2d'); g.drawImage(img, 0, 0, N, N); const d = g.getImageData(0, 0, N, N), px = d.data, L = new Float32Array(N * N);
+    for (let i = 0; i < N * N; i++) L[i] = (px[i * 4] * 0.3 + px[i * 4 + 1] * 0.59 + px[i * 4 + 2] * 0.11) / 255;
+    const l = (x, y) => L[((y + N) % N) * N + ((x + N) % N)];
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const dx = (l(x + 1, y) - l(x - 1, y)) * strength, dy = (l(x, y + 1) - l(x, y - 1)) * strength, n = 1 / Math.hypot(dx, dy, 1), i = (y * N + x) * 4;
+      px[i] = (-dx * n * 0.5 + 0.5) * 255; px[i + 1] = (dy * n * 0.5 + 0.5) * 255; px[i + 2] = (n * 0.5 + 0.5) * 255; px[i + 3] = 255;
+    }
+    normalCache[ck].data = d; for (const f of normalCache[ck].wait) f(d); normalCache[ck].wait = [];
+  };
+  img.src = DREAM[key]; return t;
+}
+tex.groundNoise = tex.ground;   // the old speckle stays for dirt paths
+tex.ground = dreamTex('ground_detail', 70); tex.groundN = dreamNormal('ground_detail', 70, 3);
+tex.stone = dreamTex('stone', 1); tex.stoneN = dreamNormal('stone', 1, 4);
+tex.bark = dreamTex('bark', 1); tex.barkN = dreamNormal('bark', 1, 4);
+tex.moss = dreamTex('moss_soil', 70); tex.mossN = dreamNormal('moss_soil', 70, 3);
+tex.grassFull = dreamTex('grass', 70); tex.grassFullN = dreamNormal('grass', 70, 3);
+tex.crystal = dreamTex('crystal', 1); tex.crystalN = dreamNormal('crystal', 1, 4);
+tex.temple = dreamTex('temple_tile', 1); tex.templeN = dreamNormal('temple_tile', 1, 4);
+tex.cloudRock = dreamTex('cloud_rock', 1); tex.cloudRockN = dreamNormal('cloud_rock', 1, 5);
+
 // ---------------------------------------------------------------- materials
 const M = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.88, ...o });
 function addWind(m, amp, key) {
@@ -161,11 +200,11 @@ const mat = {
   wall: M(0xffffff, { map: tex.plaster }), wall2: M(0xf0e0c8, { map: tex.plaster }), wall3: M(0xd8cbb8, { map: tex.plaster }),
   roof: M(0xa0503a, { map: tex.roof, flatShading: true }), roof2: M(0x5d6a86, { map: tex.roof, flatShading: true }), roof3: M(0x7a5a3a, { map: tex.roof, flatShading: true }),
   wood: M(0xffffff, { map: tex.wood }), darkwood: M(0x5a4030, { map: tex.wood }),
-  stone: M(0xffffff, { map: tex.stone, roughness: 0.95 }),
+  stone: M(0xffffff, { map: tex.stone, normalMap: tex.stoneN, roughness: 0.95 }),
   door: M(0x5a3a22, { map: tex.wood }), window: M(0xffe9a8, { emissive: 0xffb050, emissiveIntensity: 0.6 }),
   hedge: M(0x2f5a3a, { flatShading: true }),
-  bark: M(0xffffff, { map: tex.bark, bumpMap: tex.bark, bumpScale: 3, vertexColors: true, roughness: 0.95 }),
-  path: M(0xb59c72, { roughness: 1, map: tex.ground }),
+  bark: M(0xffffff, { map: tex.bark, normalMap: tex.barkN, vertexColors: true, roughness: 0.95 }),
+  path: M(0xb59c72, { roughness: 1, map: tex.groundNoise }),
   awningA: M(0xc94f5f, { side: THREE.DoubleSide }), awningB: M(0x4f7fc9, { side: THREE.DoubleSide }),
   vine: new THREE.MeshStandardMaterial({ color: 0x7ffff0, emissive: 0x3fe0c8, emissiveIntensity: 1.4 }),
   lampGlow: new THREE.MeshStandardMaterial({ color: 0xffd28a, emissive: 0xffa040, emissiveIntensity: 4 }),
@@ -183,15 +222,28 @@ const glowTex = glowTexture();
 const skyU = {
   uSun: { value: new V3(0, 1, 0) }, uMoon: { value: new V3(0, 1, 0) }, uTop: { value: new THREE.Color() }, uHor: { value: new THREE.Color() },
   uSunCol: { value: new THREE.Color(1, 0.8, 0.5) }, uNight: { value: 0 }, uTime: windU,
+  uPano: { value: null }, uPanoAmt: { value: 0.85 },   // v6.1: painterly pastel cloud panorama (Gemini 4 Neon), drifting slowly
 };
+skyU.uPano.value = (() => { const t = texLoader.load(DREAM.sky_pano); t.wrapS = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; return t; })();
 const sky = new THREE.Mesh(new THREE.SphereGeometry(500, 32, 16), new THREE.ShaderMaterial({
   uniforms: skyU, side: THREE.BackSide, depthWrite: false, fog: false,
   vertexShader: `varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
-  fragmentShader: `varying vec3 vDir; uniform vec3 uSun, uMoon, uTop, uHor, uSunCol; uniform float uNight, uTime;
+  fragmentShader: `varying vec3 vDir; uniform vec3 uSun, uMoon, uTop, uHor, uSunCol; uniform float uNight, uTime, uPanoAmt; uniform sampler2D uPano;
   void main(){
     vec3 d = normalize(vDir); float h = d.y;
     vec3 col = mix(uHor, uTop, pow(clamp(h, 0.0, 1.0), 0.5));
     col = mix(col, uHor * 0.5, clamp(-h * 3.0, 0.0, 1.0));
+    // painterly clouds: the panorama keeps its brush texture but takes the sky's hue and brightness at this hour
+    float pu = atan(d.x, d.z) / 6.2831853 + 0.5 + uTime * 0.0012;
+    vec3 pano = texture2D(uPano, vec2(pu, 0.03 + pow(clamp(h, 0.0, 1.0), 0.75) * 0.95)).rgb;
+    float lum = dot(col, vec3(0.3, 0.5, 0.2)), plum = dot(pano, vec3(0.3, 0.5, 0.2));
+    vec3 hue = col / max(lum, 0.001);
+    vec3 painted = mix(pano / max(plum, 0.001), hue, 0.5) * lum * (0.2 + 1.45 * plum);
+    col = mix(col, painted, uPanoAmt * smoothstep(-0.04, 0.06, h));
+    // night: faint aurora ribbons
+    float ar = sin(d.x * 3.1 + uTime * 0.05 + sin(d.z * 4.3 + uTime * 0.07) * 1.6);
+    float band = smoothstep(0.12, 0.45, h) * (1.0 - smoothstep(0.55, 0.9, h)) * pow(0.5 + 0.5 * ar, 5.0) * (0.6 + 0.4 * sin(d.z * 11.0 + d.x * 3.0 + uTime * 0.25));
+    col += (vec3(0.15, 0.75, 0.6) + vec3(0.5, 0.15, 0.6) * (0.5 + 0.5 * sin(d.x * 4.0 + uTime * 0.03))) * band * uNight * 0.22;
     float sd = max(dot(d, uSun), 0.0);
     col += uSunCol * (pow(sd, 6.0) * 0.25 + pow(sd, 48.0) * 0.6 + pow(sd, 600.0) * 2.0);
     col += uSunCol * smoothstep(0.99935, 0.9996, sd) * 9.0;
@@ -409,6 +461,7 @@ for (let i = 0; i < 2; i++) { const t = makeTemplate('oak', 1); T.oakFar.push({ 
 batch('post', BOXG, mat.wood);
 batch('flower', new THREE.ConeGeometry(1, 1, 5), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x442200, roughness: 0.6 }), false);
 batch('rock', new THREE.DodecahedronGeometry(1, 1), mat.stone);
+batch('glowtip', new THREE.IcosahedronGeometry(1, 0), new THREE.MeshBasicMaterial({ color: 0xffffff, fog: true }), false);   // v6.1: soft glowing flower heads
 batch('shroom', new THREE.SphereGeometry(1, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff }), false);
 batch('stem', new THREE.CylinderGeometry(0.3, 0.4, 1, 6), new THREE.MeshStandardMaterial({ color: 0xd8e8e0, emissive: 0x204040 }), false);
 {
@@ -417,6 +470,25 @@ batch('stem', new THREE.CylinderGeometry(0.3, 0.4, 1, 6), new THREE.MeshStandard
   batch('grass', gg, grassM, false);
 }
 
+// v6.1: dreamy meadow: swaying grass tufts with a few glowing flower heads, scattered over open ground in a maze
+// (rects in world coords [x0, z0, x1, z1]; only where the ground is at height y, so never inside walls)
+const tipCols = [new THREE.Color(2.0, 1.2, 1.7), new THREE.Color(1.5, 1.3, 2.3), new THREE.Color(2.2, 1.9, 1.0), new THREE.Color(1.0, 2.0, 2.0)];
+function meadow(rects, o = {}) {
+  const dens = (o.density ?? 0.5) * (quality === 'high' ? 1 : 0.45), y = o.y ?? 0, tint = o.tint || [1, 1, 1];
+  let n = 0;
+  for (const [x0, z0, x1, z1] of rects) {
+    const cnt = Math.round(Math.abs((x1 - x0) * (z1 - z0)) * dens);
+    for (let i = 0; i < cnt; i++) {
+      const x = rr(x0, x1), z = rr(z0, z1), gy = findGround(x, z, y + 12);
+      if (Math.abs(gy - y) > 0.25) continue;
+      const sc = rr(0.6, 1.25);
+      inst('grass', x, gy, z, sc, sc * rr(0.8, 1.3), sc, rand() * 6.28, new THREE.Color(tint[0] * rr(0.85, 1.1), tint[1] * rr(0.9, 1.1), tint[2] * rr(0.85, 1.1)).getHex());
+      if (rand() < (o.flowers ?? 0.12)) { const s2 = rr(0.05, 0.09); inst('glowtip', x + rr(-0.15, 0.15), gy + sc * rr(0.45, 0.75), z + rr(-0.15, 0.15), s2, s2, s2, 0); const im = batches.glowtip.list[batches.glowtip.list.length - 1]; im.color = tipCols[Math.floor(rand() * 4)].clone(); }
+      n++;
+    }
+  }
+  return n;
+}
 const shroomCols = [new THREE.Color(0.5, 2.2, 2.0), new THREE.Color(1.6, 0.8, 2.4), new THREE.Color(2.2, 1.8, 0.7)];
 function shrooms(x, z, n = 3) {
   for (let i = 0; i < n; i++) {
@@ -460,7 +532,7 @@ function birch(x, z) {
   }
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   g.computeVertexNormals();
-  const ground = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, map: tex.ground }));
+  const ground = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, map: tex.ground, normalMap: tex.groundN }));
   ground.receiveShadow = true; root.add(ground);
 }
 function pathStrip(x1, z1, x2, z2, w) {
@@ -740,7 +812,7 @@ const beaconLight = new THREE.PointLight(0xffe080, 30, 24, 1.5); beaconLight.pos
 lamp(2.2, 0, -80, 'post', 'Village Gate');
 lamp(-3, 0, -43, 'post', 'Market Square');
 lamp(-5, 0, -19, 'shrine', 'Forest Edge Shrine');
-lamp(11.8, PLAT, 18.8, 'post', 'Canopy Lantern');
+lamp(11.8, PLAT, 18.8, 'post', 'Canopy Lantern'); lamps[lamps.length - 1].respawn = [-0.2, -2.6];   // review #3: rekindle on the platform, clear of the trunk
 lamp(-27, 0, 26, 'shrine', 'Hollow Shrine');
 lamp(-6, 0, 58, 'shrine', 'Ruin Gate Shrine');
 lamp(0, 0, 92, 'shrine', 'Heart of the Ruins');
@@ -1020,10 +1092,13 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
 canvas.addEventListener('click', () => { if (state === 'play') lockPointer(); });
-let dragging = false;
+let dragging = false, hudDt = 1 / 60;
+// review #19: alt-tab / hidden tab must not leave keys held
+const clearInput = () => { for (const k in keys) keys[k] = false; dragging = false; };
+addEventListener('blur', clearInput); document.addEventListener('visibilitychange', () => { if (document.hidden) clearInput(); });
 canvas.addEventListener('mousedown', () => { dragging = true; });
 addEventListener('mouseup', () => { dragging = false; });
-addEventListener('mousemove', e => { if (document.pointerLockElement === canvas || dragging) { camYaw -= e.movementX * 0.0032; camPitch = clamp(camPitch + e.movementY * 0.0028, -0.25, 1.25); } });
+addEventListener('mousemove', e => { if (document.pointerLockElement === canvas || dragging) { camYaw -= clamp(e.movementX, -150, 150) * 0.0032; camPitch = clamp(camPitch + clamp(e.movementY, -150, 150) * 0.0028, -0.25, 1.25); } });
 addEventListener('wheel', e => { camDist = clamp(camDist + e.deltaY * 0.01, 3, 16); }, { passive: true });
 const touchMove = { x: 0, y: 0 };
 if (isTouch) {
@@ -1094,8 +1169,8 @@ addEventListener('resize', () => {
 // ---------------------------------------------------------------- game state
 let DAY = 240, NIGHT = 70, CYCLE = DAY + NIGHT;
 let clockT = DAY * (params.has('t') ? parseFloat(params.get('t')) : 0.13);
-let dayNum = 1, state = 'start', meter = 100, shadeTime = 0, deaths = 0, playTime = 0, deadT = 0;
-let resting = false, checkpoint = null, expSmooth = 1, status = 'sun', hintOverride = '', hintTimer = 0, shadeAmt = 0, audioShade = 0;
+let respawnT = 0, dayNum = 1, state = 'start', meter = 100, shadeTime = 0, deaths = 0, playTime = 0, deadT = 0;
+let resting = false, restNight = false, checkpoint = null, expSmooth = 1, status = 'sun', hintOverride = '', hintTimer = 0, shadeAmt = 0, audioShade = 0;
 let seenRuins = false, seenFallen = false;
 const $ = id => document.getElementById(id);
 const ui = { fill: $('meterFill'), status: $('status'), dot: $('sunDot'), clock: $('clock'), hint: $('hint'), prompt: $('prompt'), vig: $('vignette'), flash: $('flash'), dist: $('dist') };
@@ -1107,7 +1182,7 @@ function startGame(level) {
   if (!CAPTURE) music.start();
   if (typeof level === 'number' && level !== W.id) enterWorld(level);
   else if (typeof level === 'number' && level > 0) enterWorld(level);
-  state = 'play'; checkpoint = checkpoint && lamps.includes(checkpoint) ? checkpoint : lamps[0];
+  state = 'play'; if (W === W0 && !checkpoint) checkpoint = lamps[0];   // review #1: mazes keep enterWorld's checkpoint (none until a lamp is touched)
   if (W === W0) flashHint('Guide Foto north to the Sun Beacon. Stay in the light: the shade drinks his luminescence.', 6);
   lockPointer();
 }
@@ -1126,18 +1201,28 @@ function die(fell) {
   state = 'dead'; deadT = 0; deaths++; meter = 0; sfx('die');
   for (let i = 0; i < 90; i++) { const a = rand() * 6.28, s = rr(0.3, 1.4); smoke.emit(P.pos.x + rr(-0.3, 0.3), P.pos.y + rr(0.2, 0.9), P.pos.z + rr(-0.3, 0.3), Math.cos(a) * s, rr(0.6, 2), Math.sin(a) * s, rr(1.5, 3), 0.25, 1.4, 0.55, smokeA, smokeB); }
   for (let i = 0; i < 70; i++) { const a = rand() * 6.28, s = rr(0.5, 2.5); embers.emit(P.pos.x, P.pos.y + 0.5, P.pos.z, Math.cos(a) * s, rr(1, 3.5), Math.sin(a) * s, rr(0.6, 1.6), 0.09, 0.02, 1, emberA, emberB); }
-  document.exitPointerLock?.();
+  if (W === W0) document.exitPointerLock?.();   // review #7: mazes respawn without an overlay, keep mouse-look
   $('deadText').textContent = `${fell ? 'Foto fell from the isles into the cloud sea.' : 'The shade drank the last of his light.'} Foto will rekindle at the ${checkpoint ? checkpoint.name : 'Village Gate'}.`;
 }
 function respawn() {
-  if (W !== W0 && !checkpoint) {   // v6: no lamp touched yet in this maze: start the maze over (switches and clock too), no card
-    const d = deaths; enterWorld(W.id); hideCard(); deaths = d; state = 'play'; sfx('rekindle'); flashHint('Foto rekindles at the start of the maze.', 2.5); lockPointer(); return;
+  // v6.1: a mistake never forces a restart. Levers, crystals and the clock stay as they are; Foto rekindles at the last lamp
+  // he touched, or at the maze entrance if he has touched none. If the entrance cannot lead to the goal from this time of
+  // day (def.startOK says so), time moves on to the next dawn instead of rewinding: progress is never lost.
+  let c = checkpoint;
+  if (W !== W0 && !c) {
+    const st = W.def.start;
+    if (W.def.startOK && !W.def.startOK(W, K, clockT)) { const t1 = W.startF * DAY; clockT = clockT < t1 ? t1 : t1 + CYCLE - 0; if (clockT >= CYCLE) { clockT -= CYCLE; dayNum++; } flashHint('Foto rekindles at the entrance at the next dawn (levers stay as they were).', 4); }
+    else flashHint('Foto rekindles at the entrance (levers and the sun stay as they were).', 3);
+    P.pos.set(st[0], st[1], st[2]); P.face = st[3];
+  } else {
+    c = c || lamps[0];
+    const ro = c.respawn || [1.6, 1.6];
+    P.pos.set(c.pos.x + ro[0], c.pos.y + 0.05, c.pos.z + ro[1]);
+    flashHint(`Foto rekindles at the ${c.name}${W === W0 ? '' : ' (levers and the sun stay as they were). Press E to wait for the next window.'}`, 3.5);
   }
-  const c = checkpoint || lamps[0];
-  const ro = c.respawn || [1.6, 1.6];
-  P.pos.set(c.pos.x + ro[0], c.pos.y + 0.05, c.pos.z + ro[1]); P.vel.set(0, 0, 0); P.climbing = false;
+  P.vel.set(0, 0, 0); P.climbing = false;
   meter = 100; shadeTime = 0; expSmooth = 1; state = 'play'; $('dead').classList.add('hidden'); ui.flash.style.opacity = 0;
-  sfx('rekindle'); flashHint(`Foto rekindles at the ${c.name}${W === W0 ? '' : ' (levers and the sun stay as they were)'}.`, 3); lockPointer();
+  respawnT = 8; sfx('rekindle'); lockPointer();
 }
 function win() {
   state = 'won'; document.exitPointerLock?.();
@@ -1146,7 +1231,7 @@ function win() {
   $('win').classList.remove('hidden'); $('hud').classList.add('hidden');
 }
 
-const skyCols = { dayTop: C(0.18, 0.42, 0.85), dayHor: C(0.72, 0.86, 0.95), duskTop: C(0.25, 0.22, 0.55), duskHor: C(1.0, 0.55, 0.35), nightTop: C(0.01, 0.012, 0.04), nightHor: C(0.06, 0.05, 0.14) };
+const skyCols = { dayTop: C(0.18, 0.42, 0.85), dayHor: C(0.72, 0.86, 0.95), duskTop: C(0.36, 0.3, 0.62), duskHor: C(1.0, 0.6, 0.55), nightTop: C(0.01, 0.012, 0.04), nightHor: C(0.06, 0.05, 0.14) };
 const tmpC = new THREE.Color(), tmpC2 = new THREE.Color();
 // sun path: rises in the east (+x), arcs through the south (-z) sky, sets in the west; t = seconds into the cycle
 function setSunAt(t) {
@@ -1170,6 +1255,7 @@ function updateSky() {
   skyU.uSun.value.copy(sunDir); skyU.uSunCol.value.setRGB(1.0, 0.75 - dusk * 0.25, 0.45 - dusk * 0.2).multiplyScalar(isDay ? 1 : 0);
   scene.fog.color.copy(tmpC2).multiplyScalar(0.9);
   if (th) scene.fog.color.lerp(tmpC.copy(th.fog).multiplyScalar(0.25 + 0.75 * dayAmt), th.fogMix);
+  scene.fog.color.lerp(tmpC.setRGB(0.78, 0.7, 0.9).multiplyScalar(0.2 + 0.8 * dayAmt), 0.18);   // v6.1: a soft lavender dream haze
   sun.intensity = 3.3 * smooth(0.02, 0.15, el) * (th ? th.sun : 1);
   sun.color.setRGB(1.0, 0.86 - dusk * 0.25, 0.66 - dusk * 0.3);
   hemi.intensity = (0.22 + 0.33 * dayAmt) * (th ? th.hemi : 1);
@@ -1206,7 +1292,7 @@ const CREEP_N = 64;
 const creepGeo = new THREE.BufferGeometry(); creepGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(CREEP_N * 3).fill(-1e4), 3));
 const creepMat = new THREE.PointsMaterial({ color: 0xb478ff, size: 0.9, map: glowTex, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
 const creepMesh = new THREE.Points(creepGeo, creepMat); creepMesh.frustumCulled = false; scene.add(creepMesh);
-const isGo = e => !/closes|falls|fades|leaves/i.test(e.text);
+const isGo = e => e.go ?? !/\b(close|closes|fall|falls|fade|fades|leave|leaves)\b/i.test(e.text);   // review #8: explicit flag, regex fallback
 let teleInfo = { warn: null, next: null, inSec: null, creep: 0, own: false };
 function updateTelegraphs(dt, sky) {
   const ts = resting ? 45 : waiting ? 12 : 1, f = clockT / DAY;
@@ -1216,19 +1302,27 @@ function updateTelegraphs(dt, sky) {
   for (const k of [...warnKeys.keys()]) if (!now.has(k)) warnKeys.delete(k);
   // (2) timed events
   const evs = W.def ? (W.events || W.def.events || []) : [];
-  let next = null, gBest = 1e9;
+  let next = null, gBest = 1e9, nextGo = null, gGo = 1e9;
   for (const e of evs) {
-    const g = (e.f - f) * DAY;
-    if (state === 'play' && e._last !== undefined && e._last > 0 && g <= 0 && e._last < 30) { sfx(isGo(e) ? 'open' : 'tick'); flashHint(e.text + '.', 3); if (waiting && isGo(e)) { waiting = false; flashHint(e.text + '. Foto stops waiting.', 3.5); } }
+    // v6.1: the day cycles, so every window comes back: time to the event wraps through the night to the next day
+    const g = (((e.f * DAY - clockT) % CYCLE) + CYCLE) % CYCLE;
+    if (state === 'play' && e._last !== undefined && e._last < 30 && g > e._last + 1) { sfx(isGo(e) ? 'open' : 'tick'); flashHint(e.text + '.', 3); if (waiting && isGo(e)) { waiting = false; flashHint(e.text + '. Foto stops waiting.', 3.5); } }
     e._last = g;
     if (g > 0 && g < gBest) { gBest = g; next = e; }
+    if (isGo(e) && g > 0 && g < gGo) { gGo = g; nextGo = e; }
   }
   const inSec = next ? gBest / ts : null;
   if (next && inSec <= 3.2 && state === 'play') { const c = Math.ceil(inSec); if (c !== evTick) { evTick = c; sfx('tick'); } } else evTick = -1;
   const el = $('evLine');
   if (ws.length) { el.textContent = '⚠ ' + ws[0].text; el.className = 'urgent'; }
   else if (next && inSec < 15) { el.textContent = `${next.text} in ${Math.ceil(inSec)} s`; el.className = inSec < 4 ? 'soon' : ''; }
+  else if (nextGo && W.def && state === 'play' && (respawnT > 0 || nearLamp(P.pos))) {
+    // v6.1: a missed window always comes back: say when, and how to get there quickly
+    const gs = gGo / (waiting ? 12 : 1), lampTxt = waiting ? 'waiting ⏩' : nearLamp(P.pos) ? 'press E to wait' : 'wait at a lamp (E)';
+    el.textContent = `Next: ${nextGo.text.toLowerCase()} in ${gs >= 90 ? Math.round(gs / 60) + ' min' : Math.ceil(gs) + ' s'} · ${lampTxt}`; el.className = '';
+  }
   else el.textContent = '';
+  respawnT -= dt;
   for (const g of $('dialMarks').children) { const mf = +g.dataset.f; g.classList.toggle('pulse', Math.abs(mf - f) < 0.02 || (next && Math.abs(next.f - mf) < 0.03 && inSec < 5)); }
   // (3) shade creep
   creepHintT -= dt; creepT -= dt;
@@ -1265,7 +1359,7 @@ const K = {
   dTints, lTints, PLAT, BOXG, CYLG, shaftGeo, shaftMat, fogMat, sunDir, sunExposure, transmit, rayBox, setSunAt, embers, smoke, C,
   get root() { return root; }, get boxes() { return boxes; }, get occ() { return occ; }, get cyls() { return cyls; }, get lamps() { return lamps; },
   get P() { return P; }, get animT() { return animT; }, get DAY() { return DAY; }, get quality() { return quality; }, get camera() { return camera; },
-  flashHint: (t, s) => flashHint(t, s), nearLamp: p => nearLamp(p), sfx,
+  flashHint: (t, s) => flashHint(t, s), nearLamp: p => nearLamp(p), sfx, dreamTex, dreamNormal, meadow: (...a) => meadow(...a),
 };
 function buildWorld(i) {
   const def = LEVELS[i];
@@ -1297,6 +1391,7 @@ function enterWorld(i) {
   if (w.def) w.def.reset(w, K);
   checkpoint = w === W0 ? (lamps[0] || null) : null;   // v6: in a maze, Foto rekindles at the last lamp he touched (or the start)
   warnKeys.clear(); evTick = -1; creepPts.length = 0;
+  for (const e of (w.def ? (w.events || w.def.events || []) : [])) delete e._last;   // review #16: no stale event edge on re-entry
   const st = w.def ? w.def.start : [0, 0, -77, 0];
   P.pos.set(st[0], st[1], st[2]); P.vel.set(0, 0, 0); P.face = st[3]; camYaw = st[3] + Math.PI; camPitch = 0.36;
   P.climbing = false; P.ground = true;
@@ -1343,7 +1438,7 @@ function nearestInter() {
 }
 function toggleLevelMenu() {
   const el = $('levels');
-  if (!el.classList.contains('hidden')) { el.classList.add('hidden'); if (state === 'paused') { state = 'play'; lockPointer(); } return; }
+  if (!el.classList.contains('hidden')) { el.classList.add('hidden'); if (state === 'paused') { state = 'play'; lockPointer(); } else if (state === 'levelwon') $('lvlDone').classList.remove('hidden'); return; }   // review #10: closing the menu from the solved screen brings that screen back
   const list = $('levelList'); list.innerHTML = '';
   MENU_ORDER.forEach(i => { const n = levelNames[i];
     const b = document.createElement('button'); b.className = 'lvlBtn' + (W.id === i && state !== 'start' ? ' cur' : '');
@@ -1354,6 +1449,7 @@ function toggleLevelMenu() {
   if (state === 'play') { state = 'paused'; document.exitPointerLock?.(); }
   el.classList.remove('hidden');
 }
+$('lvlDoneLevels').addEventListener('click', e => { e.stopPropagation(); $('lvlDone').classList.add('hidden'); toggleLevelMenu(); });
 $('levelsBtn').addEventListener('click', e => { e.stopPropagation(); toggleLevelMenu(); });
 $('levelsClose').addEventListener('click', e => { e.stopPropagation(); toggleLevelMenu(); });
 
@@ -1368,7 +1464,8 @@ function update(dt) {
   if (state !== 'won' && state !== 'levelwon') {
     clockT += dt * timeScale;
     if (clockT >= CYCLE) { clockT -= CYCLE; dayNum++; }
-    if (resting && clockT < DAY && clockT > DAY * 0.1) { resting = false; flashHint('Dawn. The light returns.', 3); }
+    if (resting && clockT >= DAY) restNight = true;   // review #2: a rest begun in the afternoon lasts through the night
+    if (resting && restNight && clockT < DAY && clockT > DAY * 0.1) { resting = false; flashHint('Dawn. The light returns.', 3); }
   }
   const sky = updateSky();
   if (waiting && (moveInput() || state !== 'play')) { waiting = false; flashHint('Foto stops waiting.', 1.2); }
@@ -1394,7 +1491,7 @@ function update(dt) {
     if (P.pos.y < W.killY) die(true);
     if (W === W0) {
       const canRest = lampNear && (!sky.isDay || sky.f > 0.6);
-      if (canRest && restQueued && !resting) { resting = true; flashHint('Foto rests by the lamp until dawn...', 4); }
+      if (canRest && restQueued && !resting) { resting = true; restNight = clockT >= DAY; flashHint('Foto rests by the lamp until dawn...', 4); }
     } else if (lampNear && restQueued) { waiting = !waiting; flashHint(waiting ? 'Foto waits by the lamp: time flows faster. Move or press E to stop.' : 'Foto stops waiting.', 2.5); }
     if (W === W0 && Math.hypot(P.pos.x - GOAL.x, P.pos.z - GOAL.z) < 3.4) win();
     if (W !== W0 && W.goal && Math.hypot(P.pos.x - W.goal.x, P.pos.z - W.goal.z) < W.goal.r && Math.abs(P.pos.y - W.goal.y) < 2.5) levelDone();
@@ -1413,7 +1510,7 @@ function update(dt) {
   updateParticles(dt, sky);
   if (W === W0) updateShafts(dt, sky.dayAmt);
   updateTelegraphs(dt, sky);
-  updateHUD(sky, lampNear);
+  hudDt = dt; updateHUD(sky, lampNear);
   animate(dt);
   landSq = Math.max(0, landSq - dt * 5); player.scale.set(1 + 0.14 * landSq, 1 - 0.22 * landSq, 1 + 0.14 * landSq);
 }
@@ -1465,6 +1562,7 @@ function updatePlayer(dt) {
 }
 
 let emberAcc = 0, smokeAcc = 0, ambAcc = 0;
+const pollenC = [C(1.6, 1.1, 1.4), C(1.2, 1.1, 1.8), C(1.7, 1.5, 0.9), C(1.0, 1.6, 1.5)];
 function updateParticles(dt, sky) {
   // Foto smolders in the shade: embers + ash-smoke off his skin
   if (state === 'play' && shadeAmt > 0.15) {
@@ -1481,7 +1579,9 @@ function updateParticles(dt, sky) {
   while (ambAcc > 1) {
     ambAcc--;
     const a = rand() * 6.28, d = rr(2, 22), x = camera.position.x + Math.cos(a) * d, z = camera.position.z + Math.sin(a) * d;
-    if (rand() < night * 0.9 + 0.1 * (z > -20 ? 1 : 0)) ambient.emit(x, rr(0.3, 3.5), z, rr(-0.3, 0.3), rr(-0.1, 0.2), rr(-0.3, 0.3), rr(1.5, 3.5), 0.12, 0.1, 1, ffC[Math.floor(rand() * 3)]);
+    const by = W === W0 ? 0 : P.pos.y - 0.5;   // v6.1: motes follow Foto's height (isles, canopy)
+    if (rand() < night * 0.9 + 0.1 * (z > -20 ? 1 : 0)) ambient.emit(x, by + rr(0.3, 3.5), z, rr(-0.3, 0.3), rr(-0.1, 0.2), rr(-0.3, 0.3), rr(1.5, 3.5), 0.12, 0.1, 1, ffC[Math.floor(rand() * 3)]);
+    else if (rand() < 0.35) ambient.emit(x, P.pos.y + rr(0.2, 5), z, rr(-0.2, 0.2), rr(0.0, 0.12), rr(-0.2, 0.2), rr(5, 9), rr(0.06, 0.1), 0.05, 0.6 * sky.dayAmt, pollenC[Math.floor(rand() * pollenC.length)]);   // v6.1: drifting pastel pollen
     else ambient.emit(x, P.pos.y + rr(0.2, 6), z, rr(-0.15, 0.15), rr(-0.05, 0.08), rr(-0.15, 0.15), rr(4, 8), 0.05, 0.05, 0.55 * sky.dayAmt, moteC);
   }
   ambient.update(dt, 0, 0, 0.3);
@@ -1495,7 +1595,7 @@ function updateHUD(sky, lampNear) {
   ui.vig.style.opacity = state === 'play' ? shadeAmt * (0.4 + 0.6 * (1 - meter / 100)) : 0;
   if (grade) grade.uniforms.uDark.value = shadeAmt * (0.25 + 0.5 * (1 - meter / 100));
   let hint = '';
-  if (hintTimer > 0) { hint = hintOverride; hintTimer -= 1 / 60; }
+  if (hintTimer > 0) { hint = hintOverride; hintTimer -= hudDt; }
   else if (resting) hint = 'Foto rests by the lamp until dawn...';
   else if (!sky.isDay && !lampNear) hint = 'Night has fallen. Get Foto to a lamp!';
   else if (status === 'shade') hint = meter < 40 ? 'Foto is going dark! Get into the light!' : 'The shade is drinking Foto\'s light...';
@@ -1604,10 +1704,10 @@ window.__game = {
   sim: sec => { for (let i = 0; i < sec * 30; i++) update(1 / 30); },
   info: () => ({ objects: scene.children.length, occluders: occ.length, boxes: boxes.length, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }),
   // v5 levels
-  LEVELS, enter: i => { enterWorld(i); hideCard(); state = 'play'; }, get world() { return W; }, get level() { return W.id; }, interact: () => { interactQueued = true; },
+  LEVELS, enter: i => { enterWorld(i); hideCard(); state = 'play'; }, get world() { return W; }, get level() { return W.id; }, interact: () => { interactQueued = true; }, die: () => die(), get checkpointName() { return checkpoint ? checkpoint.name : null; },
   get waiting() { return waiting; }, wait: on => { waiting = on; }, get clockT() { return clockT; }, set clockT(v) { clockT = v; }, get DAY() { return DAY; },
   get f() { return clockT / DAY; }, solve: (i, opts) => { if (W.id !== i) enterWorld(i); hideCard(); return solveLevel(K, W, opts || {}); }, K,
-  levelMenu: () => toggleLevelMenu(),
+  levelMenu: () => toggleLevelMenu(), startGame: i => startGame(i), get resting() { return resting; }, findGround: (x, z, y) => findGround(x, z, y), isGo: e => isGo(e), get levelDoneShown() { return !document.getElementById('lvlDone').classList.contains('hidden'); }, levelDone: () => levelDone(), get W0lamps() { return W0.lamps; },
   naive: i => { if (W.id !== i) enterWorld(i); hideCard(); return naiveCheck(K, W); },
   nearestInter: () => { const it = nearestInter(); return it ? it.label() : null; },
   get tele() { return teleInfo; }, sfxLog, get checkpoint() { return checkpoint ? checkpoint.name : null; }, get deaths() { return deaths; },

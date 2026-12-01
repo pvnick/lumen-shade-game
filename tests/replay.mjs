@@ -35,3 +35,4 @@ const out = await p.evaluate((l, mg) => {
 console.log('REPLAY', lvl, JSON.stringify({ ok: out.ok, state: out.state, f: out.f, minM: out.minM, minAt: out.minAt, deaths: out.deaths }));
 for (const l of out.log) if (!/^wait/.test(l) || process.env.V) console.log('  ', l);
 console.log('ERRORS', errs); await b.close();
+if (!out.ok || errs.length) { console.log('RESULT FAIL'); process.exitCode = 1; } else console.log('RESULT PASS');

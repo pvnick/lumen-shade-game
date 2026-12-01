@@ -78,8 +78,17 @@ bpy.ops.wm.save_as_mainfile(filepath=f'{HERE}/work/foto.blend')
 # ---- export
 bpy.ops.object.select_all(action='DESELECT')
 out = f'{HERE}/foto.glb'
+# review #24: colour maps as JPEG; the tangent-space normal map lossless (WebP quality 100 = lossless, EXT_texture_webp,
+# ~0.9 MB vs 1.2 MB PNG so the Foto asset Worker stays under the 3 MB upload limit). AUTO keeps each image's own format.
+for im in bpy.data.images:
+    if im.name in ('Foto_BaseColor', 'Foto_Emissive'):
+        im.filepath_raw = f'{HERE}/textures/{im.name}.jpg'; im.file_format = 'JPEG'; im.save()
+    elif im.name == 'Foto_Normal':
+        st = bpy.context.scene.render.image_settings; st.file_format = 'WEBP'; st.quality = 100; st.color_mode = 'RGB'
+        im.save_render(f'{HERE}/textures/{im.name}.webp', scene=bpy.context.scene)
+        im.filepath_raw = f'{HERE}/textures/{im.name}.webp'; im.file_format = 'WEBP'; im.reload()
 bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', export_animations=True, export_animation_mode='ACTIONS',
-                          export_image_format='JPEG', export_jpeg_quality=88, export_yup=True, export_skins=True,
+                          export_image_format='AUTO', export_jpeg_quality=88, export_yup=True, export_skins=True,
                           export_force_sampling=True, export_anim_single_armature=True, export_optimize_animation_size=True,
                           export_cameras=False, export_tangents=True, export_lights=False, export_apply=False)
 print('STATS tris=%d verts=%d bones=%d unweighted=%d size=%.0fKB' % (tris, len(body.data.vertices), len(rig.data.bones), unweighted, os.path.getsize(out) / 1024))

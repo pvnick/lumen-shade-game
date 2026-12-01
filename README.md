@@ -35,3 +35,30 @@ Pick a maze from **Levels** on the start screen, or press **L** in game. Each ma
 - **Fast, fair failure:** in mazes Foto respawns about 1.1 s after going dark, at the last lamp he touched. Time of day and switches are kept. With no lamp touched, the maze restarts. Space-to-respawn remains in the Vale.
 - **Light budget:** Elder Canopy drains a little less (shade 12, dapple 2.5). Prism Hollow's entry hall has glowing moss (dapple light). The safe routes now keep 37–77% light (see `tests/v6-solver-results.txt`).
 - **Juice:** synthesized sounds (`game/sfx.js`) for using levers and crystals (with sparks), beam hits, gates and bridges opening, landings (with a squash) and respawn.
+
+## v6.1: no soft-locks, day cycles, dreamy textures
+
+- **A mistake never forces a restart.**
+  - Every maze cycles day, night and the next dawn, and every timed window comes back each day.
+  - Night drains like deep shade, so lamps are the only shelter. **E** at any lamp fast-forwards as long as needed, through the night too. It stops by itself when the window opens.
+  - When Foto goes dark he rekindles in about 1 s at the last lamp he touched (or at the entrance), with levers, crystals and the clock kept.
+  - If the entrance can't make it from the current hour, time moves on to the next dawn instead of rewinding.
+  - The sundial shows "Next: … in N s · press E to wait" at lamps and after a respawn.
+- **Soft-lock audit:** `tests/audit.mjs` runs the solver from every checkpoint (entrance plus every lamp), every lever/crystal state and times spread over the whole day+night cycle. The goal must stay reachable within two more cycles; results are in `tests/v6.1-audit.txt`. `tests/missed.mjs` misses a window on purpose, goes dark, then re-plans and finishes with real physics.
+- **Dreamy look:**
+  - Seamless painterly tiles and a pastel sky panorama generated with Gemini 4 Neon (Google Antigravity CLI), embedded as WebP in `game/dreamtex.js`, with runtime normal maps.
+  - Drifting painterly clouds with pastel dawn/dusk, stars and aurora at night, plus lavender haze and pastel pollen.
+  - Swaying meadow tufts with glowing flower heads. Low quality mode uses half the density.
+  - Per-level grounds: mossy soil, crystal, temple tiles, cloud rock, and a flagstone tutorial path.
+- **Code-review fixes (Neon review of 129fa0a):**
+  - Mazes no longer start with `lamps[0]` as the checkpoint.
+  - An afternoon rest in the Vale now lasts until dawn.
+  - The Canopy Lantern respawns Foto on its platform.
+  - Prism Hollow: sunbeams beat the entry-hall moss, and the duplicate wall occluders are gone.
+  - Temple: gate occluders sink with the gates, and the sundial ring now sits on the north side.
+  - Pointer lock is kept on maze deaths, and events carry explicit `go` flags.
+  - Closing the level menu from the solved screen brings that screen back.
+  - Hints time out by real time, held keys clear on blur, and every level's `def.reset()` is complete.
+  - Foto rebuild: the right ear's loft frame is fixed, eyelids are no longer re-bound to the eye bones, and the normal map is lossless WebP instead of JPEG.
+  - The tests assert and exit non-zero on failure (`tests/flows.mjs` covers the UI flows).
+  - SFX have their own bus, so muting the music keeps the cues. Shade audio clears on a level win, and one noise buffer is reused.

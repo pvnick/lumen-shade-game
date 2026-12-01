@@ -4,8 +4,11 @@
 // labels (time, luminescence), actions: walk/climb/drop along nav edges, wait in place, use a lever/crystal.
 export function solveLevel(K, w, opts = {}) {
   const T0 = performance.now();
-  const nav = w.nav, nodes = nav.nodes, edges = nav.edges, def = w.def, R = w.rules, DAY = w.day;
+  const nav = w.nav, nodes = nav.nodes, edges = nav.edges, def = w.def, R = w.rules, DAY = w.day, CYC = w.day + w.night;
+  // v6.1: the day cycles (day, night, next dawn...): times past the first day wrap modulo the cycle, so a plan may wait
+  // through the night for the next day's window. opts.start / opts.sw0 / opts.m0 start the search from a checkpoint.
   const t0 = opts.t0 ?? w.startF * DAY, tEnd = opts.tEnd ?? DAY * 0.985;
+  const wrap = t => ((t % CYC) + CYC) % CYC;
   const allowWait = opts.wait !== false, allowAct = opts.act !== false, SPEED = opts.speed ?? 5.6, CLIMB = 4.2, WAITSTEP = opts.waitStep ?? 2;
   const maxExp = opts.maxExpansions ?? 600000, FLOOR = opts.margin ?? 0.5, BAN = new Set(opts.ban || []);   // margin: never let luminescence fall below this
   const p = new K.V3();
@@ -14,7 +17,7 @@ export function solveLevel(K, w, opts = {}) {
   // --- light sampling (cached per 0.5 s bucket)
   const cache = new Map(); let applied = '';
   function sample(x, y, z, t, sw) {
-    const tb = Math.round(t * 2) / 2;
+    const tb = Math.round(wrap(t) * 2) / 2;
     const k = `${x.toFixed(1)},${y.toFixed(1)},${z.toFixed(1)}|${tb}${keyDep ? '|' + swKey(sw) : ''}`;
     let v = cache.get(k); if (v !== undefined) return v;
     const ak = `${tb}|${swKey(sw)}`;
@@ -24,8 +27,8 @@ export function solveLevel(K, w, opts = {}) {
     else { let e = tb >= DAY ? 0 : K.sunExposure(p); if (def.light) e = Math.max(e, def.light(w, K, p)); v = e; }
     cache.set(k, v); return v;
   }
-  const rate = (v, t) => v < 0 ? 40 : v > 0.62 ? R.sun : v > 0.26 ? -R.dapple : -(t >= DAY ? R.night : R.shade);
-  const gateOK = (e, t, sw) => { if (!e.gate) return true; const tb = Math.round(t * 2) / 2, ak = `${tb}|${swKey(sw)}`; if (ak !== applied) { K.setSunAt(tb); def.apply(w, K, tb, true, sw); applied = ak; } return e.gate(w, sw); };
+  const rate = (v, t) => v < 0 ? 40 : v > 0.62 ? R.sun : v > 0.26 ? -R.dapple : -(wrap(t) >= DAY ? R.night : R.shade);
+  const gateOK = (e, t, sw) => { if (!e.gate) return true; const tb = Math.round(wrap(t) * 2) / 2, ak = `${tb}|${swKey(sw)}`; if (ak !== applied) { K.setSunAt(tb); def.apply(w, K, tb, true, sw); applied = ak; } return e.gate(w, sw); };
   // --- move along an edge: returns {t, m, minM} or null if Foto would go dark
   function traverse(e, from, t, m, sw) {
     const A = nodes[from].p, B = nodes[from === e.a ? e.b : e.a].p;
@@ -58,8 +61,8 @@ export function solveLevel(K, w, opts = {}) {
     if (o1) o1.dead = true;
     const lab = { node, sw, t, m, prev, step }; labels.set(k + tb, lab); push(lab);
   };
-  const sw0 = def.swInit(w).slice();
-  add(nav.start, sw0, t0, 100, null, { type: 'start' });
+  const sw0 = (opts.sw0 || def.swInit(w)).slice();
+  add(opts.start ?? nav.start, sw0, t0, opts.m0 ?? 100, null, { type: 'start' });
   let found = null, exp = 0;
   while (heap.length && exp < maxExp) {
     const l = pop(); if (l.dead) continue; exp++;
@@ -70,7 +73,8 @@ export function solveLevel(K, w, opts = {}) {
       const to = l.node === e.a ? e.b : e.a; add(to, l.sw, r.t, r.m, l, { type: e.kind, edge: ei, gate: e.gateName });
     }
     const nd = nodes[l.node];
-    if (allowAct && nd.act) { const sw = l.sw.slice(); const a = nd.act; sw[a.sw] = a.kind === 'toggle' ? 1 - sw[a.sw] : (sw[a.sw] + 1) % a.n; add(l.node, sw, l.t + 0.6, l.m, l, { type: 'act', label: a.label, sw: sw.slice() }); }
+    if (allowAct && nd.act) { const sw = l.sw.slice(); const a = nd.act; sw[a.sw] = a.kind === 'toggle' ? 1 - sw[a.sw] : (sw[a.sw] + 1) % a.n; const P = nd.p, am = Math.min(100, l.m + rate(sample(P[0], P[1], P[2], l.t, l.sw), l.t) * 0.6);   // acting takes time and drains like standing there
+      if (am > FLOOR) add(l.node, sw, l.t + 0.6, am, l, { type: 'act', label: a.label, sw: sw.slice() }); }
     if (allowWait) { let t = l.t, m = l.m, ok = true; const P = nd.p; for (let i = 0; i < 4; i++) { const v = sample(P[0], P[1], P[2], t, l.sw); m = Math.min(100, m + rate(v, t) * WAITSTEP / 4); t += WAITSTEP / 4; if (m <= FLOOR || t > tEnd) { ok = false; break; } }
       if (ok) add(l.node, l.sw, t, m, l, { type: 'wait' }); }
   }
@@ -80,12 +84,12 @@ export function solveLevel(K, w, opts = {}) {
     // compress: merge consecutive waits and consecutive walks
     const steps = [];
     for (const l of chain) {
-      const s = { type: l.step.type, node: nodes[l.node].name, t: +l.t.toFixed(1), f: +(l.t / DAY).toFixed(3), m: Math.round(l.m), label: l.step.label, gate: l.step.gate, sw: l.sw.join(''), p: nodes[l.node].p };
+      const s = { type: l.step.type, node: nodes[l.node].name, t: +l.t.toFixed(1), f: +(wrap(l.t) / DAY).toFixed(3), day: Math.floor(l.t / CYC) + 1, m: Math.round(l.m), label: l.step.label, gate: l.step.gate, sw: l.sw.join(''), p: nodes[l.node].p };
       const last = steps[steps.length - 1];
       if (last && s.type === 'wait' && last.type === 'wait') { Object.assign(last, { t: s.t, f: s.f, m: s.m, node: s.node }); continue; }
       steps.push(s);
     }
-    res.steps = steps; res.tEndF = +(found.t / DAY).toFixed(3); res.minMeter = Math.min(...chain.map(l => l.m)).toFixed(0);
+    res.steps = steps; res.tEndF = +(found.t / DAY).toFixed(3); res.tEnd = +found.t.toFixed(1); res.minMeter = Math.min(...chain.map(l => l.m)).toFixed(0);
   }
   return res;
 }

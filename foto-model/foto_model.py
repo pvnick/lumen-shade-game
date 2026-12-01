@@ -142,7 +142,8 @@ def loft(name, center_fn, frame_fn, prof_fn, stations=28, ring=18):
 
 def ear_mesh(s):
     def tang(t):
-        return (ear_point(s, min(1, t + 0.02)) - ear_point(s, max(0, t - 0.02))).normalized()
+        # review #12: the ear is always lofted as the left ear and mirrored, so its frame must use the left centreline too
+        return (ear_point(1, min(1, t + 0.02)) - ear_point(1, max(0, t - 0.02))).normalized()
     def frame(t):
         T = tang(t)
         W = Vector((0, 1, 0)).cross(T)          # broad axis across the ear so the cupped face looks forward

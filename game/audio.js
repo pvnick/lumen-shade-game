@@ -64,7 +64,7 @@ export const music = {
   update(dayAmt, shade, drain, state) {
     if (!ctx) return;
     const t = ctx.currentTime, d = Math.min(1, Math.max(0, dayAmt));
-    let s = Math.min(1, Math.max(0, shade)); if (state === 'won') s = 0; if (state === 'dead') s = 1;
+    let s = Math.min(1, Math.max(0, shade)); if (state === 'won' || state === 'levelwon') s = 0; if (state === 'dead') s = 1;
     lastShade = s;
     const entering = s > (this._s || 0) + 0.002; this._s = s;
     const tau = entering ? 0.22 : 0.3;                     // ~95% of the way in under 1 s, quick recovery in sun
@@ -73,9 +73,9 @@ export const music = {
     lp.frequency.setTargetAtTime(LP_OPEN * Math.pow(LP_SHUT / LP_OPEN, Math.pow(s, 0.8)), t, tau);
     gains.day && gains.day.gain.setTargetAtTime(d * 0.9, t, 1.2);          // sun crossfade stays slow
     gains.night && gains.night.gain.setTargetAtTime((1 - d) * 1.0, t, 1.2);
-    const sh = state === 'won' ? 0 : Math.min(1.1, Math.pow(s, 1.1) * (0.85 + 0.35 * drain));
+    const sh = (state === 'won' || state === 'levelwon') ? 0 : Math.min(1.1, Math.pow(s, 1.1) * (0.85 + 0.35 * drain));
     gains.shade && gains.shade.gain.setTargetAtTime(sh, t, tau);
-    drone.gain.setTargetAtTime(state === 'won' ? 0 : Math.pow(s, 1.5) * (0.10 + 0.08 * drain), t, tau);
+    drone.gain.setTargetAtTime((state === 'won' || state === 'levelwon') ? 0 : Math.pow(s, 1.5) * (0.10 + 0.08 * drain), t, tau);
   },
   setVolume(v) { volume = Math.min(1, Math.max(0, v)); if (volume > 0 && muted) muted = false; this.apply(); },
   toggleMute() { muted = !muted; this.apply(); },

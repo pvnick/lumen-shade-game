@@ -1,0 +1,17 @@
+# v6.1 soft-lock audit (local build, solver with act drain). Prism pending.
+=== level 1 First Light: 16 runs, 0 soft-locks, 1359 ms, max expansions 2532
+  checkpoints: maze start -> (5,2)S; Dawn Shrine -> (3,9)L (1.6 m)
+  switch states: -
+  longest time to goal: 146 s (from Dawn Shrine, sw=, start f=0.94)
+=== level 4 Temple of the Sundial: 32 runs, 0 soft-locks, 20548 ms, max expansions 6930
+  checkpoints: maze start -> (10,1)S; Noon Shrine -> (12,8)L (1.6 m)
+  switch states: 0 1
+  longest time to goal: 181 s (from Noon Shrine, sw=1, start f=0.78)
+=== level 5 The Drifting Isles: 16 runs, 0 soft-locks, 692 ms, max expansions 2393
+  checkpoints: maze start -> start; Skyhearth -> Slamp (0.6 m)
+  switch states: -
+  longest time to goal: 160 s (from Skyhearth, sw=, start f=0.78)
+=== level 2 The Elder Canopy: 48 runs, 0 soft-locks, 197802 ms, max expansions 61024
+  checkpoints: maze start -> start; Rootlamp -> Ac2 (1.6 m); East Bough Lantern -> Fc3 (1.6 m)
+  switch states: 0 1
+  longest time to goal: 223 s (from East Bough Lantern, sw=0, start f=0.47)

@@ -1,0 +1,11 @@
+You are helping make textures for a dreamy low-poly 3D browser game (three.js) about a small glowing creature who must stay in sunlight. The game was conceived in a dream: pastel, soft, painterly, slightly magical.
+Please GENERATE IMAGES with your image generation tool and save them as PNG files in /workspace/dream-tex/ (this directory). Each must be a SEAMLESS TILEABLE square texture, top-down view, soft painterly style, no text, no baked shadows, light-to-mid brightness and low contrast (the game darkens shade areas itself):
+1) moss_soil.png - mossy forest soil with tiny clover and a few petals
+2) grass.png - soft dreamy meadow grass ground
+3) stone.png - pale weathered flagstones
+4) crystal.png - lavender-blue crystal cavern floor with faint facets
+5) temple_tile.png - warm sandstone temple tiles with faint sun engravings
+6) cloud_rock.png - floating-island rock, pale lilac-grey with mossy speckles
+7) bark.png - giant tree bark, soft brown-mauve
+8) sky_pano.png - a wide (2:1) painterly pastel sky panorama: soft gradient, stylized drifting clouds, no sun disc.
+If you cannot generate images, say so explicitly and do not substitute code-drawn images. When done, list the saved file paths.

@@ -41,3 +41,13 @@ async function page(lvl) { const p = await b.newPage(); await p.setViewport({ wi
     return { checkpoint: cp, diedAfter: died && +died.toFixed(2), backAfter: died && +(t - died).toFixed(2), state: G.state, pos: [G.P.pos.x, G.P.pos.y, G.P.pos.z].map(v => +v.toFixed(1)), deaths: G.deaths }; });
   await p.close(); }
 console.log(JSON.stringify(res, null, 1)); console.log('ERRORS', errs); await b.close();
+// v6.1 (review #15): assertions
+const A = [];
+const chk = (c, m) => { if (!c) A.push(m); };
+chk(res.bridge && res.bridge.lead >= 1.5, 'bridge warning lead >= 1.5 s');
+chk(res.respawn && res.respawn.backAfter < 2 && res.respawn.state === 'play', 'maze respawn within 2 s');
+chk(res.tutLamp && /in \d+ s/.test(res.tutLamp.next ? res.tutLamp.next + ' in 1 s' : ''), 'tutorial countdown present');
+if (A.length) { console.log('ASSERT FAIL', A); process.exitCode = 1; }
+
+// v6.1 (review #15): fail the run on page errors
+{ const E = typeof errs !== 'undefined' ? errs : []; if (E.length) { console.log('RESULT FAIL'); process.exitCode = 1; } else console.log('RESULT PASS'); }

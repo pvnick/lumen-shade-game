@@ -45,7 +45,7 @@ function groundPlane(K, h, size, col, opts = {}) {
     c.copy(base).multiplyScalar(0.85 + K.rand() * 0.3); cols.push(c.r, c.g, c.b);
   }
   g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); g.computeVertexNormals();
-  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, map: opts.map || K.tex.ground }));
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, map: opts.map || K.tex.ground, normalMap: opts.normalMap || K.tex.groundN }));
   m.position.set(h.X(opts.cx || 0), opts.y || 0, h.Z(opts.cz || 0)); m.receiveShadow = true; h.add(m);
   return m;
 }
@@ -92,10 +92,10 @@ const L1 = (() => {
     goalName: 'Heartbloom',
     intro: 'Cross the canopy to the <b>Heartbloom</b>. The forest floor is a gloom that drinks light fast. A wall of colossal <b>Elders</b> splits the wood: its shadow lies <b>west</b> in the morning and swings <b>east</b> in the afternoon. The Heartwood\'s branch-bridge is raised, and its <b>root-bell lever</b> is far away. <i>Lamps let you wait (E) while the sun moves.</i>',
     outro: 'The Heartbloom opens in Foto\'s light.',
-    day: 160, night: 40, startF: 0.12, rules: { shade: 12, night: 8, dapple: 2.5, sun: 30 },
+    day: 160, night: 40, startF: 0.12, rules: { shade: 12, night: 12, dapple: 2.5, sun: 30 },
     theme: { skyTop: 0x2c6a8a, skyHor: 0xbfe6c8, skyMix: 0.45, fog: 0x6d9a84, fogMix: 0.65, fogNear: 35, fogFar: 170, hemi: 0.95, sun: 1 },
     marks: [{ f: 0.42, color: '#ffb35c', label: 'E' }, { f: 0.58, color: '#9ef7ff', label: 'W' }],
-    events: [{ f: 0.42, text: 'East bridges fall into shade' }, { f: 0.58, text: 'West bridges come into the sun' }],
+    events: [{ f: 0.42, text: 'East bridges fall into shade', go: false }, { f: 0.58, text: 'West bridges come into the sun', go: true }],
     start: [OX + 2.7, K_PLAT(), OZ - 12.2, 0],
     bounds: [OX - 44, OX + 44, OZ - 32, OZ + 90],
     swInit: () => [0],
@@ -103,7 +103,7 @@ const L1 = (() => {
   def.build = (K, w) => {
     const h = helpers(K, OX, OZ), { THREE, V3, PLAT } = K;
     w.bounds = def.bounds;
-    groundPlane(K, h, 320, 0x23382b, { cz: 30, flat: 52, rise: 0.8 });
+    groundPlane(K, h, 320, 0x3a4c44, { cz: 30, flat: 52, rise: 0.8, map: K.tex.moss, normalMap: K.tex.mossN });   // v6.1: painterly mossy soil under the gloom
     // giant platform trees (vines climbable), bridges between them
     const idx = { A: 0, B: 1, C: 2, D: 3, E: 4, F: 5, G: 6, H: 7 };
     for (const k of 'ABCDEFG') K.giant(h.X(T[k][0]), h.Z(T[k][1]), idx[k]);
@@ -292,9 +292,10 @@ const L2 = (() => {
     const h = helpers(K, OX, OZ), { THREE } = K;
     w.bounds = def.bounds;
     // floor + walls + roof
-    const rockM = new THREE.MeshStandardMaterial({ color: 0x5a5470, roughness: 0.95, map: K.tex.stone, emissive: 0x2a2048, emissiveIntensity: 0.9 });
-    const floorM = new THREE.MeshStandardMaterial({ color: 0x3a3548, roughness: 0.9, map: K.tex.stone, emissive: 0x1e1838, emissiveIntensity: 0.9 });
-    const fl = new THREE.Mesh(new THREE.PlaneGeometry(NX * CELL + 40, NZ * CELL + 40), floorM); fl.rotation.x = -Math.PI / 2; fl.position.set(h.X(NX * CELL / 2), 0, h.Z(NZ * CELL / 2)); fl.receiveShadow = true; h.add(fl);
+    const rockM = new THREE.MeshStandardMaterial({ color: 0x4a4560, roughness: 0.95, map: K.tex.cloudRock, normalMap: K.tex.cloudRockN, emissive: 0x2a2048, emissiveIntensity: 0.9 });
+    const FS = Math.max(NX, NZ) * CELL + 40, crysT = K.dreamTex('crystal', FS / 7), crysN = K.dreamNormal('crystal', FS / 7, 4);   // v6.1: crystal floor tiles ~7 m
+    const floorM = new THREE.MeshStandardMaterial({ color: 0x3a3a58, roughness: 0.55, metalness: 0.1, map: crysT, normalMap: crysN, emissive: 0x1e1838, emissiveIntensity: 0.9 });
+    const fl = new THREE.Mesh(new THREE.PlaneGeometry(FS, FS), floorM); fl.rotation.x = -Math.PI / 2; fl.position.set(h.X(NX * CELL / 2), 0, h.Z(NZ * CELL / 2)); fl.receiveShadow = true; h.add(fl);
     const wallGeos = [], roofGeos = [];
     for (let z = 0; z < NZ; z++) for (let x = 0; x < NX; x++) {
       if (at(x, z) !== '#') continue;
@@ -306,8 +307,7 @@ const L2 = (() => {
     for (let z = 0; z < NZ; z++) { let x = 0; while (x < NX) { if (isHole(x, z)) { x++; continue; } let x2 = x; while (x2 + 1 < NX && !isHole(x2 + 1, z)) x2++;
       const wdt = (x2 - x + 1) * CELL, mx = (x * CELL + (x2 + 1) * CELL) / 2; h.occBox(mx, ROOF[0], cz(z), wdt, ROOF[1] - ROOF[0], CELL, 0);
       const g = K.boxGeo(wdt, ROOF[1] - ROOF[0], CELL, 3); g.translate(h.X(mx), (ROOF[0] + ROOF[1]) / 2, h.Z(cz(z))); roofGeos.push(g); x = x2 + 1; } }
-    // walls block light too (well-light can't cut through rock)
-    for (let z = 0; z < NZ; z++) for (let x = 0; x < NX; x++) if (at(x, z) === '#') h.occBox(cx(x), 0, cz(z), CELL, WALLH, CELL, 0);
+    // walls block light too: h.col above already registers each wall cell as an occluder (review #9: no duplicate pass)
     const wm = new THREE.Mesh(K.mergeGeos(wallGeos), rockM); wm.castShadow = wm.receiveShadow = true; h.add(wm);
     const rm = new THREE.Mesh(K.mergeGeos(roofGeos), rockM); rm.castShadow = rm.receiveShadow = true; h.add(rm);
     // outer mesa skin so the cavern reads as a hill from inside the wells
@@ -367,10 +367,11 @@ const L2 = (() => {
       start: [Sc[0], Sc[1]], goal: [5, 11] });
     w.cellAt = at; w.cx = cx; w.cz = cz;
     const ev = scanDay(K, def.day, () => K.smooth(0.04, 0.14, K.sunDir.y) * K.transmit(OX + cx(Kc[0]), 1.45, OZ + cz(Kc[1])) > 0.5);
-    w.events = ev.map(e => ({ f: e.f, text: e.on ? 'Sun reaches the sun-eye' : 'Sun leaves the sun-eye' }));
+    w.events = ev.map(e => ({ f: e.f, go: !!e.on, text: e.on ? 'Sun reaches the sun-eye' : 'Sun leaves the sun-eye' }));
     w.marks = ev.map(e => ({ f: e.f, color: e.on ? '#ffd27a' : '#9a8aff', label: e.on ? '☀' : '☾' }));
   };
-  def.reset = (w, K) => { w.sw = def.swInit(); w.hint1 = w.hint2 = false; };
+  def.reset = (w, K) => { w.sw = def.swInit(); w.hint1 = w.hint2 = false;   // review #17: complete reset of the door and beam
+    w.doorOpen = false; w.prevLock = false; w.lockLit = false; w.segs.length = 0; w.door.a = 0; w.door.mesh.position.y = 3.5; w.door.on(true); };
   // beam tracing over the grid: sun-eye (if sunlit) -> prisms -> sun-lock
   def.apply = (w, K, t, instant, sw = w.sw) => {
     const sunUp = K.smooth(0.04, 0.14, K.sunDir.y);
@@ -392,13 +393,14 @@ const L2 = (() => {
   };
   def.light = (w, K, p) => {
     // v6: glowing crystal moss lights the entry hall dimly (dappled: a slow drain instead of deep shade)
-    { const px = p.x - OX, pz = p.z - OZ; if (pz > 0 && pz < 3 * CELL && px > 0 && px < 8 * CELL && p.y < 3) return 0.45; }
+    // review #4: a sunbeam beats the moss, so check the beam segments first and fall back to the moss glow
+    let moss = 0; { const px = p.x - OX, pz = p.z - OZ; if (pz > 0 && pz < 3 * CELL && px > 0 && px < 8 * CELL && p.y < 3) moss = 0.45; }
     for (const [ax, az, bx, bz] of w.segs) {
       const px = p.x - OX, pz = p.z - OZ, dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1;
       const t = Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / L2));
       if (Math.hypot(ax + dx * t - px, az + dz * t - pz) < 1.1 && p.y < 2.5) return 1;
     }
-    return 0;
+    return moss;
   };
   def.tick = (w, K, dt, t) => {
     def.apply(w, K, t, false);
@@ -458,10 +460,10 @@ const L3 = (() => {
     goalName: 'Sun Altar',
     intro: 'Three <b>sun-gates</b> open only while the gnomon\'s shadow lies on their <b>hour stone</b> (marked on your sundial), and close again after. The <b>Court of Hours</b> is roofed with slanted louvres that face the <b>morning</b> sun: light slips between the slats only until late morning. The North gate is also sealed by a <b>dawn lever</b> somewhere in the dark West Keep. Plan your day.',
     outro: 'The Sun Altar takes Foto\'s light, and the gnomon\'s shadow stands still.',
-    day: 160, night: 40, startF: 0.16, rules: { shade: 10, night: 7, dapple: 2.5, sun: 30 },
+    day: 160, night: 40, startF: 0.16, rules: { shade: 10, night: 10, dapple: 2.5, sun: 30 },
     theme: { skyTop: 0x3a7ac0, skyHor: 0xffe2b0, skyMix: 0.5, fog: 0xe8c89a, fogMix: 0.55, fogNear: 50, fogFar: 200, hemi: 1.0, sun: 1.15 },
     marks: Object.values(GATES).map(g => ({ f: g.f, color: g.col, label: g.label })),
-    events: Object.values(GATES).flatMap(g => [{ f: g.f - HALF, text: `${g.name} opens` }, { f: g.f + HALF, text: `${g.name} closes` }]),
+    events: Object.values(GATES).flatMap(g => [{ f: g.f - HALF, text: `${g.name} opens`, go: true }, { f: g.f + HALF, text: `${g.name} closes`, go: false }]),
     start: [OX + cx(Sc[0]), 0, OZ + cz(Sc[1]), 0],
     bounds: [OX + 0.5, OX + NX * CELL - 0.5, OZ + 0.5, OZ + NZ * CELL - 0.5],
     swInit: () => [0],   // dawn lever
@@ -470,9 +472,11 @@ const L3 = (() => {
     const h = helpers(K, OX, OZ), { THREE } = K;
     w.bounds = def.bounds;
     groundPlane(K, h, 420, 0xd9b77a, { cx: NX * CELL / 2, cz: NZ * CELL / 2, flat: 70, rise: 0.35 });
-    const sandM = new THREE.MeshStandardMaterial({ color: 0xe8c48a, roughness: 0.95, map: K.tex.stone });
-    const keepM = new THREE.MeshStandardMaterial({ color: 0xb08860, roughness: 0.95, map: K.tex.stone });
-    const floorM = new THREE.MeshStandardMaterial({ color: 0xd8b88a, roughness: 0.9, map: K.tex.stone });
+    const sandM = new THREE.MeshStandardMaterial({ color: 0xe0c49a, roughness: 0.95, map: K.tex.stone, normalMap: K.tex.stoneN });
+    const keepM = new THREE.MeshStandardMaterial({ color: 0x9c7a60, roughness: 0.95, map: K.tex.stone, normalMap: K.tex.stoneN });
+    const tileT = K.dreamTex('temple_tile', Math.max(NX, NZ) * CELL / 6), tileN = K.dreamNormal('temple_tile', Math.max(NX, NZ) * CELL / 6, 4);   // v6.1: sun-engraved sandstone tiles
+    const floorM = new THREE.MeshStandardMaterial({ color: 0xc8b090, roughness: 0.85, map: tileT, normalMap: tileN });
+    tileT.repeat.set(NX * CELL / 6, NZ * CELL / 6); tileN.repeat.copy(tileT.repeat);
     const fl = new THREE.Mesh(new THREE.PlaneGeometry(NX * CELL, NZ * CELL), floorM); fl.rotation.x = -Math.PI / 2; fl.position.set(h.X(NX * CELL / 2), 0.02, h.Z(NZ * CELL / 2)); fl.receiveShadow = true; h.add(fl);
     const wallGeos = [], keepGeos = [];
     for (let z = 0; z < NZ; z++) for (let x = 0; x < NX; x++) {
@@ -498,7 +502,7 @@ const L3 = (() => {
     { const gx = cx(Oc[0]), gz = cz(Oc[1]);
       h.box(gx, 0, gz, 1.0, 8, 1.0, sandM, 0, {});
       const cap = new THREE.Mesh(new THREE.ConeGeometry(0.75, 1.4, 4), new THREE.MeshStandardMaterial({ color: 0xffd36a, emissive: 0xa06010, emissiveIntensity: 0.5, metalness: 0.6, roughness: 0.3 })); cap.position.set(h.X(gx), 8.7, h.Z(gz)); cap.rotation.y = Math.PI / 4; cap.castShadow = true; h.add(cap);
-      const dial = new THREE.Mesh(new THREE.RingGeometry(1.5, 7.5, 48, 1, 0, Math.PI), new THREE.MeshStandardMaterial({ color: 0xc8a070, roughness: 0.8, side: THREE.DoubleSide })); dial.rotation.x = -Math.PI / 2; dial.position.set(h.X(gx), 0.04, h.Z(gz)); dial.receiveShadow = true; h.add(dial);
+      const dial = new THREE.Mesh(new THREE.RingGeometry(1.5, 7.5, 48, 1, Math.PI, Math.PI), new THREE.MeshStandardMaterial({ color: 0xc8a070, roughness: 0.8, side: THREE.DoubleSide })); dial.rotation.x = -Math.PI / 2; dial.position.set(h.X(gx), 0.04, h.Z(gz)); dial.receiveShadow = true; h.add(dial);
       w.stones = {};
       for (const [k, g] of Object.entries(GATES)) {
         const a = Math.PI * g.f, sx = -Math.cos(a), sz = 0.49 * Math.sin(a), L = Math.hypot(sx, sz);
@@ -512,7 +516,7 @@ const L3 = (() => {
       const [x, z] = g.c, thinX = g.along === 'x';
       const b = h.col(cx(x), 0, cz(z), thinX ? 1.0 : CELL, WALLH, thinX ? CELL : 1.0, 0, {});
       const mesh = h.mesh(new THREE.BoxGeometry(thinX ? 1.0 : CELL, WALLH, thinX ? CELL : 1.0), new THREE.MeshStandardMaterial({ color: 0xd8a848, metalness: 0.5, roughness: 0.35, emissive: new THREE.Color(g.col), emissiveIntensity: 0.25, map: K.tex.stone }), cx(x), WALLH / 2, cz(z));
-      w.gates[k] = { on: switchable(b), mesh, a: 0, open: false };
+      w.gates[k] = { on: switchable(b, K.occ[K.occ.length - 1]), mesh, a: 0, open: false };   // review #5: the gate's light occluder sinks with it
     }
     // dawn lever in the far corner of the West Keep (a crack in the roof lets a little light onto it)
     w.lever = lever(K, h, cx(Vc[0]), 0, cz(Vc[1]) + 1.4, Math.PI);
@@ -529,13 +533,19 @@ const L3 = (() => {
     // potted palms & braziers (decor)
     for (const [x, z] of [[7, 5], [14, 5], [7, 1], [14, 1], [8, 8], [11, 8]]) { if (at(x, z) === '#') continue; const b = h.box(cx(x) + (x < 10 ? -1.6 : 1.6), 0, cz(z) + 1.6, 0.9, 0.9, 0.9, keepM, 0, { occlude: false }); }
     const navRows = ROWS.map(r => r.replace('O', '#'));
+    // v6.1: sparse dreamy tufts and glowing flowers in the sand around the temple
+    K.meadow([[h.X(-40), h.Z(-40), h.X(NX * CELL + 40), h.Z(-2)], [h.X(-40), h.Z(NZ * CELL + 2), h.X(NX * CELL + 40), h.Z(NZ * CELL + 40)], [h.X(-40), h.Z(-2), h.X(-2), h.Z(NZ * CELL + 2)], [h.X(NX * CELL + 2), h.Z(-2), h.X(NX * CELL + 40), h.Z(NZ * CELL + 2)]], { density: 0.18, flowers: 0.12, tint: [1.0, 0.95, 0.75] });
     w.nav = buildNavGrid(K, h, navRows, CELL, {
       doorGate: (x, z) => { const c = at(x, z); return GATES[c] ? ((w2) => w2.gates[c].open) : null; },
       acts: { [`${Vc[0]},${Vc[1]}`]: { sw: 0, kind: 'toggle', label: 'pull the dawn lever' } },
       start: Sc, goal: Ac });
     for (const e of w.nav.edges) if (e.gate) { const n = [w.nav.nodes[e.a].name, w.nav.nodes[e.b].name].join(''); for (const [k, g] of Object.entries(GATES)) if (n.includes(')' + k)) e.gateName = g.name; }
   };
-  def.reset = (w, K) => { w.sw = def.swInit(); w.hint1 = w.hint2 = w.hint3 = false; };
+  def.reset = (w, K) => { w.sw = def.swInit(); w.hint1 = w.hint2 = w.hint3 = false;   // review #17: gates and lever back to rest
+    for (const G of Object.values(w.gates)) { G.a = 0; G.open = false; G.prevOpen = false; G.mesh.position.y = WALLH / 2; } w.lever.set(false); };
+  // v6.1: the entrance can only reach the goal if Foto gets through the west gate this morning (solver scan); a lamp-less
+  // respawn outside this window moves on to the next morning instead of stranding him in the court
+  def.startOK = (w, K, t) => { const f = t / def.day; return f >= 0.10 && f <= 0.30; };
   def.apply = (w, K, t, instant, sw = w.sw) => {
     const f = t / def.day;
     for (const [k, g] of Object.entries(GATES)) { const o = Math.abs(f - g.f) < HALF && (k !== 'n' || sw[0] === 1); w.gates[k].open = o; w.gates[k].on(!o); }
@@ -582,7 +592,7 @@ const L4 = (() => {
     goalName: 'Zenith Bloom',
     intro: 'Islands drift above a sea of cloud. A <b>light-bridge</b> is solid only while its <b>sun-anchor</b> crystal is in sunlight: watch the passing clouds, and do not be on a bridge when it fades. The western way lies under a permanent <b>storm bank</b>. The eastern way begins with a <b>drop you cannot climb back</b>, into the lee of the <b>Shadow Fin</b>. Falling into the clouds is the end.',
     outro: 'The Zenith Bloom opens high above the clouds.',
-    day: 160, night: 40, startF: 0.12, rules: { shade: 22, night: 8, dapple: 3, sun: 30 },
+    day: 160, night: 40, startF: 0.12, rules: { shade: 22, night: 22, dapple: 3, sun: 30 },
     theme: { skyTop: 0x2a5ab8, skyHor: 0xd8e8ff, skyMix: 0.4, fog: 0xdfe8f5, fogMix: 0.5, fogNear: 60, fogFar: 260, hemi: 1.0, sun: 1.1 },
     marks: [],
     start: [OX + 0, 20, OZ + 2.5, 0],
@@ -596,8 +606,9 @@ const L4 = (() => {
     // the cloud sea far below
     { const g = new THREE.PlaneGeometry(700, 700, 40, 40); g.rotateX(-Math.PI / 2); const pos = g.attributes.position; for (let i = 0; i < pos.count; i++) pos.setY(i, Math.sin(pos.getX(i) * 0.05) * Math.cos(pos.getZ(i) * 0.06) * 2.5 + K.rand() * 1.2);
       g.computeVertexNormals(); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0xf2f4fa, roughness: 1, emissive: 0x8090a8, emissiveIntensity: 0.25 })); m.position.set(h.X(0), -6, h.Z(50)); m.receiveShadow = true; h.add(m); }
-    const grassM = new THREE.MeshStandardMaterial({ color: 0x7fbf6a, roughness: 1, map: K.tex.ground });
-    const rockM = new THREE.MeshStandardMaterial({ color: 0x8a7a6a, roughness: 0.95, map: K.tex.stone, flatShading: true });
+    const gT = K.dreamTex('grass', 1 / 3), gN = K.dreamNormal('grass', 1 / 3, 3);   // v6.1: dreamy meadow tops, lilac cloud-rock below
+    const grassM = new THREE.MeshStandardMaterial({ color: 0xd8f0c8, roughness: 1, map: gT, normalMap: gN });
+    const rockM = new THREE.MeshStandardMaterial({ color: 0xb8a8c0, roughness: 0.95, map: K.tex.cloudRock, normalMap: K.tex.cloudRockN, flatShading: true });
     for (const [k, [x, z, hs, y]] of Object.entries(ISLES)) {
       h.col(x, y - 3, z, hs * 2, 3, hs * 2, 0, {});
       const top = new THREE.Mesh(K.boxGeo(hs * 2, 0.6, hs * 2, 3), grassM); top.position.set(h.X(x), y - 0.3, h.Z(z)); top.receiveShadow = true; top.castShadow = true; h.add(top);
@@ -606,6 +617,8 @@ const L4 = (() => {
       // tufts / stones
       for (let i = 0; i < 5; i++) { const r = K.rr(0.15, 0.4); const s = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 0), rockM); s.position.set(h.X(x + K.rr(-hs + 1, hs - 1) * (i % 2 ? 1 : 0.95)), y + r * 0.2, h.Z(z + (K.rand() < 0.5 ? -1 : 1) * K.rr(hs - 2, hs - 0.6))); h.add(s); }
     }
+    // v6.1: dreamy meadow tufts and glowing flowers on every island top
+    for (const [x, z, hs, y] of Object.values(ISLES)) K.meadow([[h.X(x - hs + 0.4), h.Z(z - hs + 0.4), h.X(x + hs - 0.4), h.Z(z + hs - 0.4)]], { y, density: 0.7, flowers: 0.15 });
     // rope bridges (stone-plank) at island height
     const plank = (ax, az, bx, bz, y) => { const dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz), yaw = Math.atan2(dx, dz);
       h.box((ax + bx) / 2, y - 0.25, (az + bz) / 2, 1.9, 0.25, L, K.mat.wood, yaw, { thin: true, occlude: false, cast: false });
@@ -666,10 +679,11 @@ const L4 = (() => {
     E('Ac', 'Ane'); E('Ane', 'Cw', 'drop', { one: true }); E('Cw', 'Cc'); E('Cc', 'Cn'); E('Cn', 'Ds', 'walk', lb2); E('Ds', 'Dc'); E('Dc', 'Dn'); E('Dn', 'Gs'); E('Gs', 'Gc');
     w.nav = { nodes, edges, start: id.start, goal: id.Gc, id };
     const ev = scanDay(K, def.day, () => K.smooth(0.04, 0.14, K.sunDir.y) * K.transmit(OX + AN2[0], AN2[2], OZ + AN2[1]) > 0.5);
-    w.events = ev.filter(e => e.f > 0.2 && e.f < 0.8).map(e => ({ f: e.f, text: e.on ? 'Sun clears the Shadow Fin: second light-bridge forms' : 'Second light-bridge fades' }));
+    w.events = ev.filter(e => e.f > 0.2 && e.f < 0.8).map(e => ({ f: e.f, go: !!e.on, text: e.on ? 'Sun clears the Shadow Fin: second light-bridge forms' : 'Second light-bridge fades' }));
     w.marks = w.events.map(e => ({ f: e.f, color: '#ffd36a', label: '2' }));
   };
-  def.reset = (w, K) => { w.sw = def.swInit(); w.hint1 = w.hint2 = w.hint3 = false; };
+  def.reset = (w, K) => { w.sw = def.swInit(); w.hint1 = w.hint2 = w.hint3 = false;   // review #17: light-bridges back to their resting state
+    for (const b of [w.lb1, w.lb2]) { b.wasOn = false; b.a = 0; } };
   def.apply = (w, K, t, instant, sw = w.sw) => {
     for (const cl of w.clouds) { cl.occ.x = OX + cloudX(cl.c, t); }
     const up = K.smooth(0.04, 0.14, K.sunDir.y);
@@ -735,7 +749,7 @@ const LT = (() => {
     goalName: 'First Bloom',
     intro: 'Foto needs light. In <b>sunlight</b> he glows brighter; in <b>shade</b> his light drains away. The sun moves across the sky, and the shade moves with it. The <b>east path</b> is sunlit at dawn but will fall into shade. Follow it to the <b>lamp</b>, then press <b>E</b> to wait there while the sun swings west and lights the <b>west path</b>.',
     outro: 'The First Bloom opens. Foto has learned to read the sun.',
-    day: 160, night: 40, startF: 0.08, rules: { shade: 24, night: 8, dapple: 3, sun: 30 },
+    day: 160, night: 40, startF: 0.08, rules: { shade: 24, night: 24, dapple: 3, sun: 30 },
     theme: { skyTop: 0x4a86c0, skyHor: 0xffe0c0, skyMix: 0.5, fog: 0xbfd8c8, fogMix: 0.6, fogNear: 50, fogFar: 200, hemi: 1.0, sun: 1.1 },
     marks: [{ f: 0.43, color: '#ffb35c', label: 'E' }, { f: 0.57, color: '#9ef7ff', label: 'W' }],
     start: [OX + cx(Sc[0]), 0, OZ + cz(Sc[1]), 0],
@@ -745,9 +759,13 @@ const LT = (() => {
   def.build = (K, w) => {
     const h = helpers(K, OX, OZ), { THREE } = K;
     w.bounds = def.bounds;
-    groundPlane(K, h, 300, 0x6f9a52, { cx: NX * CELL / 2, cz: NZ * CELL / 2, flat: 40, rise: 0.5 });
-    const stoneM = new THREE.MeshStandardMaterial({ color: 0xb8b0a0, roughness: 0.95, map: K.tex.stone });
-    const mossM = new THREE.MeshStandardMaterial({ color: 0x8fa878, roughness: 0.95, map: K.tex.stone });
+    groundPlane(K, h, 300, 0xbfe0a0, { cx: NX * CELL / 2, cz: NZ * CELL / 2, flat: 40, rise: 0.5, map: K.tex.grassFull, normalMap: K.tex.grassFullN });
+    // v6.1: a mossy flagstone path on the maze floor (replaces the plain pale floor)
+    { const pT = K.dreamTex('stone', NZ * CELL / 5), pN = K.dreamNormal('stone', NZ * CELL / 5, 4);
+      const pf = new THREE.Mesh(new THREE.PlaneGeometry(NZ * CELL, NZ * CELL), new THREE.MeshStandardMaterial({ color: 0xc8d0b0, roughness: 0.95, map: pT, normalMap: pN }));
+      pf.rotation.x = -Math.PI / 2; pf.position.set(h.X(NX * CELL / 2), 0.03, h.Z(NZ * CELL / 2)); pf.receiveShadow = true; h.add(pf); }
+    const stoneM = new THREE.MeshStandardMaterial({ color: 0xb0a8a0, roughness: 0.95, map: K.tex.stone, normalMap: K.tex.stoneN });
+    const mossM = new THREE.MeshStandardMaterial({ color: 0xa8c090, roughness: 0.95, map: K.dreamTex('moss_soil', 1), normalMap: K.dreamNormal('moss_soil', 1, 3) });
     const geos = [], mgeos = [];
     for (let z = 0; z < NZ; z++) for (let x = 0; x < NX; x++) {
       if (at(x, z) !== '#') continue;
@@ -773,16 +791,23 @@ const LT = (() => {
       for (let i = 0; i < 6; i++) { const p = new THREE.Mesh(new THREE.SphereGeometry(0.5, 10, 8), new THREE.MeshStandardMaterial({ color: 0xfff2c0, emissive: 0xffc860, emissiveIntensity: 1.6 })); p.scale.set(0.5, 0.16, 1.1); const a = i / 6 * 6.28; p.position.set(Math.sin(a) * 0.55, 0, Math.cos(a) * 0.55); p.rotation.y = a; bloom.add(p); }
       bloom.add(glowSprite(K, 0xffe0a0, 4)); w.bloom = bloom;
       w.goal = { x: h.X(cx(Gc[0])), y: 0, z: h.Z(cz(Gc[1])), r: 2.6 }; }
+    // v6.1: dreamy meadow in the open corridors and around the maze
+    { const rs = []; for (let z = 0; z < NZ; z++) for (let x = 0; x < NX; x++) if (at(x, z) !== '#') rs.push([h.X(cx(x) - CELL / 2 + 0.6), h.Z(cz(z) - CELL / 2 + 0.6), h.X(cx(x) + CELL / 2 - 0.6), h.Z(cz(z) + CELL / 2 - 0.6)]);
+      K.meadow(rs, { density: 0.9, flowers: 0.14, tint: [0.95, 1.05, 0.85] });
+      K.meadow([[h.X(-30), h.Z(-30), h.X(NX * CELL + 30), h.Z(0)], [h.X(-30), h.Z(NZ * CELL), h.X(NX * CELL + 30), h.Z(NZ * CELL + 30)], [h.X(-30), h.Z(0), h.X(0), h.Z(NZ * CELL)], [h.X(NX * CELL), h.Z(0), h.X(NX * CELL + 30), h.Z(NZ * CELL)]], { density: 0.25, flowers: 0.1 }); }
     w.nav = buildNavGrid(K, h, ROWS, CELL, { start: Sc, goal: Gc });
     const E = () => K.transmit(OX + cx(5), 0.6, OZ + 25) * K.smooth(0.04, 0.14, K.sunDir.y) > 0.5, Wt = () => K.transmit(OX + cx(1), 0.6, OZ + 25) * K.smooth(0.04, 0.14, K.sunDir.y) > 0.5;
     const e1 = scanDay(K, def.day, E).filter(e => !e.on && e.f > 0.2)[0], w1 = scanDay(K, def.day, Wt).filter(e => e.on && e.f < 0.8)[0];
     w.events = []; w.marks = [];
-    if (e1) { w.events.push({ f: e1.f, text: 'The east path falls into shade' }); w.marks.push({ f: e1.f, color: '#ffb35c', label: 'E' }); }
-    if (w1) { w.events.push({ f: w1.f, text: 'The west path comes into the sun' }); w.marks.push({ f: w1.f, color: '#9ef7ff', label: 'W' }); }
+    if (e1) { w.events.push({ f: e1.f, text: 'The east path falls into shade', go: false }); w.marks.push({ f: e1.f, color: '#ffb35c', label: 'E' }); }
+    if (w1) { w.events.push({ f: w1.f, text: 'The west path comes into the sun', go: true }); w.marks.push({ f: w1.f, color: '#9ef7ff', label: 'W' }); }
     w.wOpen = w1 ? w1.f : 0.57;
   };
-  def.reset = (w, K) => { w.sw = []; w.stage = 0; w.tt = 0; };
+  def.reset = (w, K) => { w.sw = []; w.stage = 0; w.tt = 0; w.early = false; w.tl = 0; };   // review #17
   def.apply = () => {};
+  // v6.1: times of day from which the entrance can still reach the goal (solver scan, tests/startscan.mjs); outside them a
+  // lamp-less respawn moves on to the next dawn instead of dropping Foto into a corridor that is already dark
+  def.startOK = (w, K, t) => { const f = t / def.day; return f >= 0.05 && f <= 0.40; };
   def.tick = (w, K, dt, t) => {
     w.bloom.rotation.y += dt * 0.6; w.tt += dt; w.warns = [];
     const P = K.P, px = P.pos.x - OX, pz = P.pos.z - OZ, f = t / def.day, nearL = Math.hypot(px - cx(Lc[0]), pz - cz(Lc[1])) < 4.5;
