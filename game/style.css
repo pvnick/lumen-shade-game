@@ -1,0 +1,41 @@
+html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:"Trebuchet MS",system-ui,sans-serif;color:#fff;user-select:none;-webkit-user-select:none}
+#c{display:block;width:100vw;height:100vh;touch-action:none}
+.hidden{display:none!important}
+#vignette{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 35%,rgba(40,0,60,.85) 100%);transition:opacity .2s}
+#flash{position:fixed;inset:0;pointer-events:none;background:#0a0010;opacity:0;transition:opacity .6s}
+#hud{position:fixed;inset:0;pointer-events:none}
+#meterWrap{position:absolute;left:24px;top:22px}
+#meterLabel{font-size:12px;letter-spacing:3px;opacity:.8;margin-bottom:4px}
+#meter{width:240px;height:14px;border-radius:8px;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.35);overflow:hidden}
+#meterFill{height:100%;width:100%;background:linear-gradient(90deg,#9ef7ff,#fff6c2);box-shadow:0 0 12px #bff;transition:width .1s}
+#status{position:absolute;left:24px;top:62px;font-size:22px;font-weight:bold;letter-spacing:2px;text-shadow:0 0 8px rgba(0,0,0,.8)}
+#sunDial{position:absolute;right:20px;top:14px;width:140px;text-align:center}
+#sunDial svg{width:140px}
+#clock{font-size:13px;opacity:.85;margin-top:-4px;text-shadow:0 0 6px #000}
+#hint{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);font-size:16px;text-align:center;max-width:80vw;text-shadow:0 0 6px #000,0 0 2px #000;opacity:.95}
+#prompt{position:absolute;left:50%;top:58%;transform:translateX(-50%);font-size:20px;color:#ffe9a8;text-shadow:0 0 8px #000}
+#dist{position:absolute;right:24px;bottom:24px;font-size:13px;opacity:.8;text-shadow:0 0 4px #000}
+.overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,rgba(20,30,50,.55),rgba(5,0,15,.9))}
+.panel{max-width:560px;padding:28px 34px;background:rgba(10,14,30,.75);border:1px solid rgba(180,230,255,.3);border-radius:16px;box-shadow:0 0 40px rgba(120,200,255,.25);line-height:1.45}
+.panel h1{margin:0 0 6px;font-size:44px;letter-spacing:4px;color:#e9fbff;text-shadow:0 0 18px #8ef}
+.sub{opacity:.85;margin-top:0}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px;font-size:14px;margin:16px 0;opacity:.9}
+kbd{background:rgba(255,255,255,.15);border-radius:4px;padding:1px 6px;font-family:monospace}
+button{pointer-events:auto;font-size:20px;padding:10px 34px;border-radius:30px;border:none;background:linear-gradient(90deg,#9ef7ff,#fff3b0);color:#123;font-weight:bold;cursor:pointer;box-shadow:0 0 20px rgba(160,240,255,.6)}
+b.sun{color:#ffd34d}b.dapple{color:#b9f27a}b.shade{color:#c58cff}b.lamp{color:#ffb35c}
+#touch{position:fixed;inset:0;pointer-events:none}
+#stick{position:absolute;left:30px;bottom:40px;width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);pointer-events:auto;touch-action:none}
+#nub{position:absolute;left:40px;top:40px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.4)}
+#tJump{position:absolute;right:30px;bottom:50px;width:90px;height:90px;padding:0;border-radius:50%;font-size:16px}
+#tRest{position:absolute;right:140px;bottom:60px;width:60px;height:60px;padding:0;border-radius:50%;font-size:16px}
+
+#qual{position:absolute;right:24px;bottom:44px;font-size:12px;opacity:.6;text-shadow:0 0 4px #000}
+#dead{background:radial-gradient(ellipse at center,rgba(30,10,40,.6),rgba(3,0,8,.95))}
+.deadT{color:#d9c2ff!important;text-shadow:0 0 18px #a070ff!important}
+#meterFill{background:linear-gradient(90deg,#7ff0ff,#fff3b8)}
+#meterWrap{filter:drop-shadow(0 0 6px rgba(120,240,255,.4))}
+#music{position:absolute;left:24px;top:98px;display:flex;align-items:center;gap:8px;pointer-events:auto;opacity:.75;font-size:12px;text-shadow:0 0 4px #000}
+#music:hover{opacity:1}
+#muteBtn{font-size:16px;width:30px;height:30px;padding:0;border-radius:50%;box-shadow:0 0 8px rgba(160,240,255,.5)}
+#muteBtn.off{background:rgba(255,255,255,.18);color:#fff;text-decoration:line-through}
+#vol{width:90px;accent-color:#9ef7ff;cursor:pointer}

@@ -1,0 +1,4 @@
+node_modules/
+*.blend1
+_deploy/
+lumen-standalone.html

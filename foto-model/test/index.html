@@ -1,0 +1,52 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Foto glTF test</title>
+<style>body{margin:0;background:#05080f;overflow:hidden;font:13px system-ui;color:#cfeff6}#lbl div{position:absolute;transform:translate(-50%,0);text-shadow:0 0 4px #000;white-space:nowrap}#info{position:absolute;left:8px;top:6px;opacity:.85}</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
+</head><body><div id="info">loading foto.glb…</div><div id="lbl"></div>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import { makeFoto } from '../integration/foto.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+const W = innerWidth, H = innerHeight;
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = true; document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x070c16); scene.fog = new THREE.Fog(0x070c16, 16, 40);
+const cam = new THREE.PerspectiveCamera(28, W / H, 0.1, 60); cam.position.set(0.6, 9.5, 13.5); cam.lookAt(0, 0.0, 0.3);
+const composer = new EffectComposer(renderer); composer.addPass(new RenderPass(scene, cam)); composer.addPass(new UnrealBloomPass(new THREE.Vector2(W / 2, H / 2), 0.6, 0.55, 0.85)); composer.addPass(new OutputPass());
+scene.add(new THREE.HemisphereLight(0x6b7fb0, 0x14201c, 0.9));
+const sun = new THREE.DirectionalLight(0xffe2b0, 1.6); sun.position.set(3, 9, 9); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8 }); scene.add(sun);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshStandardMaterial({ color: 0x1a2622, roughness: 1 }));
+ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+const params = new URLSearchParams(location.search); const T = parseFloat(params.get('t') || '1.3');
+const gltf = await new GLTFLoader().loadAsync('../foto.glb');
+const names = gltf.animations.map(c => c.name);
+const report = { clips: gltf.animations.map(c => ({ name: c.name, duration: +c.duration.toFixed(3), tracks: c.tracks.length })), meshes: [], bones: 0 };
+gltf.scene.traverse(o => { if (o.isSkinnedMesh) report.meshes.push({ name: o.name, material: o.material.name, type: o.material.type, verts: o.geometry.attributes.position.count, tris: o.geometry.index.count / 3 }); if (o.isBone) { report.bones++; (report.boneNames ||= []).push(o.name); } });
+const order = ['idle', 'walk', 'run', 'sprint', 'jump', 'fall', 'climb', 'rest', 'death'];
+const solo = params.get('solo');
+const cells = solo ? [{ clip: solo, lum: parseFloat(params.get('lum') || '1') }] : [...order.map(n => ({ clip: n, lum: 1 })), { clip: 'idle', lum: 0.55, label: 'idle · lum 0.55' }, { clip: 'idle', lum: 0.18, label: 'idle · lum 0.18' }, { clip: 'idle', lum: 0.0, label: 'idle · lum 0 (dark)' }];
+const fotos = [];
+cells.forEach((c, i) => {
+  const col = i % 4, row = Math.floor(i / 4);
+  const f = makeFoto(SkeletonUtils.clone(gltf.scene), gltf.animations);
+  f.root.position.set((col - 1.5) * 2.5, 0, (row - 1) * 2.6); f.root.rotation.y = Math.PI / 2 + 0.25;
+  if (solo) { f.root.position.set(0, 0, 0); f.root.rotation.y = 0.9; cam.position.set(1.6, 1.1, 2.6); cam.lookAt(0, 0.45, 0); }
+  if (c.clip === 'climb') { const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 2.2, 24), new THREE.MeshStandardMaterial({ color: 0x3a2a20, roughness: 1 })); trunk.position.set(0, 1.1, 0.8); f.root.add(trunk); }
+  scene.add(f.root); f.play(c.clip, 0); f.setLuminescence(c.lum);
+  const el = document.createElement('div'); el.textContent = c.label || c.clip; document.getElementById('lbl').appendChild(el);
+  fotos.push({ f, el, c });
+});
+// deterministic advance to time T (so screenshots are reproducible)
+fotos.forEach(({ f, c }) => { const d = f.actions[c.clip].getClip().duration; f.update(c.clip === 'jump' || c.clip === 'death' ? Math.min(T, d) * 0.999 : T % d); });
+function place() { fotos.forEach(({ f, el }) => { const p = f.root.position.clone(); p.z += 0.55; p.project(cam); el.style.left = ((p.x + 1) / 2 * W) + 'px'; el.style.top = ((1 - p.y) / 2 * H) + 'px'; }); }
+const free = params.has('live'); let last = performance.now();
+function frame() { const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000); last = now; if (free) fotos.forEach(({ f }) => f.update(dt)); composer.render(); place(); requestAnimationFrame(frame); }
+frame();
+document.getElementById('info').textContent = `foto.glb · ${report.meshes.map(m => m.tris).reduce((a, b) => a + b, 0)} tris · ${report.bones} bones · clips: ${names.join(', ')} · t=${T}s`;
+window.__report = report; window.__ready = true;
+</script></body></html>
