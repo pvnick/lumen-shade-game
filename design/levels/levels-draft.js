@@ -84,7 +84,7 @@ export function makeDrafts(H) {
     def.apply = (w, K, t) => { const phi = (t % (def.day + def.night)) < def.day ? phiNow(K) : -1; w.phi = phi; w.on = POOLS.map(p => poolOn(p, phi)); };
     def.light = (w, K, p) => {
       if (p.y > 3) return 0; const px = p.x - OX, pz = p.z - OZ;
-      for (let i = 0; i < POOLS.length; i++) if (w.on[i]) { const c = POOLS[i].c; if (Math.abs(px - cx(c[0])) < 2.4 && Math.abs(pz - cz(c[1])) < 2.4) return 1; }
+      for (let i = 0; i < POOLS.length; i++) if (w.on[i]) { const c = POOLS[i].c; if (Math.abs(px - cx(c[0])) < 2.6 && Math.abs(pz - cz(c[1])) < 2.6) return 1; }
       return 0;
     };
     def.tick = (w, K, dt, t) => {
@@ -125,13 +125,13 @@ export function makeDrafts(H) {
     const cx = x => x * CELL + CELL / 2, cz = z => z * CELL + CELL / 2;
     const Sc = find('S'), Gc = find('G'), Lc = find('L'), BLOOMS = all('m');
     const GLOAM_Z = 4;   // rows z >= 4 (from the south) are under the caps
-    const OPEN_F = 0.93, CLOSE_F = 0.03, R = 2.6;
+    const OPEN_F = 0.93, CLOSE_F = 0.03, R = 3.0;
     const def = {
       id: 'gloamcap-hollow', name: 'Gloamcap Hollow', sub: 'Moonpetals that open only in the dark',
       goalName: 'Moon Chalice',
       intro: 'Under the giant <b>gloamcaps</b> lies the deepest shade Foto has ever seen. No sun reaches it, ever. But the <b>moonpetals</b> that line the Gloam drink the dark: at <b>dusk</b> they open and glow until <b>dawn</b>. Cross the sunny Ring Meadow by day, wait at the <b>Threshold Lamp</b>, and go when the petals open. Stay petal to petal: the night air drains as fast as shade.',
       outro: 'The Moon Chalice fills with petal-light. Foto has learned the night can be kind.',
-      day: 160, night: 40, startF: 0.12, rules: { shade: 18, night: 18, dapple: 3, sun: 30 },
+      day: 160, night: 40, startF: 0.60, rules: { shade: 18, night: 18, dapple: 3, sun: 30 },   // starts late afternoon: Foto drops in from the Elder Canopy as the day wanes
       theme: { skyTop: 0x3a4a9a, skyHor: 0xd8c0f0, skyMix: 0.5, fog: 0x4a4070, fogMix: 0.7, fogNear: 30, fogFar: 150, hemi: 0.85, sun: 1.05 },
       marks: [{ f: OPEN_F, color: '#a8f0ff', label: '✿' }],
       events: [{ f: OPEN_F, text: 'The moonpetals open', go: true }, { f: CLOSE_F, text: 'The moonpetals close at dawn', go: false }],

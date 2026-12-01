@@ -1,0 +1,33 @@
+
+=== level 7 Gloamcap Hollow
+info {"nodes":55,"edges":54,"lamps":["Meadow Gate Lantern","Threshold Lamp"],"occ":81}
+events 0.930 The moonpetals open | 0.030 The moonpetals close at dawn
+SOLVE default (2-cycle horizon)    {"ok":true,"exp":3035,"ms":228,"secs":73.4,"endF":1.058,"minM":"3"}
+SOLVE margin 25                    {"ok":true,"exp":3071,"ms":210,"secs":75.8,"endF":1.074,"minM":"45"}
+     start (1,1)S     day1 f=0.6 m=100  
+     wait  (1,3)L     day1 f=0.917 m=100  
+SOLVE rush (no waiting)            {"ok":false,"exp":33,"ms":4,"secs":null}
+SOLVE rush sprint                  {"ok":false,"exp":37,"ms":4,"secs":null}
+SOLVE day only (no night allowed)  {"ok":false,"exp":4105,"ms":341,"secs":null}
+NAIVE {"straightLineWalls":2,"shortestLen":270,"shortestPath":["(1,1)S","(2,1)","(3,1)","(4,1)","(5,1)","(6,1)","(7,1)","(8,1)","(9,1)","(10,1)","(11,1)","(12,1)","(13,1)","(13,2)","(13,3)","(12,3)","(11,3)","(10,3)","(9,3)","(8,3)","(7,3)","(6,3)","(5,3)","(4,3)","(3,3)","(2,3)","(1,3)L","(1,4)m","(1,5)","(2,5)m","(3,5)","(4,5)","(5,5)m","(6,5)","(7,5)","(8,5)m","(9,5)","(10,5)","(11,5)m","(12,5)","(13,5)m","(13,6)","(13,7)","(12,7)m","(11,7)","(10,7)","(9,7)m","(8,7)","(7,7)","(6,7)m","(5,7)","(4,7)","(3,7)m","(2,7)","(1,7)G"],"rush":{"route":"(1,1)S > (2,1) > (3,1) > (4,1) > (5,1) > (6,1) > (7,1) > (8,1) > (9,1) > (10,1) > (11,1) > (12,1) > (13,1) > (13,2) > (13,3) > (12,3) > (11,3) > (10,3) > (9,3) > (8,3) > (7,3) > (6,3) > (5,3) > (4,3) > (3,3) > (2,3) > (1,3)L > (1,4)m > (1,5) > (2,5)m > (3,5) > (4,5) > (5,5)m > (6,5) > (7,5) > (8,5)m > (9,5) > (10,5) > (11,5)m > (12,5) > (13,5)m > (13,6) > (13,7) > (12,7)m > (11,7) > (10,7) > (9,7)m > (8,7) > (7,7) > (6,7)m > (5,7) > (4,7) > (3,7)m > (2,7) > (1,7)G","result":"goes dark at (9,5) after 21 s (f=0.73)"}}
+AUDIT 36 runs (3 checkpoints x 1 switch states x 12 times), 0 soft-locks, longest time-to-goal 220 s game time
+
+=== level 8 The Rimeglass Crevasse
+info {"nodes":42,"edges":56,"lamps":["Rimehearth","Mid-Shelf Lamp"],"occ":8}
+events 0.035 Light-bridge A forms | 0.355 Light-bridge A fades | 0.647 The sun-eye wakes | 0.968 The sun-eye sleeps
+SOLVE default (2-cycle horizon)    {"ok":true,"exp":69680,"ms":2490,"secs":91.8,"endF":0.674,"minM":"48"}
+SOLVE margin 25                    {"ok":true,"exp":69506,"ms":2235,"secs":91.8,"endF":0.674,"minM":"48"}
+     start (4,1)S     day1 f=0.1 m=100  
+     act   (6,1)K     day1 f=0.115 m=62 turn the sun-eye 
+     act   (6,6)P     day1 f=0.169 m=100 turn the prism 
+     wait  (5,7)      day1 f=0.646 m=100  
+SOLVE rush (no waiting)            {"ok":false,"exp":544,"ms":18,"secs":null}
+SOLVE rush sprint                  {"ok":false,"exp":544,"ms":19,"secs":null}
+SOLVE no crystal turns (act:false) {"ok":false,"exp":21171,"ms":456,"secs":null}
+SOLVE forgot-eye: from Mid-Shelf Lamp at f=0.30, eye unaimed {"ok":true,"exp":139382,"ms":4536,"secs":259.8,"endF":1.924,"minM":"66"}
+     start (3,7)L     day1 f=0.3 m=100  
+     act   (6,6)P     day1 f=0.326 m=100 turn the prism 
+     act   (6,1)K     day1 f=0.436 m=85 turn the sun-eye 
+     wait  (3,1)l     day1 f=0.015 m=100  
+     wait  (5,7)      day2 f=0.646 m=100  
+NAIVE {"straightLineWalls":0,"shortest":"no route: the way is shut at the start (a gate/door/bridge must be opened first)","rush":{"route":"(4,1)S > (4,2) > (4,3) > (4,4)a > (4,5)a > (4,6) > (5,6) > (5,7) > (5,8)b > (5,9)b > (5,10) > (4,10) > (4,11)G","result":"light-bridge B shut at (5,8)b (f=0.13)"}}

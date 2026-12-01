@@ -1,0 +1,41 @@
+(a) CANDIDATE PREMISES
+
+1. The Dying Relay: The village Sun Beacon has dimmed under a creeping chill, so Foto climbs the ancient Sun-Road to revive dormant light-shrines up to the sky-bloom and restore warmth to the valley.
+2. The Scattered Sun-Crown: A shattered celestial flower dropped solar seeds across every biome, and Foto must carry them back to the clouds to restart the stalled seasons.
+3. The Ember Pilgrimage: Every autumn, a young glow-sprite journeys from lowland cradle to cloudline to temper its fragile flame before winter arrives.
+
+Best pick: Premise 1 (The Dying Relay). It links Level 2's Sun Beacon directly to Level 9's Zenith Bloom, explains why safe-haven lamps already line the route, and turns every level goal into a relay node Foto awakens.
+
+(b) GEOGRAPHY AND TIME/SEASON ARC
+
+Geography forms one continuous climb: sun-cradle hillside (1) -> lowland village (2) -> giant forest canopy (3) -> root-floor sinkhole (4) -> crystal cavern under a mesa (5) -> desert mesa temple (6) -> amber cliffside gorge (7) -> alpine glacier crevasse (8) -> floating sky islands (9).
+
+Time and season track one symbolic Great Day across a waning year: early spring dawn (1-2), lush summer morning (3), a brief forest-floor nightfall (4), high-noon summer shafts in the cavern and desert (5-6), golden-hour autumn cliffs where light grows brief (7), frosty winter twilight on the glacier (8), and breaking above the clouds into reborn spring dawn (9).
+
+(c) WHERE THE THREE NEW MAZES FIT
+
+1. Gloamcap Hollow (Level 4, between Elder Canopy and Prism Hollow): Dropping from treetops through the fern gloom into a mushroom sinkhole bridges forest to underground cavern. Mechanically, it flips the night rule -- moonpetals glow only in darkness -- creating a moody twist before bright prism beams.
+2. Hourpipe Gallery (Level 7, after Temple of the Sundial): Ascending from the sandstone mesa into warm amber cliffs keeps the arid-to-alpine climb seamless. Mechanically, it evolves the Temple's hour-stone timing into rhythmic, shuttered sun-pipe windows as afternoon light fades.
+3. Rimeglass Crevasse (Level 8, before Drifting Isles): Climbing from cliffs to a snowline glacier reaches the cloud deck. Mechanically, it fuses Prism Hollow's sun-eye beams with Drifting Isles' light-bridges, teaching beam-fed crossings before solid ground vanishes in the sky.
+
+(d) ENTRY VISTAS AND EXIT LURES
+
+1. First Light: Enters before twin vine-roofed paths flanking a sunlit stone spine. Leaving the Dawn Shrine with a steady inner glow, Foto spots the Vale's cottages and dim Beacon below.
+2. The Sunlit Vale: Enters overlooking the shadowed village beneath giant trees. At the sputtering Sun Beacon, a pale guide-beam shoots up into the forest canopy, drawing him onward.
+3. Elder Canopy: Enters on swaying rope bridges above fern gloom. Carrying a green Heartbloom mote, Foto glimpses glowing blue mushrooms deep beneath the roots.
+4. Gloamcap Hollow: Enters gazing down a giant-mushroom sinkhole as dusk settles. Carrying the Moon Chalice glow, Foto finds a sunlit crystal fissure beneath a mesa wall.
+5. Prism Hollow: Enters a dark geode cavern pierced by one vertical midday shaft. Carrying the Heart Prism shard, Foto passes the crystal door onto sunlit desert stairs.
+6. Temple of the Sundial: Enters before sandstone arches and shadowed hour stones. At the lit Sun Altar, a golden ray points toward amber cliffs pierced by brass pipes.
+7. Hourpipe Gallery: Enters a honey-colored cliff ledge where sun-pipes pulse in sequence. Carrying the warm Amber Heart, Foto sees frosty mist and sunlit ice ridges above.
+8. Rimeglass Crevasse: Enters a glacial rim where a sun-eye paints light-bridges across an abyss. Carrying the Rime Lantern, Foto watches clouds part around floating islands.
+9. Drifting Isles: Enters above the cloud sea with every gathered mote orbiting him. Igniting the Zenith Bloom cascades light down every cleared biome to rekindle the Vale.
+
+(e) SIX CONNECTING PROPS AND VISTAS
+
+1. Orbiting Relic Motes: Each goal adds a tiny colored light orbiting Foto (leaf-green, moon-blue, prism-white, sundial-gold, amber-orange, frost-cyan) as living progress.
+2. The Cloud-Crown Horizon: From Level 2 onward, the dormant Drifting Isles float on the skybox, growing closer and brighter with each climb.
+3. Regional Safe-Haven Lamps: One shared brass lantern silhouette appears in all nine levels, dressed locally in vines, mushroom caps, quartz, sandstone, amber, and ice.
+4. Distant Relay Beams: Clearing a biome ignites a thin skyward beam visible behind Foto in later panoramas.
+5. Sun-Road Waystones: Weathered stone discs carved with a sun-and-flower crest mark the ancient pilgrimage path across every environment.
+6. The Vale Below: High overlooks (Levels 6-9) reveal the distant village Beacon pulsing brighter as Foto's motes accumulate.
+EXIT 0
