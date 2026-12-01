@@ -1,0 +1,7 @@
+Review of [before_after_sheet.png](file:///workspace/lumen-polish/before_after_sheet.png):
+
+- **Row 1 (Foliage):** **Reads well; fits palette.** Bushes and grasses lose dark back-faces and blend smoothly with the ground. *Remaining:* `Plant_Broad` and `Fern` still read slightly dark/olive next to the lifted bushes.
+- **Row 2 (Columns):** **Reads well; fits palette.** Cylindrical UVs remove busy over-tiling for clean stonework. *Remaining:* The arch's finer, cooler grey stones slightly clash with the warmer column shafts; `Column_Broken`’s angled break shows minor texture stretching.
+- **Row 3 (Cottages):** **Fixed; fits palette.** Walls and gables now close cleanly with soft rose roofs and cream plaster. *Remaining:* Dark brown timber beams and window recesses are slightly heavy/high-contrast.
+- **Row 4 (Apple Crate):** **Decimation reads cleanly** at 622 tris with minimal visual loss. *Remaining:* **Palette mismatch**—dark wood, saturated crimson apples, and deep interior crevices (like the barrel/bucket) need a pastel value lift.
+exit 0

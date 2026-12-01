@@ -21,12 +21,12 @@ tools/post.mjs            gltf-transform post (tints, webp, meshopt):  node post
 |---|---|---|---|
 | lumen-trees.glb | 874 KB | 21.5k | Tree_Oak_A/B, Tree_Gloom (+ _LOD1 each) |
 | lumen-trees-elder.glb | 1.24 MB | 38k | Tree_Elder_A/B/C (+ _LOD1 each, ~2.8k tris) |
-| lumen-foliage.glb | 723 KB | 10.5k | bushes, fern, plants, grass, flowers, clover, mushrooms, rocks, pebbles, stepping stones |
-| lumen-village.glb | 1.35 MB | 36k | Cottage_Small (4x4 m), Cottage_Long (6x4), Cottage_Wide (6x6), Wagon, Crate, Fence, Barrel, Stall, Bench, Lantern_Wall, Banner, Bucket, Crate_Apples, Vine_Hang_A/B |
+| lumen-foliage.glb | 716 KB | 10.5k | bushes, fern, plants, grass, flowers, clover, mushrooms, rocks, pebbles, stepping stones |
+| lumen-village.glb | 1.45 MB | 43k | Cottage_Small (4x4 m), Cottage_Long (6x4), Cottage_Wide (6x6), Cottage_Large (8x6), Wagon, Crate, Fence, Barrel, Stall, Bench, Lantern_Wall, Banner, Bucket, Crate_Apples, Vine_Hang_A/B |
 | lumen-mystic.glb | 549 KB | 14k | Crystal_Cluster_A/B/C, Prism_Base/Prism_Head, Anchor_Base/Anchor_Crystal, Island_A/B (+LOD1), Lamp_Post, Lamp_Shrine, Bridge_Plank/Post/Rope, Lever_Base(+Lever_Arm) |
-| lumen-temple.glb | 224 KB | 3.6k | Column, Column_Broken, Arch, Obelisk, Sundial, Gnomon, Altar, Rubble, Wall_Block |
+| lumen-temple.glb | 217 KB | 3.6k | Column, Column_Broken, Arch, Obelisk, Sundial, Gnomon, Altar, Rubble, Wall_Block |
 | vines/*.webp | 216 KB | – | 6 textures, 512² |
-| **total** | **≈5.1 MB** | | Each level loads only the packs it needs (see §2). |
+| **total** | **≈5.2 MB** | | Each level loads only the packs it needs (see §2). |
 
 Every root node is a clean pivot (an Empty), so meshopt quantisation never moves an origin. Origins sit at the base centre;
 trees use the trunk base. Moving parts are child nodes with their own pivot: `Prism_Head` at y=1.45, `Anchor_Crystal` at y=1.4,
@@ -74,7 +74,7 @@ ever do change an occluder, rerun the solver test bot on all five mazes.)
 |---|---|---|
 | `oakTree()` → `inst(t.w)` + `inst(t.l)` (procedural oak) | `Tree_Oak_A` / `Tree_Oak_B` (+LOD1) | Gather transforms into an array and call `lib.instanced('Tree_Oak_A', list, { lod1: 'Tree_Oak_A_LOD1', lodDist: 60 })` once per variant. **Scale 1.5** so the canopy matches the old occluder: Oak_A canopy is centred at y=4.9, half-extent 2.2 → ×1.5 gives y 7.3, rx 3.3 (old occSph: y 7.2, rx 3.7). Keep `colCyl` and `occSph`. For the ring of far trees (`far=true`, ~70 of them), use only the `_LOD1` names. |
 | `birch()` | `Tree_Oak_B` at scale 1.2 (canopy y 7.3, half-height 4) | Same instancing. There is no birch model: Oak_B is the tall, slim one. |
-| `cottage(x,z,w,d,h,yaw)` box + cone roof | `Cottage_Long` (6x4), `Cottage_Wide` (6x6), `Cottage_Small` (4x4) | Pick by footprint. Scale x by `w/6` and z by `d/4` (or `d/6`); keep it under about 1.3× stretch and use `Cottage_Wide` for square-ish ones. The models are about 6.9–8 m tall, so the roof occluder (`occ` box y0=h…h+rh*0.55) sits a little low. That is harmless (a bit of extra shade by the eaves), but you can set y0 = 3.1 and y1 = 5.5 to match. Keep `box()`'s **collider** and drop its mesh: call `colBox` directly. The windows have warm emissive glass, which glows at night. |
+| `cottage(x,z,w,d,h,yaw)` box + cone roof | `Cottage_Long` (6x4), `Cottage_Wide` (6x6), `Cottage_Small` (4x4), `Cottage_Large` (8x6, ridge along x, door on the long +z-facing eave side) | Pick by footprint. Scale x by `w/6` and z by `d/4` (or `d/6`; `w/8`, `d/6` for Cottage_Large); keep it under about 1.3× stretch and use `Cottage_Wide` for square-ish ones. The models are about 6.9–8 m tall, so the roof occluder (`occ` box y0=h…h+rh*0.55) sits a little low. That is harmless (a bit of extra shade by the eaves), but you can set y0 = 3.1 and y1 = 5.5 to match. Keep `box()`'s **collider** and drop its mesh: call `colBox` directly. The windows have warm emissive glass, which glows at night. |
 | `stall()` posts + awning box | `Stall` | `lib.clone('Stall')`, scale 1.4 to cover the old 3.2 m awning. Keep `colCyl` and the awning `occ` (t 0.45). |
 | `fence()` rails + posts | `Fence` (2.1 m segment) | Instance along the segment every 2.05 m, yaw = atan2(dx,dz) + π/2. Keep `colBox`. |
 | lamps `lamp(...,'post')` | `Lamp_Post` | `const g = lib.clone('Lamp_Post')`, then put `g` inside the existing lamp group. Keep the PointLight and sprite (the lantern is at (0.7, 2.2, 0), the same as now). Remove the cylinder, box arm and octahedron. Pulse `g.getObjectByName('Lamp_Post_Glow')` with mat.lampGlow (assign `material = mat.lampGlow`). |
@@ -145,9 +145,9 @@ the dawn path and a `Lamp_Shrine` for the lamp. Your note said the sunny floor l
 
 | Worker | serves | raw | payload (base64) | gzip |
 |---|---|---|---|---|
-| `lumen-asset-forest` | /assets/packs/lumen-trees-elder.glb, lumen-temple.glb, /assets/vines/*.webp | 1.72 MB | 2.29 MB | ~1.5 MB |
-| `lumen-asset-nature` | /assets/packs/lumen-trees.glb, lumen-foliage.glb | 1.64 MB | 2.18 MB | ~1.5 MB |
-| `lumen-asset-world` | /assets/packs/lumen-village.glb, lumen-mystic.glb | 1.94 MB | 2.59 MB | ~1.6 MB |
+| `lumen-asset-forest` | /assets/packs/lumen-trees-elder.glb, lumen-temple.glb, /assets/vines/*.webp | 1.71 MB | 2.28 MB | ~1.5 MB |
+| `lumen-asset-nature` | /assets/packs/lumen-trees.glb, lumen-foliage.glb | 1.63 MB | 2.17 MB | ~1.5 MB |
+| `lumen-asset-world` | /assets/packs/lumen-village.glb, lumen-mystic.glb | 2.05 MB | 2.73 MB | ~1.7 MB |
 
 Steps (after the user approves, from the deploy-capable session):
 1. `user-Cloudflare execute {"code":"$file:/workspace/lumen-assets/deploy/deploy-asset-forest.js"}`, then the same for nature and world.
@@ -164,3 +164,11 @@ Steps (after the user approves, from the deploy-capable session):
 - Re-export after editing `blender/build_packs.py`: `blender -b --python build_packs.py -- <trees|foliage|village|mystic|temple|all>`, then `node tools/post.mjs blender/out/X.glb glb/X.glb 1024 512`, copy to `web/packs/`, and re-run `deploy/build-asset-workers.py`.
 - Palette tints live in the Blender script (`set_tint`, stored as material extras and applied by post.mjs). Texture recolours are in `tools/restyle_tex.py`.
 - Previews: `python3 -m http.server 8799` in /workspace/lumen-assets, then `node tools/shoot.mjs '[["pack=lumen-mystic","preview/x.png"]]'` (`pack=scene` gives the vignette, `pack=vines` the VineKit demo).
+
+## 7. Polish pass (2026-11-30, Lumen Art Bot)
+Originals are backed up in `/workspace/lumen-assets-backup-2026-11-30/`. Before/after renders are in `preview/polish/` (JPEG).
+- **Foliage too dark** (Bush, Bush_Flowers, Grass_Tall/Short, Fern, Plant_Broad, Flowers_A/B, Clover, Plant_Low). Root cause: the Quaternius cards ship custom "up/outward" normals, and three.js negates the normal on the back face of a `DoubleSide` material, so about half the cards were lit from below and looked nearly black. `build_packs.py` now clears the custom normals on those meshes (`geometric_normals()`) and lifts their AO vertex colours a bit more (0.62 instead of 0.5). `tools/restyle_tex.py` gives `Leaves_Dream`/`Grass_Dream` more lift and desaturation with a mint tilt. Triangle counts are unchanged. Plant_Broad and Fern are still the darkest greens in the set.
+- **Temple columns tiled too densely.** `Column`, `Column_Broken` and the two `Arch` columns now use cylindrical UVs (`uv_column()`): 4 tiles around and 1 tile per metre, so a column reads as stacked drums. Caps use a planar map. Gnomon, Wall_Block, Altar and Sundial are unchanged.
+- **Crate_Apples: 4,028 → 622 tris** (`slim_apple_crate()`). It drops the hidden apple undersides and the buried apples, adds a single "apple bed" quad, and decimates the apples (0.2), the rope handles and the metal brackets. Planks are unchanged.
+- **Cottages were broken from the back and sides, and that's fixed.** The glTF importer puts objects in QUATERNION rotation mode, so `place()`'s `rotation_euler` yaw did nothing. Back walls faced inward, side walls stood as fins, back gables were missing, and `Roof_RoundTiles_6x4` sat 2.35 m off-centre. `place()` now composes the yaw into `matrix_world`, roofs are re-centred on the footprint, and the door sits in its opening for every width (on Cottage_Small it used to overlap the window). All three existing cottages were rebuilt (same tri counts; Cottage_Long is now 5.6 m deep, not 7.2), and **Cottage_Large (8x6)** was added (Roof 6x8 turned 90°, gables on the east and west ends). **Integrator note:** the side and back views of all cottages now look different (correct), and the footprints match §3.
+- Rebuild: `blender -b --python build_packs.py -- foliage village mystic temple` (run mystic before temple so the Rubble random state matches), then `post.mjs` for each, as in §6. `tools/contact_sheet.py` rebuilds `preview/contact_sheet.png` from the per-pack shots.
