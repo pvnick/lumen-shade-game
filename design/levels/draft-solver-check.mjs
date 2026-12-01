@@ -33,7 +33,7 @@ for (const lvl of lvls.split(',').map(Number)) {
   let runs = 0, fails = [], worst = 0;
   for (const c of A.cps) for (const sw of A.sws) for (let k = 0; k < +AN; k++) { const t0 = A.CYC * k / +AN;
     const res = await p.evaluate((l, o) => { const x = __game.solve(l, o); return { ok: x.ok, tEnd: x.tEnd }; }, lvl, { start: c.node, sw0: sw, t0, tEnd: t0 + 2 * A.CYC, maxExpansions: 1500000 });
-    runs++; if (!res.ok) fails.push(`${c.name} sw=${sw.join('') || '-'} f=${(t0 / A.day).toFixed(2)}`); else worst = Math.max(worst, res.tEnd - t0); }
+    runs++; if (runs % 24 === 0) console.log('  audit progress', runs); if (!res.ok) fails.push(`${c.name} sw=${sw.join('') || '-'} f=${(t0 / A.day).toFixed(2)}`); else worst = Math.max(worst, res.tEnd - t0); }
   bad += fails.length;
   console.log(`AUDIT ${runs} runs (${A.cps.length} checkpoints x ${A.sws.length} switch states x ${AN} times), ${fails.length} soft-locks, longest time-to-goal ${Math.round(worst)} s game time`);
   for (const f of fails.slice(0, 20)) console.log('  FAIL', f);
