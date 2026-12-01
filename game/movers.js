@@ -183,20 +183,45 @@ function evalArc(m, tw, sw, ctx) {
   return { p: dir.slice(), dir, yaw: azRad, u: s, i: active ? (m.intensity ?? 1) : 0 };
 }
 
+function applySwOffset(out, swOffset, sw) {
+  if (!swOffset || !sw) return out;
+  const items = Array.isArray(swOffset) ? swOffset : [swOffset];
+  let ox = 0, oy = 0, oz = 0;
+  for (let i = 0; i < items.length; i++) {
+    const item = items[i];
+    const per = item.per || [0, 0, 0];
+    const idxs = Array.isArray(item.sw) ? item.sw : (item.sw != null ? [item.sw] : []);
+    let cnt = 0;
+    for (let j = 0; j < idxs.length; j++) {
+      if (sw[idxs[j]]) cnt++;
+    }
+    ox += cnt * (per[0] || 0);
+    oy += cnt * (per[1] || 0);
+    oz += cnt * (per[2] || 0);
+  }
+  if (ox || oy || oz) {
+    out.p = [out.p[0] + ox, out.p[1] + oy, out.p[2] + oz];
+  }
+  return out;
+}
+
 export function evalMotion(m, t, sw, ctx) {
   if (!m) return { p: [0, 0, 0], yaw: 0, u: 0 };
   const tw = wrapTime(t, ctx);
+  let out;
   switch (m.type) {
-    case 'path': return evalPath(m, tw, sw, ctx);
-    case 'orbit': return evalOrbit(m, tw, sw, ctx);
-    case 'keys': return evalKeys(m, tw, sw, ctx);
-    case 'arc': return evalArc(m, tw, sw, ctx);
+    case 'path': out = evalPath(m, tw, sw, ctx); break;
+    case 'orbit': out = evalOrbit(m, tw, sw, ctx); break;
+    case 'keys': out = evalKeys(m, tw, sw, ctx); break;
+    case 'arc': out = evalArc(m, tw, sw, ctx); break;
     case 'static':
     default: {
       const p = m.p ? [m.p[0], m.p[1], m.p[2]] : [0, 0, 0];
-      return { p, yaw: m.yaw ?? 0, u: 0 };
+      out = { p, yaw: m.yaw ?? 0, u: 0 };
+      break;
     }
   }
+  return m.swOffset ? applySwOffset(out, m.swOffset, sw) : out;
 }
 
 // 2D segment vs AABB intersection in box-local coordinates
@@ -394,7 +419,7 @@ export function resolveLevelParam(param, levels, sandboxLevels) {
 export function attachV7(K, w) {
   const def = w.def;
   if (!def) return null;
-  const hasV7 = !!(def.movers || def.suns || def.walls || def.startLamp || (def.drainMul != null) || def.clouds || def.zones || def.eclipse);
+  const hasV7 = !!(def.movers || def.suns || def.walls || def.startLamp || (def.drainMul != null) || def.clouds || def.zones || def.eclipse || def.braziers);
   if (!hasV7) return null;
 
   const { THREE, V3 } = K;
@@ -569,7 +594,7 @@ export function attachV7(K, w) {
       if (occlude) {
         m.occObj = { type: 'box', x: OX, z: OZ, y0: 0, y1: sh, hw: m.hw, hd: m.hd, c: 1, s: 0, t: tg.t ?? 0 };
         w.occ.push(m.occObj);
-        if (m.motion.trigger) triggeredOccludes = true;
+        if (m.motion.trigger || m.motion.swOffset) triggeredOccludes = true;
       }
       const mat = new THREE.MeshStandardMaterial({
         color: tg.color ?? (kind === 'platform' ? 0xc4a472 : 0x8e867c),
@@ -596,7 +621,7 @@ export function attachV7(K, w) {
       }
       w.group.add(built.mesh);
       m.mesh = built.mesh;
-      if (m.motion.trigger) triggeredOccludes = true;
+      if (m.motion.trigger || m.motion.swOffset) triggeredOccludes = true;
     } else if (kind === 'occluder') {
       const shape = tg.shape || 'box';
       const tr = tg.t ?? 0;
@@ -614,7 +639,7 @@ export function attachV7(K, w) {
         m.occObj = { type: 'box', x: OX, z: OZ, y0: 0, y1: sh, hw: m.hw, hd: m.hd, c: 1, s: 0, t: tr };
         w.occ.push(m.occObj);
       }
-      if (m.motion.trigger) triggeredOccludes = true;
+      if (m.motion.trigger || m.motion.swOffset) triggeredOccludes = true;
     } else if (kind === 'sun') {
       const which = tg.sun === 'good' ? 'good' : 'evil';
       if (which === 'good') goodState.drivenByMover = true;
@@ -720,6 +745,84 @@ export function attachV7(K, w) {
     }
   }
 
+  // 5d. Braziers (permanent switch interactables)
+  const braziers = [];
+  let brazierPedGeo = null, brazierPedMat = null, brazierFlameGeo = null, brazierFlameMat = null, brazierGlowMat = null;
+  function syncBraziers(swArr) {
+    for (let i = 0; i < braziers.length; i++) {
+      const b = braziers[i];
+      const lit = !!(swArr && swArr[b.sw]);
+      b.flame.visible = lit;
+      b.glow.visible = lit;
+    }
+  }
+  function brazier(spec) {
+    const id = spec.id || `brazier_${braziers.length}`;
+    const bx = spec.x ?? 0, by = spec.y ?? 0, bz = spec.z ?? 0;
+    const wx = OX + bx, wz = OZ + bz;
+    const swIdx = spec.sw ?? 0;
+    const bName = spec.name || 'Sun Brazier';
+    if (!brazierPedGeo) {
+      brazierPedGeo = new THREE.CylinderGeometry(0.45, 0.32, 0.9, 8);
+      brazierPedMat = new THREE.MeshStandardMaterial({ color: 0x4a423a, roughness: 0.7, metalness: 0.45 });
+      brazierFlameGeo = new THREE.ConeGeometry(0.28, 0.72, 7);
+      brazierFlameMat = new THREE.MeshBasicMaterial({ color: 0xffb840 });
+      brazierGlowMat = new THREE.SpriteMaterial({
+        map: K.glowTex, color: 0xffb848, transparent: true, opacity: 0.85,
+        depthWrite: false, blending: THREE.AdditiveBlending,
+      });
+    }
+    const grp = new THREE.Group();
+    grp.position.set(wx, by, wz);
+    const ped = new THREE.Mesh(brazierPedGeo, brazierPedMat);
+    ped.position.y = 0.45;
+    ped.castShadow = true;
+    ped.receiveShadow = true;
+    grp.add(ped);
+    const flame = new THREE.Mesh(brazierFlameGeo, brazierFlameMat);
+    flame.position.y = 1.15;
+    flame.visible = !!(w.sw && w.sw[swIdx]);
+    grp.add(flame);
+    const glow = new THREE.Sprite(brazierGlowMat);
+    glow.position.y = 1.25;
+    glow.scale.setScalar(2.4);
+    glow.visible = flame.visible;
+    grp.add(glow);
+    w.group.add(grp);
+
+    let justLit = false;
+    const inter = {
+      id,
+      pos: new V3(wx, by, wz),
+      r: spec.r ?? 2.4,
+      sfx: spec.sfx || 'rekindle',
+      label: () => (w.sw && w.sw[swIdx]) ? `${bName} (lit)` : `light ${bName}`,
+      use: () => {
+        if (!w.sw) w.sw = [];
+        if (!w.sw[swIdx]) {
+          w.sw[swIdx] = 1;
+          justLit = true;
+          syncBraziers(w.sw);
+          apply(curT, w.sw);
+        } else {
+          justLit = false;
+        }
+      },
+      say: () => {
+        if (typeof spec.say === 'function') return spec.say(w, justLit);
+        if (typeof spec.say === 'string') return spec.say;
+        return justLit ? `${bName} flares to life!` : `${bName} is already burning bright.`;
+      },
+    };
+    w.inter.push(inter);
+    const rec = { id, sw: swIdx, name: bName, group: grp, flame, glow, inter };
+    braziers.push(rec);
+    return rec;
+  }
+  if (Array.isArray(def.braziers)) {
+    for (const bs of def.braziers) brazier(bs);
+  }
+
   function evalSunsAt(t, sw) {
     const tw = wrapTime(t, ctx);
     const isDay = tw < w.day;
@@ -816,6 +919,7 @@ export function attachV7(K, w) {
       const ecl = eclipseAt(t);
       zones.updateVisuals(t, curSw, ecl, ecl ? eclipseSwell : 0);
     }
+    if (braziers.length) syncBraziers(curSw);
   }
 
   function tick(dt, t) {
@@ -858,6 +962,7 @@ export function attachV7(K, w) {
       const ecl = eclipseAt(t);
       zones.updateVisuals(t, w.sw, ecl, ecl ? eclipseSwell : 0);
     }
+    if (braziers.length) syncBraziers(w.sw);
     checkEclipseTelegraph(t);
   }
 
@@ -1026,6 +1131,7 @@ export function attachV7(K, w) {
       startLamp: w.startLamp ? w.startLamp.name : null,
       movers: movers.map(m => ({ id: m.id, kind: m.kind, p: m.pose.p.slice(), world: m.world.slice(), yaw: m.pose.yaw, u: m.pose.u })),
       zones: zones ? zones.list.map(z => ({ id: z.id, kind: z.kind, mech: z.mechType, static: z.isStatic })) : [],
+      braziers: braziers.map(b => ({ id: b.id, sw: b.sw, name: b.name, lit: !!(w.sw && w.sw[b.sw]) })),
       eclipse: eclipseSpec ? { windows: eclipseSpec.windows, swell: eclipseSwell, dim: eclipseSpec.dim, active: eclipseAt(curT) } : null,
       evilSun: evilState ? {
         active: evilState.active,
@@ -1038,12 +1144,15 @@ export function attachV7(K, w) {
     };
   }
 
-  w.v7 = { movers, zones, light, apply, tick, sunAt, sky, at, clear, near, zoneAt, speedMul, evalRate, eclipseAt, eclipseCap, onTelegraph, emitTelegraph, debug };
+  w.v7 = { movers, zones, braziers, brazier, light, apply, tick, sunAt, sky, at, clear, near, zoneAt, speedMul, evalRate, eclipseAt, eclipseCap, onTelegraph, emitTelegraph, debug };
 
   // Wrap def lifecycle methods ONCE per def (and supply defaults for pure-data levels)
   if (!def._v7Wrapped) {
     def._v7Wrapped = true;
-    if (!def.swInit) def.swInit = () => [];
+    if (!def.swInit) {
+      const maxSw = braziers.reduce((acc, b) => Math.max(acc, b.sw + 1), 0);
+      def.swInit = () => new Array(maxSw).fill(0);
+    }
     const origApply = def.apply;
     def.apply = (w2, K2, t, quiet, sw) => {
       if (w2.v7) w2.v7.apply(t, sw ?? w2.sw);

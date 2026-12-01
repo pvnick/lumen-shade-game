@@ -97,8 +97,9 @@ export function solveLevel(K, w, opts = {}) {
     }
     const nd = nodes[l.node];
     // V7 ENGINE
-    if (allowAct && nd.act) { const sw = l.sw.slice(); const a = nd.act; sw[a.sw] = a.kind === 'toggle' ? 1 - sw[a.sw] : (sw[a.sw] + 1) % a.n; const P = nd.p, am = Math.min(100, l.m + rateAt(P[0], P[1], P[2], l.t, l.sw) * 0.6);   // acting takes time and drains like standing there
-      if (am > FLOOR) add(l.node, sw, l.t + 0.6, am, l, { type: 'act', label: a.label, sw: sw.slice() }); }
+    if (allowAct && nd.act) { const a = nd.act; const nextVal = a.kind === 'toggle' ? 1 - l.sw[a.sw] : a.kind === 'set' ? (a.v ?? 1) : (l.sw[a.sw] + 1) % a.n;
+      if (nextVal !== l.sw[a.sw]) { const sw = l.sw.slice(); sw[a.sw] = nextVal; const P = nd.p, am = Math.min(100, l.m + rateAt(P[0], P[1], P[2], l.t, l.sw) * 0.6);   // acting takes time and drains like standing there
+        if (am > FLOOR) add(l.node, sw, l.t + 0.6, am, l, { type: 'act', label: a.label, sw: sw.slice() }); } }
     if (allowWait) { let t = l.t, m = l.m, ok = true; const P = nd.p; for (let i = 0; i < 4; i++) { m = Math.min(100, m + rateAt(P[0], P[1], P[2], t, l.sw) * WAITSTEP / 4); t += WAITSTEP / 4; if (m <= FLOOR || t > tEnd) { ok = false; break; } }
       if (ok) add(l.node, l.sw, t, m, l, { type: 'wait' }); }
     // /V7 ENGINE
