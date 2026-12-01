@@ -1,0 +1,404 @@
+[
+  {
+    "file": "music/vale.mp3",
+    "raw": "raw/music-vale.raw.mp3",
+    "kind": "music",
+    "world": "vale",
+    "bytes": 698732,
+    "raw_bytes": 1458322,
+    "duration_s": 58.1710625,
+    "loop_fade_s": 1.579,
+    "source_duration_s": 60.0,
+    "raw_loop_jump": 0.029791529290378094,
+    "md5": "49923e6e8cfb67c167ff8cd627c511e0",
+    "channels": 2,
+    "bitrate_kbps": 96,
+    "stats": {
+      "duration_s": 58.1710625,
+      "peak": 0.8091933727264404,
+      "peak_dbfs": -1.8389536549530592,
+      "rms": 0.07208910613805539,
+      "rms_dbfs": -22.842607188715,
+      "first10_rms_dbfs": -20.735781669554733,
+      "last10_rms_dbfs": -20.60662696304199,
+      "loop_jump": 0.011213121935725212,
+      "loop_jump_dbfs": -39.00546910279153,
+      "clipped_samples": 0,
+      "near_silence": false
+    },
+    "loudness": {
+      "lufs": -18.3,
+      "lra": 9.3,
+      "true_peak_dbfs": -1.8
+    },
+    "loudnorm_measure": {
+      "input_i": "-20.10",
+      "input_tp": "-1.56",
+      "input_lra": "11.30",
+      "input_thresh": "-31.51",
+      "output_i": "-17.44",
+      "output_tp": "-1.50",
+      "output_lra": "8.80",
+      "output_thresh": "-28.65",
+      "normalization_type": "dynamic",
+      "target_offset": "-0.56"
+    },
+    "raw_tags": {
+      "encoder": "Lavf63.1.102"
+    },
+    "vocal_check": {
+      "flagged": false,
+      "reasons": [],
+      "metrics": {
+        "vocal_band_energy_ratio": 0.4851,
+        "syllabic_am_2_8hz": 0.2905,
+        "mid_side_db_vocal_band": 6.12,
+        "voiced_fraction": 0.132,
+        "f0_median_hz": 110.6,
+        "f0_cv": 0.4716,
+        "speech_range_frac": 0.8193,
+        "harmonic_to_percussive_db": 16.73
+      },
+      "note": "Cheap heuristic only; no transcription credits spent. Metadata already reported lyrics_type=instrumental and no lyric tags."
+    },
+    "flags": [],
+    "post_loudnorm_seam_s": 0.25,
+    "wav_jump_after_loudnorm": 0.08509288914501667,
+    "wav_jump_after_seamfix": 8.294917643070221e-05
+  },
+  {
+    "file": "music/first-light.mp3",
+    "raw": "raw/music-first-light.raw.mp3",
+    "kind": "music",
+    "world": "first-light",
+    "bytes": 693836,
+    "raw_bytes": 1458322,
+    "duration_s": 57.75,
+    "loop_fade_s": 2.0,
+    "source_duration_s": 60.0,
+    "raw_loop_jump": 6.82266618241556e-05,
+    "md5": "e717e17b58718a62473419dd9f95cef9",
+    "channels": 2,
+    "bitrate_kbps": 96,
+    "stats": {
+      "duration_s": 57.75,
+      "peak": 0.8149547576904297,
+      "peak_dbfs": -1.7773300100048566,
+      "rms": 0.06795738676322569,
+      "rms_dbfs": -23.355266597275772,
+      "first10_rms_dbfs": -32.789038198207024,
+      "last10_rms_dbfs": -32.06763370536846,
+      "loop_jump": 0.004102657549083233,
+      "loop_jump_dbfs": -47.738694646040045,
+      "clipped_samples": 0,
+      "near_silence": false
+    },
+    "loudness": {
+      "lufs": -18.4,
+      "lra": 8.5,
+      "true_peak_dbfs": -1.8
+    },
+    "loudnorm_measure": {
+      "input_i": "-18.70",
+      "input_tp": "-1.23",
+      "input_lra": "9.10",
+      "input_thresh": "-29.88",
+      "output_i": "-18.01",
+      "output_tp": "-1.50",
+      "output_lra": "7.90",
+      "output_thresh": "-28.64",
+      "normalization_type": "dynamic",
+      "target_offset": "0.01"
+    },
+    "raw_tags": {
+      "encoder": "Lavf63.1.102"
+    },
+    "vocal_check": {
+      "flagged": false,
+      "reasons": [],
+      "metrics": {
+        "vocal_band_energy_ratio": 0.6801,
+        "syllabic_am_2_8hz": 0.3909,
+        "mid_side_db_vocal_band": 2.57,
+        "voiced_fraction": 0.0913,
+        "f0_median_hz": 146.8,
+        "f0_cv": 0.1588,
+        "speech_range_frac": 1.0,
+        "harmonic_to_percussive_db": 12.65
+      },
+      "note": "Cheap heuristic only; no transcription credits spent. Metadata already reported lyrics_type=instrumental and no lyric tags."
+    },
+    "flags": [],
+    "post_loudnorm_seam_s": 0.25,
+    "wav_jump_after_loudnorm": 0.001112101599574089,
+    "wav_jump_after_seamfix": 6.0945749282836914e-05
+  },
+  {
+    "file": "music/elder-canopy.mp3",
+    "raw": "raw/music-elder-canopy.raw.mp3",
+    "kind": "music",
+    "world": "elder-canopy",
+    "bytes": 692108,
+    "raw_bytes": 1458322,
+    "duration_s": 57.607145833333334,
+    "loop_fade_s": 2.143,
+    "source_duration_s": 60.0,
+    "raw_loop_jump": 0.17576201632618904,
+    "md5": "af3521160b808c413889bbae44b96616",
+    "channels": 2,
+    "bitrate_kbps": 96,
+    "stats": {
+      "duration_s": 57.607145833333334,
+      "peak": 0.7293201684951782,
+      "peak_dbfs": -2.74163552731258,
+      "rms": 0.09755895856415152,
+      "rms_dbfs": -20.214656888005894,
+      "first10_rms_dbfs": -29.840941753405083,
+      "last10_rms_dbfs": -30.189362560760674,
+      "loop_jump": 0.003011569380760193,
+      "loop_jump_dbfs": -50.42414254138911,
+      "clipped_samples": 0,
+      "near_silence": false
+    },
+    "loudness": {
+      "lufs": -18.3,
+      "lra": 6.2,
+      "true_peak_dbfs": -2.6
+    },
+    "loudnorm_measure": {
+      "input_i": "-16.73",
+      "input_tp": "-0.92",
+      "input_lra": "6.70",
+      "input_thresh": "-26.75",
+      "output_i": "-17.65",
+      "output_tp": "-2.26",
+      "output_lra": "5.50",
+      "output_thresh": "-27.67",
+      "normalization_type": "dynamic",
+      "target_offset": "-0.35"
+    },
+    "raw_tags": {
+      "encoder": "Lavf63.1.102"
+    },
+    "vocal_check": {
+      "flagged": false,
+      "reasons": [],
+      "metrics": {
+        "vocal_band_energy_ratio": 0.2599,
+        "syllabic_am_2_8hz": 0.4123,
+        "mid_side_db_vocal_band": 6.47,
+        "voiced_fraction": 0.6689,
+        "f0_median_hz": 98.0,
+        "f0_cv": 0.0072,
+        "speech_range_frac": 1.0,
+        "harmonic_to_percussive_db": 20.84
+      },
+      "note": "Cheap heuristic only; no transcription credits spent. Metadata already reported lyrics_type=instrumental and no lyric tags."
+    },
+    "flags": [],
+    "post_loudnorm_seam_s": 0.25,
+    "wav_jump_after_loudnorm": 9.55481082201004e-05,
+    "wav_jump_after_seamfix": 0.00010504387319087982
+  },
+  {
+    "file": "music/prism-hollow.mp3",
+    "raw": "raw/music-prism-hollow.raw.mp3",
+    "kind": "music",
+    "world": "prism-hollow",
+    "bytes": 696716,
+    "raw_bytes": 1458322,
+    "duration_s": 57.98529166666667,
+    "loop_fade_s": 1.765,
+    "source_duration_s": 60.0,
+    "raw_loop_jump": 0.0001412770798197016,
+    "md5": "2f8256151ee92dce365d26408c9f099c",
+    "channels": 2,
+    "bitrate_kbps": 96,
+    "stats": {
+      "duration_s": 57.98529166666667,
+      "peak": 0.6879810094833374,
+      "peak_dbfs": -3.2484709908253153,
+      "rms": 0.0715098502620701,
+      "rms_dbfs": -22.912682626967467,
+      "first10_rms_dbfs": -51.02278086557284,
+      "last10_rms_dbfs": -50.60377005587685,
+      "loop_jump": 2.4028122425079346e-06,
+      "loop_jump_dbfs": -112.38560327912411,
+      "clipped_samples": 0,
+      "near_silence": false
+    },
+    "loudness": {
+      "lufs": -18.8,
+      "lra": 11.1,
+      "true_peak_dbfs": -3.2
+    },
+    "loudnorm_measure": {
+      "input_i": "-18.59",
+      "input_tp": "-2.47",
+      "input_lra": "13.20",
+      "input_thresh": "-29.33",
+      "output_i": "-16.72",
+      "output_tp": "-1.61",
+      "output_lra": "9.20",
+      "output_thresh": "-27.03",
+      "normalization_type": "dynamic",
+      "target_offset": "-1.28"
+    },
+    "raw_tags": {
+      "encoder": "Lavf63.1.102"
+    },
+    "vocal_check": {
+      "flagged": false,
+      "reasons": [],
+      "metrics": {
+        "vocal_band_energy_ratio": 0.6023,
+        "syllabic_am_2_8hz": 0.3221,
+        "mid_side_db_vocal_band": 3.4,
+        "voiced_fraction": 0.3429,
+        "f0_median_hz": 103.8,
+        "f0_cv": 0.5145,
+        "speech_range_frac": 0.6047,
+        "harmonic_to_percussive_db": 25.01
+      },
+      "note": "Cheap heuristic only; no transcription credits spent. Metadata already reported lyrics_type=instrumental and no lyric tags."
+    },
+    "flags": [],
+    "post_loudnorm_seam_s": 0.25,
+    "wav_jump_after_loudnorm": 0.00017866027337731794,
+    "wav_jump_after_seamfix": 5.976296961307526e-06
+  },
+  {
+    "file": "music/sundial-temple.mp3",
+    "raw": "raw/music-sundial-temple.raw.mp3",
+    "kind": "music",
+    "world": "sundial-temple",
+    "bytes": 684044,
+    "raw_bytes": 1458322,
+    "duration_s": 56.9375,
+    "loop_fade_s": 2.812,
+    "source_duration_s": 60.0,
+    "raw_loop_jump": 6.507548459921964e-05,
+    "md5": "079433a126a64206c5ecc378b76b066e",
+    "channels": 2,
+    "bitrate_kbps": 96,
+    "stats": {
+      "duration_s": 56.9375,
+      "peak": 0.42895129323005676,
+      "peak_dbfs": -7.3518403699335995,
+      "rms": 0.08731134954304039,
+      "rms_dbfs": -21.17858597960243,
+      "first10_rms_dbfs": -25.023089031736188,
+      "last10_rms_dbfs": -24.94145045554873,
+      "loop_jump": 0.016092490404844284,
+      "loop_jump_dbfs": -35.867534822944506,
+      "clipped_samples": 0,
+      "near_silence": false
+    },
+    "loudness": {
+      "lufs": -18.4,
+      "lra": 5.1,
+      "true_peak_dbfs": -7.4
+    },
+    "loudnorm_measure": {
+      "input_i": "-13.36",
+      "input_tp": "-1.22",
+      "input_lra": "11.50",
+      "input_thresh": "-23.65",
+      "output_i": "-16.96",
+      "output_tp": "-5.81",
+      "output_lra": "4.90",
+      "output_thresh": "-27.12",
+      "normalization_type": "dynamic",
+      "target_offset": "-1.04"
+    },
+    "raw_tags": {
+      "encoder": "Lavf63.1.102"
+    },
+    "vocal_check": {
+      "flagged": false,
+      "reasons": [],
+      "metrics": {
+        "vocal_band_energy_ratio": 0.4883,
+        "syllabic_am_2_8hz": 0.3396,
+        "mid_side_db_vocal_band": 5.39,
+        "voiced_fraction": 0.7665,
+        "f0_median_hz": 98.0,
+        "f0_cv": 0.0022,
+        "speech_range_frac": 1.0,
+        "harmonic_to_percussive_db": 21.59
+      },
+      "note": "Cheap heuristic only; no transcription credits spent. Metadata already reported lyrics_type=instrumental and no lyric tags."
+    },
+    "flags": [],
+    "post_loudnorm_seam_s": 0.25,
+    "wav_jump_after_loudnorm": 0.005047807469964027,
+    "wav_jump_after_seamfix": 0.00022157281637191772
+  },
+  {
+    "file": "music/drifting-isles.mp3",
+    "raw": "raw/music-drifting-isles.raw.mp3",
+    "kind": "music",
+    "world": "drifting-isles",
+    "bytes": 695852,
+    "raw_bytes": 1458322,
+    "duration_s": 57.9318125,
+    "loop_fade_s": 1.818,
+    "source_duration_s": 60.0,
+    "raw_loop_jump": 3.5527771160559496e-05,
+    "md5": "e866514f5721bb23c792eb268b373ec5",
+    "channels": 2,
+    "bitrate_kbps": 96,
+    "stats": {
+      "duration_s": 57.9318125,
+      "peak": 0.8005993366241455,
+      "peak_dbfs": -1.9316954817352454,
+      "rms": 0.06643946236056553,
+      "rms_dbfs": -23.55147781182538,
+      "first10_rms_dbfs": -52.31769271178293,
+      "last10_rms_dbfs": -50.29308026371223,
+      "loop_jump": 0.000532722504431149,
+      "loop_jump_dbfs": -65.46997912817329,
+      "clipped_samples": 0,
+      "near_silence": false
+    },
+    "loudness": {
+      "lufs": -18.6,
+      "lra": 14.0,
+      "true_peak_dbfs": -1.9
+    },
+    "loudnorm_measure": {
+      "input_i": "-18.09",
+      "input_tp": "-4.21",
+      "input_lra": "18.40",
+      "input_thresh": "-31.67",
+      "output_i": "-21.02",
+      "output_tp": "-7.05",
+      "output_lra": "13.60",
+      "output_thresh": "-31.92",
+      "normalization_type": "dynamic",
+      "target_offset": "3.02"
+    },
+    "raw_tags": {
+      "encoder": "Lavf63.1.102"
+    },
+    "vocal_check": {
+      "flagged": false,
+      "reasons": [],
+      "metrics": {
+        "vocal_band_energy_ratio": 0.687,
+        "syllabic_am_2_8hz": 0.3444,
+        "mid_side_db_vocal_band": 4.46,
+        "voiced_fraction": 0.3392,
+        "f0_median_hz": 261.6,
+        "f0_cv": 0.4526,
+        "speech_range_frac": 0.7376,
+        "harmonic_to_percussive_db": 19.18
+      },
+      "note": "Cheap heuristic only; no transcription credits spent. Metadata already reported lyrics_type=instrumental and no lyric tags."
+    },
+    "flags": [],
+    "post_loudnorm_seam_s": 0.25,
+    "wav_jump_after_loudnorm": 0.0009274060721509159,
+    "wav_jump_after_seamfix": 8.013443584786728e-05
+  }
+]
