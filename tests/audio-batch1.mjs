@@ -64,6 +64,7 @@ const SFX_FILES = [
   'footstep-grass.mp3', 'footstep-stone.mp3', 'footstep-wood.mp3', 'footstep-crystal.mp3', 'footstep-cloud.mp3',
   'jump.mp3', 'land.mp3', 'lever.mp3', 'crystal-turn.mp3', 'beam-hit.mp3', 'lamp-rest.mp3',
   'warn.mp3', 'death.mp3', 'level-solved.mp3',
+  'rekindle.mp3', 'open.mp3', 'creep.mp3', 'tick.mp3',
 ];
 const MUSIC_FILES = ['day.mp3', 'night.mp3', 'shade.mp3'];
 
@@ -119,7 +120,7 @@ async function main() {
     // Start music explicitly (capture mode skips music.start inside startGame)
     await page.evaluate(() => __game.music.start());
     await page.waitForFunction(() => window.__game.music.ready, { timeout: 60000 });
-    await page.waitForFunction(() => window.__game.sfx.loaded.length === 14, { timeout: 60000 });
+    await page.waitForFunction(() => window.__game.sfx.loaded.length === 18, { timeout: 60000 });
 
     const ctxState = await page.evaluate(() => __game.music.ctxState);
     check(ctxState === 'running', `AudioContext running (${ctxState})`);
@@ -151,7 +152,7 @@ async function main() {
     if (badFiles.length) console.error('Bad files:', badFiles);
 
     const sfxLoaded = await page.evaluate(() => __game.sfx.loaded);
-    check(sfxLoaded.length === 14, `Game sfx loader decoded all 14 samples (${sfxLoaded.join(', ')})`);
+    check(sfxLoaded.length === 18, `Game sfx loader decoded all 18 samples (${sfxLoaded.join(', ')})`);
 
     // 2) Live gameplay session across worlds
     // Start in Vale (world 0): verify grass footsteps, jump + double jump + land, lamp-rest
@@ -292,16 +293,22 @@ async function main() {
     check(templeRes.surf === 'stone', `Sundial Temple surface is stone (${templeRes.surf})`);
     check(templeRes.log.includes('footstep-stone'), 'Sundial Temple walk fired footstep-stone');
 
-    // 6) Drifting Isles (world 5): stone island surface + die + warn
+    // 6) Drifting Isles (world 5): cloud island surface + footstep-cloud + die + respawn (rekindle)
     await page.evaluate(() => { __game.enter(5); });
     await page.waitForFunction(() => window.__game.music.ambience.loaded.includes('drifting-isles'), { timeout: 20000 });
     const islesRes = await page.evaluate(() => {
       const surf = __game.surface;
+      __game.keys.KeyW = true;
+      __game.frame(30, false);
+      __game.keys.KeyW = false;
       __game.die();
+      __game.respawn();
       return { surf, log: [...__game.sfxLog] };
     });
-    check(islesRes.surf === 'stone', `Drifting Isles walkable island surface is stone (${islesRes.surf})`);
+    check(islesRes.surf === 'cloud', `Drifting Isles walkable island surface is cloud (${islesRes.surf})`);
+    check(islesRes.log.includes('footstep-cloud'), 'Drifting Isles walk fired footstep-cloud');
     check(islesRes.log.includes('die'), 'die() fired die (death.mp3) cue');
+    check(islesRes.log.includes('rekindle'), 'respawn() fired rekindle (rekindle.mp3) cue');
 
     // 7) First Light (world 1): grass surface + ambience load (so all 6 worlds loaded via game's own ambience loader)
     await page.evaluate(() => { __game.enter(1); });
