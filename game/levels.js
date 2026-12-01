@@ -93,6 +93,7 @@ function lever(K, h, x, y, z, yaw) {
     const knob = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), new THREE.MeshStandardMaterial({ color: 0xffe9b0, emissive: 0xffb040, emissiveIntensity: 2 })); knob.position.y = 1.1; arm.add(knob);
   }
   arm.rotation.x = -0.7;
+  h.cyl(x, z, 0.44, y, y + 0.55);   // solid base collider matching Lever_Base visual radius (~0.43 m), well inside interaction range
   return { g, arm, set(on) { arm.userData.t = on ? 0.7 : -0.7; }, tick(dt) { const t = arm.userData.t ?? -0.7; arm.rotation.x += (t - arm.rotation.x) * Math.min(1, dt * 6); } };
 }
 
@@ -817,10 +818,11 @@ const L4 = (() => {
       const isleName = (k.charCodeAt(0) % 2 ? 'Island_A' : 'Island_B');
       if (K.lib?.has(isleName)) {
         const lod = isleName + '_LOD1';
-        K.artInst(K.quality === 'low' && K.lib.has(lod) ? lod : isleName, { x: h.X(x), y, z: h.Z(z), yaw: K.rand() * 6.28, sx: hs * 1.0, sy: hs * 0.9, sz: hs * 1.0 }, { lod1: lod, lodDist: 90, cast: true, receive: true });
+        // Island_A/B local top radius reaches ~1.05; scale by 0.99*hs so visual edge matches the hs box within ±0.15 m on every island
+        K.artInst(K.quality === 'low' && K.lib.has(lod) ? lod : isleName, { x: h.X(x), y, z: h.Z(z), yaw: K.rand() * 6.28, sx: hs * 0.99, sy: hs * 0.9, sz: hs * 0.99 }, { lod1: lod, lodDist: 90, cast: true, receive: true });
       } else {
         h.add(top);
-        const under = new THREE.Mesh(new THREE.CylinderGeometry(hs * 1.35, 0.6, hs * 2.6, 7, 3), rockM); under.position.set(h.X(x), y - 0.6 - hs * 1.3, h.Z(z)); under.scale.set(1, 1, 1); under.castShadow = true; h.add(under);
+        const under = new THREE.Mesh(new THREE.CylinderGeometry(hs * 1.0, 0.6, hs * 2.6, 7, 3), rockM); under.position.set(h.X(x), y - 0.6 - hs * 1.3, h.Z(z)); under.scale.set(1, 1, 1); under.castShadow = true; h.add(under);
         const pg = under.geometry.attributes.position; for (let i = 0; i < pg.count; i++) { const yy = pg.getY(i); if (yy < hs * 1.25) { pg.setX(i, pg.getX(i) * K.rr(0.8, 1.15)); pg.setZ(i, pg.getZ(i) * K.rr(0.8, 1.15)); } } under.geometry.computeVertexNormals();
       }
       // v6.3: fixed Rock_A on Island B at world (3973, 44.5) with tight colCyl (stays under storm bank)
@@ -1080,7 +1082,7 @@ const LT = (() => {
     const m2 = new THREE.Mesh(K.mergeGeos(mgeos), mossM); m2.castShadow = m2.receiveShadow = true; h.add(m2);
     // vine roofs: east path roof leaves a strip open on the east side, west path roof on the west side, hall fully roofed
     const roofM = new THREE.MeshStandardMaterial({ color: 0x4f7a3a, roughness: 1, map: K.tex.stone });
-    const roof = (x0, x1, z0, z1) => { h.occBox((x0 + x1) / 2, RY, (z0 + z1) / 2, x1 - x0, 0.8, z1 - z0, 0); const g = K.boxGeo(x1 - x0, 0.8, z1 - z0, 2); g.translate(h.X((x0 + x1) / 2), RY + 0.4, h.Z((z0 + z1) / 2)); return g; };
+    const roof = (x0, x1, z0, z1) => { h.occBox((x0 + x1) / 2, RY, (z0 + z1) / 2, x1 - x0, 0.8, z1 - z0, 0); const g = K.boxGeo(x1 - x0, 0.58, z1 - z0, 2); g.translate(h.X((x0 + x1) / 2), RY + 0.29, h.Z((z0 + z1) / 2)); return g; };
     const rg = [roof(22, 29, 5, 45), roof(6, 13, 5, 45), roof(10, 25, 45, 50)];   // hall roof leaves the two corner cells open
     const rm = new THREE.Mesh(K.mergeGeos(rg), roofM); rm.castShadow = true; rm.receiveShadow = true; h.add(rm);
     // trailing vines along the open edges (decor)

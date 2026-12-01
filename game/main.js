@@ -438,7 +438,7 @@ function box(x, y0, z, w, h, d, m, yaw = 0, o = {}) {
   if (o.mesh === false) return null;
   return mesh(o.tex ? boxGeo(w, h, d) : BOXG, m, x, y0 + h / 2, z, o.tex ? 1 : w, o.tex ? 1 : h, o.tex ? 1 : d, yaw, o.cast !== false);
 }
-function colCyl(x, z, r, y0, y1, o = {}) { cyls.push({ x, z, r, y0, y1, climb: !!o.climb, climbTop: o.climbTop ?? y1 }); }
+function colCyl(x, z, r, y0, y1, o = {}) { cyls.push({ x, z, r, y0, y1, climb: !!o.climb, climbTop: o.climbTop ?? y1, surface: o.surface || null }); }
 function occSph(x, y, z, r, sy, t) { occ.push({ type: 'sph', x, y, z, r, sy, t }); }
 
 const batches = {};
@@ -818,7 +818,7 @@ cottage(21, -27, 6, 6, 3.4, 0.4, mat.wall3, mat.roof);
 cottage(-24, -27, 6, 5, 3.2, -0.3, mat.wall2, mat.roof3);
 cottage(-24, -74, 6, 6, 3.4, 0.5, mat.wall, mat.roof2);
 cottage(24, -64, 6, 6, 3.6, -0.4, mat.wall3, mat.roof3);
-box(8, 0, -46, 3.2, 12, 3.2, mat.stone, 0, { tex: true });
+box(8, 0, -46, 3.2, 12, 3.2, mat.stone, 0, { tex: true, surface: 'stone' });
 mesh(roofGeo, mat.roof2, 8, 12, -46, 2.8, 3.5, 2.8);
 occ.push({ type: 'box', x: 8, z: -46, y0: 12, y1: 14, hw: 1.4, hd: 1.4, c: 1, s: 0, t: 0 });
 mesh(new THREE.CylinderGeometry(1.2, 1.3, 0.9, 14), mat.stone, -3, 0.45, -55); colCyl(-3, -55, 1.3, 0, 0.9);
@@ -876,7 +876,7 @@ function giant(x, z, idx, opt = {}) {
       root.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(vp), 180, 0.07, 5), mat.vine));
     }
   }
-  box(x, PLAT - 0.4, z, 5.6, 0.4, 5.6, mat.wood, 0, { thin: true });
+  box(x, PLAT - 0.4, z, 5.6, 0.4, 5.6, mat.wood, 0, { thin: true, surface: 'wood' });
   for (const [dx, dz] of [[-2.6, -2.6], [2.6, -2.6], [-2.6, 2.6], [2.6, 2.6]]) inst('post', x + dx, PLAT + 0.45, z + dz, 0.14, 0.9, 0.14);
   shrooms(x, z, 6, 1.35);
 }
@@ -891,18 +891,38 @@ function bridge(ax, az, bx, bz, gap) {
   const use = !!(lib?.has('Bridge_Plank'));
   box((ax + bx) / 2, PLAT - 0.25, (az + bz) / 2, 1.7, 0.25, L, mat.wood, yaw, { thin: true, occlude: false, cast: false, mesh: !use, surface: 'wood' });
   const c = Math.cos(yaw), s = Math.sin(yaw);
+  const inPlat = (px, pz) => {
+    for (const b of boxes) {
+      if (Math.abs(b.y1 - PLAT) > 0.05 || b.hw < 2 || b.hd < 2) continue;
+      const rx = px - b.x, rz = pz - b.z, lx = b.c * rx - b.s * rz, lz = b.s * rx + b.c * rz;
+      if (Math.abs(lx) <= b.hw + 0.06 && Math.abs(lz) <= b.hd + 0.06) return true;
+    }
+    return false;
+  };
+  const railSpan = (ox, oz) => {
+    let u0 = 0, u1 = 1;
+    const step = 0.04 / Math.max(L, 0.1);
+    while (u0 < u1 && inPlat(ax + ox + dx * u0, az + oz + dz * u0)) u0 += step;
+    while (u1 > u0 && inPlat(ax + ox + dx * u1, az + oz + dz * u1)) u1 -= step;
+    return [Math.min(u0, 1), Math.max(u1, 0)];
+  };
   if (use) {
     for (let t = 0; t <= L + 0.01; t += 0.34) {
       const u = Math.min(1, t / L), px = ax + dx * u, pz = az + dz * u;
       artInst('Bridge_Plank', { x: px, y: PLAT - 0.12 + rr(-0.02, 0.02), z: pz, yaw: yaw + rr(-0.04, 0.04), s: 1 });
     }
-    const n = Math.ceil(L / 2.5);
     for (const side of [-1, 1]) {
-      const ox = c * side * 0.85, oz = -s * side * 0.85;
+      // Mount posts & ropes on the outer plank rim (0.93 > hw 0.85) and trim where they meet tree platforms
+      const ox = c * side * 0.93, oz = -s * side * 0.93;
+      const [u0, u1] = railSpan(ox, oz);
+      if (u1 - u0 < 0.02) continue;
+      const rax = ax + ox + dx * u0, raz = az + oz + dz * u0;
+      const rbx = ax + ox + dx * u1, rbz = az + oz + dz * u1;
+      const rL = L * (u1 - u0), n = Math.max(1, Math.ceil(rL / 2.5));
       for (let i = 0; i <= n; i++) {
-        if (lib.has('Bridge_Post')) artInst('Bridge_Post', { x: ax + dx * i / n + ox, y: PLAT, z: az + dz * i / n + oz, yaw, sy: 1, sx: 1, sz: 1 });
+        if (lib.has('Bridge_Post')) artInst('Bridge_Post', { x: rax + (rbx - rax) * i / n, y: PLAT, z: raz + (rbz - raz) * i / n, yaw, sy: 1, sx: 1, sz: 1 });
       }
-      const a = new V3(ax + ox, PLAT + 0.85, az + oz), b = new V3(bx + ox, PLAT + 0.85, bz + oz);
+      const a = new V3(rax, PLAT + 0.85, raz), b = new V3(rbx, PLAT + 0.85, rbz);
       if (lib.has('Bridge_Rope')) {
         // Bridge_Rope local geometry spans z in [-1, 0], so anchor each segment at p1 along ry to connect p0 -> p1 with zero end gap
         const segs = 4;
@@ -919,10 +939,13 @@ function bridge(ax, az, bx, bz, gap) {
     }
   } else {
     for (const side of [-1, 1]) {
-      const ox = c * side * 0.85, oz = -s * side * 0.85;
-      mesh(BOXG, M(0xc8b088), (ax + bx) / 2 + ox, PLAT + 0.85, (az + bz) / 2 + oz, 0.05, 0.05, L, yaw, false);
-      const n = Math.ceil(L / 2.5);
-      for (let i = 1; i < n; i++) inst('post', ax + dx * i / n + ox, PLAT + 0.42, az + dz * i / n + oz, 0.08, 0.85, 0.08, yaw);
+      const ox = c * side * 0.93, oz = -s * side * 0.93;
+      const [u0, u1] = railSpan(ox, oz);
+      if (u1 - u0 < 0.02) continue;
+      const um = (u0 + u1) * 0.5, rL = L * (u1 - u0);
+      mesh(BOXG, M(0xc8b088), ax + dx * um + ox, PLAT + 0.85, az + dz * um + oz, 0.05, 0.05, rL, yaw, false);
+      const n = Math.max(1, Math.ceil(rL / 2.5));
+      for (let i = 1; i < n; i++) { const u = u0 + (u1 - u0) * i / n; inst('post', ax + dx * u + ox, PLAT + 0.42, az + dz * u + oz, 0.08, 0.85, 0.08, yaw); }
     }
   }
 }
@@ -930,7 +953,7 @@ function ramp(ax, ay, az, bx, by, bz, w, surface = 'wood') {
   const dx = bx - ax, dz = bz - az, L2 = Math.hypot(dx, dz), dy = by - ay, L3 = Math.hypot(L2, dy);
   const m = new THREE.Mesh(boxGeo(w, 0.3, L3), mat.wood);
   m.rotation.order = 'YXZ'; m.rotation.y = Math.atan2(dx, dz); m.rotation.x = -Math.atan2(dy, L2);
-  m.position.set((ax + bx) / 2, (ay + by) / 2 - 0.15, (az + bz) / 2); m.receiveShadow = true; m.castShadow = true; root.add(m);
+  m.position.set((ax + bx) / 2, (ay + by) / 2 - 0.15 * L3 / L2, (az + bz) / 2); m.receiveShadow = true; m.castShadow = true; root.add(m);
   ramps.push({ ax, ay, az, len: L2, ux: dx / L2, uz: dz / L2, hw: w / 2, dy, surface });
   const n = Math.floor(L2 / 3);
   for (let i = 1; i < n; i++) { const t = i / n; inst('post', ax + dx * t, (ay + dy * t) / 2, az + dz * t, 0.25, ay + dy * t, 0.25); }
@@ -942,7 +965,7 @@ for (let i = 0; i < giants.length - 1; i++) {
   const L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L;
   bridge(ax + ux * 2.4, az + uz * 2.4, bx - ux * 2.4, bz - uz * 2.4, i === 1 ? 0.17 : 0);
 }
-// fallen bridge pieces on the forest floor (rests flat on y=0)
+// fallen bridge pieces on the forest floor (rests flat on y=0; collider added after grass/flora loop to preserve RNG stream)
 { const m = mesh(BOXG, mat.wood, 15.5, 0.12, 23.5, 1.7, 0.25, 7, 0.75); m.rotation.z = 0.02; }
 ramp(6, 0, -31, 9.5, PLAT, -14.9, 2.2);
 ramp(9.5, PLAT, 47.7, 4, 0, 61, 2.2);
@@ -1100,20 +1123,33 @@ if (lib) {
   }
   if (lib.has('Stepping_Stones')) {
     for (const [x1, z1, x2, z2] of [[0, -84, 0, -24], [0, -44, -22, -36], [0, -44, 20, -30]]) {
-      for (let u = 0.2; u < 1; u += 0.28) artInst('Stepping_Stones', { x: x1 + (x2 - x1) * u + rr(-0.4, 0.4), y: 0.02, z: z1 + (z2 - z1) * u + rr(-0.4, 0.4), yaw: rand() * 6, s: 0.55 }, { cast: false });
+      for (let u = 0.2; u < 1; u += 0.28) {
+        const sx = x1 + (x2 - x1) * u + rr(-0.4, 0.4), sz = z1 + (z2 - z1) * u + rr(-0.4, 0.4);
+        artInst('Stepping_Stones', { x: sx, y: 0.02, z: sz, yaw: rand() * 6, s: 0.55 }, { cast: false });
+        colCyl(sx, sz, 0.78, 0, 0, { surface: 'stone' });
+      }
     }
   }
-  // ruin decorations (visual only — no new colliders; keep RNG stream identical across qualities)
+  // ruin decorations (visual only — ground-level surface tags only, no blocking colliders; keep RNG stream identical across qualities)
   const ruin = ['Column', 'Column_Broken', 'Arch', 'Rubble', 'Wall_Block'].filter(n => lib.has(n));
   const nRuin = quality !== 'high' ? 6 : 14;
   for (let i = 0; i < 14 && ruin.length; i++) {
     const x = rr(-26, 26), z = rr(64, 124);
     if (Math.abs(x) < 3) continue;
     const nm = ruin[Math.floor(rand() * ruin.length)], yaw = rand() * 6.28, s = rr(0.85, 1.15);
-    if (i < nRuin) artInst(nm, { x, y: 0, z, yaw, s }, { cast: true });
+    if (i < nRuin) {
+      artInst(nm, { x, y: 0, z, yaw, s }, { cast: true });
+      // No footstep-sand sample in sfx.js; tag sandstone ruin props as 'stone'
+      if (nm === 'Column' || nm === 'Column_Broken') colCyl(x, z, 0.72 * s, 0, 0, { surface: 'stone' });
+      else if (nm === 'Rubble') colCyl(x, z, 1.65 * s, 0, 0, { surface: 'stone' });
+      else if (nm === 'Arch') colBox(x, 0, z, 4.1 * s, 0, 0.85 * s, yaw, { thin: true, occlude: false, surface: 'stone' });
+      else if (nm === 'Wall_Block') colBox(x, 0, z, 4.1 * s, 0, 1.35 * s, yaw, { thin: true, occlude: false, surface: 'stone' });
+    }
   }
   if (vines && mat.stone) vines.mossify(mat.stone, 0.3);
 }
+// thin wood collider for the fallen-bridge plank on the forest floor (placed here so grass/rock RNG stays unchanged)
+colBox(15.5, 0, 23.5, 1.7, 0.245, 7, 0.75, { thin: true, occlude: false, surface: 'wood' });
 flushBatches();
 
 // ---------------------------------------------------------------- light exposure (raycasts toward the sun)
@@ -1404,7 +1440,7 @@ const STEP = 0.5;
 function findGround(x, z, maxY) {
   let g = W.floorY, surf = null;
   for (const b of boxes) {
-    if (b.y1 > maxY || b.y1 <= g) continue;
+    if (b.y1 > maxY || b.y1 < g || (b.y1 === g && (!b.surface || surf))) continue;
     const px = x - b.x, pz = z - b.z, lx = b.c * px - b.s * pz, lz = b.s * px + b.c * pz;
     if (Math.abs(lx) <= b.hw + 0.12 && Math.abs(lz) <= b.hd + 0.12) { g = b.y1; surf = b.surface || null; }
   }
@@ -1413,6 +1449,10 @@ function findGround(x, z, maxY) {
     if (Math.abs(-px * r.uz + pz * r.ux) > r.hw) continue;
     const h = r.ay + r.dy * clamp(s / r.len, 0, 1);
     if (h <= maxY + 0.35 && h > g) { g = h; surf = r.surface || null; }
+  }
+  for (const c of cyls) {
+    if (!c.surface || c.y1 > maxY || c.y1 < g || (c.y1 === g && surf)) continue;
+    if (Math.hypot(x - c.x, z - c.z) <= c.r + 0.12) { g = c.y1; surf = c.surface; }
   }
   findGround.surface = surf;
   return g;
