@@ -52,7 +52,9 @@ export const MOBILE_PRESET = {
 
 export function applyMossSafety(root, quality, tex, THREE) {
   if (!root || !tex) return;
-  const s = quality === 'high' ? 1 : MOBILE_PRESET.mossNormalScale;
+  // High keeps authored scales (Elder Canopy B10 uses normalScale 0.4). Mobile/Low get a safer cap.
+  if (quality === 'high') return;
+  const s = MOBILE_PRESET.mossNormalScale;
   root.traverse(o => {
     if (!o.isMesh || !o.material) return;
     const mats = Array.isArray(o.material) ? o.material : [o.material];

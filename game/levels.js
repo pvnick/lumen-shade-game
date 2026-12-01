@@ -40,7 +40,10 @@ function groundPlane(K, h, size, col, opts = {}) {
   const base = new THREE.Color(col);
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), z = pos.getZ(i);
-    const ex = Math.max(Math.abs(x - (opts.cx || 0)) - (opts.flat || 60), Math.abs(z - (opts.cz || 0)) - (opts.flat || 60), 0);
+    // Hills are computed in the plane's local space. opts.cx/cz only place the mesh;
+    // subtracting them here shifted the flat disk, so hills rose through the First Light
+    // corridor and the Elder Canopy gloom floor.
+    const ex = Math.max(Math.abs(x) - (opts.flat || 60), Math.abs(z) - (opts.flat || 60), 0);
     if (ex > 0 && opts.hills !== false) pos.setY(i, ex * (opts.rise || 0.6) + K.rand() * 1.5);
     c.copy(base).multiplyScalar(0.85 + K.rand() * 0.3); cols.push(c.r, c.g, c.b);
   }
@@ -769,7 +772,7 @@ const L4 = (() => {
       const isleName = (k.charCodeAt(0) % 2 ? 'Island_A' : 'Island_B');
       if (K.lib?.has(isleName)) {
         const lod = isleName + '_LOD1';
-        K.artInst(K.quality === 'low' && K.lib.has(lod) ? lod : isleName, { x: h.X(x), y, z: h.Z(z), yaw: K.rand() * 6.28, sx: hs * 1.35, sy: hs * 0.9, sz: hs * 1.35 }, { lod1: lod, lodDist: 90, cast: true, receive: true });
+        K.artInst(K.quality === 'low' && K.lib.has(lod) ? lod : isleName, { x: h.X(x), y, z: h.Z(z), yaw: K.rand() * 6.28, sx: hs * 1.0, sy: hs * 0.9, sz: hs * 1.0 }, { lod1: lod, lodDist: 90, cast: true, receive: true });
       } else {
         h.add(top);
         const under = new THREE.Mesh(new THREE.CylinderGeometry(hs * 1.35, 0.6, hs * 2.6, 7, 3), rockM); under.position.set(h.X(x), y - 0.6 - hs * 1.3, h.Z(z)); under.scale.set(1, 1, 1); under.castShadow = true; h.add(under);
