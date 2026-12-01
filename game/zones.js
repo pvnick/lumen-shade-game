@@ -1,0 +1,676 @@
+// Lumen v7 exact-volume zones: static umbral walls and moving shade/wall shapes.
+// All coordinates are local XZ metres relative to def.origin; every query is pure in (p, t, sw, eclipse).
+
+const TWO_PI = Math.PI * 2;
+const DEG2RAD = Math.PI / 180;
+const RAD2DEG = 180 / Math.PI;
+
+function wrapTime(t, ctx) {
+  const cyc = ctx && ctx.cycle > 0 ? ctx.cycle : 0;
+  if (!cyc) return t;
+  return ((t % cyc) + cyc) % cyc;
+}
+
+function posMod(a, m) {
+  return ((a % m) + m) % m;
+}
+
+function inRect(x, z, r, pad = 0) {
+  if (!r) return true;
+  return x >= r[0] - pad && x <= r[2] + pad && z >= r[1] - pad && z <= r[3] + pad;
+}
+
+function segDist2D(px, pz, ax, az, bx, bz) {
+  const dx = bx - ax, dz = bz - az;
+  const l2 = dx * dx + dz * dz;
+  const t = l2 > 1e-8 ? Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / l2)) : 0;
+  return Math.hypot(px - (ax + dx * t), pz - (az + dz * t));
+}
+
+function pointInPoly(x, z, pts, swl = 0) {
+  if (!pts || pts.length < 3) return false;
+  let inside = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const xi = pts[i][0], zi = pts[i][1];
+    const xj = pts[j][0], zj = pts[j][1];
+    if (((zi > z) !== (zj > z)) && (x < (xj - xi) * (z - zi) / (zj - zi) + xi)) {
+      inside = !inside;
+    }
+  }
+  if (inside) return true;
+  if (swl > 0) {
+    for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+      if (segDist2D(x, z, pts[j][0], pts[j][1], pts[i][0], pts[i][1]) <= swl) return true;
+    }
+  }
+  return false;
+}
+
+function normalizeZone(spec, idx) {
+  const id = spec.id || `zone_${idx}`;
+  const mechObj = (spec.mech && typeof spec.mech === 'object') ? spec.mech : {};
+  const mechType = !spec.mech ? 'static' : (typeof spec.mech === 'string' ? spec.mech : (mechObj.type || 'static'));
+  const kind = spec.kind || (mechType === 'cloud' ? 'shade' : 'wall');
+  const shape = spec.shape || {};
+  const rect = spec.rect || shape.rect || mechObj.lane || mechObj.rect || null;
+  const isStatic = mechType === 'static';
+  return {
+    id,
+    kind: mechType === 'mirror' ? 'wall' : kind,
+    mechType,
+    mech: mechObj,
+    shape,
+    rect,
+    isStatic,
+    telegraph: spec.telegraph || null,
+    y0: spec.y0,
+    y1: spec.y1,
+    visY: spec.visY ?? 0,
+    visual: spec.visual !== false,
+    raw: spec,
+  };
+}
+
+function gazeBaseAngle(mech, tw) {
+  const period = mech.period || 16;
+  const phase = mech.phase || 0;
+  const u = posMod((tw + phase) / period, 1);
+  const tri = 4 * Math.abs(u - 0.5) - 1;
+  return posMod((mech.center ?? 0) + (mech.amp ?? 0) * tri, 360);
+}
+
+function rotorBaseAngle(mech, tw) {
+  const period = mech.period || 30;
+  const phase = mech.phase || 0;
+  return posMod(360 * (tw + phase) / period, 360);
+}
+
+function frontReach(z, tw, sw, ck, swl) {
+  const m = z.mech;
+  let baseReach;
+  if (typeof m.base === 'function') {
+    baseReach = m.base(sw || []);
+  } else {
+    let lit = 0;
+    if (Array.isArray(m.braziers) && sw) {
+      for (let i = 0; i < m.braziers.length; i++) {
+        if (sw[m.braziers[i]]) lit++;
+      }
+    }
+    baseReach = (m.base ?? 0) - (m.push ?? 0) * lit;
+  }
+  const period = m.period || 24;
+  const phase = m.phase || 0;
+  const breath = 0.5 + 0.5 * Math.sin(TWO_PI * (tw + phase) / period);
+  const eclipseExtra = ck.eclipse ? (m.eclipsePush !== undefined ? m.eclipsePush : swl) : 0;
+  return baseReach
+    + (m.amp ?? 0) * breath
+    + (ck.night ? (m.nightPush || 0) : 0)
+    + eclipseExtra;
+}
+
+function tideLevel(z, tw, ck) {
+  const m = z.mech;
+  const period = m.period || 20;
+  const phase = m.phase || 0;
+  return (m.base ?? 0)
+    + (m.amp ?? 0) * Math.sin(TWO_PI * (tw + phase) / period)
+    + (ck.night ? (m.nightRise || 0) : 0)
+    + (ck.eclipse ? (m.eclipseRise || 0) : 0);
+}
+
+// Pure hit test for a single normalized zone in local coordinates (lx, ly, lz).
+// Returns 'wall' | 'shade' | null.
+export function evalZoneHit(z, lx, ly, lz, tw, sw, ck, swell, byId, ignoreRect = false, depth = 0) {
+  if (depth > 4) return null;
+  if (z.y0 != null && ly < z.y0) return null;
+  if (z.y1 != null && ly > z.y1) return null;
+
+  const s = z.shape;
+  const m = z.mech;
+  const swl = z.kind === 'wall' ? (swell || 0) : 0;
+
+  switch (z.mechType) {
+    case 'cloud': {
+      if (ck.night && !m.atNight) return null;
+      if (!ignoreRect && !inRect(lx, lz, z.rect, swl)) return null;
+      const axis = m.axis || s.axis || 'x';
+      const speed = m.speed ?? 2.5;
+      const period = m.period || 30;
+      const track = period * speed;
+      if (track <= 1e-6) return null;
+      const dir = (m.dir ?? 1) >= 0 ? 1 : -1;
+      const phase = m.phase || 0;
+      const head = (m.from ?? 0) + dir * posMod((tw + phase) * speed, track);
+      const count = m.count || 1;
+      const gap = m.gap || 0;
+      const len = m.len ?? 8;
+      const c = axis === 'x' ? lx : lz;
+      for (let k = 0; k < count; k++) {
+        const h = head - dir * k * gap;
+        const lo = dir > 0 ? h - len : h;
+        const hi = dir > 0 ? h : h + len;
+        if (c >= lo - swl && c <= hi + swl) return z.kind;
+      }
+      return null;
+    }
+
+    case 'mirror': {
+      if (!ignoreRect && !inRect(lx, lz, z.rect, swl)) return null;
+      const src = byId && byId.get(m.of);
+      if (!src) return null;
+      const mx = m.axis === 'x' ? 2 * (m.about ?? 0) - lx : lx;
+      const mz = m.axis === 'z' ? 2 * (m.about ?? 0) - lz : lz;
+      // Mirror is always a wall, so pass swell through to the mirrored footprint
+      const srcClone = src.kind === 'wall' ? src : { ...src, kind: 'wall' };
+      return evalZoneHit(srcClone, mx, ly, mz, tw, sw, ck, swl, byId, true, depth + 1) ? 'wall' : null;
+    }
+
+    case 'sway': {
+      if (!ignoreRect && !inRect(lx, lz, z.rect, 0)) return null;
+      const axis = s.axis || m.axis || 'x';
+      const baseCenter = s.center ?? m.center ?? 0;
+      const width = s.width ?? m.width ?? 4;
+      const period = m.period || 12;
+      const phase = m.phase || 0;
+      const ctr = baseCenter + (m.amp ?? 0) * Math.sin(TWO_PI * (tw + phase) / period);
+      const c = axis === 'x' ? lx : lz;
+      return Math.abs(c - ctr) <= width * 0.5 + swl ? z.kind : null;
+    }
+
+    case 'rotor':
+    case 'gaze': {
+      if (!ignoreRect && z.rect && !inRect(lx, lz, z.rect, 0)) return null;
+      const cx = s.cx ?? m.cx ?? 0;
+      const cz = s.cz ?? m.cz ?? 0;
+      const r0 = s.r0 ?? m.r0 ?? 0;
+      const r1 = s.r1 ?? m.r1 ?? 10;
+      const dx = lx - cx, dz = lz - cz;
+      const r = Math.hypot(dx, dz);
+      if (r < Math.max(0, r0 - swl) || r > r1 + swl) return null;
+      const ang = posMod(Math.atan2(dz, dx) * RAD2DEG, 360);
+      const base = z.mechType === 'gaze' ? gazeBaseAngle(m, tw) : rotorBaseAngle(m, tw);
+      const arms = s.arms || m.arms || 1;
+      const armW = s.armW ?? m.armW ?? 30;
+      const swlDeg = swl > 0 ? Math.atan2(swl, Math.max(r, 0.5)) * RAD2DEG : 0;
+      for (let k = 0; k < arms; k++) {
+        const a = (base + k * 360 / arms) % 360;
+        let d = Math.abs(ang - a);
+        d = Math.min(d, 360 - d);
+        if (d <= armW * 0.5 + swlDeg) {
+          if (z.mechType === 'gaze' && Array.isArray(m.pillars) && m.pillars.length) {
+            for (let pi = 0; pi < m.pillars.length; pi++) {
+              const [px, pz, pr] = m.pillars[pi];
+              const ox = px - cx, oz = pz - cz;
+              const proj = (ox * dx + oz * dz) / r;
+              if (proj > 0 && proj < r) {
+                const perp = Math.abs(ox * dz - oz * dx) / r;
+                if (perp <= pr) return null; // shielded in pillar lee
+              }
+            }
+          }
+          return z.kind;
+        }
+      }
+      return null;
+    }
+
+    case 'tide': {
+      if (!ignoreRect && !inRect(lx, lz, z.rect, swl)) return null;
+      const e = typeof s.elev === 'function' ? s.elev(lx, lz) : ly;
+      if (e == null) return null;
+      const lvl = tideLevel(z, tw, ck);
+      return e < lvl ? z.kind : null;
+    }
+
+    case 'shutter': {
+      if (!ignoreRect && !inRect(lx, lz, z.rect, 0)) return null;
+      const segs = m.segs || [];
+      const axis = m.axis || s.axis || 'x';
+      const c = axis === 'x' ? lx : lz;
+      const period = m.period || 16;
+      const open = m.open ?? 7;
+      const step = m.step ?? 2.86;
+      const phase = m.phase || 0;
+      for (let k = 0; k < segs.length; k++) {
+        const [a, b] = segs[k];
+        const ph = posMod(tw + phase - k * step, period);
+        if (ph >= open && c >= a - swl && c <= b + swl) return z.kind;
+      }
+      return null;
+    }
+
+    case 'front': {
+      if (!ignoreRect && !inRect(lx, lz, z.rect, 0)) return null;
+      const rect = z.rect;
+      if (!rect) return null;
+      const axis = m.axis || s.axis || 'x';
+      const dir = (m.dir ?? 1) >= 0 ? 1 : -1;
+      const reach = frontReach(z, tw, sw, ck, swl);
+      if (reach <= 0) return null;
+      const c = axis === 'x' ? lx : lz;
+      const dist = dir > 0 ? (c - rect[axis === 'x' ? 0 : 1]) : (rect[axis === 'x' ? 2 : 3] - c);
+      return dist < reach ? z.kind : null;
+    }
+
+    case 'static':
+    default: {
+      const st = s.type || (s.points ? 'poly' : s.w != null ? 'box' : s.width != null ? 'band' : s.armW != null ? 'sector' : s.elev ? 'height' : 'box');
+      if (st === 'box') {
+        const yaw = s.yaw || 0;
+        const c = Math.cos(yaw), sn = Math.sin(yaw);
+        const px = lx - (s.x ?? 0), pz = lz - (s.z ?? 0);
+        const bx = c * px - sn * pz, bz = sn * px + c * pz;
+        return (Math.abs(bx) <= (s.w ?? 2) * 0.5 + swl && Math.abs(bz) <= (s.d ?? 2) * 0.5 + swl) ? z.kind : null;
+      }
+      if (st === 'band') {
+        if (!ignoreRect && !inRect(lx, lz, z.rect, swl)) return null;
+        const axis = s.axis || 'x';
+        const c = axis === 'x' ? lx : lz;
+        return Math.abs(c - (s.center ?? 0)) <= (s.width ?? 4) * 0.5 + swl ? z.kind : null;
+      }
+      if (st === 'sector' || st === 'wedge') {
+        if (!ignoreRect && z.rect && !inRect(lx, lz, z.rect, 0)) return null;
+        const cx = s.cx ?? 0, cz = s.cz ?? 0;
+        const r0 = s.r0 ?? 0, r1 = s.r1 ?? 10;
+        const dx = lx - cx, dz = lz - cz;
+        const r = Math.hypot(dx, dz);
+        if (r < Math.max(0, r0 - swl) || r > r1 + swl) return null;
+        const ang = posMod(Math.atan2(dz, dx) * RAD2DEG, 360);
+        const base = posMod(s.angle ?? s.base ?? 0, 360);
+        const arms = s.arms || 1;
+        const armW = s.armW ?? 30;
+        const swlDeg = swl > 0 ? Math.atan2(swl, Math.max(r, 0.5)) * RAD2DEG : 0;
+        for (let k = 0; k < arms; k++) {
+          const a = (base + k * 360 / arms) % 360;
+          let d = Math.abs(ang - a);
+          d = Math.min(d, 360 - d);
+          if (d <= armW * 0.5 + swlDeg) return z.kind;
+        }
+        return null;
+      }
+      if (st === 'poly') {
+        return pointInPoly(lx, lz, s.points, swl) ? z.kind : null;
+      }
+      if (st === 'height') {
+        if (!ignoreRect && !inRect(lx, lz, z.rect, swl)) return null;
+        const e = typeof s.elev === 'function' ? s.elev(lx, lz) : ly;
+        if (e == null) return null;
+        return e < (s.level ?? m.base ?? 0) ? z.kind : null;
+      }
+      return null;
+    }
+  }
+}
+
+// Build a single flat XZ mesh for sector/wedge arms (1 draw call)
+function buildSectorGeo(THREE, r0, r1, arms, armW) {
+  const segs = Math.max(4, Math.ceil(armW / 8));
+  const half = (armW * 0.5) * DEG2RAD;
+  const verts = [];
+  for (let k = 0; k < arms; k++) {
+    const base = (k / arms) * TWO_PI;
+    for (let j = 0; j < segs; j++) {
+      const a0 = base - half + (2 * half * j) / segs;
+      const a1 = base - half + (2 * half * (j + 1)) / segs;
+      const c0 = Math.cos(a0), s0 = Math.sin(a0);
+      const c1 = Math.cos(a1), s1 = Math.sin(a1);
+      if (r0 <= 1e-4) {
+        verts.push(0, 0, 0, r1 * c0, 0, r1 * s0, r1 * c1, 0, r1 * s1);
+      } else {
+        verts.push(
+          r0 * c0, 0, r0 * s0, r1 * c0, 0, r1 * s0, r1 * c1, 0, r1 * s1,
+          r0 * c0, 0, r0 * s0, r1 * c1, 0, r1 * s1, r0 * c1, 0, r0 * s1,
+        );
+      }
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+  geo.computeVertexNormals();
+  return geo;
+}
+
+export function createZones(K, w, zoneSpecs, origin, ctx, umbralWallBoxes = []) {
+  const { THREE } = K;
+  const [OX, OZ] = origin;
+  const list = [];
+  const byId = new Map();
+  let swDep = false;
+
+  for (let i = 0; i < (zoneSpecs || []).length; i++) {
+    const z = normalizeZone(zoneSpecs[i], i);
+    list.push(z);
+    byId.set(z.id, z);
+    if (z.mechType === 'front' && ((Array.isArray(z.mech.braziers) && z.mech.braziers.length > 0) || typeof z.mech.base === 'function')) {
+      swDep = true;
+    }
+  }
+
+  // Shared cheap placeholder materials (dark translucent slabs)
+  const wallMat = new THREE.MeshBasicMaterial({
+    color: 0x1a082c,
+    transparent: true,
+    opacity: 0.72,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  const shadeMat = new THREE.MeshBasicMaterial({
+    color: 0x16182c,
+    transparent: true,
+    opacity: 0.42,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+
+  const unitQuadGeo = new THREE.PlaneGeometry(1, 1);
+  unitQuadGeo.rotateX(-Math.PI / 2);
+  const dummy = new THREE.Object3D();
+
+  // Build 1 cheap mesh per zone (visual placeholder for Art)
+  for (const z of list) {
+    if (!z.visual) continue;
+    const mat = z.kind === 'wall' ? wallMat : shadeMat;
+    const s = z.shape;
+    const m = z.mech;
+    const visY = z.visY + (z.kind === 'wall' ? 0.09 : 0.06);
+
+    if (z.mechType === 'cloud' || z.mechType === 'mirror') {
+      const src = z.mechType === 'mirror' ? byId.get(m.of) : z;
+      const count = Math.max(1, (src && src.mech && src.mech.count) || 1);
+      const im = new THREE.InstancedMesh(unitQuadGeo, mat, count);
+      im.frustumCulled = false;
+      im.renderOrder = 1;
+      w.group.add(im);
+      z.mesh = im;
+      z.visKind = z.mechType;
+    } else if (z.mechType === 'shutter') {
+      const count = Math.max(1, (m.segs && m.segs.length) || 1);
+      const im = new THREE.InstancedMesh(unitQuadGeo, mat, count);
+      im.frustumCulled = false;
+      im.renderOrder = 1;
+      w.group.add(im);
+      z.mesh = im;
+      z.visKind = 'shutter';
+    } else if (z.mechType === 'front') {
+      const mesh = new THREE.Mesh(unitQuadGeo, mat);
+      mesh.position.y = visY;
+      mesh.renderOrder = 1;
+      w.group.add(mesh);
+      z.mesh = mesh;
+      z.visKind = 'front';
+    } else if (z.mechType === 'sway') {
+      const mesh = new THREE.Mesh(unitQuadGeo, mat);
+      mesh.position.y = visY;
+      mesh.renderOrder = 1;
+      w.group.add(mesh);
+      z.mesh = mesh;
+      z.visKind = 'sway';
+    } else if (z.mechType === 'rotor' || z.mechType === 'gaze' || s.type === 'sector' || s.type === 'wedge') {
+      const cx = s.cx ?? m.cx ?? 0;
+      const cz = s.cz ?? m.cz ?? 0;
+      const r0 = s.r0 ?? m.r0 ?? 0;
+      const r1 = s.r1 ?? m.r1 ?? 10;
+      const arms = s.arms || m.arms || 1;
+      const armW = s.armW ?? m.armW ?? 30;
+      const geo = buildSectorGeo(THREE, r0, r1, arms, armW);
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(OX + cx, visY, OZ + cz);
+      mesh.rotation.y = -((s.angle ?? s.base ?? 0) * DEG2RAD);
+      mesh.renderOrder = 1;
+      w.group.add(mesh);
+      z.mesh = mesh;
+      z.visKind = 'sector';
+      z.baseR1 = r1;
+    } else if (z.mechType === 'tide' || s.type === 'height') {
+      const r = z.rect || [-10, -10, 10, 10];
+      const mesh = new THREE.Mesh(unitQuadGeo, mat);
+      mesh.scale.set(r[2] - r[0], 1, r[3] - r[1]);
+      mesh.position.set(OX + (r[0] + r[2]) * 0.5, s.level ?? m.base ?? 0, OZ + (r[1] + r[3]) * 0.5);
+      mesh.renderOrder = 1;
+      w.group.add(mesh);
+      z.mesh = mesh;
+      z.visKind = 'tide';
+    } else if (s.type === 'poly' && Array.isArray(s.points) && s.points.length >= 3) {
+      const sh = new THREE.Shape();
+      sh.moveTo(s.points[0][0], -s.points[0][1]);
+      for (let i = 1; i < s.points.length; i++) sh.lineTo(s.points[i][0], -s.points[i][1]);
+      sh.closePath();
+      const geo = new THREE.ShapeGeometry(sh);
+      geo.rotateX(-Math.PI / 2);
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(OX, visY, OZ);
+      mesh.renderOrder = 1;
+      w.group.add(mesh);
+      z.mesh = mesh;
+      z.visKind = 'poly';
+    } else if (s.type === 'band') {
+      const mesh = new THREE.Mesh(unitQuadGeo, mat);
+      mesh.position.y = visY;
+      mesh.renderOrder = 1;
+      w.group.add(mesh);
+      z.mesh = mesh;
+      z.visKind = 'static-band';
+    } else {
+      // static box
+      const mesh = new THREE.Mesh(unitQuadGeo, mat);
+      mesh.position.set(OX + (s.x ?? 0), visY, OZ + (s.z ?? 0));
+      mesh.rotation.y = s.yaw || 0;
+      mesh.scale.set(s.w ?? 2, 1, s.d ?? 2);
+      mesh.renderOrder = 1;
+      w.group.add(mesh);
+      z.mesh = mesh;
+      z.visKind = 'static-box';
+    }
+  }
+
+  function clockAt(t, eclipse) {
+    const tw = wrapTime(t, ctx);
+    const night = tw >= ctx.day;
+    return { tw, night, f: night ? null : tw / ctx.day, eclipse: !!eclipse };
+  }
+
+  function query(p, t, sw, eclipse = false, swell = 0) {
+    const ck = clockAt(t, eclipse);
+    const lx = p.x - OX, ly = p.y, lz = p.z - OZ;
+    const swl = eclipse ? swell : 0;
+    let hit = null;
+    let staticWall = false;
+    let zoneId = null;
+
+    for (let i = 0; i < list.length; i++) {
+      const z = list[i];
+      const h = evalZoneHit(z, lx, ly, lz, ck.tw, sw, ck, swl, byId);
+      if (!h) continue;
+      if (h === 'wall') {
+        hit = 'wall';
+        if (z.isStatic) staticWall = true;
+        if (!zoneId || z.isStatic) zoneId = z.id;
+      } else if (!hit) {
+        hit = 'shade';
+        zoneId = z.id;
+      }
+    }
+
+    // Umbral static def.walls entries (swell outward during eclipse)
+    if (umbralWallBoxes.length) {
+      for (let i = 0; i < umbralWallBoxes.length; i++) {
+        const b = umbralWallBoxes[i];
+        if (ly < b.y0 - 0.2 || ly > b.y1 + 0.5) continue;
+        const px = p.x - b.x, pz = p.z - b.z;
+        const bx = b.c * px - b.s * pz, bz = b.s * px + b.c * pz;
+        if (Math.abs(bx) <= b.hw + swl && Math.abs(bz) <= b.hd + swl) {
+          hit = 'wall';
+          staticWall = true;
+          if (!zoneId) zoneId = b.id || 'umbral_wall';
+          break;
+        }
+      }
+    }
+
+    return hit ? { hit, staticWall, zoneId } : null;
+  }
+
+  function updateVisuals(t, sw, eclipse = false, swell = 0) {
+    const ck = clockAt(t, eclipse);
+    const tw = ck.tw;
+
+    for (let i = 0; i < list.length; i++) {
+      const z = list[i];
+      if (!z.mesh) continue;
+      const s = z.shape;
+      const m = z.mech;
+      const swl = (eclipse && z.kind === 'wall') ? swell : 0;
+      const visY = z.visY + (z.kind === 'wall' ? 0.09 : 0.06);
+
+      if (z.visKind === 'static-box') {
+        z.mesh.scale.set((s.w ?? 2) + swl * 2, 1, (s.d ?? 2) + swl * 2);
+      } else if (z.visKind === 'static-band') {
+        const r = z.rect || [-10, -10, 10, 10];
+        const axis = s.axis || 'x';
+        const wSpan = (s.width ?? 4) + swl * 2;
+        if (axis === 'x') {
+          const dSpan = (r[3] - r[1]) + swl * 2;
+          z.mesh.position.set(OX + (s.center ?? 0), visY, OZ + (r[1] + r[3]) * 0.5);
+          z.mesh.scale.set(wSpan, 1, Math.max(0.01, dSpan));
+        } else {
+          const xSpan = (r[2] - r[0]) + swl * 2;
+          z.mesh.position.set(OX + (r[0] + r[2]) * 0.5, visY, OZ + (s.center ?? 0));
+          z.mesh.scale.set(Math.max(0.01, xSpan), 1, wSpan);
+        }
+      } else if (z.visKind === 'sway') {
+        const r = z.rect || [-10, -10, 10, 10];
+        const axis = s.axis || m.axis || 'x';
+        const baseCenter = s.center ?? m.center ?? 0;
+        const width = (s.width ?? m.width ?? 4) + swl * 2;
+        const ctr = baseCenter + (m.amp ?? 0) * Math.sin(TWO_PI * (tw + (m.phase || 0)) / (m.period || 12));
+        if (axis === 'x') {
+          z.mesh.position.set(OX + ctr, visY, OZ + (r[1] + r[3]) * 0.5);
+          z.mesh.scale.set(width, 1, Math.max(0.01, r[3] - r[1]));
+        } else {
+          z.mesh.position.set(OX + (r[0] + r[2]) * 0.5, visY, OZ + ctr);
+          z.mesh.scale.set(Math.max(0.01, r[2] - r[0]), 1, width);
+        }
+      } else if (z.visKind === 'sector') {
+        if (z.mechType === 'rotor') {
+          z.mesh.rotation.y = -rotorBaseAngle(m, tw) * DEG2RAD;
+        } else if (z.mechType === 'gaze') {
+          z.mesh.rotation.y = -gazeBaseAngle(m, tw) * DEG2RAD;
+        }
+        const sc = z.baseR1 > 0 ? (z.baseR1 + swl) / z.baseR1 : 1;
+        z.mesh.scale.set(sc, 1, sc);
+      } else if (z.visKind === 'tide') {
+        if (z.mechType === 'tide') {
+          z.mesh.position.y = tideLevel(z, tw, ck) + 0.05;
+        }
+      } else if (z.visKind === 'shutter') {
+        const segs = m.segs || [];
+        const r = z.rect || [-10, -10, 10, 10];
+        const axis = m.axis || s.axis || 'x';
+        const period = m.period || 16;
+        const open = m.open ?? 7;
+        const step = m.step ?? 2.86;
+        const phase = m.phase || 0;
+        for (let k = 0; k < segs.length; k++) {
+          const [a, b] = segs[k];
+          const ph = posMod(tw + phase - k * step, period);
+          if (ph >= open) {
+            const lo = a - swl, hi = b + swl;
+            if (axis === 'x') {
+              dummy.position.set(OX + (lo + hi) * 0.5, visY, OZ + (r[1] + r[3]) * 0.5);
+              dummy.scale.set(Math.max(0.01, hi - lo), 1, Math.max(0.01, r[3] - r[1]));
+            } else {
+              dummy.position.set(OX + (r[0] + r[2]) * 0.5, visY, OZ + (lo + hi) * 0.5);
+              dummy.scale.set(Math.max(0.01, r[2] - r[0]), 1, Math.max(0.01, hi - lo));
+            }
+          } else {
+            dummy.position.set(0, -1e4, 0);
+            dummy.scale.set(0.001, 1, 0.001);
+          }
+          dummy.rotation.set(0, 0, 0);
+          dummy.updateMatrix();
+          z.mesh.setMatrixAt(k, dummy.matrix);
+        }
+        z.mesh.instanceMatrix.needsUpdate = true;
+      } else if (z.visKind === 'front') {
+        const r = z.rect;
+        const reach = r ? frontReach(z, tw, sw, ck, swl) : 0;
+        if (!r || reach <= 0.01) {
+          z.mesh.visible = false;
+        } else {
+          z.mesh.visible = true;
+          const axis = m.axis || s.axis || 'x';
+          const dir = (m.dir ?? 1) >= 0 ? 1 : -1;
+          const span = axis === 'x' ? (r[2] - r[0]) : (r[3] - r[1]);
+          const cl = Math.min(span, reach);
+          if (axis === 'x') {
+            const cx = dir > 0 ? r[0] + cl * 0.5 : r[2] - cl * 0.5;
+            z.mesh.position.set(OX + cx, visY, OZ + (r[1] + r[3]) * 0.5);
+            z.mesh.scale.set(cl, 1, Math.max(0.01, r[3] - r[1]));
+          } else {
+            const cz = dir > 0 ? r[1] + cl * 0.5 : r[3] - cl * 0.5;
+            z.mesh.position.set(OX + (r[0] + r[2]) * 0.5, visY, OZ + cz);
+            z.mesh.scale.set(Math.max(0.01, r[2] - r[0]), 1, cl);
+          }
+        }
+      } else if (z.visKind === 'cloud' || z.visKind === 'mirror') {
+        const src = z.visKind === 'mirror' ? byId.get(m.of) : z;
+        const sm = src ? src.mech : m;
+        const r = z.rect || [-20, -20, 20, 20];
+        const count = sm.count || 1;
+        const hidden = ck.night && !sm.atNight;
+        const axis = sm.axis || (src && src.shape && src.shape.axis) || 'x';
+        const speed = sm.speed ?? 2.5;
+        const period = sm.period || 30;
+        const track = period * speed;
+        const dir = (sm.dir ?? 1) >= 0 ? 1 : -1;
+        const head = (sm.from ?? 0) + dir * posMod((tw + (sm.phase || 0)) * speed, Math.max(1e-6, track));
+        const gap = sm.gap || 0;
+        const len = sm.len ?? 8;
+        const mirrorSameAxis = z.visKind === 'mirror' && m.axis === axis;
+        for (let k = 0; k < count; k++) {
+          let lo, hi;
+          const h = head - dir * k * gap;
+          lo = (dir > 0 ? h - len : h) - swl;
+          hi = (dir > 0 ? h : h + len) + swl;
+          if (mirrorSameAxis) {
+            const nLo = 2 * (m.about ?? 0) - hi;
+            const nHi = 2 * (m.about ?? 0) - lo;
+            lo = nLo; hi = nHi;
+          }
+          const rLo = axis === 'x' ? r[0] : r[1];
+          const rHi = axis === 'x' ? r[2] : r[3];
+          const cLo = Math.max(rLo, lo), cHi = Math.min(rHi, hi);
+          if (hidden || cHi <= cLo) {
+            dummy.position.set(0, -1e4, 0);
+            dummy.scale.set(0.001, 1, 0.001);
+          } else if (axis === 'x') {
+            dummy.position.set(OX + (cLo + cHi) * 0.5, visY, OZ + (r[1] + r[3]) * 0.5);
+            dummy.scale.set(cHi - cLo, 1, Math.max(0.01, r[3] - r[1]));
+          } else {
+            dummy.position.set(OX + (r[0] + r[2]) * 0.5, visY, OZ + (cLo + cHi) * 0.5);
+            dummy.scale.set(Math.max(0.01, r[2] - r[0]), 1, cHi - cLo);
+          }
+          dummy.rotation.set(0, 0, 0);
+          dummy.updateMatrix();
+          z.mesh.setMatrixAt(k, dummy.matrix);
+        }
+        z.mesh.instanceMatrix.needsUpdate = true;
+      }
+    }
+  }
+
+  return {
+    list,
+    byId,
+    swDep,
+    query,
+    updateVisuals,
+    evalZoneHit: (id, p, t, sw, eclipse = false, swell = 0) => {
+      const z = byId.get(id);
+      if (!z) return null;
+      const ck = clockAt(t, eclipse);
+      return evalZoneHit(z, p.x - OX, p.y, p.z - OZ, ck.tw, sw, ck, eclipse ? swell : 0, byId);
+    },
+  };
+}

@@ -2040,10 +2040,21 @@ function update(dt) {
 
   const lampNear = nearLamp(P.pos);
   // V7 ENGINE
-  const e = Math.max(sunExposure(P.pos) * (W.v7 && W.v7.light ? W.v7.light.goodIntensity : 1), W.def && W.def.light ? W.def.light(W, K, P.pos) : 0);
+  const v7Zone = (!lampNear && W.v7 && W.v7.zoneAt) ? W.v7.zoneAt(P.pos, clockT, W.sw) : null;
+  const v7Ecl = !!(W.v7 && W.v7.eclipseAt && W.v7.eclipseAt(clockT));
+  let v7Sun = sunExposure(P.pos) * (W.v7 && W.v7.light ? W.v7.light.goodIntensity : 1);
+  if (v7Ecl) v7Sun = Math.min(v7Sun, 0.55);
+  if (v7Zone && v7Zone.hit === 'shade') v7Sun = 0;
+  const e = Math.max(v7Sun, W.def && W.def.light ? W.def.light(W, K, P.pos) : 0);
   // /V7 ENGINE
   expSmooth += (e - expSmooth) * Math.min(1, dt * 8);
   status = lampNear ? 'lamp' : expSmooth > 0.62 ? 'sun' : expSmooth > 0.26 ? 'dapple' : 'shade';
+  // V7 ENGINE
+  if (v7Zone && !lampNear) {
+    if (v7Zone.hit === 'wall' || (v7Zone.hit === 'shade' && e <= 0.26)) status = 'shade';
+  }
+  const v7PreMeter = meter;
+  // /V7 ENGINE
   if (waiting && sunSkip) {
     if (status !== 'sun' && status !== 'lamp') { waiting = false; sunSkip = false; flashHint('Foto stops waiting — the light is leaving.', 2); }
     else if (nextGoGap() <= 3) { waiting = false; sunSkip = false; flashHint('The next window is close. Foto stops waiting.', 2.5); }
@@ -2060,16 +2071,22 @@ function update(dt) {
     else if (status === 'dapple') meter -= W.rules.dapple * simDt;
     else meter -= (sky.isDay ? W.rules.shade : W.rules.night) * simDt;
     // V7 ENGINE
-    if (W.v7 && W.v7.light && !lampNear && !resting) {
-      const ev = W.v7.light.evilAt(P.pos);
-      evilSmooth += (ev - evilSmooth) * Math.min(1, dt * 8);
-      const ex = W.v7.light.rateExtra(evilSmooth);
-      if (ex < 0) {
-        const net = W.rules.sun + ex;
-        if (status === 'sun' && meter >= 100) meter = Math.min(100, 100 + net * simDt);
-        else meter += ex * simDt;
-        if (status === 'sun' && net < 0) status = 'shade';
+    if (W.v7 && !lampNear && !resting) {
+      if (v7Zone && v7Zone.hit === 'wall') {
+        meter = v7PreMeter - (W.rules.wall ?? 50) * simDt;
+        status = 'shade';
       }
+      if (W.v7.light) {
+        const ev = W.v7.light.evilAt(P.pos);
+        evilSmooth += (ev - evilSmooth) * Math.min(1, dt * 8);
+        const ex = W.v7.light.rateExtra(evilSmooth);
+        if (ex < 0) {
+          const net = W.rules.sun + ex;
+          if (status === 'sun' && meter >= 100) meter = Math.min(100, 100 + net * simDt);
+          else meter += ex * simDt;
+          if (status === 'sun' && net < 0) status = 'shade';
+        }
+      } else evilSmooth = 0;
     } else evilSmooth = 0;
     // /V7 ENGINE
     shadeTime = status === 'shade' ? shadeTime + simDt : 0;
@@ -2145,7 +2162,10 @@ function updatePlayer(dt) {
   const my = CAPTURE && driveYaw !== null ? driveYaw : camYaw;
   const fx = -Math.sin(my), fz = -Math.cos(my), rx = Math.cos(my), rz = -Math.sin(my);
   const wx = fx * iz + rx * ix, wz = fz * iz + rz * ix;
-  const speed = (keys.ShiftLeft || keys.ShiftRight || held('sprint')) ? 9 : 5.6;
+  let speed = (keys.ShiftLeft || keys.ShiftRight || held('sprint')) ? 9 : 5.6;
+  // V7 ENGINE
+  if (W.v7 && W.v7.speedMul) speed *= W.v7.speedMul(P.pos, clockT, W.sw);
+  // /V7 ENGINE
   const k = 1 - Math.exp(-dt * (P.ground ? 14 : 4));
   P.vel.x += (wx * speed - P.vel.x) * k; P.vel.z += (wz * speed - P.vel.z) * k;
   if (Math.hypot(wx, wz) > 0.1) { const tf = Math.atan2(wx, wz); let d = tf - P.face; d = Math.atan2(Math.sin(d), Math.cos(d)); P.face += d * Math.min(1, dt * 12); }
@@ -2419,6 +2439,8 @@ window.__game.v7 = {
   evilAt: (x, y, z) => (W.v7 && W.v7.light) ? W.v7.light.evilAt(new V3(x, y, z)) : 0,
   expAt: (x, y, z) => { const p = new V3(x, y, z); if (nearLamp(p)) return 2; return Math.max(sunExposure(p) * (W.v7 && W.v7.light ? W.v7.light.goodIntensity : 1), W.def && W.def.light ? W.def.light(W, K, p) : 0); },
   evalAt: (x, y, z) => { const p = new V3(x, y, z); return (W.v7 && W.v7.light) ? W.v7.light.evalAt(p) : { good: sunExposure(p), evil: 0 }; },
+  zoneAt: (x, y, z, t, sw) => (W.v7 && W.v7.zoneAt) ? W.v7.zoneAt(new V3(x, y, z), t ?? clockT, sw ?? W.sw) : null,
+  evalRate: (x, y, z, t, sw) => (W.v7 && W.v7.evalRate) ? W.v7.evalRate(new V3(x, y, z), t ?? clockT, sw ?? W.sw) : null,
   pose: id => W.v7 ? W.v7.at(id) : null,
   get evil() { return evilSmooth; },
   evalMotion,

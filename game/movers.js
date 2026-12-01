@@ -1,5 +1,6 @@
-// Lumen v7 engine: deterministic movers, two suns, drifting clouds, maze walls, drain multiplier, start lamp.
+// Lumen v7 engine: deterministic movers, two suns, drifting clouds, maze walls, zones, drain multiplier, start lamp.
 // Every mover pose is a pure function of (t = level clock seconds, sw = switch array).
+import { createZones, evalZoneHit } from './zones.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -270,6 +271,9 @@ export function mazeWalls(K, w, spec, origin = [0, 0]) {
       const yaw = Math.atan2(dx, dz);
       const cx = OX + (x1 + x2) * 0.5, cz = OZ + (z1 + z2) * 0.5;
       K.colBox(cx, y0, cz, thick, H, len, yaw, { occlude, t: tr });
+      if (sp.umbral) {
+        (w._umbralWalls ||= []).push({ id: sp.id || 'umbral_wall', x: cx, z: cz, y0, y1: y0 + H, hw: thick * 0.5, hd: len * 0.5, c: Math.cos(yaw), s: Math.sin(yaw) });
+      }
       const g = K.boxGeo(thick, H, len, 2.5);
       if (yaw) g.rotateY(yaw);
       g.translate(cx, y0 + H * 0.5, cz);
@@ -279,6 +283,9 @@ export function mazeWalls(K, w, spec, origin = [0, 0]) {
       const [rx, rz, rw, rd, ryaw = 0] = rect;
       const cx = OX + rx, cz = OZ + rz;
       K.colBox(cx, y0, cz, rw, H, rd, ryaw, { occlude, t: tr });
+      if (sp.umbral) {
+        (w._umbralWalls ||= []).push({ id: sp.id || 'umbral_wall', x: cx, z: cz, y0, y1: y0 + H, hw: rw * 0.5, hd: rd * 0.5, c: Math.cos(ryaw), s: Math.sin(ryaw) });
+      }
       const g = K.boxGeo(rw, H, rd, 2.5);
       if (ryaw) g.rotateY(ryaw);
       g.translate(cx, y0 + H * 0.5, cz);
@@ -387,7 +394,7 @@ export function resolveLevelParam(param, levels, sandboxLevels) {
 export function attachV7(K, w) {
   const def = w.def;
   if (!def) return null;
-  const hasV7 = !!(def.movers || def.suns || def.walls || def.startLamp || (def.drainMul != null) || def.clouds);
+  const hasV7 = !!(def.movers || def.suns || def.walls || def.startLamp || (def.drainMul != null) || def.clouds || def.zones || def.eclipse);
   if (!hasV7) return null;
 
   const { THREE, V3 } = K;
@@ -395,13 +402,14 @@ export function attachV7(K, w) {
   const [OX, OZ] = origin;
   const ctx = { day: w.day, night: w.night, cycle: w.day + w.night };
 
-  // 1. Drain multiplier (copy rules so def.rules is never mutated)
+  // 1. Drain multiplier (copy rules so def.rules is never mutated; wall stays unscaled, default 50)
   const drainMul = def.drainMul ?? 1;
   w.rules = {
     ...w.rules,
     shade: w.rules.shade * drainMul,
     night: w.rules.night * drainMul,
     dapple: w.rules.dapple * drainMul,
+    wall: w.rules.wall ?? 50,
   };
 
   // 2. Start lamp
@@ -630,7 +638,19 @@ export function attachV7(K, w) {
     byId.set(id, m);
   }
 
+  // 5b. Exact-volume zones (umbral walls + moving shade shapes)
+  const umbralWalls = w._umbralWalls || [];
+  const zones = ((def.zones && def.zones.length) || umbralWalls.length)
+    ? createZones(K, w, def.zones || [], origin, ctx, umbralWalls)
+    : null;
+  if (zones && zones.swDep) def.swAffectsLight = true;
+
   if (triggeredOccludes) def.swAffectsLight = true;
+
+  let curT = w.startF * w.day;
+  let curSw = def.swInit ? def.swInit(w) : [];
+  function eclipseAt() { return false; }
+  const eclipseSwell = 0;
 
   function evalSunsAt(t, sw) {
     const tw = wrapTime(t, ctx);
@@ -714,18 +734,26 @@ export function attachV7(K, w) {
   }
 
   function apply(t, sw = w.sw) {
-    evalSunsAt(t, sw);
+    curT = t;
+    curSw = sw || w.sw;
+    evalSunsAt(t, curSw);
     for (let i = 0; i < movers.length; i++) {
-      applyMover(movers[i], t, sw);
+      applyMover(movers[i], t, curSw);
     }
     if (goodState.motion || goodState.drivenByMover) {
       const tw = wrapTime(t, ctx);
       if (tw < w.day) K.sunDir.copy(goodState.dir);
     }
+    if (zones) {
+      const ecl = eclipseAt(t);
+      zones.updateVisuals(t, curSw, ecl, ecl ? eclipseSwell : 0);
+    }
   }
 
   function tick(dt, t) {
     const P = K.P;
+    curT = t;
+    curSw = w.sw;
     // Apply at live clock t, capturing platform carry deltas from previous live tick
     evalSunsAt(t, w.sw);
     for (let i = 0; i < movers.length; i++) {
@@ -757,6 +785,10 @@ export function attachV7(K, w) {
         }
         m.livePrev = cur;
       }
+    }
+    if (zones) {
+      const ecl = eclipseAt(t);
+      zones.updateVisuals(t, w.sw, ecl, ecl ? eclipseSwell : 0);
     }
   }
 
@@ -869,6 +901,47 @@ export function attachV7(K, w) {
     return nearMover(byId.get(id), x, z, r);
   }
 
+  function zoneAt(p, t = curT, sw = curSw) {
+    if (!zones) return null;
+    const ecl = eclipseAt(t);
+    return zones.query(p, t, sw, ecl, ecl ? eclipseSwell : 0);
+  }
+
+  function speedMul(p, t = curT, sw = curSw) {
+    if (!zones || K.nearLamp(p)) return 1;
+    const z = zoneAt(p, t, sw);
+    return (z && z.staticWall) ? 0.5 : 1;
+  }
+
+  function evalRate(p, t = curT, sw = curSw) {
+    if (K.nearLamp(p)) return { rate: 40, drag: 1, zone: null, evil: 0, evilExtra: 0, good: 2, eclipse: false };
+    const tw = wrapTime(t, ctx);
+    const isDay = tw < w.day;
+    const ecl = eclipseAt(tw);
+    const z = zones ? zones.query(p, tw, sw, ecl, ecl ? eclipseSwell : 0) : null;
+    const gInt = light ? light.goodIntensity : goodState.intensity;
+    let g = isDay ? K.sunExposure(p) * gInt : 0;
+    if (ecl) g = Math.min(g, 0.55);
+    if (z && z.hit === 'shade') g = 0;
+    if (def.light) g = Math.max(g, def.light(w, K, p));
+    let baseRate;
+    if (z && z.hit === 'wall') baseRate = -(w.rules.wall ?? 50);
+    else if (g > 0.62) baseRate = w.rules.sun;
+    else if (g > 0.26) baseRate = -w.rules.dapple;
+    else baseRate = -(isDay ? w.rules.shade : w.rules.night);
+    const ev = (isDay && evilState) ? evilAt(p) : 0;
+    const ex = rateExtra(ev);
+    return {
+      rate: baseRate + ex,
+      drag: (z && z.staticWall) ? 0.5 : 1,
+      zone: z,
+      evil: ev,
+      evilExtra: ex,
+      good: g,
+      eclipse: ecl,
+    };
+  }
+
   function debug() {
     return {
       origin: origin.slice(),
@@ -876,6 +949,7 @@ export function attachV7(K, w) {
       rules: { ...w.rules },
       startLamp: w.startLamp ? w.startLamp.name : null,
       movers: movers.map(m => ({ id: m.id, kind: m.kind, p: m.pose.p.slice(), world: m.world.slice(), yaw: m.pose.yaw, u: m.pose.u })),
+      zones: zones ? zones.list.map(z => ({ id: z.id, kind: z.kind, mech: z.mechType, static: z.isStatic })) : [],
       evilSun: evilState ? {
         active: evilState.active,
         dir: [evilState.dir.x, evilState.dir.y, evilState.dir.z],
@@ -887,7 +961,7 @@ export function attachV7(K, w) {
     };
   }
 
-  w.v7 = { movers, light, apply, tick, sunAt, sky, at, clear, near, debug };
+  w.v7 = { movers, zones, light, apply, tick, sunAt, sky, at, clear, near, zoneAt, speedMul, evalRate, eclipseAt, debug };
 
   // Wrap def lifecycle methods ONCE per def (and supply defaults for pure-data levels)
   if (!def._v7Wrapped) {

@@ -17,17 +17,17 @@ export function solveLevel(K, w, opts = {}) {
   // --- light sampling (cached per 0.5 s bucket)
   const cache = new Map(); let applied = '';
   // V7 ENGINE
-  const LM = w.v7 && w.v7.light;
-  const evilCache = LM ? new Map() : null;
-  function evilSample(x, y, z, t, sw) {
+  const V7 = w.v7;
+  const v7Cache = V7 ? new Map() : null;
+  function v7Sample(x, y, z, t, sw) {
     const tb = Math.round(wrap(t) * 2) / 2;
     const k = `${x.toFixed(1)},${y.toFixed(1)},${z.toFixed(1)}|${tb}${keyDep ? '|' + swKey(sw) : ''}`;
-    let v = evilCache.get(k); if (v !== undefined) return v;
+    let r = v7Cache.get(k); if (r !== undefined) return r;
     const ak = `${tb}|${swKey(sw)}`;
     if (ak !== applied) { K.setSunAt(tb); def.apply(w, K, tb, true, sw); applied = ak; }
     p.set(x, y, z);
-    v = tb >= DAY ? 0 : LM.evilAt(p);
-    evilCache.set(k, v); return v;
+    r = V7.evalRate(p, tb, sw);
+    v7Cache.set(k, r); return r;
   }
   // /V7 ENGINE
   function sample(x, y, z, t, sw) {
@@ -38,13 +38,13 @@ export function solveLevel(K, w, opts = {}) {
     if (ak !== applied) { K.setSunAt(tb); def.apply(w, K, tb, true, sw); applied = ak; }
     p.set(x, y, z);
     if (K.nearLamp(p)) v = -1; // lamp
-    else { let e = tb >= DAY ? 0 : K.sunExposure(p) * (LM ? LM.goodIntensity : 1); if (def.light) e = Math.max(e, def.light(w, K, p)); v = e; }
+    else { let e = tb >= DAY ? 0 : K.sunExposure(p); if (def.light) e = Math.max(e, def.light(w, K, p)); v = e; }
     cache.set(k, v); return v;
   }
   const rate = (v, t) => v < 0 ? 40 : v > 0.62 ? R.sun : v > 0.26 ? -R.dapple : -(wrap(t) >= DAY ? R.night : R.shade);
   // V7 ENGINE
-  const rateAt = LM
-    ? (x, y, z, t, sw) => { const v = sample(x, y, z, t, sw); const r = rate(v, t); return (v >= 0 && wrap(t) < DAY) ? r + LM.rateExtra(evilSample(x, y, z, t, sw)) : r; }
+  const rateAt = V7
+    ? (x, y, z, t, sw) => v7Sample(x, y, z, t, sw).rate
     : (x, y, z, t, sw) => rate(sample(x, y, z, t, sw), t);
   // /V7 ENGINE
   const gateOK = (e, t, sw) => { if (!e.gate) return true; const tb = Math.round(wrap(t) * 2) / 2, ak = `${tb}|${swKey(sw)}`; if (ak !== applied) { K.setSunAt(tb); def.apply(w, K, tb, true, sw); applied = ak; } return e.gate(w, sw); };
@@ -58,7 +58,9 @@ export function solveLevel(K, w, opts = {}) {
     else { const L = Math.hypot(B[0] - A[0], B[2] - A[2], (B[1] - A[1]) * 0.3); const n = Math.max(1, Math.ceil(L / 1.0)); pts = []; for (let i = 1; i <= n; i++) pts.push([A[0] + (B[0] - A[0]) * i / n, A[1] + (B[1] - A[1]) * i / n, A[2] + (B[2] - A[2]) * i / n, L / n / SPEED]); }
     for (const [x, y, z, dt] of pts) {
       // V7 ENGINE
-      m = Math.min(100, m + rateAt(x, y, z, t, sw) * dt); t += dt;
+      const st = V7 ? v7Sample(x, y, z, t, sw) : null;
+      const stepDt = st ? dt / st.drag : dt;
+      m = Math.min(100, m + (st ? st.rate : rate(sample(x, y, z, t, sw), t)) * stepDt); t += stepDt;
       // /V7 ENGINE
       if (m <= FLOOR || t > tEnd) return null;
       if (e.gateAll && !gateOK(e, t, sw)) return null;   // e.g. a light-bridge fading under Foto's feet
