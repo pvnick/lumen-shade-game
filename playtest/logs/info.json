@@ -1,0 +1,442 @@
+[
+ {
+  "i": 0,
+  "name": "Vale",
+  "start": null,
+  "goal": null,
+  "bounds": [
+   -50,
+   50,
+   -88,
+   154
+  ],
+  "killY": -1000000000,
+  "floorY": 0,
+  "day": 240,
+  "night": 70,
+  "startF": 0.13,
+  "rules": {
+   "shade": 10,
+   "night": 7,
+   "dapple": 2.5,
+   "sun": 30
+  },
+  "lamps": null,
+  "lampsW": [
+   [
+    "Village Gate",
+    2.2,
+    0,
+    -80,
+    4.5,
+    null
+   ],
+   [
+    "Market Square",
+    -3,
+    0,
+    -43,
+    4.5,
+    null
+   ],
+   [
+    "Forest Edge Shrine",
+    -5,
+    0,
+    -19,
+    4.5,
+    null
+   ],
+   [
+    "Canopy Lantern",
+    11.8,
+    7.4,
+    18.8,
+    4.5,
+    [
+     -0.2,
+     -2.6
+    ]
+   ],
+   [
+    "Hollow Shrine",
+    -27,
+    0,
+    26,
+    4.5,
+    null
+   ],
+   [
+    "Ruin Gate Shrine",
+    -6,
+    0,
+    58,
+    4.5,
+    null
+   ],
+   [
+    "Heart of the Ruins",
+    0,
+    0,
+    92,
+    4.5,
+    null
+   ]
+  ],
+  "inter": [],
+  "events": [],
+  "hasStartOK": false,
+  "intro": null
+ },
+ {
+  "i": 1,
+  "name": "First Light",
+  "start": [
+   5027.5,
+   0,
+   12.5,
+   0
+  ],
+  "goal": [
+   5007.5,
+   0,
+   7.5,
+   2.6
+  ],
+  "bounds": [
+   5000.5,
+   5034.5,
+   0.5,
+   54.5
+  ],
+  "killY": -1000000000,
+  "floorY": 0,
+  "day": 160,
+  "night": 40,
+  "startF": 0.08,
+  "rules": {
+   "shade": 24,
+   "night": 24,
+   "dapple": 3,
+   "sun": 30
+  },
+  "lamps": null,
+  "lampsW": [
+   [
+    "Dawn Shrine",
+    5017.5,
+    0,
+    48.7,
+    4.5,
+    [
+     1.6,
+     -1.6
+    ]
+   ]
+  ],
+  "inter": [],
+  "events": [
+   [
+    0.43,
+    "The east path falls into shade"
+   ],
+   [
+    0.5725,
+    "The west path comes into the sun"
+   ]
+  ],
+  "hasStartOK": true,
+  "intro": "Foto needs light. In <b>sunlight</b> he glows brighter; in <b>shade</b> his light drains away. The sun moves across the sky, and the shade moves with it. The <b>east path</b> is sunlit at dawn but will fall into shade. Follow it to the <b>lamp</b>, then press <b>E</b> to wait there while the sun swings west and lights the <b>west path</b>."
+ },
+ {
+  "i": 2,
+  "name": "The Elder Canopy",
+  "start": [
+   1002.7,
+   7.4,
+   -12.2,
+   0
+  ],
+  "goal": [
+   1000,
+   7.4,
+   72,
+   3.3
+  ],
+  "bounds": [
+   956,
+   1044,
+   -32,
+   90
+  ],
+  "killY": -1000000000,
+  "floorY": 0,
+  "day": 160,
+  "night": 40,
+  "startF": 0.12,
+  "rules": {
+   "shade": 12,
+   "night": 12,
+   "dapple": 2.5,
+   "sun": 30
+  },
+  "lamps": null,
+  "lampsW": [
+   [
+    "Rootlamp",
+    997.9,
+    7.4,
+    -16.1,
+    4.5,
+    [
+     0.2,
+     1.6
+    ]
+   ],
+   [
+    "East Bough Lantern",
+    1018.1,
+    7.4,
+    25.9,
+    4.5,
+    [
+     -0.2,
+     1.6
+    ]
+   ]
+  ],
+  "inter": [
+   [
+    "pull the root-bell lever",
+    1018.4,
+    7.4,
+    52.4
+   ]
+  ],
+  "events": [
+   [
+    0.42,
+    "East bridges fall into shade"
+   ],
+   [
+    0.58,
+    "West bridges come into the sun"
+   ]
+  ],
+  "hasStartOK": false,
+  "intro": "Cross the canopy to the <b>Heartbloom</b>. The forest floor is a gloom that drinks light fast. A wall of colossal <b>Elders</b> splits the wood: its shadow lies <b>west</b> in the morning and swings <b>east</b> in the afternoon. The Heartwood's branch-bridge is raised, and its <b>root-bell lever</b> is far away. <i>Lamps let you wait (E) while the sun moves.</i>"
+ },
+ {
+  "i": 3,
+  "name": "Prism Hollow",
+  "start": [
+   2008.7,
+   0,
+   7.5,
+   1.5707963267948966
+  ],
+  "goal": [
+   2027.5,
+   0,
+   60,
+   3.2
+  ],
+  "bounds": [
+   2000.5,
+   2054.5,
+   0.5,
+   69.5
+  ],
+  "killY": -1000000000,
+  "floorY": 0,
+  "day": 160,
+  "night": 40,
+  "startF": 0.12,
+  "rules": {
+   "shade": 8,
+   "night": 8,
+   "dapple": 3,
+   "sun": 30
+  },
+  "lamps": null,
+  "lampsW": [
+   [
+    "Prism Gate Shrine",
+    2006,
+    0,
+    14,
+    4.5,
+    [
+     1.8,
+     -1.2
+    ]
+   ]
+  ],
+  "inter": [
+   [
+    "turn the sun-eye (now facing west)",
+    2027.5,
+    0,
+    12.5
+   ],
+   [
+    "turn the prism (now facing north)",
+    2027.5,
+    0,
+    22.5
+   ]
+  ],
+  "events": [
+   [
+    0.325,
+    "Sun reaches the sun-eye"
+   ],
+   [
+    0.6775,
+    "Sun leaves the sun-eye"
+   ]
+  ],
+  "hasStartOK": false,
+  "intro": "The tunnels are pitch dark. Sun enters only through <b>skylight wells</b>. The <b>sun-eye</b> crystal catches it when the sun stands high enough, and <b>prisms</b> turn its beam (F). Glowing moss dimly lights the entry hall. A beam is light you can walk in, and a <b>sun-lock</b> it strikes opens the crystal door, but only while the beam holds. One beam cannot do everything: watch where the well-light falls, and when."
+ },
+ {
+  "i": 4,
+  "name": "Temple of the Sundial",
+  "start": [
+   3052.5,
+   0,
+   7.5,
+   0
+  ],
+  "goal": [
+   3087.5,
+   0,
+   42.5,
+   3
+  ],
+  "bounds": [
+   3000.5,
+   3094.5,
+   0.5,
+   49.5
+  ],
+  "killY": -1000000000,
+  "floorY": 0,
+  "day": 160,
+  "night": 40,
+  "startF": 0.16,
+  "rules": {
+   "shade": 10,
+   "night": 10,
+   "dapple": 2.5,
+   "sun": 30
+  },
+  "lamps": null,
+  "lampsW": [
+   [
+    "Noon Shrine",
+    3062.5,
+    0,
+    44.1,
+    4.5,
+    [
+     1.6,
+     -1.6
+    ]
+   ]
+  ],
+  "inter": [
+   [
+    "pull the dawn lever",
+    3022.5,
+    0,
+    28.9
+   ]
+  ],
+  "events": [
+   [
+    0.25,
+    "West (dawn) gate opens"
+   ],
+   [
+    0.37,
+    "West (dawn) gate closes"
+   ],
+   [
+    0.44,
+    "North (noon) gate opens"
+   ],
+   [
+    0.56,
+    "North (noon) gate closes"
+   ],
+   [
+    0.6399999999999999,
+    "East (evening) gate opens"
+   ],
+   [
+    0.76,
+    "East (evening) gate closes"
+   ]
+  ],
+  "hasStartOK": true,
+  "intro": "Three <b>sun-gates</b> open only while the gnomon's shadow lies on their <b>hour stone</b> (marked on your sundial), and close again after. The <b>Court of Hours</b> is roofed with slanted louvres that face the <b>morning</b> sun: light slips between the slats only until late morning. The North gate is also sealed by a <b>dawn lever</b> somewhere in the dark West Keep. Plan your day."
+ },
+ {
+  "i": 5,
+  "name": "The Drifting Isles",
+  "start": [
+   4000,
+   20,
+   2.5,
+   0
+  ],
+  "goal": [
+   4010,
+   20,
+   98,
+   3.2
+  ],
+  "bounds": [
+   3930,
+   4070,
+   -40,
+   130
+  ],
+  "killY": 4,
+  "floorY": -1000000000,
+  "day": 160,
+  "night": 40,
+  "startF": 0.12,
+  "rules": {
+   "shade": 22,
+   "night": 22,
+   "dapple": 3,
+   "sun": 30
+  },
+  "lamps": null,
+  "lampsW": [
+   [
+    "Skyhearth",
+    3997,
+    20,
+    -3,
+    4.5,
+    [
+     1.6,
+     1.6
+    ]
+   ]
+  ],
+  "inter": [],
+  "events": [
+   [
+    0.475,
+    "Sun clears the Shadow Fin: second light-bridge forms"
+   ]
+  ],
+  "hasStartOK": false,
+  "intro": "Islands drift above a sea of cloud. A <b>light-bridge</b> is solid only while its <b>sun-anchor</b> crystal is in sunlight: watch the passing clouds, and do not be on a bridge when it fades. The western way lies under a permanent <b>storm bank</b>. The eastern way begins with a <b>drop you cannot climb back</b>, into the lee of the <b>Shadow Fin</b>. Falling into the clouds is the end."
+ }
+]
+ERRS []

@@ -1,0 +1,4 @@
+=== level 1 First Light: 16 runs, 0 soft-locks, 1462 ms, max expansions 2532
+  checkpoints: maze start -> (5,2)S; Dawn Shrine -> (3,9)L (1.6 m)
+  switch states: -
+  longest time to goal: 146 s (from Dawn Shrine, sw=, start f=0.94)

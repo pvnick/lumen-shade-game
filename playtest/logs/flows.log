@@ -1,0 +1,19 @@
+title {"state":"start","level":0,"meter":100,"status":"lamp","f":0.131,"pos":[0,0,-77],"vel":0,"waiting":false,"resting":false,"cp":null,"deaths":0,"menu":false,"done":false,"deadUI":false,"start":true,"card":false,"hint":"","ev":"","muted":false}
+checkpointStart {"L1_cpAfterStart":null,"L1_afterDeath":{"cp":null,"pos":[5027.5,0,12.5],"state":"play","f":0.091},"L4_cpAfterStart":null,"L4_afterDeath":{"cp":null,"pos":[3052.5,0,7.5],"state":"play","f":0.171}}
+menuWhileDead {"justAfterL":{"state":"dead","menu":true},"after2s":{"state":"play","menu":true,"meter":97.3}}
+menuWhileDead_move {"pos0":[2008.7,0,7.5],"pos1":[2014,0,7.5],"state":"play","menu":true}
+menuWhileDeadVale {"state":"play","menu":true,"deadUI":false}
+restartMidJump {"before":[1002.7,8.57,-12.2],"after":[1002.7,7.4,-12.2],"vel":0,"state":"play","f":0.12,"card":false}
+restartOnSolved {"state":"levelwon","level":2,"meter":100,"status":"sun","f":0.12,"pos":[1001.6,7.4,72],"vel":0,"waiting":false,"resting":false,"cp":null,"deaths":0,"menu":false,"done":true,"deadUI":false,"start":false,"card":false,"hint":"Foto rekindles at the Village Gate","ev":"","muted":false}
+valeSpaceRespawn {"y0":0,"yAfter":1.02,"state":"play"}
+valeRest {"after3f":{"resting":true,"f":0.719,"hint":"Foto rests by the lamp until dawn..."},"after400f":{"resting":false,"f":0.143}}
+valeRestMorning {"resting":false,"hint":""}
+canopyLantern {"state":"play","level":0,"meter":100,"status":"lamp","f":0.34,"pos":[11.6,7.4,16.2],"vel":0,"waiting":false,"resting":false,"cp":"Canopy Lantern","deaths":2,"menu":false,"done":false,"deadUI":false,"start":false,"card":false,"hint":"Foto rekindles at the Canopy Lantern","ev":"","muted":false}
+solvedMenu {"state":"levelwon","menu":false,"done":true}
+escapeTitle {"openState":"start","openMenu":true,"closed":{"state":"start","menu":false,"start":true}}
+qualityMute {"q":"low","mutedAfterM":true,"hint":"Music off (M)","mutedAfter2M":false,"volMin":0,"volMax":1}
+resize "ok"
+mash {"bad":[],"n":0,"end":{"state":"play","level":4,"meter":95.8,"status":"shade","f":0.163,"pos":[3052.8,0.9,7.5],"vel":3.82,"waiting":false,"resting":false,"cp":null,"deaths":0,"menu":false,"done":false,"deadUI":false,"start":false,"card":false,"hint":"Music on (M)","ev":"West (dawn) gate opens in 14 s","muted":false}}
+sprintShade {"L1":{"tdark":4.4,"secs":{"dapple":2.5,"shade":23.5,"sun":4},"deaths":4},"L2":{"tdark":9.366666666666667,"secs":{"sun":6.9,"dapple":0.5,"shade":22.6},"deaths":2},"L3":{"tdark":null,"secs":{"dapple":30},"deaths":0},"L4":{"tdark":11.9,"secs":{"dapple":1.4,"shade":16.3,"sun":12.3},"deaths":1},"L5":{"tdark":2.3,"secs":{"sun":20.5,"dapple":1.4,"shade":8.1},"deaths":10}}
+blur {"vel":0}
+ERRS []
