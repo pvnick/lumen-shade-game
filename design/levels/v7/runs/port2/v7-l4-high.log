@@ -1,0 +1,11 @@
+
+=== L6 v7 Prism Hollow (drainMul 1.5) q=high {"q":"high","name":"v7 Prism Hollow (drainMul 1.5)","rules":{"shade":18,"night":18,"dapple":4.5,"sun":30},"startF":0.12,"lamps":["Orrery Lamp","Beam Lamp","Heart Lamp","Prism Gate Shrine"],"nearestLampToStart":"Prism Gate Shrine","dist":1.5,"nodes":177}
+SKIPPROBE {"startExposureHeldSun_s":141,"leavesSunAtF":null}
+SOLVE default2cyc  {"ok":true,"secs":71.3,"minM":"13","legMax":15.7,"waits":"36,5@f0.389 60,5@f0.539"}
+SOLVE margin25     {"ok":true,"secs":71.7,"minM":"39","legMax":16.9,"waits":"36,5@f0.396"}
+SOLVE margin15     {"ok":true,"secs":71.7,"minM":"39","legMax":16.9,"waits":"36,5@f0.396"}
+SOLVE rush         {"ok":false,"secs":null,"legMax":null,"waits":""}
+SOLVE rushSprint   {"ok":false,"secs":null,"legMax":null,"waits":""}
+NAIVE {"route":"1,5 > 2,5 > 3,5 > 4,5 > 5,5 > 6,5 > 7,5 > 8,5 > 9,5 > 10,5 > 11,5 > 12,5 > 13,5 > 14,5 > 15,5 > 16,5 > 17,5 > 18,5 > 19,5 > 20,5 > 21,5 > 22,5 > 23,5 > 24,5 > 25,5 > 26,5 > 27,5 > 28,5 > 29,5 > 30,5 > 31,5 > 32,5 > 33,5 > 34,5 > 35,5 > 36,5 > 36,4 > 36,3 > 36,2 > 37,2 > 38,2 > 39,2 > 40,2 > 41,2 > 42,2 > 43,2 > 44,2 > 45,2 > 46,2 > 47,2 > 48,2 > 49,2 > 50,2 > 50,3 > 50,4 > 50,5 > 51,5 > 52,5 > 53,5 > 54,5 > 55,5 > 56,5 > 57,5 > 58,5 > 59,5 > 60,5 > 61,5 > 62,5 > 63,5 > 64,5 > 65,5 > 66,5","result":"goes dark at 45,2 after 22 s (f=0.26)"}
+AUDIT q=high L6: 40 runs (5 cps x 4 sw x 2 t), softlocks=0, worst 192 s
+ERRORS []

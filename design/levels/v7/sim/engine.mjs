@@ -19,8 +19,13 @@ export function compile(L) {
   for (let x = 0; x < NX; x++) for (let z = 0; z < NZ; z++) { const c = at(x, z); if (c === 'S' || c === 'L') lamps.push({ x, z, start: c === 'S' }); if (c === 'S') start = [x, z]; if (c === 'G') goal = [x, z]; }
   lamps.sort((a, b) => a.x - b.x || a.z - b.z); lamps.forEach((l, i) => { l.name = (L.lampNames || [])[i] || `Lamp ${i + 1}`; });
   const lampSet = new Set(lamps.map(l => l.x + ',' + l.z));
+  // art decision (b), 10:25 AM: where a lamp ring (4.5 m, i.e. the 4 neighbour cells) overlaps a wall band, the lamp wins and
+  // the wall is cut at the ring: 'W' cells in a ring become floor, and no wall band (moving wall, tide, swell) applies there
+  const ringSet = new Set(); for (const l of lamps) for (const [dx, dz] of [[1,0],[-1,0],[0,1],[0,-1]]) ringSet.add((l.x + dx) + ',' + (l.z + dz));
+  const cutW = []; const at2 = (x, z) => { const c = at(x, z); if (c === 'W' && ringSet.has(x + ',' + z)) return '.'; return c; };
+  for (let x = 0; x < NX; x++) for (let z = 0; z < NZ; z++) if (at(x, z) === 'W' && ringSet.has(x + ',' + z)) cutW.push([x, z]);
   const CYC = L.day + L.night;
-  return { ...L, NX, NZ, at, lamps, lampSet, start, goal, CYC };
+  return { ...L, NX, NZ, at: at2, lamps, lampSet, ringSet, cutW, start, goal, CYC };
 }
 const inRect = (x, z, r, pad = 0) => x >= r[0] - pad && x <= r[2] + pad && z >= r[1] - pad && z <= r[3] + pad;
 export function clock(W, t) { const tc = ((t % W.CYC) + W.CYC) % W.CYC; return { tc, night: tc >= W.day, f: tc < W.day ? tc / W.day : null }; }
@@ -71,10 +76,12 @@ export function light(W, x, z, t, sw, P) {
   const key = x + ',' + z; if (W.lampSet.has(key)) return 'lamp';
   const c = W.at(x, z), ck = clock(W, t);
   if (c === 'W') return 'wall';
-  if (isEclipse(W, ck) && W.eclipseSwell) { for (const [dx, dz] of [[1,0],[-1,0],[0,1],[0,-1]]) if (W.at(x + dx, z + dz) === 'W') return 'wall'; }
+  const inRing = W.ringSet && W.ringSet.has(key);   // art decision (b): the lamp ring cuts wall bands
+  let src = null, safe = false; for (const m of W.mech) if (m.type === 'light' && (m.cells ? m.cells.includes(c) : inRect(x, z, m.rect, 0))) { const v = m.when(ck, sw, x, z); if (v && (!src || ORDER[v] > ORDER[src])) src = v; if (v && m.safe) safe = true; }
+  // art decision (a): inside a moonpetal's safe radius (3 m, inside its own cell) the petal wins over the tide of dark
+  if (!inRing && !safe && isEclipse(W, ck) && W.eclipseSwell) { for (const [dx, dz] of [[1,0],[-1,0],[0,1],[0,-1]]) if (W.at(x + dx, z + dz) === 'W') return 'wall'; }
   let shadow = null;
-  for (const m of W.mech) { if (m.type === 'light') continue; const h = mechHit(W, m, x, z, t, ck, sw, P); if (h === 'wall') return 'wall'; if (h) shadow = h; }
-  let src = null; for (const m of W.mech) if (m.type === 'light' && (m.cells ? m.cells.includes(c) : inRect(x, z, m.rect, 0))) { const v = m.when(ck, sw, x, z); if (v && (!src || ORDER[v] > ORDER[src])) src = v; }
+  for (const m of W.mech) { if (m.type === 'light') continue; const h = mechHit(W, m, x, z, t, ck, sw, P); if (h === 'wall') { if (inRing || safe) { shadow = 'shade'; continue; } return 'wall'; } if (h) shadow = h; }
   if (c === 'G') return 'sun';   // lit goal chamber
   let base;
   if (ck.night) base = 'night';

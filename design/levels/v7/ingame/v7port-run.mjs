@@ -18,7 +18,8 @@ for (const lid of lvls.split(',')) {
   console.log('SKIPPROBE', JSON.stringify(sk));
   const H2 = await p.evaluate(() => 2 * (__game.world.day + __game.world.night));
   for (const o0 of [{ tag: 'default2cyc' }, { margin: 25, tag: 'margin25' }, { margin: 15, tag: 'margin15' }, { wait: false, tag: 'rush' }, { wait: false, speed: 9, tag: 'rushSprint' }]) {
-    const r = await p.evaluate((l, o0, H2) => { const w = __game.world, o = { ...o0 }; delete o.tag; const t0 = w.startF * w.day; o.tEnd = t0 + H2; const x = __game.solve(l, o); return { ok: x.ok, secs: x.ok ? +(x.tEnd - t0).toFixed(1) : null, minM: x.minMeter, waits: x.steps ? x.steps.filter(s => s.type === 'wait').map(s => `${s.node}@f${s.f}`).join(' ') : '' }; }, lvl, o0, H2);
+    const r = await p.evaluate((l, o0, H2) => { const w = __game.world, o = { ...o0 }; delete o.tag; const t0 = w.startF * w.day; o.tEnd = t0 + H2; const x = __game.solve(l, o); let legMax = null; if (x.ok) { const K = __game.K; let last = null, chg = 0, prevS = null; legMax = 0; for (const st of x.steps) { const inL = K.nearLamp(new K.V3(st.p[0], st.p[1], st.p[2])) || st.node === w.nav.nodes[w.nav.goal].name; if (st.type === 'wait' && prevS && st.m >= prevS.m) chg += st.t - prevS.t; if (inL) { if (last !== null) legMax = Math.max(legMax, st.t - last - chg); last = st.t; chg = 0; } prevS = st; } legMax = +legMax.toFixed(1); }
+      return { ok: x.ok, secs: x.ok ? +(x.tEnd - t0).toFixed(1) : null, minM: x.minMeter, legMax, waits: x.steps ? x.steps.filter(s => s.type === 'wait').map(s => `${s.node}@f${s.f}`).join(' ') : '' }; }, lvl, o0, H2);
     console.log('SOLVE', o0.tag.padEnd(12), JSON.stringify(r));
   }
   console.log('NAIVE', JSON.stringify((await p.evaluate(l => __game.naive(l), lvl)).rush));

@@ -78,7 +78,7 @@ export const LEVELS = [];
       { type: 'cloud', lane: [2, 2, 17, 4], axis: 'x', dir: 1, from: -6, speed: 2.5, len: 5, count: 2, gap: 16, period: 45, phase: 0 },
       { type: 'tide', rect: [19, 3, 35, 3], elev: (x) => stones1.has(x) ? 3 : 1, base: 0.8, amp: 1.2, period: 20, phase: 0, nightRise: 0.8 },
       { type: 'tide', rect: [57, 3, 72, 3], elev: (x) => stones2.has(x) ? 3 : 1, base: 0.8, amp: 1.2, period: 20, phase: 5, nightRise: 0.8 },
-      { type: 'light', cells: ['m'], when: ck => (ck.night || ck.f > 0.93) ? 'moon' : null } ] }); }
+      { type: 'light', cells: ['m'], safe: true, when: ck => (ck.night || ck.f > 0.93) ? 'moon' : null } ] }); }   // petal safe: wins over the tide (art decision a)
 
 // ---------------------------------------------------------------- 4. Prism Hollow
 { const G = grid(67, 11);
