@@ -1,0 +1,119 @@
+[
+  {
+    "file": "sfx/rekindle.mp3",
+    "raw": "raw/sfx-rekindle.raw.mp3",
+    "kind": "sfx",
+    "bytes": 13004,
+    "raw_bytes": 38484,
+    "duration_s": 1.0138958333333334,
+    "md5": "75734edb8599baf87832a087c43aef3a",
+    "norm": {
+      "method": "peak_to_-3dBFS_plus_limiter",
+      "src_peak_db": -26.28652075504677,
+      "gain_db": 23.28652075504677
+    },
+    "stats": {
+      "duration_s": 1.0138958333333334,
+      "peak_dbfs": -3.3718305083202367,
+      "rms_dbfs": -27.40768663834192,
+      "clipped_samples": 0,
+      "near_silence": false
+    },
+    "loudness": {
+      "lufs": -21.9,
+      "lra": 0.0,
+      "true_peak_dbfs": -3.4
+    },
+    "flags": [],
+    "channels": 1,
+    "bitrate_kbps": 96
+  },
+  {
+    "file": "sfx/open.mp3",
+    "raw": "raw/sfx-open.raw.mp3",
+    "kind": "sfx",
+    "bytes": 17324,
+    "raw_bytes": 41828,
+    "duration_s": 1.3729791666666666,
+    "md5": "fa1829ee9de8f0c426e152ec26b13fe2",
+    "norm": {
+      "method": "peak_to_-3dBFS_plus_limiter",
+      "src_peak_db": -18.032162261672976,
+      "gain_db": 15.032162261672976
+    },
+    "stats": {
+      "duration_s": 1.3729791666666666,
+      "peak_dbfs": -3.3560372716123394,
+      "rms_dbfs": -18.926285541503344,
+      "clipped_samples": 0,
+      "near_silence": false
+    },
+    "loudness": {
+      "lufs": -15.9,
+      "lra": 0.0,
+      "true_peak_dbfs": -3.4
+    },
+    "flags": [],
+    "channels": 1,
+    "bitrate_kbps": 96
+  },
+  {
+    "file": "sfx/creep.mp3",
+    "raw": "raw/sfx-creep.raw.mp3",
+    "kind": "sfx",
+    "bytes": 14156,
+    "raw_bytes": 37231,
+    "duration_s": 1.1073541666666666,
+    "md5": "662a9ce2e5d50fc7a9f414e4916b2d89",
+    "norm": {
+      "method": "peak_to_-3dBFS_plus_limiter",
+      "src_peak_db": -27.631836195127665,
+      "gain_db": 24.0
+    },
+    "stats": {
+      "duration_s": 1.1073541666666666,
+      "peak_dbfs": -3.881586736558354,
+      "rms_dbfs": -22.06453313692071,
+      "clipped_samples": 0,
+      "near_silence": false
+    },
+    "loudness": {
+      "lufs": -19.4,
+      "lra": 0.0,
+      "true_peak_dbfs": -3.9
+    },
+    "flags": [],
+    "channels": 1,
+    "bitrate_kbps": 96
+  },
+  {
+    "file": "sfx/tick.mp3",
+    "raw": "raw/sfx-tick.raw.mp3",
+    "kind": "sfx",
+    "bytes": 2060,
+    "raw_bytes": 25946,
+    "duration_s": 0.1153125,
+    "md5": "8cd0971f4997343bf9339df082b7fae3",
+    "norm": {
+      "method": "peak_to_-3dBFS_plus_limiter",
+      "src_peak_db": -4.447495896737081,
+      "gain_db": 1.447495896737081
+    },
+    "stats": {
+      "duration_s": 0.1153125,
+      "peak_dbfs": -3.915643375694813,
+      "rms_dbfs": -29.98487670641631,
+      "clipped_samples": 0,
+      "near_silence": false
+    },
+    "loudness": {
+      "lufs": -70.0,
+      "lra": 0.0,
+      "true_peak_dbfs": -3.9
+    },
+    "flags": [],
+    "channels": 1,
+    "bitrate_kbps": 96,
+    "note": "First take was nearly silent (peak about -60 dBFS) and was not used. This delivery is take 2, billed 5 additional credits."
+  }
+]
