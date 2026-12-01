@@ -28,7 +28,7 @@ vec3 umbralSurface(vec2 wxz, float edge){
   vec3 c = uInkCol * (0.7 + 0.55 * ink);
   float rim = 1.0 - smoothstep(0.0, 0.38, edge);
   float line = 1.0 - smoothstep(0.0, 0.07, edge);
-  return c + uRimCol * (rim * 0.32 + line * 0.75) * (1.0 + 0.8 * uPulse);
+  return c + uRimCol * (rim * 0.35 + line * 1.1) * (1.0 + 0.8 * uPulse);
 }
 `;
 
@@ -39,7 +39,7 @@ export class V7FX {
     this.time = { value: 0 };
     this.tex = {};
     this.umbral = {   // shared by every umbral surface (static walls, movers, decals): one look, one set of uniforms
-      uTime: this.time, uInkCol: { value: new THREE.Color(0x0b0816) }, uRimCol: { value: new THREE.Color(0x8f86b8) },
+      uTime: this.time, uInkCol: { value: new THREE.Color(0x0b0816) }, uRimCol: { value: new THREE.Color(0xa49ad6) },
       uInk: { value: null }, uHasInk: { value: 0 }, uPulse: { value: 0 }, uSwell: { value: 0 },
     };
     this._tick = [];
@@ -157,7 +157,7 @@ export class V7FX {
           #include <fog_pars_fragment>
           void main(){
             float n = v7n(vec2(vW.x + vW.z, vW.y * 2.0 - uTime * 0.6) * 1.3);
-            float a = pow(1.0 - vUp, 1.6) * (0.55 + 0.35 * n) * uOn;
+            float a = pow(1.0 - vUp, 1.3) * (0.7 + 0.3 * n) * uOn;
             vec3 c = uInkCol * 1.2 + uRimCol * 0.12 * (1.0 - vUp);
             gl_FragColor = vec4(c, a);
             #include <fog_fragment>
@@ -473,20 +473,24 @@ export class V7FX {
     const halo = new T.Sprite(new T.SpriteMaterial({ map: this._glow(), color: 0x2a1f44, fog: false, transparent: true, depthWrite: false, opacity: 0.5 }));
     halo.scale.setScalar(size * 2.4); halo.renderOrder = 0; grp.add(halo);
     grp.visible = false;
-    const D = new T.Vector3(), H = new T.Vector3(), S = new T.Vector3();
+    const D = new T.Vector3(), H = new T.Vector3(), S = new T.Vector3(), N = new T.Vector3(), AX = new T.Vector3();
     const update = (camera, sunDir, s = {}) => {
       const mode = s.mode ?? 'full'; grp.visible = mode !== 'hidden'; if (!grp.visible) return;
       S.copy(sunDir).normalize();
       if (s.dir) H.copy(s.dir).normalize(); else { H.set(-S.x, Math.max(0.1, S.y * 0.5), -S.z).normalize(); }
-      const e = smooth(0, 1, s.eclipse ?? 0);
-      D.copy(H).lerp(S, e).normalize();
+      // eclipse travel in two legs: home -> a staging point ~3 sun-widths beside the sun (first 30 %), then it edges onto the
+      // disc (last 70 %, >= 3 s with the default 5 s lead), so the "black disc edges onto the sun" beat is always readable.
+      const e = sat(s.eclipse ?? 0);
+      AX.crossVectors(S, H); if (AX.lengthSq() < 1e-6) AX.set(0, 1, 0); AX.normalize();
+      N.copy(S).applyAxisAngle(AX, -(o.stage ?? 0.2));          // staging point, on the home side of the sun
+      if (e < 0.3) D.copy(H).lerp(N, smooth(0, 0.3, e)).normalize(); else D.copy(N).lerp(S, smooth(0.3, 1, e)).normalize();
       grp.position.copy(camera.position).addScaledVector(D, dist); grp.quaternion.copy(camera.quaternion);
       const smudge = mode === 'smudge';
       grp.scale.setScalar(smudge ? 0.7 : 1);
       disc.material.opacity = smudge ? 0.28 : 1;
       halo.material.opacity = smudge ? 0.35 : 0.5;
       cor.visible = !smudge;
-      cor.material.color.setScalar(0.9 + 1.6 * e);   // corona flares as it covers the sun (bloom picks it up)
+      cor.material.color.setScalar(0.9 + 1.6 * smooth(0.6, 1, e));   // corona flares as it covers the sun (bloom picks it up)
       cor.rotation.z += 0.0008;
     };
     return { object: grp, update };
@@ -494,11 +498,11 @@ export class V7FX {
 
   // Eclipse look (A2): from the eclipse rule window [t0, t1] (seconds on the level clock) and the rule's swell (m),
   // returns everything the visuals need. Feed out.swell to fx.umbral.uSwell.value (every umbral surface swells together).
-  //   approach: Counter-Sun travel (starts lead=3.5 s before t0, so it is seen >= 3 s ahead), dim: 0..1 world dimming,
+  //   approach: Counter-Sun travel (starts lead=5 s before t0; the last 3.5 s are the disc edging onto the sun), dim: 0..1 dimming,
   //   inhale: 0..1 pulse just before the swell (rims brighten, motes rush inward; the footprint never shrinks),
   //   swell: visual swell in metres: reaches full 0.4 s BEFORE the rule does and releases only after it (never understates).
   eclipse(t, t0, t1, swellMax = 4, o = {}) {
-    const lead = o.lead ?? 3.5, rel = o.release ?? 1.5;
+    const lead = o.lead ?? 5, rel = o.release ?? 1.5;
     const approach = smooth(t0 - lead, t0, t) * (1 - smooth(t1, t1 + rel, t));
     const dim = smooth(t0 - 1.2, t0, t) * (1 - smooth(t1, t1 + rel, t));
     const inhale = smooth(t0 - 1.4, t0 - 0.5, t) * (1 - smooth(t0 - 0.5, t0 + 0.4, t));
@@ -521,10 +525,10 @@ export class V7FX {
   lampWard(r = 4.5, o = {}) {
     const mat = this._flatMat(/* glsl */`
       float d = length(vL); float x = d - uR;
-      float band = exp(-x * x / 0.018) * 0.95;
-      float fill = (1.0 - smoothstep(uR - 0.6, uR, d)) * 0.13;
-      float a = atan(vL.y, vL.x); float tick = step(0.78, fract(a / 6.2831853 * 16.0 + uTime * 0.03)) * exp(-pow(x + 0.35, 2.0) / 0.01) * 0.7;
-      outc = vec4(uWard * (1.2 + band), clamp(band + fill + tick, 0.0, 1.0));`,
+      float band = exp(-x * x / 0.02) * 0.8;
+      float fill = (1.0 - smoothstep(uR - 0.6, uR, d)) * 0.10;
+      float a = atan(vL.y, vL.x); float tick = step(0.78, fract(a / 6.2831853 * 16.0 + uTime * 0.03)) * exp(-pow(x + 0.35, 2.0) / 0.01) * 0.45;
+      outc = vec4(uWard * (0.75 + 0.35 * band), clamp(band + fill + tick, 0.0, 0.85));`,
       { uR: { value: r }, uWard: { value: new this.T.Color(o.color ?? 0xffc46a) } }, 'uniform float uR; uniform vec3 uWard;');
     const m = this._flat(new this.T.CircleGeometry(r + 0.35, 64), mat, o.y ?? 0.06); m.renderOrder = 4; m.name = 'LampWard';
     return { object: m, uniforms: mat.uniforms };

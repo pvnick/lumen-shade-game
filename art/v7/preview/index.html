@@ -1,0 +1,195 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Lumen v7 art preview</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/game/vendor/three.module.js"}}</script></head><body>
+<script type="module">
+// Preview harness for the v7 art kit. Serve the repo root (python3 -m http.server 8799) and open
+// /art/v7/preview/index.html?scene=walls&mode=after&q=mobile   (scenes: walls, orrery, gaze, front, tide, twin, louvre, eclipse, evil, lamp, props)
+import * as THREE from 'three';
+import { GLTFLoader } from '/game/vendor/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from '/art/lumen-assets/web/vendor/meshopt_decoder.module.js';
+import { AssetLib } from '/art/lumen-assets/web/assets.js';
+import { V7FX } from '../web/v7fx.js';
+const Q = new URLSearchParams(location.search), scene_ = Q.get('scene') || 'walls', mode = Q.get('mode') || 'after', q = Q.get('q') || 'mobile';
+const W = +(Q.get('w') || 844), H = +(Q.get('h') || 390), AFTER = mode === 'after';
+window.__err = null; window.onerror = (m) => { window.__err = String(m); };
+try {
+const renderer = new THREE.WebGLRenderer({ antialias: q === 'high', preserveDrawingBuffer: true });
+renderer.setPixelRatio(1); renderer.setSize(W, H); renderer.shadowMap.enabled = true; renderer.shadowMap.type = q === 'high' ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0; document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene(); const sky = new THREE.Color(0xcfd8f2); scene.background = sky; scene.fog = new THREE.Fog(0xd6dcf0, 40, 140);
+const camera = new THREE.PerspectiveCamera(55, W / H, 0.1, 800);
+const hemi = new THREE.HemisphereLight(0x8fa8d8, 0x3a2a50, 0.55); scene.add(hemi);   // same as game/main.js at full day
+const sun = new THREE.DirectionalLight(0xffe2b0, 3.3); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
+const sc = sun.shadow.camera; sc.left = sc.bottom = -34; sc.right = sc.top = 34; sc.near = 1; sc.far = 160; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03; sc.updateProjectionMatrix();
+scene.add(sun); scene.add(sun.target);
+const setSun = (x, y, z) => { sun.position.set(x, y, z); sun.target.position.set(0, 0, 0); };
+setSun(-28, 42, 18);
+const tl = new THREE.TextureLoader(); const TEX = {}; for (const n of ['grass','crystal','stone','temple_tile','moss_soil','cloud_rock']) TEX[n] = await tl.loadAsync('/art/lumen-assets/web/dream/' + n + '.webp');
+const texOf = (p, rep) => { const t = TEX[p.split('/').pop().replace('.webp','')].clone(); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); return t; };
+const groundMat = (p = '/art/lumen-assets/web/dream/grass.webp', rep = 18) => Q.get('plain') ? new THREE.MeshStandardMaterial({ color: 0x99aa66 }) : Q.get('lam') ? new THREE.MeshLambertMaterial({ map: texOf(p, rep) }) : new THREE.MeshStandardMaterial({ map: texOf(p, rep), roughness: 1, metalness: 0 });
+const ground = (size = 160, mat = groundMat()) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size), mat); m.rotation.x = -Math.PI / 2; m.receiveShadow = true; scene.add(m); return m; };
+const lib = new AssetLib(THREE, GLTFLoader, MeshoptDecoder, { base: '/art/lumen-assets/web/packs/' });
+await lib.load(['lumen-trees', 'lumen-foliage', 'lumen-mystic', 'lumen-temple', 'lumen-village']);
+const lib7 = new AssetLib(THREE, GLTFLoader, MeshoptDecoder, { base: '/art/v7/web/' }); await lib7.load(['lumen-v7']);
+const fx = new V7FX(THREE, { quality: q, base: '/art/v7/web/' }); await fx.load();
+const put = (L, name, x, z, yaw = 0, s = 1, y = 0) => { const o = L.clone(name); o.position.set(x, y, z); o.rotation.y = yaw; o.scale.setScalar(s); scene.add(o); return o; };
+// Foto stand-in: glow orb + the game's light ring (same texture recipe as main.js v6.2)
+const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); const r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.4, 'rgba(255,255,255,0.4)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+const ringTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), s = 128, cc = 64; const gr = g.createRadialGradient(cc, cc, cc * 0.25, cc, cc, cc);
+  gr.addColorStop(0, 'rgba(255,255,255,0.16)'); gr.addColorStop(0.58, 'rgba(255,255,255,0.06)'); gr.addColorStop(0.72, 'rgba(255,255,255,0.95)'); gr.addColorStop(0.84, 'rgba(255,255,255,0.7)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, s, s); return new THREE.CanvasTexture(c); })();
+function foto(x, z, y = 0, ringCol = 0xffd34d, evil = 0) {
+  const g = new THREE.Group(); g.position.set(x, y, z); scene.add(g);
+  const b = new THREE.Mesh(new THREE.SphereGeometry(0.32, 16, 12), new THREE.MeshStandardMaterial({ color: 0xbff8ff, emissive: 0x9ff8ff, emissiveIntensity: 1.6 })); b.position.y = 0.5; b.castShadow = true; g.add(b);
+  const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0x9ff8ff, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending })); h.scale.setScalar(2.2); h.position.y = 0.5; g.add(h);
+  const rm = new THREE.MeshBasicMaterial({ map: ringTex, color: ringCol, transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide });
+  if (AFTER) { fx.patchFotoRing(rm); rm.userData.setEvil(evil); }
+  const ring = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 1.75), rm); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.05; ring.renderOrder = 5; g.add(ring);
+  return g;
+}
+function oldLampRing(x, z) { const r = new THREE.Mesh(new THREE.RingGeometry(4.2, 4.5, 48), new THREE.MeshBasicMaterial({ color: 0xffc070, transparent: true, opacity: 0.35, depthWrite: false }));
+  r.rotation.x = -Math.PI / 2; r.position.set(x, 0.05, z); scene.add(r); }
+function lamp(kind, x, z, s = 1) { const o = put(lib, kind === 'post' ? 'Lamp_Post' : 'Lamp_Shrine', x, z, 0, s);
+  const L = new THREE.PointLight(0xffb060, 18, 14, 1.6); L.position.set(x, kind === 'post' ? 2.2 : 1.4, z); scene.add(L);
+  if (AFTER) { const w = fx.lampWard(4.5); w.object.position.x = x; w.object.position.z = z; scene.add(w.object); } else oldLampRing(x, z); return o; }
+function hedge(rect, flowers) {   // bushes along a rect band
+  const [cx, cz, w, d, yaw = 0] = rect, list = [], n = Math.max(2, Math.round(w / 1.6));
+  for (let i = 0; i < n; i++) for (let j = 0; j < Math.max(1, Math.round(d / 1.8)); j++) {
+    const lx = -w / 2 + (i + 0.5) * w / n, lz = -d / 2 + (j + 0.5) * d / Math.max(1, Math.round(d / 1.8));
+    list.push({ x: cx + lx * Math.cos(yaw) + lz * Math.sin(yaw), z: cz - lx * Math.sin(yaw) + lz * Math.cos(yaw), yaw: i * 1.7 + j, s: (AFTER ? 0.85 : 1.05) + 0.12 * Math.sin(i * 3.1 + j) }); }
+  const g = lib.instanced(flowers ? 'Bush_Flowers' : 'Bush', list); scene.add(g);
+  if (AFTER) fx.umbralWrap(g);
+  return g;
+}
+const probes = {};
+const probe = (k, x, y, z) => { probes[k] = new THREE.Vector3(x, y, z); };
+let tick = () => {};
+const look = (px, py, pz, tx, ty, tz) => { camera.position.set(px, py, pz); camera.lookAt(tx, ty, tz); };
+const S = {
+  walls() {
+    ground();
+    const rects = [[-2, -9, 12, 3.2, 0], [5, -17, 12, 3.2, 0.12]];
+    hedge(rects[0], false); hedge(rects[1], true);
+    if (AFTER) { const b = fx.umbralBand(rects, { veil: 2.2 }); scene.add(b.object); }
+    put(lib, 'Tree_Oak_A', 9, -6, 0.4, 1.0); put(lib, 'Tree_Oak_B', -6.5, -2.5, 0.8, 1.0); put(lib, 'Cottage_Small', -11, -15, -0.4, 0.9); put(lib, 'Fence', 9, -1, 0.2);
+    put(lib, 'Rock_B', 3.5, -3.5, 0.3); put(lib, 'Flowers_A', -2.5, -4, 0); put(lib, 'Grass_Tall', 2, -5.5, 0); put(lib, 'Stepping_Stones', 7, -12.5, 0.5);
+    setSun(34, 30, 10); lamp('shrine', -3.2, 1.6); foto(0, 0);
+    probe('wall_front', -4, 0.4, -7.45); probe('wall_far', 2, 0.6, -15.45); probe('open_shade', -11.4, 0.02, -4.2); probe('sun', -0.8, 0.02, -3.0); probe('sun_lane', -1, 0.02, -12.6);
+    if (Q.get('cam') === 'high') look(0, 8, 8, 0, 0, -8); else look(0, 4.2, 6.4, 0, 0.4, -6);
+  },
+  dbg() {
+    ground(); const b = new THREE.Mesh(new THREE.BoxGeometry(3,3,3), new THREE.MeshStandardMaterial({color:0xff8844})); b.position.set(0,1.5,-6); b.castShadow = true; scene.add(b);
+    probe('shade', -2.5, 0.02, -7); probe('sun', 2, 0.02, -2);
+    look(0, 6, 8, 0, 0, -5);
+  },
+  orrery() {
+    ground(160, groundMat('/art/lumen-assets/web/dream/crystal.webp', 22)); setSun(-6, 50, 10);
+    const cr = put(lib7, 'Orrery_Crown', 0, 0, 0, 2.24, 14); if (Q.get('nocrown')) cr.visible = false; const rot = cr.getObjectByName('Orrery_Crown_Rotor'); const yaw = 0.5; if (rot) rot.rotation.y = yaw;
+    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; put(lib, i % 2 ? 'Column_Broken' : 'Column', Math.cos(a) * 23.5, -Math.sin(a) * 23.5, a); }
+    if (AFTER) { const s = fx.sectorDecal({ r0: 1.5, r1: 22.4, width: 80, lead: 33 }); s.set(yaw); scene.add(s.object); }
+    foto(14, -12); lamp('shrine', 0, 26);
+    if (Q.get('cam') === 'top') look(0, 70, 0.01, 0, 0, 0); else look(0, 24, 40, 0, 4, -4);
+  },
+  gaze() {
+    ground(160, groundMat('/art/lumen-assets/web/dream/stone.webp', 20)); scene.background = new THREE.Color(0xd8dcef); setSun(20, 40, 10);
+    const pil = [[-4, -6, 1.3], [5, -12, 1.3], [-3, -18, 1.3]];
+    for (const p of pil) put(lib, 'Crystal_Cluster_C', p[0], p[1], p[0], 1.1);
+    if (AFTER) { const g = fx.gaze({ rect: [-22, -34, 22, 8], pivot: [-48, -12], half: 9, lead: 26, pillars: pil }); g.set(-0.25, 1); scene.add(g.object);
+      const cs = fx.counterSun({}); scene.add(cs.object); tick = () => cs.update(camera, new THREE.Vector3(0.5, 0.6, 0.2), { mode: 'full', dir: new THREE.Vector3(-0.45, 0.2, -1) }); }
+    foto(6, -3); lamp('shrine', 9, 4);
+    look(4, 14, 16, -6, 0, -10);
+  },
+  front() {
+    ground(160, groundMat('/art/lumen-assets/web/dream/temple_tile.webp', 20));
+    if (AFTER) { const f = fx.front({ width: 26, depth: 30 }); f.object.position.set(-4, 0, -8); f.set(0.75, 0); scene.add(f.object); }
+    const bz = [[2, -3], [6, -12], [3, -18]].map(([x, z], i) => { const m = put(lib7, 'Sun_Brazier', x, z, 0.3); if (AFTER) { const b = fx.brazier(m); if (i === 0) b.light(); return b; } });
+    foto(5, -6); lamp('shrine', 10, 3);
+    look(9, 6, 5, -2, 0.5, -9);
+  },
+  tide() {
+    ground(160, groundMat('/art/lumen-assets/web/dream/moss_soil.webp', 20)); setSun(-20, 30, 20); sun.intensity = 1.6; hemi.intensity = 0.4; scene.background = new THREE.Color(0xa9a8cf);
+    const stones = [[-2, -4], [1, -8], [-1.5, -12], [2, -15]];
+    for (const [x, z] of stones) { const o = put(lib, 'Stepping_Stones', x, z, x, 1.4, 0.15); if (AFTER) o.traverse(m => { if (m.isMesh) { m.material = m.material.clone(); fx.rim(m.material, 0xeaf2ff, 1.6, 1.2); } }); }
+    if (AFTER) { const t = fx.tide([30, 26]); t.object.position.set(0, 0, -10); t.set(0.12, 1); scene.add(t.object); }
+    for (const [x, z] of [[4, -6], [-5, -10], [5, -14]]) { const m = put(lib7, 'Moonpetal', x, z, 0, 2.0); if (AFTER) fx.moonpetal(m, 1); }
+    put(lib, 'Tree_Gloom', -9, -16, 0.2, 1);
+    foto(-2, -4, 0.5); lamp('shrine', 0, 3);
+    look(0, 9, 8, 0, 0, -9);
+  },
+  twin() {
+    ground(160, groundMat('/art/lumen-assets/web/dream/cloud_rock.webp', 20)); scene.background = new THREE.Color(0xc9d6f5);
+    const white = new THREE.Group(); for (let i = 0; i < 5; i++) { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(2.2 + i % 2, 2), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 }));
+      m.scale.y = 0.55; m.position.set(i * 1.8 - 3.6, 0, Math.sin(i) * 1.2); m.castShadow = true; white.add(m); } white.position.set(6, 16, -22); scene.add(white);
+    if (AFTER) { const t = fx.blackTwin({ r: 4 }); t.object.position.set(-6, 5, -10); t.setVel(1, 0); scene.add(t.object);
+      const d = fx.umbralDisc(4); d.object.position.set(-6, 0.04, -10); scene.add(d.object); }
+    foto(3, -4); lamp('shrine', 6, 3);
+    look(2, 9, 10, -2, 3, -12);
+  },
+  louvre() {
+    ground(160, groundMat('/art/lumen-assets/web/dream/temple_tile.webp', 20)); setSun(-8, 40, -6);
+    for (let i = 0; i < 4; i++) { put(lib, 'Wall_Block', -3.2, -i * 4.2, Math.PI / 2, 1.0); put(lib, 'Wall_Block', 3.2, -i * 4.2, Math.PI / 2, 1.0); }
+    const states = [[0, 0], [0, 1], [1, 0], [0, 0]];
+    states.forEach(([o, r], i) => { const m = put(lib7, 'Louvre_Span', 0, -i * 4.2, 0, 1.0, 4.3); m.scale.set(1.45, 1, 1.05);
+      if (AFTER) { const L = fx.louvre(m); L.set(o, r); if (o < 0.5) { const b = fx.umbralBand([[0, -i * 4.2, 5.6, 4.0, 0]], { veil: 1.0 }); scene.add(b.object); } } });
+    foto(0, 4); lamp('post', 2, 7);
+    look(5.5, 9, 10, 0, 0, -6);
+  },
+  eclipse() {
+    ground(); setSun(30, 34, -40);
+    hedge([-1, -9, 14, 3.2, 0], false); hedge([5.5, -18, 13, 3.2, 0.12], true);
+    const t = +(Q.get('t') || 0.5);   // seconds relative to the eclipse window start (-3 = telegraph, 0.5 = in it)
+    if (AFTER) { const e = fx.eclipse(10 + t, 10, 18, 4);
+      const b = fx.umbralBand([[-1, -9, 14, 3.2, 0], [5.5, -18, 13, 3.2, 0.12]]); scene.add(b.object);
+      fx.applyEclipse(e, { sun, hemi, fog: scene.fog, base: { sun: 3.3, hemi: 0.55, fogColor: new THREE.Color(0xd6dcf0) } });
+      scene.background = new THREE.Color(0xcfd8f2).lerp(new THREE.Color(0x6d7099), 0.5 * e.dim);
+      const cs = fx.counterSun({}); scene.add(cs.object); tick = () => cs.update(camera, sun.position.clone().normalize(), { mode: 'full', eclipse: e.approach });
+      const sd = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xfff2c0, fog: false, depthWrite: false })); sd.scale.setScalar(70); scene.add(sd);
+      const pos = () => sd.position.copy(camera.position).addScaledVector(sun.position.clone().normalize(), 395); const t0 = tick; tick = () => { t0(); pos(); }; }
+    foto(0, 0); lamp('shrine', -5.5, 2.5);
+    look(0, 5, 11, 8, 14, -20);
+  },
+  evil() {
+    const gm = groundMat(); ground(160, gm); setSun(-10, 40, 20);
+    put(lib, 'Column', -3, -6, 0, 1.2); put(lib, 'Column', 4, -9, 0, 1.2);
+    if (AFTER) { const et = fx.evilTint({ cells: 24, cell: 2 }); et.patch(gm);
+      et.update(0, -6, (x, z) => { const inLee = (Math.abs(x + 3 + (z + 6) * -0.0) < 1.2 && z < -6) || (Math.abs(x - 4) < 1.2 && z < -9); return (x > -12 && !inLee) ? 1 : 0; }); }
+    foto(1.5, -2, 0, 0xffd34d, 1); lamp('shrine', -14, 2);
+    look(1.5, 7.5, 7, 0, 0, -6);
+  },
+  lamp() {
+    ground(); put(lib, 'Tree_Oak_B', -6, -10, 0.3, 1.0);
+    lamp('shrine', 0, 0); foto(1.4, 0.8);
+    if (AFTER) { const m = fx.sunMote(); m.object.position.set(5, 1.2, -5); scene.add(m.object);
+      const lf = fx.leafFall({}); lf.setTarget(-2, -7, 3, 0); lf.setOn(1); scene.add(lf.object); fx.time.value = 1.3; }
+    put(lib7, 'Bell_Root', 4, -2, -0.5); put(lib, 'Lever_Base', 4, -2, -0.5);
+    put(lib7, 'Hour_Mark', -3, 3, 0);
+    look(2, 6.5, 9, 0, 0, -3);
+  },
+  props() {
+    ground(200, groundMat('/art/lumen-assets/web/dream/stone.webp', 30)); setSun(-20, 40, 30);
+    const names = ['Lamp_Shrine', 'Rime_Lantern', 'Sun_Brazier', 'Sun_Pipe_Mouth', 'Bell_Root', 'Moonpetal', 'Hour_Mark', 'Louvre_Span'];
+    names.forEach((n, i) => { const L = n === 'Lamp_Shrine' ? lib : lib7; const o = put(L, n, -17.5 + i * 5, 0, 0.5, n === 'Moonpetal' ? 2.5 : 1, n === 'Louvre_Span' ? 1.5 : 0);
+      if (n === 'Louvre_Span') { o.scale.setScalar(0.7); if (AFTER) fx.louvre(o).set(0.5, 0); } if (n === 'Sun_Brazier' && AFTER) fx.brazier(o).light(); if (n === 'Moonpetal' && AFTER) fx.moonpetal(o, 1); });
+    put(lib, 'Lever_Base', 2.5, 0, 0.5);
+    const cr = put(lib7, 'Orrery_Crown', 0, -16, 0, 0.75, 4.5); const r = cr.getObjectByName('Orrery_Crown_Rotor'); if (r) r.rotation.y = 0.4;
+    look(0, 9, 15, 0, 1.5, -4);
+  },
+};
+S[scene_]();
+if (Q.get('box')) { const b = new THREE.Mesh(new THREE.BoxGeometry(3,3,3), new THREE.MeshStandardMaterial({color:0xff8844})); b.position.set(4,1.5,-4); b.castShadow = true; scene.add(b); }
+if (Q.get('nb')) { sun.shadow.bias = 0; sun.shadow.normalBias = 0; }
+if (Q.get('nolamp')) scene.traverse(o => { if (o.isPointLight) o.intensity = 0; });
+if (Q.get('hemi')) hemi.intensity = +Q.get('hemi');
+if (Q.get('notone')) renderer.toneMapping = THREE.NoToneMapping;
+if (Q.get('nofog')) scene.fog = null;
+// settle animations a little, then render
+for (let i = 0; i < 6; i++) { fx.update(0.25, camera); tick(); }
+renderer.render(scene, camera);
+const out = {}; for (const [k, v] of Object.entries(probes)) { const p = v.clone().project(camera); out[k] = [Math.round((p.x + 1) / 2 * W), Math.round((1 - p.y) / 2 * H)]; }
+window.__probes = out;
+let nc = 0; scene.traverse(o => { if (o.castShadow) nc++; });
+window.__stats = { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, casters: nc, smap: !!sun.shadow.map, scl: [sc.left, sc.right], sunpos: sun.position.toArray(), progs: renderer.info.programs.length };
+} catch (e) { window.__err = e.stack || String(e); }
+window.__done = true;
+</script></body></html>

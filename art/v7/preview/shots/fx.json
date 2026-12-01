@@ -1,0 +1,205 @@
+{
+ "../preview/shots/orrery.png": {
+  "err": null,
+  "probes": {},
+  "stats": {
+   "calls": 18,
+   "tris": 3526,
+   "casters": 15,
+   "smap": true,
+   "scl": [
+    -34,
+    34
+   ],
+   "sunpos": [
+    -6,
+    50,
+    10
+   ],
+   "progs": 10
+  }
+ },
+ "../preview/shots/gaze.png": {
+  "err": null,
+  "probes": {},
+  "stats": {
+   "calls": 15,
+   "tris": 1644,
+   "casters": 10,
+   "smap": true,
+   "scl": [
+    -34,
+    34
+   ],
+   "sunpos": [
+    20,
+    40,
+    10
+   ],
+   "progs": 12
+  }
+ },
+ "../preview/shots/front.png": {
+  "err": null,
+  "probes": {},
+  "stats": {
+   "calls": 23,
+   "tris": 3878,
+   "casters": 13,
+   "smap": true,
+   "scl": [
+    -34,
+    34
+   ],
+   "sunpos": [
+    -28,
+    42,
+    18
+   ],
+   "progs": 12
+  }
+ },
+ "../preview/shots/tide.png": {
+  "err": null,
+  "probes": {},
+  "stats": {
+   "calls": 23,
+   "tris": 11319,
+   "casters": 18,
+   "smap": true,
+   "scl": [
+    -34,
+    34
+   ],
+   "sunpos": [
+    -20,
+    30,
+    20
+   ],
+   "progs": 12
+  }
+ },
+ "../preview/shots/twin.png": {
+  "err": null,
+  "probes": {},
+  "stats": {
+   "calls": 14,
+   "tris": 1764,
+   "casters": 10,
+   "smap": true,
+   "scl": [
+    -34,
+    34
+   ],
+   "sunpos": [
+    -28,
+    42,
+    18
+   ],
+   "progs": 10
+  }
+ },
+ "../preview/shots/louvre.png": {
+  "err": null,
+  "probes": {},
+  "stats": {
+   "calls": 40,
+   "tris": 2298,
+   "casters": 30,
+   "smap": true,
+   "scl": [
+    -34,
+    34
+   ],
+   "sunpos": [
+    -8,
+    40,
+    -6
+   ],
+   "progs": 12
+  }
+ },
+ "../preview/shots/eclipse_telegraph.png": {
+  "err": null,
+  "probes": {},
+  "stats": {
+   "calls": 12,
+   "tris": 38198,
+   "casters": 7,
+   "smap": true,
+   "scl": [
+    -34,
+    34
+   ],
+   "sunpos": [
+    30,
+    34,
+    -40
+   ],
+   "progs": 12
+  }
+ },
+ "../preview/shots/eclipse_in.png": {
+  "err": null,
+  "probes": {},
+  "stats": {
+   "calls": 13,
+   "tris": 38200,
+   "casters": 7,
+   "smap": true,
+   "scl": [
+    -34,
+    34
+   ],
+   "sunpos": [
+    30,
+    34,
+    -40
+   ],
+   "progs": 12
+  }
+ },
+ "../preview/shots/evil.png": {
+  "err": null,
+  "probes": {},
+  "stats": {
+   "calls": 8,
+   "tris": 1312,
+   "casters": 6,
+   "smap": true,
+   "scl": [
+    -34,
+    34
+   ],
+   "sunpos": [
+    -10,
+    40,
+    20
+   ],
+   "progs": 8
+  }
+ },
+ "../preview/shots/lamp.png": {
+  "err": "Error: asset Tree_Elder_A\n    at AssetLib.clone (http://localhost:8799/art/lumen-assets/web/assets.js:39:63)\n    at put (http://localhost:8799/art/v7/preview/index.html?scene=lamp:35:69)\n    at Object.lamp (http://localhost:8799/art/v7/preview/index.html?scene=lamp:161:15)\n    at http://localhost:8799/art/v7/preview/index.html?scene=lamp:179:10"
+ },
+ "../preview/shots/props.png": {
+  "err": null,
+  "probes": {},
+  "stats": {
+   "calls": 35,
+   "tris": 6568,
+   "casters": 34,
+   "smap": true,
+   "scl": [
+    -34,
+    34
+   ],
+   "sunpos": [
+    -20,
+    40,
+    30
+   ],
+   "progs": 7
+  }
+ }
+}
