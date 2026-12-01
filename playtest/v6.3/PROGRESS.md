@@ -1,12 +1,20 @@
 # v6.3 pass progress (b8fa6db, stamp v6.3 · 35e6526)
 Started 07:47 AM EST Dec 1. Work dir: /workspace/lumen-playtest/v6.3, scripts: scripts63 (copies of ac6da95 scripts, paths -> v6.3). Source clone (read-only use): /workspace/lumen-v63-src.
 - [x] build verify: live inline bundle == esbuild of b8fa6db (v6.3/verify)
-- [ ] stamp screenshot
+- [x] stamp: title shows "v6.3 · 35e6526" (v6.3/mobile/*_title.png)
 - [ ] verify claimed fixes (list in REPORT)
-- [ ] mobile pass (+Sprint/Restart/Gfx/Menu buttons, card tap, safe areas)
-- [ ] collision sweep desktop + mobile
-- [ ] Isles zf recheck
+- [x] mobile pass: all PASS (L2 only with High-quality route: own Mobile/Low solver plan walks off Co2 edge; Low gets 4% min meter); Close covered by stick; hold/tap E copy on touch (+Sprint/Restart/Gfx/Menu buttons, card tap, safe areas)
+- [x] collision sweep desktop + mobile; spot reshots compare/ ; isleedge.json
+- [x] Isles zf recheck: box caps gone (boxes 0); flicker.mjs whole-frame run pending
 - [ ] art/audio (surfaces, warn/creep telegraph)
 - [ ] perf: sim cost + calls/tris, 4x and 6x; FPS bookmarklet steps
 - [ ] Neon review
 - [ ] report REPORT_v6.3.md, push
+
+Findings so far: B1 B3? B4 B5 B6 fixed (flows.log); card holds clock 9 s; warn at 40% everywhere; Canopy floor = fell death 1.4 s.
+
+## v6.3 progress 08:15 Dec 1
+- art.mjs done (art/states_*), doorshot done, surfaces/skipprobe done; mobaudio: touch Play unlocks AudioContext (running), 4 loops start (logs/mobaudio.json).
+- msim2 running -> logs/sim_cost.log (Mobile Canopy sim 4x 3.5 ms, 6x 5.5 ms; Vale 244 calls 1.25M tris Mobile).
+- Neon sheets built (review/sheet_{mobile,collision,art_states}.jpg), agy running -> review/neon/review_*.md
+- Next: perf summary + bookmarklet test, REPORT_v6.3.md, sync63.sh, push.

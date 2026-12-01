@@ -1,0 +1,1352 @@
+[
+ {
+  "dev": "iphone-portrait",
+  "q": "mobile",
+  "thr": 1,
+  "level": 0,
+  "simMs": 0.58,
+  "simMsMin": 0.48,
+  "swiftFrameMs": 4,
+  "calls": 244,
+  "tris": 1254267,
+  "glCalls": 244,
+  "glTris": 1254588,
+  "quality": "mobile",
+  "canvas": [
+   390,
+   844
+  ]
+ },
+ {
+  "dev": "iphone-portrait",
+  "q": "mobile",
+  "thr": 1,
+  "level": 1,
+  "simMs": 0.11,
+  "simMsMin": 0.09,
+  "swiftFrameMs": 2,
+  "calls": 63,
+  "tris": 63097,
+  "glCalls": 63,
+  "glTris": 63418,
+  "quality": "mobile",
+  "canvas": [
+   390,
+   844
+  ]
+ },
+ {
+  "dev": "iphone-portrait",
+  "q": "mobile",
+  "thr": 1,
+  "level": 2,
+  "simMs": 0.95,
+  "simMsMin": 0.93,
+  "swiftFrameMs": 29,
+  "calls": 172,
+  "tris": 589518,
+  "glCalls": 172,
+  "glTris": 589839,
+  "quality": "mobile",
+  "canvas": [
+   390,
+   844
+  ]
+ },
+ {
+  "dev": "iphone-portrait",
+  "q": "mobile",
+  "thr": 1,
+  "level": 3,
+  "simMs": 0.11,
+  "simMsMin": 0.1,
+  "swiftFrameMs": 13,
+  "calls": 72,
+  "tris": 22705,
+  "glCalls": 72,
+  "glTris": 23026,
+  "quality": "mobile",
+  "canvas": [
+   390,
+   844
+  ]
+ },
+ {
+  "dev": "iphone-portrait",
+  "q": "mobile",
+  "thr": 1,
+  "level": 4,
+  "simMs": 0.2,
+  "simMsMin": 0.19,
+  "swiftFrameMs": 13,
+  "calls": 104,
+  "tris": 79433,
+  "glCalls": 104,
+  "glTris": 79754,
+  "quality": "mobile",
+  "canvas": [
+   390,
+   844
+  ]
+ },
+ {
+  "dev": "iphone-portrait",
+  "q": "mobile",
+  "thr": 1,
+  "level": 5,
+  "simMs": 0.1,
+  "simMsMin": 0.1,
+  "swiftFrameMs": 19,
+  "calls": 132,
+  "tris": 57034,
+  "glCalls": 132,
+  "glTris": 57897,
+  "quality": "mobile",
+  "canvas": [
+   390,
+   844
+  ]
+ },
+ {
+  "dev": "iphone-portrait",
+  "q": "mobile",
+  "thr": 4,
+  "level": 0,
+  "simMs": 2.18,
+  "simMsMin": 2.02,
+  "swiftFrameMs": 17,
+  "calls": 244,
+  "tris": 1254267,
+  "glCalls": 244,
+  "glTris": 1254588,
+  "quality": "mobile",
+  "canvas": [
+   390,
+   844
+  ]
+ },
+ {
+  "dev": "iphone-portrait",
+  "q": "mobile",
+  "thr": 4,
+  "level": 1,
+  "simMs": 0.4,
+  "simMsMin": 0.34,
+  "swiftFrameMs": 6,
+  "calls": 63,
+  "tris": 63097,
+  "glCalls": 63,
+  "glTris": 63418,
+  "quality": "mobile",
+  "canvas": [
+   390,
+   844
+  ]
+ },
+ {
+  "dev": "iphone-portrait",
+  "q": "mobile",
+  "thr": 4,
+  "level": 2,
+  "simMs": 3.52,
+  "simMsMin": 3.52,
+  "swiftFrameMs": 28,
+  "calls": 172,
+  "tris": 589518,
+  "glCalls": 172,
+  "glTris": 589839,
+  "quality": "mobile",
+  "canvas": [
+   390,
+   844
+  ]
+ },
+ {
+  "dev": "iphone-portrait",
+  "q": "mobile",
+  "thr": 4,
+  "level": 3,
+  "simMs": 0.55,
+  "simMsMin": 0.37,
+  "swiftFrameMs": 17,
+  "calls": 72,
+  "tris": 22705,
+  "glCalls": 72,
+  "glTris": 23026,
+  "quality": "mobile",
+  "canvas": [
+   390,
+   844
+  ]
+ },
+ {
+  "dev": "iphone-portrait",
+  "q": "mobile",
+  "thr": 4,
+  "level": 4,
+  "simMs": 0.78,
+  "simMsMin": 0.76,
+  "swiftFrameMs": 17,
+  "calls": 104,
+  "tris": 79417,
+  "glCalls": 104,
+  "glTris": 79738,
+  "quality": "mobile",
+  "canvas": [
+   390,
+   844
+  ]
+ },
+ {
+  "dev": "iphone-portrait",
+  "q": "mobile",
+  "thr": 4,
+  "level": 5,
+  "simMs": 0.32,
+  "simMsMin": 0.3,
+  "swiftFrameMs": 26,
+  "calls": 132,
+  "tris": 57034,
+  "glCalls": 132,
+  "glTris": 57897,
+  "quality": "mobile",
+  "canvas": [
+   390,
+   844
+  ]
+ },
+ {
+  "dev": "iphone-portrait",
+  "q": "mobile",
+  "thr": 6,
+  "level": 0,
+  "simMs": 3.35,
+  "simMsMin": 3.04,
+  "swiftFrameMs": 25,
+  "calls": 244,
+  "tris": 1254267,
+  "glCalls": 244,
+  "glTris": 1254588,
+  "quality": "mobile",
+  "canvas": [
+   390,
+   844
+  ]
+ },
+ {
+  "dev": "iphone-portrait",
+  "q": "mobile",
+  "thr": 6,
+  "level": 1,
+  "simMs": 0.34,
+  "simMsMin": 0.23,
+  "swiftFrameMs": 11,
+  "calls": 63,
+  "tris": 63097,
+  "glCalls": 63,
+  "glTris": 63418,
+  "quality": "mobile",
+  "canvas": [
+   390,
+   844
+  ]
+ },
+ {
+  "dev": "iphone-portrait",
+  "q": "mobile",
+  "thr": 6,
+  "level": 2,
+  "simMs": 5.47,
+  "simMsMin": 5.38,
+  "swiftFrameMs": 56,
+  "calls": 172,
+  "tris": 589518,
+  "glCalls": 172,
+  "glTris": 589839,
+  "quality": "mobile",
+  "canvas": [
+   390,
+   844
+  ]
+ },
+ {
+  "dev": "iphone-portrait",
+  "q": "mobile",
+  "thr": 6,
+  "level": 3,
+  "simMs": 0.71,
+  "simMsMin": 0.71,
+  "swiftFrameMs": 32,
+  "calls": 72,
+  "tris": 22705,
+  "glCalls": 72,
+  "glTris": 23026,
+  "quality": "mobile",
+  "canvas": [
+   390,
+   844
+  ]
+ },
+ {
+  "dev": "iphone-portrait",
+  "q": "mobile",
+  "thr": 6,
+  "level": 4,
+  "simMs": 1.43,
+  "simMsMin": 1.31,
+  "swiftFrameMs": 29,
+  "calls": 104,
+  "tris": 79441,
+  "glCalls": 104,
+  "glTris": 79762,
+  "quality": "mobile",
+  "canvas": [
+   390,
+   844
+  ]
+ },
+ {
+  "dev": "iphone-portrait",
+  "q": "mobile",
+  "thr": 6,
+  "level": 5,
+  "simMs": 0.58,
+  "simMsMin": 0.53,
+  "swiftFrameMs": 34,
+  "calls": 132,
+  "tris": 57034,
+  "glCalls": 132,
+  "glTris": 57897,
+  "quality": "mobile",
+  "canvas": [
+   390,
+   844
+  ]
+ },
+ {
+  "dev": "iphone-portrait",
+  "q": "high",
+  "thr": 1,
+  "level": 0,
+  "simMs": 1.38,
+  "simMsMin": 1.35,
+  "swiftFrameMs": 6,
+  "calls": 301,
+  "tris": 1909955,
+  "glCalls": 301,
+  "glTris": 1910276,
+  "quality": "high",
+  "canvas": [
+   585,
+   1266
+  ]
+ },
+ {
+  "dev": "iphone-portrait",
+  "q": "high",
+  "thr": 1,
+  "level": 1,
+  "simMs": 0.37,
+  "simMsMin": 0.28,
+  "swiftFrameMs": 3,
+  "calls": 65,
+  "tris": 352267,
+  "glCalls": 65,
+  "glTris": 352588,
+  "quality": "high",
+  "canvas": [
+   585,
+   1266
+  ]
+ },
+ {
+  "dev": "iphone-portrait",
+  "q": "high",
+  "thr": 1,
+  "level": 2,
+  "simMs": 4.47,
+  "simMsMin": 4.31,
+  "swiftFrameMs": 20,
+  "calls": 176,
+  "tris": 709170,
+  "glCalls": 176,
+  "glTris": 709491,
+  "quality": "high",
+  "canvas": [
+   585,
+   1266
+  ]
+ },
+ {
+  "dev": "iphone-portrait",
+  "q": "high",
+  "thr": 1,
+  "level": 3,
+  "simMs": 0.22,
+  "simMsMin": 0.21,
+  "swiftFrameMs": 9,
+  "calls": 74,
+  "tris": 22289,
+  "glCalls": 74,
+  "glTris": 22610,
+  "quality": "high",
+  "canvas": [
+   585,
+   1266
+  ]
+ },
+ {
+  "dev": "iphone-portrait",
+  "q": "high",
+  "thr": 1,
+  "level": 4,
+  "simMs": 0.56,
+  "simMsMin": 0.55,
+  "swiftFrameMs": 13,
+  "calls": 110,
+  "tris": 415582,
+  "glCalls": 110,
+  "glTris": 415903,
+  "quality": "high",
+  "canvas": [
+   585,
+   1266
+  ]
+ },
+ {
+  "dev": "iphone-portrait",
+  "q": "high",
+  "thr": 1,
+  "level": 5,
+  "simMs": 0.24,
+  "simMsMin": 0.17,
+  "swiftFrameMs": 19,
+  "calls": 136,
+  "tris": 189028,
+  "glCalls": 136,
+  "glTris": 189891,
+  "quality": "high",
+  "canvas": [
+   585,
+   1266
+  ]
+ },
+ {
+  "dev": "iphone-portrait",
+  "q": "high",
+  "thr": 4,
+  "level": 0,
+  "simMs": 5.88,
+  "simMsMin": 5.47,
+  "swiftFrameMs": 27,
+  "calls": 301,
+  "tris": 1909955,
+  "glCalls": 301,
+  "glTris": 1910276,
+  "quality": "high",
+  "canvas": [
+   585,
+   1266
+  ]
+ },
+ {
+  "dev": "iphone-portrait",
+  "q": "high",
+  "thr": 4,
+  "level": 1,
+  "simMs": 1.16,
+  "simMsMin": 1.15,
+  "swiftFrameMs": 12,
+  "calls": 65,
+  "tris": 352267,
+  "glCalls": 65,
+  "glTris": 352588,
+  "quality": "high",
+  "canvas": [
+   585,
+   1266
+  ]
+ },
+ {
+  "dev": "iphone-portrait",
+  "q": "high",
+  "thr": 4,
+  "level": 2,
+  "simMs": 19.86,
+  "simMsMin": 18.71,
+  "swiftFrameMs": 55,
+  "calls": 176,
+  "tris": 709170,
+  "glCalls": 176,
+  "glTris": 709491,
+  "quality": "high",
+  "canvas": [
+   585,
+   1266
+  ]
+ },
+ {
+  "dev": "iphone-portrait",
+  "q": "high",
+  "thr": 4,
+  "level": 3,
+  "simMs": 0.88,
+  "simMsMin": 0.8,
+  "swiftFrameMs": 19,
+  "calls": 74,
+  "tris": 22289,
+  "glCalls": 74,
+  "glTris": 22610,
+  "quality": "high",
+  "canvas": [
+   585,
+   1266
+  ]
+ },
+ {
+  "dev": "iphone-portrait",
+  "q": "high",
+  "thr": 4,
+  "level": 4,
+  "simMs": 2.27,
+  "simMsMin": 2.14,
+  "swiftFrameMs": 28,
+  "calls": 110,
+  "tris": 415586,
+  "glCalls": 110,
+  "glTris": 415907,
+  "quality": "high",
+  "canvas": [
+   585,
+   1266
+  ]
+ },
+ {
+  "dev": "iphone-portrait",
+  "q": "high",
+  "thr": 4,
+  "level": 5,
+  "simMs": 0.95,
+  "simMsMin": 0.68,
+  "swiftFrameMs": 26,
+  "calls": 136,
+  "tris": 189028,
+  "glCalls": 136,
+  "glTris": 189891,
+  "quality": "high",
+  "canvas": [
+   585,
+   1266
+  ]
+ },
+ {
+  "dev": "iphone-portrait",
+  "q": "high",
+  "thr": 6,
+  "level": 0,
+  "simMs": 9.39,
+  "simMsMin": 8.09,
+  "swiftFrameMs": 136,
+  "calls": 301,
+  "tris": 1909955,
+  "glCalls": 301,
+  "glTris": 1910276,
+  "quality": "high",
+  "canvas": [
+   585,
+   1266
+  ]
+ },
+ {
+  "dev": "iphone-portrait",
+  "q": "high",
+  "thr": 6,
+  "level": 1,
+  "simMs": 2.16,
+  "simMsMin": 1.93,
+  "swiftFrameMs": 22,
+  "calls": 65,
+  "tris": 352267,
+  "glCalls": 65,
+  "glTris": 352588,
+  "quality": "high",
+  "canvas": [
+   585,
+   1266
+  ]
+ },
+ {
+  "dev": "iphone-portrait",
+  "q": "high",
+  "thr": 6,
+  "level": 2,
+  "simMs": 29.63,
+  "simMsMin": 27.59,
+  "swiftFrameMs": 97,
+  "calls": 176,
+  "tris": 709170,
+  "glCalls": 176,
+  "glTris": 709491,
+  "quality": "high",
+  "canvas": [
+   585,
+   1266
+  ]
+ },
+ {
+  "dev": "iphone-portrait",
+  "q": "high",
+  "thr": 6,
+  "level": 3,
+  "simMs": 1.36,
+  "simMsMin": 1.14,
+  "swiftFrameMs": 36,
+  "calls": 74,
+  "tris": 22289,
+  "glCalls": 74,
+  "glTris": 22610,
+  "quality": "high",
+  "canvas": [
+   585,
+   1266
+  ]
+ },
+ {
+  "dev": "iphone-portrait",
+  "q": "high",
+  "thr": 6,
+  "level": 4,
+  "simMs": 3.55,
+  "simMsMin": 3.28,
+  "swiftFrameMs": 37,
+  "calls": 110,
+  "tris": 415546,
+  "glCalls": 110,
+  "glTris": 415867,
+  "quality": "high",
+  "canvas": [
+   585,
+   1266
+  ]
+ },
+ {
+  "dev": "iphone-portrait",
+  "q": "high",
+  "thr": 6,
+  "level": 5,
+  "simMs": 1.61,
+  "simMsMin": 1.18,
+  "swiftFrameMs": 36,
+  "calls": 136,
+  "tris": 189028,
+  "glCalls": 136,
+  "glTris": 189891,
+  "quality": "high",
+  "canvas": [
+   585,
+   1266
+  ]
+ },
+ {
+  "dev": "iphone-portrait",
+  "q": "low",
+  "thr": 1,
+  "level": 0,
+  "simMs": 0.51,
+  "simMsMin": 0.47,
+  "swiftFrameMs": 7,
+  "calls": 221,
+  "tris": 1254028,
+  "glCalls": 221,
+  "glTris": 1254349,
+  "quality": "low",
+  "canvas": [
+   390,
+   844
+  ]
+ },
+ {
+  "dev": "iphone-portrait",
+  "q": "low",
+  "thr": 1,
+  "level": 1,
+  "simMs": 0.1,
+  "simMsMin": 0.09,
+  "swiftFrameMs": 1,
+  "calls": 46,
+  "tris": 63629,
+  "glCalls": 46,
+  "glTris": 63950,
+  "quality": "low",
+  "canvas": [
+   390,
+   844
+  ]
+ },
+ {
+  "dev": "iphone-portrait",
+  "q": "low",
+  "thr": 1,
+  "level": 2,
+  "simMs": 0.83,
+  "simMsMin": 0.82,
+  "swiftFrameMs": 20,
+  "calls": 157,
+  "tris": 589503,
+  "glCalls": 157,
+  "glTris": 589824,
+  "quality": "low",
+  "canvas": [
+   390,
+   844
+  ]
+ },
+ {
+  "dev": "iphone-portrait",
+  "q": "low",
+  "thr": 1,
+  "level": 3,
+  "simMs": 0.14,
+  "simMsMin": 0.1,
+  "swiftFrameMs": 13,
+  "calls": 57,
+  "tris": 22690,
+  "glCalls": 57,
+  "glTris": 23011,
+  "quality": "low",
+  "canvas": [
+   390,
+   844
+  ]
+ },
+ {
+  "dev": "iphone-portrait",
+  "q": "low",
+  "thr": 1,
+  "level": 4,
+  "simMs": 0.28,
+  "simMsMin": 0.22,
+  "swiftFrameMs": 15,
+  "calls": 89,
+  "tris": 79418,
+  "glCalls": 89,
+  "glTris": 79739,
+  "quality": "low",
+  "canvas": [
+   390,
+   844
+  ]
+ },
+ {
+  "dev": "iphone-portrait",
+  "q": "low",
+  "thr": 1,
+  "level": 5,
+  "simMs": 0.1,
+  "simMsMin": 0.1,
+  "swiftFrameMs": 21,
+  "calls": 117,
+  "tris": 57019,
+  "glCalls": 117,
+  "glTris": 57882,
+  "quality": "low",
+  "canvas": [
+   390,
+   844
+  ]
+ },
+ {
+  "dev": "iphone-portrait",
+  "q": "low",
+  "thr": 4,
+  "level": 0,
+  "simMs": 1.97,
+  "simMsMin": 1.94,
+  "swiftFrameMs": 18,
+  "calls": 221,
+  "tris": 1254028,
+  "glCalls": 221,
+  "glTris": 1254349,
+  "quality": "low",
+  "canvas": [
+   390,
+   844
+  ]
+ },
+ {
+  "dev": "iphone-portrait",
+  "q": "low",
+  "thr": 4,
+  "level": 1,
+  "simMs": 0.4,
+  "simMsMin": 0.39,
+  "swiftFrameMs": 8,
+  "calls": 46,
+  "tris": 63629,
+  "glCalls": 46,
+  "glTris": 63950,
+  "quality": "low",
+  "canvas": [
+   390,
+   844
+  ]
+ },
+ {
+  "dev": "iphone-portrait",
+  "q": "low",
+  "thr": 4,
+  "level": 2,
+  "simMs": 3.9,
+  "simMsMin": 3.75,
+  "swiftFrameMs": 31,
+  "calls": 157,
+  "tris": 589503,
+  "glCalls": 157,
+  "glTris": 589824,
+  "quality": "low",
+  "canvas": [
+   390,
+   844
+  ]
+ },
+ {
+  "dev": "iphone-portrait",
+  "q": "low",
+  "thr": 4,
+  "level": 3,
+  "simMs": 0.48,
+  "simMsMin": 0.42,
+  "swiftFrameMs": 24,
+  "calls": 57,
+  "tris": 22690,
+  "glCalls": 57,
+  "glTris": 23011,
+  "quality": "low",
+  "canvas": [
+   390,
+   844
+  ]
+ },
+ {
+  "dev": "iphone-portrait",
+  "q": "low",
+  "thr": 4,
+  "level": 4,
+  "simMs": 1.02,
+  "simMsMin": 0.6,
+  "swiftFrameMs": 23,
+  "calls": 89,
+  "tris": 79406,
+  "glCalls": 89,
+  "glTris": 79727,
+  "quality": "low",
+  "canvas": [
+   390,
+   844
+  ]
+ },
+ {
+  "dev": "iphone-portrait",
+  "q": "low",
+  "thr": 4,
+  "level": 5,
+  "simMs": 0.39,
+  "simMsMin": 0.37,
+  "swiftFrameMs": 28,
+  "calls": 117,
+  "tris": 57019,
+  "glCalls": 117,
+  "glTris": 57882,
+  "quality": "low",
+  "canvas": [
+   390,
+   844
+  ]
+ },
+ {
+  "dev": "iphone-portrait",
+  "q": "low",
+  "thr": 6,
+  "level": 0,
+  "simMs": 3.72,
+  "simMsMin": 3.38,
+  "swiftFrameMs": 38,
+  "calls": 221,
+  "tris": 1254028,
+  "glCalls": 221,
+  "glTris": 1254349,
+  "quality": "low",
+  "canvas": [
+   390,
+   844
+  ]
+ },
+ {
+  "dev": "iphone-portrait",
+  "q": "low",
+  "thr": 6,
+  "level": 1,
+  "simMs": 0.62,
+  "simMsMin": 0.37,
+  "swiftFrameMs": 13,
+  "calls": 46,
+  "tris": 63629,
+  "glCalls": 46,
+  "glTris": 63950,
+  "quality": "low",
+  "canvas": [
+   390,
+   844
+  ]
+ },
+ {
+  "dev": "iphone-portrait",
+  "q": "low",
+  "thr": 6,
+  "level": 2,
+  "simMs": 5.47,
+  "simMsMin": 5.42,
+  "swiftFrameMs": 44,
+  "calls": 157,
+  "tris": 589503,
+  "glCalls": 157,
+  "glTris": 589824,
+  "quality": "low",
+  "canvas": [
+   390,
+   844
+  ]
+ },
+ {
+  "dev": "iphone-portrait",
+  "q": "low",
+  "thr": 6,
+  "level": 3,
+  "simMs": 0.77,
+  "simMsMin": 0.71,
+  "swiftFrameMs": 29,
+  "calls": 57,
+  "tris": 22690,
+  "glCalls": 57,
+  "glTris": 23011,
+  "quality": "low",
+  "canvas": [
+   390,
+   844
+  ]
+ },
+ {
+  "dev": "iphone-portrait",
+  "q": "low",
+  "thr": 6,
+  "level": 4,
+  "simMs": 1.4,
+  "simMsMin": 1.07,
+  "swiftFrameMs": 26,
+  "calls": 89,
+  "tris": 79426,
+  "glCalls": 89,
+  "glTris": 79747,
+  "quality": "low",
+  "canvas": [
+   390,
+   844
+  ]
+ },
+ {
+  "dev": "iphone-portrait",
+  "q": "low",
+  "thr": 6,
+  "level": 5,
+  "simMs": 0.66,
+  "simMsMin": 0.57,
+  "swiftFrameMs": 40,
+  "calls": 117,
+  "tris": 57019,
+  "glCalls": 117,
+  "glTris": 57882,
+  "quality": "low",
+  "canvas": [
+   390,
+   844
+  ]
+ },
+ {
+  "dev": "pixel-landscape",
+  "q": "mobile",
+  "thr": 1,
+  "level": 0,
+  "simMs": 0.46,
+  "simMsMin": 0.46,
+  "swiftFrameMs": 5,
+  "calls": 256,
+  "tris": 1256279,
+  "glCalls": 256,
+  "glTris": 1256600,
+  "quality": "mobile",
+  "canvas": [
+   915,
+   412
+  ]
+ },
+ {
+  "dev": "pixel-landscape",
+  "q": "mobile",
+  "thr": 1,
+  "level": 1,
+  "simMs": 0.11,
+  "simMsMin": 0.1,
+  "swiftFrameMs": 2,
+  "calls": 67,
+  "tris": 63991,
+  "glCalls": 67,
+  "glTris": 64312,
+  "quality": "mobile",
+  "canvas": [
+   915,
+   412
+  ]
+ },
+ {
+  "dev": "pixel-landscape",
+  "q": "mobile",
+  "thr": 1,
+  "level": 2,
+  "simMs": 0.85,
+  "simMsMin": 0.85,
+  "swiftFrameMs": 23,
+  "calls": 183,
+  "tris": 592474,
+  "glCalls": 183,
+  "glTris": 592795,
+  "quality": "mobile",
+  "canvas": [
+   915,
+   412
+  ]
+ },
+ {
+  "dev": "pixel-landscape",
+  "q": "mobile",
+  "thr": 1,
+  "level": 3,
+  "simMs": 0.12,
+  "simMsMin": 0.11,
+  "swiftFrameMs": 12,
+  "calls": 75,
+  "tris": 24401,
+  "glCalls": 75,
+  "glTris": 24722,
+  "quality": "mobile",
+  "canvas": [
+   915,
+   412
+  ]
+ },
+ {
+  "dev": "pixel-landscape",
+  "q": "mobile",
+  "thr": 1,
+  "level": 4,
+  "simMs": 0.19,
+  "simMsMin": 0.18,
+  "swiftFrameMs": 51,
+  "calls": 119,
+  "tris": 81903,
+  "glCalls": 119,
+  "glTris": 82224,
+  "quality": "mobile",
+  "canvas": [
+   915,
+   412
+  ]
+ },
+ {
+  "dev": "pixel-landscape",
+  "q": "mobile",
+  "thr": 1,
+  "level": 5,
+  "simMs": 0.09,
+  "simMsMin": 0.09,
+  "swiftFrameMs": 20,
+  "calls": 136,
+  "tris": 57322,
+  "glCalls": 136,
+  "glTris": 58185,
+  "quality": "mobile",
+  "canvas": [
+   915,
+   412
+  ]
+ },
+ {
+  "dev": "pixel-landscape",
+  "q": "mobile",
+  "thr": 4,
+  "level": 0,
+  "simMs": 2.2,
+  "simMsMin": 2.03,
+  "swiftFrameMs": 16,
+  "calls": 256,
+  "tris": 1256279,
+  "glCalls": 256,
+  "glTris": 1256600,
+  "quality": "mobile",
+  "canvas": [
+   915,
+   412
+  ]
+ },
+ {
+  "dev": "pixel-landscape",
+  "q": "mobile",
+  "thr": 4,
+  "level": 1,
+  "simMs": 0.37,
+  "simMsMin": 0.2,
+  "swiftFrameMs": 8,
+  "calls": 67,
+  "tris": 63991,
+  "glCalls": 67,
+  "glTris": 64312,
+  "quality": "mobile",
+  "canvas": [
+   915,
+   412
+  ]
+ },
+ {
+  "dev": "pixel-landscape",
+  "q": "mobile",
+  "thr": 4,
+  "level": 2,
+  "simMs": 4.12,
+  "simMsMin": 3.61,
+  "swiftFrameMs": 32,
+  "calls": 183,
+  "tris": 592474,
+  "glCalls": 183,
+  "glTris": 592795,
+  "quality": "mobile",
+  "canvas": [
+   915,
+   412
+  ]
+ },
+ {
+  "dev": "pixel-landscape",
+  "q": "mobile",
+  "thr": 4,
+  "level": 3,
+  "simMs": 0.42,
+  "simMsMin": 0.34,
+  "swiftFrameMs": 18,
+  "calls": 75,
+  "tris": 24401,
+  "glCalls": 75,
+  "glTris": 24722,
+  "quality": "mobile",
+  "canvas": [
+   915,
+   412
+  ]
+ },
+ {
+  "dev": "pixel-landscape",
+  "q": "mobile",
+  "thr": 4,
+  "level": 4,
+  "simMs": 0.82,
+  "simMsMin": 0.68,
+  "swiftFrameMs": 48,
+  "calls": 119,
+  "tris": 81967,
+  "glCalls": 119,
+  "glTris": 82288,
+  "quality": "mobile",
+  "canvas": [
+   915,
+   412
+  ]
+ },
+ {
+  "dev": "pixel-landscape",
+  "q": "mobile",
+  "thr": 4,
+  "level": 5,
+  "simMs": 0.43,
+  "simMsMin": 0.34,
+  "swiftFrameMs": 27,
+  "calls": 136,
+  "tris": 57322,
+  "glCalls": 136,
+  "glTris": 58185,
+  "quality": "mobile",
+  "canvas": [
+   915,
+   412
+  ]
+ },
+ {
+  "dev": "pixel-landscape",
+  "q": "mobile",
+  "thr": 6,
+  "level": 0,
+  "simMs": 3.75,
+  "simMsMin": 3.74,
+  "swiftFrameMs": 103,
+  "calls": 256,
+  "tris": 1256279,
+  "glCalls": 256,
+  "glTris": 1256600,
+  "quality": "mobile",
+  "canvas": [
+   915,
+   412
+  ]
+ },
+ {
+  "dev": "pixel-landscape",
+  "q": "mobile",
+  "thr": 6,
+  "level": 1,
+  "simMs": 0.73,
+  "simMsMin": 0.67,
+  "swiftFrameMs": 9,
+  "calls": 67,
+  "tris": 63991,
+  "glCalls": 67,
+  "glTris": 64312,
+  "quality": "mobile",
+  "canvas": [
+   915,
+   412
+  ]
+ },
+ {
+  "dev": "pixel-landscape",
+  "q": "mobile",
+  "thr": 6,
+  "level": 2,
+  "simMs": 5.56,
+  "simMsMin": 5.53,
+  "swiftFrameMs": 79,
+  "calls": 183,
+  "tris": 592474,
+  "glCalls": 183,
+  "glTris": 592795,
+  "quality": "mobile",
+  "canvas": [
+   915,
+   412
+  ]
+ },
+ {
+  "dev": "pixel-landscape",
+  "q": "mobile",
+  "thr": 6,
+  "level": 3,
+  "simMs": 0.91,
+  "simMsMin": 0.77,
+  "swiftFrameMs": 23,
+  "calls": 75,
+  "tris": 24401,
+  "glCalls": 75,
+  "glTris": 24722,
+  "quality": "mobile",
+  "canvas": [
+   915,
+   412
+  ]
+ },
+ {
+  "dev": "pixel-landscape",
+  "q": "mobile",
+  "thr": 6,
+  "level": 4,
+  "simMs": 1.2,
+  "simMsMin": 1.17,
+  "swiftFrameMs": 52,
+  "calls": 119,
+  "tris": 81947,
+  "glCalls": 119,
+  "glTris": 82268,
+  "quality": "mobile",
+  "canvas": [
+   915,
+   412
+  ]
+ },
+ {
+  "dev": "pixel-landscape",
+  "q": "mobile",
+  "thr": 6,
+  "level": 5,
+  "simMs": 0.63,
+  "simMsMin": 0.47,
+  "swiftFrameMs": 31,
+  "calls": 136,
+  "tris": 57322,
+  "glCalls": 136,
+  "glTris": 58185,
+  "quality": "mobile",
+  "canvas": [
+   915,
+   412
+  ]
+ },
+ {
+  "dev": "pixel-landscape",
+  "q": "high",
+  "thr": 1,
+  "level": 0,
+  "simMs": 1.61,
+  "simMsMin": 1.37,
+  "swiftFrameMs": 9,
+  "calls": 318,
+  "tris": 1912291,
+  "glCalls": 318,
+  "glTris": 1912612,
+  "quality": "high",
+  "canvas": [
+   1372,
+   618
+  ]
+ },
+ {
+  "dev": "pixel-landscape",
+  "q": "high",
+  "thr": 1,
+  "level": 1,
+  "simMs": 0.33,
+  "simMsMin": 0.29,
+  "swiftFrameMs": 3,
+  "calls": 73,
+  "tris": 356419,
+  "glCalls": 73,
+  "glTris": 356740,
+  "quality": "high",
+  "canvas": [
+   1372,
+   618
+  ]
+ },
+ {
+  "dev": "pixel-landscape",
+  "q": "high",
+  "thr": 1,
+  "level": 2,
+  "simMs": 4.68,
+  "simMsMin": 4.55,
+  "swiftFrameMs": 23,
+  "calls": 187,
+  "tris": 712126,
+  "glCalls": 187,
+  "glTris": 712447,
+  "quality": "high",
+  "canvas": [
+   1372,
+   618
+  ]
+ }
+]

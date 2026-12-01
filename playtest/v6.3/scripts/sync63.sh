@@ -19,5 +19,6 @@ for k in "$@"; do case $k in
   annotated) mkdir -p $D/shots-annotated; cp $S/v6.3/shots-annotated/*.jpg $D/shots-annotated/ ;;
   progress) cp $S/PROGRESS.md $D/PROGRESS.md ;;
   report) cp $S/REPORT_v6.3.md /workspace/lumen-playtest-git/playtest/ ;;
+  perf) conv $S/v6.3/perf $D/perf ;;
   review) mkdir -p $D/review; cp -r $S/v6.3/review/. $D/review/ ;;
 esac; done

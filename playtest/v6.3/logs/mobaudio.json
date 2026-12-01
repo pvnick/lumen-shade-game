@@ -1,0 +1,51 @@
+{
+ "before": {
+  "ctxs": [],
+  "starts": 0
+ },
+ "after": {
+  "state": "play",
+  "ctxs": [
+   "running"
+  ],
+  "starts": [
+   {
+    "t": 15123,
+    "dur": 20.6,
+    "loop": true
+   },
+   {
+    "t": 15209,
+    "dur": 80,
+    "loop": true
+   },
+   {
+    "t": 15376,
+    "dur": 58.2,
+    "loop": true
+   },
+   {
+    "t": 15414,
+    "dur": 113.8,
+    "loop": true
+   }
+  ],
+  "nStarts": 4,
+  "audioFetches": [
+   "audio/day.mp3",
+   "audio/night.mp3",
+   "audio/shade.mp3",
+   "audio/ambience/vale.mp3",
+   "audio/music/vale.mp3",
+   "audio/sfx/footstep-grass.mp3",
+   "audio/sfx/footstep-stone.mp3",
+   "audio/sfx/footstep-wood.mp3",
+   "audio/sfx/footstep-crystal.mp3",
+   "audio/sfx/footstep-cloud.mp3",
+   "audio/sfx/jump.mp3",
+   "audio/sfx/land.mp3"
+  ],
+  "musicVol": 0.6,
+  "muted": false
+ }
+}
