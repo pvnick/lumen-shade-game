@@ -106,3 +106,39 @@ Delivery: mono MP3, 48 kHz, 96 kbps, high-passed at 150 Hz. Short cues are peak-
 Also in `audio/v7/`: `v7audio.js`, `demo.html` (serve over http), `INTEGRATION.md`, `check-spectrum.mjs`.
 
 Synth-only cues (no new files): umbral hum, drink texture, heartbeat, mover telegraphs not listed above, eclipse held note + swell/release, brazier chord bed, bridge shimmer/fade, gaze whine + 60 ms lee mute, fast-forward whoosh, pool shimmer/leave, sun-swing swell, room-role intensity and L6 surge tension on the music insert.
+
+## v7 SFX — ElevenLabs character batch (2026-12-01 10:20 America/New_York)
+
+Paul approved up to **450** credits for these 19 sound effects only (09:59 America/New_York). Optional ambience and new world tracks were not approved. The 0-credit synth and reuse files above stay as the fallback when a sample has not loaded.
+
+Flow: [Lumen v7 SFX](https://elevenlabs.io/app/flows/gtbMk9wHwQKsr2uCzCFH), model `eleven_text_to_sound_v3`, `generations_count=1`. Estimate for all 19 was **343.5**. **Total billed: 354.5**, under the cap. Cumulative known spend is now **7,320.5**.
+
+`front-drum` take 1 (11 credits) had only one strike and was discarded. Take 2 (11 more) was also a single strike; the delivery file overlays a second hit at 0.36 s from that take. No other takes were discarded. Rate-limit / concurrency waits were not charged.
+
+Delivery: mono MP3, 48 kHz, 96 kbps, under `audio/v7/sfx/`. Loudness targets the existing SFX batch (~−16 LUFS, true peak about −2 dBFS). `umbral-drink` and `evil-burn` are loop-seamed. Eight takes were mid-forward remixed so 150–4000 Hz carries the cue (raw energy was mostly above 4 kHz, or below 150 Hz for `front-drum`). Phone check: **48/48 passed** (19 sfx + `lamp-settle` + `blacktwin-wind` + 27 synth/hook fallbacks).
+
+Vocals: generation metadata had no lyric/vocal tags. The librosa heuristic (mid/side cue disabled on mono files) did not flag any file. No transcription credits were spent.
+
+| File | Hook | Gain | Bytes | Duration | LUFS | TP dBFS | Credits | Loop | Vocals |
+|---|---|---:|---:|---:|---:|---:|---:|---|---|
+| `v7/sfx/umbral-drink.mp3` | `setUmbral(proximity, true)` | 0.28 | 22,220 | 1.780 s | -16.6 | -5.8 | 25 | yes | clean |
+| `v7/sfx/cloud-wind.mp3` | `onMoverTelegraph('cloud', dir, eta, 'cloud'\|'train')` | 0.30 | 25,964 | 2.096 s | -16.0 | -2.1 | 22 | no | clean |
+| `v7/sfx/bough-creak.mp3` | `onMoverTelegraph(..., 'bough')` at end of swing | 0.34 | 10,700 | 0.831 s | -18.3 | -2.5 | 11 | no | clean |
+| `v7/sfx/bough-hiss.mp3` | `onMoverTelegraph(..., 'bough-hiss')` on cross | 0.30 | 14,732 | 1.154 s | -15.5 | -1.8 | 14 | no | clean |
+| `v7/sfx/tide-swell.mp3` | `onMoverTelegraph(..., 'tide')` | 0.32 | 26,540 | 2.152 s | -23.2 | -2.1 | 22 | no | clean |
+| `v7/sfx/tide-ebb.mp3` | `onMoverTelegraph(..., 'tide-ebb')` | 0.28 | 19,628 | 1.575 s | -16.4 | -2.6 | 16 | no | clean |
+| `v7/sfx/moonpetal-chime.mp3` | `onMoverTelegraph(..., 'moonpetal')` | 0.36 | 17,036 | 1.360 s | -16.4 | -2.4 | 14 | no | clean |
+| `v7/sfx/orrery-tick.mp3` | `onMoverTelegraph(..., 'orrery')` | 0.28 | 6,092 | 0.454 s | -16.4 | -3.1 | 5.5 | no | clean |
+| `v7/sfx/louvre-rattle.mp3` | `onMoverTelegraph(..., 'louvre')` | 0.30 | 10,124 | 0.788 s | -21.7 | -2.4 | 9 | no | clean |
+| `v7/sfx/hourgate-open.mp3` | `onMoverTelegraph(..., 'hourgate'\|'hourgate-open')` | 0.42 | 18,476 | 1.480 s | -16.4 | -3.7 | 15 | no | clean |
+| `v7/sfx/hourgate-close.mp3` | `onMoverTelegraph(..., 'hourgate-close')` | 0.40 | 13,004 | 1.012 s | -18.2 | -1.9 | 14 | no | clean |
+| `v7/sfx/eclipse-swell.mp3` | `setEclipse` rising through the inhale | 0.36 | 21,932 | 1.771 s | -17.4 | -2.1 | 20 | no | clean |
+| `v7/sfx/eclipse-release.mp3` | `setEclipse` falling through the exhale | 0.32 | 21,356 | 1.713 s | -16.4 | -2.1 | 18 | no | clean |
+| `v7/sfx/front-drum.mp3` | `onMoverTelegraph(..., 'front')` | 0.44 | 10,988 | 0.851 s | -17.4 | -2.4 | 11 (+11 discarded) | no | clean |
+| `v7/sfx/brazier-whoomp.mp3` | `setBrazierChord(n)` when n increases | 0.46 | 4,652 | 0.323 s | n/a (short) | -2.3 | 12 | no | clean |
+| `v7/sfx/islet-rise.mp3` | `onMoverTelegraph(..., 'islet')` | 0.34 | 23,660 | 1.906 s | -16.8 | -2.0 | 20 | no | clean |
+| `v7/sfx/evil-burn.mp3` | `setBurning(true)` | 0.30 | 19,340 | 1.550 s | -16.6 | -5.6 | 20 | yes | clean |
+| `v7/sfx/good-sun-resolve.mp3` | `onLevelResolved()`, or after `onRimeLanternRelight()` on L8 | 0.48 | 29,132 | 2.353 s | -18.5 | -2.0 | 35 | no | clean |
+| `v7/sfx/rime-lantern.mp3` | `onRimeLanternRelight()` | 0.54 | 33,740 | 2.740 s | -16.6 | -1.9 | 40 | no | clean |
+
+Total delivery size: **349,316 bytes**. Kept-take credits 343.5 + discarded front-drum take 1 (11) = **354.5**.

@@ -1,8 +1,9 @@
 /**
- * Lumen v7 WebAudio cues (0-credit batch: synthesis + reused/retimed files).
+ * Lumen v7 WebAudio cues.
  *
  * Mystical and dreamy, instrumental only. Horror stays implied and subtle.
  * Every cue keeps usable energy above 150 Hz so it can be heard on phone speakers.
+ * ElevenLabs samples under sfx/ play when loaded; otherwise reused files or synth.
  *
  * Hook signatures match Coder's game/audio-hooks.js (setAudioHooks). See INTEGRATION.md.
  */
@@ -14,15 +15,29 @@ const HEARTBEAT_AT = 4;           // seconds of light left
 const SETTLE_REST_WINDOW = 2;     // skip/cancel arrival if rest starts within 2 s
 const POOL_GAIN = 0.16;           // quieter than wall (0.28) or gaze (0.36)
 const SUNSWING_GAIN = 0.18;
+// Prefer generated files in sfx/; fall back to the 0-credit reuse MP3s beside this module.
 const SAMPLE_FILES = {
-  'cloud-wind': 'cloud-wind.mp3',
-  'blacktwin-wind': 'blacktwin-wind.mp3',
-  'lamp-settle': 'lamp-settle.mp3',
-  'moonpetal-chime': 'moonpetal-chime.mp3',
-  'hourgate-open': 'hourgate-open.mp3',
-  'brazier-whoomp': 'brazier-whoomp.mp3',
-  'good-sun-resolve': 'good-sun-resolve.mp3',
-  'rime-lantern': 'rime-lantern.mp3',
+  'umbral-drink': ['sfx/umbral-drink.mp3'],
+  'cloud-wind': ['sfx/cloud-wind.mp3', 'cloud-wind.mp3'],
+  'bough-creak': ['sfx/bough-creak.mp3'],
+  'bough-hiss': ['sfx/bough-hiss.mp3'],
+  'tide-swell': ['sfx/tide-swell.mp3'],
+  'tide-ebb': ['sfx/tide-ebb.mp3'],
+  'moonpetal-chime': ['sfx/moonpetal-chime.mp3', 'moonpetal-chime.mp3'],
+  'orrery-tick': ['sfx/orrery-tick.mp3'],
+  'louvre-rattle': ['sfx/louvre-rattle.mp3'],
+  'hourgate-open': ['sfx/hourgate-open.mp3', 'hourgate-open.mp3'],
+  'hourgate-close': ['sfx/hourgate-close.mp3'],
+  'eclipse-swell': ['sfx/eclipse-swell.mp3'],
+  'eclipse-release': ['sfx/eclipse-release.mp3'],
+  'front-drum': ['sfx/front-drum.mp3'],
+  'brazier-whoomp': ['sfx/brazier-whoomp.mp3', 'brazier-whoomp.mp3'],
+  'islet-rise': ['sfx/islet-rise.mp3'],
+  'evil-burn': ['sfx/evil-burn.mp3'],
+  'good-sun-resolve': ['sfx/good-sun-resolve.mp3', 'good-sun-resolve.mp3'],
+  'rime-lantern': ['sfx/rime-lantern.mp3', 'rime-lantern.mp3'],
+  'lamp-settle': ['lamp-settle.mp3'],
+  'blacktwin-wind': ['blacktwin-wind.mp3'],
 };
 
 let ctx = null;
@@ -30,6 +45,11 @@ let sfxBus = null;       // after 150 Hz high-pass, into Coder's sfx out
 let samples = new Map();
 let sampleBase = null;
 let started = false;
+let elCloudWind = false; // sfx/cloud-wind.mp3 loaded; blacktwin should reverse it
+let drinkSynthGain = null;
+let burnSynthGain = null;
+let drinkLoopSrc = null;
+let burnLoopSrc = null;
 
 // Continuous beds
 let humGain, humClose, drinkGain, burnGain, gazeGain, gazeFilt, gazeOsc, gazePan;
@@ -227,14 +247,16 @@ function buildBeds() {
 
   // Cold drink texture while inside a wall.
   drinkGain = ctx.createGain(); drinkGain.gain.value = 0;
-  const dN = pinkish(drinkGain, true);
+  drinkSynthGain = ctx.createGain(); drinkSynthGain.gain.value = 1;
+  const dN = pinkish(drinkSynthGain, true);
   const dBp1 = ctx.createBiquadFilter(); dBp1.type = 'bandpass'; dBp1.frequency.value = 520; dBp1.Q.value = 8;
   const dBp2 = ctx.createBiquadFilter(); dBp2.type = 'bandpass'; dBp2.frequency.value = 1380; dBp2.Q.value = 10;
-  // Recreate a slightly richer path: already through pinkish into drinkGain — add beating sines.
+  // Recreate a slightly richer path: already through pinkish into drinkSynthGain — add beating sines.
   const dS1 = ctx.createOscillator(); dS1.type = 'sine'; dS1.frequency.value = 311;
   const dS2 = ctx.createOscillator(); dS2.type = 'sine'; dS2.frequency.value = 316;
   const dSg = ctx.createGain(); dSg.gain.value = 0.08;
-  dS1.connect(dSg); dS2.connect(dSg); dSg.connect(drinkGain);
+  dS1.connect(dSg); dS2.connect(dSg); dSg.connect(drinkSynthGain);
+  drinkSynthGain.connect(drinkGain);
   drinkGain.connect(sfxBus);
   dS1.start(); dS2.start(); dN.start();
   const dLfo = ctx.createOscillator(); dLfo.frequency.value = 0.7;
@@ -243,14 +265,16 @@ function buildBeds() {
 
   // Evil-sun burn bed (thin mid-high heat, looped).
   burnGain = ctx.createGain(); burnGain.gain.value = 0;
+  burnSynthGain = ctx.createGain(); burnSynthGain.gain.value = 1;
   const bN = noiseSrc(true);
   const bHp = ctx.createBiquadFilter(); bHp.type = 'highpass'; bHp.frequency.value = 700;
   const bBp = ctx.createBiquadFilter(); bBp.type = 'bandpass'; bBp.frequency.value = 1400; bBp.Q.value = 3.5;
-  bN.connect(bHp); bHp.connect(bBp); bBp.connect(burnGain);
+  bN.connect(bHp); bHp.connect(bBp); bBp.connect(burnSynthGain);
   const bO1 = ctx.createOscillator(); bO1.type = 'sawtooth'; bO1.frequency.value = 622;
   const bO2 = ctx.createOscillator(); bO2.type = 'sawtooth'; bO2.frequency.value = 659;
   const bOg = ctx.createGain(); bOg.gain.value = 0.22;
-  bO1.connect(bOg); bO2.connect(bOg); bOg.connect(burnGain);
+  bO1.connect(bOg); bO2.connect(bOg); bOg.connect(burnSynthGain);
+  burnSynthGain.connect(burnGain);
   burnGain.connect(sfxBus);
   bN.start(); bO1.start(); bO2.start();
 
@@ -400,9 +424,27 @@ function cueCloud(pan, kind) {
 }
 
 function cueBlacktwin(pan) {
+  // Prefer a darker reverse of the generated cloud-wind when that file is in use.
+  const buf = samples.get('cloud-wind');
+  if (elCloudWind && buf) {
+    let rev = samples.get('__cloud-rev');
+    if (!rev) {
+      rev = ctx.createBuffer(1, buf.length, buf.sampleRate);
+      const src = buf.getChannelData(0), dst = rev.getChannelData(0);
+      for (let i = 0, n = src.length; i < n; i++) dst[i] = src[n - 1 - i];
+      samples.set('__cloud-rev', rev);
+    }
+    const t = now();
+    const s = ctx.createBufferSource(); s.buffer = rev; s.playbackRate.value = 0.80;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1450;
+    const pk = ctx.createBiquadFilter(); pk.type = 'peaking'; pk.frequency.value = 320; pk.gain.value = 4; pk.Q.value = 1.4;
+    const g = ctx.createGain(); g.gain.value = 0.38;
+    s.connect(pk); pk.connect(lp); lp.connect(g); g.connect(panned(sfxBus, pan));
+    s.start(t);
+    return;
+  }
   const played = playBuffer('blacktwin-wind', 0.38, pan, 1);
   if (played) return;
-  const buf = samples.get('cloud-wind');
   if (buf) {
     // Reverse in place if we have the source buffer but not the file.
     let rev = samples.get('__cloud-rev');
@@ -425,19 +467,23 @@ function cueBlacktwin(pan) {
 }
 
 function cueBoughCreak(pan) {
+  if (playBuffer('bough-creak', 0.34, pan, 1)) return;
   playTone({ type: 'sawtooth', f0: 240, f1: 185, peak: 0.32, attack: 0.08, decay: 0.95, pan, filt: { type: 'bandpass', f: 480, Q: 5 } });
 }
 
 function cueBoughHiss(pan) {
+  if (playBuffer('bough-hiss', 0.30, pan, 1)) return;
   playNoiseBurst({ peak: 0.28, attack: 0.18, decay: 1.1, pan, f: 2000, Q: 1.8 });
 }
 
 function cueTideSwell(pan) {
+  if (playBuffer('tide-swell', 0.32, pan, 1)) return;
   playTone({ type: 'triangle', f0: 190, f1: 250, peak: 0.26, attack: 0.6, decay: 1.5, pan });
   playNoiseBurst({ peak: 0.22, attack: 0.4, decay: 1.6, pan, f: 700, Q: 2.4 });
 }
 
 function cueTideEbb(pan) {
+  if (playBuffer('tide-ebb', 0.28, pan, 1)) return;
   playTone({ type: 'triangle', f0: 250, f1: 180, peak: 0.20, attack: 0.15, decay: 1.4, pan });
   playNoiseBurst({ peak: 0.18, attack: 0.2, decay: 1.3, pan, f: 600, Q: 2.2 });
 }
@@ -450,11 +496,13 @@ function cueMoonpetal(pan) {
 }
 
 function cueOrrery(pan) {
+  if (playBuffer('orrery-tick', 0.28, pan, 1)) return;
   playNoiseBurst({ peak: 0.22, attack: 0.008, decay: 0.35, pan, f: 700, Q: 3 });
   playTone({ type: 'triangle', f0: 800, f1: 500, peak: 0.20, attack: 0.004, decay: 0.4, pan, filt: { type: 'bandpass', f: 800, Q: 2.5 } });
 }
 
 function cueLouvre(pan) {
+  if (playBuffer('louvre-rattle', 0.30, pan, 1)) return;
   for (let i = 0; i < 5; i++) {
     playNoiseBurst({ peak: 0.28, attack: 0.004, decay: 0.07, delay: i * 0.09, pan, f: 1150, Q: 4 });
   }
@@ -467,21 +515,25 @@ function cueHourgateOpen(pan) {
 }
 
 function cueHourgateClose(pan) {
+  if (playBuffer('hourgate-close', 0.40, pan, 1)) return;
   playTone({ type: 'sine', f0: 587, peak: 0.28, attack: 0.015, decay: 1.0, pan });
   playTone({ type: 'sine', f0: 440, peak: 0.26, attack: 0.015, decay: 1.1, delay: 0.38, pan });
 }
 
 function cueEclipseSwell(pan) {
+  if (playBuffer('eclipse-swell', 0.36, pan, 1)) return;
   playNoiseBurst({ peak: 0.34, attack: 0.4, decay: 1.6, pan, f: 500, Q: 1.8 });
   playTone({ type: 'triangle', f0: 220, f1: 280, peak: 0.22, attack: 0.35, decay: 1.6, pan });
 }
 
 function cueEclipseRelease(pan) {
+  if (playBuffer('eclipse-release', 0.32, pan, 1)) return;
   playNoiseBurst({ peak: 0.28, attack: 0.08, decay: 1.6, pan, f: 700, Q: 1.6 });
   playTone({ type: 'triangle', f0: 280, f1: 196, peak: 0.18, attack: 0.1, decay: 1.5, pan });
 }
 
 function cueFrontDrum(pan) {
+  if (playBuffer('front-drum', 0.44, pan, 1)) return;
   playTone({ type: 'triangle', f0: 210, f1: 155, peak: 0.40, attack: 0.006, decay: 0.28, pan, filt: { type: 'lowpass', f: 800, Q: 0.8 } });
   playNoiseBurst({ peak: 0.28, attack: 0.003, decay: 0.04, pan, f: 420, Q: 2.4 });
   playTone({ type: 'triangle', f0: 210, f1: 155, peak: 0.36, attack: 0.006, decay: 0.28, delay: 0.36, pan, filt: { type: 'lowpass', f: 800, Q: 0.8 } });
@@ -507,6 +559,7 @@ function cueBridgeFade(pan) {
 }
 
 function cueIslet(pan) {
+  if (playBuffer('islet-rise', 0.34, pan, 1)) return;
   playTone({ type: 'sawtooth', f0: 175, f1: 150, peak: 0.22, attack: 0.4, decay: 1.5, pan, filt: { type: 'bandpass', f: 280, Q: 1.8 } });
   playTone({ type: 'triangle', f0: 233, f1: 190, peak: 0.18, attack: 0.4, decay: 1.5, pan, filt: { type: 'bandpass', f: 780, Q: 3 } });
   playNoiseBurst({ peak: 0.20, attack: 0.3, decay: 1.5, pan, f: 500, Q: 1.6 });
@@ -681,7 +734,7 @@ function setUmbral(proximity, inside) {
   const closeness = umbralProx;
   ramp(humGain.gain, 0.28 * Math.pow(closeness, 1.6), 0.12);
   if (humClose) ramp(humClose.frequency, 240 + 340 * closeness, 0.12);
-  ramp(drinkGain.gain, umbralInside ? 0.36 : 0.0001, umbralInside ? 0.08 : 0.12);
+  ramp(drinkGain.gain, umbralInside ? (drinkLoopSrc ? 0.28 : 0.36) : 0.0001, umbralInside ? 0.08 : 0.12);
 }
 
 function setBurning(on) {
@@ -689,7 +742,7 @@ function setBurning(on) {
   const v = !!on;
   if (!changed('burning', v)) return;
   burning = v;
-  ramp(burnGain.gain, burning ? 0.38 : 0.0001, burning ? 0.1 : 0.2);
+  ramp(burnGain.gain, burning ? (burnLoopSrc ? 0.30 : 0.38) : 0.0001, burning ? 0.1 : 0.2);
 }
 
 function onLampArrive() {
@@ -833,25 +886,61 @@ export function init(context, out, opts = {}) {
 
 export function getMusicInsert() { return musicInsert; }
 
+function attachLoopBeds() {
+  function startLoop(name, dest, synthGain) {
+    const buf = samples.get(name);
+    if (!buf || !dest || !ctx) return null;
+    const s = ctx.createBufferSource();
+    s.buffer = buf;
+    s.loop = true;
+    s.connect(dest);
+    try { s.start(); } catch (e) {}
+    if (synthGain) ramp(synthGain.gain, 0.0001, 0.05);
+    return s;
+  }
+  if (drinkLoopSrc) {
+    try { drinkLoopSrc.stop(); } catch (e) {}
+    drinkLoopSrc = null;
+  }
+  if (burnLoopSrc) {
+    try { burnLoopSrc.stop(); } catch (e) {}
+    burnLoopSrc = null;
+  }
+  drinkLoopSrc = startLoop('umbral-drink', drinkGain, drinkSynthGain);
+  burnLoopSrc = startLoop('evil-burn', burnGain, burnSynthGain);
+}
+
 export async function loadSamples(base = sampleBase) {
   if (!ctx) throw new Error('init() first');
   const root = base || (typeof import.meta !== 'undefined' && import.meta.url ? new URL('.', import.meta.url).href : './');
   sampleBase = root;
-  const jobs = Object.entries(SAMPLE_FILES).map(async ([name, file]) => {
-    const url = new URL(file, root).href;
-    try {
-      const res = await fetch(url);
-      if (!res.ok) throw new Error(res.status + ' ' + file);
-      const arr = await res.arrayBuffer();
-      const buf = await new Promise((resolve, reject) => {
-        ctx.decodeAudioData(arr.slice(0), resolve, reject);
-      });
-      samples.set(name, buf);
-    } catch (err) {
-      console.warn('Lumen v7: could not load', file, err && err.message);
+  elCloudWind = false;
+  const jobs = Object.entries(SAMPLE_FILES).map(async ([name, files]) => {
+    const list = Array.isArray(files) ? files : [files];
+    let lastErr = null;
+    for (const file of list) {
+      const url = new URL(file, root).href;
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(res.status + ' ' + file);
+        const arr = await res.arrayBuffer();
+        const buf = await new Promise((resolve, reject) => {
+          ctx.decodeAudioData(arr.slice(0), resolve, reject);
+        });
+        samples.set(name, buf);
+        if (name === 'cloud-wind' && String(file).indexOf('sfx/') === 0) elCloudWind = true;
+        lastErr = null;
+        break;
+      } catch (err) {
+        lastErr = err;
+      }
+    }
+    if (lastErr && !samples.has(name)) {
+      console.warn('Lumen v7: could not load', name, lastErr && lastErr.message);
     }
   });
   await Promise.all(jobs);
+  attachLoopBeds();
   return [...samples.keys()];
 }
 

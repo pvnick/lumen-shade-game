@@ -1,6 +1,6 @@
 # Lumen v7 audio — integration notes for Coder
 
-0-credit batch (synth + reused/retimed MP3s). No ElevenLabs generation. Module: `audio/v7/v7audio.js`. Listen with `audio/v7/demo.html` (serve the folder over http).
+Module: `audio/v7/v7audio.js`. Listen with `audio/v7/demo.html` (serve the folder over http). Generated character SFX live in `audio/v7/sfx/` and play when `loadSamples()` has loaded them. If a sample is missing, the module falls back to the 0-credit reuse MP3s beside this file, then to the synth recipe.
 
 Hook **names and signatures** are Coder’s, as confirmed and as they will appear on `game/audio-hooks.js` (`hooks` no-ops plus `setAudioHooks(impl)`). That file was not on `origin/v7-engine` @ 5d7b619 when this was written; the module still tries to register at load time and ignores a failed import so the demo can run alone.
 
@@ -75,7 +75,7 @@ The five `type` values are not enough for the 13 mover cues (plus pool and sun-s
 |---|---|---|---|
 | `cloud` | `cloud` | 2.5–3 s ahead | Soft wind swell |
 | `train` | `cloud` | 2.5–3 s ahead | Slightly slower / softer wind |
-| `blacktwin` | `cloud` or `wall` | 2.5–3 s ahead | The cloud-wind file, reversed and darker |
+| `blacktwin` | `cloud` or `wall` | 2.5–3 s ahead | Reversed, darker transform of the loaded cloud-wind sample (generated file preferred) |
 | `bough` or `bough-creak` | `wall` | End of each swing (not 2.5 s ahead) | Wood creak |
 | `bough-hiss` | `wall` | As the shadow crosses the walkway | Leaf hiss |
 | `tide` or `tide-swell` | `wall` | 3 s before the swell | Rising hum + water lap |
@@ -111,18 +111,18 @@ Prefer an explicit kind (`hourgate-close`, `bridge-fade`, `pool-leave`, `bough-h
 
 | File | Role |
 |---|---|
-| `v7audio.js` | All synth beds, hook impl, sample playback |
+| `v7audio.js` | Hook impl, synth fallbacks, sample playback |
 | `demo.html` | One button per cue |
-| `cloud-wind.mp3` | Wind swell (also the source of the black twin) |
-| `blacktwin-wind.mp3` | Reversed, slower, darker cloud wind |
-| `lamp-settle.mp3` | Quieter, slightly quicker `lamp-rest` |
-| `moonpetal-chime.mp3` | `beam-hit` retimed |
-| `hourgate-open.mp3` | From `open.mp3` |
-| `brazier-whoomp.mp3` | From `rekindle.mp3` plus a short bloom |
-| `good-sun-resolve.mp3` | `level-solved` plus a rising mid figure |
-| `rime-lantern.mp3` | `rekindle` + `beam-hit` + `level-solved` + a warm bloom |
+| `check-spectrum.mjs` | Phone-band energy check |
+| `sfx/*.mp3` | 19 generated character SFX (prefer these when loaded) |
+| `cloud-wind.mp3` | 0-credit fallback wind swell |
+| `blacktwin-wind.mp3` | 0-credit fallback black-twin (used only if the generated cloud-wind is not loaded) |
+| `lamp-settle.mp3` | Quieter, slightly quicker `lamp-rest` (no generated replacement) |
+| `moonpetal-chime.mp3`, `hourgate-open.mp3`, `brazier-whoomp.mp3`, `good-sun-resolve.mp3`, `rime-lantern.mp3` | 0-credit fallbacks if the matching `sfx/` file is missing |
 
-All are mono MP3, 48 kHz, 96 kbps, well under 3 MB. If a file fails to load, the same cue is synthesized.
+When `sfx/cloud-wind.mp3` is loaded, the black-twin cue is a reversed, darker transform of that buffer (rate 0.80, 1450 Hz low-pass, 320 Hz peak, gain 0.38), not the reuse `blacktwin-wind.mp3`.
+
+All delivery files are mono MP3, 48 kHz, 96 kbps, well under 3 MB. If a file fails to load, the same cue is synthesized.
 
 ## Existing mixer cues to keep
 

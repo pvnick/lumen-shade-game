@@ -155,13 +155,18 @@ const results = [];
 
 // File cues
 const files = [
-  'cloud-wind.mp3', 'blacktwin-wind.mp3', 'lamp-settle.mp3', 'moonpetal-chime.mp3',
-  'hourgate-open.mp3', 'brazier-whoomp.mp3', 'good-sun-resolve.mp3', 'rime-lantern.mp3',
+  'sfx/umbral-drink.mp3', 'sfx/cloud-wind.mp3', 'sfx/bough-creak.mp3', 'sfx/bough-hiss.mp3',
+  'sfx/tide-swell.mp3', 'sfx/tide-ebb.mp3', 'sfx/moonpetal-chime.mp3', 'sfx/orrery-tick.mp3',
+  'sfx/louvre-rattle.mp3', 'sfx/hourgate-open.mp3', 'sfx/hourgate-close.mp3',
+  'sfx/eclipse-swell.mp3', 'sfx/eclipse-release.mp3', 'sfx/front-drum.mp3',
+  'sfx/brazier-whoomp.mp3', 'sfx/islet-rise.mp3', 'sfx/evil-burn.mp3',
+  'sfx/good-sun-resolve.mp3', 'sfx/rime-lantern.mp3',
+  'lamp-settle.mp3', 'blacktwin-wind.mp3',
 ];
 for (const f of files) {
   const p = path.join(here, f);
   const { samples, sr } = await decodeMp3(p);
-  const id = f.replace(/\.mp3$/, '');
+  const id = path.basename(f).replace(/\.mp3$/, '');
   results.push(analyze(id, samples, sr));
 }
 

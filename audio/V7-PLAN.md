@@ -1,9 +1,9 @@
 # Lumen v7 audio plan
 
 Written: 2026-12-01 09:48 America/New_York.
-Revised: 2026-12-01 10:02 America/New_York (Level Designer answers + Coder hook signatures + 0-credit build).
+Revised: 2026-12-01 10:20 America/New_York (19 v7 SFX generated under a 450-credit cap; 0-credit path remains the fallback).
 
-**Default ship is the 0-credit batch** in `audio/v7/`: WebAudio synth plus reused/retimed MP3s. No ElevenLabs credits were spent on this build. A later 19-SFX character batch, if Paul approves a 450-credit cap, is optional and must keep this synth path as the fallback.
+The **0-credit batch** in `audio/v7/` (WebAudio synth plus reused/retimed MP3s) is still the fallback. The 19 character SFX Paul approved on 2026-12-01 09:59 America/New_York now live in `audio/v7/sfx/` and play when loaded. Optional ambience and new world tracks were not approved and were not generated.
 
 Tone (hard rule): darkness has wrongly risen to stand as light's equal; light is rightfully supreme; Foto restores that order. Horror stays implied and subtle. No file, prompt, or hook text names any philosophy or religion. Audio stays mystical, dreamy, and instrumental.
 
@@ -41,7 +41,40 @@ Discrete setters fire only when the value changes. Continuous ones may be thrott
 
 ### 0-credit build (default)
 
-Shipped on branch `audio` under `audio/v7/`. Implementer: `v7audio.js` (`init(ctx, sfxOut)` plus `getMusicInsert()`). Listen: `demo.html`. Coder notes: `INTEGRATION.md`. Phone check: `check-spectrum.mjs` — **35/35 passed** (8 files + 27 synth/hook renders). Reuse MP3s are in `audio/v7/*.mp3` (not `sfx/` — the later EL batch, if approved, goes in `audio/v7/sfx/`).
+Shipped on branch `audio` under `audio/v7/`. Implementer: `v7audio.js` (`init(ctx, sfxOut)` plus `getMusicInsert()`). Listen: `demo.html`. Coder notes: `INTEGRATION.md`. Phone check of the 0-credit build: `check-spectrum.mjs` — **35/35 passed** (8 files + 27 synth/hook renders). Reuse MP3s stay in `audio/v7/*.mp3`. Generated SFX are in `audio/v7/sfx/`.
+
+### 19 SFX character batch (2026-12-01 10:20 America/New_York)
+
+Flow: https://elevenlabs.io/app/flows/gtbMk9wHwQKsr2uCzCFH (`Lumen v7 SFX`), model `eleven_text_to_sound_v3`, one take each. Estimate **343.5**. Billed **354.5** of the 450-credit cap (includes an 11-credit discarded `front-drum` take). Cumulative known spend: **7,320.5**.
+
+`v7audio.js` plays `audio/v7/sfx/<cue>.mp3` when `loadSamples()` has fetched it, and falls back to the 0-credit file or the synth recipe otherwise. If `sfx/cloud-wind.mp3` is loaded, the black-twin cue is a reversed, darker transform of that buffer (rate 0.80, 1450 Hz LPF, 320 Hz peak). Looping beds `umbral-drink` and `evil-burn` attach as looping buffer sources into the existing gain ramps.
+
+Actual credits per delivery file (plus the discarded take noted):
+
+| Cue | Credits | Notes |
+|---|---:|---|
+| umbral-drink | 25 | loop-seamed |
+| cloud-wind | 22 | mid-forward remix (raw was very bright) |
+| bough-creak | 11 | mid-forward remix |
+| bough-hiss | 14 | mid-forward remix |
+| tide-swell | 22 | |
+| tide-ebb | 16 | |
+| moonpetal-chime | 14 | mid-forward remix (raw was very bright) |
+| orrery-tick | 5.5 | |
+| louvre-rattle | 9 | mid-forward remix |
+| hourgate-open | 15 | |
+| hourgate-close | 14 | |
+| eclipse-swell | 20 | |
+| eclipse-release | 18 | |
+| front-drum | 11 (+11 discarded) | Take 1 and take 2 were each a single strike; delivery overlays a second hit at 0.36 s, then mid-forward EQ (raw was almost all below 150 Hz) |
+| brazier-whoomp | 12 | short one-shot (0.32 s) |
+| islet-rise | 20 | |
+| evil-burn | 20 | loop-seamed; mid-forward remix (raw was very bright) |
+| good-sun-resolve | 35 | |
+| rime-lantern | 40 | |
+| **Total billed** | **354.5** | under the 450 cap |
+
+Vocals: clean (no lyric tags in generation metadata; librosa heuristic did not flag; no transcription credits). Phone check after remix: **48/48 passed**. Total delivery size: **349,316 bytes**.
 
 ---
 
@@ -400,7 +433,7 @@ Node type `sfx`, model `eleven_text_to_sound_v3`, one take each, mono 48 kHz / 9
 19. **`rime-lantern`** (`sfx/rime-lantern.mp3`, 4.0 s, ~45 cr)
     Thin crystalline frost shattering cleanly into sparkling glassy chimes as a radiant golden flame blooms inside a great quartz lantern, expanding into an ascending luminous chord of resonant nylon harp, warm felt piano, bright celesta overtones, and glowing high bowed-string harmonics; unmistakable triumphant warmth and the restoration of light, fading gracefully across four seconds.
 
-Post-process when a batch is approved: save raw bytes under `raw/`; trim silence; loudness and limiter as in existing batches; loop crossfade only on the two loopable EL files (`umbral-drink`, `evil-burn`); phone high-pass preview and spectrum check; fill `manifest.json`. Do not start that work until Paul says go.
+Post-process (done 2026-12-01): raw bytes under `/workspace/lumen-audio/raw/v7/`; trim silence; loudness to match existing SFX; loop crossfade only on `umbral-drink` and `evil-burn`; phone-band check and mid-forward remix where needed; `manifest.json` / `MANIFEST.md` / this plan updated with actual credits.
 
 ---
 
