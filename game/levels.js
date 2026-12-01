@@ -133,7 +133,7 @@ const L1 = (() => {
     }
     // root-bell lever on the far north-east tree (G)
     w.lever = lever(K, h, T.G[0] + 2.35, PLAT, T.G[1] + 2.35, Math.PI * 0.75);
-    w.inter.push({ pos: h.v(T.G[0] + 2.35, PLAT, T.G[1] + 2.35), r: 2.0,
+    w.inter.push({ pos: h.v(T.G[0] + 2.35, PLAT, T.G[1] + 2.35), r: 2.0, sfx: 'lever',
       label: () => w.sw[0] ? 'lift the root-bell lever (raise the Heartwood bridge)' : 'pull the root-bell lever',
       use: () => { w.sw[0] ^= 1; }, say: () => w.sw[0] ? 'A deep bell tolls. Far to the west, the Heartwood lowers its branch-bridge to the western bough.' : 'The Heartwood\'s branch-bridge creaks back up.' });
     // the Elder wall: colossal dark trees + hanging moss, one big light-blocker
@@ -337,7 +337,7 @@ const L2 = (() => {
       return { g, head, cr };
     };
     w.eye = mkCrystal(Kc, 0xffd27a, true); w.prism = mkCrystal(Pc, 0x9ef7ff, false);
-    const turn = (i, nm) => ({ pos: h.v(cx(i === 0 ? Kc[0] : Pc[0]), 0, cz(i === 0 ? Kc[1] : Pc[1])), r: 2.3,
+    const turn = (i, nm) => ({ pos: h.v(cx(i === 0 ? Kc[0] : Pc[0]), 0, cz(i === 0 ? Kc[1] : Pc[1])), r: 2.3, sfx: 'crystal-turn',
       label: () => `turn the ${nm} (now facing ${DIRN[w.sw[i]]})`, use: () => { w.sw[i] = (w.sw[i] + 1) % 4; }, say: () => `The ${nm} now faces ${DIRN[w.sw[i]]}.` });
     w.inter.push(turn(0, 'sun-eye'), turn(1, 'prism'));
     { // sun-lock socket on the east wall of R's cell
@@ -409,7 +409,7 @@ const L2 = (() => {
     w.eye.cr.material.emissiveIntensity = w.eyeLit ? 3 : 0.4;
     w.prism.cr.material.emissiveIntensity = w.segs.length > 1 ? 2.5 : 0.5;
     w.lock.core.material.emissiveIntensity = w.lockLit ? 4 : 0;
-    if (w.lockLit && !w.prevLock) K.sfx('chime'); w.prevLock = w.lockLit;
+    if (w.lockLit && !w.prevLock) K.sfx('beam-hit'); w.prevLock = w.lockLit;
     // telegraph: will the sun-eye still be lit in 3 s? (if not, the door is about to close)
     w.warns = [];
     if (w.doorOpen) { K.setSunAt(t + 3); const up = K.smooth(0.04, 0.14, K.sunDir.y), lit = up > 0 && K.transmit(OX + cx(Kc[0]), 1.45, OZ + cz(Kc[1])) * up > 0.5; K.setSunAt(t);
@@ -520,7 +520,7 @@ const L3 = (() => {
     }
     // dawn lever in the far corner of the West Keep (a crack in the roof lets a little light onto it)
     w.lever = lever(K, h, cx(Vc[0]), 0, cz(Vc[1]) + 1.4, Math.PI);
-    w.inter.push({ pos: h.v(cx(Vc[0]), 0, cz(Vc[1]) + 1.4), r: 2.4,
+    w.inter.push({ pos: h.v(cx(Vc[0]), 0, cz(Vc[1]) + 1.4), r: 2.4, sfx: 'lever',
       label: () => w.sw[0] ? 'reset the dawn lever (seal the North gate)' : 'pull the dawn lever',
       use: () => { w.sw[0] ^= 1; }, say: () => w.sw[0] ? 'Stone grinds far away: the North gate\'s seal is lifted. It will open at noon.' : 'The North gate is sealed again.' });
     // the Noon Shrine lamp in the north wing, the Sun Altar in the east cloister

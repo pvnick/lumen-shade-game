@@ -408,7 +408,7 @@ function mesh(geo, m, x, y, z, sx = 1, sy = 1, sz = 1, yaw = 0, cast = true) {
   o.castShadow = cast; o.receiveShadow = true; root.add(o); return o;
 }
 function colBox(x, y0, z, w, h, d, yaw = 0, o = {}) {
-  const b = { x, z, y0, y1: y0 + h, hw: w / 2, hd: d / 2, c: Math.cos(yaw), s: Math.sin(yaw), thin: !!o.thin };
+  const b = { x, z, y0, y1: y0 + h, hw: w / 2, hd: d / 2, c: Math.cos(yaw), s: Math.sin(yaw), thin: !!o.thin, surface: o.surface || null };
   if (o.collide !== false) boxes.push(b);
   if (o.occlude !== false) occ.push({ type: 'box', ...b, t: o.t ?? 0 });
   return b;
@@ -683,7 +683,7 @@ function bridge(ax, az, bx, bz, gap) {
     return;
   }
   const dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz), yaw = Math.atan2(dx, dz);
-  box((ax + bx) / 2, PLAT - 0.25, (az + bz) / 2, 1.7, 0.25, L, mat.wood, yaw, { thin: true, occlude: false, cast: false });
+  box((ax + bx) / 2, PLAT - 0.25, (az + bz) / 2, 1.7, 0.25, L, mat.wood, yaw, { thin: true, occlude: false, cast: false, surface: 'wood' });
   const c = Math.cos(yaw), s = Math.sin(yaw);
   for (const side of [-1, 1]) {
     const ox = c * side * 0.85, oz = -s * side * 0.85;
@@ -692,12 +692,12 @@ function bridge(ax, az, bx, bz, gap) {
     for (let i = 1; i < n; i++) inst('post', ax + dx * i / n + ox, PLAT + 0.42, az + dz * i / n + oz, 0.08, 0.85, 0.08, yaw);
   }
 }
-function ramp(ax, ay, az, bx, by, bz, w) {
+function ramp(ax, ay, az, bx, by, bz, w, surface = 'wood') {
   const dx = bx - ax, dz = bz - az, L2 = Math.hypot(dx, dz), dy = by - ay, L3 = Math.hypot(L2, dy);
   const m = new THREE.Mesh(boxGeo(w, 0.3, L3), mat.wood);
   m.rotation.order = 'YXZ'; m.rotation.y = Math.atan2(dx, dz); m.rotation.x = -Math.atan2(dy, L2);
   m.position.set((ax + bx) / 2, (ay + by) / 2 - 0.15, (az + bz) / 2); m.receiveShadow = true; m.castShadow = true; root.add(m);
-  ramps.push({ ax, ay, az, len: L2, ux: dx / L2, uz: dz / L2, hw: w / 2, dy });
+  ramps.push({ ax, ay, az, len: L2, ux: dx / L2, uz: dz / L2, hw: w / 2, dy, surface });
   const n = Math.floor(L2 / 3);
   for (let i = 1; i < n; i++) { const t = i / n; inst('post', ax + dx * t, (ay + dy * t) / 2, az + dz * t, 0.25, ay + dy * t, 0.25); }
 }
@@ -1036,19 +1036,33 @@ const fotoBright = new THREE.Color(0x7ff6ff), fotoDim = new THREE.Color(0x3a2a48
 const P = { pos: new V3(0, 0, -77), vel: new V3(), r: 0.36, h: 1.0, ground: true, jumps: 0, coyote: 0, climbing: false, touchClimb: null, face: 0 };
 const STEP = 0.5;
 function findGround(x, z, maxY) {
-  let g = W.floorY;
+  let g = W.floorY, surf = null;
   for (const b of boxes) {
     if (b.y1 > maxY || b.y1 <= g) continue;
     const px = x - b.x, pz = z - b.z, lx = b.c * px - b.s * pz, lz = b.s * px + b.c * pz;
-    if (Math.abs(lx) <= b.hw + 0.12 && Math.abs(lz) <= b.hd + 0.12) g = b.y1;
+    if (Math.abs(lx) <= b.hw + 0.12 && Math.abs(lz) <= b.hd + 0.12) { g = b.y1; surf = b.surface || null; }
   }
   for (const r of ramps) {
     const px = x - r.ax, pz = z - r.az; const s = px * r.ux + pz * r.uz; if (s < -0.2 || s > r.len + 0.2) continue;
     if (Math.abs(-px * r.uz + pz * r.ux) > r.hw) continue;
     const h = r.ay + r.dy * clamp(s / r.len, 0, 1);
-    if (h <= maxY + 0.35 && h > g) g = h;
+    if (h <= maxY + 0.35 && h > g) { g = h; surf = r.surface || null; }
   }
+  findGround.surface = surf;
   return g;
+}
+findGround.surface = null;
+// Surface heuristic: prefer an explicit collider surface (wood bridges/ramps, optional cloud),
+// otherwise fall back to the world default (elder-canopy canopy platforms y > 2 -> wood, floor -> grass).
+const worldAudioId = (w = W) => (LEVELS[w.id] && LEVELS[w.id].id) || 'vale';
+function playerSurface() {
+  const y = findGround(P.pos.x, P.pos.z, P.pos.y + STEP);
+  if (findGround.surface) return findGround.surface;
+  const id = worldAudioId(W);
+  if (id === 'prism-hollow') return 'crystal';
+  if (id === 'sundial-temple' || id === 'drifting-isles') return 'stone';
+  if (id === 'elder-canopy') return (Math.max(P.pos.y, y) > 2 ? 'wood' : 'grass');
+  return 'grass';
 }
 function resolveWalls() {
   const p = P.pos; P.touchClimb = null;
@@ -1409,6 +1423,7 @@ function enterWorld(i) {
   if (state === 'levelwon' || state === 'won' || state === 'dead') state = 'play';
   if (w.def) showCard(w);
   else hideCard();
+  music.setWorld(worldAudioId(w));
   updateSky();
 }
 let cardT = 0;
@@ -1469,7 +1484,7 @@ function update(dt) {
   }
   const sky = updateSky();
   if (waiting && (moveInput() || state !== 'play')) { waiting = false; flashHint('Foto stops waiting.', 1.2); }
-  if (state === 'play' && interactQueued) { const it = nearestInter(); if (it) { it.use(); if (it.say) flashHint(it.say(), 2.5); sfx('use'); for (let i = 0; i < 26; i++) { const a = rand() * 6.28, sp = rr(0.8, 2.6); embers.emit(it.pos.x, it.pos.y + 1.2, it.pos.z, Math.cos(a) * sp, rr(1, 3), Math.sin(a) * sp, rr(0.4, 0.9), 0.08, 0.02, 1, C(3, 2.4, 1), C(2.6, 1.6, 0.6)); } } }
+  if (state === 'play' && interactQueued) { const it = nearestInter(); if (it) { it.use(); if (it.say) flashHint(it.say(), 2.5); sfx(it.sfx || 'use'); for (let i = 0; i < 26; i++) { const a = rand() * 6.28, sp = rr(0.8, 2.6); embers.emit(it.pos.x, it.pos.y + 1.2, it.pos.z, Math.cos(a) * sp, rr(1, 3), Math.sin(a) * sp, rr(0.4, 0.9), 0.08, 0.02, 1, C(3, 2.4, 1), C(2.6, 1.6, 0.6)); } } }
   if (W.def) W.def.tick(W, K, dt, clockT);
   if (state === 'play' && !resting && !waiting) updatePlayer(dt);
 
@@ -1491,7 +1506,7 @@ function update(dt) {
     if (P.pos.y < W.killY) die(true);
     if (W === W0) {
       const canRest = lampNear && (!sky.isDay || sky.f > 0.6);
-      if (canRest && restQueued && !resting) { resting = true; restNight = clockT >= DAY; flashHint('Foto rests by the lamp until dawn...', 4); }
+      if (canRest && restQueued && !resting) { resting = true; restNight = clockT >= DAY; sfx('lamp-rest'); flashHint('Foto rests by the lamp until dawn...', 4); }
     } else if (lampNear && restQueued) { waiting = !waiting; flashHint(waiting ? 'Foto waits by the lamp: time flows faster. Move or press E to stop.' : 'Foto stops waiting.', 2.5); }
     if (W === W0 && Math.hypot(P.pos.x - GOAL.x, P.pos.z - GOAL.z) < 3.4) win();
     if (W !== W0 && W.goal && Math.hypot(P.pos.x - W.goal.x, P.pos.z - W.goal.z) < W.goal.r && Math.abs(P.pos.y - W.goal.y) < 2.5) levelDone();
@@ -1537,8 +1552,8 @@ function updatePlayer(dt) {
   }
   P.coyote = P.ground ? 0.12 : P.coyote - dt;
   if (jumpQueued) {
-    if (P.ground || P.coyote > 0 || P.climbing) { P.vel.y = 8.2; P.jumps = 1; P.ground = false; P.coyote = 0; }
-    else if (P.jumps < 2) { P.vel.y = 7.4; P.jumps = 2; for (let i = 0; i < 12; i++) embers.emit(P.pos.x, P.pos.y + 0.2, P.pos.z, rr(-1.5, 1.5), rr(-1, 0), rr(-1.5, 1.5), 0.5, 0.07, 0.01, 0.8, C(1.2, 2.6, 2.8), C(0.3, 0.8, 1)); }
+    if (P.ground || P.coyote > 0 || P.climbing) { P.vel.y = 8.2; P.jumps = 1; P.ground = false; P.coyote = 0; sfx('jump'); }
+    else if (P.jumps < 2) { P.vel.y = 7.4; P.jumps = 2; sfx('jump', { rate: 1.2 }); for (let i = 0; i < 12; i++) embers.emit(P.pos.x, P.pos.y + 0.2, P.pos.z, rr(-1.5, 1.5), rr(-1, 0), rr(-1.5, 1.5), 0.5, 0.07, 0.01, 0.8, C(1.2, 2.6, 2.8), C(0.3, 0.8, 1)); }
   }
   if (!P.climbing) P.vel.y -= 24 * dt;
   P.vel.y = Math.max(P.vel.y, -30);
@@ -1633,10 +1648,17 @@ function animateFoto(dt, spd) {
   const cur = foto.actions[clip]; if (cur) cur.timeScale = ts;
   foto.update(dt);
 }
+let stepPhase = Math.PI * 0.6;
 function animate(dt) {
   player.position.copy(P.pos); player.rotation.y = P.face;
   const spd = Math.hypot(P.vel.x, P.vel.z);
   const bob = P.ground ? Math.abs(Math.sin(animT * spd * 1.6)) * 0.06 * Math.min(1, spd) : 0;
+  if (dt > 0 && state === 'play' && P.ground && !P.climbing && !resting && !waiting && spd > 0.6) {
+    stepPhase += dt * spd * 1.6;
+    if (stepPhase >= Math.PI) { stepPhase %= Math.PI; sfx.footstep(playerSurface()); }
+  } else if (!P.ground || spd <= 0.6) {
+    stepPhase = Math.PI * 0.6;
+  }
   body.position.y = 0.42 + bob; head.position.y = 0.68 + bob;
   player.children.forEach(ch => { if (ch.name === 'leg') { const { s, f } = ch.userData; ch.rotation.x = P.ground ? Math.sin(animT * spd * 1.6 + (s * f > 0 ? 0 : Math.PI)) * 0.7 * Math.min(1, spd / 3) : 0.6 * f; } });
   tail.forEach((t, i) => { t.rotation.y = Math.sin(animT * 3 - i * 0.6) * 0.25; t.rotation.x = i === 0 ? -0.5 : 0.1 + (P.ground ? 0 : 0.15); });
@@ -1690,12 +1712,14 @@ function captureFrame(n = 1, draw = true) { for (let i = 0; i < n; i++) update(1
 camera.position.set(P.pos.x, P.pos.y + 4, P.pos.z - 7);
 setQuality(quality);
 hintTimer = 0;
+music.setWorld(worldAudioId(W));
 updateSky();
 loop();
 if (params.has('autoplay')) startGame(params.has('level') ? parseInt(params.get('level'), 10) : undefined);
 
 window.__game = {
-  music,
+  music, sfx,
+  get surface() { return playerSurface(); },
   get state() { return state; }, get meter() { return meter; }, get status() { return status; }, get exposure() { return expSmooth; }, get fps() { return fps; },
   get shade() { return shadeAmt; }, get audioShade() { return audioShade; }, get foto() { return foto; }, get clip() { return foto ? foto.current : null; }, MAZE, P, lamps, setTime: f => { clockT = DAY * f; }, teleport: (x, y, z) => P.pos.set(x, y, z),
   jump: () => { jumpQueued = true; }, set yaw(v) { camYaw = v; }, set pitch(v) { camPitch = v; }, set dist(v) { camDist = v; }, keys, respawn, setQuality,
