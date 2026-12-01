@@ -1,7 +1,7 @@
 # Lumen asset table (generated from the shipped GLBs)
 Y is up; origins sit at the base centre (trees: trunk base). Moving parts are child nodes.
 
-### lumen-foliage.glb (723 KB)
+### lumen-foliage.glb (716 KB)
 | node | size W x H x D (m) | tris |
 |---|---|---|
 | Bush | 1.9 x 1.6 x 2.0 | 900 |
@@ -44,7 +44,7 @@ Y is up; origins sit at the base centre (trees: trunk base). Moving parts are ch
 | Bridge_Rope | 0.1 x 0.0 x 1.0 | 12 |
 | Lever_Base | 0.8 x 1.6 x 0.9 | 512 |
 
-### lumen-temple.glb (224 KB)
+### lumen-temple.glb (217 KB)
 | node | size W x H x D (m) | tris |
 |---|---|---|
 | Column | 1.0 x 4.0 x 1.0 | 444 |
@@ -77,12 +77,13 @@ Y is up; origins sit at the base centre (trees: trunk base). Moving parts are ch
 | Tree_Gloom | 6.7 x 11.5 x 6.4 | 6557 |
 | Tree_Gloom_LOD1 | 6.7 x 11.5 x 6.4 | 1967 |
 
-### lumen-village.glb (1345 KB)
+### lumen-village.glb (1453 KB)
 | node | size W x H x D (m) | tris |
 |---|---|---|
-| Cottage_Small | 6.0 x 6.9 x 5.6 | 6108 |
-| Cottage_Long | 8.2 x 8.0 x 7.2 | 7412 |
+| Cottage_Small | 5.5 x 6.9 x 5.6 | 6108 |
+| Cottage_Long | 8.2 x 8.0 x 5.6 | 7412 |
 | Cottage_Wide | 8.2 x 8.0 x 8.0 | 9134 |
+| Cottage_Large | 9.7 x 8.0 x 8.3 | 10412 |
 | Wagon | 2.0 x 1.5 x 4.0 | 1672 |
 | Crate | 1.1 x 1.1 x 1.1 | 230 |
 | Fence | 2.1 x 0.8 x 0.1 | 40 |
@@ -93,5 +94,5 @@ Y is up; origins sit at the base centre (trees: trunk base). Moving parts are ch
 | Bench | 2.8 x 0.5 x 0.5 | 404 |
 | Lantern_Wall | 0.4 x 1.3 x 1.3 | 2822 |
 | Banner | 1.6 x 2.4 x 0.2 | 448 |
-| Crate_Apples | 0.7 x 0.2 x 0.4 | 4028 |
+| Crate_Apples | 0.7 x 0.2 x 0.4 | 622 |
 | Bucket | 0.4 x 0.3 x 0.4 | 976 |
