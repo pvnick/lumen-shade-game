@@ -1,0 +1,18 @@
+[
+ {"id":"L5_goal_isle_edge_drive","l":5,"x":4024,"z":98,"from":[4012,20,98],"through":true,"frames":60,"yaw":-1.2,"dist":7,"pitch":0.45},
+ {"id":"L5_goal_isle_edge_t3","l":5,"x":4019.4,"y":20,"z":98,"settle":3,"yaw":-2.2,"dist":7,"pitch":0.35},
+ {"id":"L5_goal_isle_edge_t12","l":5,"x":4019.4,"y":20,"z":98,"settle":12,"yaw":-2.2,"dist":7,"pitch":0.35},
+ {"id":"L5_isle32_edge_drive","l":5,"x":4000,"z":43,"from":[4000,20,33],"through":true,"frames":60,"yaw":3.14,"dist":7,"pitch":0.45},
+ {"id":"L5_isle32_edge_t3","l":5,"x":4000,"y":20,"z":40.4,"settle":3,"yaw":2.6,"dist":7,"pitch":0.35},
+ {"id":"L5_rock_walkthrough_wide","l":5,"x":3973,"z":44.5,"from":[3969,20,44.5],"through":true,"frames":40,"yaw":-0.6,"dist":7,"pitch":0.5},
+ {"id":"L2_rockC_walkthrough_wide","l":2,"x":997,"z":-9,"from":[1001,0,-9],"through":true,"frames":40,"yaw":0.9,"dist":7,"pitch":0.5},
+ {"id":"L2_floor_sink_wide","l":2,"x":1010.5,"y":0,"z":8.5,"yaw":1.57,"dist":7,"pitch":0.15},
+ {"id":"L1_terrain_sink_wide","l":1,"x":5030,"y":0,"z":15.5,"yaw":1.57,"dist":6,"pitch":0.15},
+ {"id":"L4_sundial_sand_wide","l":4,"x":3052.5,"y":0,"z":17,"yaw":1.57,"dist":6,"pitch":0.15},
+ {"id":"L0_cottage0_jump_onto","l":0,"x":-11,"z":-70,"from":[-11,0,-74.5],"through":true,"frames":60,"jumpAt":[4,12],"yaw":3.14,"dist":8,"pitch":0.5},
+ {"id":"L0_cottage3_jump_onto","l":0,"x":8,"z":-59,"from":[8,0,-63],"through":true,"frames":60,"jumpAt":[4,12],"yaw":3.14,"dist":8,"pitch":0.5},
+ {"id":"L0_cottage3_roof_stand","l":0,"x":5,"y":3.4,"z":-59,"settle":4,"yaw":1.2,"dist":7,"pitch":0.45},
+ {"id":"L0_lowrock_dodeca","l":0,"x":21.5,"z":28,"from":[25,0,28],"through":true,"frames":40,"yaw":1.0,"dist":6,"pitch":0.5},
+ {"id":"L0_box1x1_clip","l":0,"x":15.5,"y":0,"z":23.5,"yaw":0.6,"dist":6,"pitch":0.3},
+ {"id":"L0_cone_roof_12m","l":0,"x":8,"y":12,"z":-46,"settle":4,"yaw":0.6,"dist":8,"pitch":0.45}
+]

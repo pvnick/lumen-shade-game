@@ -1,0 +1,11 @@
+boxes 0 [] cam null
+{"t":"high_fwd","q":"high","yaw":0,"dist":9,"pitch":0.35,"f":0.45,"maskPx":6322,"maskPct":1.22,"hotInMask":105,"hotOutMask":3880,"hotPctOfMask":1.66,"hotPctOutside":0.76}
+{"t":"high_back","q":"high","yaw":3.14,"dist":9,"pitch":0.35,"f":0.45,"maskPx":5579,"maskPct":1.08,"hotInMask":682,"hotOutMask":11179,"hotPctOfMask":12.22,"hotPctOutside":2.18}
+{"t":"high_fwdHigh","q":"high","yaw":0,"dist":18,"pitch":0.6,"f":0.45,"maskPx":1382,"maskPct":0.27,"hotInMask":3,"hotOutMask":792,"hotPctOfMask":0.22,"hotPctOutside":0.15}
+{"t":"high_side","q":"high","yaw":1.2,"dist":10,"pitch":0.2,"f":0.3,"maskPx":5299,"maskPct":1.02,"hotInMask":37,"hotOutMask":7153,"hotPctOfMask":0.7,"hotPctOutside":1.39}
+{"t":"high_eve","q":"high","yaw":0,"dist":9,"pitch":0.35,"f":0.75,"maskPx":24575,"maskPct":4.74,"hotInMask":175,"hotOutMask":4257,"hotPctOfMask":0.71,"hotPctOutside":0.86}
+{"t":"low_fwd","q":"low","yaw":0,"dist":9,"pitch":0.35,"f":0.45,"maskPx":3770,"maskPct":0.73,"hotInMask":26,"hotOutMask":1522,"hotPctOfMask":0.69,"hotPctOutside":0.3}
+{"t":"low_back","q":"low","yaw":3.14,"dist":9,"pitch":0.35,"f":0.45,"maskPx":5198,"maskPct":1,"hotInMask":224,"hotOutMask":4452,"hotPctOfMask":4.31,"hotPctOutside":0.87}
+{"t":"low_fwdHigh","q":"low","yaw":0,"dist":18,"pitch":0.6,"f":0.45,"maskPx":173,"maskPct":0.03,"hotInMask":8,"hotOutMask":100,"hotPctOfMask":4.62,"hotPctOutside":0.02}
+{"t":"low_side","q":"low","yaw":1.2,"dist":10,"pitch":0.2,"f":0.3,"maskPx":63205,"maskPct":12.19,"hotInMask":6331,"hotOutMask":22822,"hotPctOfMask":10.02,"hotPctOutside":5.01}
+{"t":"low_eve","q":"low","yaw":0,"dist":9,"pitch":0.35,"f":0.75,"maskPx":518,"maskPct":0.1,"hotInMask":4,"hotOutMask":1297,"hotPctOfMask":0.77,"hotPctOutside":0.25}

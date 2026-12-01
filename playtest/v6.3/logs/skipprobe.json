@@ -1,0 +1,170 @@
+{
+ "L5": {
+  "s0": {
+   "f": 0.1204,
+   "status": "sun",
+   "gap": 56.73333333333335,
+   "ev": "⚠ A cloud is coming: the first light-bridge is about to fade!"
+  },
+  "end": {
+   "f": 0.1371,
+   "waiting": false,
+   "gap": 54.06666666666666,
+   "hint": "Foto stops waiting — the light is leaving.",
+   "status": "shade",
+   "meter": 97
+  },
+  "realSec": 0.4,
+  "gameSecSkipped": 2.7,
+  "tr": [
+   [
+    0,
+    0.1206,
+    true,
+    true,
+    "sun",
+    56.7,
+    100
+   ]
+  ]
+ },
+ "L4": {
+  "s0": {
+   "f": 0.1604,
+   "status": "dapple",
+   "gap": 14.333333333333314,
+   "ev": "West (dawn) gate opens in 15 s"
+  },
+  "end": {
+   "f": 0.1633,
+   "waiting": false,
+   "gap": 13.866666666666646,
+   "hint": "Foto stops waiting — the light is leaving.",
+   "status": "shade",
+   "meter": 96
+  },
+  "realSec": 0.4,
+  "gameSecSkipped": 0.5,
+  "tr": [
+   [
+    0,
+    0.1606,
+    false,
+    false,
+    "dapple",
+    14.3,
+    100
+   ]
+  ]
+ },
+ "L1": {
+  "s0": {
+   "f": 0.0804,
+   "status": "sun",
+   "gap": 78.73333333333335,
+   "ev": "Next: the west path comes into the sun in 79 s · hold E in the sun to skip"
+  },
+  "end": {
+   "f": 0.4335,
+   "waiting": false,
+   "gap": 22.233333333333405,
+   "hint": "Foto stops waiting — the light is leaving.",
+   "status": "shade",
+   "meter": 99
+  },
+  "realSec": 4.7,
+  "gameSecSkipped": 56.5,
+  "tr": [
+   [
+    0,
+    0.0806,
+    true,
+    true,
+    "sun",
+    78.7,
+    100
+   ],
+   [
+    0.5,
+    0.1181,
+    true,
+    true,
+    "sun",
+    72.7,
+    100
+   ],
+   [
+    1,
+    0.1556,
+    true,
+    true,
+    "sun",
+    66.7,
+    100
+   ],
+   [
+    1.5,
+    0.1931,
+    true,
+    true,
+    "sun",
+    60.7,
+    100
+   ],
+   [
+    2,
+    0.2306,
+    true,
+    true,
+    "sun",
+    54.7,
+    100
+   ],
+   [
+    2.5,
+    0.2681,
+    true,
+    true,
+    "sun",
+    48.7,
+    100
+   ],
+   [
+    3,
+    0.3056,
+    true,
+    true,
+    "sun",
+    42.7,
+    100
+   ],
+   [
+    3.5,
+    0.3431,
+    true,
+    true,
+    "sun",
+    36.7,
+    100
+   ],
+   [
+    4,
+    0.3806,
+    true,
+    true,
+    "sun",
+    30.7,
+    100
+   ],
+   [
+    4.5,
+    0.4181,
+    true,
+    true,
+    "sun",
+    24.7,
+    100
+   ]
+  ]
+ }
+}

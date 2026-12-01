@@ -1,0 +1,15 @@
+[
+ {"id":"L1_terrain_sink_east","l":1,"x":5030,"y":0,"z":15.5,"yaw":3.1,"dist":3.5,"pitch":0.2},
+ {"id":"L1_terrain_sink_west","l":1,"x":5006,"y":0,"z":14.5,"yaw":3.1,"dist":3.5,"pitch":0.2},
+ {"id":"L2_floor_terrain_sink","l":2,"x":1010.5,"y":0,"z":8.5,"yaw":0.6,"dist":3.5,"pitch":0.2},
+ {"id":"L2_floor_terrain_sink_w","l":2,"x":975.5,"y":0,"z":7.5,"yaw":0.6,"dist":3.5,"pitch":0.2},
+ {"id":"L2_rockC_walkthrough","l":2,"x":997,"z":-9,"from":[1001,0,-9],"sprint":false,"through":true,"frames":40,"yaw":1.57,"dist":4},
+ {"id":"L2_rockA_walkthrough","l":2,"x":982,"z":48.5,"from":[986,0,48.5],"through":true,"frames":40,"yaw":1.57,"dist":4},
+ {"id":"L2_mushroom_shelf","l":2,"x":1017,"y":0,"z":52,"yaw":0.6,"dist":3.5,"pitch":0.25},
+ {"id":"L2_bridge_rope_start","l":2,"x":1000,"y":0,"z":-14.5,"yaw":0,"dist":4},
+ {"id":"L4_sundial_sand_sink","l":4,"x":3052.5,"y":0,"z":17,"yaw":0.6,"dist":3.5,"pitch":0.2},
+ {"id":"L4_box122","l":4,"box":122,"x":3027.5,"z":17.5,"from":[3031,0,17.5],"through":true,"sprint":true,"frames":40,"yaw":1.57,"dist":5},
+ {"id":"L4_box33","l":4,"box":33,"x":3027.5,"z":12.5,"from":[3031,0,12.5],"through":true,"frames":40,"yaw":1.57,"dist":5},
+ {"id":"L5_rock_inside_lower","l":5,"x":4016.5,"z":63,"from":[4016.5,12,59.5],"through":true,"frames":40,"yaw":0,"dist":4},
+ {"id":"L5_rock_inside_start","l":5,"x":3973,"z":44.5,"from":[3969,20,44.5],"through":true,"frames":40,"yaw":-1.57,"dist":4}
+]

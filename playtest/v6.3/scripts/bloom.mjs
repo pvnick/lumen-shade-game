@@ -4,7 +4,7 @@ import puppeteer from 'puppeteer-core'; import fs from 'fs'; import { execFileSy
 const OUT = '/workspace/lumen-playtest/v6.3/art/bloom/'; fs.mkdirSync(OUT, { recursive: true });
 const b = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', protocolTimeout: 0, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] });
 const res = [];
-for (const q of ['high', 'low']) {
+for (const q of (process.env.QS || 'high,mobile').split(',')) {
   const p = await b.newPage(); await p.setViewport({ width: 960, height: 540 });
   await p.goto(`https://lumen-shade-game.pvnick.workers.dev/?capture&q=${q}`, { timeout: 180000 }); await p.waitForFunction('window.__game && __game.frame', { timeout: 180000 });
   for (const l of [0, 2, 1]) {

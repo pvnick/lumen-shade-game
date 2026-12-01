@@ -1,0 +1,7 @@
+[
+ {"id":"L5_goal_isle_edge_drive","l":5,"x":4024,"z":98,"from":[4012,20,98],"through":true,"frames":60,"yaw":-1.2,"dist":6,"pitch":0.45},
+ {"id":"L5_goal_isle_edge_t3","l":5,"x":4019.4,"y":20,"z":98,"settle":3,"yaw":-1.57,"dist":5,"pitch":0.3},
+ {"id":"L5_goal_isle_edge_t12","l":5,"x":4019.4,"y":20,"z":98,"settle":12,"yaw":-1.57,"dist":5,"pitch":0.3},
+ {"id":"L5_isle32_edge_drive","l":5,"x":4000,"z":43,"from":[4000,20,33],"through":true,"frames":60,"yaw":3.14,"dist":6,"pitch":0.45},
+ {"id":"L5_isle32_edge_t3","l":5,"x":4000,"y":20,"z":40.4,"settle":3,"yaw":0,"dist":5,"pitch":0.3}
+]

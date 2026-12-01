@@ -1,0 +1,160 @@
+######## L0
+bake {'tris': 530063, 'cells': 28589, 'meshes': 835}
+collider penetrations 0
+step pops / jitter 0
+confirmed reachable clip/inside spots 339 clusters 165
+  n=8 x 4.5..5.5 z -61.5..-56.5 ph [3.4] dv/top [(0.48, 3.88), (0.73, 4.13), (0.73, 4.13)] kinds {'clip': 8} mesh [('Cottage_Medium_geo_49:MI_RoundTiles:BufferGeometry', 4), ('Cottage_Medium_geo_48:MI_WoodTrim:BufferGeometry', 4)]
+  n=8 x 6.5..9.5 z -47.5..-44.5 ph [12] dv/top [(0, 12.85), (0, 12.85), (0, 12.85)] kinds {'inside': 8} mesh [('SunlitVale:MeshStandardMaterial:ConeGeometry', 8)]
+  n=8 x 9.5..11.5 z -61.5..-56.5 ph [3.4] dv/top [(-0.15, 4.02), (0.4, 3.8), (0.39, 3.79)] kinds {'inside': 2, 'clip': 6} mesh [('Cottage_Medium_geo_49:MI_RoundTiles:BufferGeometry', 4), ('Cottage_Medium_geo_48:MI_WoodTrim:BufferGeometry', 2)]
+  n=7 x 13.5..17.5 z 21.5..25.5 ph [0] dv/top [(0.4, 0.4), (0.43, 0.43), (0.45, 0.45)] kinds {'clip': 5, 'inside': 2} mesh [('SunlitVale:MeshStandardMaterial:BoxGeometry[1x1x1]', 7)]
+  n=7 x 20.5..22.5 z 24.5..32.5 ph [0] dv/top [(0, 0.72), (0, 0.7), (0.26, 0.26)] kinds {'inside': 4, 'clip': 3} mesh [('SunlitVale:MeshStandardMaterial:DodecahedronGeometry{inst}', 4), ('SunlitVale:MeshStandardMaterial:BufferGeometry', 3)]
+  n=6 x -27.5..-24.5 z -75.5..-70.5 ph [3.4] dv/top [(-0.15, 4.64), (1.06, 4.46), (0.53, 3.93)] kinds {'inside': 4, 'clip': 2} mesh [('Cottage_Wide_geo_49:MI_RoundTiles:BufferGeometry', 5), ('Cottage_Wide_geo_48:MI_WoodTrim:BufferGeometry', 1)]
+  n=6 x -23.5..-20.5 z -77.5..-72.5 ph [3.4] dv/top [(0.76, 4.16), (1, 4.4), (1.14, 4.54)] kinds {'clip': 2, 'inside': 4} mesh [('Cottage_Wide_geo_49:MI_RoundTiles:BufferGeometry', 4), ('Cottage_Wide_geo_48:MI_WoodTrim:BufferGeometry', 2)]
+  n=6 x 11.5..17.5 z -35.5..-34.5 ph [4.4] dv/top [(0.83, 5.23), (-4.38, 5.57), (0.66, 5.06)] kinds {'inside': 2, 'clip': 4} mesh [('Cottage_Large_geo_56:MI_RoundTiles:BufferGeometry', 4), ('Cottage_Large_geo_55:MI_WoodTrim:BufferGeometry', 2)]
+  n=6 x 17.5..21.5 z 0.5..4.5 ph [0] dv/top [(0.34, 0.34), (0, 0.55), (0.23, 0.23)] kinds {'clip': 4, 'inside': 2} mesh [('SunlitVale:MeshStandardMaterial:BufferGeometry', 4), ('SunlitVale:MeshStandardMaterial:DodecahedronGeometry{inst}', 2)]
+  n=6 x 20.5..23.5 z -67.5..-62.5 ph [3.6] dv/top [(0.23, 3.83), (0.69, 4.29), (0.39, 3.99)] kinds {'clip': 4, 'inside': 2} mesh [('Cottage_Wide_geo_49:MI_RoundTiles:BufferGeometry', 5), ('Cottage_Wide_geo_52:MI_WoodTrim:BufferGeometry', 1)]
+  n=5 x -33.5..-29.5 z 52.5..55.5 ph [0] dv/top [(0, 0.87), (0.24, 0.24), (0.28, 0.28)] kinds {'inside': 2, 'clip': 3} mesh [('Rock_B_inst:Rocks:BufferGeometry{inst}', 2), ('Mushroom_Shelf_inst:Mushrooms:BufferGeometry{inst}', 2)]
+  n=5 x -27.5..-26.5 z 46.5..51.5 ph [0] dv/top [(0, 0.51), (0, 0.65), (0, 0.63)] kinds {'inside': 5} mesh [('SunlitVale:MeshStandardMaterial:DodecahedronGeometry{inst}', 3), ('Mushroom_Shelf_inst:Mushrooms:BufferGeometry{inst}', 2)]
+  n=5 x -18.5..-16.5 z -60.5..-54.5 ph [3.6] dv/top [(-0.35, 4.36), (1.12, 4.72), (0.88, 4.48)] kinds {'inside': 3, 'clip': 2} mesh [('Cottage_Large_geo_56:MI_RoundTiles:BufferGeometry', 4), ('Cottage_Large_geo_55:MI_WoodTrim:BufferGeometry', 1)]
+  n=5 x -13.5..-12.5 z -61.5..-56.5 ph [3.6] dv/top [(0.87, 4.47), (0.47, 4.07), (0.82, 4.42)] kinds {'inside': 3, 'clip': 2} mesh [('Cottage_Large_geo_56:MI_RoundTiles:BufferGeometry', 4), ('Cottage_Large_geo_55:MI_WoodTrim:BufferGeometry', 1)]
+  n=5 x 11.5..17.5 z -39.5..-38.5 ph [4.4] dv/top [(0.34, 4.74), (0.79, 5.19), (0.53, 4.93)] kinds {'clip': 4, 'inside': 1} mesh [('Cottage_Large_geo_55:MI_WoodTrim:BufferGeometry', 3), ('Cottage_Large_geo_56:MI_RoundTiles:BufferGeometry', 2)]
+  n=5 x 14.5..15.5 z -56.5..-49.5 ph [3.6] dv/top [(0.54, 4.14), (1.02, 4.62), (0.82, 4.42)] kinds {'clip': 3, 'inside': 2} mesh [('Cottage_Large_geo_56:MI_RoundTiles:BufferGeometry', 3), ('Cottage_Large_geo_55:MI_WoodTrim:BufferGeometry', 2)]
+  n=5 x 18.5..19.5 z -56.5..-50.5 ph [3.6] dv/top [(0.93, 4.53), (0.68, 4.28), (0.92, 4.52)] kinds {'clip': 2, 'inside': 3} mesh [('Cottage_Large_geo_56:MI_RoundTiles:BufferGeometry', 4), ('Cottage_Large_geo_55:MI_WoodTrim:BufferGeometry', 1)]
+  n=5 x 24.5..27.5 z -65.5..-60.5 ph [3.6] dv/top [(0.91, 4.51), (0.44, 4.04), (0.77, 4.37)] kinds {'clip': 4, 'inside': 1} mesh [('Cottage_Wide_geo_49:MI_RoundTiles:BufferGeometry', 2), ('Cottage_Wide_geo_48:MI_WoodTrim:BufferGeometry', 2)]
+  n=4 x -27.5..-25.5 z -29.5..-25.5 ph [3.2] dv/top [(0.05, 3.89), (0.8, 4), (0.86, 4.06)] kinds {'inside': 2, 'clip': 2} mesh [('Cottage_Medium_geo_49:MI_RoundTiles:BufferGeometry', 2), ('Cottage_Medium_geo_48:MI_WoodTrim:BufferGeometry', 2)]
+  n=4 x -22.5..-16.5 z -43.5..-41.5 ph [3.4] dv/top [(0.7, 4.1), (-0.28, 3.99), (1.12, 4.52)] kinds {'clip': 2, 'inside': 2} mesh [('Cottage_Large_geo_56:MI_RoundTiles:BufferGeometry', 3), ('Cottage_Large_geo_55:MI_WoodTrim:BufferGeometry', 1)]
+  n=4 x -22.5..-20.5 z -28.5..-24.5 ph [3.2] dv/top [(0.89, 4.09), (1.21, 4.41), (0.05, 4.01)] kinds {'clip': 2, 'inside': 2} mesh [('Cottage_Medium_geo_48:MI_WoodTrim:BufferGeometry', 2), ('Cottage_Medium_geo_49:MI_RoundTiles:BufferGeometry', 2)]
+  n=4 x -21.5..-16.5 z -37.5..-36.5 ph [3.4] dv/top [(0.43, 3.83), (0.72, 4.12), (0.79, 4.19)] kinds {'clip': 3, 'inside': 1} mesh [('Cottage_Large_geo_56:MI_RoundTiles:BufferGeometry', 3), ('Cottage_Large_geo_55:MI_WoodTrim:BufferGeometry', 1)]
+  n=4 x -14.5..-8.5 z -72.5..-72.5 ph [3.4] dv/top [(0.47, 3.87), (0.85, 4.25), (1.09, 4.49)] kinds {'clip': 2, 'inside': 2} mesh [('Cottage_Large_geo_56:MI_RoundTiles:BufferGeometry', 3), ('Cottage_Large_geo_55:MI_WoodTrim:BufferGeometry', 1)]
+  n=4 x -13.5..-8.5 z -67.5..-67.5 ph [3.4] dv/top [(0.6, 4), (1.16, 4.56), (1.01, 4.41)] kinds {'clip': 1, 'inside': 3} mesh [('Cottage_Large_geo_56:MI_RoundTiles:BufferGeometry', 3), ('Cottage_Large_geo_55:MI_WoodTrim:BufferGeometry', 1)]
+  n=4 x -8.5..-5.5 z 78.5..83.5 ph [0, 4.3046232993757565] dv/top [(0, 4.32), (0.5, 4.8), (0, 3.34)] kinds {'inside': 3, 'clip': 1} mesh [('Arch_inst:Temple_Stone:BufferGeometry{inst}', 3), ('Arch_inst:Temple_Sand:BufferGeometry{inst}', 1)]
+kinds Counter({'float': 1188, 'clip': 256, 'hole-drop': 252, 'inside': 250, 'sink': 3})
+sink 3 [('Cottage_Wide_geo_49:MI_RoundTiles:BufferGeometry', 2), ('Cottage_Large_geo_56:MI_RoundTiles:BufferGeometry', 1)] [(-7.5, -48.5, 3.8, 0.17, None), (13.5, -39.5, 4.4, 0.18, None), (27.5, -64.5, 3.6, 0.19, None)]
+float 1188 [('SunlitVale:MeshStandardMaterial:PlaneGeometry[320x380]', 1134), ('SunlitVale:MeshStandardMaterial:BufferGeometry', 14), ('SunlitVale:MeshStandardMaterial:CircleGeometry', 12)] [(-28.5, 65.5, 4.4596941285391285, -4.46, None), (-28.5, 66.5, 4.45969
+coplanar 2254 [(('SunlitVale:MeshStandardMaterial:PlaneGeometry[3.2x61.92]', 'SunlitVale:MeshStandardMaterial:PlaneGeometry[320x380]'), 538), (('SunlitVale:MeshStandardMaterial:CircleGeometry', 'SunlitVale:MeshStandardMaterial:PlaneGeometry[320x380]'), 381), (
+######## L1
+bake {'tris': 8562, 'cells': 3653, 'meshes': 32}
+collider penetrations 0
+step pops / jitter 0
+confirmed reachable clip/inside spots 39 clusters 8
+  n=12 x 5011..5033 z 1..1 ph [7.4] dv/top [(0.22, 7.62), (0.44, 7.84), (0.79, 8.19)] kinds {'clip': 12} mesh [('first-light:MeshStandardMaterial:PlaneGeometry[300x300]', 12)]
+  n=11 x 5001..5009 z 12..17 ph [0, 1] dv/top [(0.63, 1.63), (0.38, 1.38), (0.35, 1.35)] kinds {'clip': 11} mesh [('first-light:MeshStandardMaterial:PlaneGeometry[300x300]', 11)]
+  n=10 x 5026..5034 z 13..17 ph [0, 1] dv/top [(0.91, 0.91), (0.47, 0.47), (0.38, 0.38)] kinds {'clip': 10} mesh [('first-light:MeshStandardMaterial:PlaneGeometry[300x300]', 10)]
+  n=2 x 5006..5006 z 32..33 ph [0] dv/top [(0, 7.2), (0, 0.8)] kinds {'inside': 2} mesh [('first-light:MeshStandardMaterial:BufferGeometry', 1), ('Grass_Short_inst:Grass:BufferGeometry{inst}', 1)]
+  n=1 x 5006..5006 z 37..37 ph [0] dv/top [(0, 7.2)] kinds {'inside': 1} mesh [('first-light:MeshStandardMaterial:BufferGeometry', 1)]
+  n=1 x 5006..5006 z 42..42 ph [0] dv/top [(0, 7.2)] kinds {'inside': 1} mesh [('first-light:MeshStandardMaterial:BufferGeometry', 1)]
+  n=1 x 5010..5010 z 49..49 ph [0] dv/top [(0, 7.2)] kinds {'inside': 1} mesh [('first-light:MeshStandardMaterial:BufferGeometry', 1)]
+  n=1 x 5026..5026 z 42..42 ph [0] dv/top [(0.69, 0.69)] kinds {'clip': 1} mesh [('Grass_Short_inst:Grass:BufferGeometry{inst}', 1)]
+kinds Counter({'hole-drop': 479, 'clip': 64, 'float': 16, 'sink': 11, 'inside': 5})
+sink 11 [('first-light:MeshStandardMaterial:BufferGeometry', 11)] [(5010, 6, 7, 0.2, None), (5010, 11, 7, 0.2, None), (5010, 16, 7, 0.2, None), (5010, 21, 7, 0.2, None), (5010, 26, 7, 0.2, None), (5010, 31, 7, 0.2, None)]
+float 16 [('first-light:MeshStandardMaterial:PlaneGeometry[55x55]', 8), ('first-light:MeshStandardMaterial:BufferGeometry', 5), ('first-light:MeshStandardMaterial:PlaneGeometry[300x300]', 3)] [(5001, 5, 7.4, -1.46, None), (5006, 5, 7.4, -0.2, None), (5011, 5, 
+coplanar 436 [(('first-light:MeshStandardMaterial:PlaneGeometry[55x55]', 'first-light:MeshStandardMaterial:PlaneGeometry[300x300]'), 414), (('first-light:MeshStandardMaterial:BufferGeometry', 'first-light:MeshStandardMaterial:PlaneGeometry[300x300]'), 10), (('
+######## L2
+bake {'tris': 318659, 'cells': 13231, 'meshes': 108}
+collider penetrations 0
+step pops / jitter 0
+confirmed reachable clip/inside spots 188 clusters 62
+  n=36 x 1004.5..1043.5 z 4.5..11.5 ph [0] dv/top [(0.76, 0.76), (0.25, 0.25), (0.25, 0.25)] kinds {'clip': 34, 'inside': 2} mesh [('elder-canopy:MeshStandardMaterial:PlaneGeometry[320x320]', 28), ('elder-canopy:MeshStandardMaterial:BufferGeometry', 5)]
+  n=30 x 956.5..995.5 z 5.5..9.5 ph [0] dv/top [(0.36, 0.36), (0.36, 0.36), (0.36, 0.36)] kinds {'clip': 29, 'inside': 1} mesh [('elder-canopy:MeshStandardMaterial:PlaneGeometry[320x320]', 26), ('elder-canopy:MeshStandardMaterial:BufferGeometry', 2)]
+  n=7 x 998.5..1001.5 z -16.5..-12.5 ph [0, 7.4] dv/top [(0.77, 0.77), (0.43, 0.43), (0.81, 8.21)] kinds {'clip': 6, 'inside': 1} mesh [('elder-canopy:MeshStandardMaterial:BufferGeometry', 4), ('Bridge_Rope_inst:Rope:BufferGeometry{inst}', 2)]
+  n=7 x 1014.5..1020.5 z 50.5..53.5 ph [0, 7.4] dv/top [(0.5, 0.5), (0.39, 0.39), (0.4, 7.8)] kinds {'clip': 7} mesh [('Mushroom_Shelf_inst:Mushrooms:BufferGeometry{inst}', 3), ('elder-canopy:MeshStandardMaterial:BufferGeometry', 1)]
+  n=6 x 979.5..985.5 z 46.5..50.5 ph [0, 7.4] dv/top [(0, 1.02), (0.39, 0.39), (0.43, 0.43)] kinds {'inside': 3, 'clip': 3} mesh [('elder-canopy:MeshStandardMaterial:BufferGeometry', 3), ('Rock_A_inst:Rocks:BufferGeometry{inst}', 2)]
+  n=5 x 982.5..985.5 z 26.5..29.5 ph [0] dv/top [(0.41, 0.41), (0.4, 0.4), (0.88, 0.88)] kinds {'clip': 5} mesh [('elder-canopy:MeshStandardMaterial:BufferGeometry', 4), ('Mushroom_Shelf_inst:Mushrooms:BufferGeometry{inst}', 1)]
+  n=5 x 1013.5..1017.5 z 26.5..29.5 ph [0] dv/top [(0.31, 0.31), (0, 0.57), (0.26, 0.26)] kinds {'clip': 4, 'inside': 1} mesh [('elder-canopy:MeshStandardMaterial:BufferGeometry', 5)]
+  n=4 x 974.5..976.5 z 14.5..17.5 ph [0] dv/top [(0.32, 0.32), (0.42, 0.42), (0.69, 0.69)] kinds {'clip': 3, 'inside': 1} mesh [('Mushroom_inst:Mushrooms:BufferGeometry{inst}', 2), ('Mushroom_Shelf_inst:Mushrooms:BufferGeometry{inst}', 1)]
+  n=4 x 1000.5..1003.5 z 73.5..75.5 ph [0] dv/top [(0, 0.51), (0.82, 0.82), (0.38, 0.38)] kinds {'inside': 1, 'clip': 3} mesh [('Mushroom_Shelf_inst:Mushrooms:BufferGeometry{inst}', 3), ('elder-canopy:MeshStandardMaterial:BufferGeometry', 1)]
+  n=3 x 972.5..973.5 z -12.5..-10.5 ph [0] dv/top [(0.59, 0.59), (0.82, 0.82), (0.22, 0.63)] kinds {'clip': 2, 'inside': 1} mesh [('Mushroom_Shelf_inst:Mushrooms:BufferGeometry{inst}', 2), ('Mushroom_inst:Mushrooms:BufferGeometry{inst}', 1)]
+  n=3 x 993.5..995.5 z 72.5..74.5 ph [0] dv/top [(0.76, 0.76), (0.36, 0.36), (0.87, 0.87)] kinds {'clip': 3} mesh [('Mushroom_Shelf_inst:Mushrooms:BufferGeometry{inst}', 2), ('Mushroom_inst:Mushrooms:BufferGeometry{inst}', 1)]
+  n=3 x 996.5..997.5 z -9.5..-8.5 ph [0] dv/top [(1.55, 1.55), (1.6, 1.6), (0.74, 0.74)] kinds {'inside': 3} mesh [('Rock_C_inst:Rocks:BufferGeometry{inst}', 3)]
+  n=3 x 998.5..1001.5 z 77.5..79.5 ph [0] dv/top [(0.49, 0.49), (0.85, 0.85), (0, 10.47)] kinds {'clip': 2, 'inside': 1} mesh [('Mushroom_inst:Mushrooms:BufferGeometry{inst}', 1), ('Mushroom_Shelf_inst:Mushrooms:BufferGeometry{inst}', 1)]
+  n=3 x 1028.5..1029.5 z 0.5..1.5 ph [0] dv/top [(0.42, 0.42), (0.18, 0.59), (0.73, 0.73)] kinds {'clip': 2, 'inside': 1} mesh [('Mushroom_Shelf_inst:Mushrooms:BufferGeometry{inst}', 2), ('Mushroom_inst:Mushrooms:BufferGeometry{inst}', 1)]
+  n=2 x 965.5..965.5 z 12.5..13.5 ph [0] dv/top [(0.3, 0.3), (0.73, 0.73)] kinds {'clip': 2} mesh [('Mushroom_inst:Mushrooms:BufferGeometry{inst}', 1), ('Mushroom_Shelf_inst:Mushrooms:BufferGeometry{inst}', 1)]
+  n=2 x 965.5..965.5 z 50.5..51.5 ph [0] dv/top [(0.39, 0.39), (0.93, 0.93)] kinds {'clip': 2} mesh [('Mushroom_Shelf_inst:Mushrooms:BufferGeometry{inst}', 2)]
+  n=2 x 967.5..968.5 z 4.5..5.5 ph [0] dv/top [(0.93, 0.93), (0.25, 0.25)] kinds {'inside': 1, 'clip': 1} mesh [('Rock_A_inst:Rocks:BufferGeometry{inst}', 1), ('Mushroom_Shelf_inst:Mushrooms:BufferGeometry{inst}', 1)]
+  n=2 x 973.5..974.5 z 76.5..77.5 ph [0] dv/top [(0.44, 0.44), (0.59, 0.59)] kinds {'clip': 2} mesh [('Mushroom_Shelf_inst:Mushrooms:BufferGeometry{inst}', 1), ('Mushroom_inst:Mushrooms:BufferGeometry{inst}', 1)]
+  n=2 x 974.5..976.5 z 45.5..47.5 ph [0] dv/top [(0.42, 0.42), (0.76, 0.76)] kinds {'clip': 2} mesh [('Mushroom_Shelf_inst:Mushrooms:BufferGeometry{inst}', 2)]
+  n=2 x 975.5..975.5 z 32.5..33.5 ph [0] dv/top [(0.85, 0.85), (0.72, 0.72)] kinds {'clip': 2} mesh [('Mushroom_Shelf_inst:Mushrooms:BufferGeometry{inst}', 2)]
+  n=2 x 979.5..980.5 z 36.5..37.5 ph [0] dv/top [(0, 0.55), (0.32, 0.32)] kinds {'inside': 1, 'clip': 1} mesh [('Mushroom_Shelf_inst:Mushrooms:BufferGeometry{inst}', 2)]
+  n=2 x 981.5..981.5 z 40.5..42.5 ph [0] dv/top [(0, 0.51), (0.33, 0.33)] kinds {'inside': 1, 'clip': 1} mesh [('Mushroom_Shelf_inst:Mushrooms:BufferGeometry{inst}', 1), ('Mushroom_inst:Mushrooms:BufferGeometry{inst}', 1)]
+  n=2 x 986.5..988.5 z 63.5..64.5 ph [0] dv/top [(0.23, 0.23), (0.65, 0.65)] kinds {'clip': 2} mesh [('Mushroom_inst:Mushrooms:BufferGeometry{inst}', 1), ('Mushroom_Shelf_inst:Mushrooms:BufferGeometry{inst}', 1)]
+  n=2 x 987.5..988.5 z -21.5..-20.5 ph [0] dv/top [(0.86, 0.86), (0.48, 0.48)] kinds {'clip': 2} mesh [('Mushroom_Shelf_inst:Mushrooms:BufferGeometry{inst}', 1), ('Mushroom_inst:Mushrooms:BufferGeometry{inst}', 1)]
+  n=2 x 989.5..991.5 z 66.5..67.5 ph [0] dv/top [(0.33, 0.33), (0.86, 0.86)] kinds {'clip': 2} mesh [('Mushroom_inst:Mushrooms:BufferGeometry{inst}', 1), ('Mushroom_Shelf_inst:Mushrooms:BufferGeometry{inst}', 1)]
+kinds Counter({'hole-drop': 694, 'float': 407, 'clip': 229, 'inside': 50, 'sink': 1})
+sink 1 [('elder-canopy:MeshStandardMaterial:BufferGeometry', 1)] [(1013.5, 6.5, 0, 0.16, None)]
+float 407 [('elder-canopy:MeshStandardMaterial:BoxGeometry[1x1x1]{inst}', 185), ('elder-canopy:MeshStandardMaterial:PlaneGeometry[320x320]', 135), ('Tree_Elder_A_LOD1_inst:Bark_TwistedTree:BufferGeometry{inst}', 33)] [(983.5, 22.5, 7.4, -7.4, None), (983.5, 44
+coplanar 985 [(('Tree_Elder_A_LOD1_inst:Bark_TwistedTree:BufferGeometry{inst}', 'Tree_Elder_A_LOD1_inst:Bark_TwistedTree:BufferGeometry{inst}'), 512), (('Tree_Elder_B_LOD1_inst:Bark_TwistedTree:BufferGeometry{inst}', 'Tree_Elder_B_LOD1_inst:Bark_TwistedTree:Bu
+######## L3
+bake {'tris': 11392, 'cells': 12321, 'meshes': 31}
+collider penetrations 0
+step pops / jitter 0
+confirmed reachable clip/inside spots 600 clusters 1
+  n=600 x 2001..2045 z 1..69 ph [0, 7] dv/top [(0, 12), (0, 12), (0, 12)] kinds {'inside': 599, 'clip': 1} mesh [('prism-hollow:MeshStandardMaterial:BufferGeometry', 598), ('Crystal_Cluster_A_inst:Crystal_Lilac:BufferGeometry{inst}', 1)]
+kinds Counter({'hole-drop': 3555, 'inside': 2807, 'float': 2, 'clip': 1})
+float 2 [('Crystal_Cluster_C_inst:Isl_Rock:BufferGeometry{inst}', 1), ('prism-hollow:MeshStandardMaterial:PlaneGeometry[110x110]', 1)] [(2010, 31, 7, -6.94, None), (2040, 56, 7, -7, None)]
+coplanar 33 [(('prism-hollow:MeshStandardMaterial:BufferGeometry', 'prism-hollow:MeshStandardMaterial:PlaneGeometry[110x110]'), 32), (('prism-hollow:MeshStandardMaterial:PlaneGeometry[110x110]', 'Crystal_Cluster_B_inst:Isl_Rock:BufferGeometry{inst}'), 1)] [[20
+######## L4
+bake {'tris': 13166, 'cells': 6996, 'meshes': 54}
+collider penetrations 2
+   box 33 3027.5 12.5 y 0 13 hw/hd 2.5 2.5 [(2.14, 0, 'W'), (2.86, 0, 'S'), (2.86, 0, 'S')]
+   box 122 3027.5 17.5 y 0 9 hw/hd 0.5 2.5 [(0.86, 0, 'S'), (0, 0, 'S')]
+step pops / jitter 0
+confirmed reachable clip/inside spots 177 clusters 44
+  n=48 x 3046..3059 z 11..23 ph [0] dv/top [(0.3, 0.3), (0.3, 0.3), (0.3, 0.3)] kinds {'clip': 48} mesh [('Sundial_geo_1:Temple_Sand:BufferGeometry', 48)]
+  n=17 x 3034..3046 z 2..5 ph [9] dv/top [(0, 10.2), (0, 10.2), (0.79, 9.79)] kinds {'inside': 12, 'clip': 5} mesh [('sundial-temple:MeshStandardMaterial:BufferGeometry', 17)]
+  n=17 x 3049..3061 z 2..5 ph [9] dv/top [(0, 10.2), (0, 10.2), (0.79, 9.79)] kinds {'inside': 12, 'clip': 5} mesh [('sundial-temple:MeshStandardMaterial:BufferGeometry', 17)]
+  n=16 x 3064..3076 z 2..5 ph [9] dv/top [(0, 10.2), (0, 10.2), (0.79, 9.79)] kinds {'inside': 12, 'clip': 4} mesh [('sundial-temple:MeshStandardMaterial:BufferGeometry', 16)]
+  n=9 x 3024..3027 z 11..19 ph [0, 9] dv/top [(0.87, 0.87), (0.85, 0.85), (0.82, 0.82)] kinds {'clip': 8, 'inside': 1} mesh [('sundial-temple:MeshStandardMaterial:PlaneGeometry[420x420]', 8), ('sundial-temple:MeshStandardMaterial:BufferGeometry', 1)]
+  n=4 x 3079..3081 z 2..3 ph [9] dv/top [(0, 10.2), (0, 10.2), (0, 10.2)] kinds {'inside': 4} mesh [('sundial-temple:MeshStandardMaterial:BufferGeometry', 4)]
+  n=4 x 3084..3086 z 2..3 ph [9] dv/top [(0, 10.2), (0, 10.2), (0, 10.2)] kinds {'inside': 4} mesh [('sundial-temple:MeshStandardMaterial:BufferGeometry', 4)]
+  n=4 x 3089..3091 z 2..3 ph [9] dv/top [(0, 10.2), (0, 10.2), (0, 10.2)] kinds {'inside': 4} mesh [('sundial-temple:MeshStandardMaterial:BufferGeometry', 4)]
+  n=3 x 3031..3031 z 2..5 ph [9] dv/top [(0, 10.2), (0, 10.2), (0.79, 9.79)] kinds {'inside': 2, 'clip': 1} mesh [('sundial-temple:MeshStandardMaterial:BufferGeometry', 3)]
+  n=2 x 3001..3001 z 47..49 ph [9] dv/top [(0, 10.2), (0.42, 9.42)] kinds {'inside': 1, 'clip': 1} mesh [('sundial-temple:MeshStandardMaterial:BufferGeometry', 1), ('sundial-temple:MeshStandardMaterial:PlaneGeometry[420x420]', 1)]
+  n=2 x 3004..3006 z 47..47 ph [9] dv/top [(0, 10.2), (0, 10.2)] kinds {'inside': 2} mesh [('sundial-temple:MeshStandardMaterial:BufferGeometry', 2)]
+  n=2 x 3009..3011 z 47..47 ph [9] dv/top [(0, 10.2), (0, 10.2)] kinds {'inside': 2} mesh [('sundial-temple:MeshStandardMaterial:BufferGeometry', 2)]
+  n=2 x 3014..3016 z 47..47 ph [9] dv/top [(0, 10.2), (0, 10.2)] kinds {'inside': 2} mesh [('sundial-temple:MeshStandardMaterial:BufferGeometry', 2)]
+  n=2 x 3019..3021 z 47..47 ph [9] dv/top [(0, 10.2), (0, 10.2)] kinds {'inside': 2} mesh [('sundial-temple:MeshStandardMaterial:BufferGeometry', 2)]
+  n=2 x 3024..3026 z 47..47 ph [9] dv/top [(0, 10.2), (0, 10.2)] kinds {'inside': 2} mesh [('sundial-temple:MeshStandardMaterial:BufferGeometry', 2)]
+  n=2 x 3029..3031 z 47..47 ph [9] dv/top [(0, 10.2), (0, 10.2)] kinds {'inside': 2} mesh [('sundial-temple:MeshStandardMaterial:BufferGeometry', 2)]
+  n=2 x 3034..3036 z 47..47 ph [9] dv/top [(0, 10.2), (0, 10.2)] kinds {'inside': 2} mesh [('sundial-temple:MeshStandardMaterial:BufferGeometry', 2)]
+  n=2 x 3039..3041 z 47..47 ph [9] dv/top [(0, 10.2), (0, 10.2)] kinds {'inside': 2} mesh [('sundial-temple:MeshStandardMaterial:BufferGeometry', 2)]
+  n=2 x 3044..3046 z 47..47 ph [9] dv/top [(0, 10.2), (0, 10.2)] kinds {'inside': 2} mesh [('sundial-temple:MeshStandardMaterial:BufferGeometry', 2)]
+  n=2 x 3049..3051 z 47..47 ph [9] dv/top [(0, 10.2), (0, 10.2)] kinds {'inside': 2} mesh [('sundial-temple:MeshStandardMaterial:BufferGeometry', 2)]
+  n=2 x 3054..3056 z 47..47 ph [9] dv/top [(0, 10.2), (0, 10.2)] kinds {'inside': 2} mesh [('sundial-temple:MeshStandardMaterial:BufferGeometry', 2)]
+  n=2 x 3059..3061 z 47..47 ph [9] dv/top [(0, 10.2), (0, 10.2)] kinds {'inside': 2} mesh [('sundial-temple:MeshStandardMaterial:BufferGeometry', 2)]
+  n=2 x 3064..3066 z 47..47 ph [9] dv/top [(0, 10.2), (0, 10.2)] kinds {'inside': 2} mesh [('sundial-temple:MeshStandardMaterial:BufferGeometry', 2)]
+  n=2 x 3069..3071 z 47..47 ph [9] dv/top [(0, 10.2), (0, 10.2)] kinds {'inside': 2} mesh [('sundial-temple:MeshStandardMaterial:BufferGeometry', 2)]
+  n=2 x 3074..3076 z 47..47 ph [9] dv/top [(0, 10.2), (0, 10.2)] kinds {'inside': 2} mesh [('sundial-temple:MeshStandardMaterial:BufferGeometry', 2)]
+kinds Counter({'float': 794, 'hole-drop': 766, 'clip': 208, 'inside': 136})
+float 794 [('sundial-temple:MeshStandardMaterial:PlaneGeometry[420x420]', 480), ('sundial-temple:MeshStandardMaterial:PlaneGeometry[95x50]', 309), ('sundial-temple:MeshStandardMaterial:BufferGeometry', 5)] [(3001, 35, 13, -3.82, None), (3006, 5, 13, -5.44, Non
+coplanar 3118 [(('sundial-temple:MeshStandardMaterial:PlaneGeometry[95x50]', 'sundial-temple:MeshStandardMaterial:PlaneGeometry[420x420]'), 3090), (('sundial-temple:MeshStandardMaterial:PlaneGeometry[420x420]', 'sundial-temple:MeshStandardMaterial:PlaneGeometr
+######## L5
+bake {'tris': 41398, 'cells': 33968, 'meshes': 115}
+collider penetrations 0
+step pops / jitter 0
+confirmed reachable clip/inside spots 52 clusters 22
+  n=4 x 3972.5..3975.5 z 43.5..45.5 ph [20] dv/top [(0.49, 20.49), (0, 21.29), (0.5, 20.5)] kinds {'clip': 3, 'inside': 1} mesh [('Rock_A_inst:Rocks:BufferGeometry{inst}', 2), ('drifting-isles:MeshBasicMaterial:IcosahedronGeometry{inst}', 1)]
+  n=4 x 4009.5..4011.5 z 72.5..73.5 ph [12] dv/top [(0, 12.99), (0, 13.23), (0, 12.66)] kinds {'inside': 4} mesh [('Rock_C_inst:Rocks:BufferGeometry{inst}', 2), ('Rock_A_inst:Rocks:BufferGeometry{inst}', 2)]
+  n=4 x 4013.5..4015.5 z 38.5..39.5 ph [12] dv/top [(0, 13.26), (0.93, 12.93), (0, 13.91)] kinds {'inside': 3, 'clip': 1} mesh [('Rock_A_inst:Rocks:BufferGeometry{inst}', 3), ('Rock_C_inst:Rocks:BufferGeometry{inst}', 1)]
+  n=4 x 4014.5..4015.5 z 88.5..89.5 ph [19.25, 19.75] dv/top [(0.02, 20), (0.25, 20), (0.6, 19.85)] kinds {'inside': 1, 'clip': 3} mesh [('Island_A_LOD1_inst:Isl_Grass:BufferGeometry{inst}', 4)]
+  n=4 x 4015.5..4017.5 z 62.5..63.5 ph [12] dv/top [(0, 12.62), (0, 12.93), (0, 13.85)] kinds {'inside': 4} mesh [('Rock_A_inst:Rocks:BufferGeometry{inst}', 3), ('Rock_B_inst:Rocks:BufferGeometry{inst}', 1)]
+  n=3 x 3968.5..3969.5 z 43.5..45.5 ph [20] dv/top [(0.52, 20.52), (0, 20.87), (0.29, 20.29)] kinds {'clip': 2, 'inside': 1} mesh [('Rock_A_inst:Rocks:BufferGeometry{inst}', 2), ('Rock_B_inst:Rocks:BufferGeometry{inst}', 1)]
+  n=3 x 3971.5..3973.5 z 62.5..63.5 ph [20] dv/top [(0.44, 20.44), (0, 21.45), (0, 21.45)] kinds {'clip': 1, 'inside': 2} mesh [('Rock_B_inst:Rocks:BufferGeometry{inst}', 2), ('Rock_A_inst:Rocks:BufferGeometry{inst}', 1)]
+  n=3 x 3972.5..3973.5 z 72.5..73.5 ph [20] dv/top [(0, 21.02), (0, 21.48), (0, 20.61)] kinds {'inside': 3} mesh [('Rock_A_inst:Rocks:BufferGeometry{inst}', 2), ('Rock_C_inst:Rocks:BufferGeometry{inst}', 1)]
+  n=3 x 4002.5..4005.5 z -6.5..-6.5 ph [20] dv/top [(0, 20.89), (0, 21.13), (0.8, 20.8)] kinds {'inside': 2, 'clip': 1} mesh [('Rock_B_inst:Rocks:BufferGeometry{inst}', 2), ('Rock_A_inst:Rocks:BufferGeometry{inst}', 1)]
+  n=3 x 4003.5..4005.5 z 90.5..91.5 ph [20] dv/top [(0, 20.82), (0, 21.81), (0, 20.62)] kinds {'inside': 3} mesh [('Rock_A_inst:Rocks:BufferGeometry{inst}', 3)]
+  n=3 x 4006.5..4009.5 z 104.5..104.5 ph [20] dv/top [(0.33, 20.33), (0.42, 20.42), (0, 21.05)] kinds {'clip': 2, 'inside': 1} mesh [('Rock_B_inst:Rocks:BufferGeometry{inst}', 3)]
+  n=2 x 3970.5..3971.5 z 35.5..35.5 ph [20] dv/top [(0, 21.43), (0.45, 20.45)] kinds {'inside': 1, 'clip': 1} mesh [('Rock_C_inst:Rocks:BufferGeometry{inst}', 2)]
+  n=2 x 3995.5..3997.5 z 5.5..6.5 ph [20] dv/top [(0, 21.22), (0, 21.31)] kinds {'inside': 2} mesh [('Rock_C_inst:Rocks:BufferGeometry{inst}', 1), ('Rock_A_inst:Rocks:BufferGeometry{inst}', 1)]
+  n=2 x 3995.5..3995.5 z 26.5..27.5 ph [20] dv/top [(0, 21.26), (0, 20.97)] kinds {'inside': 2} mesh [('Rock_B_inst:Rocks:BufferGeometry{inst}', 2)]
+  n=1 x 3968.5..3968.5 z 63.5..63.5 ph [20] dv/top [(0.49, 20.49)] kinds {'clip': 1} mesh [('Rock_B_inst:Rocks:BufferGeometry{inst}', 1)]
+  n=1 x 3983.5..3983.5 z 37.5..37.5 ph [20] dv/top [(0.88, 20.88)] kinds {'clip': 1} mesh [('drifting-isles:MeshStandardMaterial:BoxGeometry[1x1x1]', 1)]
+  n=1 x 3987.5..3987.5 z 34.5..34.5 ph [20] dv/top [(0.88, 20.88)] kinds {'clip': 1} mesh [('drifting-isles:MeshStandardMaterial:BoxGeometry[1x1x1]', 1)]
+  n=1 x 3994.5..3994.5 z 2.5..2.5 ph [20] dv/top [(0, 20.82)] kinds {'inside': 1} mesh [('Grass_Short_inst:Grass:BufferGeometry{inst}', 1)]
+  n=1 x 3997.5..3997.5 z 37.5..37.5 ph [20] dv/top [(0, 20.82)] kinds {'inside': 1} mesh [('Rock_C_inst:Rocks:BufferGeometry{inst}', 1)]
+  n=1 x 4001.5..4001.5 z 37.5..37.5 ph [20] dv/top [(0, 20.58)] kinds {'inside': 1} mesh [('Rock_B_inst:Rocks:BufferGeometry{inst}', 1)]
+  n=1 x 4005.5..4005.5 z 37.5..37.5 ph [20] dv/top [(0, 20.64)] kinds {'inside': 1} mesh [('Rock_A_inst:Rocks:BufferGeometry{inst}', 1)]
+  n=1 x 4014.5..4014.5 z 104.5..104.5 ph [20] dv/top [(0, 20.94)] kinds {'inside': 1} mesh [('Rock_C_inst:Rocks:BufferGeometry{inst}', 1)]
+kinds Counter({'hole-fall': 21910, 'hole-drop': 349, 'inside': 56, 'float': 44, 'clip': 29})
+float 44 [('drifting-isles:MeshStandardMaterial:PlaneGeometry[700x700]', 32), ('drifting-isles:MeshStandardMaterial:BoxGeometry[12x0.6x12]', 7), ('Island_A_LOD1_inst:Isl_Grass:BufferGeometry{inst}', 3)] [(3988.5, 83.5, 20, -24.91, None), (3991.5, 83.5, 20, -25
+hole-fall 21910 [('drifting-isles:MeshStandardMaterial:PlaneGeometry[700x700]', 20741), ('drifting-isles:MeshStandardMaterial:IcosahedronGeometry', 567), ('Island_A_LOD1_inst:Isl_Grass:BufferGeometry{inst}', 283)] [(3930.5, -39.5, None, None, -5.32), (3930.5, 
+coplanar 5007 [(('drifting-isles:MeshStandardMaterial:BoxGeometry[14x0.6x14]', 'Island_A_LOD1_inst:Isl_Grass:BufferGeometry{inst}'), 1318), (('Island_A_LOD1_inst:Isl_Grass:BufferGeometry{inst}', 'Island_A_LOD1_inst:Isl_Grass:BufferGeometry{inst}'), 1218), (('d
