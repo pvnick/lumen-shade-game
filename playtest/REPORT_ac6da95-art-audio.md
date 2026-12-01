@@ -70,7 +70,12 @@ All paths below are relative to `playtest/ac6da95/` on branch `playtest`. Screen
     - Fix: tag surfaces per collider or per material.
 11. **Lamp rest is silent outside the Vale. [Sound]**
     - The maze lamp wait (E) has no audio; `lamp-rest` plays only in the Vale. The time-skip has no aural "whoosh", so it feels broken.
-12. **Mobile HUD overlaps and safe areas. [Coder][Art]**
+12. **Mobile performance risk: the Elder Canopy sim and Vale draw calls. [Coder][Art]**
+    - At 4× CPU throttle the Canopy simulation alone takes 22–25 ms per frame, which already misses 60 fps.
+    - The Vale issues about 1,100 draw calls and 1.1–1.6 M triangles.
+    - Phones default to High with bloom.
+    - See the Mobile section's FPS table. SwiftShader can't give real-phone FPS.
+13. **Mobile HUD overlaps and safe areas. [Coder][Art]**
     - Portrait: the sun dial sits over the meter and status.
     - Every orientation: Jump/Rest sit over `#qual`.
     - Portrait: the stick sits over `#dist`.
@@ -110,6 +115,7 @@ What got better in ac6da95:
 | N15 | COSMETIC | Vale, Canopy | Minor clipping: Vale dodecahedron rocks (21.5, 28), plank/box (15.5, 23.5), mushroom shelves, Canopy bridge rope gaps | `collision/shots/L0_*.jpg`, `L2_bridge_rope_start.jpg`, `L2_mushroom_shelf.jpg` |
 | N16 | COSMETIC | Temple | Plane 95×50 and 420×420 are coplanar at 2 cm, a possible distant flicker | `collision/c2_L4.json` |
 | N17 | COSMETIC (mobile) | All | HUD overlaps (sun dial over meter, Jump over qual, stick over dist); no safe-area insets | `mobile/*.json` `overlaps` |
+| N18 | MINOR (mobile perf) | Elder Canopy, Vale | Canopy sim 22–25 ms/frame at 4× throttle; Vale 1,100 draw calls / 1.1–1.6 M tris; phones default to High | `logs/sim_cost.json` |
 
 ### Known bugs (not refiled): do they still reproduce on ac6da95?
 
@@ -172,7 +178,24 @@ What got better in ac6da95:
 
 ### FPS (rAF timing)
 
-FPS_TABLE
+**Caveat:** the box renders with SwiftShader (software GL) on a shared, loaded CPU (load average 7–12). Real-time rAF FPS therefore measured **0.2–3 fps** for every device, quality and throttle, including Low at 390×844 (`logs/fps.log`, `fps2.json`). Those numbers say nothing about a real phone GPU. So I measured what does carry over: CPU sim cost per frame, with and without 4× throttle, and the render load (draw calls and triangles) at an iPhone 390×844 viewport (`scripts/msim.mjs`, `logs/sim_cost.json`).
+
+| Level | Quality | Canvas px | Draw calls | Triangles | Sim ms/frame at 1× | Sim ms/frame at **4× CPU throttle** |
+|---|---|---|---|---|---|---|
+| Sunlit Vale | Low | 390×844 | **1,101** | **1.10 M** | 1.35 | 4.9 |
+| Sunlit Vale | High (phone default) | 585×1266 (DPR capped 1.5) + bloom | **1,133** | **1.62 M** | 1.26 | 5.2 |
+| Elder Canopy | Low | 390×844 | 139 | 0.56 M | 4.7 | **22.1** |
+| Elder Canopy | High | 585×1266 + bloom | 175 | 0.71 M | 6.4 | **25.3** |
+| Drifting Isles | Low | 390×844 | 104 | 0.06 M | 0.25 | 1.0 |
+| Drifting Isles | High | 585×1266 + bloom | 122 | 0.19 M | 0.28 | 1.4 |
+
+What this means for phones:
+- **Elder Canopy is CPU-bound at 4× throttle.** The sim alone takes 22–25 ms per frame, past the 16.7 ms budget for 60 fps, before any rendering. A mid-range phone will drop to roughly 30–40 fps or lower there. This is the gameplay simulation, likely exposure raycasts against the canopy occluders. **[Coder]**
+- **The Vale's draw-call count (about 1,100) is a mobile GPU risk.** Typical phone budgets are about 200–300 calls. The 1.1–1.6 M triangles come mostly from the cottages and foliage, which aren't instanced or merged. **[Coder][Art]**
+- **Phones default to High:** bloom composer at 1.5× DPR (585×1266), with no auto-Low and no touch toggle. **[Coder]**
+- The Isles are light on every axis.
+
+Real-device FPS still needs a pass on hardware, or on a box with a GPU.
 
 ---
 
