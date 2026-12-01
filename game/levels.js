@@ -216,9 +216,33 @@ const L1 = (() => {
         for (let i = 0; i < n && flora.length; i++) {
           const x = K.rr(-38, 38), z = K.rr(-28, 86);
           if (x > WALL.x0 - 0.5 && x < WALL.x1 + 0.5 && z > WALL.z0 && z < WALL.z1) continue;
-          K.artInst(flora[Math.floor(K.rand() * flora.length)], { x: h.X(x), y: 0, z: h.Z(z), yaw: K.rand() * 6.28, s: K.rr(0.8, 1.2) }, { cast: false });
+          const fnm = flora[Math.floor(K.rand() * flora.length)];
+          const isShelf = fnm === 'Mushroom_Shelf';
+          K.artInst(fnm, { x: h.X(x), y: isShelf ? -0.08 : 0, z: h.Z(z), yaw: K.rand() * 6.28, s: isShelf ? K.rr(0.65, 0.95) : K.rr(0.8, 1.2) }, { cast: false });
         }
-        for (let i = 0; i < 10 && rocks.length; i++) K.artInst(rocks[i % rocks.length], { x: h.X(K.rr(-36, 36)), y: 0, z: h.Z(K.rr(-26, 84)), yaw: K.rand() * 6, s: K.rr(0.4, 0.8) }, { cast: true });
+        // v6.3: tight colCyl colliders (no occluders) for forest-floor decorative rocks
+        const rockSpec = { Rock_A: [1.45, 2.1], Rock_B: [1.3, 1.85], Rock_C: [1.55, 2.2] };
+        const fixedRocks = [
+          { nm: 'Rock_C', x: -3, z: -9, yaw: 1.1, sx: 0.72, sy: 0.78, sz: 0.72, r: 1.15, h: 1.8 },    // world (997, -9)
+          { nm: 'Rock_A', x: -18, z: 48.5, yaw: 2.4, sx: 0.95, sy: 0.58, sz: 0.95, r: 1.45, h: 1.3 }, // world (982, 48.5)
+        ];
+        for (const rk of fixedRocks) {
+          if (K.lib.has(rk.nm)) K.artInst(rk.nm, { x: h.X(rk.x), y: 0, z: h.Z(rk.z), yaw: rk.yaw, sx: rk.sx, sy: rk.sy, sz: rk.sz }, { cast: true });
+          h.cyl(rk.x, rk.z, rk.r, 0, rk.h);
+        }
+        const trunkPts = Object.values(T);
+        for (let i = 0; i < 10 && rocks.length; i++) {
+          const rx = K.rr(-36, 36), rz = K.rr(-26, 84), yaw = K.rand() * 6, s = K.rr(0.4, 0.8);
+          if (rx > WALL.x0 - 2 && rx < WALL.x1 + 2 && rz > WALL.z0 - 2 && rz < WALL.z1 + 2) continue;
+          if (trunkPts.some(([tx, tz]) => Math.hypot(rx - tx, rz - tz) < 3.6)) continue;
+          if (fixedRocks.some(rk => Math.hypot(rx - rk.x, rz - rk.z) < 3.2)) continue;
+          const rn = rocks[i % rocks.length], [rkR, rkH] = rockSpec[rn];
+          K.artInst(rn, { x: h.X(rx), y: 0, z: h.Z(rz), yaw, s }, { cast: true });
+          h.cyl(rx, rz, s * rkR, 0, s * rkH);
+        }
+      } else {
+        h.cyl(-3, -9, 1.15, 0, 1.8);
+        h.cyl(-18, 48.5, 1.45, 0, 1.3);
       }
     }
     // perimeter wood
@@ -331,6 +355,17 @@ const L2 = (() => {
   def.build = (K, w) => {
     const h = helpers(K, OX, OZ), { THREE } = K;
     w.bounds = def.bounds;
+    // v6.3: default stone; entry-hall glowing moss -> 'moss'; inner crystal-tiled walkable floor -> 'crystal'
+    w.floorSurface = 'stone';
+    w.surfaceAt = (x, y, z) => {
+      if (y > 0.5) return 'stone';
+      const px = x - OX, pz = z - OZ;
+      const gx = Math.floor(px / CELL), gz = Math.floor(pz / CELL);
+      if (at(gx, gz) === '#') return 'stone';
+      if (pz >= CELL && pz < 3 * CELL && px >= CELL && px < 8 * CELL) return 'moss';
+      if (gz >= 3) return 'crystal';
+      return 'stone';
+    };
     // floor + walls + roof
     const rockM = new THREE.MeshStandardMaterial({ color: 0x4a4560, roughness: 0.95, map: K.tex.cloudRock, normalMap: K.tex.cloudRockN, emissive: 0x2a2048, emissiveIntensity: 0.9 });
     if (K.vines) K.vines.mossify(rockM, 0.35);
@@ -602,13 +637,14 @@ const L3 = (() => {
   def.build = (K, w) => {
     const h = helpers(K, OX, OZ), { THREE } = K;
     w.bounds = def.bounds;
+    w.floorSurface = 'stone';
     groundPlane(K, h, 420, 0xd9b77a, { cx: NX * CELL / 2, cz: NZ * CELL / 2, flat: 70, rise: 0.35 });
     const sandM = new THREE.MeshStandardMaterial({ color: 0xe0c49a, roughness: 0.95, map: K.tex.stone, normalMap: K.tex.stoneN });
     const keepM = new THREE.MeshStandardMaterial({ color: 0x9c7a60, roughness: 0.95, map: K.tex.stone, normalMap: K.tex.stoneN });
     const tileT = K.dreamTex('temple_tile', Math.max(NX, NZ) * CELL / 6), tileN = K.dreamNormal('temple_tile', Math.max(NX, NZ) * CELL / 6, 4);   // v6.1: sun-engraved sandstone tiles
-    const floorM = new THREE.MeshStandardMaterial({ color: 0xc8b090, roughness: 0.85, map: tileT, normalMap: tileN });
+    const floorM = new THREE.MeshStandardMaterial({ color: 0xc8b090, roughness: 0.85, map: tileT, normalMap: tileN, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
     tileT.repeat.set(NX * CELL / 6, NZ * CELL / 6); tileN.repeat.copy(tileT.repeat);
-    const fl = new THREE.Mesh(new THREE.PlaneGeometry(NX * CELL, NZ * CELL), floorM); fl.rotation.x = -Math.PI / 2; fl.position.set(h.X(NX * CELL / 2), 0.02, h.Z(NZ * CELL / 2)); fl.receiveShadow = true; h.add(fl);
+    const fl = new THREE.Mesh(new THREE.PlaneGeometry(NX * CELL, NZ * CELL), floorM); fl.rotation.x = -Math.PI / 2; fl.position.set(h.X(NX * CELL / 2), 0.035, h.Z(NZ * CELL / 2)); fl.receiveShadow = true; h.add(fl);
     const wallGeos = [], keepGeos = [];
     for (let z = 0; z < NZ; z++) for (let x = 0; x < NX; x++) {
       if (at(x, z) !== '#') continue;
@@ -638,7 +674,7 @@ const L3 = (() => {
         const cap = new THREE.Mesh(new THREE.ConeGeometry(0.75, 1.4, 4), new THREE.MeshStandardMaterial({ color: 0xffd36a, emissive: 0xa06010, emissiveIntensity: 0.5, metalness: 0.6, roughness: 0.3 })); cap.position.set(h.X(gx), 8.7, h.Z(gz)); cap.rotation.y = Math.PI / 4; cap.castShadow = true; h.add(cap);
       }
       if (K.lib?.has('Sundial')) {
-        const sd = K.lib.clone('Sundial'); sd.position.set(h.X(gx), 0, h.Z(gz)); sd.scale.setScalar(15 / 12.4); h.add(sd);
+        const sd = K.lib.clone('Sundial'); sd.position.set(h.X(gx), -0.30, h.Z(gz)); sd.scale.setScalar(15 / 12.4); h.add(sd);
       } else {
         const dial = new THREE.Mesh(new THREE.RingGeometry(1.5, 7.5, 48, 1, Math.PI, Math.PI), new THREE.MeshStandardMaterial({ color: 0xc8a070, roughness: 0.8, side: THREE.DoubleSide })); dial.rotation.x = -Math.PI / 2; dial.position.set(h.X(gx), 0.04, h.Z(gz)); dial.receiveShadow = true; h.add(dial);
       }
@@ -765,8 +801,15 @@ const L4 = (() => {
     const gT = K.dreamTex('grass', 1 / 3), gN = K.dreamNormal('grass', 1 / 3, 3);   // v6.1: dreamy meadow tops, lilac cloud-rock below
     const grassM = new THREE.MeshStandardMaterial({ color: 0xd8f0c8, roughness: 1, map: gT, normalMap: gN });
     const rockM = new THREE.MeshStandardMaterial({ color: 0xb8a8c0, roughness: 0.95, map: K.tex.cloudRock, normalMap: K.tex.cloudRockN, flatShading: true });
+    // v6.3: keep decorative island rocks off bridge/ramp mouths, start, lamp, anchors, goal
+    const isleClear = [
+      [0, 2.5], [-3, -3], [0, 7], [4, 6], [0, 25], [-7, 34], [6.5, 38],
+      [-22, 38], [-28, 46], [-28, 62], [-22, 73], [11, 42], [12, 50],
+      [15.5, 46.5], [12, 62], [15, 74], [2, 94], [15, 90], [10, 98],
+    ];
+    const isleRockSpec = { Rock_A: [1.45, 2.1], Rock_B: [1.3, 1.85], Rock_C: [1.55, 2.2] };
     for (const [k, [x, z, hs, y]] of Object.entries(ISLES)) {
-      h.col(x, y - 3, z, hs * 2, 3, hs * 2, 0, { surface: 'cloud' });
+      h.col(x, y - 3, z, hs * 2, 3, hs * 2, 0, { surface: 'grass' });
       // procedural grass cap; hide it when the art island is present — both tops sit at y and otherwise z-fight (live v6.2 flicker)
       const top = new THREE.Mesh(K.boxGeo(hs * 2, 0.6, hs * 2, 3), grassM); top.position.set(h.X(x), y - 0.3, h.Z(z)); top.receiveShadow = true; top.castShadow = true;
       const isleName = (k.charCodeAt(0) % 2 ? 'Island_A' : 'Island_B');
@@ -778,19 +821,36 @@ const L4 = (() => {
         const under = new THREE.Mesh(new THREE.CylinderGeometry(hs * 1.35, 0.6, hs * 2.6, 7, 3), rockM); under.position.set(h.X(x), y - 0.6 - hs * 1.3, h.Z(z)); under.scale.set(1, 1, 1); under.castShadow = true; h.add(under);
         const pg = under.geometry.attributes.position; for (let i = 0; i < pg.count; i++) { const yy = pg.getY(i); if (yy < hs * 1.25) { pg.setX(i, pg.getX(i) * K.rr(0.8, 1.15)); pg.setZ(i, pg.getZ(i) * K.rr(0.8, 1.15)); } } under.geometry.computeVertexNormals();
       }
-      // tufts / stones
+      // v6.3: fixed Rock_A on Island B at world (3973, 44.5) with tight colCyl (stays under storm bank)
+      if (k === 'B') {
+        if (K.lib?.has('Rock_A')) K.artInst('Rock_A', { x: h.X(-27), y, z: h.Z(44.5), yaw: 0.9, sx: 0.75, sy: 0.58, sz: 0.75 }, { cast: true });
+        h.cyl(-27, 44.5, 1.15, y - 0.3, y + 1.5);
+      }
+      // tufts / stones (each with a tight colCyl, no occluder)
       for (let i = 0; i < 5; i++) {
         const r = K.rr(0.15, 0.4);
         const rockName = ['Rock_A', 'Rock_B', 'Rock_C'][i % 3];
-        if (K.lib?.has(rockName)) K.artInst(rockName, { x: h.X(x + K.rr(-hs + 1, hs - 1) * (i % 2 ? 1 : 0.95)), y, z: h.Z(z + (K.rand() < 0.5 ? -1 : 1) * K.rr(hs - 2, hs - 0.6)), yaw: K.rand() * 6, s: r * 2.4 }, { cast: true });
-        else { const s = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 0), rockM); s.position.set(h.X(x + K.rr(-hs + 1, hs - 1) * (i % 2 ? 1 : 0.95)), y + r * 0.2, h.Z(z + (K.rand() < 0.5 ? -1 : 1) * K.rr(hs - 2, hs - 0.6))); h.add(s); }
+        const rx = x + K.rr(-hs + 1, hs - 1) * (i % 2 ? 1 : 0.95);
+        const rz = z + (K.rand() < 0.5 ? -1 : 1) * K.rr(hs - 2, hs - 0.6);
+        const yaw = K.rand() * 6;
+        if (isleClear.some(([cx0, cz0]) => Math.hypot(rx - cx0, rz - cz0) < 2.6)) continue;
+        if (k === 'B' && Math.hypot(rx - (-27), rz - 44.5) < 2.6) continue;
+        if (k === 'C' && rx > 16 && rz > 36 && rz < 48) continue;
+        if (K.lib?.has(rockName)) {
+          const sc = r * 2.4, [rkR, rkH] = isleRockSpec[rockName];
+          K.artInst(rockName, { x: h.X(rx), y, z: h.Z(rz), yaw, s: sc }, { cast: true });
+          h.cyl(rx, rz, sc * rkR, y - 0.3, y + Math.max(0.6, sc * rkH));
+        } else {
+          const s = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 0), rockM); s.position.set(h.X(rx), y + r * 0.2, h.Z(rz)); h.add(s);
+          h.cyl(rx, rz, r * 0.85, y - 0.3, y + Math.max(0.5, r * 1.2));
+        }
       }
     }
     // v6.1: dreamy meadow tufts and glowing flowers on every island top
     for (const [x, z, hs, y] of Object.values(ISLES)) K.meadow([[h.X(x - hs + 0.4), h.Z(z - hs + 0.4), h.X(x + hs - 0.4), h.Z(z + hs - 0.4)]], { y, density: 0.7, flowers: 0.15 });
     // rope bridges (stone-plank) at island height
     const plank = (ax, az, bx, bz, y) => { const dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz), yaw = Math.atan2(dx, dz);
-      h.box((ax + bx) / 2, y - 0.25, (az + bz) / 2, 1.9, 0.25, L, K.mat.wood, yaw, { thin: true, occlude: false, cast: false });
+      h.box((ax + bx) / 2, y - 0.25, (az + bz) / 2, 1.9, 0.25, L, K.mat.wood, yaw, { thin: true, occlude: false, cast: false, surface: 'wood' });
       const c = Math.cos(yaw), s = Math.sin(yaw);
       for (const sd of [-1, 1]) h.mesh(K.BOXG, new THREE.MeshStandardMaterial({ color: 0xc8b088 }), (ax + bx) / 2 + c * sd * 0.95, y + 0.85, (az + bz) / 2 - s * sd * 0.95, 0.05, 0.05, L, yaw, false); };
     plank(-7, 34, -22, 38, 20); plank(-28, 46, -28, 62, 20); plank(-22, 73, 2, 94, 20);
@@ -998,6 +1058,7 @@ const LT = (() => {
   def.build = (K, w) => {
     const h = helpers(K, OX, OZ), { THREE } = K;
     w.bounds = def.bounds;
+    w.floorSurface = 'stone';   // v6.3: mossy flagstone corridor floor plays stone footsteps
     groundPlane(K, h, 300, 0xbfe0a0, { cx: NX * CELL / 2, cz: NZ * CELL / 2, flat: 40, rise: 0.5, map: K.tex.grassFull, normalMap: K.tex.grassFullN });
     // v6.1: a mossy flagstone path on the maze floor (replaces the plain pale floor)
     { const pT = K.dreamTex('stone', NZ * CELL / 5), pN = K.dreamNormal('stone', NZ * CELL / 5, 4);

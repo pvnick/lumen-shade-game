@@ -24,7 +24,7 @@
   <div id="prompt"></div>
   <div id="dist"></div>
   <div id="qual"></div>
-  <div id="ver">v6.2</div>
+  <div id="ver">v6.3</div>
   <div id="music"><button id="muteBtn" title="Music on/off (M)">&#9835;</button><input id="vol" type="range" min="0" max="100" step="1" title="Music volume (- / =)"><span id="musicLbl">Music</span></div>
 </div>
 
@@ -53,13 +53,14 @@
       <div><kbd>Stick</kbd>: move (push into glowing vines to climb)</div>
       <div><kbd>Drag</kbd>: look &nbsp; <kbd>Pinch</kbd>: zoom</div>
       <div><kbd>Jump</kbd>: jump (double jump)</div>
-      <div><kbd>E</kbd> at a lamp: tap to wait / rest · hold to skip</div>
+      <div><kbd>Sprint</kbd>: hold to sprint</div>
+      <div><kbd>Rest</kbd> at a lamp: tap to wait / rest · hold to skip</div>
       <div><kbd>Use</kbd>: levers and crystals</div>
-      <div><kbd>Menu</kbd>: pause and pick a level</div>
+      <div><kbd>Menu</kbd>: pause and pick a level &nbsp; <kbd>Restart</kbd>: restart maze</div>
       <div><kbd>Gfx</kbd>: switch graphics quality</div>
     </div>
     <div class="btnRow"><button id="playBtn">Play</button><button id="levelsBtn" class="alt">Levels</button></div>
-    <p class="verLine" id="verStart">v6.2</p>
+    <p class="verLine" id="verStart">v6.3</p>
   </div>
 </div>
 
@@ -69,7 +70,7 @@
     <p class="sub">The sundial in the top right shows where the sun is. Marks on it show the hours that matter in each maze.</p>
     <div id="levelList"></div>
     <button id="levelsClose" class="alt">Close</button>
-    <p class="verLine" id="verLevels">v6.2</p>
+    <p class="verLine" id="verLevels">v6.3</p>
   </div>
 </div>
 
@@ -87,7 +88,7 @@
     <p id="lvlDoneX"></p>
     <p id="lvlDoneBadges" class="badges"></p>
     <div class="btnRow"><button id="nextBtn">Next</button><button class="alt" id="lvlDoneLevels">Levels</button></div>
-    <p class="verLine" id="verDone">v6.2</p>
+    <p class="verLine" id="verDone">v6.3</p>
   </div>
 </div>
 
@@ -110,10 +111,12 @@
 <div id="touch" class="hidden">
   <div id="stick"><div id="nub"></div></div>
   <button id="tJump">Jump</button>
-  <button id="tRest">E</button>
+  <button id="tSprint">Sprint</button>
+  <button id="tRest">Rest</button>
   <button id="tUse">Use</button>
   <button id="tMenu">Menu</button>
   <button id="tQual">Gfx</button>
+  <button id="tRestart">Restart</button>
 </div>
 
 <script type="module" src="main.js"></script>

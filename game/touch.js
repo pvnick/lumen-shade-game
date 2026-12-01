@@ -80,6 +80,7 @@ let stickId = null;
 let stickCx = 0;
 let stickCy = 0;
 let restId = null;
+let sprintId = null;
 let holdStartMs = 0;
 const lookPtrs = new Map();
 let pinchDist = 0;
@@ -88,10 +89,12 @@ let elTouch = null;
 let elStick = null;
 let elNub = null;
 let elJump = null;
+let elSprint = null;
 let elUse = null;
 let elRest = null;
 let elMenu = null;
 let elQual = null;
+let elRestart = null;
 
 function setKey(code, down) {
   if (!apiRef) return;
@@ -114,7 +117,7 @@ function allowScroll(target) {
 
 function isControlTarget(target) {
   if (!target || typeof target.closest !== 'function') return false;
-  return !!target.closest('#stick, #tJump, #tUse, #tRest, #tMenu, #tQual, button, input, .panel, #music');
+  return !!target.closest('#stick, #tJump, #tSprint, #tUse, #tRest, #tMenu, #tQual, #tRestart, button, input, .panel, #music');
 }
 
 function syncTouchClasses() {
@@ -182,6 +185,14 @@ function resetHold(fireTap, eventTs) {
   }
 }
 
+function resetSprint() {
+  const was = touch.sprintDown;
+  sprintId = null;
+  touch.sprintDown = false;
+  if (elSprint) elSprint.classList.remove('active');
+  if (was && apiRef && typeof apiRef.onSprintUp === 'function') apiRef.onSprintUp();
+}
+
 export const touch = {
   isTouch: detectTouch(),
   move: { x: 0, y: 0 },
@@ -192,6 +203,8 @@ export const touch = {
   interactQueued: false,
   menuQueued: false,
   qualityQueued: false,
+  restartQueued: false,
+  sprintDown: false,
   hold: {
     id: 'e',
     down: false,
@@ -211,10 +224,12 @@ export const touch = {
     elStick = document.getElementById('stick');
     elNub = document.getElementById('nub');
     elJump = document.getElementById('tJump');
+    elSprint = document.getElementById('tSprint');
     elUse = document.getElementById('tUse');
     elRest = document.getElementById('tRest');
     elMenu = document.getElementById('tMenu');
     elQual = document.getElementById('tQual');
+    elRestart = document.getElementById('tRestart');
     const elCard = document.getElementById('lvlCard');
 
     if (touch.isTouch) syncTouchClasses();
@@ -295,6 +310,34 @@ export const touch = {
       touch.qualityQueued = true;
       if (apiRef && typeof apiRef.onQuality === 'function') apiRef.onQuality();
     });
+    bindTapBtn(elRestart, () => {
+      touch.restartQueued = true;
+      if (apiRef && typeof apiRef.onRestart === 'function') apiRef.onRestart();
+    });
+
+    // Hold-Sprint button
+    if (elSprint) {
+      elSprint.addEventListener('pointerdown', e => {
+        if (sprintId !== null) return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.pointerType === 'touch') promoteTouch();
+        touch.unlockAudio();
+        sprintId = e.pointerId;
+        capture(elSprint, e.pointerId);
+        touch.sprintDown = true;
+        elSprint.classList.add('active');
+        if (apiRef && typeof apiRef.onSprintDown === 'function') apiRef.onSprintDown();
+        else if (apiRef && typeof apiRef.onBegin === 'function') apiRef.onBegin();
+      });
+      const endSprint = e => {
+        if (e.pointerId !== sprintId) return;
+        release(elSprint, e.pointerId);
+        resetSprint();
+      };
+      elSprint.addEventListener('pointerup', endSprint);
+      elSprint.addEventListener('pointercancel', endSprint);
+    }
 
     // Hold-E / tap-E button
     if (elRest) {
@@ -450,6 +493,7 @@ export const touch = {
     touch.interactQueued = false;
     touch.menuQueued = false;
     touch.qualityQueued = false;
+    touch.restartQueued = false;
     touch.hold.justPressed = false;
     touch.hold.justReleased = false;
     touch.look.dx = 0;
@@ -468,6 +512,7 @@ export const touch = {
   clear() {
     resetStick();
     resetHold(false);
+    resetSprint();
     lookPtrs.clear();
     pinchDist = 0;
     touch.consume();

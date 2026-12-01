@@ -92,14 +92,14 @@ html.touch #touch {
   pointer-events: none;
 }
 
-/* Menu & Gfx buttons */
-#touch #tMenu, #touch #tQual {
+/* Menu, Gfx & Restart buttons */
+#touch #tMenu, #touch #tQual, #touch #tRestart {
   position: absolute;
   height: 38px;
-  padding: 0 12px;
+  padding: 0 11px;
   border-radius: 20px;
   font-size: 13px;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.4px;
 }
 
 #touch #tMenu {
@@ -110,6 +110,17 @@ html.touch #touch {
 #touch #tQual {
   min-width: 48px;
   z-index: 20;
+}
+
+#touch #tRestart {
+  min-width: 62px;
+  z-index: 20;
+}
+
+#touch #tSprint {
+  position: absolute;
+  padding: 0;
+  border-radius: 50%;
 }
 
 /* Portrait default positions (touch mode) */
@@ -135,12 +146,20 @@ html.touch #tJump {
   font-size: 16px;
 }
 
+html.touch #tSprint {
+  right: calc(28px + env(safe-area-inset-right));
+  bottom: calc(124px + env(safe-area-inset-bottom));
+  width: 64px;
+  height: 64px;
+  font-size: 13px;
+}
+
 html.touch #tRest {
   right: calc(116px + env(safe-area-inset-right));
   bottom: calc(36px + env(safe-area-inset-bottom));
   width: 62px;
   height: 62px;
-  font-size: 16px;
+  font-size: 13px;
 }
 
 html.touch #tUse {
@@ -159,7 +178,12 @@ html.touch #tMenu {
 
 html.touch #tQual {
   top: calc(168px + env(safe-area-inset-top));
-  right: calc(78px + env(safe-area-inset-right));
+  right: calc(80px + env(safe-area-inset-right));
+}
+
+html.touch #tRestart {
+  top: calc(168px + env(safe-area-inset-top));
+  right: calc(136px + env(safe-area-inset-right));
 }
 
 /* Responsive HUD in touch mode */
@@ -229,7 +253,7 @@ html.touch #evLine {
 }
 
 html.touch #hint {
-  bottom: calc(184px + env(safe-area-inset-bottom));
+  bottom: calc(196px + env(safe-area-inset-bottom));
   max-width: 90vw;
   font-size: 14px;
   line-height: 1.35;
@@ -237,7 +261,7 @@ html.touch #hint {
 
 html.touch #prompt {
   top: auto;
-  bottom: calc(226px + env(safe-area-inset-bottom));
+  bottom: calc(236px + env(safe-area-inset-bottom));
   font-size: 16px;
   max-width: 90vw;
   text-align: center;
@@ -385,6 +409,11 @@ html.touch .cardI {
     right: calc(204px + env(safe-area-inset-right));
   }
 
+  html.touch #tRestart {
+    top: calc(12px + env(safe-area-inset-top));
+    right: calc(260px + env(safe-area-inset-right));
+  }
+
   html.touch #stick {
     left: calc(24px + env(safe-area-inset-left));
     bottom: calc(18px + env(safe-area-inset-bottom));
@@ -407,12 +436,20 @@ html.touch .cardI {
     font-size: 15px;
   }
 
+  html.touch #tSprint {
+    right: calc(30px + env(safe-area-inset-right));
+    bottom: calc(104px + env(safe-area-inset-bottom));
+    width: 58px;
+    height: 58px;
+    font-size: 12px;
+  }
+
   html.touch #tRest {
     right: calc(112px + env(safe-area-inset-right));
     bottom: calc(24px + env(safe-area-inset-bottom));
     width: 56px;
     height: 56px;
-    font-size: 15px;
+    font-size: 12px;
   }
 
   html.touch #tUse {

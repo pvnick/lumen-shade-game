@@ -18,7 +18,7 @@ import { VineKit } from './assets/vines.js';
 // MOBILE v6.2
 import { touch, detectTouch, defaultQuality, nextQuality, qualityLabel, applyMossSafety, MOBILE_PRESET } from './touch.js';
 // /MOBILE v6.2
-import { input, press, release, consume, endFrame, clearAll } from './input.js';
+import { input, press, release, consume, held, endFrame, clearAll } from './input.js';
 import { LUMEN_VERSION, LUMEN_SHA } from './version.js';
 
 // ---------------------------------------------------------------- utils
@@ -446,12 +446,13 @@ function batch(name, geo, m, cast = true, depthMat = null) { batches[name] = { g
 function inst(name, x, y, z, sx, sy, sz, yaw = 0, color) { batches[name].list.push({ x, y, z, sx, sy, sz, yaw, color }); }
 const instMeshes = {};
 function flushBatches() {
-  // split each batch into ~50 m chunks so frustum + shadow-camera culling can skip far ones
+  // split each batch into chunks so frustum + shadow-camera culling can skip far ones (coarser on mobile/low to cut draw calls)
+  const chunkSz = quality === 'high' ? 50 : 120;
   const d = new THREE.Object3D();
   for (const k in batches) {
     const b = batches[k]; if (!b.list.length) continue;
     const chunks = {};
-    for (const p of b.list) { const key = Math.floor(p.x / 50) + ',' + Math.floor(p.z / 50); (chunks[key] = chunks[key] || []).push(p); }
+    for (const p of b.list) { const key = Math.floor(p.x / chunkSz) + ',' + Math.floor(p.z / chunkSz); (chunks[key] = chunks[key] || []).push(p); }
     instMeshes[k] = instMeshes[k] || [];
     for (const key in chunks) {
       const list = chunks[key];
@@ -519,13 +520,18 @@ function meadow(rects, o = {}) {
   return n;
 }
 const shroomCols = [new THREE.Color(0.5, 2.2, 2.0), new THREE.Color(1.6, 0.8, 2.4), new THREE.Color(2.2, 1.8, 0.7)];
-function shrooms(x, z, n = 3) {
+function shrooms(x, z, n = 3, trunkR = 0) {
   for (let i = 0; i < n; i++) {
-    const a = rand() * 6.28, d = rr(0.7, 1.4), s = rr(0.08, 0.17), px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d;
+    const a = rand() * 6.28, d = rr(0.7, 1.4), s = rr(0.08, 0.17);
     const col = shroomCols[Math.floor(rand() * 3)];
     const pack = (i === 0 && lib?.has('Mushroom_Shelf')) ? 'Mushroom_Shelf' : 'Mushroom';
+    const isShelf = pack === 'Mushroom_Shelf';
+    const dist = (isShelf && trunkR > 0) ? trunkR * 0.92 : (trunkR > 0 ? trunkR + d * 0.65 : d);
+    const px = x + Math.cos(a) * dist, pz = z + Math.sin(a) * dist;
+    const py = isShelf ? (trunkR > 0 ? rr(0.2, 0.75) : -0.08) : -0.02;
+    const sc = isShelf ? s * 5.5 : s * 8;
     if (lib?.has(pack)) {
-      artInst(pack, { x: px, y: 0, z: pz, yaw: rand() * 6.28, s: s * 8, color: col.getHex() }, { cast: false });
+      artInst(pack, { x: px, y: py, z: pz, yaw: rand() * 6.28, s: sc, color: col.getHex() }, { cast: false });
     } else {
       inst('stem', px, s * 0.8, pz, s * 0.5, s * 1.6, s * 0.5);
       inst('shroom', px, s * 1.5, pz, s * 1.4, s, s * 1.4, 0, col);
@@ -551,7 +557,7 @@ function oakTree(x, z, s = 1, occlude = true, far = false) {
   if (occlude) {
     occSph(x, t.can.y * s, z, t.can.rx * ss, t.can.ry / t.can.rx, 0.03);
     occ.push({ type: 'box', x, z, y0: 0, y1: 5 * s, hw: 0.4 * s, hd: 0.4 * s, c: 1, s: 0, t: 0 });
-    if (rand() < 0.55) shrooms(x, z, 2 + Math.floor(rand() * 3));
+    if (rand() < 0.55) shrooms(x, z, 2 + Math.floor(rand() * 3), 0.45 * s);
   }
 }
 function birch(x, z) {
@@ -695,11 +701,13 @@ await loadArt();
   const ground = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, map: tex.ground, normalMap: tex.groundN }));
   ground.receiveShadow = true; root.add(ground);
 }
+const valePaths = [];
 function pathStrip(x1, z1, x2, z2, w) {
   const dx = x2 - x1, dz = z2 - z1, L = Math.hypot(dx, dz);
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, L + w * 0.6), mat.path);
-  m.rotation.order = 'YXZ'; m.rotation.y = Math.atan2(dx, dz); m.rotation.x = -Math.PI / 2;
-  m.position.set((x1 + x2) / 2, 0.02, (z1 + z2) / 2); m.receiveShadow = true; root.add(m);
+  const g = new THREE.PlaneGeometry(w, L + w * 0.6);
+  g.rotateX(-Math.PI / 2); g.rotateY(Math.atan2(dx, dz));
+  g.translate((x1 + x2) / 2, 0.02, (z1 + z2) / 2);
+  valePaths.push(g);
 }
 
 // ---------------------------------------------------------------- village
@@ -714,7 +722,7 @@ function cottage(x, z, w, d, h, yaw, wallM, roofM) {
   const c = Math.cos(yaw), s = Math.sin(yaw);
   const L = (lx, lz) => [x + c * lx + s * lz, z - s * lx + c * lz];
   if (usePack) {
-    placeClone(pick.name, x, 0, z, { yaw: yaw + pick.rot, sx: pick.sx, sy: 1, sz: pick.sz });
+    artInst(pick.name, { x, y: 0, z, yaw: yaw + pick.rot, sx: pick.sx, sy: 1, sz: pick.sz });
     cottageLog.push({ x, z, w, d, h, yaw, model: pick.name, rot: pick.rot, sx: +pick.sx.toFixed(3), sy: 1, sz: +pick.sz.toFixed(3), stretch: +pick.stretch.toFixed(3), worldSx: +pick.worldSx.toFixed(3), worldSz: +pick.worldSz.toFixed(3) });
   } else {
     for (const side of [-1, 1]) {
@@ -754,8 +762,14 @@ function stall(x, z, yaw, awn) {
   }
   box(x, 0, z, 2.6, 0.9, 1.0, mat.wood, yaw, { occlude: false, mesh: !use });
   box(x, 2.3, z, 3.2, 0.06, 2.6, awn, yaw, { thin: true, t: 0.45, mesh: !use });
-  if (use) placeClone('Stall', x, 0, z, { yaw, s: 1.4 });
+  if (use) artInst('Stall', { x, y: 0, z, yaw, s: 1.4 });
 }
+const shrineOrbsGeo = mergeGeos(Array.from({ length: 5 }, (_, i) => {
+  const a = i * 1.3, sc = 0.6 + i * 0.12;
+  const g = new THREE.SphereGeometry(0.22 * sc, 8, 6, 0, Math.PI * 2, 0, Math.PI / 2);
+  g.translate(Math.cos(a) * 1.2, 0.1, Math.sin(a) * 1.2);
+  return g;
+}));
 function lamp(x, y, z, kind, name) {
   const g = new THREE.Group(); g.position.set(x, y, z); root.add(g);
   if (kind === 'post') {
@@ -776,10 +790,7 @@ function lamp(x, y, z, kind, name) {
       const b = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.9, 0.5, 8), mat.stone); b.position.y = 0.25; b.castShadow = true; b.receiveShadow = true; g.add(b);
       const cr = new THREE.Mesh(new THREE.OctahedronGeometry(0.38), mat.lampGlow); cr.position.y = 1.4; cr.name = 'spin'; g.add(cr);
     }
-    for (let i = 0; i < 5; i++) {
-      const a = i * 1.3, m = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6, 0, Math.PI * 2, 0, Math.PI / 2), mat.lampGlow);
-      m.position.set(Math.cos(a) * 1.2, 0.1, Math.sin(a) * 1.2); m.scale.setScalar(0.6 + i * 0.12); g.add(m);
-    }
+    g.add(new THREE.Mesh(shrineOrbsGeo, mat.lampGlow));
     colCyl(x, z, 0.85, y, y + 0.5);
   }
   const L = new THREE.PointLight(0xffb060, 18, 14, 1.6); L.position.set(kind === 'post' ? 0.7 : 0, kind === 'post' ? 2.2 : 1.4, 0); g.add(L);
@@ -818,7 +829,8 @@ box(-21, 0, -22.5, 22, 1.6, 1.4, mat.hedge); box(21, 0, -22.5, 22, 1.6, 1.4, mat
 fence(-30, -84, -30, -32); fence(30, -84, 30, -32);
 fence(-15, -64, -6, -64); fence(5, -65, 15, -65);
 fence(-23, -46, -14, -46); fence(12, -44, 22, -44);
-for (const [x, z] of [[-6, -57], [12, -48], [5, -32], [-14, -35], [19, -60]]) { mesh(new THREE.CylinderGeometry(0.5, 0.5, 1.0, 12), mat.wood, x, 0.5, z); colCyl(x, z, 0.5, 0, 1.0); }
+  { const bg = []; for (const [x, z] of [[-6, -57], [12, -48], [5, -32], [-14, -35], [19, -60]]) { const g = new THREE.CylinderGeometry(0.5, 0.5, 1.0, 12); g.translate(x, 0.5, z); bg.push(g); colCyl(x, z, 0.5, 0, 1.0); }
+    const bm = new THREE.Mesh(mergeGeos(bg), mat.wood); bm.castShadow = bm.receiveShadow = true; root.add(bm); }
 for (const [x, z] of [[-26, -52], [26, -45]]) { mesh(new THREE.CylinderGeometry(1.3, 1.3, 1.6, 14), M(0xd9b54a), x, 0.8, z); colCyl(x, z, 1.3, 0, 1.6); occ.push({ type: 'box', x, z, y0: 0, y1: 1.6, hw: 1.2, hd: 1.2, c: 1, s: 0, t: 0 }); }
 // village trees (a few, for flavor)
 for (const [x, z] of [[-27, -63], [26, -76], [-26, -34], [27, -36]]) oakTree(x, z, 0.9);
@@ -838,6 +850,7 @@ function segDist(px, pz, pts) {
   return best;
 }
 for (let i = 0; i < groundPath.length - 1; i++) pathStrip(...groundPath[i], ...groundPath[i + 1], 1.6);
+if (valePaths.length) { const pm = new THREE.Mesh(mergeGeos(valePaths), mat.path); pm.receiveShadow = true; root.add(pm); valePaths.length = 0; }
 
 function giant(x, z, idx, opt = {}) {
   const wood = [], leaves = [], tips = [];
@@ -864,8 +877,8 @@ function giant(x, z, idx, opt = {}) {
     }
   }
   box(x, PLAT - 0.4, z, 5.6, 0.4, 5.6, mat.wood, 0, { thin: true });
-  for (const [dx, dz] of [[-2.6, -2.6], [2.6, -2.6], [-2.6, 2.6], [2.6, 2.6]]) mesh(CYLG, mat.darkwood, x + dx, PLAT + 0.45, z + dz, 0.08, 0.9, 0.08, 0, false);
-  shrooms(x, z, 6);
+  for (const [dx, dz] of [[-2.6, -2.6], [2.6, -2.6], [-2.6, 2.6], [2.6, 2.6]]) inst('post', x + dx, PLAT + 0.45, z + dz, 0.14, 0.9, 0.14);
+  shrooms(x, z, 6, 1.35);
 }
 function bridge(ax, az, bx, bz, gap) {
   if (gap) {
@@ -879,26 +892,27 @@ function bridge(ax, az, bx, bz, gap) {
   box((ax + bx) / 2, PLAT - 0.25, (az + bz) / 2, 1.7, 0.25, L, mat.wood, yaw, { thin: true, occlude: false, cast: false, mesh: !use, surface: 'wood' });
   const c = Math.cos(yaw), s = Math.sin(yaw);
   if (use) {
-    for (let t = 0; t < L; t += 0.34) {
-      const u = t / L, px = ax + dx * u, pz = az + dz * u;
+    for (let t = 0; t <= L + 0.01; t += 0.34) {
+      const u = Math.min(1, t / L), px = ax + dx * u, pz = az + dz * u;
       artInst('Bridge_Plank', { x: px, y: PLAT - 0.12 + rr(-0.02, 0.02), z: pz, yaw: yaw + rr(-0.04, 0.04), s: 1 });
     }
     const n = Math.ceil(L / 2.5);
     for (const side of [-1, 1]) {
       const ox = c * side * 0.85, oz = -s * side * 0.85;
-      for (let i = 1; i < n; i++) {
-        if (lib.has('Bridge_Post')) artInst('Bridge_Post', { x: ax + dx * i / n + ox, y: PLAT, z: az + dz * i / n + oz, yaw, sy: 0.85, sx: 1, sz: 1 });
+      for (let i = 0; i <= n; i++) {
+        if (lib.has('Bridge_Post')) artInst('Bridge_Post', { x: ax + dx * i / n + ox, y: PLAT, z: az + dz * i / n + oz, yaw, sy: 1, sx: 1, sz: 1 });
       }
       const a = new V3(ax + ox, PLAT + 0.85, az + oz), b = new V3(bx + ox, PLAT + 0.85, bz + oz);
       if (lib.has('Bridge_Rope')) {
+        // Bridge_Rope local geometry spans z in [-1, 0], so anchor each segment at p1 along ry to connect p0 -> p1 with zero end gap
         const segs = 4;
         for (let i = 0; i < segs; i++) {
           const t0 = i / segs, t1 = (i + 1) / segs, sag = (t) => Math.sin(t * Math.PI) * 0.18;
           const p0 = a.clone().lerp(b, t0); p0.y -= sag(t0);
           const p1 = a.clone().lerp(b, t1); p1.y -= sag(t1);
-          const len = p0.distanceTo(p1), mid = p0.clone().lerp(p1, 0.5);
+          const hlen = Math.hypot(p1.x - p0.x, p1.z - p0.z), my = (p0.y + p1.y) * 0.5;
           const ry = Math.atan2(p1.x - p0.x, p1.z - p0.z);
-          artInst('Bridge_Rope', { x: mid.x, y: mid.y, z: mid.z, yaw: ry, sx: 1, sy: 1, sz: len });
+          artInst('Bridge_Rope', { x: p1.x, y: my, z: p1.z, yaw: ry, sx: 1, sy: 1, sz: hlen + 0.04 });
         }
       }
       if (vines) vineCurves.push(vines.drape(a, b, 1.15));
@@ -928,8 +942,8 @@ for (let i = 0; i < giants.length - 1; i++) {
   const L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L;
   bridge(ax + ux * 2.4, az + uz * 2.4, bx - ux * 2.4, bz - uz * 2.4, i === 1 ? 0.17 : 0);
 }
-// fallen bridge pieces on the forest floor
-{ const m = mesh(BOXG, mat.wood, 15.5, 0.3, 23.5, 1.7, 0.25, 7, 0.75); m.rotation.z = 0.25; }
+// fallen bridge pieces on the forest floor (rests flat on y=0)
+{ const m = mesh(BOXG, mat.wood, 15.5, 0.12, 23.5, 1.7, 0.25, 7, 0.75); m.rotation.z = 0.02; }
 ramp(6, 0, -31, 9.5, PLAT, -14.9, 2.2);
 ramp(9.5, PLAT, 47.7, 4, 0, 61, 2.2);
 
@@ -1020,7 +1034,9 @@ const GOAL = new V3(0, 0, 140);
   const fc = [0xffe66b, 0xffffff, 0xffb3d9, 0xb3e0ff];
   for (let i = 0; i < 320; i++) { const a = rand() * 6.28, d = 3 + Math.sqrt(rand()) * 24; inst('flower', GOAL.x + Math.cos(a) * d, 0.15, GOAL.z + Math.sin(a) * d * 0.7, 0.12, 0.3, 0.12, rand() * 6, fc[i % 4]); }
   mesh(new THREE.CylinderGeometry(2.2, 2.6, 0.8, 12), mat.stone, GOAL.x, 0.4, GOAL.z); colCyl(GOAL.x, GOAL.z, 2.5, 0, 0.8);
-  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; mesh(boxGeo(0.9, 3.6, 0.9), mat.stone, GOAL.x + Math.cos(a) * 6, 1.8, GOAL.z + Math.sin(a) * 6, 1, 1, 1, -a); colCyl(GOAL.x + Math.cos(a) * 6, GOAL.z + Math.sin(a) * 6, 0.6, 0, 3.6); }
+  { const pg = []; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, px = GOAL.x + Math.cos(a) * 6, pz = GOAL.z + Math.sin(a) * 6;
+      const g = boxGeo(0.9, 3.6, 0.9); g.rotateY(-a); g.translate(px, 1.8, pz); pg.push(g); colCyl(px, pz, 0.6, 0, 3.6); }
+    const pm = new THREE.Mesh(mergeGeos(pg), mat.stone); pm.castShadow = pm.receiveShadow = true; root.add(pm); }
   for (const [x, z] of [[-16, 132], [15, 134], [-12, 150], [14, 148]]) birch(x, z);
 }
 const beaconCrystal = new THREE.Mesh(new THREE.OctahedronGeometry(1.1), new THREE.MeshStandardMaterial({ color: 0xfff6c0, emissive: 0xffd040, emissiveIntensity: 3 }));
@@ -1040,7 +1056,17 @@ lamp(0, 0, 92, 'shrine', 'Heart of the Ruins');
 // perimeter wood (cheap, no shadows)
 for (let z = -95; z <= 165; z += 7) for (const side of [-1, 1]) oakTree(side * rr(54, 60), z + rr(-2, 2), rr(1.1, 1.5), false, true);
 for (let x = -50; x <= 50; x += 8) { oakTree(x + rr(-2, 2), 168, 1.4, false, true); oakTree(x + rr(-2, 2), -98, 1.4, false, true); }
-for (let i = 0; i < 40; i++) { const x = rr(-48, 48), z = rr(-14, 56); if (segDist(x, z, groundPath) < 2) continue; const s = rr(0.4, 1.1); inst('rock', x, s * 0.3, z, s, s * 0.7, s, rand() * 6); }
+for (let i = 0; i < 40; i++) {
+  const x = rr(-48, 48), z = rr(-14, 56);
+  if (segDist(x, z, groundPath) < 2) continue;
+  const s = rr(0.4, 1.1), yaw = rand() * 6;
+  if (giants.some(([gx, gz]) => Math.hypot(x - gx, z - gz) < 2.6)) continue;
+  inst('rock', x, s * 0.3, z, s, s * 0.7, s, yaw);
+  colCyl(x, z, s * 0.85, 0, Math.max(0.45, s));
+}
+// v6.3: tight dodecahedron rock + colCyl at (21.5, 28) matching the Vale forest cluster
+inst('rock', 21.5, 0.26, 28, 0.85, 0.58, 0.85, 1.2);
+colCyl(21.5, 28, 0.78, 0, 0.85);
 for (let i = 0; i < 2800; i++) {
   const x = rr(-52, 52), z = rr(-88, 155);
   if (findGround(x, z, 10) > 0.05) continue;
@@ -1061,11 +1087,17 @@ if (lib) {
     artInst(nm, { x, y: 0, z, yaw: rand() * 6.28, s: rr(0.8, 1.2) }, { cast: false });
   }
   // MOBILE v6.2
+  const rockSpec = { Rock_A: [1.45, 2.1], Rock_B: [1.3, 1.85], Rock_C: [1.55, 2.2] };
   for (let i = 0; i < (quality !== 'high' ? 8 : 18) && rocks.length; i++) {
   // /MOBILE v6.2
     const x = rr(-48, 48), z = rr(-14, 56);
-    if (segDist(x, z, groundPath) < 2) continue;
-    artInst(rocks[Math.floor(rand() * rocks.length)], { x, y: 0, z, yaw: rand() * 6, s: rr(0.35, 0.7) }, { cast: true });
+    if (segDist(x, z, groundPath) < 2.5) continue;
+    const nm = rocks[Math.floor(rand() * rocks.length)], yaw = rand() * 6, s = rr(0.35, 0.7);
+    if (giants.some(([gx, gz]) => Math.hypot(x - gx, z - gz) < 3.0)) continue;
+    if (Math.hypot(x - 21.5, z - 28) < 2.5) continue;
+    artInst(nm, { x, y: 0, z, yaw, s }, { cast: true });
+    const [rkR, rkH] = rockSpec[nm];
+    colCyl(x, z, s * rkR, 0, s * rkH);
   }
   if (lib.has('Stepping_Stones')) {
     for (const [x1, z1, x2, z2] of [[0, -84, 0, -24], [0, -44, -22, -36], [0, -44, 20, -30]]) {
@@ -1113,11 +1145,13 @@ function transmit(ox, oy, oz) {
   return T;
 }
 const SAMPLES = [[0, 0.55, 0], [0.3, 0.35, 0], [-0.3, 0.35, 0], [0, 0.35, 0.3], [0, 0.35, -0.3], [0, 0.9, 0]];
+const SAMPLES_FAST = [[0, 0.55, 0], [0, 0.9, 0]];   // v6.3: center + head on mobile/low
 const sunUp = () => smooth(0.04, 0.14, sunDir.y);
 function sunExposure(p) {
   const up = sunUp(); if (up <= 0) return 0;
-  let s = 0; for (const [a, b, c] of SAMPLES) s += transmit(p.x + a, p.y + b, p.z + c);
-  return (s / SAMPLES.length) * up;
+  const smp = quality === 'high' ? SAMPLES : SAMPLES_FAST;
+  let s = 0; for (let i = 0; i < smp.length; i++) { const [a, b, c] = smp[i]; s += transmit(p.x + a, p.y + b, p.z + c); }
+  return (s / smp.length) * up;
 }
 function nearLamp(p) { for (const l of lamps) if (p.distanceTo(l.pos) < l.r) return l; return null; }
 
@@ -1152,14 +1186,21 @@ for (let i = 0; i < 40; i++) {
 }
 let shaftTimer = 0;
 function updateShafts(dt, dayAmt) {
-  const maxN = quality === 'high' ? 40 : 14;
+  const isHigh = quality === 'high';
+  const maxN = isHigh ? 40 : quality === 'mobile' ? 8 : 0;
+  if (maxN === 0) { for (const s of shafts) { s.m.visible = false; s.cand = null; s.a = 0; s.target = 0; } return; }
   shaftTimer -= dt;
   if (shaftTimer <= 0) {
-    shaftTimer = 0.35;
+    shaftTimer = isHigh ? 0.35 : 0.9;
     const near = shaftCands.filter(c => Math.abs(c.x - P.pos.x) < 38 && Math.abs(c.z - P.pos.z) < 38)
-      .sort((a, b) => a.distanceToSquared(P.pos) - b.distanceToSquared(P.pos)).slice(0, 70);
-    const lit = sunUp() > 0 ? near.filter(c => transmit(c.x, 0.3, c.z) > 0.4) : [];
-    const keep = new Set(lit.slice(0, maxN));
+      .sort((a, b) => a.distanceToSquared(P.pos) - b.distanceToSquared(P.pos)).slice(0, isHigh ? 70 : 20);
+    const lit = [];
+    if (sunUp() > 0) {
+      for (const c of near) {
+        if (transmit(c.x, 0.3, c.z) > 0.4) { lit.push(c); if (lit.length >= maxN) break; }
+      }
+    }
+    const keep = new Set(lit);
     for (const s of shafts) if (s.cand && !keep.has(s.cand)) s.target = 0;
     for (const c of keep) {
       if (shafts.some(s => s.cand === c)) { shafts.find(s => s.cand === c).target = 1; continue; }
@@ -1325,15 +1366,16 @@ function findGround(x, z, maxY) {
   return g;
 }
 findGround.surface = null;
-// Surface heuristic: prefer an explicit collider surface (wood bridges/ramps, optional cloud),
-// otherwise fall back to the world default (elder-canopy canopy platforms y > 2 -> wood, floor -> grass).
+// Surface heuristic: prefer an explicit collider surface (wood bridges/ramps, grass island tops),
+// then world region hook (W.surfaceAt) / world floor default (W.floorSurface), then fallback.
 const worldAudioId = (w = W) => (LEVELS[w.id] && LEVELS[w.id].id) || 'vale';
 function playerSurface() {
   const y = findGround(P.pos.x, P.pos.z, P.pos.y + STEP);
   if (findGround.surface) return findGround.surface;
+  if (W.surfaceAt) { const s = W.surfaceAt(P.pos.x, Math.max(P.pos.y, y), P.pos.z); if (s) return s; }
+  if (W.floorSurface) return W.floorSurface;
   const id = worldAudioId(W);
-  if (id === 'prism-hollow') return 'crystal';
-  if (id === 'sundial-temple' || id === 'drifting-isles') return 'stone';
+  if (id === 'sundial-temple') return 'stone';
   if (id === 'elder-canopy') return (Math.max(P.pos.y, y) > 2 ? 'wood' : 'grass');
   return 'grass';
 }
@@ -1416,7 +1458,7 @@ addEventListener('keydown', e => {
   }
   if (e.code === 'KeyE' && state === 'play') { press('rest'); input.restHeld = true; }
   if (e.code === 'KeyF' && state === 'play') press('interact');
-  if (e.code === 'KeyR' && W !== W0 && (state === 'play' || state === 'dead') && !isMenuOpen()) enterWorld(W.id);
+  if (e.code === 'KeyR' && W !== W0 && (state === 'play' || state === 'dead') && !isMenuOpen()) press('restart');
 });
 addEventListener('keyup', e => {
   keys[e.code] = false;
@@ -1513,7 +1555,24 @@ let clockT = DAY * (params.has('t') ? parseFloat(params.get('t')) : 0.13);
 let respawnT = 0, dayNum = 1, state = 'start', meter = 100, shadeTime = 0, deaths = 0, playTime = 0, deadT = 0;
 let resting = false, restNight = false, checkpoint = null, expSmooth = 1, status = 'sun', hintOverride = '', hintTimer = 0, shadeAmt = 0, audioShade = 0;
 let seenRuins = false, seenFallen = false;
-let deathCause = null, floorGloomT = 0, refillSfxT = 0, celT = 0;
+let deathCause = null, floorGloomT = 0, refillSfxT = 0, celT = 0, lowWarnLatched = false;
+const queuedCues = new Map();
+function playOrQueueCue(cue, hintText = null, hintDur = 2.5) {
+  if (isIntroHold()) {
+    if (!queuedCues.has(cue)) queuedCues.set(cue, hintText ? { text: hintText, dur: hintDur } : null);
+    return;
+  }
+  sfx(cue);
+  if (hintText) flashHint(hintText, hintDur);
+}
+function flushQueuedCues() {
+  if (!queuedCues.size || isIntroHold()) return;
+  for (const [cue, h] of queuedCues) {
+    sfx(cue);
+    if (h) flashHint(h.text, h.dur);
+  }
+  queuedCues.clear();
+}
 let nudgePos = new V3(), nudgeT = 0, nudgeDur = 0.85, nudgeSlowT = 0;
 function cameraNudge(pos, dur = 0.85, slow = 0.25) {
   if (CAPTURE || state !== 'play' || !pos) return;
@@ -1558,7 +1617,7 @@ $('respawnBtn').addEventListener('click', () => respawn());
 
 function die(cause) {
   if (state !== 'play') return;
-  waiting = false; floorGloomT = 0;
+  waiting = false; floorGloomT = 0; lowWarnLatched = false;
   const c = cause === true ? 'fell' : (cause || (clockT >= DAY ? 'night' : 'shade'));
   deathCause = c;
   state = 'dead'; deadT = 0; deaths++; meter = 0; sfx('die');
@@ -1574,7 +1633,7 @@ function respawn() {
   // v6.1: a mistake never forces a restart. Levers, crystals and the clock stay as they are; Foto rekindles at the last lamp
   // he touched, or at the maze entrance if he has touched none. If the entrance cannot lead to the goal from this time of
   // day (def.startOK says so), time moves on to the next dawn instead of rewinding: progress is never lost.
-  clearAll(); floorGloomT = 0;
+  clearAll(); floorGloomT = 0; lowWarnLatched = false;
   let c = checkpoint;
   if (W !== W0 && !c) {
     const st = W.def.start;
@@ -1666,9 +1725,9 @@ const isGo = e => e.go ?? !/\b(close|closes|fall|falls|fade|fades|leave|leaves)\
 let teleInfo = { warn: null, next: null, inSec: null, creep: 0, own: false };
 function updateTelegraphs(dt, sky) {
   const ts = resting ? 45 : waiting ? 12 : 1, f = clockT / DAY;
-  // (1) live warnings
+  // (1) live warnings (gated under the intro card; queued and flushed on first real input)
   const ws = (state === 'play' && W.def && W.warns) || [], now = new Set();
-  for (const w of ws) { now.add(w.key); if (!warnKeys.has(w.key)) { warnKeys.set(w.key, animT); sfx('warn'); flashHint('⚠ ' + w.text, 2.5); } }
+  for (const w of ws) { now.add(w.key); if (!warnKeys.has(w.key)) { warnKeys.set(w.key, animT); playOrQueueCue('warn', '⚠ ' + w.text, 2.5); } }
   for (const k of [...warnKeys.keys()]) if (!now.has(k)) warnKeys.delete(k);
   // (2) timed events
   const evs = W.def ? (W.events || W.def.events || []) : [];
@@ -1676,13 +1735,13 @@ function updateTelegraphs(dt, sky) {
   for (const e of evs) {
     // v6.1: the day cycles, so every window comes back: time to the event wraps through the night to the next day
     const g = (((e.f * DAY - clockT) % CYCLE) + CYCLE) % CYCLE;
-    if (state === 'play' && e._last !== undefined && e._last < 30 && g > e._last + 1) { sfx(isGo(e) ? 'open' : 'tick'); flashHint(e.text + '.', 3); if (waiting && isGo(e)) { waiting = false; flashHint(e.text + '. Foto stops waiting.', 3.5); } }
+    if (state === 'play' && !isIntroHold() && e._last !== undefined && e._last < 30 && g > e._last + 1) { sfx(isGo(e) ? 'open' : 'tick'); flashHint(e.text + '.', 3); if (waiting && isGo(e)) { waiting = false; flashHint(e.text + '. Foto stops waiting.', 3.5); } }
     e._last = g;
     if (g > 0 && g < gBest) { gBest = g; next = e; }
     if (isGo(e) && g > 0 && g < gGo) { gGo = g; nextGo = e; }
   }
   const inSec = next ? gBest / ts : null;
-  if (next && inSec <= 3.2 && state === 'play') { const c = Math.ceil(inSec); if (c !== evTick) { evTick = c; sfx('tick'); } } else evTick = -1;
+  if (next && inSec <= 3.2 && state === 'play' && !isIntroHold()) { const c = Math.ceil(inSec); if (c !== evTick) { evTick = c; sfx('tick'); } } else evTick = -1;
   const el = $('evLine');
   if (ws.length) { el.textContent = '⚠ ' + ws[0].text; el.className = 'urgent'; }
   else if (next && inSec < 15) { el.textContent = `${next.text} in ${Math.ceil(inSec)} s`; el.className = inSec < 4 ? 'soon' : ''; }
@@ -1696,14 +1755,16 @@ function updateTelegraphs(dt, sky) {
   else el.textContent = '';
   respawnT -= dt;
   for (const g of $('dialMarks').children) { const mf = +g.dataset.f; g.classList.toggle('pulse', Math.abs(mf - f) < 0.02 || (next && Math.abs(next.f - mf) < 0.03 && inSec < 5)); }
-  // (3) shade creep
+  // (3) shade creep (throttled and coarsened on mobile/low)
   creepHintT -= dt; creepT -= dt;
   if (creepT <= 0) {
-    creepT = 0.25; creepCount = 0; creepOwn = false;
+    const isHigh = quality === 'high';
+    creepT = isHigh ? 0.25 : 0.6; creepCount = 0; creepOwn = false;
     const pos = creepGeo.attributes.position, lead = 2.5 * ts, t1 = clockT + lead;
     if (state === 'play' && !isIntroHold() && !resting && clockT < DAY && t1 < DAY * 0.97) {
       creepPts.length = 0;
-      for (const [r, n] of [[1.3, 6], [2.5, 9], [3.8, 11], [5.2, 12], [7, 13], [9, 13]]) for (let i = 0; i < n; i++) {
+      const rings = isHigh ? [[1.3, 6], [2.5, 9], [3.8, 11], [5.2, 12], [7, 13], [9, 13]] : [[1.6, 5], [3.5, 6], [6.0, 7]];
+      for (const [r, n] of rings) for (let i = 0; i < n; i++) {
         const a = i / n * Math.PI * 2 + r, x = P.pos.x + Math.cos(a) * r, z = P.pos.z + Math.sin(a) * r, gy = findGround(x, z, P.pos.y + 1.5);
         creepPts.push({ x, z, y: gy, ok: gy > P.pos.y - 3 });
       }
@@ -1716,10 +1777,11 @@ function updateTelegraphs(dt, sky) {
       const own1 = Math.max(sunExposure(P.pos), lt(P.pos));
       setSunAt(clockT); if (W.def) W.def.apply(W, K, clockT, true);
       creepPts.forEach((c, i) => { const on = c.ok && c.n > 0.5 && c.l < 0.26; if (on) creepCount++; pos.setXYZ(i, on ? c.x : 0, on ? c.y + 0.25 : -1e4, on ? c.z : 0); });
+      for (let i = creepPts.length; i < CREEP_N; i++) pos.setXYZ(i, 0, -1e4, 0);
       creepOwn = !nearLamp(P.pos) && own0 > 0.62 && own1 < 0.26;
     } else for (let i = 0; i < CREEP_N; i++) pos.setXYZ(i, 0, -1e4, 0);
     pos.needsUpdate = true;
-    if (creepOwn && creepHintT <= 0) { creepHintT = 8; sfx('creep'); flashHint('The shade is creeping toward Foto: find the light!', 3); }
+    if (creepOwn && creepHintT <= 0) { creepHintT = 8; playOrQueueCue('creep', 'The shade is creeping toward Foto: find the light!', 3); }
   }
   creepMat.opacity = 0.55 + 0.35 * Math.sin(animT * 9); creepMat.size = 1.25 + 0.35 * Math.sin(animT * 13);
   teleInfo = { warn: ws.length ? ws[0].key : null, next: next ? next.text : null, inSec, creep: creepCount, own: creepOwn };
@@ -1770,7 +1832,7 @@ function enterWorld(i) {
   const lt = params.get('lt');
   clockT = DAY * (w === W0 ? (params.has('t') ? parseFloat(params.get('t')) : 0.13) : (lt !== null ? parseFloat(lt) : w.startF));
   dayNum = 1; meter = 100; resting = false; waiting = false; sunSkip = false; shadeTime = 0; deaths = 0; playTime = 0; expSmooth = 1; shadeAmt = 0;
-  deathCause = null; floorGloomT = 0; refillSfxT = 0; celT = 0; nudgeT = 0; nudgeSlowT = 0;
+  deathCause = null; floorGloomT = 0; refillSfxT = 0; celT = 0; nudgeT = 0; nudgeSlowT = 0; lowWarnLatched = false; queuedCues.clear();
   if (bloom) { const b = quality === 'mobile' ? MOBILE_PRESET.bloom : { strength: BLOOM_STR, threshold: BLOOM_THR }; bloom.strength = b.strength; bloom.threshold = b.threshold; }
   if (w.def) w.def.reset(w, K);
   checkpoint = w === W0 ? (lamps[0] || null) : null;   // v6: in a maze, Foto rekindles at the last lamp he touched (or the start)
@@ -1805,7 +1867,7 @@ function showCard(w) {
   $('lvlCard').classList.remove('hidden'); $('lvlCard').style.opacity = 1; cardT = 9;
 }
 // /MOBILE v6.2
-function hideCard() { $('lvlCard').classList.add('hidden'); cardT = 0; }
+function hideCard() { $('lvlCard').classList.add('hidden'); cardT = 0; flushQueuedCues(); }
 function levelDone() {
   if (state !== 'play') return;
   state = 'levelwon'; waiting = false; sunSkip = false; document.exitPointerLock?.();
@@ -1878,6 +1940,16 @@ Object.assign(mobileApi, {
     if (isIntroHold() && !isMenuOpen()) { hideCard(); return; }
     press('interact');
   },
+  onSprintDown: () => {
+    press('begin');
+    if (isIntroHold() && !isMenuOpen()) hideCard();
+    press('sprint');
+  },
+  onSprintUp: () => { release('sprint'); },
+  onRestart: () => {
+    press('begin');
+    press('restart');
+  },
   onMenu: () => { toggleLevelMenu(); },
   onQuality: () => { setQuality(nextQuality(quality)); },
   onHideCard: () => { press('begin'); hideCard(); },
@@ -1904,11 +1976,18 @@ function update(dt) {
   if (touch.jumpQueued) press('jump');
   if (touch.restQueued) press('rest');
   if (touch.interactQueued) press('interact');
+  if (touch.restartQueued) press('restart');
   if (touch.hold.down) input.restHeld = true;
   // /MOBILE v6.2
   if (state === 'paused' || (state === 'dead' && isMenuOpen())) {
     endFrame();
     updateSky(); animate(0); return;
+  }
+  if (consume('restart') && W !== W0 && (state === 'play' || state === 'dead') && !isMenuOpen()) {
+    enterWorld(W.id);
+    endFrame();
+    touch.consume();
+    return;
   }
   if (consume('confirm')) {
     if (state === 'levelwon') { goNextLevel(); endFrame(); return; }
@@ -1916,6 +1995,7 @@ function update(dt) {
   }
   if (cardT > 0 && state === 'play') { cardT -= dt; $('lvlCard').style.opacity = clamp(cardT / 1.2, 0, 1); if (cardT <= 0) hideCard(); }
   const introHold = isIntroHold();
+  if (!introHold) flushQueuedCues();
   if (nudgeSlowT > 0) nudgeSlowT = Math.max(0, nudgeSlowT - dt);
   const simDt = nudgeSlowT > 0 ? dt * 0.45 : dt;
   const timeScale = resting ? 45 : waiting ? 12 : 1;
@@ -1952,6 +2032,11 @@ function update(dt) {
     else meter -= (sky.isDay ? W.rules.shade : W.rules.night) * simDt;
     shadeTime = status === 'shade' ? shadeTime + simDt : 0;
     if (resting) meter = 100;
+    // v6.3: warn before Foto goes dark on every level (once per drain episode; resets on recovery/light)
+    const inGoalNow = !!(W.inGoalGlow && W.inGoalGlow(P.pos));
+    const draining = !lampNear && !resting && !inGoalNow && (status === 'shade' || status === 'dapple' || !sky.isDay);
+    if (draining && meter > 0 && meter < 40 && !lowWarnLatched) { lowWarnLatched = true; sfx('warn'); }
+    else if (lampNear || status === 'sun' || inGoalNow || meter >= 55) lowWarnLatched = false;
     if (meter <= 0) die(sky.isDay ? 'shade' : 'night');
     if (P.pos.y < W.killY) die('fell');
     if (W.def?.id === 'elder-canopy' && P.pos.y < 2.0 && !P.climbing) {
@@ -2018,7 +2103,7 @@ function updatePlayer(dt) {
   const my = CAPTURE && driveYaw !== null ? driveYaw : camYaw;
   const fx = -Math.sin(my), fz = -Math.cos(my), rx = Math.cos(my), rz = -Math.sin(my);
   const wx = fx * iz + rx * ix, wz = fz * iz + rz * ix;
-  const speed = (keys.ShiftLeft || keys.ShiftRight) ? 9 : 5.6;
+  const speed = (keys.ShiftLeft || keys.ShiftRight || held('sprint')) ? 9 : 5.6;
   const k = 1 - Math.exp(-dt * (P.ground ? 14 : 4));
   P.vel.x += (wx * speed - P.vel.x) * k; P.vel.z += (wz * speed - P.vel.z) * k;
   if (Math.hypot(wx, wz) > 0.1) { const tf = Math.atan2(wx, wz); let d = tf - P.face; d = Math.atan2(Math.sin(d), Math.cos(d)); P.face += d * Math.min(1, dt * 12); }
@@ -2226,15 +2311,26 @@ function loop() {
   // /MOBILE v6.2
   if (!CAPTURE) requestAnimationFrame(loop);
 }
-let camRay = null, camTargets = null;
+let camRay = null, camTargets = null, camRayFrame = 0, camRayCached = null;
 function captureCamDist(tgt, off, dist) { // capture-only: keep the cinematic camera out of trunks, canopies and walls
   if (!camRay) {
-    camRay = new THREE.Raycaster(); camTargets = [];
-    scene.traverse(o => { if (!o.isMesh || o === sky || o.isPoints || o.isSprite) return; let p = o; while (p) { if (p === player) return; p = p.parent; } const mat = Array.isArray(o.material) ? o.material[0] : o.material; if (!mat || (mat.transparent && !mat.alphaTest) || mat.blending === THREE.AdditiveBlending || mat.depthWrite === false) return; if (o.name === 'grass' || (instMeshes.grass || []).includes(o)) return; camTargets.push(o); });
+    camRay = new THREE.Raycaster(); camTargets = []; camRayFrame = 0; camRayCached = null;
+    W.group.traverse(o => {
+      if (!o.isMesh || o === sky || o.isPoints || o.isSprite) return;
+      if (o.isInstancedMesh && o.count > 100) return;   // skip dense floor grass/fern/moss scatter
+      let p = o; while (p) { if (p === player) return; p = p.parent; }
+      const mat = Array.isArray(o.material) ? o.material[0] : o.material;
+      if (!mat || (mat.transparent && !mat.alphaTest) || mat.blending === THREE.AdditiveBlending || mat.depthWrite === false) return;
+      if (quality !== 'high' && mat.alphaTest > 0) return;
+      if (o.name === 'grass' || (instMeshes.grass || []).includes(o)) return;
+      camTargets.push(o);
+    });
   }
+  if (quality !== 'high' && camRayCached !== null && (++camRayFrame % 3) !== 0) return Math.min(dist, camRayCached);
   camRay.set(tgt, off); camRay.far = dist + 0.5;
   const hit = camRay.intersectObjects(camTargets, false)[0];
-  return hit ? Math.max(1.0, hit.distance - 0.6) : dist;
+  camRayCached = hit ? Math.max(1.0, hit.distance - 0.6) : dist;
+  return camRayCached;
 }
 // MOBILE v6.2
 function captureFrame(n = 1, draw = true) { for (let i = 0; i < n; i++) update(1 / 30); if (!draw) return; renderer.info.reset(); if ((quality === 'high' || quality === 'mobile') && composer) composer.render(); else renderer.render(scene, camera); }
@@ -2253,7 +2349,7 @@ window.__game = {
   get surface() { return playerSurface(); },
   get state() { return state; }, get meter() { return meter; }, get status() { return status; }, get exposure() { return expSmooth; }, get fps() { return fps; },
   get shade() { return shadeAmt; }, get audioShade() { return audioShade; }, get foto() { return foto; }, get clip() { return foto ? foto.current : null; }, MAZE, P, lamps, setTime: f => { clockT = DAY * f; }, teleport: (x, y, z) => P.pos.set(x, y, z),
-  jump: () => press('jump'), set yaw(v) { camYaw = v; }, set pitch(v) { camPitch = v; }, set dist(v) { camDist = v; }, keys, respawn, setQuality, input, press, consume,
+  jump: () => press('jump'), set yaw(v) { camYaw = v; }, set pitch(v) { camPitch = v; }, set dist(v) { camDist = v; }, keys, respawn, setQuality, input, press, release, consume, held,
   expAt: (x, y, z) => { if (nearLamp(new V3(x, y, z))) return 2; return sunExposure(new V3(x, y, z)); },
   sky: () => updateSky(),
   sim: sec => { for (let i = 0; i < sec * 30; i++) update(1 / 30); },
