@@ -1,25 +1,32 @@
-*Revised 11:37 PM ET to follow Paul's direction: darkness has risen to stand as light's equal, and that is wrong. Light is
-rightfully supreme. Foto restores the true order.*
+*Revised 11:37 and 11:41 PM ET to follow Paul's direction. Darkness has risen to stand as light's equal, and that is wrong:
+light is rightfully supreme. "Darkness was always understood to be the absence of light. But the corruption has infected
+the realm, turning darkness into a hungry predator." Foto restores the true order.*
 
 ### Premise: the Counter-Sun
 
-In the true order, light rules and the dark is only its absence: a pause, a resting place, never a power of its own. Then
-something rose that should not be. Opposite the sun, a **Counter-Sun** climbed into the sky: a black disc with a violet
-rim, the dark crowned as the sun's *equal*. It wasn't a war but a false peace, *half the world each*. Under that false
-balance, the shade learned to **imitate** light and to **feed**: it drains life and glow as if it had a right to them. That
-is why shade drains Foto.
+**Darkness used to be nothing.** It was only the place where light wasn't: a pause, a resting place, never a thing with a
+will. Light rules, and the dark was its absence.
+
+Then something rose that should not be. Opposite the sun, a **Counter-Sun** climbed into the sky: a black disc with a
+violet rim, the dark crowned as the sun's *equal*. Under that false balance the absence became a **presence**, and the
+presence is **hungry**. The dark now hunts, imitates light to lure, and **feeds** on life and glow. That is the drain
+mechanic: **when shade drains Foto, the dark is feeding on him.** Lamps are wards it fears like a beast fears fire.
 
 The **Sun-Road** was the true order's spine: a chain of sun-shrines from the summit down to the Vale, each holding a
-sun-heart. Under the Counter-Sun the shrines went dark one by one. Where each one failed, the dark set up a mock shrine of
-its own. The Vale's Beacon is down to its last ember.
+sun-heart. Under the Counter-Sun the shrines went dark one by one. Where each one failed, the dark set up a mock shrine,
+and its hunger spread through the land around it. The Vale's Beacon is down to its last ember.
 
 Foto is kindled at the lowest shrine. He climbs the Road and relights each sun-heart (each level's goal). A relit heart
-**tips the false balance back**: the Counter-Sun visibly shrinks in that level's sky, and the mock shrines go out. At the
-summit, the **Rime Lantern** is the Road's source. When it burns, the Counter-Sun is gone and the order is right again:
-one sun, and a night that is only night.
+**tips the false balance back**:
+- the Counter-Sun shrinks in that level's sky;
+- the mock shrines go out;
+- the shade there falls still and **becomes mere absence again**. It stops hunting.
 
-The premise is never spoken in labels. It's carried by imagery: a **false balance**, a dark that **copies** light, and
-**things that should not be**.
+At the summit, the **Rime Lantern** is the Road's source. When it burns, the Counter-Sun is gone: one sun again, and a
+night that is only night, empty and harmless.
+
+The premise is never spoken in labels. It's carried by imagery: a **false balance**, a dark that **copies** light, a dark
+that **hunts**, and **things that should not be**.
 
 ### The imagery of the false equal
 
@@ -35,6 +42,18 @@ Every item below is dressing and presentation. None of it adds a hidden hazard.
   outline. It's a cosmetic reflection only, and it fades instantly in sunlight.
 - **Scales out of true:** balance-scales and twin pillars, one gold and one black, set level. Purified, the gold pan sinks
   and the black pillar cracks.
+- **The dark as a predator.** All of this is presentation layered on the real, unchanged rules:
+  - **Stalking creep:** the violet shade-creep motes lean and stretch *toward* Foto like reaching claws, and drift a
+    little in his direction while he stands still nearby.
+  - **Drained husks:** grey, hollowed plants and moth-wings left where the shade has fed. They're placed only in
+    **permanent** shade, the areas that are dark all day (Elder fern gloom, the Gloam by day, the Hourpipe gaps, the
+    crevasse rims), so a husk always means "this is shade" and never sits on a timed sunny path.
+  - **Recoil from wards:** at each lamp's warm ring the dark visibly pulls back. Violet tendrils curl away from the edge
+    and smoke off, like a beast from fire.
+  - **Feeding feedback on Foto:** while the meter falls, thin violet threads draw glow off his fur toward the shade, and
+    their density follows the actual drain rate. In sun they snap off.
+  - **Eyes in the gloom (rare, decor only):** a pair of faint violet glints deep in permanent shade, which blink out
+    when light touches them. They're never on or near the critical path.
 - **Things that should not be:** flowers that face *away* from the sun; ferns that grow toward shade; shadows that point
   the wrong way for a beat before snapping true. That last one is decor only, away from any route.
 
@@ -59,10 +78,24 @@ These rules are binding for every level.
 
    The mimicry never imitates a telegraph. Nothing flickers like a fading bridge unless a bridge is fading.
 4. **Mirror-shade only ever appears where Foto is already losing light.** It confirms the meter and never contradicts it.
+5. **The hunter look never changes the hunter's rules.** Where the shade is still comes only from the sun raycast, and the
+   drain still comes only from `rules`. The stalking creep is purely cosmetic:
+   - it's still spawned exactly at the true future-shade points, with the same 2.5 s lead;
+   - "leaning toward Foto" is an animation of each mote in place, capped at about 0.5 m, so it never marks a cell as dark
+     that won't be dark.
 
-**Sound:** the existing shade layer (low-pass, ducking, drone) becomes the Counter-Sun's voice. Add a faint *reversed*
-echo of Foto's own glow chime inside the drone: the dark copying him. Each relit heart plays a clean major chord that
-resolves the drone, and the reversed echo is silent from then on.
+   Feeding threads, breathing and eyes only ever *confirm* what the meter already says. There's no chase AI and no
+   hidden damage.
+
+**Sound:** the existing shade layer (low-pass, ducking, drone) becomes the hungry dark's voice.
+- **Breathing:** a slow, low, wet inhale/exhale inside the drone whose rate follows the actual drain. It quickens with
+  deeper shade and night, and stops the moment Foto is in sun or at a ward. It's honest feedback, not a jump-scare.
+- **Feeding:** a faint gnawing grain while the meter falls below about 30%, a second cue on top of the existing warning
+  ducking.
+- **Recoil:** a hiss-and-retreat when Foto reaches a ward ring.
+- **Mimicry:** a *reversed* echo of Foto's own glow chime inside the drone.
+- **Relit heart:** a clean major chord that resolves the drone. In that level the breathing and the echo fall silent for
+  good, because the dark there is only absence again.
 
 ### Gloamcap Hollow: the last true light in the dark
 
@@ -75,7 +108,8 @@ at dusk the moonpetals open and shine with the sun's borrowed light, which is **
 - Foto doesn't walk "with" the dark. He walks the moonpetals' path *through* it.
 - The **Moon Chalice** at the end gathers that held sunlight, and its silver beam joins the Road.
 
-Fairness: the moonpetals glow **silver-white with a gold core**, never violet. Around them the dark has planted
+At night the dark prowls the Gloam and **recoils** from every open moonpetal's ring, so the safe path reads as a trail of
+light the hunter can't enter. Fairness: the moonpetals glow **silver-white with a gold core**, never violet. Around them the dark has planted
 **mock-petals**: black, closed, and turned away. They stand off the trail and give no light, and the meter shows that
 at once.
 
@@ -111,17 +145,20 @@ The order of existing levels doesn't change.
 
 These are proposals only. Nothing has been sent to Art, Coder or Sound.
 
-| Level | Imagery of the false equal (Art) | Telegraph tie-in (Coder, timing unchanged) | Sound |
+Predator dressing runs everywhere: stalking creep, husks in permanent shade, recoil at wards, feeding threads. The table adds the
+per-level touches.
+
+| Level | Imagery of the false equal and the hungry dark (Art) | Telegraph tie-in (Coder, timing unchanged) | Sound |
 |---|---|---|---|
-| First Light | Inverted glyph under the west roof; flowers facing away from the sun | Creep motes as violet tendrils | Reversed-chime echo in the shade drone |
+| First Light | Inverted glyph under the west roof; flowers facing away from the sun; a few husked vines under the west roof | Creep motes as violet tendrils | Reversed-chime echo in the shade drone |
 | Vale | Gold/black shutters; shadow-lamps on posts; the Beacon's black twin | None new. Shadow-lamps have no E prompt and no ring | Same |
-| Elder Canopy | Ferns leaning toward shade; ash bark on the shadow sides | Unchanged | Gloom drone below the bridges |
-| Gloamcap | Silver-gold moonpetals vs black, turned-away mock-petals off the trail | Petal close: strobe, 3 s, unchanged | Clean bell for petals; drone for the Gloam |
+| Elder Canopy | Ferns leaning toward shade; husked ferns and eyes in the gloom far below; ash bark on the shadow sides | Unchanged | Gloom drone below the bridges |
+| Gloamcap | Silver-gold moonpetals vs black, turned-away mock-petals off the trail; husked caps; at night the dark recoils from each petal's ring | Petal close: strobe, 3 s, unchanged | Clean bell for petals; drone for the Gloam |
 | Prism Hollow | Black twin crystals beside the true ones (decor, not interactable) | Interactables keep their gold arrow; black twins have none | Crystal ring when cleansed |
 | Temple | The black gnomon (no shadow); scales set level | Gate flicker unchanged; the hour stones stay gold | Stone grind |
-| Hourpipe | Black counter-pipes that never pour | Only true pipes pre-glow (gold); counter-pipes never glow | Pipe pour vs a hollow silence |
+| Hourpipe | Black counter-pipes that never pour; husks in the gaps between pools; the dark lunges in after each dry pool | Only true pipes pre-glow (gold); counter-pipes never glow | Pipe pour vs a hollow silence |
 | Drifting Isles | Black clouds mirroring the white | Bridge-fade flicker unchanged (orange) | Storm with reversed echoes |
-| Rimeglass | Mirror-ice reflecting the Counter-Sun; frost veins | Bridge flicker unchanged; the socket glows gold when fed | Ice crackle |
+| Rimeglass | Mirror-ice reflecting the Counter-Sun; frost veins; eyes deep in the crevasses | Bridge flicker unchanged; the socket glows gold when fed | Ice crackle |
 
 **Connecting props and vistas:**
 1. **The shrinking Counter-Sun:** one skybox element whose size is driven by the number of solved hearts. It's the
