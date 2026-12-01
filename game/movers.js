@@ -1,6 +1,7 @@
 // Lumen v7 engine: deterministic movers, two suns, drifting clouds, maze walls, zones, drain multiplier, start lamp.
 // Every mover pose is a pure function of (t = level clock seconds, sw = switch array).
 import { createZones, evalZoneHit } from './zones.js';
+import { callAudioHook, VALID_TELEGRAPH_KINDS } from './audio-hooks.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -419,7 +420,7 @@ export function resolveLevelParam(param, levels, sandboxLevels) {
 export function attachV7(K, w) {
   const def = w.def;
   if (!def) return null;
-  const hasV7 = !!(def.movers || def.suns || def.walls || def.startLamp || (def.drainMul != null) || def.clouds || def.zones || def.eclipse || def.braziers);
+  const hasV7 = !!(def.movers || def.suns || def.walls || def.startLamp || (def.drainMul != null) || def.clouds || def.zones || def.eclipse || def.braziers || def.rooms);
   if (!hasV7) return null;
 
   const { THREE, V3 } = K;
@@ -627,12 +628,16 @@ export function attachV7(K, w) {
     const id = spec.id || `mover_${i}`;
     const tg = spec.target || { kind: 'mesh' };
     const kind = tg.kind || 'mesh';
+    const teleKind = (spec.telegraph && typeof spec.telegraph === 'object') ? spec.telegraph.kind : null;
+    const rawAudioKind = spec.audioKind ?? teleKind ?? (VALID_TELEGRAPH_KINDS.has(spec.kind) ? spec.kind : null);
+    const audioKind = VALID_TELEGRAPH_KINDS.has(rawAudioKind) ? rawAudioKind : null;
     const m = {
       id,
       kind,
+      audioKind,
       motion: spec.motion || { type: 'static', p: [0, 0, 0] },
       target: tg,
-      telegraph: spec.telegraph || null,
+      telegraph: spec.telegraph !== undefined ? spec.telegraph : null,
       pose: { p: [0, 0, 0], yaw: 0, u: 0 },
       world: [OX, 0, OZ],
       curC: 1,
@@ -787,10 +792,86 @@ export function attachV7(K, w) {
   const telegraphListeners = [];
   const eclipseTeleFired = new Set();
   const activeTeleKeys = new Set();
+  const audioTeleKeys = new Set();
+  const swayPrevU = new Map();
+  const tidePrevU = new Map();
   const v7Warns = [];
   let teleAcc = 0;
   let evilCreepActive = false;
   const teleTmpPt = new V3();
+
+  function unitDirFromFoto(tx, ty, tz) {
+    const P = K.P;
+    const dx = tx - P.pos.x, dy = ty - P.pos.y, dz = tz - P.pos.z;
+    const len = Math.hypot(dx, dy, dz);
+    if (len < 1e-4) return null;
+    return [+(dx / len).toFixed(4), +(dy / len).toFixed(4), +(dz / len).toFixed(4)];
+  }
+
+  function emitMoverTelegraph(type, dir, eta, kind) {
+    if (kind !== undefined && kind !== null) callAudioHook('onMoverTelegraph', type, dir, eta, kind);
+    else callAudioHook('onMoverTelegraph', type, dir, eta);
+  }
+
+  function eclipseProgress(t = curT) {
+    if (!eclipseSpec || !eclipseSpec.windows.length) return 0;
+    const tw = wrapTime(t, ctx);
+    const lead = Math.max(eclipseSpec.lead || 2.75, 3.0);
+    const tail = 2.0;
+    let best = 0;
+    for (let i = 0; i < eclipseSpec.windows.length; i++) {
+      const [f0, f1] = eclipseSpec.windows[i];
+      const t0 = f0 * w.day, t1 = f1 * w.day;
+      const dur = Math.max(0.5, t1 - t0);
+      const gap = ((t0 - tw) % ctx.cycle + ctx.cycle) % ctx.cycle;
+      if (gap > 0 && gap <= lead) {
+        best = Math.max(best, 0.65 * (1 - gap / lead));
+        continue;
+      }
+      if (tw >= t0 && tw <= t1 && tw < w.day) {
+        const rampIn = Math.min(1.0, dur * 0.2);
+        const rampOut = Math.min(1.0, dur * 0.2);
+        let v = 1;
+        if (tw - t0 < rampIn) v = 0.65 + 0.35 * ((tw - t0) / rampIn);
+        else if (t1 - tw < rampOut) v = 0.5 + 0.5 * ((t1 - tw) / rampOut);
+        best = Math.max(best, v);
+        continue;
+      }
+      const after = ((tw - t1) % ctx.cycle + ctx.cycle) % ctx.cycle;
+      if (after > 0 && after <= tail) {
+        best = Math.max(best, 0.5 * (1 - after / tail));
+      }
+    }
+    return clamp(best, 0, 1);
+  }
+
+  function crossedFrac(prev, cur, mark) {
+    if (prev === cur) return false;
+    if (prev < cur) return prev < mark && cur >= mark;
+    if ((1 - prev) + cur < 0.35) return prev < mark || cur >= mark;
+    return false;
+  }
+
+  function defaultZoneAudioKind(z) {
+    switch (z.mechType) {
+      case 'cloud': return (z.mech && z.mech.count > 1) ? 'train' : 'cloud';
+      case 'mirror': return 'blacktwin';
+      case 'sway': return 'bough-hiss';
+      case 'tide': return 'tide-swell';
+      case 'rotor': return 'orrery';
+      case 'shutter': return 'louvre';
+      case 'front': return 'front';
+      default: return undefined;
+    }
+  }
+
+  function rectDistXZ(px, pz, r) {
+    if (!r) return 0;
+    const lx = px - OX, lz = pz - OZ;
+    const dx = lx < r[0] ? r[0] - lx : (lx > r[2] ? lx - r[2] : 0);
+    const dz = lz < r[1] ? r[1] - lz : (lz > r[3] ? lz - r[3] : 0);
+    return Math.hypot(dx, dz);
+  }
 
   function onTelegraph(fn) {
     if (typeof fn === 'function') telegraphListeners.push(fn);
@@ -804,7 +885,7 @@ export function attachV7(K, w) {
       try { telegraphListeners[i](ev); } catch (e) {}
     }
   }
-  function checkEclipseTelegraph(t) {
+  function checkEclipseTelegraph(t, dt) {
     if (!eclipseSpec || !eclipseSpec.windows.length) return;
     const tw = wrapTime(t, ctx);
     const lead = eclipseSpec.lead;
@@ -815,7 +896,9 @@ export function attachV7(K, w) {
       if (gap > 0 && gap <= lead) {
         if (!eclipseTeleFired.has(i)) {
           eclipseTeleFired.add(i);
-          emitTelegraph({ kind: 'eclipse', id: `eclipse_${i}`, inSec: +gap.toFixed(2), f0, f1, text: 'Eclipse begins' });
+          const inSec = +gap.toFixed(2);
+          emitTelegraph({ kind: 'eclipse', id: `eclipse_${i}`, inSec, f0, f1, text: 'Eclipse begins' });
+          if (dt > 0) emitMoverTelegraph('eclipse', null, inSec);
         }
       } else if (gap > lead + 1) {
         eclipseTeleFired.delete(i);
@@ -867,24 +950,91 @@ export function attachV7(K, w) {
   }
 
   function updateMovingTelegraphs(dt, t) {
-    const hasZoneTele = !!(zones && zones.list.some(z => z.telegraph));
-    const hasMoverTele = movers.some(m => m.telegraph);
-    if (!hasZoneTele && !hasMoverTele) return;
+    if (dt <= 0) return;
+    const hasDynZones = !!(zones && zones.list.some(z => !z.isStatic && z.telegraph !== false));
+    const hasDynMovers = movers.some(m => m.telegraph !== false && m.motion.type !== 'static' && (m.kind === 'wall' || m.kind === 'cloud' || m.kind === 'platform' || m.kind === 'occluder'));
+    if (!hasDynZones && !hasDynMovers) return;
     teleAcc -= dt;
     if (teleAcc > 0) return;
     teleAcc = 0.22; // ~4.5 Hz
 
     v7Warns.length = 0;
     const seenNow = new Set();
+    const audioSeenNow = new Set();
     const pts = buildTeleSamples();
     const eclNow = eclipseAt(t);
     const swlNow = eclNow ? eclipseSwell : 0;
+    const tw = wrapTime(t, ctx);
+    const P = K.P;
 
-    if (hasZoneTele) {
+    if (hasDynZones) {
       for (let zi = 0; zi < zones.list.length; zi++) {
         const z = zones.list[zi];
-        if (!z.telegraph) continue;
-        const lead = (typeof z.telegraph === 'object' && z.telegraph.lead) || 2.75;
+        if (z.isStatic || z.telegraph === false) continue;
+
+        // Shutter / louvre: 1.00 s before each span opens -> kind 'louvre'
+        if (z.mechType === 'shutter') {
+          const near = rectDistXZ(P.pos.x, P.pos.z, z.rect) <= 24;
+          const segs = z.mech.segs || [];
+          const axis = z.mech.axis || z.shape.axis || 'x';
+          const period = z.mech.period || 16;
+          const open = z.mech.open ?? 7;
+          const step = z.mech.step ?? 2.86;
+          const phase = z.mech.phase || 0;
+          const r = z.rect || [-10, -10, 10, 10];
+          for (let k = 0; k < segs.length; k++) {
+            const ph = ((tw + phase - k * step) % period + period) % period;
+            const toOpen = period - ph;
+            const key = `louvre_${z.id}_${k}`;
+            if (near && ph >= open && toOpen > 0 && toOpen <= 1.08) {
+              audioSeenNow.add(key);
+              if (!audioTeleKeys.has(key)) {
+                audioTeleKeys.add(key);
+                const [a, b] = segs[k];
+                const mid = (a + b) * 0.5;
+                const sx = axis === 'x' ? OX + mid : OX + (r[0] + r[2]) * 0.5;
+                const sz = axis === 'x' ? OZ + (r[1] + r[3]) * 0.5 : OZ + mid;
+                const dir = unitDirFromFoto(sx, z.visY, sz);
+                emitMoverTelegraph('wall', dir, +toOpen.toFixed(2), z.audioKind || 'louvre');
+              }
+            }
+          }
+          if (!z.telegraph) continue;
+        }
+
+        // Sway / bough end-of-swing creak at u = 0.25 and 0.75
+        if (z.mechType === 'sway') {
+          const period = z.mech.period || 12;
+          const u = (((tw + (z.mech.phase || 0)) / period) % 1 + 1) % 1;
+          const prevU = swayPrevU.get(z.id);
+          swayPrevU.set(z.id, u);
+          if (prevU !== undefined && rectDistXZ(P.pos.x, P.pos.z, z.rect) <= 20) {
+            if (crossedFrac(prevU, u, 0.25) || crossedFrac(prevU, u, 0.75)) {
+              const ctr = zones.zoneCenter(z, t, w.sw, eclNow, swlNow);
+              emitMoverTelegraph('wall', unitDirFromFoto(ctr[0], ctr[1], ctr[2]), 0, 'bough-creak');
+            }
+          }
+        }
+
+        // Tide ebb as tide crests past peak (u = 0.25)
+        if (z.mechType === 'tide') {
+          const period = z.mech.period || 20;
+          const u = (((tw + (z.mech.phase || 0)) / period) % 1 + 1) % 1;
+          const prevU = tidePrevU.get(z.id);
+          tidePrevU.set(z.id, u);
+          if (prevU !== undefined && rectDistXZ(P.pos.x, P.pos.z, z.rect) <= 24) {
+            if (crossedFrac(prevU, u, 0.25)) {
+              const ctr = zones.zoneCenter(z, t, w.sw, eclNow, swlNow);
+              emitMoverTelegraph('wall', unitDirFromFoto(ctr[0], ctr[1], ctr[2]), 0, 'tide-ebb');
+            }
+          }
+        }
+
+        // Gaze uses continuous setGaze unless explicitly opting into telegraph
+        if (z.mechType === 'gaze' && !z.telegraph) continue;
+
+        const lead = (typeof z.telegraph === 'object' && z.telegraph && z.telegraph.lead)
+          || (z.mechType === 'tide' ? 3.0 : 2.75);
         const tMid = t + lead * 0.5;
         const tFut = t + lead;
         const eclMid = eclipseAt(tMid), swlMid = eclMid ? eclipseSwell : 0;
@@ -903,24 +1053,84 @@ export function attachV7(K, w) {
           }
         }
         if (hitPt) {
-          seenNow.add(z.id);
-          const kind = z.kind === 'wall' ? 'wall' : 'shade';
-          const text = (typeof z.telegraph === 'object' && z.telegraph.text)
-            || (kind === 'wall' ? 'Umbral wall approaching' : 'Moving shade approaching');
-          v7Warns.push({ key: `v7_tele_${z.id}`, text });
-          if (!activeTeleKeys.has(z.id)) {
-            activeTeleKeys.add(z.id);
-            emitTelegraph({ kind, id: z.id, inSec, text, pos: hitPt.slice() });
+          if (z.telegraph) {
+            seenNow.add(z.id);
+            const tKind = z.kind === 'wall' ? 'wall' : 'shade';
+            const text = (typeof z.telegraph === 'object' && z.telegraph.text)
+              || (tKind === 'wall' ? 'Umbral wall approaching' : 'Moving shade approaching');
+            v7Warns.push({ key: `v7_tele_${z.id}`, text });
+            if (!activeTeleKeys.has(z.id)) {
+              activeTeleKeys.add(z.id);
+              emitTelegraph({ kind: tKind, id: z.id, inSec, text, pos: hitPt.slice() });
+            }
+          }
+          if (z.mechType !== 'shutter') {
+            audioSeenNow.add(z.id);
+            if (!audioTeleKeys.has(z.id)) {
+              audioTeleKeys.add(z.id);
+              const type = z.mechType === 'cloud' ? 'cloud' : 'wall';
+              const aKind = z.audioKind || defaultZoneAudioKind(z);
+              const ctr = zones.zoneCenter(z, t, w.sw, eclNow, swlNow);
+              const dir = unitDirFromFoto(hitPt[0], hitPt[1], hitPt[2]) || unitDirFromFoto(ctr[0], ctr[1], ctr[2]);
+              emitMoverTelegraph(type, dir, inSec, aKind);
+            }
           }
         }
       }
     }
 
-    if (hasMoverTele) {
+    if (hasDynMovers) {
       for (let mi = 0; mi < movers.length; mi++) {
         const m = movers[mi];
-        if (!m.telegraph) continue;
-        const lead = (typeof m.telegraph === 'object' && m.telegraph.lead) || 2.75;
+        if (m.telegraph === false || m.motion.type === 'static') continue;
+
+        if (m.kind === 'platform') {
+          const lead = (typeof m.telegraph === 'object' && m.telegraph && m.telegraph.lead) || 2.75;
+          const pNow = evalMotion(m.motion, t, w.sw, ctx).p;
+          const pMid = evalMotion(m.motion, t + lead * 0.5, w.sw, ctx).p;
+          const pFut = evalMotion(m.motion, t + lead, w.sw, ctx).p;
+          const dNow = Math.hypot((OX + pNow[0]) - P.pos.x, (OZ + pNow[2]) - P.pos.z);
+          const dMid = Math.hypot((OX + pMid[0]) - P.pos.x, (OZ + pMid[2]) - P.pos.z);
+          const dFut = Math.hypot((OX + pFut[0]) - P.pos.x, (OZ + pFut[2]) - P.pos.z);
+          const reachR = Math.max(m.hw, m.hd) + 6.5;
+          const horizDock = dNow > reachR * 0.65 && ((dMid <= reachR && dMid < dNow - 1.0) || (dFut <= reachR && dFut < dNow - 1.0));
+          const vertRise = dFut <= reachR && pNow[1] < P.pos.y - 1.2 && (pMid[1] >= P.pos.y - 1.2 || pFut[1] >= P.pos.y - 1.2);
+          if (horizDock || vertRise) {
+            const key = `plat_${m.id}`;
+            audioSeenNow.add(key);
+            if (!audioTeleKeys.has(key)) {
+              audioTeleKeys.add(key);
+              const inSec = ((dMid <= reachR && dMid < dNow - 1.0) || (vertRise && pMid[1] >= P.pos.y - 1.2))
+                ? +(lead * 0.5).toFixed(2) : +lead.toFixed(2);
+              const dir = unitDirFromFoto(OX + pFut[0], pFut[1], OZ + pFut[2]);
+              const aKind = m.audioKind === 'bridge' ? 'bridge-appear'
+                : m.audioKind === 'hourgate' ? 'hourgate-open'
+                : (m.audioKind || undefined);
+              emitMoverTelegraph('platform', dir, inSec, aKind);
+            }
+          }
+          if (m.audioKind === 'bridge' || m.audioKind === 'hourgate' || m.audioKind === 'pool') {
+            const lLead = m.audioKind === 'bridge' ? 1.5 : m.audioKind === 'hourgate' ? 3.0 : 2.75;
+            const pLv = evalMotion(m.motion, t + lLead, w.sw, ctx).p;
+            const dLv = Math.hypot((OX + pLv[0]) - P.pos.x, (OZ + pLv[2]) - P.pos.z);
+            const leaving = dNow <= reachR && (dLv > reachR + 1.0 || pLv[1] < P.pos.y - 1.5);
+            if (leaving) {
+              const key = `plat_lv_${m.id}`;
+              audioSeenNow.add(key);
+              if (!audioTeleKeys.has(key)) {
+                audioTeleKeys.add(key);
+                const dir = unitDirFromFoto(OX + pNow[0], pNow[1], OZ + pNow[2]);
+                const lKind = m.audioKind === 'bridge' ? 'bridge-fade'
+                  : m.audioKind === 'hourgate' ? 'hourgate-close' : 'pool-leave';
+                emitMoverTelegraph('platform', dir, lLead, lKind);
+              }
+            }
+          }
+          continue;
+        }
+
+        if (m.kind !== 'wall' && m.kind !== 'cloud' && m.kind !== 'occluder') continue;
+        const lead = (typeof m.telegraph === 'object' && m.telegraph && m.telegraph.lead) || 2.75;
         const tMid = t + lead * 0.5;
         const tFut = t + lead;
         let hitPt = null, inSec = lead;
@@ -937,14 +1147,24 @@ export function attachV7(K, w) {
           }
         }
         if (hitPt) {
-          seenNow.add(m.id);
-          const kind = m.kind === 'wall' ? 'wall' : 'shade';
-          const text = (typeof m.telegraph === 'object' && m.telegraph.text)
-            || (kind === 'wall' ? 'Moving wall approaching' : 'Moving shade approaching');
-          v7Warns.push({ key: `v7_tele_${m.id}`, text });
-          if (!activeTeleKeys.has(m.id)) {
-            activeTeleKeys.add(m.id);
-            emitTelegraph({ kind, id: m.id, inSec, text, pos: hitPt.slice() });
+          if (m.telegraph) {
+            seenNow.add(m.id);
+            const tKind = m.kind === 'wall' ? 'wall' : 'shade';
+            const text = (typeof m.telegraph === 'object' && m.telegraph.text)
+              || (tKind === 'wall' ? 'Moving wall approaching' : 'Moving shade approaching');
+            v7Warns.push({ key: `v7_tele_${m.id}`, text });
+            if (!activeTeleKeys.has(m.id)) {
+              activeTeleKeys.add(m.id);
+              emitTelegraph({ kind: tKind, id: m.id, inSec, text, pos: hitPt.slice() });
+            }
+          }
+          audioSeenNow.add(m.id);
+          if (!audioTeleKeys.has(m.id)) {
+            audioTeleKeys.add(m.id);
+            const type = m.kind === 'cloud' ? 'cloud' : 'wall';
+            const aKind = m.audioKind || (m.kind === 'cloud' ? 'cloud' : undefined);
+            const dir = unitDirFromFoto(hitPt[0], hitPt[1], hitPt[2]) || unitDirFromFoto(m.world[0], m.world[1], m.world[2]);
+            emitMoverTelegraph(type, dir, inSec, aKind);
           }
         }
       }
@@ -952,6 +1172,9 @@ export function attachV7(K, w) {
 
     for (const k of [...activeTeleKeys]) {
       if (!seenNow.has(k)) activeTeleKeys.delete(k);
+    }
+    for (const k of [...audioTeleKeys]) {
+      if (!audioSeenNow.has(k)) audioTeleKeys.delete(k);
     }
   }
 
@@ -965,7 +1188,12 @@ export function attachV7(K, w) {
   function noteEvilCreep(leadSec) {
     if (!evilCreepActive) {
       evilCreepActive = true;
-      emitTelegraph({ kind: 'evil', id: 'evil_sun', inSec: +(leadSec ?? 2.5).toFixed(2), text: 'Counter-Sun approaching' });
+      const inSec = +(leadSec ?? 2.5).toFixed(2);
+      emitTelegraph({ kind: 'evil', id: 'evil_sun', inSec, text: 'Counter-Sun approaching' });
+      const dir = evilState
+        ? [+evilState.dir.x.toFixed(4), +evilState.dir.y.toFixed(4), +evilState.dir.z.toFixed(4)]
+        : null;
+      emitMoverTelegraph('evil', dir, inSec);
     }
   }
   function clearEvilCreep() {
@@ -1259,7 +1487,7 @@ export function attachV7(K, w) {
       zones.updateVisuals(t, w.sw, ecl, ecl ? eclipseSwell : 0);
     }
     if (braziers.length) syncBraziers(w.sw);
-    checkEclipseTelegraph(t);
+    checkEclipseTelegraph(t, dt);
     updateMovingTelegraphs(dt, t);
     updateEvilTint(dt);
   }
@@ -1421,6 +1649,216 @@ export function attachV7(K, w) {
     };
   }
 
+  // 5e. Live audio hooks (called from live loop only; never from solver)
+  const audioState = {
+    init: false,
+    prevLamp: null,
+    lastLampArriveT: -1e9,
+    burning: false,
+    ff: false,
+    role: null,
+    braziers: 0,
+    umbralProx: 0,
+    umbralInside: false,
+    eclipse: 0,
+    gazeNear: 0,
+    gazeLee: false,
+    gazePan: 0,
+    ttd: Infinity,
+    contAcc: 0,
+    rimeRelit: false,
+  };
+
+  function countLitBraziers(swArr) {
+    if (!swArr || !swArr.length) return 0;
+    const seen = new Set();
+    let count = 0;
+    for (let i = 0; i < braziers.length; i++) {
+      const idx = braziers[i].sw;
+      if (!seen.has(idx)) { seen.add(idx); if (swArr[idx]) count++; }
+    }
+    if (zones) {
+      for (let i = 0; i < zones.list.length; i++) {
+        const z = zones.list[i];
+        if (z.mechType === 'front' && Array.isArray(z.mech.braziers)) {
+          for (let j = 0; j < z.mech.braziers.length; j++) {
+            const idx = z.mech.braziers[j];
+            if (!seen.has(idx)) { seen.add(idx); if (swArr[idx]) count++; }
+          }
+        }
+      }
+    }
+    return count;
+  }
+
+  function resolveRoomRole(p, lampNear, waiting, resting) {
+    if (lampNear || waiting || resting) return 'rest';
+    const lx = p.x - OX, lz = p.z - OZ;
+    if (Array.isArray(def.rooms)) {
+      for (let i = 0; i < def.rooms.length; i++) {
+        const rm = def.rooms[i];
+        const r = rm && rm.rect;
+        if (r && lx >= r[0] && lx <= r[2] && lz >= r[1] && lz <= r[3]) {
+          return (rm.role === 'rest' || rm.role === 'combine') ? rm.role : 'default';
+        }
+      }
+    }
+    if (zones && zones.roleAt) {
+      const zr = zones.roleAt(p);
+      if (zr === 'rest' || zr === 'combine') return zr;
+    }
+    return 'default';
+  }
+
+  function silenceAudioBeds() {
+    if (audioState.burning) { audioState.burning = false; callAudioHook('setBurning', false); }
+    if (audioState.ff) { audioState.ff = false; callAudioHook('setFastForward', false); }
+    if (isFinite(audioState.ttd)) { audioState.ttd = Infinity; callAudioHook('setTimeToDark', Infinity); }
+    if (audioState.umbralProx > 0 || audioState.umbralInside) {
+      audioState.umbralProx = 0; audioState.umbralInside = false;
+      callAudioHook('setUmbral', 0, false);
+    }
+    if (audioState.gazeNear > 0 || audioState.gazeLee) {
+      audioState.gazeNear = 0; audioState.gazeLee = false; audioState.gazePan = 0;
+      callAudioHook('setGaze', 0, false);
+    }
+    if (audioState.eclipse > 0) { audioState.eclipse = 0; callAudioHook('setEclipse', 0); }
+  }
+
+  function updateAudio({ dt, animT, t, state, introHold, lampNear, resting, waiting, sunSkip, inGoal, meter, drainPerSec, v7Status, sw, lampRestPressed }) {
+    const P = K.P;
+    const activePlay = state === 'play' && !introHold;
+
+    // 1. Lamp arrival (debounced ~2 s; never fires on initial spawn inside startLamp)
+    if (!audioState.init && activePlay) {
+      audioState.init = true;
+      audioState.prevLamp = lampNear || null;
+    } else if (activePlay) {
+      if (lampNear && lampNear !== audioState.prevLamp) {
+        if (animT - audioState.lastLampArriveT >= 2.0) {
+          audioState.lastLampArriveT = animT;
+          callAudioHook('onLampArrive');
+        }
+      }
+      audioState.prevLamp = lampNear || null;
+      if (lampRestPressed) callAudioHook('onLampRest');
+    }
+
+    // 2. Discrete setters (call only on change)
+    const burnOn = activePlay && v7Status === 'burning';
+    if (burnOn !== audioState.burning) {
+      audioState.burning = burnOn;
+      callAudioHook('setBurning', burnOn);
+    }
+
+    const ffOn = activePlay && !!(waiting || sunSkip);
+    if (ffOn !== audioState.ff) {
+      audioState.ff = ffOn;
+      callAudioHook('setFastForward', ffOn);
+    }
+
+    const bCount = countLitBraziers(sw);
+    if (bCount !== audioState.braziers) {
+      audioState.braziers = bCount;
+      callAudioHook('setBrazierChord', bCount);
+    }
+
+    if (activePlay) {
+      const nextRole = resolveRoomRole(P.pos, lampNear, waiting, resting);
+      if (nextRole !== audioState.role) {
+        audioState.role = nextRole;
+        callAudioHook('setRoomRole', nextRole);
+      }
+    }
+
+    // 3. Continuous setters (~10 Hz throttle; immediate on boolean/edge transitions)
+    audioState.contAcc -= Math.max(0, dt || 0);
+    const contDue = audioState.contAcc <= 0;
+    if (contDue) audioState.contAcc = 0.1; // ~10 Hz
+
+    const ecl = eclipseAt(t);
+    const swl = ecl ? eclipseSwell : 0;
+
+    // 3a. setUmbral(proximity 0..1, inside bool)
+    if (zones || audioState.umbralProx > 0 || audioState.umbralInside) {
+      const wd = (activePlay && zones) ? zones.wallDistance(P.pos, t, sw, ecl, swl) : { dist: Infinity, inside: false };
+      const inside = activePlay && !lampNear && !resting && wd.inside;
+      const prox = inside ? 1 : (activePlay && isFinite(wd.dist) ? +clamp(1 - wd.dist / 6, 0, 1).toFixed(3) : 0);
+      const insideFlipped = inside !== audioState.umbralInside;
+      const proxChanged = Math.abs(prox - audioState.umbralProx) >= 0.02
+        || (prox === 0 && audioState.umbralProx !== 0)
+        || (prox === 1 && audioState.umbralProx !== 1);
+      if (insideFlipped || (contDue && proxChanged)) {
+        audioState.umbralProx = prox;
+        audioState.umbralInside = inside;
+        callAudioHook('setUmbral', prox, inside);
+      }
+    }
+
+    // 3b. setEclipse(t 0..1)
+    if ((eclipseSpec && eclipseSpec.windows.length) || audioState.eclipse > 0) {
+      const ep = activePlay ? +eclipseProgress(t).toFixed(3) : 0;
+      const epChanged = Math.abs(ep - audioState.eclipse) >= 0.02
+        || (ep === 0 && audioState.eclipse !== 0)
+        || (ep === 1 && audioState.eclipse !== 1);
+      if (contDue && epChanged) {
+        audioState.eclipse = ep;
+        callAudioHook('setEclipse', ep);
+      }
+    }
+
+    // 3c. setGaze(near 0..1, inLee bool) + optional setGazePan(pan)
+    if ((zones && zones.hasGaze) || audioState.gazeNear > 0 || audioState.gazeLee) {
+      const gs = (activePlay && !lampNear && zones && zones.hasGaze)
+        ? zones.gazeState(P.pos, t, ecl, swl)
+        : { near: 0, inLee: false, pan: 0 };
+      const near = +clamp(gs.near, 0, 1).toFixed(3);
+      const inLee = !!gs.inLee;
+      const pan = +clamp(gs.pan, -1, 1).toFixed(3);
+      const leeFlipped = inLee !== audioState.gazeLee;
+      const nearChanged = Math.abs(near - audioState.gazeNear) >= 0.02
+        || (near === 0 && audioState.gazeNear !== 0)
+        || (near === 1 && audioState.gazeNear !== 1);
+      if (leeFlipped || (contDue && nearChanged)) {
+        audioState.gazeNear = near;
+        audioState.gazeLee = inLee;
+        callAudioHook('setGaze', near, inLee);
+      }
+      if (contDue && near > 0 && Math.abs(pan - audioState.gazePan) >= 0.05) {
+        audioState.gazePan = pan;
+        callAudioHook('setGazePan', pan);
+      }
+    }
+
+    // 3d. setTimeToDark(seconds | Infinity)
+    const ttd = (activePlay && !lampNear && !resting && !inGoal && drainPerSec > 0)
+      ? +Math.max(0, meter / drainPerSec).toFixed(2)
+      : Infinity;
+    const finChanged = isFinite(ttd) !== isFinite(audioState.ttd);
+    const crossedWarn = isFinite(ttd) && ttd <= 4 && (!isFinite(audioState.ttd) || audioState.ttd > 4);
+    const ttdChanged = isFinite(ttd) && isFinite(audioState.ttd) && Math.abs(ttd - audioState.ttd) >= 0.1;
+    if (finChanged || crossedWarn || (contDue && ttdChanged)) {
+      audioState.ttd = ttd;
+      callAudioHook('setTimeToDark', ttd);
+    }
+  }
+
+  function relightRimeLantern() {
+    audioState.rimeRelit = true;
+    callAudioHook('onRimeLanternRelight');
+  }
+
+  function onLevelDone() {
+    silenceAudioBeds();
+    if (!audioState.rimeRelit && !def.rimeLantern) {
+      callAudioHook('onLevelResolved');
+    }
+  }
+
+  function setSurgeTension(amount) {
+    callAudioHook('setSurgeTension', clamp(+amount || 0, 0, 1));
+  }
+
   function debug() {
     return {
       origin: origin.slice(),
@@ -1445,7 +1883,7 @@ export function attachV7(K, w) {
     };
   }
 
-  w.v7 = { movers, zones, braziers, brazier, light, apply, tick, sunAt, sky, at, clear, near, zoneAt, speedMul, evalRate, eclipseAt, eclipseCap, onTelegraph, emitTelegraph, syncWarns, noteEvilCreep, clearEvilCreep, postHUD, lastDeathKind: null, startCheck, debug };
+  w.v7 = { movers, zones, braziers, brazier, light, apply, tick, sunAt, sky, at, clear, near, zoneAt, speedMul, evalRate, eclipseAt, eclipseProgress, eclipseCap, onTelegraph, emitTelegraph, emitMoverTelegraph, syncWarns, noteEvilCreep, clearEvilCreep, postHUD, updateAudio, relightRimeLantern, onLevelDone, setSurgeTension, lastDeathKind: null, startCheck, debug };
 
   // Wrap def lifecycle methods ONCE per def (and supply defaults for pure-data levels)
   if (!def._v7Wrapped) {
@@ -1479,9 +1917,20 @@ export function attachV7(K, w) {
   w.v7._resetState = () => {
     eclipseTeleFired.clear();
     activeTeleKeys.clear();
+    audioTeleKeys.clear();
+    swayPrevU.clear();
+    tidePrevU.clear();
     v7Warns.length = 0;
     teleAcc = 0;
     evilCreepActive = false;
+    silenceAudioBeds();
+    if (audioState.braziers > 0) { audioState.braziers = 0; callAudioHook('setBrazierChord', 0); }
+    audioState.init = false;
+    audioState.prevLamp = null;
+    audioState.lastLampArriveT = -1e9;
+    audioState.role = null;
+    audioState.contAcc = 0;
+    audioState.rimeRelit = false;
     if (evilState) {
       evilState.tintAcc = 0;
       evilState.tintCount = 0;

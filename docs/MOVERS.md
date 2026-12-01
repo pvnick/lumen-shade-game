@@ -1,6 +1,6 @@
 # Lumen v7 Engine — Movers, Two Suns, Zones, Eclipse, Braziers & Telegraphs
 
-This document specifies the v7 engine features implemented in [`game/movers.js`](../game/movers.js), [`game/zones.js`](../game/zones.js), and [`game/warn.js`](../game/warn.js), and demonstrated in [`game/levels-sandbox.js`](../game/levels-sandbox.js) (`?level=sandbox-movers` and `?level=sandbox-zones`).
+This document specifies the v7 engine features implemented in [`game/movers.js`](../game/movers.js), [`game/zones.js`](../game/zones.js), [`game/warn.js`](../game/warn.js), and [`game/audio-hooks.js`](../game/audio-hooks.js), and demonstrated in [`game/levels-sandbox.js`](../game/levels-sandbox.js) (`?level=sandbox-movers` and `?level=sandbox-zones`).
 
 Every v7 feature is opt-in per level definition. Legacy levels (0..5) declare none of these fields, so `attachV7(K, w)` leaves `w.v7` unset and incurs zero per-frame cost beyond a null check.
 
@@ -230,6 +230,49 @@ Used on v7 levels (`W.v7` present; legacy levels keep `meter < 40`): fires `'war
   - Reference form: `{ lamp: 'Existing Lamp Name', face?, offset?: [0, 1.2] }` (attaches to a lamp built in `def.build`).
   - If `face` is omitted, faces toward the first nav room automatically. Sets `checkpoint = w.startLamp`.
   - **Dev assert**: logs `console.warn` (never `console.error`) if start-to-lamp distance exceeds `1.5 m`, and exposes `__game.v7.startCheck` (`{ ok, dist, maxDist: 1.5, lamp, inRing, warned }`).
+
+---
+
+### 10. Audio Hooks (`game/audio-hooks.js`)
+
+`game/audio-hooks.js` exports `hooks` (no-op defaults for every hook), `setAudioHooks(impl)` (merges `impl` into `hooks` via `Object.assign`), `resetAudioHooks()`, `hookLog` (rolling log of the last 200 calls, exposed on `__game.v7.hookLog` and `window.__lumenAudioHooks`), and `clearHookLog()`. The engine calls hooks strictly from the live update loop — **never from `solver.js`** — and runs cleanly with the no-op defaults.
+
+#### Official Hooks
+
+| Hook | Signature | Behavior & Throttling |
+|---|---|---|
+| `onMoverTelegraph` | `(type, dir, eta, kind?)` | Fires once per approach. `type` is `'wall' \| 'platform' \| 'cloud' \| 'evil' \| 'eclipse'`; `dir` is a unit vec3 `[x, y, z]` from Foto toward the mover (or `null` for `'eclipse'`); `eta` is seconds until arrival/event. Optional 4th arg `kind` selects a character cue. |
+| `setUmbral` | `(proximity, inside)` | ~10 Hz (immediate on `inside` flip). `proximity` in `0..1` (`1` at/inside nearest umbral wall, `0` at `>= 6 m`); `inside` is `false` inside any lamp ring. |
+| `setBurning` | `(on)` | Discrete (on change). `true` while evil-sun drain is active on Foto. |
+| `onLampArrive` | `()` | Fires when Foto walks into a lamp ring (debounced ~2 s; suppressed on initial spawn inside `startLamp`). |
+| `setFastForward` | `(on)` | Discrete (on change). `true` while lamp `waiting` or `sunSkip` is active (not 45× `resting`). |
+| `setRoomRole` | `('rest' \| 'combine' \| 'default')` | Discrete (on change). `'rest'` while at a lamp or waiting; otherwise the matching room's `role` from `def.rooms: [{ rect:[x0,z0,x1,z1], role }]` or zone `role`; `'default'` for ordinary rooms. |
+| `setEclipse` | `(t)` | ~10 Hz. `0` outside; ramps up (`0 -> 0.65`) during the 3 s approach, reaches `1` inside the window (crossing `0.7` going up), and ramps back to `0` after the window (crossing `0.3` going down). |
+| `setBrazierChord` | `(n)` | Discrete (on change). Number of currently lit braziers across `def.braziers` / `front` zones. |
+| `setGaze` | `(near, inLee)` | ~10 Hz (immediate on `inLee` flip). `near` in `0..1` proximity to the sweeping gaze wedge; `inLee` boolean when shielded behind a pillar. |
+| `onRimeLanternRelight` | `()` | Triggered by `w.v7.relightRimeLantern()` (L8 finale). Suppresses `onLevelResolved()` on `levelDone()`. |
+| `setTimeToDark` | `(seconds)` | ~10 Hz (immediate on entering/leaving drain or crossing `<= 4 s`). Seconds of light left at total drain (evil + zones included), or `Infinity` when not draining. |
+
+#### Optional Extra Helpers (No-Op Defaults Included)
+
+- `onLampRest()` — called when pressing E to rest/wait at a lamp (fades a recent `onLampArrive` settle).
+- `onLevelResolved()` — called from `levelDone()` alongside `sfx('chime')` on v7 levels that did not trigger `onRimeLanternRelight()`.
+- `setSurgeTension(amount)` — manual `0..1` tension helper (`w.v7.setSurgeTension(x)`).
+- `setGazePan(pan)` — stereo pan `-1..1` toward the active gaze pivot (~10 Hz while `near > 0`).
+
+#### Optional 4th Argument `kind` (`VALID_TELEGRAPH_KINDS`)
+
+Movers and zones may declare `audioKind: '<kind>'` (or `telegraph: { kind: '<kind>' }`, or `kind: '<kind>'` on movers). Exact valid values (matching `audio/v7/INTEGRATION.md`):
+
+- Clouds & mirrors: `'cloud'`, `'train'`, `'blacktwin'`
+- Swaying boughs: `'bough'`, `'bough-creak'` (end of each swing), `'bough-hiss'` (crossing walkway)
+- Tides: `'tide'`, `'tide-swell'` (3 s before swell), `'tide-ebb'` (at crest/ebb)
+- Moonpetals, orrery & louvres: `'moonpetal'`, `'orrery'`, `'louvre'` (**1.00 s** before a shutter span opens)
+- Hour-gates & light-bridges: `'hourgate'`, `'hourgate-open'`, `'hourgate-close'` (**3 s** before close), `'bridge'`, `'bridge-appear'`, `'bridge-fade'` (**1.5 s** before fade)
+- Fronts, islets, pools & sun-swing: `'front'`, `'islet'`, `'pool'`, `'pool-leave'` (2.5–3 s before leaving), `'sunswing'`
+- Plain `'evil'` and `'eclipse'` omit the 4th argument.
+
+Levels with scripted events can also call `w.v7.emitMoverTelegraph(type, dir, eta, kind)` directly.
 
 ---
 

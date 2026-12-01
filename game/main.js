@@ -23,6 +23,7 @@ import { LUMEN_VERSION, LUMEN_SHA } from './version.js';
 // V7 ENGINE
 import { attachV7, resolveLevelParam, mazeWalls, evalMotion } from './movers.js';
 import { lowLightWarnDue } from './warn.js';
+import { hooks as audioHooks, setAudioHooks, hookLog, clearHookLog, callAudioHook } from './audio-hooks.js';
 import { SANDBOX_LEVELS } from './levels-sandbox.js';
 // /V7 ENGINE
 
@@ -40,7 +41,7 @@ const CAPTURE = params.has('capture');
 let driveYaw = null;
 // V7 ENGINE
 const V7_LEVEL = resolveLevelParam(params.get('level'), LEVELS, SANDBOX_LEVELS);
-let evilSmooth = 0, v7Status = 'sun', v7PrevStatus = 'sun';
+let evilSmooth = 0, v7Status = 'sun', v7PrevStatus = 'sun', v7DrainPerSec = 0, v7LampRestPressed = false;
 // /V7 ENGINE
 // MOBILE v6.2
 const isTouch = detectTouch();
@@ -1885,7 +1886,7 @@ function enterWorld(i) {
   if (bloom) { const b = quality === 'mobile' ? MOBILE_PRESET.bloom : { strength: BLOOM_STR, threshold: BLOOM_THR }; bloom.strength = b.strength; bloom.threshold = b.threshold; }
   if (w.def) w.def.reset(w, K);
   // V7 ENGINE
-  evilSmooth = 0; v7Status = 'sun'; v7PrevStatus = 'sun';
+  evilSmooth = 0; v7Status = 'sun'; v7PrevStatus = 'sun'; v7DrainPerSec = 0; v7LampRestPressed = false;
   if (ui.fill && ui.fill.parentElement) { ui.fill.parentElement.style.boxShadow = ''; ui.fill.parentElement.style.borderColor = ''; }
   checkpoint = w === W0 ? (lamps[0] || null) : (w.startLamp || null);
   // /V7 ENGINE
@@ -1930,6 +1931,9 @@ function levelDone() {
   badges[sid] = { best: Math.min(prev.best ?? 1e9, rec), clean: !!(prev.clean || deaths === 0) };
   saveBadges();
   sfx('chime');
+  // V7 ENGINE
+  if (W.v7 && W.v7.onLevelDone) W.v7.onLevelDone();
+  // /V7 ENGINE
   $('lvlDoneT').textContent = `${W.def.name} solved`;
   $('lvlDoneX').textContent = `${W.def.outro} (${fmtTime(playTime)}, ${deaths} time${deaths === 1 ? '' : 's'} gone dark)`;
   const bEl = $('lvlDoneBadges');
@@ -2100,7 +2104,7 @@ function update(dt) {
     // V7 ENGINE
     v7PrevStatus = v7Status;
     let v7EvilDraining = false;
-    let v7DrainPerSec = 0;
+    v7DrainPerSec = 0;
     if (W.v7 && !lampNear && !resting) {
       let baseRate = status === 'sun' ? W.rules.sun : status === 'dapple' ? -W.rules.dapple : -(sky.isDay ? W.rules.shade : W.rules.night);
       if (v7Zone && v7Zone.hit === 'wall') {
@@ -2163,6 +2167,9 @@ function update(dt) {
       waiting = true; sunSkip = true;
       flashHint('Skipping to the next sun window. Foto will stop 3 seconds before it opens.', 3);
     }
+    // V7 ENGINE
+    v7LampRestPressed = !!(lampNear && restTap && (waiting || resting));
+    // /V7 ENGINE
     if (W === W0 && Math.hypot(P.pos.x - GOAL.x, P.pos.z - GOAL.z) < 3.4) win();
     if (W !== W0 && W.goal && Math.hypot(P.pos.x - W.goal.x, P.pos.z - W.goal.z) < W.goal.r && Math.abs(P.pos.y - W.goal.y) < 2.5) levelDone();
     if (W !== W0) { /* per-level hints come from levels.js */ }
@@ -2181,6 +2188,16 @@ function update(dt) {
   shadeAmt += (targetShade - shadeAmt) * Math.min(1, dt * 4);
   audioShade += (targetShade - audioShade) * Math.min(1, dt * 9);   // faster than the visual shade so the music reacts within ~1 s
   music.update(sky.dayAmt, audioShade, 1 - clamp(meter / 100, 0, 1), state);
+  // V7 ENGINE
+  if (W.v7 && W.v7.updateAudio) {
+    W.v7.updateAudio({
+      dt: simDt, animT, t: clockT, state, introHold, lampNear, resting, waiting, sunSkip,
+      inGoal, meter, drainPerSec: (state === 'play' && !introHold) ? v7DrainPerSec : 0,
+      v7Status, sw: W.sw, lampRestPressed: v7LampRestPressed,
+    });
+    v7LampRestPressed = false;
+  }
+  // /V7 ENGINE
   if (celT > 0) {
     celT = Math.max(0, celT - dt);
     if (celT > 0.25 && rand() < dt * 28) {
@@ -2520,5 +2537,10 @@ window.__game.v7 = {
   },
   evalMotion,
   lowLightWarnDue,
+  hookLog,
+  clearHookLog,
+  setAudioHooks,
+  audioHooks,
+  relightRimeLantern: () => (W.v7 && W.v7.relightRimeLantern) ? W.v7.relightRimeLantern() : callAudioHook('onRimeLanternRelight'),
 };
 // /V7 ENGINE

@@ -1,9 +1,11 @@
 // Lumen v7 exact-volume zones: static umbral walls and moving shade/wall shapes.
 // All coordinates are local XZ metres relative to def.origin; every query is pure in (p, t, sw, eclipse).
+import { VALID_TELEGRAPH_KINDS } from './audio-hooks.js';
 
 const TWO_PI = Math.PI * 2;
 const DEG2RAD = Math.PI / 180;
 const RAD2DEG = 180 / Math.PI;
+const clamp01 = v => Math.max(0, Math.min(1, v));
 
 function wrapTime(t, ctx) {
   const cyc = ctx && ctx.cycle > 0 ? ctx.cycle : 0;
@@ -18,6 +20,17 @@ function posMod(a, m) {
 function inRect(x, z, r, pad = 0) {
   if (!r) return true;
   return x >= r[0] - pad && x <= r[2] + pad && z >= r[1] - pad && z <= r[3] + pad;
+}
+
+function rectDist2D(x, z, r, pad = 0) {
+  if (!r) return 0;
+  const dx = x < r[0] - pad ? (r[0] - pad) - x : (x > r[2] + pad ? x - (r[2] + pad) : 0);
+  const dz = z < r[1] - pad ? (r[1] - pad) - z : (z > r[3] + pad ? z - (r[3] + pad) : 0);
+  return Math.hypot(dx, dz);
+}
+
+function intervalDist(v, lo, hi) {
+  return v < lo ? lo - v : (v > hi ? v - hi : 0);
 }
 
 function segDist2D(px, pz, ax, az, bx, bz) {
@@ -50,19 +63,26 @@ function normalizeZone(spec, idx) {
   const id = spec.id || `zone_${idx}`;
   const mechObj = (spec.mech && typeof spec.mech === 'object') ? spec.mech : {};
   const mechType = !spec.mech ? 'static' : (typeof spec.mech === 'string' ? spec.mech : (mechObj.type || 'static'));
-  const kind = spec.kind || (mechType === 'cloud' ? 'shade' : 'wall');
+  const teleKind = (spec.telegraph && typeof spec.telegraph === 'object') ? spec.telegraph.kind : null;
+  const rawAudio = spec.audioKind ?? teleKind ?? (VALID_TELEGRAPH_KINDS.has(spec.kind) ? spec.kind : null);
+  const audioKind = VALID_TELEGRAPH_KINDS.has(rawAudio) ? rawAudio : null;
+  const kind = (spec.kind === 'wall' || spec.kind === 'shade')
+    ? spec.kind
+    : (mechType === 'cloud' ? 'shade' : 'wall');
   const shape = spec.shape || {};
   const rect = spec.rect || shape.rect || mechObj.lane || mechObj.rect || null;
   const isStatic = mechType === 'static';
   return {
     id,
     kind: mechType === 'mirror' ? 'wall' : kind,
+    audioKind,
+    role: spec.role || null,
     mechType,
     mech: mechObj,
     shape,
     rect,
     isStatic,
-    telegraph: spec.telegraph || null,
+    telegraph: spec.telegraph !== undefined ? spec.telegraph : null,
     y0: spec.y0,
     y1: spec.y1,
     visY: spec.visY ?? 0,
@@ -299,6 +319,241 @@ export function evalZoneHit(z, lx, ly, lz, tw, sw, ck, swell, byId, ignoreRect =
         return e < (s.level ?? m.base ?? 0) ? z.kind : null;
       }
       return null;
+    }
+  }
+}
+
+function pointInPillarLee(lx, lz, cx, cz, pillars) {
+  if (!Array.isArray(pillars) || !pillars.length) return { inLee: false, margin: Infinity };
+  const dx = lx - cx, dz = lz - cz;
+  const r = Math.hypot(dx, dz);
+  if (r < 1e-5) return { inLee: false, margin: Infinity };
+  let inLee = false, minMargin = Infinity;
+  for (let pi = 0; pi < pillars.length; pi++) {
+    const [px, pz, pr] = pillars[pi];
+    const ox = px - cx, oz = pz - cz;
+    const proj = (ox * dx + oz * dz) / r;
+    if (proj > 0 && proj < r) {
+      const perp = Math.abs(ox * dz - oz * dx) / r;
+      if (perp <= pr) {
+        inLee = true;
+        minMargin = Math.min(minMargin, pr - perp);
+      }
+    }
+  }
+  return { inLee, margin: minMargin };
+}
+
+// Pure 2D distance (metres) from local (lx, ly, lz) to the nearest active 'wall' boundary of zone z.
+// Returns 0 when inside, Infinity when z is not an active wall.
+function evalZoneWallDist(z, lx, ly, lz, tw, sw, ck, swell, byId, ignoreRect = false, depth = 0) {
+  if (depth > 4 || z.kind !== 'wall') return Infinity;
+  if (z.y0 != null && ly < z.y0 - 2) return Infinity;
+  if (z.y1 != null && ly > z.y1 + 2) return Infinity;
+  if (evalZoneHit(z, lx, ly, lz, tw, sw, ck, swell, byId, ignoreRect, depth) === 'wall') return 0;
+
+  const s = z.shape;
+  const m = z.mech;
+  const swl = swell || 0;
+
+  switch (z.mechType) {
+    case 'cloud': {
+      if (ck.night && !m.atNight) return Infinity;
+      const axis = m.axis || s.axis || 'x';
+      const speed = m.speed ?? 2.5;
+      const period = m.period || 30;
+      const track = period * speed;
+      if (track <= 1e-6) return Infinity;
+      const dir = (m.dir ?? 1) >= 0 ? 1 : -1;
+      const head = (m.from ?? 0) + dir * posMod((tw + (m.phase || 0)) * speed, track);
+      const count = m.count || 1;
+      const gap = m.gap || 0;
+      const len = m.len ?? 8;
+      const c = axis === 'x' ? lx : lz;
+      const perpD = (!ignoreRect && z.rect)
+        ? (axis === 'x' ? intervalDist(lz, z.rect[1] - swl, z.rect[3] + swl) : intervalDist(lx, z.rect[0] - swl, z.rect[2] + swl))
+        : 0;
+      let best = Infinity;
+      for (let k = 0; k < count; k++) {
+        const h = head - dir * k * gap;
+        const lo = (dir > 0 ? h - len : h) - swl;
+        const hi = (dir > 0 ? h : h + len) + swl;
+        const cLo = (!ignoreRect && z.rect) ? Math.max(axis === 'x' ? z.rect[0] - swl : z.rect[1] - swl, lo) : lo;
+        const cHi = (!ignoreRect && z.rect) ? Math.min(axis === 'x' ? z.rect[2] + swl : z.rect[3] + swl, hi) : hi;
+        if (cHi < cLo) continue;
+        const dAxis = intervalDist(c, cLo, cHi);
+        best = Math.min(best, Math.hypot(dAxis, perpD));
+      }
+      return best;
+    }
+
+    case 'mirror': {
+      const src = byId && byId.get(m.of);
+      if (!src) return Infinity;
+      const mx = m.axis === 'x' ? 2 * (m.about ?? 0) - lx : lx;
+      const mz = m.axis === 'z' ? 2 * (m.about ?? 0) - lz : lz;
+      const srcClone = src.kind === 'wall' ? src : { ...src, kind: 'wall' };
+      const dSrc = evalZoneWallDist(srcClone, mx, ly, mz, tw, sw, ck, swl, byId, true, depth + 1);
+      const dRect = (!ignoreRect && z.rect) ? rectDist2D(lx, lz, z.rect, swl) : 0;
+      return Math.max(dSrc, dRect);
+    }
+
+    case 'sway': {
+      const axis = s.axis || m.axis || 'x';
+      const baseCenter = s.center ?? m.center ?? 0;
+      const halfW = (s.width ?? m.width ?? 4) * 0.5 + swl;
+      const ctr = baseCenter + (m.amp ?? 0) * Math.sin(TWO_PI * (tw + (m.phase || 0)) / (m.period || 12));
+      const c = axis === 'x' ? lx : lz;
+      const dAxis = intervalDist(c, ctr - halfW, ctr + halfW);
+      const dPerp = (!ignoreRect && z.rect)
+        ? (axis === 'x' ? intervalDist(lz, z.rect[1], z.rect[3]) : intervalDist(lx, z.rect[0], z.rect[2]))
+        : 0;
+      return Math.hypot(dAxis, dPerp);
+    }
+
+    case 'rotor':
+    case 'gaze': {
+      const cx = s.cx ?? m.cx ?? 0;
+      const cz = s.cz ?? m.cz ?? 0;
+      const r0 = Math.max(0, (s.r0 ?? m.r0 ?? 0) - swl);
+      const r1 = (s.r1 ?? m.r1 ?? 10) + swl;
+      const dx = lx - cx, dz = lz - cz;
+      const r = Math.hypot(dx, dz);
+      const dRad = intervalDist(r, r0, r1);
+      const ang = posMod(Math.atan2(dz, dx) * RAD2DEG, 360);
+      const base = z.mechType === 'gaze' ? gazeBaseAngle(m, tw) : rotorBaseAngle(m, tw);
+      const arms = s.arms || m.arms || 1;
+      const armW = s.armW ?? m.armW ?? 30;
+      const swlDeg = swl > 0 ? Math.atan2(swl, Math.max(r, 0.5)) * RAD2DEG : 0;
+      const halfW = armW * 0.5 + swlDeg;
+      let minAng = 360;
+      for (let k = 0; k < arms; k++) {
+        const a = (base + k * 360 / arms) % 360;
+        let d = Math.abs(ang - a);
+        d = Math.min(d, 360 - d);
+        if (d < minAng) minAng = d;
+      }
+      let dAng = Math.max(0, minAng - halfW);
+      let dArc = dAng > 0 ? Math.max(r, r0) * Math.sin(Math.min(90, dAng) * DEG2RAD) : 0;
+      if (z.mechType === 'gaze' && dAng === 0 && dRad === 0) {
+        const lee = pointInPillarLee(lx, lz, cx, cz, m.pillars);
+        if (lee.inLee) dArc = Math.max(0.25, lee.margin);
+      }
+      const dRect = (!ignoreRect && z.rect) ? rectDist2D(lx, lz, z.rect, 0) : 0;
+      return Math.max(Math.hypot(dRad, dArc), dRect);
+    }
+
+    case 'tide': {
+      const e = typeof s.elev === 'function' ? s.elev(lx, lz) : ly;
+      if (e == null) return Infinity;
+      const lvl = tideLevel(z, tw, ck);
+      const dRect = (!ignoreRect && z.rect) ? rectDist2D(lx, lz, z.rect, swl) : 0;
+      return Math.max(dRect, Math.max(0, (e - lvl) * 2));
+    }
+
+    case 'shutter': {
+      const segs = m.segs || [];
+      const axis = m.axis || s.axis || 'x';
+      const c = axis === 'x' ? lx : lz;
+      const period = m.period || 16;
+      const open = m.open ?? 7;
+      const step = m.step ?? 2.86;
+      const phase = m.phase || 0;
+      const dPerp = (!ignoreRect && z.rect)
+        ? (axis === 'x' ? intervalDist(lz, z.rect[1], z.rect[3]) : intervalDist(lx, z.rect[0], z.rect[2]))
+        : 0;
+      let best = Infinity;
+      for (let k = 0; k < segs.length; k++) {
+        const ph = posMod(tw + phase - k * step, period);
+        if (ph >= open) {
+          const [a, b] = segs[k];
+          best = Math.min(best, Math.hypot(intervalDist(c, a - swl, b + swl), dPerp));
+        }
+      }
+      return best;
+    }
+
+    case 'front': {
+      const rect = z.rect;
+      if (!rect) return Infinity;
+      const reach = frontReach(z, tw, sw, ck, swl);
+      if (reach <= 0) return Infinity;
+      const axis = m.axis || s.axis || 'x';
+      const dir = (m.dir ?? 1) >= 0 ? 1 : -1;
+      let activeRect;
+      if (axis === 'x') {
+        const lo = dir > 0 ? rect[0] : Math.max(rect[0], rect[2] - reach);
+        const hi = dir > 0 ? Math.min(rect[2], rect[0] + reach) : rect[2];
+        activeRect = [lo, rect[1], hi, rect[3]];
+      } else {
+        const lo = dir > 0 ? rect[1] : Math.max(rect[1], rect[3] - reach);
+        const hi = dir > 0 ? Math.min(rect[3], rect[1] + reach) : rect[3];
+        activeRect = [rect[0], lo, rect[2], hi];
+      }
+      return rectDist2D(lx, lz, activeRect, 0);
+    }
+
+    case 'static':
+    default: {
+      const st = s.type || (s.points ? 'poly' : s.w != null ? 'box' : s.width != null ? 'band' : s.armW != null ? 'sector' : s.elev ? 'height' : 'box');
+      if (st === 'box') {
+        const yaw = s.yaw || 0;
+        const c = Math.cos(yaw), sn = Math.sin(yaw);
+        const px = lx - (s.x ?? 0), pz = lz - (s.z ?? 0);
+        const bx = c * px - sn * pz, bz = sn * px + c * pz;
+        const dx = Math.max(0, Math.abs(bx) - ((s.w ?? 2) * 0.5 + swl));
+        const dz = Math.max(0, Math.abs(bz) - ((s.d ?? 2) * 0.5 + swl));
+        return Math.hypot(dx, dz);
+      }
+      if (st === 'band') {
+        const axis = s.axis || 'x';
+        const ctr = s.center ?? 0;
+        const halfW = (s.width ?? 4) * 0.5 + swl;
+        const c = axis === 'x' ? lx : lz;
+        const dAxis = intervalDist(c, ctr - halfW, ctr + halfW);
+        const dPerp = (!ignoreRect && z.rect)
+          ? (axis === 'x' ? intervalDist(lz, z.rect[1] - swl, z.rect[3] + swl) : intervalDist(lx, z.rect[0] - swl, z.rect[2] + swl))
+          : 0;
+        return Math.hypot(dAxis, dPerp);
+      }
+      if (st === 'sector' || st === 'wedge') {
+        const cx = s.cx ?? 0, cz = s.cz ?? 0;
+        const r0 = Math.max(0, (s.r0 ?? 0) - swl), r1 = (s.r1 ?? 10) + swl;
+        const dx = lx - cx, dz = lz - cz;
+        const r = Math.hypot(dx, dz);
+        const dRad = intervalDist(r, r0, r1);
+        const ang = posMod(Math.atan2(dz, dx) * RAD2DEG, 360);
+        const base = posMod(s.angle ?? s.base ?? 0, 360);
+        const arms = s.arms || 1;
+        const armW = s.armW ?? 30;
+        const swlDeg = swl > 0 ? Math.atan2(swl, Math.max(r, 0.5)) * RAD2DEG : 0;
+        let minAng = 360;
+        for (let k = 0; k < arms; k++) {
+          const a = (base + k * 360 / arms) % 360;
+          let d = Math.abs(ang - a);
+          d = Math.min(d, 360 - d);
+          if (d < minAng) minAng = d;
+        }
+        const dAng = Math.max(0, minAng - (armW * 0.5 + swlDeg));
+        const dArc = dAng > 0 ? Math.max(r, r0) * Math.sin(Math.min(90, dAng) * DEG2RAD) : 0;
+        const dRect = (!ignoreRect && z.rect) ? rectDist2D(lx, lz, z.rect, 0) : 0;
+        return Math.max(Math.hypot(dRad, dArc), dRect);
+      }
+      if (st === 'poly' && Array.isArray(s.points) && s.points.length >= 3) {
+        let best = Infinity;
+        for (let i = 0, j = s.points.length - 1; i < s.points.length; j = i++) {
+          best = Math.min(best, segDist2D(lx, lz, s.points[j][0], s.points[j][1], s.points[i][0], s.points[i][1]));
+        }
+        return Math.max(0, best - swl);
+      }
+      if (st === 'height') {
+        const e = typeof s.elev === 'function' ? s.elev(lx, lz) : ly;
+        if (e == null) return Infinity;
+        const lvl = s.level ?? m.base ?? 0;
+        const dRect = (!ignoreRect && z.rect) ? rectDist2D(lx, lz, z.rect, swl) : 0;
+        return Math.max(dRect, Math.max(0, (e - lvl) * 2));
+      }
+      return Infinity;
     }
   }
 }
@@ -660,11 +915,150 @@ export function createZones(K, w, zoneSpecs, origin, ctx, umbralWallBoxes = []) 
     }
   }
 
+  const gazeZones = list.filter(z => z.mechType === 'gaze');
+  const roleZones = list.filter(z => !!z.role);
+
+  function wallDistance(p, t, sw, eclipse = false, swell = 0) {
+    const ck = clockAt(t, eclipse);
+    const lx = p.x - OX, ly = p.y, lz = p.z - OZ;
+    const swl = eclipse ? swell : 0;
+    let best = Infinity;
+    let zoneId = null;
+
+    for (let i = 0; i < list.length; i++) {
+      const z = list[i];
+      if (z.kind !== 'wall') continue;
+      const d = evalZoneWallDist(z, lx, ly, lz, ck.tw, sw, ck, swl, byId);
+      if (d < best) {
+        best = d;
+        zoneId = z.id;
+        if (best === 0) break;
+      }
+    }
+
+    if (best > 0 && umbralWallBoxes.length) {
+      for (let i = 0; i < umbralWallBoxes.length; i++) {
+        const b = umbralWallBoxes[i];
+        if (ly < b.y0 - 1.5 || ly > b.y1 + 1.5) continue;
+        const px = p.x - b.x, pz = p.z - b.z;
+        const bx = b.c * px - b.s * pz, bz = b.s * px + b.c * pz;
+        const dx = Math.max(0, Math.abs(bx) - (b.hw + swl));
+        const dz = Math.max(0, Math.abs(bz) - (b.hd + swl));
+        const d = Math.hypot(dx, dz);
+        if (d < best) {
+          best = d;
+          zoneId = b.id || 'umbral_wall';
+          if (best === 0) break;
+        }
+      }
+    }
+
+    return { dist: best, inside: best === 0, zoneId };
+  }
+
+  function gazeState(p, t, eclipse = false, swell = 0) {
+    if (!gazeZones.length) return null;
+    const ck = clockAt(t, eclipse);
+    const lx = p.x - OX, lz = p.z - OZ;
+    const swl = eclipse ? swell : 0;
+    let best = null;
+
+    for (let i = 0; i < gazeZones.length; i++) {
+      const z = gazeZones[i];
+      const s = z.shape, m = z.mech;
+      const cx = s.cx ?? m.cx ?? 0;
+      const cz = s.cz ?? m.cz ?? 0;
+      const r0 = Math.max(0, (s.r0 ?? m.r0 ?? 0) - swl);
+      const r1 = (s.r1 ?? m.r1 ?? 10) + swl;
+      const dx = lx - cx, dz = lz - cz;
+      const r = Math.hypot(dx, dz);
+      const rDist = z.rect ? rectDist2D(lx, lz, z.rect, 0) : 0;
+      const radEx = intervalDist(r, r0, r1);
+      const radFactor = clamp01(1 - Math.max(radEx, rDist) / 6);
+      if (radFactor <= 0) continue;
+
+      const ang = posMod(Math.atan2(dz, dx) * RAD2DEG, 360);
+      const base = gazeBaseAngle(m, ck.tw);
+      const arms = s.arms || m.arms || 1;
+      const armW = s.armW ?? m.armW ?? 30;
+      const swlDeg = swl > 0 ? Math.atan2(swl, Math.max(r, 0.5)) * RAD2DEG : 0;
+      const halfW = armW * 0.5 + swlDeg;
+      let minAng = 360;
+      for (let k = 0; k < arms; k++) {
+        const a = (base + k * 360 / arms) % 360;
+        let d = Math.abs(ang - a);
+        d = Math.min(d, 360 - d);
+        if (d < minAng) minAng = d;
+      }
+      const angSpan = Math.max(30, armW);
+      const angFactor = minAng <= halfW ? 1 : clamp01(1 - (minAng - halfW) / angSpan);
+      const near = radFactor * angFactor;
+      const lee = pointInPillarLee(lx, lz, cx, cz, m.pillars);
+      const pdx = (OX + cx) - p.x, pdz = (OZ + cz) - p.z;
+      const plen = Math.hypot(pdx, pdz);
+      const pan = plen > 1e-4 ? Math.max(-1, Math.min(1, pdx / plen)) : 0;
+
+      if (!best || near > best.near || (near === best.near && lee.inLee && !best.inLee)) {
+        best = { near, inLee: lee.inLee, pan, zoneId: z.id };
+      }
+    }
+
+    return best || { near: 0, inLee: false, pan: 0, zoneId: null };
+  }
+
+  function zoneCenter(z, t, sw, eclipse = false, swell = 0) {
+    const ck = clockAt(t, eclipse);
+    const s = z.shape, m = z.mech;
+    const swl = (eclipse && z.kind === 'wall') ? swell : 0;
+    if (z.mechType === 'rotor' || z.mechType === 'gaze' || s.type === 'sector' || s.type === 'wedge') {
+      return [OX + (s.cx ?? m.cx ?? 0), z.visY, OZ + (s.cz ?? m.cz ?? 0)];
+    }
+    if (z.mechType === 'sway') {
+      const r = z.rect || [-10, -10, 10, 10];
+      const axis = s.axis || m.axis || 'x';
+      const ctr = (s.center ?? m.center ?? 0) + (m.amp ?? 0) * Math.sin(TWO_PI * (ck.tw + (m.phase || 0)) / (m.period || 12));
+      return axis === 'x'
+        ? [OX + ctr, z.visY, OZ + (r[1] + r[3]) * 0.5]
+        : [OX + (r[0] + r[2]) * 0.5, z.visY, OZ + ctr];
+    }
+    if (z.mechType === 'front' && z.rect) {
+      const r = z.rect;
+      const axis = m.axis || s.axis || 'x';
+      const dir = (m.dir ?? 1) >= 0 ? 1 : -1;
+      const reach = Math.max(0, frontReach(z, ck.tw, sw, ck, swl));
+      return axis === 'x'
+        ? [OX + (dir > 0 ? r[0] + reach : r[2] - reach), z.visY, OZ + (r[1] + r[3]) * 0.5]
+        : [OX + (r[0] + r[2]) * 0.5, z.visY, OZ + (dir > 0 ? r[1] + reach : r[3] - reach)];
+    }
+    if (z.rect) {
+      return [OX + (z.rect[0] + z.rect[2]) * 0.5, z.visY, OZ + (z.rect[1] + z.rect[3]) * 0.5];
+    }
+    if (s.x != null || s.z != null) {
+      return [OX + (s.x ?? 0), z.visY, OZ + (s.z ?? 0)];
+    }
+    return [OX, z.visY, OZ];
+  }
+
+  function roleAt(p) {
+    if (!roleZones.length) return null;
+    const lx = p.x - OX, lz = p.z - OZ;
+    for (let i = 0; i < roleZones.length; i++) {
+      const z = roleZones[i];
+      if (z.rect && inRect(lx, lz, z.rect, 0)) return z.role;
+    }
+    return null;
+  }
+
   return {
     list,
     byId,
     swDep,
     query,
+    wallDistance,
+    gazeState,
+    zoneCenter,
+    roleAt,
+    hasGaze: gazeZones.length > 0,
     updateVisuals,
     evalZoneHit: (id, p, t, sw, eclipse = false, swell = 0) => {
       const z = byId.get(id);

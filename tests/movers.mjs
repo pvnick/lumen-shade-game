@@ -910,6 +910,315 @@ async function main() {
       __game.frame(3, true);
     });
     await zonesPage.screenshot({ path: path.join(SHOTS_DIR, 'v7engine-zones.png') });
+    // Piece 11: Audio hooks (game/audio-hooks.js) — verify every hook via setAudioHooks + __game.v7.hookLog
+    const audioZonesRes = await zonesPage.evaluate(async () => {
+      const G = __game;
+      const AH = await import('/audio-hooks.js');
+      const hasWindowRef = !!(window.__lumenAudioHooks && typeof window.__lumenAudioHooks.setAudioHooks === 'function');
+      const expectedKeys = [
+        'onMoverTelegraph', 'setUmbral', 'setBurning', 'onLampArrive', 'setFastForward',
+        'setRoomRole', 'setEclipse', 'setBrazierChord', 'setGaze', 'onRimeLanternRelight',
+        'setTimeToDark', 'onLampRest', 'onLevelResolved', 'setSurgeTension', 'setGazePan',
+      ];
+      const allDefaultNoops = expectedKeys.every(k => typeof AH.hooks[k] === 'function');
+
+      const recLog = [];
+      const recImpl = {};
+      for (const k of expectedKeys) recImpl[k] = (...args) => recLog.push({ name: k, args });
+      AH.setAudioHooks(recImpl);
+
+      const idx = G.LEVELS.findIndex(d => d.id === 'sandbox-zones');
+      const OX = G.LEVELS[idx].origin[0], OZ = G.LEVELS[idx].origin[1];
+
+      // 1. Solver must NEVER fire audio hooks
+      recLog.length = 0;
+      AH.clearHookLog();
+      const sRes = G.solve(idx, {});
+      const solverCalls = recLog.length + G.v7.hookLog.length;
+
+      // 2. Live sandbox-zones: lamp arrival (debounced), fastForward, roomRole, umbral, timeToDark, eclipse, telegraphs, brazier, levelResolved
+      G.enter(idx);
+      G.hideCard();
+      recLog.length = 0;
+      AH.clearHookLog();
+
+      G.clockT = 20;
+      G.sim(0.15); // at startLamp -> roomRole 'rest', NO spurious onLampArrive
+      const arriveAtSpawn = recLog.filter(e => e.name === 'onLampArrive').length;
+
+      // Walk out of lamp into ordinary room
+      G.teleport(OX, 0, OZ + 5);
+      G.sim(0.25);
+      // Wait > 2 s outside lamp so debounce clears, then enter lamp
+      G.sim(2.1);
+      G.teleport(OX, 0, OZ + 1.0);
+      G.sim(0.2);
+      const arriveAfterWalkIn = recLog.filter(e => e.name === 'onLampArrive').length;
+
+      // Immediate exit + re-enter within < 2 s must debounce
+      G.teleport(OX, 0, OZ + 5);
+      G.sim(0.15);
+      G.teleport(OX, 0, OZ + 1.0);
+      G.sim(0.15);
+      const arriveAfterDebounce = recLog.filter(e => e.name === 'onLampArrive').length;
+
+      // Press E at lamp -> onLampRest + setFastForward(true), then stop -> setFastForward(false)
+      G.press('rest');
+      G.sim(0.15);
+      G.wait(false);
+      G.sim(0.15);
+
+      // Umbral proximity: far (>6m), mid (3m), inside staticBand (x in [-3,3], z in [10,22])
+      G.clockT = 20;
+      G.teleport(OX + 10, 0, OZ + 16);
+      G.sim(0.25);
+      G.teleport(OX + 6, 0, OZ + 16);
+      G.sim(0.25);
+      const umbralMid = recLog.filter(e => e.name === 'setUmbral').slice(-1)[0] || null;
+      G.teleport(OX, 0, OZ + 16);
+      G.sim(0.6); // inside static wall -> umbral(1, true) & timeToDark <= 4s
+      const umbralIn = recLog.filter(e => e.name === 'setUmbral').slice(-1)[0] || null;
+      // Back to lamp -> timeToDark Infinity & umbral(0, false)
+      G.teleport(OX, 0, OZ + 1.0);
+      G.sim(0.25);
+      const ttdAfterLamp = recLog.filter(e => e.name === 'setTimeToDark').slice(-1)[0] || null;
+
+      // Eclipse progress & telegraph: window [0.40, 0.47] -> 48..56.4 s
+      G.clockT = 44.5;
+      G.sim(15.0);
+
+      // Sway (bough-hiss + bough-creak) & orrery (orrery)
+      G.clockT = 18;
+      G.teleport(OX, 0, OZ + 23.5);
+      for (let i = 0; i < 24; i++) { G.meter = 100; G.sim(0.3); }
+      G.teleport(OX, 0, OZ + 41);
+      for (let i = 0; i < 20; i++) { G.meter = 100; G.sim(0.3); }
+
+      // Brazier chord: light Terrace Brazier at (-5, 0, 62.5)
+      G.clockT = 20;
+      G.meter = 100;
+      G.teleport(OX - 5, 0, OZ + 62.5);
+      G.interact();
+      G.sim(0.2);
+
+      // Level resolved on normal v7 level
+      G.levelDone();
+
+      const zonesCalls = recLog.slice();
+      const zonesHookLogLen = G.v7.hookLog.length;
+
+      // 3. Synthetic level for gaze (near + inLee + setGazePan), shutter ('louvre' 1s pre-open), combine roomRole, & onRimeLanternRelight
+      const synthDef = {
+        id: 'audio-hooks-synth',
+        name: 'Audio Synth Test',
+        sub: 'gaze, louvre, combine, rime',
+        goalName: 'Test Goal',
+        intro: 'test',
+        outro: 'done',
+        origin: [9800, 0],
+        day: 120,
+        night: 30,
+        startF: 0.1,
+        floorY: -5,
+        killY: -10,
+        rules: { shade: 14, night: 14, dapple: 3, sun: 30, wall: 50 },
+        theme: { skyTop: 0x4a86c0, skyHor: 0xffe0c0, fog: 0xbfd8c8 },
+        startLamp: { x: 0, z: 0, y: 0, name: 'Synth Lamp', offset: [0, 1.0] },
+        rooms: [{ id: 'combRoom', rect: [-8, 12, 8, 22], role: 'combine' }],
+        zones: [
+          {
+            id: 'testGaze',
+            kind: 'wall',
+            shape: { type: 'wedge', cx: 0, cz: 30, r0: 1, r1: 20, armW: 24 },
+            rect: [-18, 25, 18, 52],
+            mech: { type: 'gaze', center: 90, amp: 20, period: 12, phase: 0, pillars: [[0, 38, 1.8]] },
+          },
+          {
+            id: 'testLouvre',
+            kind: 'wall',
+            rect: [-10, -18, 10, -8],
+            mech: { type: 'shutter', axis: 'x', segs: [[-4, 4]], period: 10, open: 4, step: 2, phase: 0 },
+          },
+        ],
+        swInit: () => [],
+        build(K2, w2) {
+          w2.bounds = [9770, 9830, -30, 60];
+          w2.goal = { x: 9800, y: 0, z: 50, r: 3 };
+          const fm = new K2.THREE.MeshStandardMaterial({ color: 0xcccccc });
+          K2.box(9800, -1, 15, 44, 1, 84, fm, 0, { occlude: false });
+        },
+        reset(w2) { w2.sw = []; },
+        apply() {},
+        tick() {},
+      };
+      // Push past index 7 (which was cached in worlds[7] by the Piece 8 startCheck test) so buildWorld builds synthDef fresh
+      G.LEVELS.push(null, synthDef);
+      const sIdx = G.LEVELS.length - 1;
+      G.enter(sIdx);
+      G.hideCard();
+      recLog.length = 0;
+      AH.clearHookLog();
+
+      // Combine room role
+      G.teleport(9800, 0, 16);
+      G.sim(0.2);
+
+      // Gaze: sweep beam over (9800+5, 0, 44) (clearly outside pillar [0, 38, 1.8]'s lee cone), then step behind pillar at (9800, 0, 44)
+      G.clockT = 2.5;
+      G.teleport(9800 + 5.0, 0, 44);
+      for (let i = 0; i < 10; i++) { G.meter = 100; G.sim(0.2); }
+      const gazeExposed = recLog.filter(e => e.name === 'setGaze');
+      // Behind pillar [0, 38, 1.8] at (0, 44) -> directly along ray from (0, 30) through (0, 38)
+      G.teleport(9800, 0, 44);
+      G.sim(0.2);
+      const gazeInLee = recLog.filter(e => e.name === 'setGaze').slice(-1)[0] || null;
+      const gazePans = recLog.filter(e => e.name === 'setGazePan');
+
+      // Shutter louvre: span 0 closed for ph in [4, 10), opens at ph = 10 -> 1.0 s pre-open at t = 9.0
+      G.teleport(9800, 0, -12);
+      G.clockT = 8.4;
+      for (let i = 0; i < 12; i++) { G.meter = 100; G.sim(0.15); }
+      const louvreTeles = recLog.filter(e => e.name === 'onMoverTelegraph' && e.args[3] === 'louvre');
+
+      // Rime Lantern relight suppresses onLevelResolved
+      const resolvedBeforeRime = recLog.filter(e => e.name === 'onLevelResolved').length;
+      G.v7.relightRimeLantern();
+      G.levelDone();
+      const rimeCalls = recLog.filter(e => e.name === 'onRimeLanternRelight').length;
+      const resolvedAfterRime = recLog.filter(e => e.name === 'onLevelResolved').length;
+
+      const synthRoles = recLog.filter(e => e.name === 'setRoomRole').map(e => e.args[0]);
+
+      G.LEVELS.pop();
+      G.LEVELS.pop();
+      AH.resetAudioHooks();
+
+      return {
+        hasWindowRef,
+        allDefaultNoops,
+        solverOk: sRes.ok,
+        solverCalls,
+        arriveAtSpawn,
+        arriveAfterWalkIn,
+        arriveAfterDebounce,
+        umbralMid,
+        umbralIn,
+        ttdAfterLamp,
+        zonesHookLogLen,
+        roles: zonesCalls.filter(e => e.name === 'setRoomRole').map(e => e.args[0]),
+        ff: zonesCalls.filter(e => e.name === 'setFastForward').map(e => e.args[0]),
+        lampRest: zonesCalls.filter(e => e.name === 'onLampRest').length,
+        ttdHadFiniteLe4: zonesCalls.some(e => e.name === 'setTimeToDark' && isFinite(e.args[0]) && e.args[0] <= 4),
+        ttdEndedInf: !!(ttdAfterLamp && ttdAfterLamp.args[0] === Infinity),
+        ttdSample: zonesCalls.filter(e => e.name === 'setTimeToDark').slice(0, 6).map(e => isFinite(e.args[0]) ? e.args[0] : 'Inf'),
+        eclVals: zonesCalls.filter(e => e.name === 'setEclipse').map(e => e.args[0]),
+        teles: zonesCalls.filter(e => e.name === 'onMoverTelegraph').map(e => e.args),
+        braziers: zonesCalls.filter(e => e.name === 'setBrazierChord').map(e => e.args[0]),
+        resolvedCount: zonesCalls.filter(e => e.name === 'onLevelResolved').length,
+        synthRoles,
+        gazeExposed: gazeExposed.map(e => e.args),
+        gazeInLee: gazeInLee ? gazeInLee.args : null,
+        gazePans: gazePans.map(e => e.args[0]),
+        louvreTeles: louvreTeles.map(e => e.args),
+        rimeCalls,
+        resolvedSuppressedByRime: resolvedAfterRime === resolvedBeforeRime,
+      };
+    });
+
+    // Also verify sandbox-movers audio hooks: setBurning, evil/cloud/platform telegraphs
+    await zonesPage.goto(`${srv.url}?capture&autoplay&q=high&level=sandbox-movers`, { waitUntil: 'load', timeout: 90000 });
+    await zonesPage.waitForFunction(() => !!(window.__game && window.__game.v7 && window.__game.frame), { timeout: 60000 });
+    const audioMoversRes = await zonesPage.evaluate(async () => {
+      const G = __game;
+      const AH = await import('/audio-hooks.js');
+      const recLog = [];
+      const recImpl = {};
+      for (const k of Object.keys(AH.hooks)) recImpl[k] = (...args) => recLog.push({ name: k, args });
+      AH.setAudioHooks(recImpl);
+
+      const idx = G.LEVELS.findIndex(d => d.id === 'sandbox-movers');
+      const OX = G.LEVELS[idx].origin[0], OZ = G.LEVELS[idx].origin[1];
+      G.enter(idx);
+      G.hideCard();
+      recLog.length = 0;
+      AH.clearHookLog();
+
+      // 1. Burning on/off in exposed west yard vs cover
+      G.clockT = 40;
+      G.teleport(OX - 12, 0, OZ + 35);
+      G.sim(0.5);
+      G.teleport(OX + 6.5, 0, OZ + 35);
+      G.sim(0.8);
+
+      // 2. Cloud telegraph: stand near (0, 0, 8) as cloud1 sweeps across
+      G.clockT = 1.0;
+      G.teleport(OX + 2, 0, OZ + 8);
+      for (let i = 0; i < 16; i++) { G.meter = 100; G.sim(0.3); }
+
+      // 3. Platform docking telegraph: stand at pit south ledge (0, 0, 45) as bridgePlat docks (t = 7.2..10.6s in 24s cycle)
+      G.clockT = 5.5;
+      G.teleport(OX, 0, OZ + 45);
+      for (let i = 0; i < 20; i++) { G.meter = 100; G.sim(0.3); }
+
+      // 4. Evil sun approaching telegraph: find exact moment where evilAt(t) <= 0.26 and evilAt(t + 2.5) > 0.26
+      let approachT = 7.0;
+      for (let t = 4; t <= 40; t += 0.5) {
+        G.K.setSunAt(t); G.world.def.apply(G.world, G.K, t, true, G.world.sw);
+        const e0 = G.v7.evilAt(OX - 6, 0, OZ + 35);
+        G.K.setSunAt(t + 2.5); G.world.def.apply(G.world, G.K, t + 2.5, true, G.world.sw);
+        const e1 = G.v7.evilAt(OX - 6, 0, OZ + 35);
+        if (e0 <= 0.26 && e1 > 0.26) { approachT = t; break; }
+      }
+      G.clockT = approachT;
+      G.teleport(OX - 6, 0, OZ + 35);
+      G.meter = 90;
+      G.frame(14, false);
+
+      AH.resetAudioHooks();
+      return {
+        burning: recLog.filter(e => e.name === 'setBurning').map(e => e.args[0]),
+        teles: recLog.filter(e => e.name === 'onMoverTelegraph').map(e => e.args),
+      };
+    });
+
+    const isUnitVec3 = v => Array.isArray(v) && v.length === 3 && Math.abs(Math.hypot(v[0], v[1], v[2]) - 1) < 0.02;
+    check(audioZonesRes.hasWindowRef && audioZonesRes.allDefaultNoops,
+      `Piece 11: game/audio-hooks.js exports all 15 hooks (no-op defaults) & window.__lumenAudioHooks`);
+    check(audioZonesRes.solverOk && audioZonesRes.solverCalls === 0,
+      `Piece 11: solver fires ZERO audio hooks (calls=${audioZonesRes.solverCalls})`);
+    check(audioZonesRes.arriveAtSpawn === 0 && audioZonesRes.arriveAfterWalkIn === 1 && audioZonesRes.arriveAfterDebounce === 1 && audioZonesRes.lampRest >= 1,
+      `Piece 11: onLampArrive debounced ~2s + onLampRest (spawn=${audioZonesRes.arriveAtSpawn}, walkIn=${audioZonesRes.arriveAfterWalkIn}, deb=${audioZonesRes.arriveAfterDebounce}, rest=${audioZonesRes.lampRest})`);
+    check(audioZonesRes.ff.includes(true) && audioZonesRes.ff.includes(false),
+      `Piece 11: setFastForward toggles true/false (${JSON.stringify(audioZonesRes.ff)})`);
+    check(audioZonesRes.roles.includes('rest') && audioZonesRes.roles.includes('default') && audioZonesRes.synthRoles.includes('combine'),
+      `Piece 11: setRoomRole fires rest, default, and combine (${JSON.stringify({ z: audioZonesRes.roles, s: audioZonesRes.synthRoles })})`);
+    check(audioZonesRes.umbralMid && audioZonesRes.umbralMid.args[0] > 0.3 && audioZonesRes.umbralMid.args[0] < 0.7 && audioZonesRes.umbralMid.args[1] === false
+      && audioZonesRes.umbralIn && audioZonesRes.umbralIn.args[0] === 1 && audioZonesRes.umbralIn.args[1] === true,
+      `Piece 11: setUmbral proximity 0..1 & inside bool (${JSON.stringify({ mid: audioZonesRes.umbralMid?.args, inside: audioZonesRes.umbralIn?.args })})`);
+    check(audioZonesRes.ttdHadFiniteLe4 && audioZonesRes.ttdEndedInf,
+      `Piece 11: setTimeToDark finite <=4s while draining and Infinity at lamp (${JSON.stringify(audioZonesRes.ttdSample)})`);
+    check(audioZonesRes.eclVals.some(v => v > 0 && v < 0.7) && audioZonesRes.eclVals.some(v => v >= 0.95) && audioZonesRes.eclVals[audioZonesRes.eclVals.length - 1] === 0,
+      `Piece 11: setEclipse ramps 0 -> approach -> 1 -> 0 (${JSON.stringify({ n: audioZonesRes.eclVals.length, max: Math.max(...audioZonesRes.eclVals), last: audioZonesRes.eclVals[audioZonesRes.eclVals.length - 1] })})`);
+    check(audioZonesRes.braziers.includes(1),
+      `Piece 11: setBrazierChord increments on lighting brazier (${JSON.stringify(audioZonesRes.braziers)})`);
+    check(audioZonesRes.gazeExposed.some(a => a[0] > 0.5 && a[1] === false) && audioZonesRes.gazeInLee && audioZonesRes.gazeInLee[1] === true && audioZonesRes.gazePans.length > 0,
+      `Piece 11: setGaze(near, inLee) + setGazePan (${JSON.stringify({ exp: audioZonesRes.gazeExposed.slice(0, 3), lee: audioZonesRes.gazeInLee, pans: audioZonesRes.gazePans.length })})`);
+    check(audioZonesRes.louvreTeles.length > 0 && audioZonesRes.louvreTeles.some(a => a[0] === 'wall' && isUnitVec3(a[1]) && a[2] > 0 && a[2] <= 1.1 && a[3] === 'louvre'),
+      `Piece 11: shutter louvre telegraph fires ~1s before open with kind 'louvre' (${JSON.stringify(audioZonesRes.louvreTeles)})`);
+    check(audioZonesRes.teles.some(a => a[0] === 'eclipse' && a[1] === null && a[2] > 0 && a[2] <= 3.0)
+      && audioZonesRes.teles.some(a => a[0] === 'wall' && isUnitVec3(a[1]) && a[3] === 'bough-hiss')
+      && audioZonesRes.teles.some(a => a[0] === 'wall' && isUnitVec3(a[1]) && a[3] === 'bough-creak')
+      && audioZonesRes.teles.some(a => a[0] === 'wall' && isUnitVec3(a[1]) && a[3] === 'orrery'),
+      `Piece 11: onMoverTelegraph fires eclipse, bough-hiss, bough-creak, orrery (${JSON.stringify(audioZonesRes.teles.slice(0, 8))})`);
+    check(audioZonesRes.resolvedCount >= 1 && audioZonesRes.rimeCalls === 1 && audioZonesRes.resolvedSuppressedByRime && audioZonesRes.zonesHookLogLen > 0,
+      `Piece 11: onLevelResolved, onRimeLanternRelight (suppressing resolve), and __game.v7.hookLog (${audioZonesRes.zonesHookLogLen} entries)`);
+    check(audioMoversRes.burning.includes(true) && audioMoversRes.burning.includes(false),
+      `Piece 11: setBurning(true/false) on evil-sun exposure (${JSON.stringify(audioMoversRes.burning)})`);
+    check(audioMoversRes.teles.some(a => a[0] === 'cloud' && isUnitVec3(a[1]) && a[3] === 'cloud')
+      && audioMoversRes.teles.some(a => a[0] === 'platform' && isUnitVec3(a[1]))
+      && audioMoversRes.teles.some(a => a[0] === 'evil' && isUnitVec3(a[1]) && a.length === 3),
+      `Piece 11: onMoverTelegraph fires cloud, platform docking, and plain evil (${JSON.stringify(audioMoversRes.teles.slice(0, 8))})`);
+
     await zonesPage.close();
 
     // Perf for sandbox-zones on mobile
