@@ -7,7 +7,7 @@
 //   - Verifies per-world day track switching on enterWorld/startGame across all 6 worlds (dayAmt high).
 //   - Verifies shade muffling (bus duck + lowpass) and mute behavior (master ~0, sfx bus 0.9).
 //   - Verifies 404 fallback to day.mp3 (music.dayTrack.source === 'day') without throwing.
-//   - Verifies Drifting Isles island top surface === 'cloud' and footstep-cloud in sfxLog.
+//   - Verifies Drifting Isles island top surface === 'grass' and footstep-grass in sfxLog.
 //   - Verifies all 18 SFX samples loaded (14 from 1B + 4 from 1C) and fires rekindle/open/tick/creep.
 //   - Runs __game.solve(i, { margin: 25 }) for levels 1..5 and verifies zero pageerrors / unexpected console errors.
 import http from 'http';
@@ -292,13 +292,13 @@ async function main() {
       `Mute silences master (${beforeMute.master} -> ${duringMute.master} -> ${afterUnmute.master}) while sfx bus stays ${duringMute.sfxBus}`
     );
 
-    // 5) Drifting Isles cloud surface + footstep-cloud
+    // 5) Drifting Isles grass island tops + footstep-grass (cloud is reserved for actual cloud/mist)
     await page.evaluate(() => {
       __game.enter(5);
       __game.sfxLog.length = 0;
       __game.frame(2, false);
     });
-    const cloudRes = await page.evaluate(() => {
+    const islesRes = await page.evaluate(() => {
       const surf = __game.surface;
       __game.keys.KeyW = true;
       __game.frame(35, false);
@@ -306,9 +306,9 @@ async function main() {
       __game.frame(5, false);
       return { surf, pos: { x: +__game.P.pos.x.toFixed(2), y: +__game.P.pos.y.toFixed(2), z: +__game.P.pos.z.toFixed(2) }, log: [...__game.sfxLog] };
     });
-    console.log('Drifting Isles cloud evidence:', JSON.stringify(cloudRes));
-    check(cloudRes.surf === 'cloud', `Drifting Isles island top surface === 'cloud' (got '${cloudRes.surf}')`);
-    check(cloudRes.log.includes('footstep-cloud'), `Walking on Drifting Isles fired 'footstep-cloud' (log=${JSON.stringify(cloudRes.log)})`);
+    console.log('Drifting Isles grass evidence:', JSON.stringify(islesRes));
+    check(islesRes.surf === 'grass', `Drifting Isles island top surface === 'grass' (got '${islesRes.surf}')`);
+    check(islesRes.log.includes('footstep-grass'), `Walking on Drifting Isles fired 'footstep-grass' (log=${JSON.stringify(islesRes.log)})`);
 
     // 6) Batch 1C SFX via real game hooks: rekindle, open, tick, creep
     // 6a) rekindle: die() then respawn()

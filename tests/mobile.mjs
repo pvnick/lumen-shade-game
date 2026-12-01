@@ -272,6 +272,17 @@ async function main() {
     const distText = await page.evaluate(() => document.getElementById('dist').textContent);
     check(!/R:\s*restart/i.test(distText) && !/L:\s*levels/i.test(distText), `HUD #dist rewrote R/L keyboard text ('${distText}')`);
 
+    // 3b. v6.3 Sprint & Restart buttons visible in touch HUD
+    const touchBtns = await page.evaluate(() => {
+      const sp = document.getElementById('tSprint')?.getBoundingClientRect();
+      const rs = document.getElementById('tRestart')?.getBoundingClientRect();
+      return {
+        sprintOk: !!(sp && sp.width >= 40 && sp.height >= 40),
+        restartOk: !!(rs && rs.width >= 40 && rs.height >= 30),
+      };
+    });
+    check(touchBtns.sprintOk && touchBtns.restartOk, `Touch HUD shows #tSprint and #tRestart buttons (${JSON.stringify(touchBtns)})`);
+
     // 4. Move via virtual joystick (touchStart + touchMove on #stick)
     const posBefore = await page.evaluate(() => ({ x: __game.P.pos.x, z: __game.P.pos.z }));
     const stickC = await boxCenter(page, '#stick');
@@ -555,14 +566,18 @@ async function main() {
     const landLayout = await p2.page.evaluate(() => {
       const rect = id => { const r = document.getElementById(id).getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; };
       const overlap = (a, b) => !(a.r <= b.l || b.r <= a.l || a.b <= b.t || b.b <= a.t);
-      const m = rect('meterWrap'), s = rect('sunDial'), mn = rect('tMenu'), q = rect('tQual'), st = rect('stick'), j = rect('tJump'), re = rect('tRest'), u = rect('tUse');
+      const m = rect('meterWrap'), s = rect('sunDial'), mn = rect('tMenu'), q = rect('tQual'), rs = rect('tRestart'), st = rect('stick'), j = rect('tJump'), sp = rect('tSprint'), re = rect('tRest'), u = rect('tUse');
       return {
         menuOverDial: overlap(mn, s),
         qualOverDial: overlap(q, s),
+        restartOverQual: overlap(rs, q),
+        restartOverMeter: overlap(rs, m),
         menuOverMeter: overlap(mn, m),
         stickOverRest: overlap(st, re),
         jumpOverRest: overlap(j, re),
         jumpOverUse: overlap(j, u),
+        sprintOverJump: overlap(sp, j),
+        sprintOverUse: overlap(sp, u),
       };
     });
     check(Object.values(landLayout).every(v => !v), `Landscape HUD/controls have zero overlap (${JSON.stringify(landLayout)})`);
@@ -592,15 +607,19 @@ async function main() {
     const iphLayout = await p3.page.evaluate(() => {
       const rect = id => { const r = document.getElementById(id).getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; };
       const overlap = (a, b) => !(a.r <= b.l || b.r <= a.l || a.b <= b.t || b.b <= a.t);
-      const m = rect('meterWrap'), s = rect('sunDial'), mn = rect('tMenu'), q = rect('tQual'), st = rect('stick'), j = rect('tJump'), re = rect('tRest'), u = rect('tUse');
+      const m = rect('meterWrap'), s = rect('sunDial'), mn = rect('tMenu'), q = rect('tQual'), rs = rect('tRestart'), st = rect('stick'), j = rect('tJump'), sp = rect('tSprint'), re = rect('tRest'), u = rect('tUse');
       return {
         meterOverDial: overlap(m, s),
         menuOverDial: overlap(mn, s),
         menuOverMeter: overlap(mn, m),
         qualOverMenu: overlap(q, mn),
+        restartOverQual: overlap(rs, q),
+        restartOverDial: overlap(rs, s),
         stickOverRest: overlap(st, re),
         jumpOverRest: overlap(j, re),
         jumpOverUse: overlap(j, u),
+        sprintOverJump: overlap(sp, j),
+        sprintOverUse: overlap(sp, u),
       };
     });
     check(Object.values(iphLayout).every(v => !v), `iPhone 14 HUD/controls have zero overlap (${JSON.stringify(iphLayout)})`);

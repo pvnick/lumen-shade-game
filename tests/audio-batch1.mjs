@@ -237,12 +237,16 @@ async function main() {
     check(canopyRes.log.includes('footstep-wood'), 'Elder Canopy walk fired footstep-wood');
     check(canopyRes.log.includes('lever'), 'Elder Canopy root-bell interact fired lever cue');
 
-    // 4) Prism Hollow (world 3): crystal surface + real crystal-turn + real beam-hit + real levelDone (chime)
+    // 4) Prism Hollow (world 3): moss at the entry hall, crystal on the inner tiled floor + crystal-turn + beam-hit + chime
     await page.evaluate(() => { __game.enter(3); });
     await page.waitForFunction(() => window.__game.music.ambience.loaded.includes('prism-hollow'), { timeout: 20000 });
     const prismRes = await page.evaluate(() => {
+      const entrySurf = __game.surface;
+      // Inner crystal-tiled floor (grid z >= 3), then walk -> footstep-crystal
+      __game.teleport(2027.5, 0, 17.5);
+      __game.P.vel.set(0, 0, 0);
+      __game.frame(2, false);
       const surf = __game.surface;
-      // Walk -> footstep-crystal
       __game.keys.KeyW = true;
       __game.frame(30, false);
       __game.keys.KeyW = false;
@@ -266,9 +270,10 @@ async function main() {
       }
       // Level solved -> chime (level-solved.mp3)
       __game.levelDone();
-      return { surf, hitLock, log: [...__game.sfxLog] };
+      return { entrySurf, surf, hitLock, log: [...__game.sfxLog] };
     });
-    check(prismRes.surf === 'crystal', `Prism Hollow surface is crystal (${prismRes.surf})`);
+    check(prismRes.entrySurf === 'moss' || prismRes.entrySurf === 'stone', `Prism Hollow entry hall is moss/stone (${prismRes.entrySurf})`);
+    check(prismRes.surf === 'crystal', `Prism Hollow inner floor is crystal (${prismRes.surf})`);
     check(prismRes.log.includes('footstep-crystal'), 'Prism Hollow walk fired footstep-crystal');
     check(prismRes.log.includes('crystal-turn'), 'Prism Hollow sun-eye interact fired crystal-turn cue');
     check(prismRes.hitLock && prismRes.log.includes('beam-hit'), 'Prism Hollow lockLit fired beam-hit cue');
@@ -293,7 +298,7 @@ async function main() {
     check(templeRes.surf === 'stone', `Sundial Temple surface is stone (${templeRes.surf})`);
     check(templeRes.log.includes('footstep-stone'), 'Sundial Temple walk fired footstep-stone');
 
-    // 6) Drifting Isles (world 5): cloud island surface + footstep-cloud + die + respawn (rekindle)
+    // 6) Drifting Isles (world 5): grass island tops + footstep-grass + die + respawn (rekindle)
     await page.evaluate(() => { __game.enter(5); });
     await page.waitForFunction(() => window.__game.music.ambience.loaded.includes('drifting-isles'), { timeout: 20000 });
     const islesRes = await page.evaluate(() => {
@@ -305,16 +310,16 @@ async function main() {
       __game.respawn();
       return { surf, log: [...__game.sfxLog] };
     });
-    check(islesRes.surf === 'cloud', `Drifting Isles walkable island surface is cloud (${islesRes.surf})`);
-    check(islesRes.log.includes('footstep-cloud'), 'Drifting Isles walk fired footstep-cloud');
+    check(islesRes.surf === 'grass', `Drifting Isles walkable island surface is grass (${islesRes.surf})`);
+    check(islesRes.log.includes('footstep-grass'), 'Drifting Isles walk fired footstep-grass');
     check(islesRes.log.includes('die'), 'die() fired die (death.mp3) cue');
     check(islesRes.log.includes('rekindle'), 'respawn() fired rekindle (rekindle.mp3) cue');
 
-    // 7) First Light (world 1): grass surface + ambience load (so all 6 worlds loaded via game's own ambience loader)
+    // 7) First Light (world 1): stone cobble/flagstone surface + ambience load (so all 6 worlds loaded via game's own ambience loader)
     await page.evaluate(() => { __game.enter(1); });
     await page.waitForFunction(() => window.__game.music.ambience.loaded.includes('first-light'), { timeout: 20000 });
     const firstLightState = await page.evaluate(() => ({ surf: __game.surface, amb: __game.music.ambience }));
-    check(firstLightState.surf === 'grass', `First Light surface is grass (${firstLightState.surf})`);
+    check(firstLightState.surf === 'stone', `First Light surface is stone (${firstLightState.surf})`);
     check(firstLightState.amb.loaded.length === 6, `All 6 world ambience loops loaded by game (${firstLightState.amb.loaded.join(', ')})`);
 
     // 8) Mute test: muting music drops master to ~0 (muting ambience too), while sfx bus remains 0.9 and cues still log/play
