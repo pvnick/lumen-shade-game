@@ -65,3 +65,20 @@ there isn't any.
 
 **Delivery:** WAV/OGG plus loop points, or `sfx.js` synth recipes, to match the existing pipeline. Name files after the
 cue IDs above.
+
+---
+
+## Readability cues (v6.1 playtest). These take priority over the predator cues above
+
+Rule: **predator cues (S1–S4) duck under these. They never mask them.** A readability cue is always audible over the
+breathing and gnaw. Every cue is honest: it plays only when its event is real and is driven by the game timer, never
+faked.
+
+| # | Cue | Trigger | Mood | Length | Fairness role |
+|---|---|---|---|---|---|
+| P1 | **Bridge hum** | Loops while a light-bridge is solid, positional at the bridge (and its anchor). Volume grows near it | A warm crystal hum (Isles); an icy shimmer hum (Rimeglass) | Loop | Says "this bridge is live" by ear. Silence on a bridge deck means do not step |
+| P2 | **Fade chime** | Exactly **3 s** before a light-bridge fades (from the same scan as the visual flicker and the HUD warning) | A falling three-note glass chime, distinct from every other chime | About 1 s, then the hum thins over the 3 s | The bridge's honest countdown. It always fires before R-2 thaw or a fade, never instead of the visual warning |
+| P3 | **Rising goal chime** | As the goal opens (heart or bloom burst), before S5 | An ascending arpeggio that resolves into the relit-heart chord S5 | About 1.5 s | The payoff. It lands with the art burst (R5) |
+| P4 | **Beam ignite** | The sun-eye beam lights (Prism, Rimeglass) | A harmonic chime (a "delight" beat, report item 8) | About 0.8 s | Says "the beam is live". Pairs with R-3 beam hum |
+| P5 | **Fall sting** | Foto falls to the Canopy floor (before the 1.5 s fade and rekindle) | A low-pass "engulfed" sting | About 1 s | Fast, fair failure |
+| P6 | **Low-light heartbeat and relief** | The heartbeat speeds up below 30% (it may merge with S2); a relief chime plays on reaching light | Tense, then release | Loop / about 0.6 s | An honest meter readout, alongside S1–S3 |

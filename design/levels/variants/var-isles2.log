@@ -1,0 +1,20 @@
+
+=== level 5 The Drifting Isles [var=isles2]
+info {"nodes":22,"edges":22,"lamps":["Skyhearth","Fin Lee Lamp"],"occ":12}
+events 0.475 Sun clears the Shadow Fin: second light-bridge forms
+SOLVE default (2-cycle horizon)    {"ok":true,"exp":1238,"ms":70,"secs":65.7,"endF":0.531,"minM":"100"}
+     start start      day1 f=0.12 m=100  
+     wait  Slamp      day1 f=0.162 m=100  
+     drop  Cw         day1 f=0.215 m=100  
+     wait  Cc         day1 f=0.431 m=100  
+     wait  Cn         day1 f=0.474 m=100  
+SOLVE margin 15                    {"ok":true,"exp":1168,"ms":54,"secs":65.7,"endF":0.531,"minM":"100"}
+SOLVE margin 25                    {"ok":true,"exp":1167,"ms":70,"secs":65.7,"endF":0.531,"minM":"100"}
+SOLVE rush (no waiting)            {"ok":false,"exp":3,"ms":0,"secs":null}
+SOLVE rush sprint                  {"ok":false,"exp":3,"ms":0,"secs":null}
+NAIVE {"straightLineWalls":0,"shortestLen":135,"shortestPath":["start","Sn","As","Ac","Aw","Be","Bc","Bn","B2s","B2c","B2ne","Gw","Gc"],"rush":{"route":"start > Sn > As > Ac > Ane > Cw > Cc > Cn > Ds > Dc > Dn > Gs > Gc","result":"light-bridge 2 shut at Ds (f=0.16)"}}
+  audit progress 24
+AUDIT (maze-start samples outside startOK skipped: 0) 36 runs (3 checkpoints x 1 switch states x 12 times), 0 soft-locks, longest time-to-goal 168 s game time
+
+ERRORS []
+RESULT PASS

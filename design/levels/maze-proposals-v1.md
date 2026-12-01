@@ -300,7 +300,7 @@ geometry). "secs" is game time from the start to the goal.
 | Extra anti-cheese | rush from the moment pipe 1 pours: **fail** | day-only horizon (`tEnd` 0.985 day): **fail**, so night is required | `act:false`: **fail** |
 | "Forgot" case | n/a | n/a | eye unaimed, from the Mid-Shelf Lamp at f 0.30: still solves (recrosses A before it fades; 260 s) |
 | Naive (`naiveCheck`) | the shortest route dies in the dark | the shortest route dies in the dark | "no route: the way is shut at the start" |
-| Soft-lock audit | **36 runs, 0 soft-locks** (worst 233 s) | **36 runs, 0 soft-locks** (worst 220 s) | D3_AUDIT |
+| Soft-lock audit | **36 runs, 0 soft-locks** (worst 233 s) | **36 runs, 0 soft-locks** (worst 220 s) | **288 runs (3 checkpoints × 16 switch states × 6 times), 0 soft-locks** (worst 242 s) |
 | Solver cost | ~1.2k expansions, <60 ms | ~3k expansions, ~0.2 s | ~70k expansions, ~2.5 s |
 | Not modelled by the solver | none | none (night is modelled; needs `tEnd`) | falling is modelled only as "no edge" (bridge gate with `gateAll`). Real physics replay (`replay.mjs`) not run yet |
 

@@ -116,3 +116,114 @@ section 7.*
 ## C6. Not now
 
 No geometry or rules changes to existing levels beyond dressing. No new mechanics.
+
+---
+
+## v6.1 playtest items (from `b3d8394:playtest/REPORT_v6.1.md`). Full design: `design/levels/playtest-v6.1-response.md`
+
+The same fairness rules apply: warn before danger · fast and fair failure · teach alone before combining · one clear
+catch per puzzle · false light always readable as false. No predator or mimicry effect may cover, tint over or delay any
+readability cue in art.md (R1–R5) or sound.md (P1–P3). Paul's go-ahead is still needed before any merge to `main` or
+deploy. The flags and logs for every number below are in `design/levels/variants/`. They're a sandbox patch of
+`b405bee`, applied with `?var=` URL flags. Implement them as plain data, not flags.
+
+### C7. Dead waiting (P1)
+
+**Drifting Isles (`L4.build`):** add `h.lamp(10.5, 12, 44.5, 'shrine', 'Fin Lee Lamp', [1.4, 0]);` after the Skyhearth
+lamp. Nothing else changes.
+
+- Accept when the solver default and margin 15/25 all pass, with default minM ≥ 15 (measured: 100).
+- Rush and rush sprint fail.
+- The audit (3 checkpoints × 12 times) finds 0 soft-locks (measured: 0, longest 168 s).
+- The replayed optimal route has at most 1 wait at 1× (measured: 1 lamp wait at 12×, then a short wait at `Cn`).
+
+**Temple of the Sundial (`L3`):** set `HALF = 0.12`, `GATES.n.f = 0.42` and `GATES.e.f = 0.62` (West stays at 0.31).
+Keep `startOK` at 0.10–0.30.
+
+- Accept when the default solve is ≤ 62 s game time (measured: 59.0 s, was 80.7) with minM ≥ 15 (measured: 68).
+- Margin 15/25 pass.
+- Rush fails from the default start and from f 0.10, 0.20 and 0.30.
+- The audit (2 checkpoints × 2 lever states × 12 times, respecting `startOK`) finds 0 soft-locks (measured: 0).
+- The hour stones and sundial marks render at the new f values.
+
+**Report item 1, Coder half (recommended alongside):** holding E in any sunlit spot fast-forwards to the next mark, with a
+time-lapse shadow sweep, and auto-stops 3 s before the window. That covers the remaining wait of about 15 s at the
+Temple noon gate.
+
+**Report item 2:** freeze the clock and drain until the first input, and dismiss the card on any key. This fixes B2
+(Isles death and Temple drain during the card).
+
+### C8. Prism Hollow redesign, "One sunbeam, two doors" (P1)
+
+Map (north at top). It replaces `L2`'s `MAP`:
+
+```
+'###########',
+'###GGGGG###',
+'#REGGGGG###',
+'#.###D#####',
+'#.###.#####',
+'#.###.#####',
+'#.###.#####',
+'#.###.#####',
+'#.###.#####',
+'#Q...P...R#',
+'#####.#####',
+'#L...K..###',
+'#S......###',
+'###########',
+```
+
+- **New cells:**
+  - `Q` is a turnable foot prism: switch 2, `swInit` facing S, act `{ sw: 2, kind: 'cycle', n: 4, label: 'turn the foot prism' }`.
+  - The second `R` at (1,11) is the west sun-lock.
+  - `E` is the west crystal door, gated by `w.door2Open`.
+- **Beam trace:**
+  - Prisms are generic: P uses sw[1] and Q uses sw[2].
+  - The beam stops at `#`, `D`, `E` and `K`.
+  - `R` on row 4 sets `lockLit`, which drives door D. The R at (1,11) sets `lock2Lit`, which drives door E.
+  - Don't read `w.doorOpen` inside the trace. This keeps `apply()` pure (fixes review #18).
+- **Beam meshes:** use 4 or more, so a 3-bend beam renders.
+- **`swInit`:** `[3, 0, 2]`.
+- **Door E needs the full door treatment of D:** a `switchable` collider, a sliding mesh, a glowing frame, the 3 s
+  close telegraph and `reset()`.
+- **Also fix B3 for both doors:** drive the collider from the mesh position (solid while the mesh is more than 50%
+  down), not from the `doorOpen` flip.
+- **Lit goal chamber:** the Heart chamber counts as lit in `def.light` (`return 1` for G cells). That fixes B8, the win
+  panel showing DEEP SHADE.
+- **Sightline:** the sun-eye, P and lock R are in one line on row 4. Each door frame glows only while its own lock is lit
+  (in the same frame as the lock core). That's the cause and effect a player can read from the crystal.
+- **Optional (report item 3):** a ghost-beam preview at a crystal. Holding F shows a faint dotted line along where the
+  beam *would* go after the next turn.
+
+**Acceptance (solver runs in the scratch harness; reproduce in `shade-game-tests`):**
+
+- **Default:** solves. Measured: 35.1 s, minM 34.
+- **Margin 15 and 25:** pass, with minM ≥ 15. Measured: 34 and 34.
+- **Rush, rush sprint, act:false:** all three fail.
+- **Two plans:** remove lock R and the level still solves (Long Way, measured 40.6 s at margin 15). Remove Q and it
+  still solves (Short Way, measured 35.1 s).
+- **Settings:** at least 2 distinct valid crystal settings (eye N + P E with any Q = 4; eye N + P W + Q N = 1).
+- **Soft-lock audit:** 2 checkpoints × all 64 crystal states × night/midday finds 0 soft-locks. The scratch result is in
+  `variants/var-prism3-audit.log`.
+
+### C9. Intro cards (P1)
+
+Replace each card with a title plus the one line below. Move today's `intro` text into the hint that fires after 20–30 s
+with no progress.
+
+- First Light: *Where the sun touches, Foto lives. Where it doesn't, something feeds.*
+- Vale: *Every shrine in the Vale has gone dark. Carry the light from lamp to lamp.*
+- Elder Canopy: *The forest floor drinks whatever falls. Keep to the high boughs.*
+- Prism Hollow: *One sunbeam, two doors. It cannot hold both.*
+- Temple: *The gnomon's shadow opens each gate in turn. Read the hour before you walk.*
+- Isles: *A bridge lives only while its anchor sees the sun. Watch the clouds.*
+- Hourpipe: *The pipes pour sunlight one hour at a time. Move when the next one wakes.*
+- Gloamcap: *By day the Gloam starves the light. At dusk the moonpetals open. Trust only the silver.*
+- Rimeglass: *Aim the sleeping sun-eye before you leave. When it wakes, you will be gone.*
+
+Add one opening camera glance per maze (about 1.5 s, before the first input) at its moving element: the gnomon shadow
+(Temple), the Shadow Fin and anchor (Isles), the sun-eye to P to lock line (Prism), the first sun-pipe (Hourpipe), and
+the sun-eye (Rimeglass).
+
+- **Accept when** no card is longer than about 15 words and no level can drain or kill Foto before the first input.

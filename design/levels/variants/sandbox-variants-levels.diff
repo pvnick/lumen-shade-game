@@ -1,0 +1,117 @@
+--- game/levels.js	2026-11-30 23:15:24.421050547 -0500
++++ /workspace/lumen-design-notes/sandbox-variants/levels.js	2026-12-01 00:29:34.897927690 -0500
+@@ -1,3 +1,6 @@
++// SANDBOX VARIANTS (lumen-design-notes): ?var=prism2,isles2,temple&half=0.10
++const __Q = (typeof location !== 'undefined') ? new URLSearchParams(location.search) : new URLSearchParams('');
++const VAR = __Q.get('var') || '';
+ // Lumen v5: puzzle mazes. Each level builds into its own world (own scene group, colliders, light occluders, lamps),
+ // using the builders main.js hands over in K. Logic state that changes the world (levers, crystal facings, doors,
+ // clouds) is a pure function of (time t, switch state sw) via def.apply(), so the in-browser solver (solver.js)
+@@ -256,14 +259,14 @@
+   const MAP = [   // north at the top; x grows to the east
+     '###########',
+     '###GGGGG###',
+-    '###GGGGG###',
+-    '#####D#####',
+-    '#.....#####',
+-    '#.#########',
+-    '#.#########',
+-    '#.#########',
+-    '#.#########',
+-    '#....P...R#',
++    (VAR.includes('prism3') ? '#REGGGGG###' : '###GGGGG###'),
++    (VAR.includes('prism3') ? '#.###D#####' : '#####D#####'),
++    VAR.includes('prism3') ? '#.###.#####' : (VAR.includes('prism2') ? (VAR.includes('noT') ? '#....R#####' : '#T...R#####') : '#.....#####'),
++    (VAR.includes('prism3') ? '#.###.#####' : '#.#########'),
++    (VAR.includes('prism3') ? '#.###.#####' : '#.#########'),
++    (VAR.includes('prism3') ? '#.###.#####' : '#.#########'),
++    (VAR.includes('prism3') ? '#.###.#####' : '#.#########'),
++    ((VAR.includes('prism2') || VAR.includes('prism3')) ? (VAR.includes('noR') ? '#Q...P....#' : VAR.includes('noQ') ? '#....P...R#' : '#Q...P...R#') : '#....P...R#'),
+     '#####.#####',
+     '#L...K..###',
+     '#S......###',
+@@ -285,7 +288,7 @@
+     marks: [],
+     start: [OX + cx(Sc[0]) + 1.2, 0, OZ + cz(Sc[1]), Math.PI / 2],
+     bounds: [OX + 0.5, OX + NX * CELL - 0.5, OZ + 0.5, OZ + NZ * CELL - 0.5],
+-    swInit: () => [3, 0],   // sun-eye faces west, prism faces north
++    swInit: () => VAR.includes('prism2') ? [3, 0, 2, 0] : VAR.includes('prism3') ? [3, 0, 2] : [3, 0],   // sun-eye faces west, prism faces north
+     swAffectsLight: true,
+   };
+   def.build = (K, w) => {
+@@ -340,6 +343,9 @@
+     const turn = (i, nm) => ({ pos: h.v(cx(i === 0 ? Kc[0] : Pc[0]), 0, cz(i === 0 ? Kc[1] : Pc[1])), r: 2.3,
+       label: () => `turn the ${nm} (now facing ${DIRN[w.sw[i]]})`, use: () => { w.sw[i] = (w.sw[i] + 1) % 4; }, say: () => `The ${nm} now faces ${DIRN[w.sw[i]]}.` });
+     w.inter.push(turn(0, 'sun-eye'), turn(1, 'prism'));
++    w.extraPr = [];
++    if (VAR.includes('prism2') || VAR.includes('prism3')) for (const [i, ch, nm] of [[2, 'Q', 'foot prism'], [3, 'T', 'head prism']]) { const c = find(ch); if (!c) continue; const cr = mkCrystal(c, 0x9ef7ff, false); w.extraPr.push([i, cr]);
++      w.inter.push({ pos: h.v(cx(c[0]), 0, cz(c[1])), r: 2.3, label: () => `turn the ${nm} (now facing ${DIRN[w.sw[i]]})`, use: () => { w.sw[i] = (w.sw[i] + 1) % 4; }, say: () => `The ${nm} now faces ${DIRN[w.sw[i]]}.` }); }
+     { // sun-lock socket on the east wall of R's cell
+       const g = new THREE.Group(); g.position.set(h.X(cx(Rc[0]) + 2.2), 1.3, h.Z(cz(Rc[1]))); h.add(g);
+       const ring = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.12, 8, 20), new THREE.MeshStandardMaterial({ color: 0xd8c8ff, emissive: 0x7050ff, emissiveIntensity: 1 })); ring.rotation.y = Math.PI / 2; g.add(ring);
+@@ -361,9 +367,9 @@
+     // lamp in the entry hall
+     h.lamp(cx(Lc[0]) - 1.5, 0, cz(Lc[1]) + 1.5, 'shrine', 'Prism Gate Shrine', [1.8, -1.2]);
+     // beams (one mesh per possible segment)
+-    w.beamMeshes = [0, 1, 2].map(() => { const m = beamMesh(K, 0xffe9a0); h.add(m); return m; });
++    w.beamMeshes = [0, 1, 2, 3, 4].map(() => { const m = beamMesh(K, 0xffe9a0); h.add(m); return m; });
+     w.segs = [];
+-    w.nav = buildNavGrid(K, h, ROWS, CELL, { doorGate: (x, z) => at(x, z) === 'D' ? ((w2) => w2.doorOpen) : null, acts: { [`${Kc[0]},${Kc[1]}`]: { sw: 0, kind: 'cycle', n: 4, label: 'turn the sun-eye' }, [`${Pc[0]},${Pc[1]}`]: { sw: 1, kind: 'cycle', n: 4, label: 'turn the prism' } },
++    w.nav = buildNavGrid(K, h, ROWS, CELL, { doorGate: (x, z) => at(x, z) === 'D' ? ((w2) => w2.doorOpen) : at(x, z) === 'E' ? ((w2) => w2.door2Open) : null, acts: { [`${Kc[0]},${Kc[1]}`]: { sw: 0, kind: 'cycle', n: 4, label: 'turn the sun-eye' }, [`${Pc[0]},${Pc[1]}`]: { sw: 1, kind: 'cycle', n: 4, label: 'turn the prism' }, ...((VAR.includes('prism2') || VAR.includes('prism3')) && find('Q') ? { [`${find('Q')[0]},${find('Q')[1]}`]: { sw: 2, kind: 'cycle', n: 4, label: 'turn the foot prism' }, ...(find('T') ? { [`${find('T')[0]},${find('T')[1]}`]: { sw: 3, kind: 'cycle', n: 4, label: 'turn the head prism' } } : {}) } : {}) },
+       start: [Sc[0], Sc[1]], goal: [5, 11] });
+     w.cellAt = at; w.cx = cx; w.cz = cz;
+     const ev = scanDay(K, def.day, () => K.smooth(0.04, 0.14, K.sunDir.y) * K.transmit(OX + cx(Kc[0]), 1.45, OZ + cz(Kc[1])) > 0.5);
+@@ -377,18 +383,18 @@
+     const sunUp = K.smooth(0.04, 0.14, K.sunDir.y);
+     const ex = OX + cx(Kc[0]), ez = OZ + cz(Kc[1]);
+     const lit = sunUp > 0 && K.transmit(ex, 1.45, ez) * sunUp > 0.5;
+-    w.eyeLit = lit; w.segs.length = 0; w.lockLit = false;
++    w.eyeLit = lit; w.segs.length = 0; w.lockLit = false; w.lock2Lit = false;
+     if (lit) {
+       let x = Kc[0], z = Kc[1], d = sw[0], guard = 0, sx = cx(x), sz = cz(z);
+       while (guard++ < 40) {
+         const nx = x + DIRS[d][0], nz = z + DIRS[d][1], c = at(nx, nz);
+-        if (c === '#' || (c === 'D' && !w.doorOpen) || c === 'K') { w.segs.push([sx, sz, cx(x) + DIRS[d][0] * 2.5, cz(z) + DIRS[d][1] * 2.5]); break; }
++        if (c === '#' || c === 'D' || c === 'E' || c === 'K') { w.segs.push([sx, sz, cx(x) + DIRS[d][0] * 2.5, cz(z) + DIRS[d][1] * 2.5]); break; }
+         x = nx; z = nz;
+-        if (c === 'R') { w.segs.push([sx, sz, cx(x) + 2.2, cz(z)]); w.lockLit = true; break; }
+-        if (c === 'P') { w.segs.push([sx, sz, cx(x), cz(z)]); sx = cx(x); sz = cz(z); d = sw[1]; }
++        if (c === 'R') { w.segs.push([sx, sz, cx(x) + (z === Rc[1] ? 2.2 : 0), cz(z) + (z === Rc[1] ? 0 : 2.2)]); if (z === Rc[1]) w.lockLit = true; else w.lock2Lit = true; break; }
++        const pi = { P: 1, Q: 2, T: 3 }[c]; if (pi !== undefined && sw[pi] !== undefined) { w.segs.push([sx, sz, cx(x), cz(z)]); sx = cx(x); sz = cz(z); d = sw[pi]; }
+       }
+     }
+-    w.doorOpen = w.lockLit;
++    w.doorOpen = w.lockLit; w.door2Open = w.lock2Lit;
+     w.door.on(!w.doorOpen);
+   };
+   def.light = (w, K, p) => {
+@@ -405,7 +411,7 @@
+   def.tick = (w, K, dt, t) => {
+     def.apply(w, K, t, false);
+     const yawOf = d => Math.atan2(DIRS[d][0], DIRS[d][1]);
+-    for (const [i, c] of [[0, w.eye], [1, w.prism]]) { const ty = yawOf(w.sw[i]); let dy = ty - c.head.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); c.head.rotation.y += dy * Math.min(1, dt * 8); }
++    for (const [i, c] of [[0, w.eye], [1, w.prism], ...w.extraPr]) { const ty = yawOf(w.sw[i]); let dy = ty - c.head.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); c.head.rotation.y += dy * Math.min(1, dt * 8); }
+     w.eye.cr.material.emissiveIntensity = w.eyeLit ? 3 : 0.4;
+     w.prism.cr.material.emissiveIntensity = w.segs.length > 1 ? 2.5 : 0.5;
+     w.lock.core.material.emissiveIntensity = w.lockLit ? 4 : 0;
+@@ -450,9 +456,9 @@
+   const cx = x => x * CELL + CELL / 2, cz = z => z * CELL + CELL / 2;
+   const Oc = find('O'), Sc = find('S'), Lc = find('L'), Vc = find('V'), Ac = find('A');
+   const GATES = { w: { f: 0.31, c: find('w'), along: 'x', name: 'West (dawn) gate', col: '#ffb35c', label: 'W' },
+-                  n: { f: 0.50, c: find('n'), along: 'z', name: 'North (noon) gate', col: '#fff1a0', label: 'N' },
+-                  e: { f: 0.70, c: find('e'), along: 'x', name: 'East (evening) gate', col: '#ff8a70', label: 'E' } };
+-  const HALF = 0.06;   // a gate stays open while the shadow is within this much of the day of its stone
++                  n: { f: VAR.includes('temple') ? +(__Q.get('nf') || 0.50) : 0.50, c: find('n'), along: 'z', name: 'North (noon) gate', col: '#fff1a0', label: 'N' },
++                  e: { f: VAR.includes('temple') ? +(__Q.get('ef') || 0.70) : 0.70, c: find('e'), along: 'x', name: 'East (evening) gate', col: '#ff8a70', label: 'E' } };
++  const HALF = VAR.includes('temple') ? +(__Q.get('half') || 0.10) : 0.06;   // a gate stays open while the shadow is within this much of the day of its stone
+   const inCourt = (x, z) => x >= 6 && x <= 14 && z >= 1 && z <= 5;
+   const inKeep = (x, z) => x <= 5 && z >= 1 && z <= 5;
+   const def = {
+@@ -661,6 +667,7 @@
+       w.storm = []; for (let i = 0; i < 3; i++) { const L = new THREE.PointLight(0xb8c8ff, 0, 60, 1.2); L.position.set(h.X(-29 + (i - 1) * 12), 24, h.Z(45 + i * 12)); h.add(L); w.storm.push(L); } }
+     // lamp on the start isle, the goal bloom on the Zenith isle
+     h.lamp(-3, 20, -3, 'shrine', 'Skyhearth', [1.6, 1.6]);
++    if (VAR.includes('isles2')) h.lamp(10.5, 12, 44.5, 'shrine', 'Fin Lee Lamp', [1.4, 0]);
+     { const [x, z, , y] = ISLES.G; const g = new THREE.Group(); g.position.set(h.X(x), y, h.Z(z)); h.add(g);
+       const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.2, 2.2, 6), new THREE.MeshStandardMaterial({ color: 0x4a8a4a })); stem.position.y = 1.1; g.add(stem);
+       const bloom = new THREE.Group(); bloom.position.y = 2.4; g.add(bloom);

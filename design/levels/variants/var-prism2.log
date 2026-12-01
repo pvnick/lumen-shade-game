@@ -1,0 +1,23 @@
+
+=== level 3 Prism Hollow [var=prism2]
+info {"nodes":44,"edges":53,"lamps":["Prism Gate Shrine"],"occ":127}
+events 0.325 Sun reaches the sun-eye | 0.677 Sun leaves the sun-eye
+SOLVE default (2-cycle horizon)    {"ok":true,"exp":37831,"ms":4935,"secs":38.6,"endF":0.361,"minM":"10"}
+     start (1,1)S     day1 f=0.12 m=100  
+     act   (5,2)K     day1 f=0.152 m=89 turn the sun-eye 
+     act   (5,4)P     day1 f=0.167 m=71 turn the prism 
+     act   (5,4)P     day1 f=0.17 m=66 turn the prism 
+     act   (5,4)P     day1 f=0.174 m=62 turn the prism 
+     wait  (3,2)      day1 f=0.244 m=100  
+     act   (1,4)Q     day1 f=0.292 m=50 turn the foot prism 
+     act   (1,4)Q     day1 f=0.296 m=46 turn the foot prism 
+     act   (1,9)T     day1 f=0.328 m=28 turn the head prism 
+SOLVE margin 15                    {"ok":true,"exp":28929,"ms":3542,"secs":39.9,"endF":0.369,"minM":"23"}
+SOLVE margin 25                    {"ok":true,"exp":25132,"ms":3208,"secs":40.8,"endF":0.375,"minM":"32"}
+SOLVE rush (no waiting)            {"ok":false,"exp":806,"ms":90,"secs":null}
+SOLVE rush sprint                  {"ok":false,"exp":3464,"ms":595,"secs":null}
+SOLVE no crystal turns (act:false) {"ok":false,"exp":17650,"ms":1070,"secs":null}
+NAIVE {"straightLineWalls":10,"shortest":"no route: the way is shut at the start (a gate/door/bridge must be opened first)","rush":{"route":"(1,1)S > (2,1) > (3,1) > (4,1) > (5,1) > (5,2)K > (5,3) > (5,4)P > (4,4) > (3,4) > (2,4) > (1,4)Q > (1,5) > (1,6) > (1,7) > (1,8) > (1,9)T > (2,9) > (3,9) > (4,9) > (5,9)R > (5,10)D > (5,11)G","result":"door shut at (5,10)D (f=0.19)"}}
+
+ERRORS []
+RESULT PASS

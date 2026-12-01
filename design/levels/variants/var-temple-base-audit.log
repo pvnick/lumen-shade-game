@@ -1,0 +1,23 @@
+
+=== level 4 Temple of the Sundial [baseline]
+info {"nodes":68,"edges":102,"lamps":["Noon Shrine"],"occ":131}
+events 0.250 West (dawn) gate opens | 0.370 West (dawn) gate closes | 0.440 North (noon) gate opens | 0.560 North (noon) gate closes | 0.640 East (evening) gate opens | 0.760 East (evening) gate closes
+SOLVE default (2-cycle horizon)    {"ok":true,"exp":6766,"ms":985,"secs":80.7,"endF":0.665,"minM":"70"}
+     start (10,1)S    day1 f=0.16 m=100  
+     wait  (6,3)      day1 f=0.256 m=100  
+     act   (4,5)V     day1 f=0.282 m=83 pull the dawn lever 
+     wait  (13,5)     day1 f=0.43 m=98  
+     wait  (13,8)     day1 f=0.642 m=100  
+SOLVE margin 15                    {"ok":true,"exp":6383,"ms":950,"secs":80.7,"endF":0.665,"minM":"70"}
+SOLVE margin 25                    {"ok":true,"exp":6183,"ms":849,"secs":80.7,"endF":0.665,"minM":"70"}
+SOLVE rush (no waiting)            {"ok":false,"exp":44,"ms":10,"secs":null}
+SOLVE rush sprint                  {"ok":false,"exp":44,"ms":12,"secs":null}
+SOLVE rush from f=0.10             {"ok":false,"exp":44,"ms":9,"secs":null}
+SOLVE rush from f=0.20             {"ok":false,"exp":44,"ms":10,"secs":null}
+SOLVE rush from f=0.30             {"ok":false,"exp":53,"ms":12,"secs":null}
+NAIVE {"straightLineWalls":3,"shortest":"no route: the way is shut at the start (a gate/door/bridge must be opened first)","rush":{"route":"(10,1)S > (9,1) > (9,2) > (9,3) > (9,4) > (10,4) > (10,5) > (10,6)n > (10,7) > (11,7) > (12,7) > (13,7) > (13,8) > (14,8)e > (15,8) > (16,8) > (17,8)A","result":"North (noon) gate shut at (10,6)n (f=0.18)"}}
+  audit progress 24
+AUDIT (maze-start samples outside startOK skipped: 20) 28 runs (2 checkpoints x 2 switch states x 12 times), 0 soft-locks, longest time-to-goal 173 s game time
+
+ERRORS []
+RESULT PASS

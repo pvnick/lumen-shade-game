@@ -89,3 +89,23 @@ section 7.*
 | R8 | Lamps | `Lamp_Shrine` ×2 | — | EXISTS | P1 |
 
 **Not in scope until asked:** changes to existing levels' geometry. Existing levels only get dressing (A1–A12).
+
+---
+
+## Readability cues (v6.1 playtest). These take priority over every predator and mimicry item above
+
+Rule: **no predator or mimicry dressing (A1–A12 and the per-maze dressing) may cover, tint, darken or imitate these cues.**
+The feeding threads, creep, smoke and mirror-shade stay out of the ring under Foto, off the bridge decks, off the
+gnomon tip and hour stones, and out of the goal chambers. A false light still has to read as false (violet-black, flame
+downward, no warm ring), so it can never be mistaken for R2 or R3.
+
+| # | Item | What it is | Where it's used | Mood and readability | Status | Priority |
+|---|---|---|---|---|---|---|
+| R1 | **Sweeping cloud shadows** | Projected or decal shadows under the drifting clouds, moving at the clouds' real speed (`CLOUDS`, v = 4). Sun and shade contrast is raised on the island tops (deep shade visibly darker, not pastel) | Drifting Isles, also the storm bank | The player reads "this anchor goes dark in N seconds" from the ground. Today the clouds read as dark rocks, and shade looks bright | NEW (shader/decal); the existing cloud meshes are kept | P1 |
+| R2 | **Glowing light-bridges** | Translucent warm-gold crystal decks with a visible energy tether to their sun-anchor crystal. Bright while solid; they flicker in step with the 3 s fade warning; gone when off | Isles (bridges 1 and 2), Rimeglass (A and B, ice-blue tint) | They must never look like wooden planks. A live bridge is the brightest walkable thing on screen | NEW (replaces the plank look on light-bridges only; rope bridges stay `stone-plank`) | P1 |
+| R3 | **Light ring under Foto** | A soft ground ring under Foto, colour-coded by light class: **gold** = sun or ward, **green** = dapple or moss, **violet** = deep shade or night (the dark feeding). It shrinks as the meter falls | Every level | The world-space twin of the HUD state. Violet is the "you are being fed on" colour; it is *never* used for anything safe | NEW (decal) | P1 |
+| R4 | **Gnomon tip and hour-stone edges** | A glowing edge on the gnomon's shadow tip, and an emissive rim on each hour stone that brightens while the tip is on it (gate open) | Temple of the Sundial (the stones move to f 0.31 / 0.42 / 0.62) | The shadow can be read from the ground; Neon said it "plays like traffic lights". The rim colour matches the gate colour (W amber, N pale gold, E coral) | NEW (emissive trim on existing geometry) | P1 |
+| R5 | **Lit goal chambers** | Each goal chamber is actually lit (real light, inside the light model), and the bloom or heart opens in a burst while the win panel waits 1.5–2 s | All mazes (Prism's Heart chamber first: B8) | The win has to *feel* like light winning. No DEEP SHADE state is ever visible at a win | NEW (lighting plus a VFX burst) | P1 |
+| R6 | **Prism sightline** | Each crystal door frame glows only while its own lock is lit. There's a faint dotted ghost line for the next beam path while F is held (if Coder builds the preview) | Prism Hollow redesign (doors D and E, locks R and R2, prism Q) | Cause and effect visible from the crystal | NEW | P2 |
+| R7 | **Elder Canopy floor** | A dark gloom floor with a faint glow, replacing the flat white void on High graphics (B10) | Elder Canopy | It reads as "the gloom that drinks light", not a missing texture | Fix to existing | P1 |
+| R8 | **Low-light vignette** | Move the smoke column to a screen-edge vignette, and dim Foto while keeping his rim light | All levels | Foto and his escape route are never hidden at low light | Change to existing VFX | P1 |
