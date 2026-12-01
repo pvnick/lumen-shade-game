@@ -22,7 +22,7 @@ tools/post.mjs            gltf-transform post (tints, webp, meshopt):  node post
 | lumen-trees.glb | 874 KB | 21.5k | Tree_Oak_A/B, Tree_Gloom (+ _LOD1 each) |
 | lumen-trees-elder.glb | 1.24 MB | 38k | Tree_Elder_A/B/C (+ _LOD1 each, ~2.8k tris) |
 | lumen-foliage.glb | 822 KB | 10.5k | bushes, fern, plants, grass, flowers, clover, mushrooms, rocks, pebbles, stepping stones |
-| lumen-village.glb | 1.59 MB | 52k | Cottage_Small (4x4 m walls), Cottage_Medium (6x5), Cottage_Long (6x4), Cottage_Wide (6x6), Cottage_Large (8x6), Wagon, Crate, Fence, Barrel, Stall, Bench, Lantern_Wall, Banner, Bucket, Crate_Apples, Vine_Hang_A/B |
+| lumen-village.glb | 1.49 MB | 52k | Cottage_Small (4x4 m walls), Cottage_Medium (6x5), Cottage_Long (6x4), Cottage_Wide (6x6), Cottage_Large (8x6), Wagon, Crate, Fence, Barrel, Stall, Bench, Lantern_Wall, Banner, Bucket, Crate_Apples, Vine_Hang_A/B |
 | lumen-mystic.glb | 549 KB | 14k | Crystal_Cluster_A/B/C, Prism_Base/Prism_Head, Anchor_Base/Anchor_Crystal, Island_A/B (+LOD1), Lamp_Post, Lamp_Shrine, Bridge_Plank/Post/Rope, Lever_Base(+Lever_Arm) |
 | lumen-temple.glb | 217 KB | 3.6k | Column, Column_Broken, Arch, Obelisk, Sundial, Gnomon, Altar, Rubble, Wall_Block |
 | vines/*.webp | 216 KB | – | 6 textures, 512² |
@@ -82,7 +82,7 @@ ever do change an occluder, rerun the solver test bot on all five mazes.)
 | `shrooms()` stem + cap instances | `Mushroom`, `Mushroom_Shelf` | `lib.instanced('Mushroom', list)` with per-instance `color` from `shroomCols`. The mushroom material is emissive, so it glows in shade. |
 | `meadow()` grass blades + glow tips | `Grass_Tall`, `Grass_Short`, `Clover`, `Flowers_A/B` | Replace about 1 in 6 `grass` instances with `Grass_Tall`/`Flowers_*` clumps (each clump is roughly 1.5 m wide, about 600–1700 tris), and keep the cheap blade batch for density. Keep the glowtip instances (they're the dreamy sparkle). Budget: 150 clumps ≈ 120k tris on high quality, and halve it on low (`quality==='low'`). |
 | `giant()` platform trees (Elder grove, z −20…60) | keep the trunk/platform geometry (colliders and occluders depend on it) and add **VineKit** | The giant trees are gameplay architecture, so don't replace them. Add `vines.spiral(center, 1.75, PLAT+1, 2.6)` per giant (it replaces the current single TubeGeometry vine), plus `vines.drape()` between bridge posts, all in **one** `vines.build([...])` call. Optionally scatter `Tree_Elder_*` at scale 1.6–2.2 as non-walkable background trees beyond the paths, each with a matching `occSph` (canopy: Elder_A centre (4.6, 9.7, −1.0) half (6.8, 7.0, 5.8); Elder_B (1.2, 9.1, −0.8) half (5.7, 7.0, 5.8); Elder_C (1.0, 10.5, −1.6) half (4.7, 5.2, 4.7), all ×scale). |
-| `bridge()` deck box + rails + posts | `Bridge_Plank`, `Bridge_Post`, `Bridge_Rope` | Keep the deck `box()` as the collider (`thin:true`) but hide its mesh. Instance `Bridge_Plank` every 0.34 m along the span (yaw = bridge yaw, a little random jitter in yaw and height), `Bridge_Post` where `inst('post')` is now (scale y 0.85), and `Bridge_Rope` scaled z = length (a 1 m rope running from the origin to z = −1) for the two hand ropes, with a sag via 3–4 segments. You can also wrap the hand ropes with `vines.drape()` leaves. |
+| `bridge()` deck box + rails + posts | `Bridge_Plank`, `Bridge_Post`, `Bridge_Rope` | Keep the deck `box()` as the collider (`thin:true`) but hide its mesh. Instance `Bridge_Plank` every 0.34 m along the span (yaw = bridge yaw, a little random jitter in yaw and height), `Bridge_Post` where `inst('post')` is now (scale y 0.85), and `Bridge_Rope` scaled z = length (a 1 m rope **centred on its origin**, z −0.5…0.5, so place it at the segment midpoint) for the two hand ropes, with a sag via 3–4 segments. You can also wrap the hand ropes with `vines.drape()` leaves. |
 | ruin props near z 60–126 | `Column`, `Column_Broken`, `Arch`, `Rubble`, `Wall_Block`, `Rock_A/B/C` + `vines.mossify(mat)` | Clone them as decoration, and add a `colCyl` (r 0.5) for each column. |
 | forest floor / clearing | `Fern`, `Plant_Broad`, `Bush`, `Bush_Flowers`, `Rock_*`, `Stepping_Stones` (on `pathStrip`) | Instance them. These are decoration only, with no occluders, and `cast:false` for the small ones. |
 
@@ -135,7 +135,7 @@ the dawn path and a `Lamp_Shrine` for the lamp. Your note said the sunny floor l
 | current | replace with |
 |---|---|
 | gnomon `h.box(gx,0,gz,1,8,1)` + gold cap | `Gnomon` (1×8 m shaft plus a gold pyramid cap; the same footprint as the box). Keep the box collider and occluder and hide its mesh. |
-| dial plane (`dial`) | `Sundial` (12.4 m disc with a gold ring and 12 hour stones). Scale it to the dial radius. The three gate hour stones stay the game's coloured ones. |
+| dial plane (`dial`) | `Sundial` (12.4 m disc, 0.06 m thick, with a gold ring and 12 hour stones; 0.41 m tall overall). Scale it to the dial radius. The three gate hour stones stay the game's coloured ones. |
 | crenellations `cg` boxes, keep | Add `Column`, `Column_Broken` and `Arch` at the court edges and gate frames (decoration plus `colCyl`), and `Wall_Block` with `vines.mossify` on the outer walls. |
 | altar `alt` cylinder + orb | `Altar` (the orb stays). |
 | shrines / lamps | `Lamp_Shrine` |
@@ -168,7 +168,7 @@ the dawn path and a `Lamp_Shrine` for the lamp. Your note said the sunny floor l
 |---|---|---|---|---|
 | `lumen-asset-forest` | /assets/packs/lumen-trees-elder.glb, lumen-temple.glb, /assets/vines/*.webp | 1.71 MB | 2.28 MB | ~1.5 MB |
 | `lumen-asset-nature` | /assets/packs/lumen-trees.glb, lumen-foliage.glb | 1.74 MB | 2.32 MB | ~1.6 MB |
-| `lumen-asset-world` | /assets/packs/lumen-village.glb, lumen-mystic.glb | 2.19 MB | 2.92 MB | ~1.8 MB |
+| `lumen-asset-world` | /assets/packs/lumen-village.glb, lumen-mystic.glb | 2.16 MB | 2.88 MB | ~1.8 MB |
 
 Steps (after the user approves, from the deploy-capable session):
 1. `user-Cloudflare execute {"code":"$file:/workspace/lumen-assets/deploy/deploy-asset-forest.js"}`, then the same for nature and world.
@@ -200,3 +200,11 @@ Originals are backed up in `/workspace/lumen-assets-backup-2026-11-30/`. Before/
 - **Fern and Plant_Broad:** they now use their own `Leaves_Bright` material (texture `src/restyled/Leaves_Bright_Dream.png`, from `tools/restyle_tex.py`). It's more lift and desaturation, Plant_Broad's leaf (the slate-blue one in the atlas, u 0.22–0.37) is recoloured to sage-mint, and there's a soft emissive (0.16, 0.18, 0.15) so the shaded side of the tall leaves stays pastel. Triangle counts are unchanged.
 - The crate, barrel and bucket saturation is unchanged (on hold).
 - Asset Worker payloads: forest 2.28 MB, nature 2.32 MB, world **2.92 MB** (under 3 MB, but that's the headroom; anything more for the village or mystic packs needs a fourth Worker or a regroup).
+
+## 9. Mobile pass (2026-12-01)
+- **Bridge_Rope** is centred now: z −0.5…0.5 (it used to run from 0 to −1, with the origin at the +z end). Place each instance at the segment midpoint with `sz = length`. That's what `integrate-art-packs` already does, so its ropes stop being offset by half a length.
+- **Cottages draw in 8 calls instead of 42–66.** Every kit piece imported its own copies of the materials. `merge_material_slots()` in `build_packs.py` now remaps each cottage to one slot per material before export: 8 primitives each (Small 42→8, Long 52→8, Wide and Medium 59→8, Large 66→8). The whole village pack went from 299 to 61 primitives. Renders match pixel for pixel (mean difference 0.06/255).
+- **Sundial** disc: 0.25 → 0.06 m thick (0.30 → 0.07 m at the game's 15/12.4 scale). The gold ring moved down with the top surface, and the hour stones keep the same visible height above the disc while resting on the ground. The overall height is 0.41 m (was 0.6).
+- The village pack is now post-processed with meshopt level `high` (`node tools/post.mjs in out 1024 512 high`). Merging the primitives cost about 65 KB of geometry compression. `high` adds meshopt's lossy attribute filters and gets it back: 1.59 MB → 1.49 MB. The difference isn't visible in renders. The world Worker payload went from 2.92 MB to 2.88 MB.
+- **Headroom:** if the world Worker needs more room, regroup to forest = trees-elder + mystic + vines (~2.73 MB) and world = village + temple (~2.3 MB). That means changing the `AP` route map (§5) in the main Worker.
+- Before/after renders: `preview/polish/mobile_*`.
