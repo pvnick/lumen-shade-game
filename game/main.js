@@ -557,12 +557,16 @@ const lodGroups = [];
 let lodT = 0;
 const artBatches = {};
 const vineCurves = [];
-const COTTAGE_SIZE = {
-  Cottage_Small: { w: 5.5, d: 5.6, h: 6.9 },
-  Cottage_Long: { w: 8.2, d: 5.6, h: 8.0 },
-  Cottage_Wide: { w: 8.2, d: 8.0, h: 8.0 },
-  Cottage_Large: { w: 9.7, d: 8.3, h: 8.0 },
+// Wall footprints from INTEGRATION.md §3 / ASSET_TABLE.md (not mesh AABBs).
+// Scale walls to the collider (sx = w/wallW, sz = d/wallD, sy = 1) and let eaves overhang.
+const COTTAGE_WALL = {
+  Cottage_Small: { w: 4, d: 4 },
+  Cottage_Medium: { w: 6, d: 5 },
+  Cottage_Long: { w: 6, d: 4 },
+  Cottage_Wide: { w: 6, d: 6 },
+  Cottage_Large: { w: 8, d: 6 },
 };
+const COTTAGE_NAMES = Object.keys(COTTAGE_WALL);
 const cottageLog = [];
 
 function artInst(name, t, o = {}) {
@@ -598,25 +602,33 @@ function placeClone(name, x, y, z, o = {}) {
   root.add(g);
   return g;
 }
+function cottageLocalScale(wallW, wallD, w, d, rot) {
+  // Scale is applied in model space, then extra yaw. After π/2, world X comes from local Z.
+  if (rot) return { sx: d / wallW, sz: w / wallD, rot };
+  return { sx: w / wallW, sz: d / wallD, rot: 0 };
+}
+function fitCottage(name, w, d, rot) {
+  const wall = COTTAGE_WALL[name];
+  const sc = cottageLocalScale(wall.w, wall.d, w, d, rot);
+  const worldW = rot ? sc.sz * wall.d : sc.sx * wall.w;
+  const worldD = rot ? sc.sx * wall.w : sc.sz * wall.d;
+  const stretch = Math.max(sc.sx, sc.sz) / Math.min(sc.sx, sc.sz);
+  return { name, ...sc, stretch, worldSx: worldW / w, worldSz: worldD / d };
+}
 function pickCottage(w, d) {
-  // Prefer the INTEGRATION.md variant, then the lowest XZ stretch vs actual AABB. May yaw+π/2 (swap axes).
+  // INTEGRATION.md §3 advisory: fit wall footprints, sy = 1, π/2 when the proxy is turned.
+  const near = (a, b) => Math.abs(a - b) <= 0.35;
+  if (near(w, 6) && near(d, 5)) return fitCottage('Cottage_Medium', w, d, 0);
+  if (near(w, 8) && near(d, 6)) return fitCottage('Cottage_Large', w, d, 0);
+  if (near(w, 6) && near(d, 8)) return fitCottage('Cottage_Large', w, d, Math.PI / 2);
+  if (near(w, 6) && near(d, 6)) return fitCottage('Cottage_Wide', w, d, 0);
+  if (near(w, 7) && near(d, 6)) return fitCottage('Cottage_Large', w, d, 0);
+  if (near(w, 6) && near(d, 7)) return fitCottage('Cottage_Large', w, d, Math.PI / 2);
+  if (near(w, 7) && near(d, 5)) return fitCottage('Cottage_Medium', w, d, 0);
   const cands = [];
-  for (const [name, sz] of Object.entries(COTTAGE_SIZE)) {
-    for (const rot of [0, Math.PI / 2]) {
-      const aw = rot ? sz.d : sz.w, ad = rot ? sz.w : sz.d;
-      const sx = w / aw, szs = d / ad;
-      const stretch = Math.max(sx, szs) / Math.min(sx, szs);
-      cands.push({ name, rot, sx, sz: szs, stretch, aw, ad });
-    }
-  }
-  cands.sort((a, b) => a.stretch - b.stretch || Math.abs(a.sx - a.sz) - Math.abs(b.sx - b.sz));
-  const sq = Math.abs(w - d) < 0.35;
-  const near = (a, b) => Math.abs(a - b) <= 0.6;
-  let hit = null;
-  if (near(w, 8) && near(d, 6)) hit = cands.find(c => c.name === 'Cottage_Large' && c.rot === 0);
-  if (!hit && sq) hit = cands.find(c => c.name === 'Cottage_Wide' && c.rot === 0 && c.stretch < 1.35) || cands.find(c => c.name === 'Cottage_Small' && c.stretch < 1.2);
-  if (!hit) hit = cands.find(c => c.stretch <= 1.3) || cands[0];
-  return hit;
+  for (const name of COTTAGE_NAMES) for (const rot of [0, Math.PI / 2]) cands.push(fitCottage(name, w, d, rot));
+  cands.sort((a, b) => a.stretch - b.stretch || Math.abs(a.sx - 1) + Math.abs(a.sz - 1) - (Math.abs(b.sx - 1) + Math.abs(b.sz - 1)));
+  return cands.find(c => c.stretch <= 1.2) || cands[0];
 }
 
 async function loadArt() {
@@ -671,7 +683,7 @@ function pathStrip(x1, z1, x2, z2, w) {
 // ---------------------------------------------------------------- village
 const roofGeo = new THREE.ConeGeometry(1, 1, 4); roofGeo.rotateY(Math.PI / 4); roofGeo.translate(0, 0.5, 0);
 function cottage(x, z, w, d, h, yaw, wallM, roofM) {
-  const pick = lib && (lib.has('Cottage_Wide') || lib.has('Cottage_Small') || lib.has('Cottage_Long') || lib.has('Cottage_Large')) ? pickCottage(w, d) : null;
+  const pick = lib && COTTAGE_NAMES.some(n => lib.has(n)) ? pickCottage(w, d) : null;
   const usePack = !!(pick && lib.has(pick.name));
   box(x, 0, z, w, h, d, wallM, yaw, { tex: true, mesh: !usePack });
   const rh = h * 0.75;
@@ -680,9 +692,8 @@ function cottage(x, z, w, d, h, yaw, wallM, roofM) {
   const c = Math.cos(yaw), s = Math.sin(yaw);
   const L = (lx, lz) => [x + c * lx + s * lz, z - s * lx + c * lz];
   if (usePack) {
-    const sy = (pick.sx + pick.sz) * 0.5;
-    placeClone(pick.name, x, 0, z, { yaw: yaw + pick.rot, sx: pick.sx, sy, sz: pick.sz });
-    cottageLog.push({ x, z, w, d, h, yaw, model: pick.name, rot: pick.rot, sx: +pick.sx.toFixed(3), sy: +sy.toFixed(3), sz: +pick.sz.toFixed(3), stretch: +pick.stretch.toFixed(3) });
+    placeClone(pick.name, x, 0, z, { yaw: yaw + pick.rot, sx: pick.sx, sy: 1, sz: pick.sz });
+    cottageLog.push({ x, z, w, d, h, yaw, model: pick.name, rot: pick.rot, sx: +pick.sx.toFixed(3), sy: 1, sz: +pick.sz.toFixed(3), stretch: +pick.stretch.toFixed(3), worldSx: +pick.worldSx.toFixed(3), worldSz: +pick.worldSz.toFixed(3) });
   } else {
     for (const side of [-1, 1]) {
       const [dx, dz] = L(0, side * (d / 2 + 0.03));
