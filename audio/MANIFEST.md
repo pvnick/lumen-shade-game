@@ -1,47 +1,58 @@
 # Lumen audio manifest
 
-Updated: 2026-11-30 22:50 America/New_York.
+Updated: 2026-11-30 23:00 America/New_York.
 
-**Status: no audio generated this turn.** ElevenLabs `account_get_usage` requires a `user_read` re-authorization; generation was not started, so there is no credit-usage delta to report.
+**Status: no audio generated.** ElevenLabs `account_get_usage` still needs a `user_read` grant; generation was not started. Prompts and gains below were drafted by Gemini Neon (High) and reviewed (see `PLAN.md` § Neon review and `neon-draft/`).
 
-Existing shipped music (not in this folder; documented for hooks):
+Delivery format is **`.mp3`** (not `.ogg`) for Safari / `decodeAudioData` compatibility with the shipped loops. Gains are suggested playback levels after LUFS normalize; the sfx bus (0.9) is hotter than the music master (default 0.36).
 
-| File (live / game) | Purpose | World | Trigger / hook | Loop | Suggested vol / bus | Bytes | Duration |
+## Shipped music (not in this folder)
+
+| File | Purpose | Hook | Loop | Bus | Bytes | Duration | LUFS |
 |---|---|---|---|---|---|---|---|
-| `audio/day.mp3` | Global day music | all | `music.start` / `music.update` day gain | yes | music bus, gain `dayAmt * 0.9` | 1,392,812 | 116.000 s decoded |
-| `audio/night.mp3` | Global night music | all | `music.update` night gain | yes | music bus, gain `(1-dayAmt) * 1.0` | 1,366,316 | 113.800 s decoded |
-| `audio/shade.mp3` (v3a) | Global deep-shade layer | all | `music.update` shade gain → master | yes | master (bypasses muffler), up to ~1.1 | 560,516 | 80.000 s decoded |
+| `audio/day.mp3` | Global day | `music.update` day gain | yes | music bus, `dayAmt * 0.9` | 1,392,812 | 116.000 s | −17.6 |
+| `audio/night.mp3` | Global night | `music.update` night gain | yes | music bus, `(1-dayAmt) * 1.0` | 1,366,316 | 113.800 s | −20.1 |
+| `audio/shade.mp3` (v3a) | Global shade | `music.update` shade gain | yes | master (bypass muffler) | 560,516 | 80.000 s | −22.5 |
 
-Planned first-batch files (all `status: pending`):
+Those three already total **3,319,644 bytes (3.17 MiB)** and live on three Workers. New files need their own Worker (or a split).
 
-## Ambience
+## Batch 1A — ambience (pending)
 
-| File | Purpose | World | Hook | Loop | Bus / vol | Prompt (short) |
+| File | World | Hook | Loop | Gain | API dur | Prompt source |
 |---|---|---|---|---|---|---|
-| `ambience/vale.ogg` | Vale bed | vale | new `ambience` on music bus, select by `LEVELS[].id` | yes | music bus 0.25–0.40 | See PLAN.md §7 vale prompt |
-| `ambience/first-light.ogg` | Tutorial dawn bed | first-light | same | yes | music bus 0.25–0.40 | PLAN.md §7 |
-| `ambience/elder-canopy.ogg` | Canopy bed | elder-canopy | same | yes | music bus 0.25–0.40 | PLAN.md §7 |
-| `ambience/prism-hollow.ogg` | Cave bed | prism-hollow | same | yes | music bus 0.25–0.40 | PLAN.md §7 |
-| `ambience/sundial-temple.ogg` | Temple bed | sundial-temple | same | yes | music bus 0.25–0.40 | PLAN.md §7 |
-| `ambience/drifting-isles.ogg` | Sky-island bed | drifting-isles | same | yes | music bus 0.25–0.40 | PLAN.md §7 |
+| `ambience/vale.mp3` | vale | new ambience on music bus | yes | 0.35 | 22 s | neon-draft/PROMPTS.md |
+| `ambience/first-light.mp3` | first-light | same | yes | 0.30 | 22 s | same |
+| `ambience/elder-canopy.mp3` | elder-canopy | same | yes | 0.38 | 24 s | same |
+| `ambience/prism-hollow.mp3` | prism-hollow | same | yes | 0.34 | 24 s | same |
+| `ambience/sundial-temple.mp3` | sundial-temple | same | yes | 0.35 | 22 s | same |
+| `ambience/drifting-isles.mp3` | drifting-isles | same | yes | 0.36 | 24 s | same |
 
-## SFX
+## Batch 1B — core SFX (pending)
 
-| File | Purpose | World | Hook | Loop | Bus / vol |
-|---|---|---|---|---|---|
-| `sfx/footstep-grass.ogg` | Grass/soil step | vale, first-light, forest | **new** walk cycle | no | sfx 0.25–0.40 |
-| `sfx/footstep-stone.ogg` | Stone step | sundial-temple, paths | **new** | no | sfx 0.30–0.45 |
-| `sfx/footstep-wood.ogg` | Wood / bridge step | elder-canopy | **new** | no | sfx 0.30–0.45 |
-| `sfx/footstep-crystal.ogg` | Crystal floor step | prism-hollow | **new** | no | sfx 0.25–0.40 |
-| `sfx/footstep-cloud.ogg` | Cloud / sky step | drifting-isles | **new** | no | sfx 0.20–0.35 |
-| `sfx/jump.ogg` | Jump / double jump | all | **new** (Space) | no | sfx 0.35 |
-| `sfx/land.ogg` | Land | all | existing `sfx('land')` | no | sfx 0.40 |
-| `sfx/lever.ogg` | Lever | canopy / where levers exist | existing `sfx('use')` (split by interact type) | no | sfx 0.45 |
-| `sfx/crystal-turn.ogg` | Crystal / prism turn | prism-hollow | existing `sfx('use')` (split) | no | sfx 0.45 |
-| `sfx/beam-hit.ogg` | Sunbeam hits sun-lock | prism-hollow | existing `K.sfx('chime')` on `lockLit` — should be a new name so `levelDone` can keep `chime` | no | sfx 0.50 |
-| `sfx/lamp-rest.ogg` | Rest at lamp until dawn | all lamps | **new** when `resting` becomes true | no | sfx 0.40 |
-| `sfx/warn.ogg` | Danger warning | all | existing `sfx('warn')` | no | sfx 0.55 |
-| `sfx/death.ogg` | Death | all | existing `sfx('die')` | no | sfx 0.55 |
-| `sfx/level-solved.ogg` | Level solved | all mazes / vale clear | existing `sfx('chime')` in `levelDone()` only | no | sfx 0.50 |
+| File | Cue | Hook | Gain | Notes |
+|---|---|---|---|---|
+| `sfx/footstep-grass.mp3` | footstep-grass | **new** | 0.18 | jitter 0.90–1.12 |
+| `sfx/footstep-stone.mp3` | footstep-stone | **new** | 0.20 | |
+| `sfx/footstep-wood.mp3` | footstep-wood | **new** | 0.22 | |
+| `sfx/footstep-crystal.mp3` | footstep-crystal | **new** | 0.18 | |
+| `sfx/footstep-cloud.mp3` | footstep-cloud | **new** | 0.15 | |
+| `sfx/jump.mp3` | jump | **new** | 0.28 | |
+| `sfx/land.mp3` | land | existing `sfx('land')` | 0.32 | |
+| `sfx/lever.mp3` | lever | split `sfx('use')` | 0.36 | |
+| `sfx/crystal-turn.mp3` | crystal-turn | split `sfx('use')` | 0.36 | |
+| `sfx/beam-hit.mp3` | beam-hit | split Prism `chime` on lockLit | 0.46 | |
+| `sfx/lamp-rest.mp3` | lamp-rest | **new** when resting starts | 0.34 | |
+| `sfx/warn.mp3` | warn | existing `sfx('warn')` | 0.55 | audible if music muted |
+| `sfx/death.mp3` | die | existing `sfx('die')` | 0.50 | |
+| `sfx/level-solved.mp3` | chime | existing `sfx('chime')` in `levelDone()` only | 0.48 | |
 
-Full prompts are in `PLAN.md` and `manifest.json`.
+## Batch 1C — if credits remain
+
+| File | Cue | Hook | Gain |
+|---|---|---|---|
+| `sfx/rekindle.mp3` | rekindle | existing | 0.40 |
+| `sfx/open.mp3` | open | existing | 0.44 |
+| `sfx/creep.mp3` | creep | existing | 0.42 |
+| `sfx/tick.mp3` | tick | existing | 0.34 |
+
+Full prompts, API parameters, and hook strings are in `manifest.json` and `PLAN.md` §7.

@@ -5,6 +5,21 @@ Scope: read-only audit of existing audio + a first-batch plan. **No files were g
 
 ---
 
+## Neon review (2026-11-30 22:54–22:59 America/New_York)
+
+Google Gemini Neon (High) via Antigravity (`agy --model=gemini-4-neon-high`) drafted, from this folder only:
+
+- `neon-draft/THEMES.md` — per-world Phase 2 music briefs and Batch 1 ambience pictures
+- `neon-draft/PROMPTS.md` — revised ElevenLabs `text_to_sound_v2` prompts and API params
+- `neon-draft/MANIFEST-REVIEW.md` — format, gain, schema, and batch-order critique
+
+The audit in §§1–6 (file inventory, loop seams, mixer hooks, live sizes, credit-check failure) is original measurement, not Neon. Section 7 and the manifest were then **reviewed and accepted with edits**:
+
+- **Accepted:** rewrite prompts to lead with materials/envelope and drop negative-token traps (“no birds…”, “not gory”, “sigh of light”) that can make the SFX model attend to the forbidden noun; no wordless choir / vocal formants; prefer **`.mp3`** delivery (Safari/`decodeAudioData`, matches shipped day/night/shade); recalibrate SFX *suggested* gains because the sfx bus is 0.9 into destination while music master defaults to `0.6² = 0.36`; Batch 1C (`rekindle`, `open`, `creep`, `tick`) next if credits remain, before new UX cues or music; 1.5–2.0 s world-ambience crossfade; music mute also mutes ambience; footstep playback-rate jitter in the mixer rather than spending credits on variants first; loader-ready manifest fields (`gain`, `cue`, `hook_status`, `pitch_jitter`, `cooldown_ms`).
+- **Corrected:** Neon’s “Batch 1 (~1.82 MB) fits in a single 3 MB Worker” is true **for the new files alone**. The three *already shipped* loops are 1,392,812 + 1,366,316 + 560,516 = **3,319,644 bytes (3.17 MiB)** and are already split across `lumen-audio-day` / `lumen-audio-night` / `lumen-audio-shade`. New ambience should be a **new Worker** (or split), not packed with the existing music. Size figures for ungenerated files remain estimates.
+- **Held:** first generation is still 6 ambience loops, then the 14 core SFX. No music tracks until a successful credit check shows plenty left. Do not replace shipped `shade-v3a`.
+
+
 ## 1. Inventory — `/workspace/shade-game-audio`
 
 11 files. No metadata tags beyond encoder (`Lavf` / `Lavc`). No filename or tag evidence of vocals; vocal presence was not verified by ear or transcription. README in the game tree says day/night came from ElevenLabs Music (`eleven_music_v2`) and the first shade layer was derived from the night theme (pitched down an octave, filtered, echoed). `shade-v3a` is a later alternate (see below).
@@ -145,72 +160,81 @@ When the connector is re-authorized: check `account_get_usage` before and after 
 
 ---
 
-## 7. Creative plan (first batch + later music)
+## 7. Creative plan (Neon-drafted themes & prompts, reviewed)
 
-Style for everything: mystical, dreamy, instrumental. No vocals, no lyrical humming, no speech. Soft, luminous, slightly uncanny — Foto is a small spirit of light, and the shade drinks him.
+Style: mystical, dreamy, instrumental. No vocals, no speech, no choir phonemes. Soft, luminous, slightly uncanny. Foto is a small spirit of light; the shade drinks him.
 
-### Music themes (not in the first generation batch)
+Ambience beds must sit *under* the existing global day/night music: unpitched or harmonically neutral, no lead melody, no sudden events that expose a 22–24 s loop. Route a new `ambience` gain into the **music bus** (muffles and ducks in shade; muted with **M**). Crossfade 1.5–2.0 s when `LEVELS[].id` changes.
 
-These are briefs for a later music pass, after ambience/SFX and a credit check. Each world should eventually have a short identifiable motif that can live over or instead of the global day bed, plus a dusk/night color.
+Delivery: **MP3**, 48 kHz (96 kbps stereo ambience; 64–96 kbps mono SFX), true peak ≤ −1.0 dBFS. Loudness: ambience ≈ −20 LUFS, SFX ≈ −16 LUFS. Then apply the suggested **playback gains** below, which are lower than a naive 0.3–0.45 because the sfx bus (0.9 to destination) is much hotter than the music master (default 0.36).
 
-- **Sunlit Vale** — Open, pastoral, hopeful. Soft plucked strings or a gentle harp ostinato, warm pads, a simple rising four-note “sun” figure. Village bells very distant and sparse; forest leaves as texture, not cartoon birds stacked on top of the music. Night: the same motif slower, more flute/pad, fewer plucks.
-- **First Light** — The tutorial: the Vale idea reduced to almost a lullaby. Sparse, clear, teaching-safe. One or two instruments. Should feel like dawn learning to be a day theme, not a new genre.
-- **Elder Canopy** — Vertical and woody. Low drones like huge trunks, higher glassy harmonics like leaves in sun, a slow swaying meter (rope bridges). Darker in the gloom under the Elder wall; never horror-jump, but older and heavier than the Vale.
-- **Prism Hollow** — Subterranean and refractive. Crystal-like bell tones, slow filtered noise like underground air, a minor-key motif that “bends” (small pitch drifts) the way the sunbeams bend. Dry, not a huge cave slapback that muddies dialogue-less space. When a beam is held, music can open slightly (brighter harmonic) — that would be a later interactive hook.
-- **Temple of the Sundial** — Stone, open air, ceremonial but not martial. Soft low choir-like pads (wordless, no phonemes), a measured pulse like a gnomon’s shadow crawling, golden midrange. Motif in a simple descending fifth, solar and calm.
-- **Drifting Isles** — Weightless. High airy pads, slow harmonic clouds, barely-there wind chimes, a floating unresolved progression. Less bass than the other worlds. Bridges of light could be hinted with a thin shimmer, not a fanfare.
+### Phase 2 music themes (do not generate in Batch 1)
 
-Global **shade** layer (already exists): keep a single cross-world shade bed, or later offer a slightly darker tint per world. Do not replace v3a in this first batch.
+Neon’s briefs, condensed and accepted:
 
-### Ambience loops (first batch — generate these)
+- **Sunlit Vale (`vale`)** — Warm major with a spare Lydian lift. Rising four-note “sun” figure (step, fifth, settle), never a fanfare. Day: nylon harp / soft guitar, felt-piano harmonics, muted viola/cello, rare kalimba flecks. Night: the same motif slower; breathy alto flute and muted celesta, fewer plucks. This motif can later be echoed, not replaced, by other worlds.
+- **First Light (`first-light`)** — Vale idea as a lullaby: major pentatonic, two or three notes and generous silence. Day: at most two voices (felt piano + soft harp/celesta). Teaching-safe headroom for tutorial cues.
+- **Elder Canopy (`elder-canopy`)** — Swaying Dorian / minor in a slow 6/8, heavier and older than the Vale. Low trunk drones, glassy high harmonics like sunlit leaves, woody rather than horror.
+- **Prism Hollow (`prism-hollow`)** — Refractive Aeolian / minor. Crystal bells, dry cave air (not huge slapback), small pitch drifts like bent sunbeams. No music-bed in the Batch 1 ambience.
+- **Temple of the Sundial (`sundial-temple`)** — Solar Mixolydian, descending fifth, ceremonial but not martial. Soft instrumental pads (muted horn / cello / harmonium — **not** choir). Measured pulse like a shadow crawling.
+- **Drifting Isles (`drifting-isles`)** — Unresolved Lydian / suspended ninths, least bass of the six, high airy pads and thin shimmer for light-bridges, never a fanfare.
 
-One seamless 20–25 s loop per world, `loop=true`, instrumental bed without a lead melody so it can sit under the existing day/night music (suggested bus: new `ambience` gain into the **music bus**, so it muffles and ducks in shade with day/night; suggested level 0.25–0.40). Stereo, later loudness-normalized to about **−20 LUFS**, encoded ~96 kbps.
+Global **shade** (`shade-v3a` + synth drone) stays the cross-world threat in Batch 1.
 
-Prompts to use (also copied into `manifest.json`):
+### Batch 1A — ambience loops (generate first)
 
-1. **vale** — `Seamless looping ambient bed, no melody and no vocals. Mystical dreamy sunlit valley: soft wind in grass and distant leaves, very sparse faraway village-like wooden wind chimes, warm air, gentle pastoral atmosphere. Instrumental only, wide stereo, no sudden events, no birds stacked in a pattern, no footsteps, no speech. Smooth loop.`
-2. **first-light** — `Seamless looping ambient bed, no melody and no vocals. Quiet dawn meadow at first light: soft dew-air hush, distant gentle breeze, a few very far soft insect-like sparkles, warm and safe, tutorial-calm. Instrumental only, sparse, no sudden sounds, no speech, smooth loop.`
-3. **elder-canopy** — `Seamless looping ambient bed, no melody and no vocals. Ancient giant-tree canopy high above a fern gloom: deep woody air, slow creaks of huge branches, rustling leaves far overhead, distant dripping in the shade below, mystical and heavy but not scary. Instrumental only, no speech, no animals screaming, smooth loop.`
-4. **prism-hollow** — `Seamless looping ambient bed, no melody and no vocals. Subterranean crystal cave: slow hollow air, soft glassy resonances, distant water drip, faint shimmer like light through quartz, dark and beautiful, dry-ish cave, no melody, no vocals, no sudden hits, smooth loop.`
-5. **sundial-temple** — `Seamless looping ambient bed, no melody and no vocals. Open-air sandstone temple around a great sundial: warm stone heat shimmer, soft open-air wind across courtyards, very distant soft cloth or banner flutter, calm ceremonial space, dry and golden, no crowd, no speech, no melody lead, smooth loop.`
-6. **drifting-isles** — `Seamless looping ambient bed, no melody and no vocals. Floating sky islands above a sea of cloud: high thin wind, soft cloud-like airy hush, distant open-sky space, weightless and dreamy, no birds close to the mic, no melody, no vocals, no sudden events, smooth loop.`
+`text_to_sound_v2`, `loop: true`. Suggested music-bus gains in parentheses.
 
-Target filenames: `ambience/vale.ogg`, `ambience/first-light.ogg`, `ambience/elder-canopy.ogg`, `ambience/prism-hollow.ogg`, `ambience/sundial-temple.ogg`, `ambience/drifting-isles.ogg`. Raw ElevenLabs output in `raw/`.
+1. **`ambience/vale.mp3`** (22 s, influence 0.45, gain 0.35) — *Seamless looping natural outdoor ambience of a warm sunlit meadow bordering a quiet forest. Soft steady summer breeze moving through tall grass and leafy trees, open warm valley air, subtle wide stereo space, barely audible faraway wooden wind-chime shimmer drifting softly on the breeze. Continuous even texture with smooth gentle air movement. No voices, no melody, no sudden transients.*
+2. **`ambience/first-light.mp3`** (22 s, 0.45, gain 0.30) — *Seamless looping quiet dawn meadow ambience at first sunrise. Cool dew-softened outdoor stillness, feather-light breeze grazing low grass, delicate airy warmth of early morning light in a sheltered clearing, wide stereo, sparse and calm. Steady whisper-quiet natural air bed with no prominent events. No voices, no melody, no sudden transients.*
+3. **`ambience/elder-canopy.mp3`** (24 s, 0.45, gain 0.38) — *Seamless looping outdoor ambience high inside an ancient giant redwood forest canopy. Deep resonant wind moving slowly through massive treetops far overhead, vast woody timber stillness, soft layered rustling of high foliage, faint hushed coolness of deep shaded ferns far below, wide stereo, solemn and serene. Continuous smooth texture without sharp cracks or loud creaks. No voices, no melody, no sudden transients.*
+4. **`ambience/prism-hollow.mp3`** (24 s, 0.50, gain 0.34) — *Seamless looping ambience of a quiet dry subterranean quartz crystal cavern. Slow cool underground air drifting softly through smooth stone galleries, subtle hollow mineral room tone, whisper-faint delicate crystalline air shimmer like stillness inside glass chambers, controlled dry acoustics, wide stereo, hushed and serene. Even continuous texture without prominent drips or metallic rings. No voices, no melody, no sudden transients.*
+5. **`ambience/sundial-temple.mp3`** (22 s, 0.45, gain 0.35) — *Seamless looping outdoor ambience of a sun-warmed empty sandstone temple courtyard open to the sky. Soft dry warm breeze gliding across weathered carved stone walls and pillars, spacious golden courtyard air resonance, very faint distant flutter of dry linen cloth in steady light wind, wide stereo, serene and ceremonial. Even continuous airflow with no sharp snaps. No voices, no melody, no sudden transients.*
+6. **`ambience/drifting-isles.mp3`** (24 s, 0.45, gain 0.36) — *Seamless looping high-altitude sky ambience above a quiet sea of clouds. Thin silky laminar breeze drifting weightlessly through open air, soft pillowy cloud-hush, expansive open-horizon stereo width, light and airy with minimal low bass rumble, serene and dreamlike. Continuous smooth airflow without howling gusts or whistling peaks. No voices, no melody, no sudden transients.*
 
-### Improved SFX set (first batch — generate after ambience)
+Post: 0.6–0.8 s equal-power crossfade on the WAV before MP3 encode; check first/last sample jump and 10 ms RMS; high-pass rumble if needed (keep elder-canopy clean below ~100 Hz so it does not fight the 55 Hz drone). Estimated ~264–288 KB each, well under 3 MB per file. Host in a **new** audio Worker (see correction above).
 
-Normalize to about **−16 LUFS**, short **mono**, no loop unless noted. Keep well under 3 MB (these will be a few tens of KB).
+### Batch 1B — core SFX (generate after 1A)
 
-| Planned file | Hook | Bus / vol (suggested) | Duration | Prompt |
-|---|---|---|---|---|
-| `sfx/footstep-grass.ogg` | **New hook needed** (walk/run cycle; grass / Vale / First Light / forest floor) | sfx bus, 0.25–0.4, slightly randomized playback rate later | 0.3–0.5 s | `Single soft footstep on lush grass and soil, light small creature, dry-ish not squelchy, no vocals, no music, short one-shot, no reverb tail longer than 200 ms.` |
-| `sfx/footstep-stone.ogg` | **New hook** (temple stone, vale paths) | sfx, 0.3–0.45 | 0.3–0.5 s | `Single light footstep on weathered sandstone, small spirit, soft tap not heavy boots, short dry, no vocals, no music, one-shot.` |
-| `sfx/footstep-wood.ogg` | **New hook** (Elder Canopy rope bridges / platforms) | sfx, 0.3–0.45 | 0.3–0.5 s | `Single light footstep on old wood planks of a rope bridge, faint creak, small creature, short, no vocals, no music, one-shot.` |
-| `sfx/footstep-crystal.ogg` | **New hook** (Prism Hollow) | sfx, 0.25–0.4 | 0.3–0.5 s | `Single light footstep on smooth crystal and glass-like stone, faint delicate chime in the impact, short, no vocals, no music, one-shot.` |
-| `sfx/footstep-cloud.ogg` | **New hook** (Drifting Isles) | sfx, 0.2–0.35 | 0.35–0.55 s | `Single soft footstep on a spongy cloud-like sky island surface, airy poof, weightless, short, no vocals, no music, one-shot.` |
-| `sfx/jump.ogg` | **New hook** (Space / double jump; Foto clip already exists) | sfx, 0.35 | 0.35–0.6 s | `Light magical jump whoosh of a small spirit of light leaving the ground, soft and dreamy, short upward air, no vocals, no music, one-shot.` |
-| `sfx/land.ogg` | Replace or layer on existing `sfx('land')` (hard land `vel.y < -6`) | sfx, 0.4 | 0.3–0.5 s | `Soft landing impact of a small light spirit, gentle body and foot settle, not a crash, short, no vocals, no music, one-shot.` |
-| `sfx/lever.ogg` | Map to `sfx('use')` when the interact is a lever (or replace `use` for levers) | sfx, 0.45 | 0.5–0.8 s | `Wooden and bronze lever being pulled by a small creature, satisfying mechanical clunk with a faint magical glow, short, no vocals, no music, one-shot.` |
-| `sfx/crystal-turn.ogg` | Map to `sfx('use')` when the interact is a crystal / sun-eye / prism | sfx, 0.45 | 0.5–0.9 s | `A large quartz prism turning on a pedestal, glassy rotational scrape and a soft tonal lock at the end, mystical, short, no vocals, no music, one-shot.` |
-| `sfx/beam-hit.ogg` | Map to Prism Hollow `K.sfx('chime')` on sun-lock (leave victory `chime` for `levelDone`) | sfx, 0.5 | 0.8–1.4 s | `A focused sunbeam striking and filling a crystal sun-lock, bright refractive shimmer and a warm magical confirm, not a victory fanfare, no vocals, no music, one-shot.` |
-| `sfx/lamp-rest.ogg` | **New hook** when rest begins at a lamp (`resting = true`) | sfx, 0.4 | 1.0–1.8 s | `Settling to rest beside a warm shrine lamp until dawn: soft flame bloom, gentle safe sigh of light, comforting, no vocals, no music, short one-shot with a smooth tail.` |
-| `sfx/warn.ogg` | Replace existing `sfx('warn')` | sfx, 0.55 (must stay audible when music is muted) | 0.6–1.0 s | `Urgent but not shrill danger warning for a dreamy game, two or three soft tonal pulses, like light flickering in alarm, no scream, no vocals, no music, one-shot.` |
-| `sfx/death.ogg` | Replace existing `sfx('die')` | sfx, 0.55 | 1.0–1.8 s | `A small spirit of light dying as shade drinks the last of his luminescence: fading glow, soft ash and smoke, descending and sad, not gory, no vocals, no music, one-shot.` |
-| `sfx/level-solved.ogg` | Replace `sfx('chime')` in `levelDone()` only | sfx, 0.5 | 1.5–2.5 s | `Gentle mystical level-solved chime, dreamy four-note rising resolution, warm bells and soft pad, triumphant but quiet, instrumental, no vocals, no speech, one-shot.` |
+`loop: false`. Hook names must stay accurate. Pitch jitter on footsteps at playback time.
 
-Optional soon after (not first batch unless credits are clearly plentiful): `rekindle` (already hooked), `creep` (already hooked), `tick`, `open` (gates/bridges), climb start, wait-at-lamp toggle, UI click. Music themes only after ambience + core SFX and a second credit check.
+| File | Hook | Dur (API / trim) | Gain | Influence | Prompt |
+|---|---|---|---|---|---|
+| `sfx/footstep-grass.mp3` | **New** walk cycle (vale, first-light, forest) | 0.5 / ~0.25 s | 0.18 | 0.60 | Single isolated light footstep of a tiny nimble barefoot creature stepping softly onto dry meadow grass and firm earth. Delicate muted brush of blades and faint soft pad contact, crisp and brief, close dry foley recording, decay under 200 ms. Dry one-shot, no music, no voices. |
+| `sfx/footstep-stone.mp3` | **New** (temple, stone paths) | 0.5 / ~0.22 s | 0.20 | 0.60 | Single isolated light soft footstep of a small agile spirit stepping on dry weathered sandstone tile. Subtle muted soft tap with tiny fine dust grit, feather-light not heavy boots, close dry foley recording, very short decay under 180 ms. Dry one-shot, no music, no voices. |
+| `sfx/footstep-wood.mp3` | **New** (elder-canopy bridges) | 0.5 / ~0.25 s | 0.22 | 0.60 | Single isolated light footstep of a tiny nimble creature on an old weathered timber plank of a suspended wooden bridge. Soft hollow wooden tap with a whisper-faint warm timber resonance, feather-light impact, close dry foley recording, decay under 220 ms. Dry one-shot, no music, no voices. |
+| `sfx/footstep-crystal.mp3` | **New** (prism-hollow) | 0.5 / ~0.26 s | 0.18 | 0.60 | Single isolated light footstep of a tiny delicate creature on smooth polished quartz crystal floor. Crisp gentle glassy tap with a barely audible high crystalline ping, clean dry close foley recording, short decay under 240 ms. Dry one-shot, no music, no voices. |
+| `sfx/footstep-cloud.mp3` | **New** (drifting-isles) | 0.6 / ~0.30 s | 0.15 | 0.60 | Single isolated feather-light footstep of a small spirit landing softly on a dense springy cloud cushion. Gentle airy puff and velvet-soft muted cushion thump, weightless and dreamy, close dry sound design, decay under 260 ms. Dry one-shot, no music, no voices. |
+| `sfx/jump.mp3` | **New** (Space / jumpQueued) | 0.6 / ~0.45 s | 0.28 | 0.55 | Quick delicate upward air whoosh with a faint warm crystalline light-sparkle lift, sound of a tiny glowing light spirit hopping gently off the ground. Feather-light, breezy, ascending soft flutter, crisp onset and clean fade under 450 ms. Dry one-shot, no music, no voices. |
+| `sfx/land.mp3` | existing `sfx('land')` | 0.5 / ~0.32 s | 0.32 | 0.60 | Soft grounded landing settle of a small nimble light spirit touching down after a jump. Gentle muffled padded thump with a tiny whisper of settled dust and faint warm light shimmer, tactile and light rather than heavy crash, clean decay under 320 ms. Dry one-shot, no music, no voices. |
+| `sfx/lever.mp3` | split `sfx('use')` for levers | 0.8 / ~0.70 s | 0.36 | 0.55 | Tactile mechanical pull of an old carved wooden and aged bronze temple lever clicking firmly into place. Warm wooden slide, solid brass latch clunk, followed by a subtle soft golden bell-like sparkle confirming activation, clean dry recording. One-shot, no music, no voices. |
+| `sfx/crystal-turn.mp3` | split `sfx('use')` for crystals | 0.9 / ~0.80 s | 0.36 | 0.55 | Carved quartz crystal prism rotating one notch on a smooth stone pedestal. Brief velvety stone-and-glass rotational slide settling into a crisp glassy detent click with a delicate harmonic crystal ring, mystical and precise, dry acoustics. One-shot, no music, no voices. |
+| `sfx/beam-hit.mp3` | split Prism `K.sfx('chime')` on `lockLit` (leave `chime` for `levelDone`) | 1.4 / ~1.30 s | 0.46 | 0.55 | Focused beam of pure sunlight locking into a carved quartz crystal receptacle. Crisp luminous ignition flare followed by a bright refractive glass-harp shimmer and a warm two-note ascending crystalline harmonic bloom, clear confirmation without a long fanfare, smooth natural decay. One-shot, no music bed, no voices. |
+| `sfx/lamp-rest.mp3` | **New** when `resting` becomes true | 1.6 / ~1.50 s | 0.34 | 0.50 | Warm sanctuary lantern gently brightening as a small spirit settles beside it to rest. Soft hearth-flame whoosh blooming warmly inside glass, accompanied by a gentle calming warm celesta harmonic swell that settles into cozy stillness, comforting and tranquil, smooth fade-out. One-shot, no music bed, no voices. |
+| `sfx/warn.mp3` | existing `sfx('warn')` (must stay audible when music is muted) | 0.9 / ~0.85 s | 0.55 | 0.60 | Crisp urgent yet mystical danger alert chime for a dreamy fantasy game. Three quick, clear plucked glass-bell warning pulses in a tense slightly descending minor interval, like a flickering lantern signaling imminent darkness, sharp legible attack without harsh electronic buzzer or shrillness, clean short decay. One-shot, no music, no voices. |
+| `sfx/death.mp3` | existing `sfx('die')` | 1.8 / ~1.70 s | 0.50 | 0.55 | A small luminous lantern flame and fragile crystal glow gently extinguishing into cool dark air. Soft descending hollow glass harmonic fading downward, delicate whisper of cooling embers and fine ash dispersing on a muted draft, melancholic and tender, smooth fade to silence. One-shot, no music bed, no voices. |
+| `sfx/level-solved.mp3` | existing `sfx('chime')` in `levelDone()` only | 2.5 / ~2.30 s | 0.48 | 0.55 | Mystical peaceful puzzle-solved chime on pure acoustic celesta and warm tuned glass bells. A gentle rising four-note major pentatonic arpeggio resolving onto a luminous airy high octave bell shimmer, triumphant yet serene and intimate, natural resonant decay into silence. Pure instrumental one-shot, no backing music, no voices. |
+
+### Batch 1C — remaining live synth hooks (only if credits remain)
+
+These already have call sites; replacing them avoids lush new death/rest cues sitting next to oscillator beeps.
+
+- `sfx/rekindle.mp3` — `sfx('rekindle')`, 1.3 s, gain 0.40 — *Small lantern flame and golden light spirit gently reigniting into warmth. Crisp warm spark bloom rising into a luminous two-note ascending celesta and glass-chime shimmer, hopeful and restorative, clean natural tail. One-shot, no music bed, no voices.*
+- `sfx/open.mp3` — `sfx('open')`, 1.5 s, gain 0.44 — *Ancient sunlit stone sanctuary mechanism awakening with pure light. Subtle warm sliding sandstone resonance blooming into an airy ascending harmonic fifth on resonant bells and glass, clear magical opening cue, smooth decay. One-shot, no music bed, no voices.*
+- `sfx/creep.mp3` — `sfx('creep')`, 1.2 s, gain 0.42 — *Soft ominous shadow tide inching closer across forest ground. Low velvety rushing dark draft with a subtle descending hollow resonant hum and quiet dry rustle, uncanny and hushed without harsh noise, smooth decay. One-shot, no music, no voices.*
+- `sfx/tick.mp3` — `sfx('tick')`, 0.5 s trim ~0.22, gain 0.34 — *Single crisp resonant tap of a carved sandstone and brass sundial timepiece. Clean dry mineral click with a delicate short crystalline overtone, precise and calm, decay under 160 ms. Dry one-shot, no music, no voices.*
+
+UX cues (`climb`, `lamp-wait`, `ui-click`) wait until Coder wires hooks. Music themes wait for a second credit check.
 
 ### Post-process (when generation is possible)
 
 1. Save raw bytes under `raw/`.
-2. Trim leading/trailing silence below about −60 dBFS, except keep a few milliseconds if needed for a loop.
-3. Ambience: equal-power crossfade of the last ~0.5–1.0 s into the first, then verify first/last sample jump and 10 ms RMS.
-4. Loudness: ambience ≈ −20 LUFS, SFX ≈ −16 LUFS; true peak ≤ −1 dBFS; flag clipping.
-5. Encode: ambience stereo Opus in Ogg (or MP3 96 kbps) ; SFX mono Opus/MP3. Every file well under 3 MB (expected << 400 KB for 25 s @ 96 kbps).
-6. Sanity-check duration, mid-file RMS not silence, no clip. Listening is not available in this environment.
-7. Fill `manifest.json` / `MANIFEST.md` with measured size, duration, LUFS, and the prompt actually used.
-
-Suggested new mixer work (for Coder, not done here): an `ambience` source per `LEVELS[i].id` into the music bus; surface-aware footsteps and a `jump` call in `updatePlayer`; split `use` into lever vs crystal; point Prism lock at `beam-hit` instead of `chime`; play `lamp-rest` when rest starts.
+2. Trim leading/trailing silence below about −60 dBFS (keep a few milliseconds if needed for a loop).
+3. Ambience: equal-power crossfade of the last ~0.6–0.8 s into the first; verify sample jump and 10 ms RMS.
+4. Loudness: ambience ≈ −20 LUFS, SFX ≈ −16 LUFS; true peak ≤ −1 dBFS.
+5. Encode MP3 48 kHz as above. Every file well under 3 MB (expected: ambience ≲ 300 KB, SFX a few tens of KB).
+6. Sanity-check duration, mid-file RMS not silence, no clip. Listening is not available here.
+7. Fill measured size, duration, LUFS, true peak, and MD5 into `manifest.json`.
 
 ---
 
@@ -218,12 +242,12 @@ Suggested new mixer work (for Coder, not done here): an `ambience` source per `L
 
 ```
 /workspace/lumen-audio/
-  PLAN.md            this file
-  MANIFEST.md        planned assets, all pending
-  manifest.json      machine-readable pending list
-  ambience/          empty (waiting on generation)
-  sfx/               empty
-  raw/               empty
+  PLAN.md, MANIFEST.md, manifest.json   audit + Neon-reviewed plan
+  neon-draft/                           Neon THEMES, PROMPTS, MANIFEST-REVIEW
+  ambience/  sfx/                       empty (waiting on generation)
+  raw/                                  empty (raw ElevenLabs bytes, not for git unless small)
 ```
 
-Nothing was written under `/workspace/shade-game`.
+Mirrored (without `raw/`) to `/workspace/lumen-audio-repo` on branch `audio`. Nothing was written under `/workspace/shade-game`.
+
+**Generation has not started.** `user-Elevenlabs` `account_get_usage` still requires a `user_read` re-grant; the call was not retried after that failure, and the service was not reached another way. Tier and remaining credits are unknown. The MCP catalog has no sound-effects tool (account + agents + creative image/speech/video tools only); when credits can be read, generation should use a sanctioned SFX path if one appears, otherwise report the gap — do not spend credits via an unsanctioned workaround.
