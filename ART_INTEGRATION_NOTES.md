@@ -9,26 +9,28 @@
 
 `/workspace/shade-game` is a non-git working copy of `game/` and was synced after these edits. Source of truth is this repo.
 
-## Cottage proxy mismatches
-Existing Vale colliders/occluders were left unchanged. Visuals are scaled to the **actual** ASSET_TABLE AABB (not the logical 4x4 / 6x4 / 6x6 / 8x6 footprints in INTEGRATION.md §3, which omit roof overhang). Height is the average of the XZ scales so the mesh is not crushed.
+## Cottage scaling (wall-footprint fit, origin/art 6d353bc)
+Existing Vale colliders/occluders were left unchanged. Visuals now follow INTEGRATION.md §3: scale the **wall footprint** to the proxy (`sx = w / wallW`, `sz = d / wallD`, `sy = 1`) and let the eaves (0.76–1.13 m per side) overhang the collider. After a π/2 extra yaw, those scales are applied in model space (world X comes from local Z). §3 advisory mapping:
 
-| x | z | proxy w×d | h | yaw | model | extra yaw | sx | sz | stretch |
-|---|---|---|---|---|---|---|---|---|---|
-| -11 | -70 | 7×6 | 3.4 | 0.1 | Cottage_Large | 0 | 0.722 | 0.723 | 1.002 |
-| 11 | -71 | 6×6 | 3.2 | -0.15 | Cottage_Wide | 0 | 0.732 | 0.750 | 1.025 |
-| -15 | -58 | 6×7 | 3.6 | 0.3 | Cottage_Large | π/2 | 0.723 | 0.722 | 1.002 |
-| 8 | -59 | 7×5 | 3.4 | 0 | Cottage_Long | 0 | 0.854 | 0.893 | 1.046 |
-| -10 | -50 | 6×6 | 3.8 | -0.2 | Cottage_Wide | 0 | 0.732 | 0.750 | 1.025 |
-| 17 | -53 | 6×8 | 3.6 | 0.1 | Cottage_Long | π/2 | 1.071 | 0.976 | 1.098 |
-| -19 | -40 | 7×6 | 3.4 | 0.2 | Cottage_Large | 0 | 0.722 | 0.723 | 1.002 |
-| 15 | -37 | 8×6 | 4.4 | -0.1 | Cottage_Large | 0 | 0.825 | 0.723 | 1.141 |
-| -8 | -30 | 6×6 | 3.4 | 0 | Cottage_Wide | 0 | 0.732 | 0.750 | 1.025 |
-| 21 | -27 | 6×6 | 3.4 | 0.4 | Cottage_Wide | 0 | 0.732 | 0.750 | 1.025 |
-| -24 | -27 | 6×5 | 3.2 | -0.3 | Cottage_Large | 0 | 0.619 | 0.602 | 1.027 |
-| -24 | -74 | 6×6 | 3.4 | 0.5 | Cottage_Wide | 0 | 0.732 | 0.750 | 1.025 |
-| 24 | -64 | 6×6 | 3.6 | -0.4 | Cottage_Wide | 0 | 0.732 | 0.750 | 1.025 |
+| x | z | proxy w×d | model | extra yaw | local sx | local sz | stretch | note |
+|---|---|---|---|---|---|---|---|---|
+| -24 | -27 | 6×5 | Cottage_Medium | 0 | 1.000 | 1.000 | 1.000 | exact; was AABB-fit Large ~0.62 |
+| 15 | -37 | 8×6 | Cottage_Large | 0 | 1.000 | 1.000 | 1.000 | exact; AABB-fit stretch was 1.14 |
+| 17 | -53 | 6×8 | Cottage_Large | π/2 | 1.000 | 1.000 | 1.000 | exact |
+| 11 | -71 | 6×6 | Cottage_Wide | 0 | 1.000 | 1.000 | 1.000 | exact |
+| -10 | -50 | 6×6 | Cottage_Wide | 0 | 1.000 | 1.000 | 1.000 | exact |
+| -8 | -30 | 6×6 | Cottage_Wide | 0 | 1.000 | 1.000 | 1.000 | exact |
+| 21 | -27 | 6×6 | Cottage_Wide | 0 | 1.000 | 1.000 | 1.000 | exact |
+| -24 | -74 | 6×6 | Cottage_Wide | 0 | 1.000 | 1.000 | 1.000 | exact |
+| 24 | -64 | 6×6 | Cottage_Wide | 0 | 1.000 | 1.000 | 1.000 | exact |
+| -11 | -70 | 7×6 | Cottage_Large | 0 | 0.875 | 1.000 | 1.143 | wall-fit stretch along width |
+| -19 | -40 | 7×6 | Cottage_Large | 0 | 0.875 | 1.000 | 1.143 | same |
+| -15 | -58 | 6×7 | Cottage_Large | π/2 | 0.875 | 1.000 | 1.143 | turned; world 6×7 |
+| 8 | -59 | 7×5 | Cottage_Medium | 0 | 1.167 | 1.000 | 1.167 | slightly wide |
 
-Roof occluder y-range was **not** moved (INTEGRATION.md offered y0=3.1…y1=5.5; that would change shade). The authored cottage height (6.9–8 m) is taller than the wall+roof proxies, but XZ scale-to-fit also shrinks height (~0.62–0.85), so eaves should stay close to the existing roof occ.
+Roof occluder y-range was **not** moved (INTEGRATION.md offered y0=3.1…y1=5.5; that would change shade). With `sy = 1` the authored 8 m ridges sit taller than the wall+roof proxies; eaves now overhang the collider as intended.
+
+Wall footprints vs mesh AABB (from ASSET_TABLE.md): Small 4×4 (mesh 5.5×5.6, overhang 0.76/0.79); Medium 6×5 (8.2×6.7, 1.12/0.85); Long 6×4 (8.2×5.6, 1.12/0.79); Wide 6×6 (8.2×8.0, 1.12/1.02); Large 8×6 (9.7×8.3, 0.84/1.13). Walls are 3.12 m tall.
 
 ## Vine texture hook
 `game/assets/vines.js` exports `VINE_TEXTURES` (current `vine_bark.webp`, `vine_bark_n.webp`, `vine_leaves.webp`, `vine_flowers.webp`, `vine_moss.webp`, `vine_moss_n.webp`). VineKit accepts `{ files }` to override. Redo is still pending Neon image-quota reset; current textures are used.
@@ -57,10 +59,9 @@ Standalone HTML stays on the procedural fallback (pack load is skipped when `win
 - Optional far-background `Tree_Elder_*` in the Vale (would have needed new occluders).
 
 ## For Lumen Art Bot
-- Please align INTEGRATION.md §3 logical footprints (Cottage_Small 4×4, Long 6×4, Wide 6×6, Large 8×6) with ASSET_TABLE.md actual AABBs (5.5×5.6, 8.2×5.6, 8.2×8.0, 9.7×8.3) or publish a “collider size” vs “mesh AABB” column so integrators do not have to guess overhang.
-- Vine texture redo still pending Neon image-quota reset; hook is ready.
-- §7 already notes Plant_Broad and Fern are still the darkest greens in the set.
-- The 6×5 Vale cottage (`-24, -27`) fits Cottage_Large with the least stretch but at a small scale (~0.62). A 6×5-ish variant would sit more naturally.
+- Cottage_Medium and the §3 wall-footprint table are now integrated. Vine texture redo still pending Neon image-quota reset; hook is ready.
+- Fern and Plant_Broad use the `Leaves_Bright` / `Leaves_Bright_Dream` material embedded in `lumen-foliage.glb` (confirmed present in the packed GLB).
+- The 7×6 and 7×5 Vale proxies still stretch Cottage_Large / Cottage_Medium by 1.14–1.17 (within the “under about 1.2×” guidance).
 
 ## Antigravity
 `agy --model=gemini-4-neon-high --dangerously-skip-permissions` was used first (read INTEGRATION.md / game source and planned cottage scaling). The session was interrupted before it wrote files. Integration was finished by direct edits following that plan and INTEGRATION.md.
@@ -77,7 +78,7 @@ Standalone HTML stays on the procedural fallback (pack load is skipped when `win
 | Worker | files | raw | payload |
 |---|---|---|---|
 | lumen-asset-forest | 8 | 1.71 MB | 2.28 MB |
-| lumen-asset-nature | 2 | 1.63 MB | 2.17 MB |
-| lumen-asset-world | 2 | 2.05 MB | 2.73 MB |
+| lumen-asset-nature | 2 | 1.74 MB | 2.32 MB |
+| lumen-asset-world | 2 | 2.19 MB | 2.92 MB |
 
-All under the 3 MB free-plan limit.
+All under the 3 MB free-plan limit. World is close to the cap after the pass-2 village/foliage rebuild (village 1.62 MB, foliage 0.84 MB). Flag if a later pack bump pushes it over 3 MB.

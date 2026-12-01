@@ -4,7 +4,15 @@
 # Then (integrator, after review): user-Cloudflare execute {"code":"$file:/workspace/lumen-assets/deploy/deploy-asset-<x>.js"}
 # and add the service bindings + routes in the main Worker (see INTEGRATION.md §Deploy).
 import json, base64, os
-W = '/workspace/lumen-assets/web/'
+HERE = os.path.dirname(os.path.abspath(__file__))
+# Prefer the packs committed next to this script (art/lumen-assets/web/),
+# falling back to the working copy at /workspace/lumen-assets/web/.
+W = os.path.join(HERE, '..', 'web') + os.sep
+if not os.path.isdir(os.path.join(W, 'packs')):
+    W = '/workspace/lumen-assets/web/'
+OUT_DIR = HERE
+if not os.access(OUT_DIR, os.W_OK):
+    OUT_DIR = '/workspace/lumen-assets/deploy'
 GROUPS = {
   'lumen-asset-forest': ['packs/lumen-trees-elder.glb', 'packs/lumen-temple.glb'] + ['vines/' + f for f in sorted(os.listdir(W + 'vines'))],
   'lumen-asset-nature': ['packs/lumen-trees.glb', 'packs/lumen-foliage.glb'],
@@ -28,7 +36,7 @@ form.append('worker.js', new Blob([code], { type: 'application/javascript+module
 const r = await cloudflare.request({ method: 'PUT', path: `/accounts/${accountId}/workers/scripts/""" + name + """`, body: form });
 return { script: '""" + name + """', success: r.success, errors: r.errors };
 }"""
-    out = f'/workspace/lumen-assets/deploy/deploy-{name.replace("lumen-", "")}.js'
+    out = os.path.join(OUT_DIR, f'deploy-{name.replace("lumen-", "")}.js')
     open(out, 'w').write(payload)
     raw = sum(os.path.getsize(W + f) for f in files)
     print(f'{os.path.basename(out)}  files={len(files)}  raw={raw/1e6:.2f} MB  payload={len(payload)/1e6:.2f} MB')
