@@ -15,6 +15,9 @@ import { GLTFLoader } from './vendor/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from './assets/vendor/meshopt_decoder.module.js';
 import { AssetLib } from './assets/assets.js';
 import { VineKit } from './assets/vines.js';
+// MOBILE v6.2
+import { touch, detectTouch, defaultQuality, nextQuality, qualityLabel, applyMossSafety, MOBILE_PRESET } from './touch.js';
+// /MOBILE v6.2
 
 // ---------------------------------------------------------------- utils
 let seed = 20261130;
@@ -28,13 +31,23 @@ const params = new URLSearchParams(location.search);
 // ?capture: deterministic video-capture mode (fixed 1/30 s steps driven by __game.frame); inert for normal players
 const CAPTURE = params.has('capture');
 let driveYaw = null;
-const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+// MOBILE v6.2
+const isTouch = detectTouch();
 let storedQ = null; try { storedQ = localStorage.getItem('lumenQuality'); } catch (e) {}
-let quality = params.get('q') || storedQ || 'high';
+let quality = defaultQuality(params, storedQ);
+if (isTouch) {
+  document.documentElement.classList.add('touch');
+  document.body.classList.add('touch');
+  document.getElementById('controlsKeys')?.classList.add('hidden');
+  document.getElementById('controlsTouch')?.classList.remove('hidden');
+}
+// /MOBILE v6.2
 
 // ---------------------------------------------------------------- renderer / scene
 const canvas = document.getElementById('c');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+// MOBILE v6.2
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: quality === 'high', powerPreference: 'high-performance' });
+// /MOBILE v6.2
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -490,8 +503,10 @@ function meadow(rects, o = {}) {
       const sc = rr(0.6, 1.25);
       inst('grass', x, gy, z, sc, sc * rr(0.8, 1.3), sc, rand() * 6.28, new THREE.Color(tint[0] * rr(0.85, 1.1), tint[1] * rr(0.9, 1.1), tint[2] * rr(0.85, 1.1)).getHex());
       if (rand() < (o.flowers ?? 0.12)) { const s2 = rr(0.05, 0.09); inst('glowtip', x + rr(-0.15, 0.15), gy + sc * rr(0.45, 0.75), z + rr(-0.15, 0.15), s2, s2, s2, 0); const im = batches.glowtip.list[batches.glowtip.list.length - 1]; im.color = tipCols[Math.floor(rand() * 4)].clone(); }
-      if (lib && rand() < (quality === 'low' ? 0.08 : 1 / 6)) {
-        const names = quality === 'low' ? ['Grass_Tall', 'Grass_Short', 'Clover'] : ['Grass_Tall', 'Grass_Short', 'Clover', 'Flowers_A', 'Flowers_B'];
+      // MOBILE v6.2
+      if (lib && rand() < (quality !== 'high' ? 0.08 : 1 / 6)) {
+        const names = quality !== 'high' ? ['Grass_Tall', 'Grass_Short', 'Clover'] : ['Grass_Tall', 'Grass_Short', 'Clover', 'Flowers_A', 'Flowers_B'];
+      // /MOBILE v6.2
         const nm = names[Math.floor(rand() * names.length)];
         if (lib.has(nm)) artInst(nm, { x, y: gy, z, yaw: rand() * 6.28, s: rr(0.85, 1.15) }, { cast: false });
       }
@@ -518,7 +533,9 @@ function oakTree(x, z, s = 1, occlude = true, far = false) {
   const arr = far ? T.oakFar : T.oak; const t = arr[Math.floor(rand() * arr.length)];
   const yaw = rand() * 6.28, ss = s * rr(0.95, 1.05);
   const variant = rand() < 0.5 ? 'A' : 'B';
-  const low = quality === 'low' || far;
+  // MOBILE v6.2
+  const low = quality !== 'high' || far;
+  // /MOBILE v6.2
   const name = low ? `Tree_Oak_${variant}_LOD1` : `Tree_Oak_${variant}`;
   if (lib?.has(name) || lib?.has(`Tree_Oak_${variant}`)) {
     const use = lib.has(name) ? name : `Tree_Oak_${variant}`;
@@ -536,7 +553,9 @@ function oakTree(x, z, s = 1, occlude = true, far = false) {
 }
 function birch(x, z) {
   const t = T.birch[Math.floor(rand() * T.birch.length)], s = rr(0.85, 1.05), yaw = rand() * 6.28;
-  const low = quality === 'low';
+  // MOBILE v6.2
+  const low = quality !== 'high';
+  // /MOBILE v6.2
   const name = low ? 'Tree_Oak_B_LOD1' : 'Tree_Oak_B';
   if (lib?.has(name) || lib?.has('Tree_Oak_B')) {
     const use = lib.has(name) ? name : 'Tree_Oak_B';
@@ -1026,7 +1045,9 @@ for (let i = 0; i < 2800; i++) {
   inst('grass', x, 0, z, rr(0.7, 1.4), rr(0.6, 1.3), rr(0.7, 1.4), rand() * 6);
 }
 if (lib) {
-  const nFoliage = quality === 'low' ? 40 : 90;
+  // MOBILE v6.2
+  const nFoliage = quality !== 'high' ? 40 : 90;
+  // /MOBILE v6.2
   const flora = ['Fern', 'Plant_Broad', 'Bush', 'Bush_Flowers', 'Grass_Tall'].filter(n => lib.has(n));
   const rocks = ['Rock_A', 'Rock_B', 'Rock_C'].filter(n => lib.has(n));
   for (let i = 0; i < nFoliage && flora.length; i++) {
@@ -1036,7 +1057,9 @@ if (lib) {
     const nm = flora[Math.floor(rand() * flora.length)];
     artInst(nm, { x, y: 0, z, yaw: rand() * 6.28, s: rr(0.8, 1.2) }, { cast: false });
   }
-  for (let i = 0; i < (quality === 'low' ? 8 : 18) && rocks.length; i++) {
+  // MOBILE v6.2
+  for (let i = 0; i < (quality !== 'high' ? 8 : 18) && rocks.length; i++) {
+  // /MOBILE v6.2
     const x = rr(-48, 48), z = rr(-14, 56);
     if (segDist(x, z, groundPath) < 2) continue;
     artInst(rocks[Math.floor(rand() * rocks.length)], { x, y: 0, z, yaw: rand() * 6, s: rr(0.35, 0.7) }, { cast: true });
@@ -1048,7 +1071,9 @@ if (lib) {
   }
   // ruin decorations (visual only — no new colliders)
   const ruin = ['Column', 'Column_Broken', 'Arch', 'Rubble', 'Wall_Block'].filter(n => lib.has(n));
-  for (let i = 0; i < (quality === 'low' ? 6 : 14) && ruin.length; i++) {
+  // MOBILE v6.2
+  for (let i = 0; i < (quality !== 'high' ? 6 : 14) && ruin.length; i++) {
+  // /MOBILE v6.2
     const x = rr(-26, 26), z = rr(64, 124);
     if (Math.abs(x) < 3) continue;
     artInst(ruin[Math.floor(rand() * ruin.length)], { x, y: 0, z, yaw: rand() * 6.28, s: rr(0.85, 1.15) }, { cast: true });
@@ -1327,7 +1352,9 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyR' && W !== W0 && (state === 'play' || state === 'dead')) enterWorld(W.id);
   if (e.code === 'KeyL' || (e.code === 'Escape' && !$('levels').classList.contains('hidden'))) toggleLevelMenu();
   if (!$('lvlCard').classList.contains('hidden') && state === 'play') hideCard();
-  if (e.code === 'KeyQ') setQuality(quality === 'high' ? 'low' : 'high');
+  // MOBILE v6.2
+  if (e.code === 'KeyQ') setQuality(nextQuality(quality));
+  // /MOBILE v6.2
   if (e.code === 'KeyM') { music.toggleMute(); flashHint(music.muted ? 'Music off (M)' : 'Music on (M)', 1.5); }
   if (e.code === 'Minus' || e.code === 'NumpadSubtract') { music.setVolume(music.volume - 0.1); flashHint(`Music volume ${Math.round(music.volume * 100)}%`, 1.2); }
   if (e.code === 'Equal' || e.code === 'NumpadAdd') { music.setVolume(music.volume + 0.1); flashHint(`Music volume ${Math.round(music.volume * 100)}%`, 1.2); }
@@ -1336,27 +1363,19 @@ addEventListener('keyup', e => { keys[e.code] = false; });
 canvas.addEventListener('click', () => { if (state === 'play') lockPointer(); });
 let dragging = false, hudDt = 1 / 60;
 // review #19: alt-tab / hidden tab must not leave keys held
-const clearInput = () => { for (const k in keys) keys[k] = false; dragging = false; };
+// MOBILE v6.2
+const clearInput = () => { for (const k in keys) keys[k] = false; dragging = false; touch.clear(); };
+// /MOBILE v6.2
 addEventListener('blur', clearInput); document.addEventListener('visibilitychange', () => { if (document.hidden) clearInput(); });
 canvas.addEventListener('mousedown', () => { dragging = true; });
 addEventListener('mouseup', () => { dragging = false; });
 addEventListener('mousemove', e => { if (document.pointerLockElement === canvas || dragging) { camYaw -= clamp(e.movementX, -150, 150) * 0.0032; camPitch = clamp(camPitch + clamp(e.movementY, -150, 150) * 0.0028, -0.25, 1.25); } });
 addEventListener('wheel', e => { camDist = clamp(camDist + e.deltaY * 0.01, 3, 16); }, { passive: true });
-const touchMove = { x: 0, y: 0 };
-if (isTouch) {
-  const stick = document.getElementById('stick'), nub = document.getElementById('nub');
-  let sid = null, cx = 0, cy = 0;
-  stick.addEventListener('touchstart', e => { const t = e.changedTouches[0]; sid = t.identifier; const r = stick.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; e.preventDefault(); });
-  stick.addEventListener('touchmove', e => { for (const t of e.changedTouches) if (t.identifier === sid) { let dx = t.clientX - cx, dy = t.clientY - cy; const d = Math.hypot(dx, dy); if (d > 50) { dx *= 50 / d; dy *= 50 / d; } touchMove.x = dx / 50; touchMove.y = dy / 50; nub.style.transform = `translate(${dx}px,${dy}px)`; } e.preventDefault(); });
-  const end = e => { for (const t of e.changedTouches) if (t.identifier === sid) { sid = null; touchMove.x = touchMove.y = 0; nub.style.transform = ''; } };
-  stick.addEventListener('touchend', end); stick.addEventListener('touchcancel', end);
-  let lid = null, lx = 0, ly = 0;
-  canvas.addEventListener('touchstart', e => { const t = e.changedTouches[0]; lid = t.identifier; lx = t.clientX; ly = t.clientY; });
-  canvas.addEventListener('touchmove', e => { for (const t of e.changedTouches) if (t.identifier === lid) { camYaw -= (t.clientX - lx) * 0.006; camPitch = clamp(camPitch + (t.clientY - ly) * 0.005, -0.25, 1.25); lx = t.clientX; ly = t.clientY; } e.preventDefault(); }, { passive: false });
-  document.getElementById('tJump').addEventListener('touchstart', e => { jumpQueued = true; e.preventDefault(); });
-  document.getElementById('tRest').addEventListener('touchstart', e => { restQueued = true; e.preventDefault(); });
-  document.getElementById('tUse').addEventListener('touchstart', e => { interactQueued = true; e.preventDefault(); });
-}
+// MOBILE v6.2
+const touchMove = touch.move;
+const mobileApi = { canvas, keys, setKey: (code, down) => { keys[code] = down; }, unlock: () => { if (!CAPTURE) music.start(); } };
+touch.mount(mobileApi);
+// /MOBILE v6.2
 
 // ---------------------------------------------------------------- post-processing + quality
 const GradeShader = {
@@ -1377,31 +1396,46 @@ const GradeShader = {
     gl_FragColor = vec4(c, 1.0);
   }`,
 };
-let composer = null, bloom = null, grade = null;
-function buildComposer() {
+// MOBILE v6.2
+let composer = null, bloom = null, grade = null, composerSamples = -1;
+function buildComposer(samples = 4) {
+  if (composer) composer.dispose();
   const pr = renderer.getPixelRatio();
-  const rt = new THREE.WebGLRenderTarget(innerWidth * pr, innerHeight * pr, { type: THREE.HalfFloatType, samples: 4 });
+  const rt = new THREE.WebGLRenderTarget(innerWidth * pr, innerHeight * pr, { type: THREE.HalfFloatType, samples });
   composer = new EffectComposer(renderer, rt);
   composer.addPass(new RenderPass(scene, camera));
   bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), 0.6, 0.55, 0.85);
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
   grade = new ShaderPass(GradeShader); composer.addPass(grade);
+  composerSamples = samples;
 }
 function setQuality(q) {
   quality = q; try { localStorage.setItem('lumenQuality', q); } catch (e) {}
-  renderer.setPixelRatio(q === 'high' ? Math.min(window.devicePixelRatio, 1.5) : 1);
+  const isHigh = q === 'high', isMob = q === 'mobile';
+  renderer.setPixelRatio(isHigh ? Math.min(window.devicePixelRatio, 1.5) : isMob ? Math.min(window.devicePixelRatio, MOBILE_PRESET.pixelRatioCap) : 1);
   renderer.setSize(innerWidth, innerHeight);
-  const ms = q === 'high' ? 2048 : 1024;
+  renderer.toneMappingExposure = isMob ? MOBILE_PRESET.exposure : 1.0;
+  const ms = isHigh ? 2048 : MOBILE_PRESET.shadowMap;
   if (sun.shadow.mapSize.x !== ms) { sun.shadow.mapSize.set(ms, ms); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
-  renderer.shadowMap.type = q === 'high' ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
-  if (q === 'high') { if (!composer) buildComposer(); composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(innerWidth, innerHeight); }
-  for (const f of fogPlanes) f.visible = q === 'high';
-  for (const im of instMeshes.grass || []) im.count = q === 'high' ? im.userData.full : Math.ceil(im.userData.full * 0.35);
+  renderer.shadowMap.type = isHigh ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
+  if (isHigh || isMob) {
+    const wantSamples = isHigh ? 4 : MOBILE_PRESET.rtSamples;
+    if (!composer || composerSamples !== wantSamples) buildComposer(wantSamples);
+    bloom.strength = isHigh ? 0.6 : MOBILE_PRESET.bloom.strength;
+    bloom.radius = isHigh ? 0.55 : MOBILE_PRESET.bloom.radius;
+    bloom.threshold = isHigh ? 0.85 : MOBILE_PRESET.bloom.threshold;
+    composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(innerWidth, innerHeight);
+  }
+  for (const f of fogPlanes) f.visible = isHigh;
+  for (const im of instMeshes.grass || []) im.count = isHigh ? im.userData.full : Math.ceil(im.userData.full * MOBILE_PRESET.grassFraction);
+  applyMossSafety(scene, q, tex, THREE);
   pxU.value = innerHeight * renderer.getPixelRatio() / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
-  document.getElementById('qual').textContent = `Graphics: ${q === 'high' ? 'High' : 'Low'} (Q to switch)`;
-  flashHint(`Graphics quality: ${q === 'high' ? 'High (bloom, fog, god rays)' : 'Low (faster)'}`, 2);
+  document.getElementById('qual').textContent = qualityLabel(q, isTouch || touch.isTouch);
+  const desc = isHigh ? 'High (bloom, fog, god rays)' : isMob ? 'Mobile (light bloom, balanced)' : 'Low (faster)';
+  flashHint(`Graphics quality: ${desc}`, 2);
 }
+// /MOBILE v6.2
 addEventListener('resize', () => {
   renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
   if (composer) composer.setSize(innerWidth, innerHeight);
@@ -1416,11 +1450,15 @@ let resting = false, restNight = false, checkpoint = null, expSmooth = 1, status
 let seenRuins = false, seenFallen = false;
 const $ = id => document.getElementById(id);
 const ui = { fill: $('meterFill'), status: $('status'), dot: $('sunDot'), clock: $('clock'), hint: $('hint'), prompt: $('prompt'), vig: $('vignette'), flash: $('flash'), dist: $('dist') };
-function flashHint(t, s = 3) { hintOverride = t; hintTimer = s; }
+// MOBILE v6.2
+function flashHint(t, s = 3) { hintOverride = touch.rewriteHint(t); hintTimer = s; }
+// /MOBILE v6.2
 
 function startGame(level) {
   $('start').classList.add('hidden'); $('hud').classList.remove('hidden'); $('levels').classList.add('hidden');
-  if (isTouch) $('touch').classList.remove('hidden');
+  // MOBILE v6.2
+  if (touch.isTouch || isTouch) { touch.show(); $('touch').classList.remove('hidden'); }
+  // /MOBILE v6.2
   if (!CAPTURE) music.start();
   if (typeof level === 'number' && level !== W.id) enterWorld(level);
   else if (typeof level === 'number' && level > 0) enterWorld(level);
@@ -1561,7 +1599,9 @@ function updateTelegraphs(dt, sky) {
   else if (nextGo && W.def && state === 'play' && (respawnT > 0 || nearLamp(P.pos))) {
     // v6.1: a missed window always comes back: say when, and how to get there quickly
     const gs = gGo / (waiting ? 12 : 1), lampTxt = waiting ? 'waiting ⏩' : nearLamp(P.pos) ? 'press E to wait' : 'wait at a lamp (E)';
-    el.textContent = `Next: ${nextGo.text.toLowerCase()} in ${gs >= 90 ? Math.round(gs / 60) + ' min' : Math.ceil(gs) + ' s'} · ${lampTxt}`; el.className = '';
+    // MOBILE v6.2
+    el.textContent = touch.rewriteHint(`Next: ${nextGo.text.toLowerCase()} in ${gs >= 90 ? Math.round(gs / 60) + ' min' : Math.ceil(gs) + ' s'} · ${lampTxt}`); el.className = '';
+    // /MOBILE v6.2
   }
   else el.textContent = '';
   respawnT -= dt;
@@ -1600,7 +1640,9 @@ const K = {
   boxGeo, mergeGeos, withColor, leafCluster, fillCanopy, taperTube, grow, roots, canvasTex, noiseFill, M, mat, tex, leafD, leafL, glowTex,
   dTints, lTints, PLAT, BOXG, CYLG, shaftGeo, shaftMat, fogMat, sunDir, sunExposure, transmit, rayBox, setSunAt, embers, smoke, C,
   get root() { return root; }, get boxes() { return boxes; }, get occ() { return occ; }, get cyls() { return cyls; }, get lamps() { return lamps; },
-  get P() { return P; }, get animT() { return animT; }, get DAY() { return DAY; }, get quality() { return quality; }, get camera() { return camera; },
+  // MOBILE v6.2
+  get P() { return P; }, get animT() { return animT; }, get DAY() { return DAY; }, get quality() { return quality === 'high' ? 'high' : 'low'; }, get camera() { return camera; },
+  // /MOBILE v6.2
   flashHint: (t, s) => flashHint(t, s), nearLamp: p => nearLamp(p), sfx, dreamTex, dreamNormal, meadow: (...a) => meadow(...a),
   get lib() { return lib; }, get vines() { return vines; }, artInst, placeClone,
 };
@@ -1613,6 +1655,10 @@ function buildWorld(i) {
   useArrays(w);
   def.build(K, w);
   flushBatches();
+  // MOBILE v6.2
+  applyMossSafety(w.group, quality, tex, THREE);
+  if (quality !== 'high') for (const im of instMeshes.grass || []) im.count = Math.ceil(im.userData.full * MOBILE_PRESET.grassFraction);
+  // /MOBILE v6.2
   [root, boxes, cyls, ramps, occ, lamps] = keep;
   const th = def.theme;
   w.theme = { skyTop: new THREE.Color(th.skyTop), skyHor: new THREE.Color(th.skyHor), skyMix: th.skyMix ?? 0.6, fog: new THREE.Color(th.fog), fogMix: th.fogMix ?? 0.7,
@@ -1656,10 +1702,14 @@ function enterWorld(i) {
   updateSky();
 }
 let cardT = 0;
+// MOBILE v6.2
 function showCard(w) {
-  $('lvlCardN').textContent = w.id === 1 ? 'Tutorial' : `Level ${w.id - 1}`; $('lvlCardT').textContent = w.def.name; $('lvlCardS').textContent = w.def.sub; $('lvlCardI').innerHTML = w.def.intro;
+  $('lvlCardN').textContent = w.id === 1 ? 'Tutorial' : `Level ${w.id - 1}`; $('lvlCardT').textContent = w.def.name; $('lvlCardS').textContent = w.def.sub;
+  $('lvlCardI').innerHTML = touch.rewriteHint(w.def.intro);
+  const cp = $('lvlCardP'); if (cp) cp.textContent = (touch.isTouch || isTouch) ? 'Tap anywhere to begin' : 'Press any key to begin';
   $('lvlCard').classList.remove('hidden'); $('lvlCard').style.opacity = 1; cardT = 9;
 }
+// /MOBILE v6.2
 function hideCard() { $('lvlCard').classList.add('hidden'); cardT = 0; }
 function levelDone() {
   if (state !== 'play') return;
@@ -1696,6 +1746,18 @@ function toggleLevelMenu() {
 $('lvlDoneLevels').addEventListener('click', e => { e.stopPropagation(); $('lvlDone').classList.add('hidden'); toggleLevelMenu(); });
 $('levelsBtn').addEventListener('click', e => { e.stopPropagation(); toggleLevelMenu(); });
 $('levelsClose').addEventListener('click', e => { e.stopPropagation(); toggleLevelMenu(); });
+// MOBILE v6.2
+Object.assign(mobileApi, {
+  onJump: () => { jumpQueued = true; },
+  onRestTap: () => { restQueued = true; },
+  onInteract: () => { interactQueued = true; },
+  onMenu: () => { toggleLevelMenu(); },
+  onQuality: () => { setQuality(nextQuality(quality)); },
+  onHideCard: () => { hideCard(); },
+  getState: () => state,
+  isCardVisible: () => !$('lvlCard').classList.contains('hidden'),
+});
+// /MOBILE v6.2
 
 // ---------------------------------------------------------------- main update
 const clock = new THREE.Clock();
@@ -1705,7 +1767,19 @@ function update(dt) {
   if (vines) vines.tick(animT);
   lodT += dt; if (lodT > 0.5) { lodT = 0; for (const g of lodGroups) if (g.userData.updateLOD) g.userData.updateLOD(camera); }
   if (cardT > 0) { cardT -= dt; $('lvlCard').style.opacity = clamp(cardT / 1.2, 0, 1); if (cardT <= 0) hideCard(); }
-  if (state === 'paused') { updateSky(); animate(0); return; }
+  // MOBILE v6.2
+  touch.tick(dt);
+  if (state !== 'paused') {
+    const look = touch.consumeLook();
+    camYaw -= look.dx * 0.006;
+    camPitch = clamp(camPitch + look.dy * 0.005, -0.25, 1.25);
+    if (look.zoom) camDist = clamp(camDist + look.zoom, 3, 16);
+  } else touch.consumeLook();
+  if (touch.jumpQueued) jumpQueued = true;
+  if (touch.restQueued) restQueued = true;
+  if (touch.interactQueued) interactQueued = true;
+  // /MOBILE v6.2
+  if (state === 'paused') { updateSky(); animate(0); touch.consume(); return; }
   const timeScale = resting ? 45 : waiting ? 12 : 1;
   if (state !== 'won' && state !== 'levelwon') {
     clockT += dt * timeScale;
@@ -1747,7 +1821,9 @@ function update(dt) {
     playTime += dt;
   }
   if (state === 'dead') { deadT += dt; if (W !== W0) { if (deadT > MAZE_DEATH_T) respawn(); } else { if (deadT > deadUiT()) $('dead').classList.remove('hidden'); if (deadT > 7) respawn(); } }
-  restQueued = false; jumpQueued = false; interactQueued = false;
+  // MOBILE v6.2
+  restQueued = false; jumpQueued = false; interactQueued = false; touch.consume();
+  // /MOBILE v6.2
   // shade amount drives smoke, glow and grading
   const targetShade = state === 'dead' ? 1 : (status === 'lamp' || resting) ? 0 : Math.max(clamp((0.62 - expSmooth) / 0.5, 0, 1), creepOwn ? 0.28 : 0);   // v6: the music and glow dip a little when shade is about to reach Foto
   shadeAmt += (targetShade - shadeAmt) * Math.min(1, dt * 4);
@@ -1849,14 +1925,17 @@ function updateHUD(sky, lampNear) {
   else if (P.touchClimb) hint = 'Push into the glowing vines to climb.';
   ui.hint.textContent = hint;
   const it = state === 'play' ? nearestInter() : null;
+  // MOBILE v6.2
+  const tp = isTouch || touch.isTouch;
   if (W === W0) {
     const canRest = lampNear && (!sky.isDay || sky.f > 0.6) && !resting && state === 'play';
-    ui.prompt.textContent = canRest ? (isTouch ? 'Tap E to rest until dawn' : 'Press E to rest until dawn') : '';
+    ui.prompt.textContent = touch.rewriteHint(canRest ? (tp ? 'Tap E to rest until dawn' : 'Press E to rest until dawn') : '');
     ui.dist.textContent = `Sun Beacon: ${Math.round(Math.hypot(P.pos.x - GOAL.x, P.pos.z - GOAL.z))} m`;
   } else {
-    ui.prompt.textContent = it ? `${isTouch ? 'Tap F' : 'Press F'}: ${it.label()}` : (lampNear && state === 'play' ? (waiting ? 'Waiting... (E or move to stop)' : `${isTouch ? 'Tap E' : 'Press E'}: wait here for the sun to move`) : '');
-    ui.dist.textContent = `${W.def.name} · ${W.def.goalName}: ${Math.round(Math.hypot(P.pos.x - W.goal.x, P.pos.z - W.goal.z))} m · R: restart · L: levels`;
+    ui.prompt.textContent = touch.rewriteHint(it ? `${tp ? 'Tap Use' : 'Press F'}: ${it.label()}` : (lampNear && state === 'play' ? (waiting ? 'Waiting... (E or move to stop)' : `${tp ? 'Tap E' : 'Press E'}: wait here for the sun to move`) : ''));
+    ui.dist.textContent = touch.rewriteHint(`${W.def.name} · ${W.def.goalName}: ${Math.round(Math.hypot(P.pos.x - W.goal.x, P.pos.z - W.goal.z))} m · R: restart · L: levels`);
   }
+  // /MOBILE v6.2
 }
 
 const camTmp = new V3();
@@ -1926,7 +2005,9 @@ function loop() {
   fpsN++; const now = performance.now(); if (now - fpsT0 > 1000) { fps = fpsN * 1000 / (now - fpsT0); fpsT0 = now; fpsN = 0; }
   update(dt);
   renderer.info.reset();
-  if (quality === 'high' && composer) composer.render(); else renderer.render(scene, camera);
+  // MOBILE v6.2
+  if ((quality === 'high' || quality === 'mobile') && composer) composer.render(); else renderer.render(scene, camera);
+  // /MOBILE v6.2
   if (!CAPTURE) requestAnimationFrame(loop);
 }
 let camRay = null, camTargets = null;
@@ -1939,7 +2020,9 @@ function captureCamDist(tgt, off, dist) { // capture-only: keep the cinematic ca
   const hit = camRay.intersectObjects(camTargets, false)[0];
   return hit ? Math.max(1.0, hit.distance - 0.6) : dist;
 }
-function captureFrame(n = 1, draw = true) { for (let i = 0; i < n; i++) update(1 / 30); if (!draw) return; renderer.info.reset(); if (quality === 'high' && composer) composer.render(); else renderer.render(scene, camera); }
+// MOBILE v6.2
+function captureFrame(n = 1, draw = true) { for (let i = 0; i < n; i++) update(1 / 30); if (!draw) return; renderer.info.reset(); if ((quality === 'high' || quality === 'mobile') && composer) composer.render(); else renderer.render(scene, camera); }
+// /MOBILE v6.2
 camera.position.set(P.pos.x, P.pos.y + 4, P.pos.z - 7);
 setQuality(quality);
 hintTimer = 0;
@@ -1966,5 +2049,8 @@ window.__game = {
   naive: i => { if (W.id !== i) enterWorld(i); hideCard(); return naiveCheck(K, W); },
   nearestInter: () => { const it = nearestInter(); return it ? it.label() : null; },
   get tele() { return teleInfo; }, sfxLog, get checkpoint() { return checkpoint ? checkpoint.name : null; }, get deaths() { return deaths; },
+  // MOBILE v6.2
+  touch, get quality() { return quality; }, get cam() { return { yaw: camYaw, pitch: camPitch, dist: camDist }; },
+  // /MOBILE v6.2
 };
 if (CAPTURE) Object.defineProperties(window.__game, Object.getOwnPropertyDescriptors({ frame: captureFrame, set driveYaw(v) { driveYaw = v; }, get cam() { return { yaw: camYaw, pitch: camPitch, dist: camDist, pos: camera.position }; }, get meter() { return meter; }, set meter(v) { meter = v; }, setHint: (t, s) => flashHint(t, s), rest: () => { restQueued = true; }, get sunF() { return updateSky().f; } }));

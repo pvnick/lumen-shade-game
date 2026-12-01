@@ -1,0 +1,500 @@
+// Lumen mobile/touch input layer, hint rewriting, audio unlock, and mobile graphics helpers.
+
+export function detectTouch() {
+  return !!(
+    (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(pointer: coarse)').matches) ||
+    (typeof window !== 'undefined' && 'ontouchstart' in window) ||
+    (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0)
+  );
+}
+
+export function preferMobileGraphics() {
+  if (detectTouch()) return true;
+  if (typeof navigator !== 'undefined') {
+    if (navigator.hardwareConcurrency > 0 && navigator.hardwareConcurrency <= 4) return true;
+    if (navigator.deviceMemory > 0 && navigator.deviceMemory <= 4) return true;
+    if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '')) return true;
+  }
+  return false;
+}
+
+export function defaultQuality(params, storedQ) {
+  const q = params && typeof params.get === 'function' ? params.get('q') : null;
+  return q || storedQ || (preferMobileGraphics() ? 'mobile' : 'high');
+}
+
+export const QUALITY_CYCLE = ['high', 'mobile', 'low'];
+
+export function nextQuality(q) {
+  const i = QUALITY_CYCLE.indexOf(q);
+  return QUALITY_CYCLE[(i < 0 ? 0 : i + 1) % QUALITY_CYCLE.length];
+}
+
+export function qualityLabel(q, isTouch) {
+  const name = q === 'high' ? 'High' : q === 'low' ? 'Low' : 'Mobile';
+  return isTouch ? `Graphics: ${name} (tap Gfx to switch)` : `Graphics: ${name} (Q to switch)`;
+}
+
+export const MOBILE_PRESET = {
+  pixelRatioCap: 1,
+  shadowMap: 1024,
+  softShadows: false,
+  bloom: { strength: 0.28, radius: 0.4, threshold: 0.92 },
+  composer: true,
+  rtSamples: 0,
+  fogPlanes: false,
+  grassFraction: 0.35,
+  mossNormalScale: 0.4,
+  exposure: 1.0,
+  antialias: false,
+};
+
+export function applyMossSafety(root, quality, tex, THREE) {
+  if (!root || !tex) return;
+  const s = quality === 'high' ? 1 : MOBILE_PRESET.mossNormalScale;
+  root.traverse(o => {
+    if (!o.isMesh || !o.material) return;
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    for (const m of mats) {
+      if (!m) continue;
+      if ((tex.moss && m.map === tex.moss) || (tex.mossN && m.normalMap === tex.mossN)) {
+        if (m.normalScale && typeof m.normalScale.set === 'function') m.normalScale.set(s, s);
+        else if (THREE && THREE.Vector2) m.normalScale = new THREE.Vector2(s, s);
+        else m.normalScale = { x: s, y: s };
+      }
+    }
+  });
+}
+
+const HOLD_TAP_MS = 280;
+const HOLD_RING_S = 0.85;
+const STICK_RADIUS = 50;
+
+let apiRef = null;
+let mounted = false;
+let audioUnlocked = false;
+let stickId = null;
+let stickCx = 0;
+let stickCy = 0;
+let restId = null;
+let holdStartMs = 0;
+const lookPtrs = new Map();
+let pinchDist = 0;
+
+let elTouch = null;
+let elStick = null;
+let elNub = null;
+let elJump = null;
+let elUse = null;
+let elRest = null;
+let elMenu = null;
+let elQual = null;
+
+function setKey(code, down) {
+  if (!apiRef) return;
+  if (typeof apiRef.setKey === 'function') apiRef.setKey(code, down);
+  else if (apiRef.keys) apiRef.keys[code] = down;
+}
+
+function capture(el, id) {
+  try { el && el.setPointerCapture && el.setPointerCapture(id); } catch (e) {}
+}
+
+function release(el, id) {
+  try { el && el.releasePointerCapture && el.releasePointerCapture(id); } catch (e) {}
+}
+
+function allowScroll(target) {
+  if (!target || typeof target.closest !== 'function') return false;
+  return !!target.closest('input, textarea, .panel, #lvlCard');
+}
+
+function isControlTarget(target) {
+  if (!target || typeof target.closest !== 'function') return false;
+  return !!target.closest('#stick, #tJump, #tUse, #tRest, #tMenu, #tQual, button, input, .panel, #music');
+}
+
+function syncTouchClasses() {
+  if (typeof document === 'undefined') return;
+  document.documentElement.classList.add('touch');
+  if (document.body) document.body.classList.add('touch');
+  const k = document.getElementById('controlsKeys');
+  const t = document.getElementById('controlsTouch');
+  if (k) k.classList.add('hidden');
+  if (t) t.classList.remove('hidden');
+}
+
+function promoteTouch() {
+  if (!touch.isTouch) {
+    touch.isTouch = true;
+    syncTouchClasses();
+    if (apiRef && typeof apiRef.getState === 'function' && apiRef.getState() === 'play') touch.show();
+  }
+}
+
+function updateStick(clientX, clientY) {
+  let dx = clientX - stickCx;
+  let dy = clientY - stickCy;
+  const d = Math.hypot(dx, dy);
+  if (d > STICK_RADIUS) {
+    dx *= STICK_RADIUS / d;
+    dy *= STICK_RADIUS / d;
+  }
+  touch.move.x = dx / STICK_RADIUS;
+  touch.move.y = dy / STICK_RADIUS;
+  if (elNub) elNub.style.transform = `translate(${dx}px,${dy}px)`;
+}
+
+function resetStick() {
+  stickId = null;
+  touch.move.x = 0;
+  touch.move.y = 0;
+  if (elNub) elNub.style.transform = '';
+  if (elStick) elStick.classList.remove('active');
+}
+
+function resetHold(fireTap, eventTs) {
+  const wasDown = touch.hold.down;
+  const nowTs = typeof eventTs === 'number' && eventTs > 0 ? eventTs : performance.now();
+  const elapsedMs = wasDown ? Math.max(touch.hold.duration * 1000, nowTs - holdStartMs) : 0;
+  restId = null;
+  touch.hold.down = false;
+  touch.hold.duration = 0;
+  if (elRest) {
+    elRest.classList.remove('active', 'holding');
+    elRest.style.removeProperty('--hold');
+  }
+  if (wasDown) {
+    setKey('KeyE', false);
+    if (fireTap) {
+      touch.hold.justReleased = true;
+      touch.hold.releasedDuration = elapsedMs / 1000;
+      if (elapsedMs < HOLD_TAP_MS) {
+        touch.restQueued = true;
+        if (apiRef && typeof apiRef.onRestTap === 'function') apiRef.onRestTap();
+      }
+    }
+  }
+}
+
+export const touch = {
+  isTouch: detectTouch(),
+  move: { x: 0, y: 0 },
+  look: { dx: 0, dy: 0 },
+  zoom: 0,
+  jumpQueued: false,
+  restQueued: false,
+  interactQueued: false,
+  menuQueued: false,
+  qualityQueued: false,
+  hold: {
+    id: 'e',
+    down: false,
+    duration: 0,
+    justPressed: false,
+    justReleased: false,
+    releasedDuration: 0,
+  },
+
+  mount(api) {
+    apiRef = api || {};
+    if (mounted) return;
+    mounted = true;
+
+    const canvas = apiRef.canvas || document.getElementById('c');
+    elTouch = document.getElementById('touch');
+    elStick = document.getElementById('stick');
+    elNub = document.getElementById('nub');
+    elJump = document.getElementById('tJump');
+    elUse = document.getElementById('tUse');
+    elRest = document.getElementById('tRest');
+    elMenu = document.getElementById('tMenu');
+    elQual = document.getElementById('tQual');
+    const elCard = document.getElementById('lvlCard');
+
+    if (touch.isTouch) syncTouchClasses();
+
+    // Unlock audio on the very first gesture anywhere, and promote touch UI if a real touch arrives later.
+    const onFirstGesture = e => {
+      if (e.type === 'touchstart' || e.pointerType === 'touch') promoteTouch();
+      touch.unlockAudio();
+    };
+    window.addEventListener('pointerdown', onFirstGesture, { capture: true, passive: true });
+    window.addEventListener('touchstart', onFirstGesture, { capture: true, passive: true });
+    window.addEventListener('click', onFirstGesture, { capture: true, passive: true });
+
+    // Virtual joystick
+    if (elStick) {
+      elStick.addEventListener('pointerdown', e => {
+        if (stickId !== null) return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.pointerType === 'touch') promoteTouch();
+        touch.unlockAudio();
+        stickId = e.pointerId;
+        capture(elStick, e.pointerId);
+        const r = elStick.getBoundingClientRect();
+        stickCx = r.left + r.width / 2;
+        stickCy = r.top + r.height / 2;
+        elStick.classList.add('active');
+        updateStick(e.clientX, e.clientY);
+      });
+      elStick.addEventListener('pointermove', e => {
+        if (e.pointerId !== stickId) return;
+        e.preventDefault();
+        updateStick(e.clientX, e.clientY);
+      });
+      const endStick = e => {
+        if (e.pointerId !== stickId) return;
+        release(elStick, e.pointerId);
+        resetStick();
+      };
+      elStick.addEventListener('pointerup', endStick);
+      elStick.addEventListener('pointercancel', endStick);
+    }
+
+    // One-shot action buttons
+    const bindTapBtn = (el, onFire) => {
+      if (!el) return;
+      el.addEventListener('pointerdown', e => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.pointerType === 'touch') promoteTouch();
+        touch.unlockAudio();
+        capture(el, e.pointerId);
+        el.classList.add('active');
+        onFire();
+      });
+      const endBtn = e => {
+        release(el, e.pointerId);
+        el.classList.remove('active');
+      };
+      el.addEventListener('pointerup', endBtn);
+      el.addEventListener('pointercancel', endBtn);
+    };
+
+    bindTapBtn(elJump, () => {
+      touch.jumpQueued = true;
+      if (apiRef && typeof apiRef.onJump === 'function') apiRef.onJump();
+    });
+    bindTapBtn(elUse, () => {
+      touch.interactQueued = true;
+      if (apiRef && typeof apiRef.onInteract === 'function') apiRef.onInteract();
+    });
+    bindTapBtn(elMenu, () => {
+      touch.menuQueued = true;
+      if (apiRef && typeof apiRef.onMenu === 'function') apiRef.onMenu();
+    });
+    bindTapBtn(elQual, () => {
+      touch.qualityQueued = true;
+      if (apiRef && typeof apiRef.onQuality === 'function') apiRef.onQuality();
+    });
+
+    // Hold-E / tap-E button
+    if (elRest) {
+      elRest.addEventListener('pointerdown', e => {
+        if (restId !== null) return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.pointerType === 'touch') promoteTouch();
+        touch.unlockAudio();
+        restId = e.pointerId;
+        capture(elRest, e.pointerId);
+        holdStartMs = typeof e.timeStamp === 'number' && e.timeStamp > 0 ? e.timeStamp : performance.now();
+        touch.hold.down = true;
+        touch.hold.duration = 0;
+        touch.hold.justPressed = true;
+        touch.hold.justReleased = false;
+        setKey('KeyE', true);
+        elRest.classList.add('active', 'holding');
+        elRest.style.setProperty('--hold', '0');
+      });
+      const endRest = e => {
+        if (e.pointerId !== restId) return;
+        release(elRest, e.pointerId);
+        resetHold(e.type !== 'pointercancel', e.timeStamp);
+      };
+      elRest.addEventListener('pointerup', endRest);
+      elRest.addEventListener('pointercancel', endRest);
+    }
+
+    // Look + pinch zoom on canvas (and empty #touch layer)
+    const bindLookSurface = el => {
+      if (!el) return;
+      el.addEventListener('pointerdown', e => {
+        if (e.pointerType === 'mouse') return;
+        if (isControlTarget(e.target)) return;
+        promoteTouch();
+        touch.unlockAudio();
+        if (apiRef && typeof apiRef.isCardVisible === 'function' && apiRef.isCardVisible()) {
+          if (typeof apiRef.onHideCard === 'function') apiRef.onHideCard();
+        }
+        e.preventDefault();
+        capture(el, e.pointerId);
+        lookPtrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (lookPtrs.size === 2) {
+          const [a, b] = [...lookPtrs.values()];
+          pinchDist = Math.hypot(a.x - b.x, a.y - b.y);
+        }
+      });
+      el.addEventListener('pointermove', e => {
+        if (!lookPtrs.has(e.pointerId)) return;
+        e.preventDefault();
+        const prev = lookPtrs.get(e.pointerId);
+        const nx = e.clientX;
+        const ny = e.clientY;
+        if (lookPtrs.size === 1) {
+          touch.look.dx += nx - prev.x;
+          touch.look.dy += ny - prev.y;
+          prev.x = nx;
+          prev.y = ny;
+        } else if (lookPtrs.size >= 2) {
+          prev.x = nx;
+          prev.y = ny;
+          const [a, b] = [...lookPtrs.values()];
+          const d = Math.hypot(a.x - b.x, a.y - b.y);
+          if (pinchDist > 0) touch.zoom += (pinchDist - d) * 0.03;
+          pinchDist = d;
+        }
+      });
+      const endLook = e => {
+        if (!lookPtrs.has(e.pointerId)) return;
+        release(el, e.pointerId);
+        lookPtrs.delete(e.pointerId);
+        if (lookPtrs.size < 2) pinchDist = 0;
+      };
+      el.addEventListener('pointerup', endLook);
+      el.addEventListener('pointercancel', endLook);
+    };
+
+    bindLookSurface(canvas);
+    if (elTouch) {
+      bindLookSurface(elTouch);
+      elTouch.addEventListener('contextmenu', e => e.preventDefault());
+    }
+
+    // Tap intro card to dismiss
+    if (elCard) {
+      let cardDown = null;
+      elCard.addEventListener('pointerdown', e => {
+        if (e.pointerType === 'touch') promoteTouch();
+        touch.unlockAudio();
+        cardDown = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      });
+      elCard.addEventListener('pointerup', e => {
+        if (cardDown && cardDown.id === e.pointerId) {
+          const moved = Math.hypot(e.clientX - cardDown.x, e.clientY - cardDown.y);
+          cardDown = null;
+          if (moved < 18 && apiRef && typeof apiRef.isCardVisible === 'function' && apiRef.isCardVisible()) {
+            if (typeof apiRef.onHideCard === 'function') apiRef.onHideCard();
+          }
+        }
+      });
+      elCard.addEventListener('click', () => {
+        if (apiRef && typeof apiRef.isCardVisible === 'function' && apiRef.isCardVisible()) {
+          if (typeof apiRef.onHideCard === 'function') apiRef.onHideCard();
+        }
+      });
+    }
+
+    // Prevent page scroll, pinch-zoom, and double-tap zoom while playing
+    document.addEventListener('touchmove', e => {
+      if (!allowScroll(e.target)) e.preventDefault();
+    }, { passive: false });
+    const blockGesture = e => e.preventDefault();
+    document.addEventListener('gesturestart', blockGesture, { passive: false });
+    document.addEventListener('gesturechange', blockGesture, { passive: false });
+    document.addEventListener('gestureend', blockGesture, { passive: false });
+
+    window.addEventListener('blur', () => touch.clear());
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) touch.clear();
+    });
+  },
+
+  show() {
+    if (elTouch || (elTouch = document.getElementById('touch'))) elTouch.classList.remove('hidden');
+    if (typeof document !== 'undefined') {
+      document.documentElement.classList.add('touch');
+      if (document.body) document.body.classList.add('touch');
+    }
+  },
+
+  hide() {
+    if (elTouch || (elTouch = document.getElementById('touch'))) elTouch.classList.add('hidden');
+    if (typeof document !== 'undefined') {
+      document.documentElement.classList.remove('touch');
+      if (document.body) document.body.classList.remove('touch');
+    }
+  },
+
+  tick(dt) {
+    if (touch.hold.down) {
+      touch.hold.duration += dt;
+      if (elRest) elRest.style.setProperty('--hold', Math.min(1, touch.hold.duration / HOLD_RING_S).toFixed(3));
+    }
+  },
+
+  consume() {
+    touch.jumpQueued = false;
+    touch.restQueued = false;
+    touch.interactQueued = false;
+    touch.menuQueued = false;
+    touch.qualityQueued = false;
+    touch.hold.justPressed = false;
+    touch.hold.justReleased = false;
+    touch.look.dx = 0;
+    touch.look.dy = 0;
+    touch.zoom = 0;
+  },
+
+  consumeLook() {
+    const out = { dx: touch.look.dx, dy: touch.look.dy, zoom: touch.zoom };
+    touch.look.dx = 0;
+    touch.look.dy = 0;
+    touch.zoom = 0;
+    return out;
+  },
+
+  clear() {
+    resetStick();
+    resetHold(false);
+    lookPtrs.clear();
+    pinchDist = 0;
+    touch.consume();
+  },
+
+  rewriteHint(text) {
+    if (!touch.isTouch || !text || typeof text !== 'string') return text;
+    return text
+      // "Move or press E" / "E or move"
+      .replace(/\bMove or press\s+(<[^>]+>)?E(<\/[^>]+>)?\b/gi, (_, o = '', c = '') => `Move or tap ${o}E${c}`)
+      .replace(/\bE or move\b/gi, 'Move or tap E')
+      // "Press E" / "press <b>E</b>"
+      .replace(/\b(P|p)ress\s+(<[^>]+>)?E(<\/[^>]+>)?\b/g, (_, p, o = '', c = '') => `${p === 'P' ? 'T' : 't'}ap ${o}E${c}`)
+      // "Press F" / "press <b>F</b>" / "Tap F"
+      .replace(/\b(P|p)ress\s+(<[^>]+>)?F(<\/[^>]+>)?\b/g, (_, p, o = '', c = '') => `${p === 'P' ? 'T' : 't'}ap ${o}Use${c}`)
+      .replace(/\b(T|t)ap\s+(<[^>]+>)?F(<\/[^>]+>)?\b/g, (_, t, o = '', c = '') => `${t}ap ${o}Use${c}`)
+      .replace(/\bwith\s+(<[^>]+>)?F(<\/[^>]+>)?\b/g, (_, o = '', c = '') => `with ${o}Use${c}`)
+      // "(F)" key hint
+      .replace(/\s*\(F\)/g, ' (tap Use)')
+      // "(W)" key hint
+      .replace(/\s*\(W\)/g, ' (move with the stick)')
+      // "wait (E)" / "waiting (E)" / "wait at a lamp (E)"
+      .replace(/\b(wait(?:ing)?(?:\s+at\s+a\s+lamp)?)\s*\(E\)/gi, (_, w) => `${w} (tap E)`)
+      // "R: restart · L: levels"
+      .replace(/R:\s*restart\s*[·•]\s*L:\s*levels/gi, 'Menu for levels')
+      // "click to lock"
+      .replace(/\bclick to lock\b/gi, 'drag to look');
+  },
+
+  unlockAudio() {
+    if (audioUnlocked) return;
+    if (apiRef && typeof apiRef.unlock === 'function') {
+      audioUnlocked = true;
+      apiRef.unlock();
+    }
+  },
+};
+
+if (typeof window !== 'undefined') window.__touch = touch;
