@@ -27,8 +27,8 @@ vec3 umbralSurface(vec2 wxz, float edge){
                             : v7n(wxz * 0.7 + uTime * 0.05) * 0.6 + 0.2;
   vec3 c = uInkCol * (0.7 + 0.55 * ink);
   float rim = 1.0 - smoothstep(0.0, 0.38, edge);
-  float line = 1.0 - smoothstep(0.0, 0.07, edge);
-  return c + uRimCol * (rim * 0.35 + line * 1.1) * (1.0 + 0.8 * uPulse);
+  float line = 1.0 - smoothstep(0.03, 0.11, edge);
+  return c + uRimCol * (rim * 0.3 + line * 1.45) * (1.0 + 0.8 * uPulse);
 }
 `;
 
@@ -39,7 +39,7 @@ export class V7FX {
     this.time = { value: 0 };
     this.tex = {};
     this.umbral = {   // shared by every umbral surface (static walls, movers, decals): one look, one set of uniforms
-      uTime: this.time, uInkCol: { value: new THREE.Color(0x0b0816) }, uRimCol: { value: new THREE.Color(0xa49ad6) },
+      uTime: this.time, uInkCol: { value: new THREE.Color(0x0e0a1c) }, uRimCol: { value: new THREE.Color(0xbeb5e0) },
       uInk: { value: null }, uHasInk: { value: 0 }, uPulse: { value: 0 }, uSwell: { value: 0 },
     };
     this._tick = [];
@@ -157,8 +157,8 @@ export class V7FX {
           #include <fog_pars_fragment>
           void main(){
             float n = v7n(vec2(vW.x + vW.z, vW.y * 2.0 - uTime * 0.6) * 1.3);
-            float a = pow(1.0 - vUp, 1.3) * (0.7 + 0.3 * n) * uOn;
-            vec3 c = uInkCol * 1.2 + uRimCol * 0.12 * (1.0 - vUp);
+            float a = pow(1.0 - vUp, 2.0) * (0.75 + 0.25 * n) * uOn;
+            vec3 c = uInkCol * 0.9;
             gl_FragColor = vec4(c, a);
             #include <fog_fragment>
           }` });
@@ -297,7 +297,7 @@ export class V7FX {
       }
       float edge = min(-best, min(r - uR.x, uR.y - r));
       if (best < 0.0) outc = vec4(umbralSurface(vW.xz, edge), 1.0);
-      else { float l = lead * lead; outc = vec4(uInkCol * 1.5 + uRimCol * 0.35 * l, 0.55 * l); }`,
+      else { float l = lead; float ln = smoothstep(0.93, 1.0, lead); outc = vec4(mix(uInkCol * 1.6 + uRimCol * 0.25 * l, uRimCol * 1.3, ln), max(0.5 * l * l, 0.85 * ln)); }`,
       { uR: { value: [r0, r1] }, uAng: { value: 0 }, uArms: { value: o.arms ?? 2 }, uHalf: { value: (o.width ?? 80) * Math.PI / 360 },
         uLead: { value: (o.lead ?? 33) * Math.PI / 180 }, uDir: { value: o.dir ?? 1 } },
       'uniform vec2 uR; uniform float uAng; uniform float uArms; uniform float uHalf; uniform float uLead; uniform float uDir;');
@@ -325,10 +325,11 @@ export class V7FX {
       if (inside > 0.0 && lee < 0.5) { outc = vec4(umbralSurface(vW.xz, inside * r), 1.0); }
       else {
         float ahead = da * uDir - uHalf;                                     // the glare line slides ahead of the wedge
-        float g = (ahead > 0.0) ? exp(-pow((ahead - uLead) * r / 0.45, 2.0)) : 0.0;
-        float fan = (ahead > 0.0 && ahead < uLead) ? (1.0 - ahead / uLead) * 0.22 : 0.0;
+        float g = (ahead > 0.0) ? exp(-pow((ahead - uLead) * r / 0.8, 2.0)) : 0.0;
+        float fan = (ahead > 0.0 && ahead < uLead) ? (1.0 - ahead / uLead) * 0.3 : 0.0;
         g *= (1.0 - lee * 0.85); fan *= (1.0 - lee);
-        outc = vec4(uGlare * (g * 1.6) + uInkCol * fan, max(g * 0.9, fan));
+        float core = smoothstep(0.55, 0.95, g);
+        outc = vec4(mix(uGlare * 1.5, vec3(0.96, 0.93, 1.0), core) * g + uInkCol * fan, max(g * 0.95, fan * 1.6));
       }`,
       { uPivot: { value: new T.Vector2(o.pivot[0], -o.pivot[1]) }, uAng: { value: 0 }, uDir: { value: 1 }, uHalf: { value: (o.half ?? 10) * Math.PI / 180 },
         uLead: { value: (o.lead ?? 28) * Math.PI / 180 }, uPil: { value: pv }, uGlare: { value: new T.Color(0xb46cff) } },
@@ -359,7 +360,7 @@ export class V7FX {
   // =============================================================== A3 L6/L8 tug-of-war front: boiling, leaning edge
   // front({ width (along the edge), depth (dark side, -x), y }) -> { object, set(lean 0..1, surge 0..1) }.
   // Local frame: the front line is x = 0 running along z; the Counter-Sun's dark is x < 0. Move/rotate the group with the mover.
-  // lean: ramp 0->1 over the 2.5-3 s before a surge. surge: during the surge. 3 draw calls.
+  // lean: ramp 0->1 over the 2.5-3 s before a surge. surge: during the surge. o.lead = metres the surge covers in ~2.75 s. 4 draw calls.
   front(o = {}) {
     const T = this.T, w = o.width ?? 24, dep = o.depth ?? 30;
     const band = this.umbralBand([[-dep / 2, 0, dep, w, 0]], { y: o.y ?? 0, h: 0.22, veil: 0, motes: true });
@@ -393,8 +394,16 @@ export class V7FX {
           #include <fog_fragment>
         }` });
     const curtain = new T.Mesh(g, mat); curtain.name = 'Front_Edge'; curtain.renderOrder = 2;
-    const grp = new T.Group(); grp.name = 'Front'; grp.add(band.object); grp.add(curtain);
-    return { object: grp, set: (lean, surge = 0) => { uni.uLean.value = sat(lean); uni.uSurge.value = sat(surge); } };
+    // lead wash on the floor ahead of the edge (x > 0), as deep as the surge travels in ~2.75 s (o.lead, default 8 m),
+    // with a bright leading line at its far edge. Fades in with lean, so it doubles as the 2.5-3 s floor telegraph.
+    const lead = o.lead ?? 8, leadMat = this._flatMat(/* glsl */`
+      float u = (vL.x + uLeadW * 0.5) / uLeadW;               // 0 at the front line .. 1 at the far edge of the reach
+      float ln = exp(-pow((1.0 - u) * uLeadW / 0.25, 2.0));
+      outc = vec4(mix(uInkCol * 1.8 + uRimCol * 0.2, vec3(0.91, 0.88, 1.0), ln), (0.55 * (1.0 - u) + 0.9 * ln) * uLeanL);`,
+      { uLeadW: { value: lead }, uLeanL: uni.uLean }, 'uniform float uLeadW; uniform float uLeanL;');
+    const leadM = this._flat(new T.PlaneGeometry(lead, w), leadMat, (o.y ?? 0) + 0.025); leadM.position.x = lead / 2; leadM.name = 'Front_Lead';
+    const grp = new T.Group(); grp.name = 'Front'; grp.add(band.object); grp.add(curtain); grp.add(leadM);
+    return { object: grp, set: (lean, surge = 0) => { uni.uLean.value = sat(lean); uni.uSurge.value = sat(surge); leadM.visible = lean > 0.01; } };
   }
 
   // =============================================================== A3 braziers: permanent flame + light blast ring that shoves the front
@@ -403,7 +412,7 @@ export class V7FX {
     const T = this.T, coals = model.getObjectByName('Sun_Brazier_Coals');
     const flameTex = this.tex.sun_flame || this._glow();
     const fl = new T.Sprite(new T.SpriteMaterial({ map: flameTex, color: 0xffe0b0, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0 }));
-    fl.position.set(0, 2.25, 0); fl.scale.set(1.4, 1.8, 1); model.add(fl);
+    fl.position.set(0, 2.45, 0); fl.scale.set(1.9, 2.4, 1); model.add(fl);
     const ringMat = this._flatMat(/* glsl */`
       float r = length(vL); float x = r - uR; float a = exp(-x * x / 0.6) * uA;
       outc = vec4(vec3(1.0, 0.82, 0.5) * 1.4, a);`, { uR: { value: 0 }, uA: { value: 0 } }, 'uniform float uR; uniform float uA;');
@@ -414,7 +423,7 @@ export class V7FX {
     this._tick.push(dt => {
       st.t += dt;
       if (st.lit) { const k = 0.85 + 0.15 * Math.sin(this.time.value * 9 + model.id) * Math.sin(this.time.value * 5.3);
-        fl.material.opacity = Math.min(1, st.t * 3) * k; fl.scale.set(1.4 * (0.95 + 0.1 * k), 1.8 * k, 1); }
+        fl.material.opacity = Math.min(1, st.t * 3) * k; fl.scale.set(1.9 * (0.95 + 0.1 * k), 2.4 * k, 1); }
       const u = st.t / 1.2; ring.visible = u < 1;
       if (u < 1) { const R = 1 + 13 * (1 - (1 - u) ** 2); ring.scale.setScalar(R + 1.5); ringMat.uniforms.uR.value = R; ringMat.uniforms.uA.value = (1 - u) * 0.9; }
     });
@@ -457,21 +466,21 @@ export class V7FX {
   //   It is never a light: no THREE.Light, no lit material. 2 draw calls.
   counterSun(o = {}) {
     const T = this.T, dist = o.dist ?? 380, size = o.size ?? 26;
-    const grp = new T.Group(); grp.name = 'CounterSun'; grp.renderOrder = -1;
-    const disc = new T.Mesh(new T.CircleGeometry(size / 2, 40), new T.MeshBasicMaterial({ color: 0x05030a, fog: false, transparent: true, depthWrite: false }));
-    disc.renderOrder = 1; grp.add(disc);
+    const grp = new T.Group(); grp.name = 'CounterSun';   // keep dist < the sky sun disc's distance: the disc writes depth and hides it
+    const disc = new T.Mesh(new T.CircleGeometry(size / 2, 40), new T.MeshBasicMaterial({ color: 0x06050c, fog: false, transparent: true, depthWrite: true }));
+    disc.renderOrder = 10; grp.add(disc);
     const corTex = this.tex.counter_sun_corona || this._canvasTex(256, (g, s) => {
       g.fillStyle = '#000'; g.fillRect(0, 0, s, s); const c = s / 2;
       for (let i = 0; i < 90; i++) { const a = i / 90 * TAU, l = c * (0.42 + 0.12 * Math.random()); g.strokeStyle = `rgba(255,236,200,${0.05 + 0.08 * Math.random()})`;
         g.lineWidth = 2; g.beginPath(); g.moveTo(c + Math.cos(a) * c * 0.4, c + Math.sin(a) * c * 0.4); g.lineTo(c + Math.cos(a) * l, c + Math.sin(a) * l); g.stroke(); }
       const r = g.createRadialGradient(c, c, c * 0.37, c, c, c * 0.47); r.addColorStop(0, 'rgba(255,250,235,0)'); r.addColorStop(0.3, 'rgba(255,250,235,1)'); r.addColorStop(1, 'rgba(255,220,170,0)');
       g.fillStyle = r; g.beginPath(); g.arc(c, c, c * 0.5, 0, TAU); g.fill(); });
-    const cor = new T.Mesh(new T.PlaneGeometry(size * 1.42, size * 1.42), new T.MeshBasicMaterial({ map: corTex, color: 0xffffff, fog: false, transparent: true,
+    const cor = new T.Mesh(new T.PlaneGeometry(size * 1.45, size * 1.45), new T.MeshBasicMaterial({ map: corTex, color: 0xffffff, fog: false, transparent: true,
       depthWrite: false, blending: T.AdditiveBlending }));
-    cor.renderOrder = 2; grp.add(cor);
+    cor.renderOrder = 11; grp.add(cor);
     // a soft cold halo around the disc so it reads against a bright sky in greyscale
     const halo = new T.Sprite(new T.SpriteMaterial({ map: this._glow(), color: 0x2a1f44, fog: false, transparent: true, depthWrite: false, opacity: 0.5 }));
-    halo.scale.setScalar(size * 2.4); halo.renderOrder = 0; grp.add(halo);
+    halo.scale.setScalar(size * 2.0); halo.renderOrder = 9; grp.add(halo);
     grp.visible = false;
     const D = new T.Vector3(), H = new T.Vector3(), S = new T.Vector3(), N = new T.Vector3(), AX = new T.Vector3();
     const update = (camera, sunDir, s = {}) => {
@@ -488,7 +497,7 @@ export class V7FX {
       const smudge = mode === 'smudge';
       grp.scale.setScalar(smudge ? 0.7 : 1);
       disc.material.opacity = smudge ? 0.28 : 1;
-      halo.material.opacity = smudge ? 0.35 : 0.5;
+      halo.material.opacity = smudge ? 0.3 : 0.35;
       cor.visible = !smudge;
       cor.material.color.setScalar(0.9 + 1.6 * smooth(0.6, 1, e));   // corona flares as it covers the sun (bloom picks it up)
       cor.rotation.z += 0.0008;
@@ -525,10 +534,11 @@ export class V7FX {
   lampWard(r = 4.5, o = {}) {
     const mat = this._flatMat(/* glsl */`
       float d = length(vL); float x = d - uR;
-      float band = exp(-x * x / 0.02) * 0.8;
+      float band = exp(-x * x / 0.02) * 0.8; float stroke = exp(-pow(x - 0.24, 2.0) / 0.006) * 0.55;
       float fill = (1.0 - smoothstep(uR - 0.6, uR, d)) * 0.10;
       float a = atan(vL.y, vL.x); float tick = step(0.78, fract(a / 6.2831853 * 16.0 + uTime * 0.03)) * exp(-pow(x + 0.35, 2.0) / 0.01) * 0.45;
-      outc = vec4(uWard * (0.75 + 0.35 * band), clamp(band + fill + tick, 0.0, 0.85));`,
+      vec3 wc = uWard * (0.75 + 0.35 * band); wc = mix(wc, vec3(0.12, 0.08, 0.05), stroke / max(0.001, band + stroke));
+      outc = vec4(wc, clamp(band + fill + tick + stroke, 0.0, 0.9));`,
       { uR: { value: r }, uWard: { value: new this.T.Color(o.color ?? 0xffc46a) } }, 'uniform float uR; uniform vec3 uWard;');
     const m = this._flat(new this.T.CircleGeometry(r + 0.35, 64), mat, o.y ?? 0.06); m.renderOrder = 4; m.name = 'LampWard';
     return { object: m, uniforms: mat.uniforms };
@@ -613,6 +623,10 @@ export class V7FX {
       if (color !== undefined) m.material.emissive.set(color);
       m.material.emissiveIntensity = m.userData.v7base * k; });
   }
+  // creak(u, dir): L2 bough telegraph. u = 0..1 over the 2.5-3 s before a swing; returns a lean (radians) to ADD to the
+  // bough visual's rotation: a creaking wobble that grows into a lean toward the swing direction (dir = +1 / -1).
+  creak(u, dir = 1) { if (u <= 0) return 0; const t = this.time.value;
+    return u * (0.025 * Math.sin(t * 11.0) + 0.015 * Math.sin(t * 17.3)) + dir * u * u * 0.07; }
   // moonpetal(model, open 0..1): petals open at dusk (scale + silver glow). model = lib.clone('Moonpetal').
   moonpetal(model, open) {
     const b = model.getObjectByName('Moonpetal_Bloom'); if (!b) return;

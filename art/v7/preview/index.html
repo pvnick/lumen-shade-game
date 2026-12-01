@@ -83,6 +83,18 @@ const S = {
     probe('shade', -2.5, 0.02, -7); probe('sun', 2, 0.02, -2);
     look(0, 6, 8, 0, 0, -5);
   },
+  one() {   // single-prop close-up for the contact sheet: ?scene=one&name=Sun_Brazier
+    ground(60, groundMat('/art/lumen-assets/web/dream/stone.webp', 12)); setSun(-20, 40, 30);
+    const n = Q.get('name'), L = lib7.has(n) ? lib7 : lib, o = put(L, n, 0, 0, 0.6, 1, n === 'Louvre_Span' ? 2.2 : n === 'Orrery_Crown' ? 3 : 0);
+    if (n === 'Moonpetal') { o.scale.setScalar(2.5); if (AFTER) fx.moonpetal(o, 1); }
+    if (n === 'Sun_Brazier' && AFTER) fx.brazier(o).light();
+    if (n === 'Louvre_Span' && AFTER) fx.louvre(o).set(+(Q.get('open') || 0.45), 0);
+    if (n === 'Orrery_Crown') { o.scale.setScalar(0.35); const r = o.getObjectByName('Orrery_Crown_Rotor'); if (r) r.rotation.y = 0.4; }
+    if (n === 'Bell_Root') put(lib, 'Lever_Base', 0, 0, 0.6);
+    if (n === 'Sun_Pipe_Mouth') { const w = put(lib, 'Wall_Block', -0.65, 0, Math.PI / 2, 1); }
+    const b = new THREE.Box3().setFromObject(o), c = b.getCenter(new THREE.Vector3()), r = Math.max(0.6, b.getSize(new THREE.Vector3()).length() * 0.62);
+    look(c.x + r * 0.9, c.y + r * 0.55, c.z + r * 1.25, c.x, c.y, c.z);
+  },
   orrery() {
     ground(160, groundMat('/art/lumen-assets/web/dream/crystal.webp', 22)); setSun(-6, 50, 10);
     const cr = put(lib7, 'Orrery_Crown', 0, 0, 0, 2.24, 14); if (Q.get('nocrown')) cr.visible = false; const rot = cr.getObjectByName('Orrery_Crown_Rotor'); const yaw = 0.5; if (rot) rot.rotation.y = yaw;

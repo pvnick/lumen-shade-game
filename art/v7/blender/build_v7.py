@@ -29,7 +29,12 @@ def export(name, roots):
     bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True, export_apply=True, export_extras=True,
                               export_yup=True, export_image_format='AUTO', export_materials='EXPORT', export_animations=False)
     for r in roots:
-        print('TRIS', r.name, sum(tris(c) for c in r.children_recursive if c.type == 'MESH'))
+        ms = [c for c in r.children_recursive if c.type == 'MESH']
+        pts = [c.matrix_world @ v.co for c in ms for v in c.data.vertices]
+        mn = [min(p[i] for p in pts) for i in range(3)]; mx = [max(p[i] for p in pts) for i in range(3)]
+        # Blender Z-up -> game Y-up: game x = X, y = Z, z = -Y
+        print('TRIS', r.name, sum(tris(c) for c in ms), 'game_xyz_size %.2f x %.2f x %.2f' % (mx[0] - mn[0], mx[2] - mn[2], mx[1] - mn[1]),
+              'y %.2f..%.2f' % (mn[2], mx[2]), 'parts', [c.name for c in r.children_recursive if not c.name.endswith('_geo')])
     print('EXPORT', path, os.path.getsize(path))
 
 def cyl(r1, r2, h, z0=0.0, seg=10, cap=True, x=0.0, y=0.0):
