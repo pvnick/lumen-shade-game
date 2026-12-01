@@ -610,7 +610,7 @@ const L4 = (() => {
     const grassM = new THREE.MeshStandardMaterial({ color: 0xd8f0c8, roughness: 1, map: gT, normalMap: gN });
     const rockM = new THREE.MeshStandardMaterial({ color: 0xb8a8c0, roughness: 0.95, map: K.tex.cloudRock, normalMap: K.tex.cloudRockN, flatShading: true });
     for (const [k, [x, z, hs, y]] of Object.entries(ISLES)) {
-      h.col(x, y - 3, z, hs * 2, 3, hs * 2, 0, {});
+      h.col(x, y - 3, z, hs * 2, 3, hs * 2, 0, { surface: 'cloud' });
       const top = new THREE.Mesh(K.boxGeo(hs * 2, 0.6, hs * 2, 3), grassM); top.position.set(h.X(x), y - 0.3, h.Z(z)); top.receiveShadow = true; top.castShadow = true; h.add(top);
       const under = new THREE.Mesh(new THREE.CylinderGeometry(hs * 1.35, 0.6, hs * 2.6, 7, 3), rockM); under.position.set(h.X(x), y - 0.6 - hs * 1.3, h.Z(z)); under.scale.set(1, 1, 1); under.castShadow = true; h.add(under);
       const pg = under.geometry.attributes.position; for (let i = 0; i < pg.count; i++) { const yy = pg.getY(i); if (yy < hs * 1.25) { pg.setX(i, pg.getX(i) * K.rr(0.8, 1.15)); pg.setZ(i, pg.getZ(i) * K.rr(0.8, 1.15)); } } under.geometry.computeVertexNormals();
