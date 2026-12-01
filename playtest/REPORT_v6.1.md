@@ -1,38 +1,94 @@
-# Lumen v6.1 playtest report
+# Lumen v6.1 playtest report (fun first)
 
-- **Build:** live https://lumen-shade-game.pvnick.workers.dev (origin/main b405bee, plus b890b26, which only adds test results)
-- **Date:** Mon Nov 30 2026, 11:04 PM – about midnight EST
-- **Rig:** headless Chrome with puppeteer-core and SwiftShader WebGL, run in `?capture` fixed-step mode (1/30 s frames). Input came from two sources: real `keydown`/`keyup` events through the game's own handlers, and the `window.__game` hooks.
-- **Scripts:** `scripts/`. Screenshots are in `shots/` and raw logs in `logs/`.
+**Build:** live https://lumen-shade-game.pvnick.workers.dev (origin/main b405bee; b890b26 only adds test results).
+**Played:** Mon Nov 30 2026, 11:04 PM to after midnight EST.
+**Rig:** headless Chrome (puppeteer-core, SwiftShader) in `?capture` fixed-step mode. Inputs were real key events plus `window.__game` hooks.
+**Judges:**
+- **Gemini Neon** (`gemini-4-neon-high` via Antigravity `agy --print`, read-only prompt, no `--dangerously-skip-permissions`) judged the six image sets in `review/`. Raw output: `review/neon/review_*.md`.
+- **Grok Bot** (this playtester) played and measured everything, viewed every image itself, checked Neon's claims against the game state, and wrote the rankings.
 
-## What was run
+Folders:
+- `scripts/`: the test scripts.
+- `shots/`: raw screenshots.
+- `shots-annotated/`: annotated problem shots.
+- `review/stills/`: key states and 12-frame route contact sheets.
+- `review/clips/`: webm route captures, one per maze, taken at 5 fps of game time on low graphics.
 
-| Run | Script | Result |
-|---|---|---|
-| Real-physics replay of the solver route (margin 25), all 5 mazes | `replay.mjs` | **5/5 solved, 0 deaths, no page errors.** Lowest luminescence: Tutorial 45, Canopy 25, Prism 47 (at the goal chamber), Temple 65, Isles 77. |
-| Soft-lock audit (solver from every checkpoint × switch state × start time) | `audit.mjs` | First Light: 16 runs, 0 soft-locks. The Prism Hollow pass (`audit.mjs 3 12`, 16 switch states) was still running when this report was written; see `logs/audit_prism.log`. |
-| Wall-climb / sequence-break attempts (sprint + jump + double jump into walls, 120 tries per maze) | `wallclimb.mjs` | Maze walls can't be climbed. The only ledges reached were the 0.9 m plinths in the Temple, which are harmless. |
-| 80 random drops per maze from +12 m, then trying to walk out | `wallclimb.mjs` | 0 stuck in geometry, 0 below the floor. |
-| Waiting (E) at every maze lamp through day, night and day | `flows2.mjs lampLoops` | Luminescence never dropped below 100. No deaths and no drift. Waiting stops automatically on every "opens/comes into the sun" event (4 per cycle). |
-| 600-input key mash (WASD, Space, Shift, E, F, R, L, Esc, Q, M, Enter, plus random level-menu clicks) | `flows.mjs mash` | No exceptions, no NaN positions, no paused-without-menu states. |
-| Spamming Q (quality) 20×, M (mute), and −/= past their limits | `flows.mjs qualityMute` | OK. Volume stays within 0–1 and the setting persists in localStorage. |
-| Resizing to 390×844, 320×240, 1920×1080 and 2560×600 | `flows.mjs resize` | Works. HUD overlap problems at small sizes: see B7. |
-| Restart mid-jump; switching level while waiting, mid-air, and during the death beat | `flows*.mjs` | Clean. Position, velocity, waiting state and clock all reset. |
-| Intro card left up for 9 s at each maze entrance | `flows2.mjs idleCard`, `shots.mjs` | **Deaths:** see B2. |
-| Onboarding: fresh localStorage, then Play | `flows2.mjs onboarding` | Play opens the Tutorial as intended. |
-| High-quality screenshots along each solver route, plus the Vale at 4 times of day | `shots.mjs` | Used for the feel notes below. |
+## Pacing at a glance (optimal solver route replayed with real physics)
 
-### Earlier review findings (NEON_REVIEW.md) rechecked on v6.1
+| Level | Walking | Standing / waiting | Waits | Levers / crystals | Solve time | Lowest light |
+|---|---|---|---|---|---|---|
+| Tutorial: First Light | 21.5 s | 4.5 s (lamp, 12×) | 1 | 0 | 0:30 | 56 |
+| 1. Elder Canopy | 49.3 s | 3.2 s (lamp, 12×) | 2 | 1 | 1:02 | 42 |
+| 2. Prism Hollow | 43.5 s | 7.9 s (**no lamp: 1×**) | 3 | 2 | 0:59 | 47 |
+| 3. Temple of the Sundial | 26.7 s | **45.3 s (63%)** | 3 | 1 | 1:20 | 65 |
+| 4. Drifting Isles | 17.9 s | **36.6 s (67%) in 7 waits, mostly at 1× with no lamp** | 7 | 0 | 1:00 | 92 |
 
-- **Fixed:**
-  - #1: startGame no longer overwrites the checkpoint. Dying before any lamp in the Tutorial or the Temple respawns at the entrance.
-  - #2: Vale afternoon rest now lasts until dawn.
-  - #3: Canopy Lantern respawns on the platform at y 7.4.
-  - #8: Canopy waiting now stops only on "West bridges come into the sun".
-  - #10: Solved → Levels → Close brings the solved screen back.
-  - #17: playTime keeps running through a death with no checkpoint (shows 0:10 after 10 s).
-  - #19: window blur clears held keys.
-- **Partly still reproduces:** #16. The sundial countdown and event line are blank all night unless Foto is near a lamp or has just respawned (see B6).
+These are perfect-play numbers. A real player who misses a window waits for the next one, which can be up to a full 200 s cycle.
+
+The last two mazes are mostly standing still, while the earliest one (Canopy) is mostly walking with almost no decisions.
+
+## Top fun improvements (ranked by impact)
+
+1. **Cut the dead waiting in Temple and Isles: let time skip to the next window from anywhere safe.**
+   - Today the two best-looking mazes are 63–67% standing still. On the Isles that standing happens at 1×, because the only lamp is behind a one-way drop. Neon on Temple: *"it plays like traffic lights, not a clever sundial puzzle."*
+   - **[Coder]** Holding E in any sunlit spot (not only at lamps) fast-forwards to the next sundial mark, with a time-lapse shadow sweep. It auto-stops 3 s before the window so the player still does the timing.
+   - **[Level Designer]** Add a second lamp on the Isles' Shadow Fin island. Overlap the Temple gate windows so the best route chains moves instead of parking at a shut gate.
+   - Shots: `shots-annotated/A9_isles_waiting_and_bridges.jpg`, `A10_temple_waiting_at_gates.jpg`.
+2. **Make the first 10 seconds of every level safe and inviting.**
+   - The Isles kill Foto at 6.5 s while the 9 s intro card is still up (B2). The Temple drains him to 10% in the same time.
+   - Both judges flagged the intro cards as text walls that spoil the puzzle.
+   - **[Coder]** Freeze the clock and drain until the first input, and dismiss the card on any key.
+   - **[Level Designer]** Cut the cards to a title plus one hook line. Teach the rest in the world: one opening camera glance at the moving shadow or gnomon, then hints only after 20–30 s of no progress.
+   - Shots: `A1_isles_dies_during_intro.jpg`, `A2_temple_entrance_drain.jpg`.
+3. **Let players feel clever: give puzzles a readable cause and effect, not a lookup.**
+   - **Prism Hollow:** only 1 of 16 crystal settings ever opens the door, so play is cycling F until it works. The final leg is a sprint through deep shade (Neon: *"Solving feels accidental, not clever"*).
+     - **[Level Designer]** Make "one beam cannot do everything" a real choice: beam on the route vs. beam on the lock, with a second prism or a timed lock. Put the sun-eye, prism, lock and door in one sightline.
+     - **[Coder]** Show a ghost beam preview at each crystal: "F: turn, and the beam would hit X".
+   - **Temple:** the gnomon shadow can't be read from the ground.
+     - **[Art]** Give the shadow tip and hour stones a glowing edge.
+   - Shot: `A11_prism_waiting_and_guessing.jpg`.
+4. **Make sun, dapple and shade readable in the world, not only in the HUD.**
+   - Neon and I both found frames where the HUD and the picture disagree. Isles deep shade looks bright and pastel. Temple dapple and shade tiles look nearly identical. Isles clouds read as dark rocks, and light-bridges look like plain wooden planks.
+   - **[Art]** Add sweeping cloud shadows on the Isles, translucent glowing light-bridges tethered to their sun-anchor crystals, and stronger sun/shade contrast. Put a light-class ring (gold, green or violet) under Foto.
+   - **[Sound]** Add a crystal hum for live bridges and a fade chime 3 s before a bridge goes.
+   - Shots: `A9_…`, `A2_…`.
+5. **Pay off the wins.**
+   - Wins currently "feel like closing an alert box" (Neon). The Prism Hollow win even shows DEEP SHADE and "The shade is drinking Foto's light" (B8). In the Tutorial, the solved panel covers the First Bloom before it visibly opens.
+   - **[Art]** Light the goal chambers, and hold the panel 1.5–2 s while the bloom or heart opens in a burst of light.
+   - **[Coder]** Add a celebration beat (camera push-in, slow-mo), Enter = Next, and per-level badges in the menu (best time, "never went dark").
+   - **[Sound]** Add a rising chime as the goal opens.
+   - Shot: `A6_prism_win_in_shade.jpg`.
+6. **Give the Elder Canopy tension early, and make falls fast.**
+   - The Canopy is 49 s of mostly safe boardwalk at 100% light until the last stretch. A fall to the floor means 8.4 s of helpless drain (B9), and the floor renders as a white void instead of gloom (B10).
+   - **[Level Designer]** Shorten the bridges about 30%, and add 2–3 moving shade gaps on the east run that the player must time.
+   - **[Coder]** A fall to the floor should mean a 1.5 s gloom fade and then rekindle.
+   - **[Art]** Make the floor dark gloom with a faint glow.
+   - **[Sound]** Add a low-pass "engulfed" sting on a fall.
+   - Shot: `A4_canopy_white_floor.jpg`.
+7. **Make near-death tense but readable.**
+   - At low light, the smoke column covers Foto and the escape route at the centre of the screen. The camera sits on his tail at the Temple entrance.
+   - **[Art]** Move the smoke to a screen-edge vignette, and dim Foto while keeping his rim light.
+   - **[Sound]** Add a heartbeat or flicker that speeds up below 30%, plus a relief chime on reaching light.
+   - **[Coder]** Use a slightly higher, pulled-back camera in mazes.
+   - Shot: `A2_…`.
+8. **Amplify the delights that already work.** Both judges loved these moments:
+   - walking the Prism sunbeam through the black cavern;
+   - sprinting across the Temple louvre light-stripes;
+   - the Vale twilight with lamp pools and fireflies;
+   - the Canopy's cyan trunk spirals;
+   - the first time-lapse at the Tutorial lamp, when the east path goes dark and the west lights up.
+
+   Make these the signature beats: **[Sound]** a harmonic chime when the beam ignites; **[Art]** refracted caustics; **[Level Designer]** one more louvre sprint section in the Temple.
+9. **Clean up the UI clutter.**
+   - Bottom hints collide with the footer at common sizes, and "Press E" appears three times at a lamp.
+   - The Levels menu is clipped at 960×540 (B11), and the permanent music slider and graphics label sit on the play screen.
+   - **[Coder]** Stack the hint above the footer, show one prompt, scale or scroll the menu, and move music and graphics into a pause panel.
+   - Shots: `A5_levels_menu_clipped.jpg`, `A7_tiny_viewport_overlap.jpg`.
+10. **Smooth the difficulty curve.**
+    - Shade drain goes 12 → 8 → 10 → 22 per second across the mazes.
+    - The Canopy (lowest light 42 on the ideal route) is harder than Prism Hollow, which only gets tight in the goal chamber.
+    - **[Level Designer]** Lower the Isles' drain to 14–16/s or add a checkpoint lamp. Consider making Prism Hollow Level 1.
 
 ---
 
@@ -121,11 +177,102 @@
 - **Actual:** there is no kill plane and no way back up (sprint and jumps in every direction reach at most y 1.3). Foto just drains in deep shade until dark at 8.4 s, every time. The Isles, by contrast, respawn instantly on a fall.
 - **Screenshot:** `shots/canopy_floor.png`
 
+
+### B10 — MAJOR (visual) — Elder Canopy: the "gloom" forest floor renders as a flat white void (High graphics)
+- **Steps:** start the Elder Canopy on High graphics and look down from any bridge.
+- **Expected:** a dark, gloomy floor.
+- **Actual:** the floor under the fern cards is flat white. It reads as a missing texture or a fog bug, and it contradicts the level's "gloom that drinks light" rule.
+- **Found by:** Neon. Confirmed by me in `review/stills/L2_sun.png` and `L2_lamp.png`.
+- **Screenshot:** `shots-annotated/A4_canopy_white_floor.jpg`
+
+### B11 — MINOR — The Levels menu overflows at 960×540
+- **Steps:** set a 960×540 window and press L.
+- **Actual:** the "Mazes of Light" title is cut off at the top and Close is cut off at the bottom. A 1280×720 window fits.
+- **Screenshot:** `shots-annotated/A5_levels_menu_clipped.jpg`
+
+### B12 — COSMETIC — Temple of the Sundial: plain untextured brown 0.9 m blocks look like placeholders
+- **Screenshot:** `shots-annotated/A8_temple_placeholder_block.jpg`
+
+**Neon claims I checked and did not count as bugs:**
+- "SUNLIGHT while dead", "LAMPLIGHT on the death overlay" and "0:00 solve time": my scripts forced these by calling `die()` or teleporting.
+- "A stale Rootlamp / Sun Beacon hint after a level switch": it didn't reproduce with `stalehint.mjs`, because the new level's hint replaces it.
+
 No blockers or soft-locks were found in live play.
+The Prism Hollow exhaustive soft-lock audit (`audit.mjs 3`) did not finish. Its browser was killed when the box was replaced midway, and the rerun was stopped to free CPU for the captures. Its coverage comes from the replay, the door-timing tests and the crystal-combination sweep instead.
 
 ---
 
-## Fun / feel suggestions (prioritized)
+## Multimodal review details
+
+**Method:**
+- `capture.mjs` drove each maze's solver route with real physics and grabbed a frame every 6 game frames, giving 135–295 frames per maze. These became `review/clips/L*_route.webm` and 12-frame contact sheets in `review/stills/sheet_L*_route.jpg`.
+- `states.mjs` captured key states on High graphics:
+  - sun, dapple, shade and lamp in the Canopy, Temple and Isles;
+  - near death;
+  - the dark beat and the rekindle;
+  - the Vale and Isles from day into night;
+  - the Levels menu, the solved screen and the death overlay.
+- Neon got one prompt per maze plus one for the cross-level states. Every prompt was read-only and focused on fun first (boredom, frustration, unclear goals, dead waiting, pacing, feeling clever, delight, the urge to keep playing), then readability and anything broken.
+- Output is in `review/neon/review_1..6.md`.
+
+**Neon's main verdicts** (Gemini Neon's words, trimmed):
+- **Tutorial:** *"It feels like following GPS directions, not learning to read the sun."*
+  - Problems: the intro and countdowns spoil the "aha"; 21 s of corridor autopilot; no payoff at the First Bloom.
+  - Delight: the time-lapse shadow sweep at the lamp.
+- **Elder Canopy:** *"a narrated walking tour, not a survival puzzle."*
+  - Problems: 49 s of zero-stakes walking at 100% light; the puzzle is spoiled by the text; the 8.4 s helpless floor death.
+  - Broken: the white void floor; lamp rings projecting into mid-air off platform edges.
+- **Prism Hollow:** *"Solving feels accidental, not clever."*
+  - Problems: blind 1-of-16 guessing with no shared sightline; 8–13 s idle waiting for the sun-eye with no lamp nearby; the rule dump.
+  - Delight: *"Sprinting along a razor-sharp light beam splitting a pitch-black crystal cavern is genuinely magical."*
+- **Temple:** *"it plays like traffic lights, not a clever sundial puzzle"* (63% waiting).
+  - Other notes: the gnomon shadow is unreadable from the ground, and the lamp bloom washes Foto out.
+  - Delight: the louvre light-stripes.
+- **Drifting Isles:** death during the intro card; *"Spending 37 s of a 60 s run motionless across 7 waits feels like serving timers."*
+  - Clouds and light-bridges are unreadable.
+  - Delight: the night mood and the sky-bridge sprint.
+- **States and UI:** the day-to-night mood shift is strong (Vale twilight is the best-looking moment in the game).
+  - The near-death smoke blinds the player.
+  - The solved screen and menus are cold and unmotivating, with no completion or mastery hooks.
+
+**Where I agree or disagree with Neon:**
+- I agree with all of the pacing findings. The numbers back them up: see the table above.
+- On "deep shade looks sunlit" on the Isles, the two of us disagreed on one frame. In a first single-image check, Neon read `idle_start_5s_L5.png` as visibly shaded (purple-grey, overcast). I read it as evenly pastel-lit with no visible shadow edge under Foto.
+- Either way, nothing on screen shows where the shade boundary is or which way to go, and that is the fun problem.
+
+## Other findings
+
+### What was run
+
+| Run | Script | Result |
+|---|---|---|
+| Real-physics replay of the solver route (margin 25), all 5 mazes | `replay.mjs` | **5/5 solved, 0 deaths, no page errors.** Lowest luminescence: Tutorial 45, Canopy 25, Prism 47 (at the goal chamber), Temple 65, Isles 77. |
+| Soft-lock audit (solver from every checkpoint × switch state × start time) | `audit.mjs` | First Light: 16 runs, 0 soft-locks. The Prism Hollow exhaustive pass did not finish (see Bugs). |
+| Wall-climb / sequence-break attempts (sprint + jump + double jump into walls, 120 tries per maze) | `wallclimb.mjs` | Maze walls can't be climbed. The only ledges reached were the 0.9 m plinths in the Temple, which are harmless. |
+| 80 random drops per maze from +12 m, then trying to walk out | `wallclimb.mjs` | 0 stuck in geometry, 0 below the floor. |
+| Waiting (E) at every maze lamp through day, night and day | `flows2.mjs lampLoops` | Luminescence never dropped below 100. No deaths and no drift. Waiting stops automatically on every "opens/comes into the sun" event (4 per cycle). |
+| 600-input key mash (WASD, Space, Shift, E, F, R, L, Esc, Q, M, Enter, plus random level-menu clicks) | `flows.mjs mash` | No exceptions, no NaN positions, no paused-without-menu states. |
+| Spamming Q (quality) 20×, M (mute), and −/= past their limits | `flows.mjs qualityMute` | OK. Volume stays within 0–1 and the setting persists in localStorage. |
+| Resizing to 390×844, 320×240, 1920×1080 and 2560×600 | `flows.mjs resize` | Works. HUD overlap problems at small sizes: see B7. |
+| Restart mid-jump; switching level while waiting, mid-air, and during the death beat | `flows*.mjs` | Clean. Position, velocity, waiting state and clock all reset. |
+| Intro card left up for 9 s at each maze entrance | `flows2.mjs idleCard`, `shots.mjs` | **Deaths:** see B2. |
+| Onboarding: fresh localStorage, then Play | `flows2.mjs onboarding` | Play opens the Tutorial as intended. |
+| High-quality screenshots along each solver route, plus the Vale at 4 times of day | `shots.mjs` | Used for the feel notes below. |
+
+### Earlier review findings (NEON_REVIEW.md) rechecked on v6.1
+
+- **Fixed:**
+  - #1: startGame no longer overwrites the checkpoint. Dying before any lamp in the Tutorial or the Temple respawns at the entrance.
+  - #2: Vale afternoon rest now lasts until dawn.
+  - #3: Canopy Lantern respawns on the platform at y 7.4.
+  - #8: Canopy waiting now stops only on "West bridges come into the sun".
+  - #10: Solved → Levels → Close brings the solved screen back.
+  - #17: playTime keeps running through a death with no checkpoint (shows 0:10 after 10 s).
+  - #19: window blur clears held keys.
+- **Partly still reproduces:** #16. The sundial countdown and event line are blank all night unless Foto is near a lamp or has just respawned (see B6).
+
+
+### Earlier fun/feel notes (first pass, before the fun-first restructure)
 
 1. **Keep the first seconds of every level safe.**
    - Freeze the clock and drain while the intro card is up, then start on the first input. Show "press any key" on the card.
