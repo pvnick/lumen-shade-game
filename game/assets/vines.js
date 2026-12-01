@@ -1,3 +1,14 @@
+// Vine texture redo is pending a Neon image-quota reset (~3 AM ET).
+// When new textures land, change only this map (or pass VineKit { files }). Do not retouch build().
+export const VINE_TEXTURES = {
+  bark: 'vine_bark.webp',
+  barkN: 'vine_bark_n.webp',
+  leaves: 'vine_leaves.webp',
+  flowers: 'vine_flowers.webp',
+  moss: 'vine_moss.webp',
+  mossN: 'vine_moss_n.webp',
+};
+
 // Lumen vines: tube-along-curve stems + alpha leaf/flower cards, one draw call per material per vine set.
 // Textures (vine-tex/web): vine_bark.webp (+_n), vine_leaves.webp (2x2 atlas, alpha), vine_flowers.webp (2x2 atlas, alpha),
 // vine_moss.webp (+_n, tileable overlay for walls/trunks).
@@ -22,9 +33,10 @@ export class VineKit {
       const t = L.load(this.base + f); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = this.anisotropy;
       if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
     };
-    this.tex = { bark: tex('vine_bark.webp', true, true), barkN: tex('vine_bark_n.webp', false, true),
-      leaves: tex('vine_leaves.webp'), flowers: tex('vine_flowers.webp'),
-      moss: tex('vine_moss.webp', true, true), mossN: tex('vine_moss_n.webp', false, true) };
+    const F = o.files || VINE_TEXTURES;
+    this.tex = { bark: tex(F.bark, true, true), barkN: tex(F.barkN, false, true),
+      leaves: tex(F.leaves), flowers: tex(F.flowers),
+      moss: tex(F.moss, true, true), mossN: tex(F.mossN, false, true) };
     this.uni = { uTime: { value: 0 }, uWind: { value: o.wind ?? 1 } };
     this.mat = {
       stem: new THREE.MeshStandardMaterial({ map: this.tex.bark, normalMap: this.tex.barkN, roughness: 0.9, color: 0xffffff }),
