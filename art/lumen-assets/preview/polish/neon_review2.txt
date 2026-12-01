@@ -1,0 +1,8 @@
+In [before_after_sheet2.jpg](file:///workspace/lumen-polish/before_after_sheet2.jpg):
+
+- **Foliage (`Fern`, `Plant_Broad`):** Yes—both now sit cleanly in the dreamy pastel palette. `Plant_Broad`’s shift to soft sage-mint and `Fern`’s lighter value match `Bush`, `Bush_Flowers`, and `Clover` without dark contrast spikes.
+- **`Cottage_Medium`:** Looks natural overall; walls, windows, and gable show no obvious squash. Only the chimney (and very subtly the roof-tile columns) reads slightly narrowed along the ridge in Row 3.
+- **Remaining issues:**
+  1. **Cottage wall ivy** is a vivid, saturated green that stands out against the muted pastel foliage in Row 1.
+  2. **`Cottage_Medium`’s chimney** shows mild compression from the 5/6 depth scale (counter-scaling the chimney would remove the tell).
+exit 0
