@@ -16,6 +16,20 @@ export function solveLevel(K, w, opts = {}) {
   const keyDep = !!def.swAffectsLight;
   // --- light sampling (cached per 0.5 s bucket)
   const cache = new Map(); let applied = '';
+  // V7 ENGINE
+  const LM = w.v7 && w.v7.light;
+  const evilCache = LM ? new Map() : null;
+  function evilSample(x, y, z, t, sw) {
+    const tb = Math.round(wrap(t) * 2) / 2;
+    const k = `${x.toFixed(1)},${y.toFixed(1)},${z.toFixed(1)}|${tb}${keyDep ? '|' + swKey(sw) : ''}`;
+    let v = evilCache.get(k); if (v !== undefined) return v;
+    const ak = `${tb}|${swKey(sw)}`;
+    if (ak !== applied) { K.setSunAt(tb); def.apply(w, K, tb, true, sw); applied = ak; }
+    p.set(x, y, z);
+    v = tb >= DAY ? 0 : LM.evilAt(p);
+    evilCache.set(k, v); return v;
+  }
+  // /V7 ENGINE
   function sample(x, y, z, t, sw) {
     const tb = Math.round(wrap(t) * 2) / 2;
     const k = `${x.toFixed(1)},${y.toFixed(1)},${z.toFixed(1)}|${tb}${keyDep ? '|' + swKey(sw) : ''}`;
@@ -24,10 +38,15 @@ export function solveLevel(K, w, opts = {}) {
     if (ak !== applied) { K.setSunAt(tb); def.apply(w, K, tb, true, sw); applied = ak; }
     p.set(x, y, z);
     if (K.nearLamp(p)) v = -1; // lamp
-    else { let e = tb >= DAY ? 0 : K.sunExposure(p); if (def.light) e = Math.max(e, def.light(w, K, p)); v = e; }
+    else { let e = tb >= DAY ? 0 : K.sunExposure(p) * (LM ? LM.goodIntensity : 1); if (def.light) e = Math.max(e, def.light(w, K, p)); v = e; }
     cache.set(k, v); return v;
   }
   const rate = (v, t) => v < 0 ? 40 : v > 0.62 ? R.sun : v > 0.26 ? -R.dapple : -(wrap(t) >= DAY ? R.night : R.shade);
+  // V7 ENGINE
+  const rateAt = LM
+    ? (x, y, z, t, sw) => { const v = sample(x, y, z, t, sw); const r = rate(v, t); return (v >= 0 && wrap(t) < DAY) ? r + LM.rateExtra(evilSample(x, y, z, t, sw)) : r; }
+    : (x, y, z, t, sw) => rate(sample(x, y, z, t, sw), t);
+  // /V7 ENGINE
   const gateOK = (e, t, sw) => { if (!e.gate) return true; const tb = Math.round(wrap(t) * 2) / 2, ak = `${tb}|${swKey(sw)}`; if (ak !== applied) { K.setSunAt(tb); def.apply(w, K, tb, true, sw); applied = ak; } return e.gate(w, sw); };
   // --- move along an edge: returns {t, m, minM} or null if Foto would go dark
   function traverse(e, from, t, m, sw) {
@@ -38,7 +57,9 @@ export function solveLevel(K, w, opts = {}) {
     else if (e.kind === 'drop') pts = [[B[0], (A[1] + B[1]) / 2, B[2], 0.5], [B[0], B[1], B[2], 0.6]];
     else { const L = Math.hypot(B[0] - A[0], B[2] - A[2], (B[1] - A[1]) * 0.3); const n = Math.max(1, Math.ceil(L / 1.0)); pts = []; for (let i = 1; i <= n; i++) pts.push([A[0] + (B[0] - A[0]) * i / n, A[1] + (B[1] - A[1]) * i / n, A[2] + (B[2] - A[2]) * i / n, L / n / SPEED]); }
     for (const [x, y, z, dt] of pts) {
-      const v = sample(x, y, z, t, sw); m = Math.min(100, m + rate(v, t) * dt); t += dt;
+      // V7 ENGINE
+      m = Math.min(100, m + rateAt(x, y, z, t, sw) * dt); t += dt;
+      // /V7 ENGINE
       if (m <= FLOOR || t > tEnd) return null;
       if (e.gateAll && !gateOK(e, t, sw)) return null;   // e.g. a light-bridge fading under Foto's feet
     }
@@ -73,10 +94,12 @@ export function solveLevel(K, w, opts = {}) {
       const to = l.node === e.a ? e.b : e.a; add(to, l.sw, r.t, r.m, l, { type: e.kind, edge: ei, gate: e.gateName });
     }
     const nd = nodes[l.node];
-    if (allowAct && nd.act) { const sw = l.sw.slice(); const a = nd.act; sw[a.sw] = a.kind === 'toggle' ? 1 - sw[a.sw] : (sw[a.sw] + 1) % a.n; const P = nd.p, am = Math.min(100, l.m + rate(sample(P[0], P[1], P[2], l.t, l.sw), l.t) * 0.6);   // acting takes time and drains like standing there
+    // V7 ENGINE
+    if (allowAct && nd.act) { const sw = l.sw.slice(); const a = nd.act; sw[a.sw] = a.kind === 'toggle' ? 1 - sw[a.sw] : (sw[a.sw] + 1) % a.n; const P = nd.p, am = Math.min(100, l.m + rateAt(P[0], P[1], P[2], l.t, l.sw) * 0.6);   // acting takes time and drains like standing there
       if (am > FLOOR) add(l.node, sw, l.t + 0.6, am, l, { type: 'act', label: a.label, sw: sw.slice() }); }
-    if (allowWait) { let t = l.t, m = l.m, ok = true; const P = nd.p; for (let i = 0; i < 4; i++) { const v = sample(P[0], P[1], P[2], t, l.sw); m = Math.min(100, m + rate(v, t) * WAITSTEP / 4); t += WAITSTEP / 4; if (m <= FLOOR || t > tEnd) { ok = false; break; } }
+    if (allowWait) { let t = l.t, m = l.m, ok = true; const P = nd.p; for (let i = 0; i < 4; i++) { m = Math.min(100, m + rateAt(P[0], P[1], P[2], t, l.sw) * WAITSTEP / 4); t += WAITSTEP / 4; if (m <= FLOOR || t > tEnd) { ok = false; break; } }
       if (ok) add(l.node, l.sw, t, m, l, { type: 'wait' }); }
+    // /V7 ENGINE
   }
   const res = { ok: !!found, expansions: exp, ms: Math.round(performance.now() - T0), t0, f0: t0 / DAY, samples: cache.size };
   if (found) {

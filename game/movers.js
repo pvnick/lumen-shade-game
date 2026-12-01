@@ -1,0 +1,920 @@
+// Lumen v7 engine: deterministic movers, two suns, drifting clouds, maze walls, drain multiplier, start lamp.
+// Every mover pose is a pure function of (t = level clock seconds, sw = switch array).
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const smoothstep = u => u * u * (3 - 2 * u);
+
+function wrapTime(t, ctx) {
+  const cyc = ctx && ctx.cycle > 0 ? ctx.cycle : 0;
+  if (!cyc) return t;
+  return ((t % cyc) + cyc) % cyc;
+}
+
+function resolvePeriod(period, ctx) {
+  if (period === 'day') return (ctx && ctx.day) || 120;
+  if (period === 'cycle') return (ctx && ctx.cycle) || (((ctx && ctx.day) || 120) + ((ctx && ctx.night) || 30));
+  return (typeof period === 'number' && period > 0) ? period : 1;
+}
+
+function triggerActive(tr, sw) {
+  if (!tr) return true;
+  const val = sw && tr.sw != null ? sw[tr.sw] : 0;
+  const on = tr.on !== undefined ? tr.on : 1;
+  let active = Array.isArray(on) ? on.includes(val) : (val === on);
+  if (tr.invert) active = !active;
+  return active;
+}
+
+function computeU(t, period, phase, mode, ease, tr, sw, applyEase) {
+  if (tr && !triggerActive(tr, sw)) {
+    const rest = clamp(tr.rest ?? 0, 0, 1);
+    return applyEase && ease === 'smooth' ? smoothstep(rest) : rest;
+  }
+  const ph = phase || 0;
+  const md = mode || 'loop';
+  let u;
+  if (md === 'once' || md === 'clamp') {
+    u = clamp(t / period + ph, 0, 1);
+  } else if (md === 'pingpong') {
+    const c = (((t / period + ph) % 1) + 1) % 1;
+    u = c <= 0.5 ? c * 2 : (1 - c) * 2;
+  } else {
+    u = (((t / period + ph) % 1) + 1) % 1;
+  }
+  return applyEase && ease === 'smooth' ? smoothstep(u) : u;
+}
+
+function evalPath(m, tw, sw, ctx) {
+  const pts0 = m.points && m.points.length ? m.points : [[0, 0, 0]];
+  const pts = (m.closed && pts0.length > 1) ? [...pts0, pts0[0]] : pts0;
+  const P = resolvePeriod(m.period, ctx);
+  const tr = m.trigger;
+  const active = triggerActive(tr, sw);
+  const md = m.mode || 'loop';
+  let backward = false;
+  if (active && md === 'pingpong') {
+    const c = (((tw / P + (m.phase || 0)) % 1) + 1) % 1;
+    backward = c > 0.5;
+  }
+  const u = computeU(tw, P, m.phase, md, m.ease, tr, sw, true);
+  if (pts.length === 1) {
+    return { p: [pts[0][0], pts[0][1], pts[0][2]], yaw: typeof m.yaw === 'number' ? m.yaw : 0, u };
+  }
+  const cum = [0];
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1], b = pts[i];
+    cum.push(cum[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]));
+  }
+  const total = cum[cum.length - 1];
+  if (total < 1e-8) {
+    return { p: [pts[0][0], pts[0][1], pts[0][2]], yaw: typeof m.yaw === 'number' ? m.yaw : 0, u };
+  }
+  const targetD = u * total;
+  let seg = pts.length - 2;
+  for (let i = 0; i < pts.length - 1; i++) {
+    if (targetD <= cum[i + 1] || i === pts.length - 2) { seg = i; break; }
+  }
+  const segLen = cum[seg + 1] - cum[seg];
+  const f = segLen > 1e-8 ? clamp((targetD - cum[seg]) / segLen, 0, 1) : 0;
+  const A = pts[seg], B = pts[seg + 1];
+  const p = [lerp(A[0], B[0], f), lerp(A[1], B[1], f), lerp(A[2], B[2], f)];
+  let yaw = 0;
+  if (typeof m.yaw === 'number') {
+    yaw = m.yaw;
+  } else if (m.faceAlong || m.yaw === 'along') {
+    const dx = (B[0] - A[0]) * (backward ? -1 : 1);
+    const dz = (B[2] - A[2]) * (backward ? -1 : 1);
+    yaw = Math.atan2(dx, dz);
+  }
+  return { p, yaw, u };
+}
+
+function evalOrbit(m, tw, sw, ctx) {
+  const P = resolvePeriod(m.period, ctx);
+  const u = computeU(tw, P, m.phase, m.mode || 'loop', m.ease, m.trigger, sw, true);
+  const dir = m.dir === -1 ? -1 : 1;
+  const ang = u * Math.PI * 2 * dir;
+  const c = m.center || [0, 0, 0];
+  const r = m.radius ?? 1;
+  const axis = m.axis || 'y';
+  let p, tx = 0, tz = 1;
+  if (axis === 'x') {
+    p = [c[0], c[1] + Math.cos(ang) * r, c[2] + Math.sin(ang) * r];
+    tx = 0; tz = Math.cos(ang) * dir;
+  } else if (axis === 'z') {
+    p = [c[0] + Math.cos(ang) * r, c[1] + Math.sin(ang) * r, c[2]];
+    tx = -Math.sin(ang) * dir; tz = 0;
+  } else {
+    p = [c[0] + Math.cos(ang) * r, c[1], c[2] + Math.sin(ang) * r];
+    tx = -Math.sin(ang) * dir; tz = Math.cos(ang) * dir;
+  }
+  const yaw = m.faceAlong ? Math.atan2(tx, tz) : (typeof m.yaw === 'number' ? m.yaw : 0);
+  return { p, yaw, u };
+}
+
+function evalKeys(m, tw, sw, ctx) {
+  const keys = m.keys || [];
+  if (!keys.length) return { p: [0, 0, 0], yaw: 0, u: 0 };
+  const lastAt = keys[keys.length - 1].at ?? 1;
+  const P = m.period !== undefined ? resolvePeriod(m.period, ctx) : (lastAt > 0 ? lastAt : 1);
+  const isFrac = m.unit ? m.unit === 'f' : (P > 1 && lastAt <= 1);
+  const u = computeU(tw, P, m.phase, m.mode || 'loop', 'linear', m.trigger, sw, false);
+  const s = isFrac ? u : u * P;
+
+  let k0 = keys[0], k1 = keys[keys.length - 1];
+  if (s <= keys[0].at) {
+    k0 = k1 = keys[0];
+  } else if (s >= keys[keys.length - 1].at) {
+    k0 = k1 = keys[keys.length - 1];
+  } else {
+    for (let i = 0; i < keys.length - 1; i++) {
+      if (s >= keys[i].at && s <= keys[i + 1].at) {
+        k0 = keys[i]; k1 = keys[i + 1];
+        break;
+      }
+    }
+  }
+  const span = k1.at - k0.at;
+  let a = span > 1e-8 ? clamp((s - k0.at) / span, 0, 1) : 0;
+  if (m.ease === 'smooth') a = smoothstep(a);
+
+  const out = { p: [0, 0, 0], yaw: 0, u };
+  const chNames = new Set();
+  for (const k of keys) for (const nm of Object.keys(k)) if (nm !== 'at') chNames.add(nm);
+  for (const ch of chNames) {
+    const v0 = k0[ch], v1 = k1[ch];
+    if (Array.isArray(v0) && Array.isArray(v1)) {
+      const len = Math.min(v0.length, v1.length);
+      const arr = new Array(len);
+      for (let i = 0; i < len; i++) arr[i] = lerp(v0[i], v1[i], a);
+      out[ch] = arr;
+    } else if (typeof v0 === 'number' && typeof v1 === 'number') {
+      out[ch] = lerp(v0, v1, a);
+    } else if (v0 !== undefined) {
+      out[ch] = Array.isArray(v0) ? v0.slice() : v0;
+    } else if (v1 !== undefined) {
+      out[ch] = Array.isArray(v1) ? v1.slice() : v1;
+    }
+  }
+  return out;
+}
+
+function evalArc(m, tw, sw, ctx) {
+  const day = (ctx && ctx.day) || 120;
+  const win = m.window || [0, 1];
+  const f0 = win[0], f1 = win[1];
+  const az = m.az || [0, 180];
+  const maxEl = m.el ?? 55;
+  let s, active;
+  if (m.trigger && !triggerActive(m.trigger, sw)) {
+    s = clamp(m.trigger.rest ?? 0, 0, 1);
+    active = true;
+  } else {
+    const f = tw / day;
+    active = tw < day && f >= f0 && f <= f1;
+    s = clamp((f - f0) / Math.max(1e-6, f1 - f0), 0, 1);
+  }
+  const azRad = lerp(az[0], az[1], s) * Math.PI / 180;
+  const elRad = active ? (maxEl * Math.sin(Math.PI * s) * Math.PI / 180) : -0.25;
+  const cosEl = Math.cos(elRad);
+  const dir = [Math.cos(azRad) * cosEl, Math.sin(elRad), -Math.sin(azRad) * cosEl];
+  return { p: dir.slice(), dir, yaw: azRad, u: s, i: active ? (m.intensity ?? 1) : 0 };
+}
+
+export function evalMotion(m, t, sw, ctx) {
+  if (!m) return { p: [0, 0, 0], yaw: 0, u: 0 };
+  const tw = wrapTime(t, ctx);
+  switch (m.type) {
+    case 'path': return evalPath(m, tw, sw, ctx);
+    case 'orbit': return evalOrbit(m, tw, sw, ctx);
+    case 'keys': return evalKeys(m, tw, sw, ctx);
+    case 'arc': return evalArc(m, tw, sw, ctx);
+    case 'static':
+    default: {
+      const p = m.p ? [m.p[0], m.p[1], m.p[2]] : [0, 0, 0];
+      return { p, yaw: m.yaw ?? 0, u: 0 };
+    }
+  }
+}
+
+// 2D segment vs AABB intersection in box-local coordinates
+function segIntersectsBox2D(ax, az, bx, bz, hw, hd) {
+  const dx = bx - ax, dz = bz - az;
+  let t0 = 0, t1 = 1;
+  if (Math.abs(dx) < 1e-8) {
+    if (ax < -hw || ax > hw) return false;
+  } else {
+    let a = (-hw - ax) / dx, b = (hw - ax) / dx;
+    if (a > b) { const tmp = a; a = b; b = tmp; }
+    t0 = Math.max(t0, a); t1 = Math.min(t1, b);
+    if (t0 > t1) return false;
+  }
+  if (Math.abs(dz) < 1e-8) {
+    if (az < -hd || az > hd) return false;
+  } else {
+    let a = (-hd - az) / dz, b = (hd - az) / dz;
+    if (a > b) { const tmp = a; a = b; b = tmp; }
+    t0 = Math.max(t0, a); t1 = Math.min(t1, b);
+    if (t0 > t1) return false;
+  }
+  return t0 <= t1;
+}
+
+function segDist2D(px, pz, ax, az, bx, bz) {
+  const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz;
+  const t = l2 > 1e-8 ? clamp(((px - ax) * dx + (pz - az) * dz) / l2, 0, 1) : 0;
+  return Math.hypot(px - (ax + dx * t), pz - (az + dz * t));
+}
+
+export function clearMover(mover, ax, az, bx, bz, pad = 0.4) {
+  if (!mover || !mover.pose) return true;
+  const mx = mover.pose.p[0], mz = mover.pose.p[2];
+  if (mover.footprint === 'box') {
+    const c = mover.curC, s = mover.curS;
+    const apx = ax - mx, apz = az - mz;
+    const bpx = bx - mx, bpz = bz - mz;
+    const aLx = c * apx - s * apz, aLz = s * apx + c * apz;
+    const bLx = c * bpx - s * bpz, bLz = s * bpx + c * bpz;
+    return !segIntersectsBox2D(aLx, aLz, bLx, bLz, mover.hw + pad, mover.hd + pad);
+  }
+  if (mover.footprint === 'sph') {
+    return segDist2D(mx, mz, ax, az, bx, bz) > (mover.r + pad);
+  }
+  return true;
+}
+
+export function nearMover(mover, x, z, r) {
+  if (!mover || !mover.pose) return false;
+  return Math.hypot(mover.pose.p[0] - x, mover.pose.p[2] - z) <= r;
+}
+
+// Maze walls helper: oriented colBoxes + ONE merged mesh (one draw call)
+export function mazeWalls(K, w, spec, origin = [0, 0]) {
+  if (!spec) return null;
+  const specs = Array.isArray(spec) ? spec : [spec];
+  const [OX, OZ] = origin;
+  const { THREE } = K;
+  const meshes = [];
+  for (const sp of specs) {
+    const H = sp.height ?? 3.2;
+    const thick = sp.thick ?? 0.8;
+    const y0 = sp.y ?? 0;
+    const occlude = sp.occlude !== false;
+    const tr = sp.t ?? 0;
+    const geos = [];
+    for (const seg of sp.segments || []) {
+      const [x1, z1, x2, z2] = seg;
+      const dx = x2 - x1, dz = z2 - z1, len = Math.hypot(dx, dz);
+      if (len < 1e-4) continue;
+      const yaw = Math.atan2(dx, dz);
+      const cx = OX + (x1 + x2) * 0.5, cz = OZ + (z1 + z2) * 0.5;
+      K.colBox(cx, y0, cz, thick, H, len, yaw, { occlude, t: tr });
+      const g = K.boxGeo(thick, H, len, 2.5);
+      if (yaw) g.rotateY(yaw);
+      g.translate(cx, y0 + H * 0.5, cz);
+      geos.push(g);
+    }
+    for (const rect of sp.rects || []) {
+      const [rx, rz, rw, rd, ryaw = 0] = rect;
+      const cx = OX + rx, cz = OZ + rz;
+      K.colBox(cx, y0, cz, rw, H, rd, ryaw, { occlude, t: tr });
+      const g = K.boxGeo(rw, H, rd, 2.5);
+      if (ryaw) g.rotateY(ryaw);
+      g.translate(cx, y0 + H * 0.5, cz);
+      geos.push(g);
+    }
+    if (geos.length) {
+      const m = new THREE.MeshStandardMaterial({
+        color: sp.color ?? 0xb8aea0,
+        roughness: 0.92,
+        map: K.tex.stone,
+        normalMap: K.tex.stoneN,
+      });
+      const merged = new THREE.Mesh(K.mergeGeos(geos), m);
+      merged.castShadow = true;
+      merged.receiveShadow = true;
+      w.group.add(merged);
+      meshes.push(merged);
+    }
+  }
+  return meshes.length === 1 ? meshes[0] : meshes;
+}
+
+const SAMPLES_HIGH = [[0, 0.55, 0], [0.3, 0.35, 0], [-0.3, 0.35, 0], [0, 0.35, 0.3], [0, 0.35, -0.3], [0, 0.9, 0]];
+const SAMPLES_LOW = [[0, 0.55, 0], [0, 0.9, 0]];
+
+function transmitAlong(K, ox, oy, oz, dx, dy, dz) {
+  let T = 1;
+  const occList = K.occ;
+  for (let i = 0; i < occList.length; i++) {
+    const o = occList[i];
+    const hit = o.type === 'box'
+      ? K.rayBox(o, ox, oy, oz, dx, dy, dz) >= 0
+      : K.raySph(o, ox, oy, oz, dx, dy, dz);
+    if (hit) {
+      T *= o.t;
+      if (T < 0.01) return 0;
+    }
+  }
+  return T;
+}
+
+function buildCloudPuffs(K, tg) {
+  const r = tg.r ?? 4;
+  const sy = tg.sy ?? 0.35;
+  const count = Math.max(1, tg.puffs ?? 5);
+  const defs = [{ ox: 0, oy: 0, oz: 0, pr: r * 0.72 }];
+  const ring = count - 1;
+  for (let i = 0; i < ring; i++) {
+    const a = (i / ring) * Math.PI * 2 + 0.35;
+    const dist = r * (0.46 + 0.08 * (i % 2));
+    const pr = r * (0.48 + 0.1 * ((i + 1) % 2));
+    const oy = ((i % 2) ? 0.1 : -0.06) * r * sy;
+    defs.push({ ox: Math.cos(a) * dist, oy, oz: Math.sin(a) * dist, pr });
+  }
+  const { THREE } = K;
+  const geos = [];
+  for (const d of defs) {
+    const g = new THREE.IcosahedronGeometry(d.pr, 1);
+    g.scale(1, sy * 1.4, 1);
+    g.translate(d.ox, d.oy, d.oz);
+    geos.push(g);
+  }
+  const mat = new THREE.MeshStandardMaterial({
+    color: tg.color ?? 0xffffff,
+    roughness: 1,
+    emissive: 0x9aa8c0,
+    emissiveIntensity: 0.3,
+    flatShading: true,
+  });
+  const mesh = new THREE.Mesh(K.mergeGeos(geos), mat);
+  mesh.castShadow = true;
+  mesh.receiveShadow = false;
+  return { defs, mesh, sy };
+}
+
+function dirFromPose(pose, motion) {
+  if (pose.dir && pose.dir.length >= 3) {
+    const [x, y, z] = pose.dir;
+    const l = Math.hypot(x, y, z) || 1;
+    return [x / l, y / l, z / l];
+  }
+  const c = (motion && motion.center) || [0, 0, 0];
+  const dx = pose.p[0] - c[0], dy = pose.p[1] - c[1], dz = pose.p[2] - c[2];
+  const l = Math.hypot(dx, dy, dz) || 1;
+  return [dx / l, dy / l, dz / l];
+}
+
+export function resolveLevelParam(param, levels, sandboxLevels) {
+  if (param == null || param === '') return null;
+  if (/^\d+$/.test(param)) {
+    const n = parseInt(param, 10);
+    return (n >= 0 && n < levels.length) ? n : null;
+  }
+  const existing = levels.findIndex(d => d && d.id === param);
+  if (existing >= 0) return existing;
+  if (Array.isArray(sandboxLevels)) {
+    const sb = sandboxLevels.find(d => d && d.id === param);
+    if (sb) {
+      levels.push(sb);
+      return levels.length - 1;
+    }
+  }
+  return null;
+}
+
+export function attachV7(K, w) {
+  const def = w.def;
+  if (!def) return null;
+  const hasV7 = !!(def.movers || def.suns || def.walls || def.startLamp || (def.drainMul != null) || def.clouds);
+  if (!hasV7) return null;
+
+  const { THREE, V3 } = K;
+  const origin = def.origin || [0, 0];
+  const [OX, OZ] = origin;
+  const ctx = { day: w.day, night: w.night, cycle: w.day + w.night };
+
+  // 1. Drain multiplier (copy rules so def.rules is never mutated)
+  const drainMul = def.drainMul ?? 1;
+  w.rules = {
+    ...w.rules,
+    shade: w.rules.shade * drainMul,
+    night: w.rules.night * drainMul,
+    dapple: w.rules.dapple * drainMul,
+  };
+
+  // 2. Start lamp
+  if (def.startLamp) {
+    const sl = def.startLamp;
+    const sy = sl.y ?? 0;
+    const offset = sl.offset || [0, 1.6];
+    K.lamp(OX + sl.x, sy, OZ + sl.z, sl.kind || 'shrine', sl.name || 'Start Lamp');
+    const lampEntry = K.lamps[K.lamps.length - 1];
+    lampEntry.respawn = offset;
+    w.startLamp = lampEntry;
+    if (!def.start) {
+      def.start = [OX + sl.x + offset[0], sy, OZ + sl.z + offset[1], sl.face ?? 0];
+    }
+  }
+
+  // 3. Static maze walls
+  if (def.walls) {
+    mazeWalls(K, w, def.walls, origin);
+  }
+
+  // 4. Two suns setup
+  const sunsSpec = def.suns || {};
+  const goodSpec = sunsSpec.good || null;
+  const evilSpec = sunsSpec.evil || null;
+  const goodState = {
+    color: goodSpec && goodSpec.color !== undefined ? new THREE.Color(goodSpec.color) : null,
+    intensity: goodSpec && goodSpec.intensity !== undefined ? goodSpec.intensity : 1,
+    motion: goodSpec ? goodSpec.motion || null : null,
+    drivenByMover: false,
+    dir: new V3(0, 1, 0),
+    active: true,
+  };
+  let evilState = null;
+  function ensureEvil(spec) {
+    if (evilState) return evilState;
+    const sp = spec || {};
+    const colorHex = sp.color !== undefined ? sp.color : 0xff3a2a;
+    const color = new THREE.Color(colorHex);
+    const light = new THREE.DirectionalLight(colorHex, 0);
+    const castSh = (sp.shadows ?? true) && K.quality === 'high';
+    light.castShadow = castSh;
+    if (castSh) {
+      light.shadow.mapSize.set(1024, 1024);
+      Object.assign(light.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, near: 1, far: 240 });
+      light.shadow.bias = -0.0004;
+      light.shadow.normalBias = 0.05;
+    }
+    w.group.add(light, light.target);
+
+    const discMat = new THREE.SpriteMaterial({
+      map: K.glowTex,
+      color: colorHex,
+      transparent: true,
+      opacity: 0.95,
+      depthWrite: false,
+      fog: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const disc = new THREE.Sprite(discMat);
+    disc.scale.setScalar(54);
+    disc.frustumCulled = false;
+    disc.renderOrder = -1;
+    w.group.add(disc);
+
+    const coreMat = new THREE.SpriteMaterial({
+      map: K.glowTex,
+      color: 0xffb8a8,
+      transparent: true,
+      opacity: 0.9,
+      depthWrite: false,
+      fog: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const core = new THREE.Sprite(coreMat);
+    core.scale.setScalar(20);
+    core.frustumCulled = false;
+    core.renderOrder = -1;
+    w.group.add(core);
+
+    evilState = {
+      color,
+      intensity: sp.intensity ?? 1,
+      effect: sp.effect || 'drain',
+      rate: sp.rate ?? w.rules.evil ?? 18,
+      threshold: sp.threshold ?? 0.26,
+      motion: sp.motion || null,
+      window: sp.window || (sp.motion && sp.motion.window) || [0, 1],
+      drivenByMover: false,
+      dir: new V3(-1, -0.25, 0).normalize(),
+      active: false,
+      curIntensity: 0,
+      light,
+      disc,
+      core,
+    };
+    return evilState;
+  }
+  if (evilSpec) ensureEvil(evilSpec);
+
+  // 5. Movers (including def.clouds shorthand)
+  const rawMovers = (def.movers || []).slice();
+  if (Array.isArray(def.clouds)) {
+    def.clouds.forEach((cl, idx) => {
+      rawMovers.push({
+        id: cl.id || `cloud_${idx}`,
+        motion: cl.motion,
+        target: { kind: 'cloud', r: cl.r, sy: cl.sy, t: cl.t, puffs: cl.puffs, color: cl.color },
+      });
+    });
+  }
+
+  const movers = [];
+  const byId = new Map();
+  let triggeredOccludes = false;
+
+  for (let i = 0; i < rawMovers.length; i++) {
+    const spec = rawMovers[i];
+    const id = spec.id || `mover_${i}`;
+    const tg = spec.target || { kind: 'mesh' };
+    const kind = tg.kind || 'mesh';
+    const m = {
+      id,
+      kind,
+      motion: spec.motion || { type: 'static', p: [0, 0, 0] },
+      target: tg,
+      pose: { p: [0, 0, 0], yaw: 0, u: 0 },
+      world: [OX, 0, OZ],
+      curC: 1,
+      curS: 0,
+      footprint: null,
+      hw: 0,
+      hd: 0,
+      h: 0,
+      r: 0,
+      colObj: null,
+      occObj: null,
+      occList: null,
+      puffDefs: null,
+      mesh: null,
+      livePrev: null,
+    };
+
+    if (kind === 'wall' || kind === 'platform') {
+      const [sw, sh, sd] = tg.size || [2, 3, 1];
+      const collide = tg.collide !== false;
+      const occlude = kind === 'platform' ? (tg.occlude === true) : (tg.occlude !== false);
+      const thin = kind === 'platform' ? (tg.thin !== false) : !!tg.thin;
+      m.footprint = 'box';
+      m.hw = sw * 0.5;
+      m.hd = sd * 0.5;
+      m.h = sh;
+      if (collide) {
+        m.colObj = { x: OX, z: OZ, y0: 0, y1: sh, hw: m.hw, hd: m.hd, c: 1, s: 0, thin, surface: tg.surface || 'stone' };
+        w.boxes.push(m.colObj);
+      }
+      if (occlude) {
+        m.occObj = { type: 'box', x: OX, z: OZ, y0: 0, y1: sh, hw: m.hw, hd: m.hd, c: 1, s: 0, t: tg.t ?? 0 };
+        w.occ.push(m.occObj);
+        if (m.motion.trigger) triggeredOccludes = true;
+      }
+      const mat = new THREE.MeshStandardMaterial({
+        color: tg.color ?? (kind === 'platform' ? 0xc4a472 : 0x8e867c),
+        roughness: 0.9,
+        map: kind === 'platform' ? K.tex.wood : K.tex.stone,
+        normalMap: kind === 'platform' ? undefined : K.tex.stoneN,
+      });
+      const meshObj = new THREE.Mesh(K.boxGeo(sw, sh, sd, 2.5), mat);
+      meshObj.castShadow = true;
+      meshObj.receiveShadow = true;
+      w.group.add(meshObj);
+      m.mesh = meshObj;
+    } else if (kind === 'cloud') {
+      const built = buildCloudPuffs(K, tg);
+      m.footprint = 'sph';
+      m.r = tg.r ?? 4;
+      m.puffDefs = built.defs;
+      m.occList = [];
+      const tr = tg.t ?? 0.15;
+      for (const d of built.defs) {
+        const o = { type: 'sph', x: OX + d.ox, y: d.oy, z: OZ + d.oz, r: d.pr, sy: built.sy, t: tr };
+        w.occ.push(o);
+        m.occList.push(o);
+      }
+      w.group.add(built.mesh);
+      m.mesh = built.mesh;
+      if (m.motion.trigger) triggeredOccludes = true;
+    } else if (kind === 'occluder') {
+      const shape = tg.shape || 'box';
+      const tr = tg.t ?? 0;
+      if (shape === 'sph') {
+        m.footprint = 'sph';
+        m.r = tg.r ?? 2;
+        m.occObj = { type: 'sph', x: OX, y: 0, z: OZ, r: m.r, sy: tg.sy ?? 1, t: tr };
+        w.occ.push(m.occObj);
+      } else {
+        const [sw, sh, sd] = tg.size || [2, 3, 2];
+        m.footprint = 'box';
+        m.hw = sw * 0.5;
+        m.hd = sd * 0.5;
+        m.h = sh;
+        m.occObj = { type: 'box', x: OX, z: OZ, y0: 0, y1: sh, hw: m.hw, hd: m.hd, c: 1, s: 0, t: tr };
+        w.occ.push(m.occObj);
+      }
+      if (m.motion.trigger) triggeredOccludes = true;
+    } else if (kind === 'sun') {
+      const which = tg.sun === 'good' ? 'good' : 'evil';
+      if (which === 'good') goodState.drivenByMover = true;
+      else { ensureEvil(evilSpec); evilState.drivenByMover = true; }
+      if (m.motion.trigger) triggeredOccludes = true;
+    } else if (kind === 'mesh') {
+      const [sw, sh, sd] = tg.size || [1, 1, 1];
+      m.h = sh;
+      let geo;
+      if (tg.shape === 'sph' || tg.shape === 'sphere') geo = new THREE.SphereGeometry(tg.r ?? sw * 0.5, 12, 10);
+      else if (tg.shape === 'cyl') geo = new THREE.CylinderGeometry(tg.r ?? sw * 0.5, tg.r ?? sw * 0.5, sh, 12);
+      else geo = K.boxGeo(sw, sh, sd, 2.5);
+      const meshObj = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: tg.color ?? 0xd8d0c0, roughness: 0.85 }));
+      meshObj.castShadow = tg.cast !== false;
+      meshObj.receiveShadow = tg.receive !== false;
+      w.group.add(meshObj);
+      m.mesh = meshObj;
+    }
+
+    movers.push(m);
+    byId.set(id, m);
+  }
+
+  if (triggeredOccludes) def.swAffectsLight = true;
+
+  function evalSunsAt(t, sw) {
+    const tw = wrapTime(t, ctx);
+    const isDay = tw < w.day;
+    const f = isDay ? tw / w.day : 1;
+
+    if (goodState.motion && !goodState.drivenByMover) {
+      const pose = evalMotion(goodState.motion, tw, sw, ctx);
+      const d = dirFromPose(pose, goodState.motion);
+      goodState.dir.set(d[0], d[1], d[2]);
+      goodState.active = isDay && (pose.i === undefined || pose.i > 0);
+    }
+
+    if (evilState && evilState.motion && !evilState.drivenByMover) {
+      const pose = evalMotion(evilState.motion, tw, sw, ctx);
+      const d = dirFromPose(pose, evilState.motion);
+      evilState.dir.set(d[0], d[1], d[2]);
+      const win = evilState.window;
+      const inWin = isDay && f >= win[0] && f <= win[1];
+      const pi = pose.i !== undefined ? pose.i : 1;
+      evilState.active = inWin && pi > 0;
+      evilState.curIntensity = evilState.active ? evilState.intensity * pi : 0;
+    }
+  }
+
+  function applyMover(m, t, sw) {
+    const pose = evalMotion(m.motion, t, sw, ctx);
+    m.pose = pose;
+    const lx = pose.p[0], ly = pose.p[1], lz = pose.p[2];
+    const wx = OX + lx, wz = OZ + lz;
+    const yaw = (m.target.yaw ?? 0) + (pose.yaw ?? 0);
+    const c = Math.cos(yaw), s = Math.sin(yaw);
+    m.world[0] = wx; m.world[1] = ly; m.world[2] = wz;
+    m.curC = c; m.curS = s;
+
+    if (m.colObj) {
+      m.colObj.x = wx; m.colObj.z = wz;
+      m.colObj.y0 = ly; m.colObj.y1 = ly + m.h;
+      m.colObj.c = c; m.colObj.s = s;
+    }
+    if (m.occObj) {
+      if (m.occObj.type === 'sph') {
+        m.occObj.x = wx; m.occObj.y = ly; m.occObj.z = wz;
+      } else {
+        m.occObj.x = wx; m.occObj.z = wz;
+        m.occObj.y0 = ly; m.occObj.y1 = ly + m.h;
+        m.occObj.c = c; m.occObj.s = s;
+      }
+    }
+    if (m.occList && m.puffDefs) {
+      for (let i = 0; i < m.occList.length; i++) {
+        const d = m.puffDefs[i], o = m.occList[i];
+        o.x = wx + c * d.ox + s * d.oz;
+        o.y = ly + d.oy;
+        o.z = wz - s * d.ox + c * d.oz;
+      }
+    }
+    if (m.mesh) {
+      const my = (m.kind === 'wall' || m.kind === 'platform' || (m.kind === 'mesh' && m.target.shape !== 'sph' && m.target.shape !== 'sphere'))
+        ? ly + m.h * 0.5
+        : ly;
+      m.mesh.position.set(wx, my, wz);
+      m.mesh.rotation.y = yaw;
+    }
+    if (m.kind === 'sun') {
+      const d = dirFromPose(pose, m.motion);
+      const pi = pose.i !== undefined ? pose.i : 1;
+      const tw = wrapTime(t, ctx);
+      const isDay = tw < w.day;
+      if (m.target.sun === 'good') {
+        goodState.dir.set(d[0], d[1], d[2]);
+        goodState.active = isDay && pi > 0;
+      } else if (evilState) {
+        evilState.dir.set(d[0], d[1], d[2]);
+        const f = isDay ? tw / w.day : 1;
+        const win = evilState.window;
+        evilState.active = isDay && f >= win[0] && f <= win[1] && pi > 0;
+        evilState.curIntensity = evilState.active ? evilState.intensity * pi : 0;
+      }
+    }
+  }
+
+  function apply(t, sw = w.sw) {
+    evalSunsAt(t, sw);
+    for (let i = 0; i < movers.length; i++) {
+      applyMover(movers[i], t, sw);
+    }
+    if (goodState.motion || goodState.drivenByMover) {
+      const tw = wrapTime(t, ctx);
+      if (tw < w.day) K.sunDir.copy(goodState.dir);
+    }
+  }
+
+  function tick(dt, t) {
+    const P = K.P;
+    // Apply at live clock t, capturing platform carry deltas from previous live tick
+    evalSunsAt(t, w.sw);
+    for (let i = 0; i < movers.length; i++) {
+      const m = movers[i];
+      const prev = m.kind === 'platform' ? m.livePrev : null;
+      applyMover(m, t, w.sw);
+      if (m.kind === 'platform') {
+        const cur = {
+          x: m.world[0],
+          z: m.world[2],
+          top: m.world[1] + m.h,
+          c: m.curC,
+          s: m.curS,
+          t,
+        };
+        if (prev && dt > 0 && P.ground) {
+          let td = t - prev.t;
+          if (td < -ctx.cycle * 0.5) td += ctx.cycle;
+          if (Math.abs(td) < 1.5 && Math.abs(P.pos.y - prev.top) < 0.3) {
+            const px = P.pos.x - prev.x, pz = P.pos.z - prev.z;
+            const lx = prev.c * px - prev.s * pz;
+            const lz = prev.s * px + prev.c * pz;
+            if (Math.abs(lx) <= m.hw + 0.12 && Math.abs(lz) <= m.hd + 0.12) {
+              P.pos.x = cur.x + cur.c * lx + cur.s * lz;
+              P.pos.z = cur.z - cur.s * lx + cur.c * lz;
+              P.pos.y += cur.top - prev.top;
+            }
+          }
+        }
+        m.livePrev = cur;
+      }
+    }
+  }
+
+  function sunAt(t, sunDir, isDay) {
+    if (goodState.motion || goodState.drivenByMover) {
+      if (goodState.motion && !goodState.drivenByMover) {
+        const pose = evalMotion(goodState.motion, t, w.sw, ctx);
+        const d = dirFromPose(pose, goodState.motion);
+        goodState.dir.set(d[0], d[1], d[2]);
+      } else {
+        for (const m of movers) {
+          if (m.kind === 'sun' && m.target.sun === 'good') {
+            const pose = evalMotion(m.motion, t, w.sw, ctx);
+            const d = dirFromPose(pose, m.motion);
+            goodState.dir.set(d[0], d[1], d[2]);
+          }
+        }
+      }
+      if (isDay) sunDir.copy(goodState.dir);
+    }
+    if (evilState) evalSunsAt(t, w.sw);
+  }
+
+  function sky(o) {
+    if (goodSpec && o && o.sun) {
+      if (goodState.color) o.sun.color.multiply(goodState.color);
+      if (goodSpec.intensity !== undefined) o.sun.intensity *= goodState.intensity;
+    }
+    if (evilState) {
+      const P = K.P;
+      const d = evilState.dir;
+      const up = K.smooth(0.02, 0.15, d.y);
+      const on = evilState.active && o.isDay && up > 0;
+      evilState.light.intensity = on ? 2.6 * up * evilState.curIntensity : 0;
+      evilState.light.target.position.set(P.pos.x, 0, P.pos.z);
+      evilState.light.position.set(P.pos.x + d.x * 110, d.y * 110, P.pos.z + d.z * 110);
+      const showDisc = evilState.active && o.isDay && d.y > -0.04;
+      evilState.disc.visible = showDisc;
+      evilState.core.visible = showDisc;
+      if (showDisc) {
+        const cp = K.camera.position;
+        evilState.disc.position.set(cp.x + d.x * 380, cp.y + d.y * 380, cp.z + d.z * 380);
+        evilState.core.position.set(cp.x + d.x * 375, cp.y + d.y * 375, cp.z + d.z * 375);
+        const fade = K.smooth(-0.04, 0.12, d.y);
+        evilState.disc.material.opacity = 0.9 * fade;
+        evilState.core.material.opacity = 0.9 * fade;
+      }
+    }
+  }
+
+  function evilAt(p) {
+    if (!evilState || !evilState.active || evilState.curIntensity <= 0) return 0;
+    const d = evilState.dir;
+    const up = K.smooth(0.04, 0.14, d.y);
+    if (up <= 0) return 0;
+    const smp = K.quality === 'high' ? SAMPLES_HIGH : SAMPLES_LOW;
+    let s = 0;
+    for (let i = 0; i < smp.length; i++) {
+      const [ox, oy, oz] = smp[i];
+      s += transmitAlong(K, p.x + ox, p.y + oy, p.z + oz, d.x, d.y, d.z);
+    }
+    return (s / smp.length) * up * evilState.curIntensity;
+  }
+
+  function rateExtra(e) {
+    if (!evilState || evilState.effect !== 'drain') return 0;
+    return e > evilState.threshold ? -(evilState.rate * e) : 0;
+  }
+
+  function evalAt(p) {
+    const good = K.sunExposure(p) * goodState.intensity;
+    const evil = evilAt(p);
+    return { good: (evilState && evilState.effect === 'charge') ? Math.max(good, evil) : good, evil };
+  }
+
+  const light = (evilState || goodState.intensity !== 1) ? {
+    evalAt,
+    evilAt,
+    rateExtra,
+    goodIntensity: goodState.intensity,
+    evil: evilState,
+  } : null;
+
+  // If evil sun has effect:'charge', also expose it via def.light so base sun exposure sees it as a second good sun
+  if (evilState && evilState.effect === 'charge' && !def._v7ChargeWrapped) {
+    def._v7ChargeWrapped = true;
+    const origLight = def.light;
+    def.light = (w2, K2, p) => {
+      const base = origLight ? origLight(w2, K2, p) : 0;
+      return Math.max(base, w2.v7 && w2.v7.light ? w2.v7.light.evilAt(p) : 0);
+    };
+  }
+
+  function at(id) {
+    const m = byId.get(id);
+    if (!m) return null;
+    return {
+      ...m.pose,
+      p: m.pose.p.slice(),
+      world: m.world.slice(),
+      kind: m.kind,
+    };
+  }
+
+  function clear(id, ax, az, bx, bz, pad = 0.4) {
+    return clearMover(byId.get(id), ax, az, bx, bz, pad);
+  }
+
+  function near(id, x, z, r) {
+    return nearMover(byId.get(id), x, z, r);
+  }
+
+  function debug() {
+    return {
+      origin: origin.slice(),
+      drainMul,
+      rules: { ...w.rules },
+      startLamp: w.startLamp ? w.startLamp.name : null,
+      movers: movers.map(m => ({ id: m.id, kind: m.kind, p: m.pose.p.slice(), world: m.world.slice(), yaw: m.pose.yaw, u: m.pose.u })),
+      evilSun: evilState ? {
+        active: evilState.active,
+        dir: [evilState.dir.x, evilState.dir.y, evilState.dir.z],
+        effect: evilState.effect,
+        rate: evilState.rate,
+        threshold: evilState.threshold,
+        intensity: evilState.curIntensity,
+      } : null,
+    };
+  }
+
+  w.v7 = { movers, light, apply, tick, sunAt, sky, at, clear, near, debug };
+
+  // Wrap def lifecycle methods ONCE per def (and supply defaults for pure-data levels)
+  if (!def._v7Wrapped) {
+    def._v7Wrapped = true;
+    if (!def.swInit) def.swInit = () => [];
+    const origApply = def.apply;
+    def.apply = (w2, K2, t, quiet, sw) => {
+      if (w2.v7) w2.v7.apply(t, sw ?? w2.sw);
+      if (origApply) origApply(w2, K2, t, quiet, sw);
+    };
+    const origTick = def.tick;
+    def.tick = (w2, K2, dt, t) => {
+      if (w2.v7) w2.v7.tick(dt, t);
+      if (origTick) origTick(w2, K2, dt, t);
+    };
+    const origReset = def.reset;
+    def.reset = (w2, K2) => {
+      if (origReset) origReset(w2, K2);
+      else w2.sw = def.swInit(w2).slice();
+      if (w2.v7) {
+        for (const m of w2.v7.movers) m.livePrev = null;
+        w2.v7.apply(w2.startF * w2.day, w2.sw);
+      }
+    };
+  }
+
+  // Initial pose at startF
+  apply(w.startF * w.day, def.swInit ? def.swInit(w) : []);
+  return w.v7;
+}

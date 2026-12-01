@@ -20,6 +20,10 @@ import { touch, detectTouch, defaultQuality, nextQuality, qualityLabel, applyMos
 // /MOBILE v6.2
 import { input, press, release, consume, held, endFrame, clearAll } from './input.js';
 import { LUMEN_VERSION, LUMEN_SHA } from './version.js';
+// V7 ENGINE
+import { attachV7, resolveLevelParam, mazeWalls, evalMotion } from './movers.js';
+import { SANDBOX_LEVELS } from './levels-sandbox.js';
+// /V7 ENGINE
 
 // ---------------------------------------------------------------- utils
 let seed = 20261130;
@@ -33,6 +37,10 @@ const params = new URLSearchParams(location.search);
 // ?capture: deterministic video-capture mode (fixed 1/30 s steps driven by __game.frame); inert for normal players
 const CAPTURE = params.has('capture');
 let driveYaw = null;
+// V7 ENGINE
+const V7_LEVEL = resolveLevelParam(params.get('level'), LEVELS, SANDBOX_LEVELS);
+let evilSmooth = 0;
+// /V7 ENGINE
 // MOBILE v6.2
 const isTouch = detectTouch();
 let storedQ = null; try { storedQ = localStorage.getItem('lumenQuality'); } catch (e) {}
@@ -1606,7 +1614,9 @@ function startGame(level) {
   if (W === W0) flashHint('Guide Foto north to the Sun Beacon. Stay in the light: the shade drinks his luminescence.', 6);
   lockPointer();
 }
-$('playBtn').addEventListener('click', () => startGame(firstUnsolved()));
+// V7 ENGINE
+$('playBtn').addEventListener('click', () => startGame(V7_LEVEL ?? firstUnsolved()));
+// /V7 ENGINE
 { const btn = $('muteBtn'), vol = $('vol'), lbl = $('musicLbl');
   music.onChange(s => { btn.classList.toggle('off', s.muted); vol.value = Math.round(s.volume * 100); lbl.textContent = s.muted ? 'Music off' : `Music ${Math.round(s.volume * 100)}%`; });
   btn.addEventListener('click', e => { e.stopPropagation(); music.start(); music.toggleMute(); btn.blur(); });
@@ -1669,6 +1679,9 @@ function setSunAt(t) {
   const a = Math.PI * clamp(f, 0, 1);
   sunDir.set(Math.cos(a), Math.sin(a) * 0.87, -Math.sin(a) * 0.49).normalize();
   if (!isDay) sunDir.set(-1, -0.25, 0).normalize();
+  // V7 ENGINE
+  if (W && W.v7 && W.v7.sunAt) W.v7.sunAt(t, sunDir, isDay);
+  // /V7 ENGINE
   return { isDay, f };
 }
 function updateSky() {
@@ -1704,6 +1717,9 @@ function updateSky() {
   ui.dot.setAttribute('fill', isDay ? '#ffd34d' : '#cfd8ff');
   const label = !isDay ? 'Night' : f < 0.1 ? 'Dawn' : f < 0.38 ? 'Morning' : f < 0.62 ? 'Midday' : f < 0.85 ? 'Afternoon' : 'Dusk';
   ui.clock.textContent = W === W0 ? `Day ${dayNum} · ${label}` : `${label}${waiting ? ' · waiting ⏩' : ''}`;
+  // V7 ENGINE
+  if (W.v7) W.v7.sky({ sun, isDay, dayAmt });
+  // /V7 ENGINE
   return { isDay, f, dayAmt };
 }
 
@@ -1806,7 +1822,13 @@ function buildWorld(i) {
     day: def.day, night: def.night, startF: def.startF, rules: def.rules, floorY: def.floorY ?? 0, killY: def.killY ?? -1e9 };
   const keep = [root, boxes, cyls, ramps, occ, lamps];
   useArrays(w);
+  // V7 ENGINE
+  if (!K.v7) K.v7 = { mazeWalls, evalMotion };
+  // /V7 ENGINE
   def.build(K, w);
+  // V7 ENGINE
+  attachV7(K, w);
+  // /V7 ENGINE
   flushBatches();
   // MOBILE v6.2
   applyMossSafety(w.group, quality, tex, THREE);
@@ -1835,7 +1857,10 @@ function enterWorld(i) {
   deathCause = null; floorGloomT = 0; refillSfxT = 0; celT = 0; nudgeT = 0; nudgeSlowT = 0; lowWarnLatched = false; queuedCues.clear();
   if (bloom) { const b = quality === 'mobile' ? MOBILE_PRESET.bloom : { strength: BLOOM_STR, threshold: BLOOM_THR }; bloom.strength = b.strength; bloom.threshold = b.threshold; }
   if (w.def) w.def.reset(w, K);
-  checkpoint = w === W0 ? (lamps[0] || null) : null;   // v6: in a maze, Foto rekindles at the last lamp he touched (or the start)
+  // V7 ENGINE
+  evilSmooth = 0;
+  checkpoint = w === W0 ? (lamps[0] || null) : (w.startLamp || null);
+  // /V7 ENGINE
   warnKeys.clear(); evTick = -1; creepPts.length = 0;
   for (const e of (w.def ? (w.events || w.def.events || []) : [])) delete e._last;   // review #16: no stale event edge on re-entry
   const st = w.def ? w.def.start : [0, 0, -77, 0];
@@ -2030,6 +2055,19 @@ function update(dt) {
     } else if (status === 'sun') meter = Math.min(100, meter + W.rules.sun * simDt);
     else if (status === 'dapple') meter -= W.rules.dapple * simDt;
     else meter -= (sky.isDay ? W.rules.shade : W.rules.night) * simDt;
+    // V7 ENGINE
+    if (W.v7 && W.v7.light && !lampNear && !resting) {
+      const ev = W.v7.light.evilAt(P.pos);
+      evilSmooth += (ev - evilSmooth) * Math.min(1, dt * 8);
+      const ex = W.v7.light.rateExtra(evilSmooth);
+      if (ex < 0) {
+        const net = W.rules.sun + ex;
+        if (status === 'sun' && meter >= 100) meter = Math.min(100, 100 + net * simDt);
+        else meter += ex * simDt;
+        if (status === 'sun' && net < 0) status = 'shade';
+      }
+    } else evilSmooth = 0;
+    // /V7 ENGINE
     shadeTime = status === 'shade' ? shadeTime + simDt : 0;
     if (resting) meter = 100;
     // v6.3: warn before Foto goes dark on every level (once per drain episode; resets on recovery/light)
@@ -2342,7 +2380,9 @@ hintTimer = 0;
 music.setWorld(worldAudioId(W));
 updateSky();
 loop();
-if (params.has('autoplay')) startGame(params.has('level') ? parseInt(params.get('level'), 10) : undefined);
+// V7 ENGINE
+if (params.has('autoplay')) startGame(V7_LEVEL ?? undefined);
+// /V7 ENGINE
 
 window.__game = {
   music, sfx,
@@ -2369,3 +2409,12 @@ window.__game = {
   // /MOBILE v6.2
 };
 if (CAPTURE) Object.defineProperties(window.__game, Object.getOwnPropertyDescriptors({ frame: captureFrame, set driveYaw(v) { driveYaw = v; }, get cam() { return { yaw: camYaw, pitch: camPitch, dist: camDist, pos: camera.position }; }, get meter() { return meter; }, set meter(v) { meter = v; }, setHint: (t, s) => flashHint(t, s), rest: () => press('rest'), get sunF() { return updateSky().f; } }));
+// V7 ENGINE
+window.__game.v7 = {
+  get info() { return W.v7 ? W.v7.debug() : null; },
+  evilAt: (x, y, z) => (W.v7 && W.v7.light) ? W.v7.light.evilAt(new V3(x, y, z)) : 0,
+  pose: id => W.v7 ? W.v7.at(id) : null,
+  get evil() { return evilSmooth; },
+  evalMotion,
+};
+// /V7 ENGINE
