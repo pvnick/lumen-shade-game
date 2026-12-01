@@ -21,7 +21,11 @@ float v7n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
 // The umbral surface: near-black indigo ink, slow drift, a cold violet-grey rim on every edge (edge = metres to the boundary).
 const GLSL_UMBRAL = /* glsl */`
 uniform float uTime; uniform vec3 uInkCol; uniform vec3 uRimCol; uniform sampler2D uInk; uniform float uHasInk; uniform float uPulse;
+uniform vec4 uLamps[8];
 ${GLSL_HASH}
+// metres from p to the nearest lamp-ward circle (negative inside a ward). Lamps beat every wall in the rule (nearLamp refills
+// before any zone is read), so every umbral surface is cut out of the ward circles, swollen or not. Unused slots have r = 0.
+float lampGap(vec2 p){ float g = 1e3; for (int i = 0; i < 8; i++) { vec4 L = uLamps[i]; if (L.z <= 0.0) continue; g = min(g, length(p - L.xy) - L.z); } return g; }
 vec3 umbralSurface(vec2 wxz, float edge){
   float ink = uHasInk > 0.5 ? texture2D(uInk, wxz * 0.085 + vec2(uTime * 0.006, -uTime * 0.004)).r * 3.2
                             : v7n(wxz * 0.7 + uTime * 0.05) * 0.6 + 0.2;
@@ -41,6 +45,7 @@ export class V7FX {
     this.umbral = {   // shared by every umbral surface (static walls, movers, decals): one look, one set of uniforms
       uTime: this.time, uInkCol: { value: new THREE.Color(0x0e0a1c) }, uRimCol: { value: new THREE.Color(0xbeb5e0) },
       uInk: { value: null }, uHasInk: { value: 0 }, uPulse: { value: 0 }, uSwell: { value: 0 },
+      uLamps: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, 0, 0, 0)) },
     };
     this._tick = [];
   }
@@ -54,6 +59,22 @@ export class V7FX {
     }).catch(() => {})));
     return this;
   }
+  // setLamps(lamps, cx?, cz?): the lamp wards every umbral surface is cut out of (lamps keep their rings: the eclipse swell never
+  // covers one). lamps = K.lamps ({ pos: Vector3, r }) or [[x, z, r], ...] in world metres. Up to 8; with more, pass Foto's x/z and
+  // the 8 nearest are kept (call again when he moves a few metres, or on room change). Cheap: 8 uniforms shared by all surfaces.
+  setLamps(lamps, cx = 0, cz = 0) {
+    const L = (lamps || []).map(l => Array.isArray(l) ? l : [l.pos.x, l.pos.z, l.r ?? 4.5]);
+    if (L.length > 8) L.sort((a, b) => Math.hypot(a[0] - cx, a[1] - cz) - Math.hypot(b[0] - cx, b[1] - cz));
+    this.umbral.uLamps.value.forEach((v, i) => { const l = L[i]; if (l) v.set(l[0], l[1], l[2], 0); else v.set(0, 0, 0, 0); });
+  }
+  // liftShade(hemi, sun): the three-tier grey ladder (v7 pass 2): sun ~180, ordinary shade ~55, umbral walls 3-4 (greyscale,
+  // mobile preset, ACES). Call every frame AFTER the sky/time-of-day code and fx.applyEclipse() have set the intensities; it
+  // scales them: hemi x1.45 (cool sky fill lifts every shadow evenly, no warm specks, so shade never reads as dapple) and
+  // sun x0.91 (keeps sunlit ground where it was). Umbral surfaces are unlit, so walls stay at 3-4.
+  liftShade(hemi, sun, k = 1) {
+    if (hemi) hemi.intensity *= 1 + 0.45 * k;
+    if (sun) sun.intensity *= 1 - 0.09 * k;
+  }
   update(dt, camera) { this.time.value += dt; for (const f of this._tick) f(dt, camera); }
 
   _canvasTex(size, draw) {
@@ -66,7 +87,10 @@ export class V7FX {
 
   // =============================================================== A1 umbral walls
   // umbralBand(rects, o): static or moving wall bands. rects: [[x, z, w, d, yaw?], ...] (same as def.walls.rects, metres, world or
-  // parent-local). o: { y=0 ground height, h=0.22 slab height, veil=1.5 veil height (0 = none), motes=true }.
+  // parent-local). o: { y=0 ground height, h=0.22 slab height, veil=1.5 veil height (0 = none), motes=true, swell=true }.
+  // Edge contract (pass 2): the slab covers exactly the rect (plus fx.umbral.uSwell on every face during an eclipse), the bright
+  // rim line sits 0.03-0.11 m INSIDE the edge, the veil stands on the edge and leans 0.18 m inward at its top, and lamp-ward
+  // circles are cut out. So the visible wall is never narrower than the drain and never shows dark outside it.
   // Returns { object, setOn(k) } — setOn(0..1) fades a moving wall in/out (louvre span closed/open, etc.).
   // Mobile: 1 draw call for the slab + 1 for the veil + 1 for motes, per call (merge many rects into one call).
   umbralBand(rects, o = {}) {
@@ -93,7 +117,7 @@ export class V7FX {
         if (vh > 0) {   // veil: a soft dark curtain standing on the slab edge, so the band reads as a wall from a tilted camera
           const vb = VP.length / 3;
           for (const [sx, sz, up] of [[ax, az, 0], [bx, bz, 0], [bx, bz, 1], [ax, az, 1]]) {
-            const [x, z] = W(sx * hx, sz * hz), [ox, oz] = O(sx, sz); pushV(VP, VOUT, VUP, x, y0 + h + up * vh, z, ox, oz, up);
+            const ins = up * 0.18, [x, z] = W(sx * (hx - ins), sz * (hz - ins)), [ox, oz] = O(sx, sz); pushV(VP, VOUT, VUP, x, y0 + h + up * vh, z, ox, oz, up);
           }
           VIDX.push(vb, vb + 1, vb + 2, vb, vb + 2, vb + 3);
         }
@@ -109,6 +133,7 @@ export class V7FX {
     g.computeBoundingSphere(); g.boundingSphere.radius += 6;
     const on = { value: 1 };
     const uni = { ...this.umbral, ...this._fogU(), uOn: on, uH: { value: h } };
+    if (o.swell === false) uni.uSwell = { value: 0 };   // e.g. the front: its position already includes the rule's eclipse push
     const slabMat = new T.ShaderMaterial({ uniforms: uni, fog: true,
       vertexShader: /* glsl */`
         uniform float uSwell; uniform float uOn; uniform float uH;
@@ -129,6 +154,7 @@ export class V7FX {
         #include <fog_pars_fragment>
         void main(){
           float edge = min(vHalf.x - abs(vLoc.x), vHalf.y - abs(vLoc.y));
+          float lg = lampGap(vW.xz); if (lg < 0.0) discard; edge = min(edge, lg);   // ward circles stay clear, with a rim along them
           vec3 c = umbralSurface(vW.xz, edge);
           c = mix(c * 0.8, c + uRimCol * 0.25, smoothstep(0.75, 1.0, vUp) * (1.0 - step(0.999, vUp)));   // top lip on the sides
           gl_FragColor = vec4(c, uOn);
@@ -156,6 +182,7 @@ export class V7FX {
           ${GLSL_UMBRAL}
           #include <fog_pars_fragment>
           void main(){
+            if (lampGap(vW.xz) < 0.0) discard;
             float n = v7n(vec2(vW.x + vW.z, vW.y * 2.0 - uTime * 0.6) * 1.3);
             float a = pow(1.0 - vUp, 2.0) * (0.75 + 0.25 * n) * uOn;
             vec3 c = uInkCol * 0.9;
@@ -173,7 +200,7 @@ export class V7FX {
       const mm = new T.ShaderMaterial({ uniforms: { ...uni, uY: { value: y0 + h }, uPx: { value: this.low ? 26 : 34 } }, transparent: true, depthWrite: false,
         blending: T.AdditiveBlending,
         vertexShader: /* glsl */`
-          uniform float uTime; uniform float uSwell; uniform float uY; uniform float uPx; uniform float uOn; uniform float uPulse;
+          uniform float uTime; uniform float uSwell; uniform float uY; uniform float uPx; uniform float uOn; uniform float uPulse; uniform vec4 uLamps[8];
           attribute vec4 aRect; attribute vec2 aYS; varying float vA;
           float hh(float x){ return fract(sin(x * 91.7) * 43758.5); }
           void main(){
@@ -190,6 +217,7 @@ export class V7FX {
             vec4 mv = viewMatrix * modelMatrix * vec4(wpos, 1.0); gl_Position = projectionMatrix * mv;
             gl_PointSize = uPx * (0.5 + hh(s)) / max(1.0, -mv.z) * 6.0;
             vA = sin(t * 3.14159) * uOn;
+            for (int i = 0; i < 8; i++) { vec4 L = uLamps[i]; if (L.z > 0.0 && length(wpos.xz - L.xy) < L.z) vA = 0.0; }
           }`,
         fragmentShader: /* glsl */`
           uniform vec3 uRimCol; varying float vA;
@@ -236,7 +264,7 @@ export class V7FX {
             #endif
             vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
             float fr = pow(1.0 - abs(dot(n, normalize(vV))), 2.2);
-            vec3 c = umbralSurface(vW.xz + vW.y * 0.3, 9.0) + uRimCol * fr * (0.85 + 0.6 * uPulse);
+            vec3 c = umbralSurface(vW.xz + vW.y * 0.3, 9.0) * 0.8 + uRimCol * fr * fr * (0.45 + 0.6 * uPulse);
             gl_FragColor = vec4(c, 1.0);
             #include <fog_fragment>
           }` });
@@ -245,6 +273,40 @@ export class V7FX {
       const one = mm => { if (!cache.has(mm)) cache.set(mm, make(mm)); return cache.get(mm); };
       m.material = Array.isArray(m.material) ? m.material.map(one) : one(m.material); });
     return root;
+  }
+
+  // fitHedge(instancedMesh, rects, margin = 0.05) -> { before, after } (metres of worst overhang). Hedge bushes are dressing INSIDE
+  // the drain rect: any instance whose world bounding box pokes past its band rect (+ margin inward) is nudged in and, if still
+  // too big, scaled down about its own centre until it fits. Run once after placing bushes (L1-L3). Uses the geometry's bounding
+  // box (conservative: alpha-card corners count), so the visible wall can never look wider than its drain.
+  //   lamps ([[x, z, r], ...] or K.lamps): bushes touching a lamp-ward circle are removed (scale 0): the ward clears its ground.
+  fitHedge(mesh, rects, margin = 0.05, lamps = []) {
+    const T = this.T, g = mesh.geometry; if (!g.boundingBox) g.computeBoundingBox();
+    const bb = g.boundingBox, M = new T.Matrix4(), P = new T.Vector3(), Q = new T.Quaternion(), S = new T.Vector3(), C = new T.Vector3();
+    const corners = []; for (let i = 0; i < 8; i++) corners.push(new T.Vector3(i & 1 ? bb.max.x : bb.min.x, i & 2 ? bb.max.y : bb.min.y, i & 4 ? bb.max.z : bb.min.z));
+    const local = (r, x, z) => { const [cx, cz, , , yaw = 0] = r, c = Math.cos(yaw), s = Math.sin(yaw), dx = x - cx, dz = z - cz; return [dx * c - dz * s, dx * s + dz * c]; };
+    const over = (r, m) => { let o = -1e9; for (const k of corners) { const w = k.clone().applyMatrix4(m).applyMatrix4(mesh.matrixWorld); const [lx, lz] = local(r, w.x, w.z);
+      o = Math.max(o, Math.abs(lx) - r[2] / 2, Math.abs(lz) - r[3] / 2); } return o; };
+    mesh.updateMatrixWorld(true); let before = -1e9, after = -1e9;
+    for (let i = 0; i < mesh.count; i++) {
+      mesh.getMatrixAt(i, M); M.decompose(P, Q, S); C.copy(P).applyMatrix4(mesh.matrixWorld);
+      let best = null, bo = 1e9; for (const r of rects) { const [lx, lz] = local(r, C.x, C.z); const d = Math.max(Math.abs(lx) - r[2] / 2, Math.abs(lz) - r[3] / 2); if (d < bo) { bo = d; best = r; } }
+      if (!best) continue; let o = over(best, M); before = Math.max(before, o);
+      for (let it = 0; it < 24 && o > -margin; it++) {
+        const [lx, lz] = local(best, C.x, C.z), yaw = best[4] || 0, c = Math.cos(yaw), s = Math.sin(yaw);
+        const ix = -Math.sign(lx) * Math.min(0.08, Math.max(0, Math.abs(lx) - 0)), iz = -Math.sign(lz) * Math.min(0.08, Math.max(0, Math.abs(lz) - 0));
+        if (it % 2 === 0 && (Math.abs(lx) > 0.05 || Math.abs(lz) > 0.05)) { const wx = ix * c + iz * s, wz = -ix * s + iz * c; P.x += wx; P.z += wz; C.x += wx; C.z += wz; }
+        else S.multiplyScalar(0.95);
+        M.compose(P, Q, S); o = over(best, M);
+      }
+      for (const l of lamps) { const [lx, lz, lr] = Array.isArray(l) ? l : [l.pos.x, l.pos.z, l.r ?? 4.5];
+        let hit = false; for (const k of corners) { const w = k.clone().applyMatrix4(M).applyMatrix4(mesh.matrixWorld); if (Math.hypot(w.x - lx, w.z - lz) < lr) { hit = true; break; } }
+        if (Math.hypot(C.x - lx, C.z - lz) < lr + 0.9) hit = true;
+        if (hit) { S.setScalar(0); M.compose(P, Q, S); o = -1e9; break; } }
+      mesh.setMatrixAt(i, M); after = Math.max(after, o);
+    }
+    mesh.instanceMatrix.needsUpdate = true; mesh.computeBoundingSphere?.();
+    return { before, after };
   }
 
   // ------------------------------------------------ flat umbral decals (moving walls drawn on the ground: sectors, gaze, twin)
@@ -273,9 +335,12 @@ export class V7FX {
 
   // umbralDisc(r): ground footprint of a round moving wall (black-twin shadow). 1 draw call.
   umbralDisc(r, o = {}) {
-    const mat = this._flatMat(`float d = length(vL); float edge = uR - d; if (edge < 0.0) discard; outc = vec4(umbralSurface(vW.xz, edge), 1.0);`, { uR: { value: r } }, 'uniform float uR;');
-    const m = this._flat(new this.T.CircleGeometry(r + 0.01, 40), mat, o.y ?? 0.03); m.name = 'UmbralDisc';
-    return { object: m, setR: v => { mat.uniforms.uR.value = v; m.scale.setScalar(v / r); }, setOn: k => { mat.uniforms.uOn.value = sat(k); } };
+    const pad = (o.swellMax ?? 4) + 0.1;
+    const mat = this._flatMat(`float d = length(vL); float edge = uR + uSwell - d; float lg = lampGap(vW.xz); if (edge < 0.0 || lg < 0.0) discard;
+      outc = vec4(umbralSurface(vW.xz, min(edge, lg)), 1.0);`, { uR: { value: r } }, 'uniform float uR; uniform float uSwell;');
+    const m = this._flat(new this.T.CircleGeometry(r + pad, 48), mat, o.y ?? 0.03); m.name = 'UmbralDisc'; m.userData.gr = r + pad;
+    return { object: m, setOn: k => { mat.uniforms.uOn.value = sat(k); },
+      setR: v => { mat.uniforms.uR.value = v; if (v + pad > m.userData.gr) { m.geometry.dispose(); m.geometry = new this.T.CircleGeometry(v + pad, 48); m.userData.gr = v + pad; } } };
   }
 
   // =============================================================== A3 L4 orrery: rib sectors on the floor + lead darkening
@@ -284,59 +349,91 @@ export class V7FX {
   sectorDecal(o = {}) {
     const r0 = o.r0 ?? 0, r1 = o.r1 ?? 22.4;
     const mat = this._flatMat(/* glsl */`
-      float r = length(vL); if (r < uR.x || r > uR.y) discard;
+      float r = length(vL); if (r < max(0.0, uR.x - uSwell) || r > uR.y + uSwell) discard;
+      float lg = lampGap(vW.xz); if (lg < 0.0) discard;
+      float swA = uSwell > 0.0 ? atan(uSwell, max(r, 0.5)) : 0.0;   // the rule's angular swell (atan2(swell, r))
       float a = atan(vL.y, vL.x);                       // plane local: x = world x, y = -world z (rotation.x = -PI/2)
       float best = 1e3, lead = 0.0;
       for (int k = 0; k < 4; k++) { if (float(k) >= uArms) break;
         float c = uAng + float(k) * 6.2831853 / uArms;
         float da = mod(a - c + 3.14159265, 6.2831853) - 3.14159265;          // signed angle from rib centre
-        float inside = uHalf - abs(da);                                      // >0 inside the rib sector
+        float inside = uHalf + swA - abs(da);                                // >0 inside the rib sector
         best = min(best, -inside * r);                                       // metres to the sector edge (neg inside)
-        float ahead = da * uDir - uHalf;                                     // radians past the leading edge
+        float ahead = da * uDir - uHalf - swA;                               // radians past the leading edge
         if (ahead > 0.0 && ahead < uLead) lead = max(lead, 1.0 - ahead / uLead);
       }
-      float edge = min(-best, min(r - uR.x, uR.y - r));
+      float edge = min(min(-best, lg), min(r - uR.x + uSwell, uR.y + uSwell - r));
       if (best < 0.0) outc = vec4(umbralSurface(vW.xz, edge), 1.0);
       else { float l = lead; float ln = smoothstep(0.93, 1.0, lead); outc = vec4(mix(uInkCol * 1.6 + uRimCol * 0.25 * l, uRimCol * 1.3, ln), max(0.5 * l * l, 0.85 * ln)); }`,
       { uR: { value: [r0, r1] }, uAng: { value: 0 }, uArms: { value: o.arms ?? 2 }, uHalf: { value: (o.width ?? 80) * Math.PI / 360 },
         uLead: { value: (o.lead ?? 33) * Math.PI / 180 }, uDir: { value: o.dir ?? 1 } },
-      'uniform vec2 uR; uniform float uAng; uniform float uArms; uniform float uHalf; uniform float uLead; uniform float uDir;');
-    const m = this._flat(new this.T.CircleGeometry(r1 + 0.05, 72), mat, o.y ?? 0.03); m.name = 'Orrery_Sectors';
+      'uniform vec2 uR; uniform float uAng; uniform float uArms; uniform float uHalf; uniform float uLead; uniform float uDir; uniform float uSwell;');
+    const m = this._flat(new this.T.CircleGeometry(r1 + (o.swellMax ?? 4) + 0.5, 72), mat, o.y ?? 0.03); m.name = 'Orrery_Sectors';
     // three's rotation.y = yaw turns +x toward -z; plane-local angle a = atan(-z, x) = yaw for the same direction.
     return { object: m, set: yaw => { mat.uniforms.uAng.value = yaw; }, uniforms: mat.uniforms };
   }
 
-  // =============================================================== A3 L8 gaze: wall wedge from an off-map pivot, pillar lee, glare line
-  // gaze({ rect:[x0,z0,x1,z1] floor area, pivot:[x,z], half=deg, lead=deg ahead (speed * 2.75 s), pillars:[[x,z,r],...] (<= 8) })
-  // set(angle, dir): wedge centre angle (radians, atan2(-dz, dx) from the pivot) and sweep direction (+1 / -1). 1 draw call.
+  // =============================================================== A3 L8 gaze: wall wedge from a pivot, pillar lee, glare line
+  // Built from the SAME numbers as the v7-engine 'gaze' zone (game/zones.js), so the art is the rule:
+  //   gaze({ mech: { cx, cz, r0, r1, arms=1, armW (deg, full width), center, amp, period=16, phase=0, pillars: [[x, z, r], ...] (<= 8) },
+  //          origin: [OX, OZ], rect: [x0, z0, x1, z1] (zone rect, level-local), from (deg), lead = 2.75 (s), y })
+  //   from: the room's gaze direction, a level-data parameter (engine bearing convention, deg, atan2(dz, dx)): the side the
+  //     Counter-Sun watches from. The pillar lees fall on the far side of each pillar from it, every sweep. Default = bearing from
+  //     the rect centre to the pivot (cx, cz); a warning is logged if level data puts `from` > 30 deg off the pivot side (the lee
+  //     would then contradict the visible source). It is fixed for the room: feed fx.bearingDir(g.from) to cs.setRoom(), and change
+  //     it only with cs.announce() (never silently inside a room).
+  //   update(tw): tw = the level clock the rule uses. Wedge = gazeBaseAngle(tw); glare line = where the wedge's leading edge
+  //     will be at tw + lead, so the warning line is exact, sweep reversals included. Lee strips are the rule's (proj/perp test),
+  //     with a rim line along their edges. Swells with fx.umbral.uSwell like the rule (r +/- swell, angle + atan2(swell, r)).
+  //   set(angleDeg, futureAngleDeg): manual drive. 1 draw call.
   gaze(o) {
-    const T = this.T, [x0, z0, x1, z1] = o.rect, pil = (o.pillars ?? []).slice(0, 8);
-    const pv = []; for (let i = 0; i < 8; i++) { const p = pil[i] ?? [0, 0, 0]; pv.push(new T.Vector3(p[0], -p[1], p[2])); }
+    const T = this.T, m = o.mech || {}, [OX, OZ] = o.origin ?? [0, 0], rect = o.rect || [-20, -20, 20, 20];
+    const cx = m.cx ?? 0, cz = m.cz ?? 0, pil = (m.pillars ?? []).slice(0, 8);
+    const pv = []; for (let i = 0; i < 8; i++) { const p = pil[i]; pv.push(p ? new T.Vector3(p[0] + OX, p[1] + OZ, p[2]) : new T.Vector3(0, 0, 0)); }
+    const D2R = Math.PI / 180, posMod = (a, n) => ((a % n) + n) % n;
+    const rcx = (rect[0] + rect[2]) / 2, rcz = (rect[1] + rect[3]) / 2, toPivot = Math.atan2(cz - rcz, cx - rcx) / D2R;
+    const from = o.from ?? toPivot;
+    if (Math.abs(posMod(from - toPivot + 180, 360) - 180) > 30) console.warn('[v7fx] gaze.from', from, 'is', Math.round(posMod(from - toPivot + 180, 360) - 180), 'deg off the pivot side; pillar lees fall away from the pivot');
+    const base = (tw) => { const per = m.period || 16, u = posMod((tw + (m.phase || 0)) / per, 1), tri = 4 * Math.abs(u - 0.5) - 1; return posMod((m.center ?? 0) + (m.amp ?? 0) * tri, 360); };
     const mat = this._flatMat(/* glsl */`
-      vec2 p = vec2(vW.x, -vW.z) - uPivot; float r = length(p); float a = atan(p.y, p.x);
-      float da = mod(a - uAng + 3.14159265, 6.2831853) - 3.14159265;
-      float lee = 0.0;
+      vec2 p = vW.xz - uPivot; float r = length(p); float a = atan(p.y, p.x);
+      if (r < max(0.0, uR.x - uSwell) || r > uR.y + uSwell) discard;
+      float lg = lampGap(vW.xz); if (lg < 0.0) discard;
+      float swA = uSwell > 0.0 ? atan(uSwell, max(r, 0.5)) : 0.0;
+      float best = -1e3, bestDa = 0.0;
+      for (int k = 0; k < 4; k++) { if (float(k) >= uArms) break;
+        float da = mod(a - (uAng + float(k) * 6.2831853 / uArms) + 3.14159265, 6.2831853) - 3.14159265;
+        float ins = uHalf + swA - abs(da); if (ins > best) { best = ins; bestDa = da; } }
+      float lee = 0.0, leeEdge = 1e3;
       for (int k = 0; k < 8; k++) { vec3 q = uPil[k]; if (q.z <= 0.0) continue;
-        vec2 c = q.xy - uPivot; float dc = length(c); if (r < dc) continue;
-        float ac = atan(c.y, c.x); float half_ = asin(min(1.0, q.z / dc));
-        float d2 = abs(mod(a - ac + 3.14159265, 6.2831853) - 3.14159265);
-        if (d2 < half_) lee = 1.0; }
-      float inside = uHalf - abs(da);
-      if (inside > 0.0 && lee < 0.5) { outc = vec4(umbralSurface(vW.xz, inside * r), 1.0); }
-      else {
-        float ahead = da * uDir - uHalf;                                     // the glare line slides ahead of the wedge
-        float g = (ahead > 0.0) ? exp(-pow((ahead - uLead) * r / 0.8, 2.0)) : 0.0;
+        vec2 c = q.xy - uPivot; float proj = dot(c, p) / max(r, 1e-3);
+        if (proj > 0.0 && proj < r) { float perp = abs(c.x * p.y - c.y * p.x) / max(r, 1e-3);
+          leeEdge = min(leeEdge, abs(perp - q.z)); if (perp <= q.z) lee = 1.0; } }
+      if (best > 0.0 && lee < 0.5) {
+        float edge = min(min(best * r, leeEdge), min(lg, min(r - uR.x + uSwell, uR.y + uSwell - r)));
+        outc = vec4(umbralSurface(vW.xz, edge), 1.0);
+      } else {
+        float ahead = bestDa * uDir - uHalf - swA;              // radians past the current leading edge
+        float g = (ahead > 0.0 && uLead > 0.01) ? exp(-pow((ahead - uLead) * r / 0.8, 2.0)) : 0.0;
         float fan = (ahead > 0.0 && ahead < uLead) ? (1.0 - ahead / uLead) * 0.3 : 0.0;
         g *= (1.0 - lee * 0.85); fan *= (1.0 - lee);
         float core = smoothstep(0.55, 0.95, g);
         outc = vec4(mix(uGlare * 1.5, vec3(0.96, 0.93, 1.0), core) * g + uInkCol * fan, max(g * 0.95, fan * 1.6));
       }`,
-      { uPivot: { value: new T.Vector2(o.pivot[0], -o.pivot[1]) }, uAng: { value: 0 }, uDir: { value: 1 }, uHalf: { value: (o.half ?? 10) * Math.PI / 180 },
-        uLead: { value: (o.lead ?? 28) * Math.PI / 180 }, uPil: { value: pv }, uGlare: { value: new T.Color(0xb46cff) } },
-      'uniform vec2 uPivot; uniform float uAng; uniform float uDir; uniform float uHalf; uniform float uLead; uniform vec3 uPil[8]; uniform vec3 uGlare;');
-    const m = this._flat(new T.PlaneGeometry(x1 - x0, z1 - z0), mat, o.y ?? 0.03); m.position.x = (x0 + x1) / 2; m.position.z = (z0 + z1) / 2; m.name = 'Gaze';
-    return { object: m, set: (ang, dir = 1) => { mat.uniforms.uAng.value = ang; mat.uniforms.uDir.value = dir; }, uniforms: mat.uniforms };
+      { uPivot: { value: new T.Vector2(cx + OX, cz + OZ) }, uR: { value: new T.Vector2(m.r0 ?? 0, m.r1 ?? 10) }, uArms: { value: m.arms || 1 },
+        uAng: { value: 0 }, uDir: { value: 1 }, uHalf: { value: (m.armW ?? 30) * D2R / 2 }, uLead: { value: 0 }, uPil: { value: pv },
+        uGlare: { value: new T.Color(0xb46cff) } },
+      'uniform vec2 uPivot; uniform vec2 uR; uniform float uArms; uniform float uAng; uniform float uDir; uniform float uHalf; uniform float uLead; uniform vec3 uPil[8]; uniform vec3 uGlare; uniform float uSwell;');
+    const mesh = this._flat(new T.PlaneGeometry(rect[2] - rect[0], rect[3] - rect[1]), mat, o.y ?? 0.03);
+    mesh.position.x = OX + rcx; mesh.position.z = OZ + rcz; mesh.name = 'Gaze';
+    const U = mat.uniforms, lead = o.lead ?? 2.75;
+    const set = (angDeg, futDeg = angDeg) => { const d = posMod(futDeg - angDeg + 180, 360) - 180;
+      U.uAng.value = angDeg * D2R; U.uDir.value = d >= 0 ? 1 : -1; U.uLead.value = Math.abs(d) * D2R; };
+    return { object: mesh, uniforms: U, from, base, set, update: (tw) => set(base(tw), base(tw + lead)) };
   }
+  // bearingDir(deg, elevDeg = 28): unit direction for a level-data bearing (engine convention atan2(dz, dx)), for cs.setRoom().
+  bearingDir(deg, elev = 28) { const b = deg * Math.PI / 180, e = elev * Math.PI / 180;
+    return new this.T.Vector3(Math.cos(b) * Math.cos(e), Math.sin(e), Math.sin(b) * Math.cos(e)); }
 
   // =============================================================== A3 L3 tide of dark: breathing surface with ripples + glints
   // tide([w, d]) -> { object, set(level y, warn 0..1) }. warn ramps 0->1 over the 3 s before a swell (from the tide mover's clock).
@@ -349,6 +446,7 @@ export class V7FX {
         float dd = length(vL - c); rip += sin(dd * 2.4 - uTime * (2.0 + 4.0 * uWarn)) * exp(-dd * 0.08); }
       rip = rip * 0.25 * (0.25 + uWarn);
       float edge = min(uSize.x * 0.5 - abs(vL.x), uSize.y * 0.5 - abs(vL.y));
+      float lg = lampGap(vW.xz); if (lg < 0.0) discard; edge = min(edge, lg);
       vec3 c = umbralSurface(q, edge) * (1.0 + rip * 0.6) + uRimCol * max(rip, 0.0) * 0.5;
       float gl = step(0.985 - 0.05 * uWarn, v7n(q * 3.0 + uTime * 0.7)) * uWarn;     // wet glints rise before the swell
       outc = vec4(c + vec3(0.8, 0.85, 1.0) * gl, 0.92);`,
@@ -363,7 +461,7 @@ export class V7FX {
   // lean: ramp 0->1 over the 2.5-3 s before a surge. surge: during the surge. o.lead = metres the surge covers in ~2.75 s. 4 draw calls.
   front(o = {}) {
     const T = this.T, w = o.width ?? 24, dep = o.depth ?? 30;
-    const band = this.umbralBand([[-dep / 2, 0, dep, w, 0]], { y: o.y ?? 0, h: 0.22, veil: 0, motes: true });
+    const band = this.umbralBand([[-dep / 2, 0, dep, w, 0]], { y: o.y ?? 0, h: 0.22, veil: 0, motes: true, swell: false });
     const seg = this.low ? 24 : 48, P = [], UV = [], I = [];
     for (let i = 0; i <= seg; i++) for (let j = 0; j <= 1; j++) { P.push(0, j, -w / 2 + w * i / seg); UV.push(i / seg, j); }
     for (let i = 0; i < seg; i++) { const a = i * 2; I.push(a, a + 2, a + 3, a, a + 3, a + 1); }
@@ -462,7 +560,8 @@ export class V7FX {
   // =============================================================== A2 the Counter-Sun
   // counterSun({ dist }) -> { object, update(camera, goodSunDir, { mode: 'hidden'|'smudge'|'full', dir?, eclipse: 0..1 }) }
   //   mode 'smudge' (L3-L4): a faint dark smudge low on the horizon, no corona. 'full' (L5+): black disc + thin bright corona.
-  //   dir: its own direction (default: opposite the good sun, kept at least 6 deg up). eclipse: 0 = home, 1 = centred on the sun.
+  //   dir: its own direction (default: beside the good sun, 35 deg round, on the side away from s.travel). eclipse: 0 = home,
+  //   1 = centred on the sun. With cs.setRoom() the home is frozen per room and only cs.announce() can move it.
   //   It is never a light: no THREE.Light, no lit material. 2 draw calls.
   counterSun(o = {}) {
     const T = this.T, dist = o.dist ?? 380, size = o.size ?? 26;
@@ -483,10 +582,23 @@ export class V7FX {
     halo.scale.setScalar(size * 2.0); halo.renderOrder = 9; grp.add(halo);
     grp.visible = false;
     const D = new T.Vector3(), H = new T.Vector3(), S = new T.Vector3(), N = new T.Vector3(), AX = new T.Vector3();
+    const UP = new T.Vector3(0, 1, 0), side = new T.Vector3(), hz = new T.Vector3();
+    // default home: beside the good sun (o.beside = 35 deg round the horizon) on the side AWAY from the room's travel direction
+    const besideSun = (out, sun, travel) => {
+      hz.set(sun.x, 0, sun.z); if (hz.lengthSq() < 1e-6) hz.set(1, 0, 0); hz.normalize();
+      side.crossVectors(UP, hz).normalize(); if (travel && side.x * travel.x + side.z * travel.z > 0) side.negate();
+      const b = (o.beside ?? 35) * Math.PI / 180, el = Math.max(Math.asin(Math.min(1, Math.max(-1, sun.y))), 10 * Math.PI / 180);
+      hz.multiplyScalar(Math.cos(b)).addScaledVector(side, Math.sin(b)).normalize();
+      return out.set(hz.x * Math.cos(el), Math.sin(el), hz.z * Math.cos(el));
+    };
+    let room = null, ann = null; const H0 = new T.Vector3(), lastT = { v: this.time.value };
     const update = (camera, sunDir, s = {}) => {
       const mode = s.mode ?? 'full'; grp.visible = mode !== 'hidden'; if (!grp.visible) return;
       S.copy(sunDir).normalize();
-      if (s.dir) H.copy(s.dir).normalize(); else { H.set(-S.x, Math.max(0.1, S.y * 0.5), -S.z).normalize(); }
+      const dt = Math.max(0, this.time.value - lastT.v); lastT.v = this.time.value;
+      if (ann) { ann.t += dt; const u = smooth(0, 1, ann.t / ann.dur); H0.copy(ann.from).lerp(ann.to, u).normalize(); if (ann.t >= ann.dur) ann = null; }
+      if (room !== null) H.copy(H0);                       // locked for the room: s.dir is ignored (use announce())
+      else if (s.dir) H.copy(s.dir).normalize(); else besideSun(H, S, s.travel);
       // eclipse travel in two legs: home -> a staging point ~3 sun-widths beside the sun (first 30 %), then it edges onto the
       // disc (last 70 %, >= 3 s with the default 5 s lead), so the "black disc edges onto the sun" beat is always readable.
       const e = sat(s.eclipse ?? 0);
@@ -497,12 +609,21 @@ export class V7FX {
       const smudge = mode === 'smudge';
       grp.scale.setScalar(smudge ? 0.7 : 1);
       disc.material.opacity = smudge ? 0.28 : 1;
-      halo.material.opacity = smudge ? 0.3 : 0.35;
+      halo.material.opacity = (smudge ? 0.3 : 0.35) + (ann ? 0.3 * (0.5 + 0.5 * Math.sin(this.time.value * 6)) : 0);   // pulses while announcing a move
       cor.visible = !smudge;
       cor.material.color.setScalar(0.9 + 1.6 * smooth(0.6, 1, e));   // corona flares as it covers the sun (bloom picks it up)
       cor.rotation.z += 0.0008;
     };
-    return { object: grp, update };
+    return { object: grp, update,
+      // setRoom(id, { dir?, travel?, sunDir? }): freeze the Counter-Sun's home for this room (call on room entry). dir wins (e.g.
+      // fx.bearingDir(gaze.from) in L8 R2-R3); else beside the good sun, away from travel (Vector3, xz used). Same id = no-op.
+      setRoom: (id, r = {}) => { if (room === id) return; room = id; ann = null;
+        if (r.dir) H0.copy(r.dir).normalize(); else besideSun(H0, S.copy(r.sunDir ?? new T.Vector3(0.3, 0.8, 0.2)).normalize(), r.travel); },
+      // announce(dir, secs = 3): the only way to move it inside a room: a visible slide (>= 2.5 s) with a pulsing halo. Pair it with
+      // a level event / hint and a sound; re-time any gaze.from that depends on it at the same moment.
+      announce: (dir, secs = 3) => { ann = { from: H0.clone(), to: dir.clone().normalize(), t: 0, dur: Math.max(2.5, secs) }; },
+      clearRoom: () => { room = null; ann = null; },
+      get announcing() { return !!ann; } };
   }
 
   // Eclipse look (A2): from the eclipse rule window [t0, t1] (seconds on the level clock) and the rule's swell (m),
@@ -565,13 +686,18 @@ export class V7FX {
   }
 
   // =============================================================== evil-sun ground tint (red-violet), works on every preset
-  // evilTint({ cells=24, cell=2 }) -> { patch(material), update(cx, cz, evilAt(x, z) -> 0..1, rows?), uniforms }
+  // evilTint({ cells=24, cell=2, threshold, lead=2.75 }) -> { patch(material), update(cx, cz, evilAt, o?), uniforms }
+  //   evilAt(x, z, dt) -> the rule's evil-sun exposure at world (x, z), dt seconds from now (movers/suns are deterministic, so
+  //   evaluate them at t + dt). Tint shows ONLY where exposure >= threshold now (the drain threshold), stronger the further over.
+  //   A fainter flickering edge + wash marks cells that will cross the threshold within `lead` s (sampled at lead and lead/2),
+  //   so the red always arrives with a 2.5-3 s warning. Foto's ring rim (patchFotoRing) should use the same threshold.
   //   patch() every ground/terrain material once (chains any existing onBeforeCompile). Call update() at 4-5 Hz around Foto;
-  //   pass rows (e.g. 6) to refresh only part of the grid per call and spread the cost. 1 RGBA texture, no extra draw calls.
+  //   o.rows (e.g. 6) refreshes part of the grid per call (each cell = 3 evilAt calls). 1 RGBA texture, no extra draw calls.
   evilTint(o = {}) {
     const T = this.T, N = o.cells ?? 24, cell = o.cell ?? 2, data = new Uint8Array(N * N * 4);
+    const thr0 = o.threshold ?? 0.5, lead0 = o.lead ?? 2.75;
     const tex = new T.DataTexture(data, N, N, T.RGBAFormat); tex.magFilter = tex.minFilter = T.LinearFilter; tex.needsUpdate = true;
-    const uni = { uEvilTex: { value: tex }, uEvilRect: { value: new T.Vector4(0, 0, N * cell, 0) } };
+    const uni = { uEvilTex: { value: tex }, uEvilRect: { value: new T.Vector4(0, 0, N * cell, 0) }, uEvilTime: this.time };
     let row = 0, ox = 0, oz = 0;
     return { uniforms: uni,
       patch: (mat) => {
@@ -585,19 +711,30 @@ export class V7FX {
               v7p = instanceMatrix * v7p;
             #endif
             vV7w = (modelMatrix * v7p).xyz; }`);
-          sh.fragmentShader = 'uniform sampler2D uEvilTex; uniform vec4 uEvilRect; varying vec3 vV7w;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+          sh.fragmentShader = 'uniform sampler2D uEvilTex; uniform vec4 uEvilRect; uniform float uEvilTime; varying vec3 vV7w;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
             { vec2 v7uv = (vV7w.xz - uEvilRect.xy) / uEvilRect.z;
-              float v7e = texture2D(uEvilTex, v7uv).r * step(0.0, v7uv.x) * step(v7uv.x, 1.0) * step(0.0, v7uv.y) * step(v7uv.y, 1.0) * uEvilRect.w;
+              vec4 v7t = texture2D(uEvilTex, v7uv) * step(0.0, v7uv.x) * step(v7uv.x, 1.0) * step(0.0, v7uv.y) * step(v7uv.y, 1.0) * uEvilRect.w;
+              float v7e = smoothstep(0.25, 0.4, v7t.r) * (0.55 + 0.45 * v7t.r);          // over the threshold now (hard edge)
+              float v7s = v7t.g * (1.0 - smoothstep(0.1, 0.3, v7t.r));                   // will be over it within the lead
+              float v7edge = smoothstep(0.08, 0.45, v7s) * (1.0 - smoothstep(0.55, 0.92, v7s));
+              float v7f = 0.6 + 0.4 * sin(uEvilTime * 7.0 + vV7w.x * 0.9 + vV7w.z * 0.7);
+              float v7h = step(0.62, fract((vV7w.x + vV7w.z) * 0.9 - uEvilTime * 0.6));      // faint moving hatch: "coming", not "here"
               float v7l = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
-              diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.95, 0.26, 0.55) * (0.45 + 0.7 * v7l), v7e * 0.6); }`);
+              vec3 v7c = vec3(0.95, 0.26, 0.55) * (0.45 + 0.7 * v7l);
+              diffuseColor.rgb = mix(diffuseColor.rgb, v7c, clamp(v7e * 0.62 + (v7edge * 0.5 + v7s * (0.16 + 0.24 * v7h)) * v7f, 0.0, 0.75)); }`);
         };
-        mat.customProgramCacheKey = () => prevKey() + '|v7evil';
+        mat.customProgramCacheKey = () => prevKey() + '|v7evil2';
         mat.needsUpdate = true; return mat;
       },
-      update: (cx, cz, evilAt, rows = N) => {
+      update: (cx, cz, evilAt, uo = {}) => {
+        if (typeof uo === 'number') uo = { rows: uo };
+        const rows = uo.rows ?? N, thr = uo.threshold ?? thr0, lead = uo.lead ?? lead0;
         if (row === 0) { ox = Math.round(cx / cell) * cell - N * cell / 2; oz = Math.round(cz / cell) * cell - N * cell / 2; }
         for (let k = 0; k < rows && row < N; k++, row++) for (let i = 0; i < N; i++) {
-          const e = sat(evilAt(ox + (i + 0.5) * cell, oz + (row + 0.5) * cell)); const j = (row * N + i) * 4; data[j] = data[j + 1] = data[j + 2] = e * 255; data[j + 3] = 255; }
+          const x = ox + (i + 0.5) * cell, z = oz + (row + 0.5) * cell, e0 = evilAt(x, z, 0);
+          const over = e0 >= thr ? 0.4 + 0.6 * sat((e0 - thr) / Math.max(1e-3, thr)) : 0;
+          const soon = over > 0 ? 0 : (evilAt(x, z, lead * 0.5) >= thr || evilAt(x, z, lead) >= thr) ? 1 : 0;
+          const j = (row * N + i) * 4; data[j] = over * 255; data[j + 1] = soon * 255; data[j + 2] = 0; data[j + 3] = 255; }
         if (row >= N) { row = 0; uni.uEvilRect.value.set(ox, oz, N * cell, 1); tex.needsUpdate = true; }
       } };
   }
@@ -632,6 +769,25 @@ export class V7FX {
     const b = model.getObjectByName('Moonpetal_Bloom'); if (!b) return;
     const s = 0.35 + 0.65 * smooth(0, 1, open); b.scale.set(s, 0.5 + 0.5 * s, s); this.glow(b, 0.05 + 0.95 * open);
   }
+  // moonpetalPool({ r = 3 }) -> { object, set(open 0..1) }: the petal's lit SAFE zone on the ground (+12 at night, like moonlight
+  // and crystal pools). r must be the rule's radius: levels-draft.js (design/levels) uses R = 3.0 m in Gloamcap's def.light;
+  // pass the level's value if it changes. Silver-white fill with a gold core, and a crisp bright ring exactly at r (inside edge on
+  // r), drawn above umbral surfaces and the tide. Never violet. Keep the petal's PointLight distance <= r * 1.3 (the draft's 7 m
+  // spills light well past the safe edge). 1 draw call per petal.
+  moonpetalPool(o = {}) {
+    const r = o.r ?? 3.0, mat = this._flatMat(/* glsl */`
+      float d = length(vL); if (d > uR + 0.25) discard;
+      float x = d - uR;
+      float ring = exp(-pow((x + 0.07) / 0.06, 2.0));                        // bright line just inside the safe edge
+      float fill = (1.0 - smoothstep(uR - 0.12, uR - 0.02, d)) * (0.42 + 0.18 * (1.0 - d / uR));   // even lit floor right up to the edge
+      float core = exp(-d * d / (uR * uR * 0.06));
+      float shim = 0.92 + 0.08 * sin(uTime * 1.3 + d * 2.0);
+      vec3 c = mix(vec3(0.78, 0.84, 0.95), vec3(1.0, 0.85, 0.5), core * 0.7);
+      outc = vec4(c * (1.0 + 0.6 * ring + 0.4 * core), clamp((fill + core * 0.3 + ring * 0.9) * shim, 0.0, 0.95) * uOpen);`,
+      { uR: { value: r }, uOpen: { value: 0 } }, 'uniform float uR; uniform float uOpen;');
+    const m = this._flat(new this.T.CircleGeometry(r + 0.3, 48), mat, o.y ?? 0.07); m.renderOrder = 4; m.name = 'Moonpetal_Pool';
+    return { object: m, r, set: k => { mat.uniforms.uOpen.value = sat(k); m.visible = k > 0.001; } };
+  }
   // flicker(u): light-bridge fade telegraph. u = 0 steady .. 1 about to vanish (ramp over the 1.5 s before fading).
   // Returns a 0..1 visibility multiplier for plank opacity / emissive (deterministic in time).
   flicker(u) {
@@ -658,6 +814,54 @@ export class V7FX {
     mesh.material.customProgramCacheKey = () => 'v7louvre'; mesh.frustumCulled = false;
     if (mesh.customDepthMaterial === undefined) mesh.castShadow = true;
     return { set: (open, rattle = 0) => { u.uOpen.value = sat(open); u.uRat.value = sat(rattle); } };
+  }
+  // louvreRow({ mech, spans, leakDrop = 4.2, onRattle, onOpen, onClose, bands? }) -> { update(tw, sunDir?), state[] }
+  //   Drives a whole gallery from the v7-engine 'shutter' mech (zones.js): mech = { segs: [[a, b], ...], period=16, open=7,
+  //   step=2.86, phase=0 } and spans[k] = the Louvre_Span model over segs[k] (span by span). Per span k the rule is a wall while
+  //   ph = posMod(tw + phase - k*step, period) >= open; it OPENS when ph wraps to 0.
+  //   * rattle cue: for the last 1.0 s before each opening the slats shake and onRattle(k, span) fires ONCE at exactly 1.0 s
+  //     (bind the rattle sound there). onOpen(k) fires at the opening, onClose(k) when the slats start closing.
+  //   * leaked light: warm light stripes on the floor under the slat gaps ramp up over that same 1 s (decal, leakDrop m below the
+  //     slats, shifted along the sun so it lands where the real light will). It fades as the slats open and real sun arrives.
+  //   * visuals never understate the wall: slats finish closing 0.1 s BEFORE the rule closes and only start opening at ph = 0.
+  //   bands[k] (optional): the umbralBand under span k; setOn() follows the slats. 2 draw calls per span (slats + leak decal).
+  louvreRow(o = {}) {
+    const T = this.T, m = o.mech || {}, spans = o.spans || [], drop = o.leakDrop ?? 4.2, posMod = (a, n) => ((a % n) + n) % n;
+    const per = m.period || 16, openAt = m.open ?? 7, step = m.step ?? 2.86, ph0 = m.phase || 0, CLOSE = 0.6, OPEN = 0.5;
+    const state = spans.map((sp, k) => {
+      const drv = this.louvre(sp);
+      const leakMat = this._flatMat(/* glsl */`
+        float zz = vL.y;                                                     // plane local y = span local -z
+        float g = fract((zz + 2.0) / 0.5); float gap = exp(-pow(min(g, 1.0 - g) * 0.5 / 0.05, 2.0)) * step(abs(zz), 2.02) * step(abs(vL.x), 2.05);
+        float fl = 0.75 + 0.25 * sin(uTime * 31.0 + zz * 5.0);
+        outc = vec4(vec3(1.0, 0.86, 0.6) * (1.2 + gap), gap * uLeak * fl * 0.9);`,
+        { uLeak: { value: 0 } }, 'uniform float uLeak;');
+      leakMat.blending = T.AdditiveBlending;
+      const leak = this._flat(new T.PlaneGeometry(4.3, 4.2), leakMat, -drop + 0.26);   // just above the 0.22 m band slab leak.renderOrder = 5; leak.name = 'Louvre_Leak'; leak.visible = false;
+      sp.add(leak);
+      return { k, drv, leak, leakMat, closed: true, rattled: false, open: 0, rattle: 0, toOpen: 0 };
+    });
+    const _v = new T.Vector3(), _v2 = new T.Vector3();
+    const update = (tw, sunDir) => {
+      for (const st of state) {
+        const ph = posMod(tw + ph0 - st.k * step, per), wall = ph >= openAt, toOpen = wall ? per - ph : 0;
+        // slats: open over OPEN s after ph = 0; close over CLOSE s ending 0.1 s before the rule turns the wall on
+        let op = wall ? 0 : Math.min(smooth(0, OPEN, ph), 1 - smooth(openAt - CLOSE - 0.1, openAt - 0.1, ph));
+        const rat = wall && toOpen <= 1 ? 1 - toOpen : 0;
+        if (wall && toOpen <= 1 && !st.rattled) { st.rattled = true; o.onRattle?.(st.k, spans[st.k]); }
+        if (!wall && st.closed) { st.closed = false; st.rattled = false; o.onOpen?.(st.k, spans[st.k]); }
+        if (!wall && !st.closed && ph >= openAt - CLOSE - 0.1 && !st.closing) { st.closing = true; o.onClose?.(st.k, spans[st.k]); }
+        if (wall) { st.closed = true; st.closing = false; }
+        st.drv.set(op, rat); st.open = op; st.rattle = rat; st.toOpen = toOpen;
+        const lk = Math.max(rat, wall ? 0 : 1 - smooth(0, OPEN * 1.6, ph));
+        st.leakMat.uniforms.uLeak.value = lk; st.leak.visible = lk > 0.01;
+        if (sunDir && sunDir.y > 0.05 && st.leak.visible) {   // land the stripes where the real light will fall (span-local)
+          const sp = spans[st.k]; sp.updateWorldMatrix(true, false); const P = sp.localToWorld(_v.set(0, -drop + 0.26, 0)), top = sp.localToWorld(_v2.set(0, 0, 0)), hgt = top.y - P.y;
+          P.x -= sunDir.x / sunDir.y * hgt; P.z -= sunDir.z / sunDir.y * hgt; st.leak.position.copy(sp.worldToLocal(P)); }
+        o.bands?.[st.k]?.setOn(1 - op);
+      }
+    };
+    return { update, state };
   }
   // blackTwin({ r, puffs, seed }) -> { object, setVel(vx, vz) }: the Counter-Sun's copy of a white cloud, in the wall look,
   // trailing smoke. Pair with umbralDisc(r) on the ground for its exact wall footprint. 2 draw calls (+1 for the disc).
