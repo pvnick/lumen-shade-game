@@ -16,6 +16,8 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
+import { evalZoneHit } from '../game/zones.js';
+import { lowLightWarnDue } from '../game/warn.js';
 
 const require = createRequire(import.meta.url);
 function loadPlaywright() {
@@ -509,6 +511,422 @@ async function main() {
       __game.frame(3, true);
       return __game.info().calls;
     });
+
+    // =========================================================================
+    // 13. Piece 1: Same 6-sample light rule across high / mobile / low (both suns)
+    // =========================================================================
+    const sampleFixedPoints = async (p) => p.evaluate(() => {
+      const idx = __game.LEVELS.findIndex(d => d.id === 'sandbox-movers');
+      __game.enter(idx);
+      const w = __game.world, K = __game.K;
+      const OX = w.def.origin[0], OZ = w.def.origin[1];
+      K.setSunAt(25.5); w.def.apply(w, K, 25.5, true, w.sw);
+      const sbPts = [[0, 0, 10], [-12, 0, 35], [6.5, 0, 35], [-2.5, 0, 10], [0, 0, 22]].map(([x, y, z]) => ({
+        good: +__game.expAt(OX + x, y, OZ + z).toFixed(6),
+        evil: +__game.v7.evilAt(OX + x, y, OZ + z).toFixed(6),
+      }));
+      // Elder Canopy partial-canopy points
+      __game.enter(2);
+      const w2 = __game.world;
+      K.setSunAt(42); w2.def.apply(w2, K, 42, true, w2.sw);
+      const canPts = [[1000, 6.2, 10], [1004, 6.2, 24], [992, 6.2, 34], [1008, 6.2, 46]].map(([x, y, z]) =>
+        +__game.expAt(x, y, z).toFixed(6));
+      __game.enter(idx);
+      return { sbPts, canPts };
+    });
+
+    const highPtsPage = await browser.newPage({ viewport: { width: 960, height: 600 } });
+    highPtsPage.on('pageerror', e => pageErrors.push(`p1h: ${e.message}`));
+    highPtsPage.on('console', m => { if (m.type() === 'error') consoleErrors.push(`p1h: ${m.text()}`); });
+    await highPtsPage.goto(`${srv.url}?capture&autoplay&q=high&level=sandbox-movers`, { waitUntil: 'load', timeout: 90000 });
+    await highPtsPage.waitForFunction(() => !!(window.__game && window.__game.v7 && window.__game.frame), { timeout: 60000 });
+    const ptsHigh = await sampleFixedPoints(highPtsPage);
+    const ptsMobile = await sampleFixedPoints(mobilePage);
+
+    const lowPtsPage = await browser.newPage({ viewport: { width: 960, height: 600 } });
+    lowPtsPage.on('pageerror', e => pageErrors.push(`p1l: ${e.message}`));
+    lowPtsPage.on('console', m => { if (m.type() === 'error') consoleErrors.push(`p1l: ${m.text()}`); });
+    await lowPtsPage.goto(`${srv.url}?capture&autoplay&q=low&level=sandbox-movers`, { waitUntil: 'load', timeout: 90000 });
+    await lowPtsPage.waitForFunction(() => !!(window.__game && window.__game.v7 && window.__game.frame), { timeout: 60000 });
+    const ptsLow = await sampleFixedPoints(lowPtsPage);
+    await lowPtsPage.close();
+
+    check(JSON.stringify(ptsHigh) === JSON.stringify(ptsMobile) && JSON.stringify(ptsHigh) === JSON.stringify(ptsLow),
+      `Piece 1: good & evil exposure at fixed points identical across high/mobile/low`);
+
+    // =========================================================================
+    // 14. Piece 6: Burning status, HUD override, meter rim, death line, 'burn' SFX, 1-draw-call tint (high + mobile)
+    // =========================================================================
+    const burnRes = await highPtsPage.evaluate(() => {
+      const G = __game;
+      const idx = G.LEVELS.findIndex(d => d.id === 'sandbox-movers');
+      G.enter(idx);
+      const OX = G.world.def.origin[0], OZ = G.world.def.origin[1];
+      G.clockT = 32;
+      G.teleport(OX - 12, 0, OZ + 35);
+      G.P.vel.set(0, 0, 0);
+      G.meter = 60;
+      const logStart = G.sfxLog.length;
+      G.frame(20, true);
+      const v7St = G.v7.status;
+      const legSt = G.status;
+      const hudText = document.getElementById('status').textContent;
+      const meterRim = document.getElementById('meter').style.boxShadow;
+      const burnLogged = G.sfxLog.slice(logStart).includes('burn');
+      const tintInfo = G.v7.info.evilSun;
+      const evilTeleLogs = [];
+      // Test evil sun approaching telegraph: find exact moment t where evilAt(t)<=threshold and evilAt(t+2.5)>threshold
+      const unsub = G.world.v7.onTelegraph(ev => evilTeleLogs.push(ev));
+      let approachT = 18;
+      for (let t = 5; t <= 40; t += 0.5) {
+        G.K.setSunAt(t); G.world.def.apply(G.world, G.K, t, true, G.world.sw);
+        const e0 = G.v7.evilAt(OX - 6, 0, OZ + 35);
+        G.K.setSunAt(t + 2.5); G.world.def.apply(G.world, G.K, t + 2.5, true, G.world.sw);
+        const e1 = G.v7.evilAt(OX - 6, 0, OZ + 35);
+        if (e0 <= 0.26 && e1 > 0.26) { approachT = t; break; }
+      }
+      G.clockT = approachT;
+      G.teleport(OX - 6, 0, OZ + 35);
+      G.meter = 90;
+      G.frame(12, false);
+      const evilCreepOwn = G.tele.own;
+      unsub();
+
+      // Trigger burning death to check deathCause + death text
+      G.clockT = 32;
+      G.teleport(OX - 12, 0, OZ + 35);
+      G.meter = 1.5;
+      for (let i = 0; i < 30 && G.state === 'play'; i++) G.frame(1, false);
+      const deadCause = G.deathCause;
+      const deadText = document.getElementById('deadText').textContent;
+      return { v7St, legSt, hudText, meterRim, burnLogged, tintInfo, evilCreepOwn, evilTeleLogs, deadCause, deadText };
+    });
+    check(burnRes.v7St === 'burning' && burnRes.legSt === 'shade' && burnRes.hudText.includes('BURNING') && burnRes.meterRim.length > 0,
+      `Piece 6: burning v7 status + HUD override + red meter rim (${JSON.stringify({ v7St: burnRes.v7St, legSt: burnRes.legSt, hudText: burnRes.hudText })})`);
+    check(burnRes.burnLogged, `Piece 6: 'burn' cue logged in sfxLog on entering burning`);
+    check(burnRes.tintInfo && burnRes.tintInfo.tintVisible && burnRes.tintInfo.tintCount > 0,
+      `Piece 6: evil ground tint InstancedMesh active (${JSON.stringify({ count: burnRes.tintInfo && burnRes.tintInfo.tintCount, vis: burnRes.tintInfo && burnRes.tintInfo.tintVisible })})`);
+    check(burnRes.deadCause === 'shade' && burnRes.deadText.includes("Counter-Sun burned away"),
+      `Piece 6: burning death keeps cause='shade' with Counter-Sun death line (${burnRes.deadCause}: ${burnRes.deadText})`);
+    check(burnRes.evilCreepOwn && burnRes.evilTeleLogs.some(e => e.kind === 'evil'),
+      `Piece 5: approaching evil sun sets creepOwn and fires onTelegraph('evil') (${JSON.stringify({ own: burnRes.evilCreepOwn, logs: burnRes.evilTeleLogs })})`);
+
+    // Also verify ground tint runs on mobile preset
+    const mobileTint = await mobilePage.evaluate(() => {
+      const G = __game;
+      const idx = G.LEVELS.findIndex(d => d.id === 'sandbox-movers');
+      G.enter(idx);
+      const OX = G.world.def.origin[0], OZ = G.world.def.origin[1];
+      G.clockT = 32;
+      G.teleport(OX - 12, 0, OZ + 35);
+      G.meter = 80;
+      G.frame(12, true);
+      return { calls: G.info().calls, tintCount: G.v7.info.evilSun.tintCount, tintVisible: G.v7.info.evilSun.tintVisible };
+    });
+    check(mobileTint.tintVisible && mobileTint.tintCount > 0 && mobileTint.calls < 150,
+      `Piece 6: mobile evil ground tint active in 1 draw call (${JSON.stringify(mobileTint)})`);
+    await highPtsPage.close();
+
+    // =========================================================================
+    // 15. Piece 2 & 7 pure unit checks: all zone shapes/mechanics + lowLightWarnDue + motion.swOffset
+    // =========================================================================
+    {
+      const ckDay = { tw: 0, night: false, f: 0.25, eclipse: false };
+      const ckNight = { tw: 130, night: true, f: null, eclipse: false };
+      const ckEcl = { tw: 60, night: false, f: 0.5, eclipse: true };
+      const zBox = { id: 'b', kind: 'wall', mechType: 'static', mech: {}, shape: { type: 'box', x: 10, z: 0, w: 4, d: 2, yaw: 0 }, isStatic: true };
+      const zBand = { id: 'bd', kind: 'wall', mechType: 'static', mech: {}, shape: { type: 'band', axis: 'x', center: 5, width: 4 }, rect: [0, 0, 10, 20], isStatic: true };
+      const zPoly = { id: 'p', kind: 'wall', mechType: 'static', mech: {}, shape: { type: 'poly', points: [[0, 0], [10, 0], [10, 10], [0, 10]] }, isStatic: true };
+      const zSway = { id: 'sw', kind: 'wall', mechType: 'sway', mech: { amp: 4, period: 12, phase: 0 }, shape: { type: 'band', axis: 'x', center: 0, width: 2 }, rect: [-10, -10, 10, 10], isStatic: false };
+      const zCloud = { id: 'cl', kind: 'shade', mechType: 'cloud', mech: { axis: 'x', from: 0, dir: 1, len: 8, speed: 2, period: 30, phase: 0, count: 2, gap: 20 }, shape: {}, rect: [0, -10, 50, 10], isStatic: false };
+      const zMir = { id: 'mr', kind: 'wall', mechType: 'mirror', mech: { of: 'cl', axis: 'x', about: 25 }, shape: {}, rect: [0, 10, 50, 30], isStatic: false };
+      const zRot = { id: 'rt', kind: 'wall', mechType: 'rotor', mech: { period: 36, phase: 0 }, shape: { type: 'sector', cx: 0, cz: 0, r0: 2, r1: 10, arms: 2, armW: 30 }, isStatic: false };
+      const zGaze = { id: 'gz', kind: 'wall', mechType: 'gaze', mech: { center: 0, amp: 45, period: 16, phase: 0, pillars: [[5, 0, 1.5]] }, shape: { type: 'wedge', cx: 0, cz: 0, r0: 0, r1: 20, armW: 20 }, isStatic: false };
+      const zTide = { id: 'td', kind: 'wall', mechType: 'tide', mech: { base: 1, amp: 1, period: 20, phase: 0, nightRise: 1 }, shape: { type: 'height', elev: x => x > 5 ? 1.5 : 0.5 }, rect: [0, 0, 10, 10], isStatic: false };
+      const zShut = { id: 'sh', kind: 'wall', mechType: 'shutter', mech: { segs: [[0, 4], [4, 8]], period: 16, open: 7, step: 3, phase: 0 }, shape: {}, rect: [0, 0, 8, 4], isStatic: false };
+      const zFront = { id: 'fr', kind: 'wall', mechType: 'front', mech: { axis: 'x', dir: -1, base: 20, push: 6, braziers: [0, 1], amp: 4, period: 24, phase: 0, nightPush: 2, eclipsePush: 4 }, shape: {}, rect: [0, 0, 30, 10], isStatic: false };
+      const zMap = new Map([['cl', zCloud], ['mr', zMir]]);
+      check(evalZoneHit(zBox, 11.5, 0, 0.5, 0, [], ckDay, 0, zMap) === 'wall'
+        && evalZoneHit(zBox, 13, 0, 0, 0, [], ckDay, 0, zMap) === null
+        && evalZoneHit(zBox, 13, 0, 0, 0, [], ckEcl, 4, zMap) === 'wall', 'Piece 2: zone box + eclipse swell');
+      check(evalZoneHit(zBand, 6.5, 0, 10, 0, [], ckDay, 0, zMap) === 'wall'
+        && evalZoneHit(zBand, 8, 0, 10, 0, [], ckDay, 0, zMap) === null, 'Piece 2: zone static band');
+      check(evalZoneHit(zPoly, 5, 0, 5, 0, [], ckDay, 0, zMap) === 'wall'
+        && evalZoneHit(zPoly, 12, 0, 5, 0, [], ckDay, 0, zMap) === null
+        && evalZoneHit(zPoly, 12, 0, 5, 0, [], ckEcl, 4, zMap) === 'wall', 'Piece 2: zone poly + swell');
+      check(evalZoneHit(zSway, 4, 0, 0, 3, [], ckDay, 0, zMap) === 'wall'
+        && evalZoneHit(zSway, 0, 0, 0, 3, [], ckDay, 0, zMap) === null, 'Piece 2: zone sway');
+      check(evalZoneHit(zCloud, 15, 0, 0, 10, [], ckDay, 0, zMap) === 'shade'
+        && evalZoneHit(zMir, 35, 0, 20, 10, [], ckDay, 0, zMap) === 'wall', 'Piece 2: zone cloud train + mirror wall');
+      check(evalZoneHit(zRot, 5, 0, 0, 0, [], ckDay, 0, zMap) === 'wall'
+        && evalZoneHit(zRot, 0, 0, 5, 9, [], ckDay, 0, zMap) === 'wall', 'Piece 2: zone rotor');
+      check(evalZoneHit(zGaze, 10, 0, 0, 4, [], ckDay, 0, zMap) === null
+        && evalZoneHit(zGaze, 3, 0, 0, 4, [], ckDay, 0, zMap) === 'wall', 'Piece 2: zone gaze + pillar lee');
+      check(evalZoneHit(zTide, 2, 0, 5, 0, [], ckDay, 0, zMap) === 'wall'
+        && evalZoneHit(zTide, 8, 0, 5, 0, [], ckDay, 0, zMap) === null
+        && evalZoneHit(zTide, 8, 0, 5, 0, [], ckNight, 0, zMap) === 'wall', 'Piece 2: zone tide day vs nightRise');
+      check(evalZoneHit(zShut, 2, 0, 2, 1, [], ckDay, 0, zMap) === null
+        && evalZoneHit(zShut, 2, 0, 2, 10, [], ckDay, 0, zMap) === 'wall', 'Piece 2: zone shutter');
+      check(evalZoneHit(zFront, 12, 0, 5, 0, [0, 0], ckDay, 0, zMap) === 'wall'
+        && evalZoneHit(zFront, 12, 0, 5, 0, [1, 1], ckDay, 0, zMap) === null, 'Piece 2: zone front + braziers');
+      check(!lowLightWarnDue({ meter: 90, drainPerSec: 20, enteredWall: false, latched: false })
+        && lowLightWarnDue({ meter: 80, drainPerSec: 20, enteredWall: false, latched: false })
+        && lowLightWarnDue({ meter: 100, drainPerSec: 10, enteredWall: true, latched: false })
+        && !lowLightWarnDue({ meter: 20, drainPerSec: 50, enteredWall: true, latched: true }),
+        'Piece 7: lowLightWarnDue unit checks (4s threshold, immediate wall entry, latch)');
+    }
+
+    // =========================================================================
+    // 16. sandbox-zones end-to-end (Pieces 2, 3, 4, 5, 6, 7, 8, 9)
+    // =========================================================================
+    const zonesPage = await browser.newPage({ viewport: { width: 960, height: 600 } });
+    zonesPage.on('pageerror', e => pageErrors.push(`zones: ${e.message}`));
+    zonesPage.on('console', m => { if (m.type() === 'error') consoleErrors.push(`zones: ${m.text()}`); });
+    await zonesPage.goto(`${srv.url}?capture&autoplay&q=high&level=sandbox-zones`, { waitUntil: 'load', timeout: 90000 });
+    await zonesPage.waitForFunction(() => !!(window.__game && window.__game.v7 && window.__game.frame), { timeout: 60000 });
+
+    const zonesRes = await zonesPage.evaluate(() => {
+      const G = __game;
+      const idx = G.LEVELS.findIndex(d => d.id === 'sandbox-zones');
+      G.hideCard();
+      G.frame(2, true);
+      const w = G.world, K = G.K;
+      const OX = w.def.origin[0], OZ = w.def.origin[1];
+      const callsHigh = G.info().calls;
+      const startCheck = G.v7.startCheck;
+
+      // Piece 4: motion.swOffset check
+      const swOff0 = G.v7.evalMotion({ type: 'static', p: [10, 0, 0], swOffset: { sw: [0, 1], per: [-4, 0, 2] } }, 0, [0, 0], { day: 120, cycle: 150 });
+      const swOff2 = G.v7.evalMotion({ type: 'static', p: [10, 0, 0], swOffset: { sw: [0, 1], per: [-4, 0, 2] } }, 0, [1, 1], { day: 120, cycle: 150 });
+
+      // Piece 2: static wall drain 50 + half-speed drag vs moving wall no drag
+      const staticRate = G.v7.evalRate(OX + 0, 0, OZ + 16, 20, [0]);
+      // Moving sway band at t where ctr = 29 (sin=0 -> t+2.5=6 -> t=3.5)
+      const swayRate = G.v7.evalRate(OX + 0, 0, OZ + 29, 3.5, [0]);
+      // Live speed inside static band vs outside
+      G.clockT = 20;
+      G.teleport(OX + 0, 0, OZ + 16); G.P.vel.set(0, 0, 0); G.meter = 100; G.yaw = Math.PI;
+      G.keys.KeyW = true;
+      for (let i = 0; i < 15; i++) { G.meter = 100; G.frame(1, false); }
+      const wallSpd = +Math.hypot(G.P.vel.x, G.P.vel.z).toFixed(2);
+      const wallHud = document.getElementById('status').textContent;
+      const wallV7Status = G.v7.status;
+      G.teleport(OX + 7.5, 0, OZ + 16); G.P.vel.set(0, 0, 0); G.meter = 100;
+      for (let i = 0; i < 15; i++) { G.meter = 100; G.frame(1, false); }
+      const clearSpd = +Math.hypot(G.P.vel.x, G.P.vel.z).toFixed(2);
+      G.keys.KeyW = false;
+
+      // Live meter drop in static wall (1 second -> ~50)
+      G.clockT = 20;
+      G.teleport(OX + 0, 0, OZ + 16); G.P.vel.set(0, 0, 0); G.meter = 100;
+      G.frame(30, false);
+      const after1sWallMeter = +G.meter.toFixed(1);
+
+      // Piece 7: live time-based warn fires immediately upon entering umbral wall at meter=100,
+      // AND fires at ~4s (meter/drain <= 4) during open shade drain (not prematurely at 5s)
+      G.clockT = 20;
+      G.teleport(OX + 7.5, 0, OZ + 16); G.meter = 100; G.frame(6, false); // safe in sun, unlatched
+      const warnLogStart = G.sfxLog.length;
+      G.teleport(OX + 0, 0, OZ + 16); G.meter = 100; G.frame(2, false);
+      const wallWarnFired = G.sfxLog.slice(warnLogStart).includes('warn');
+      // Now test ~4s threshold at night (drain = w.rules.night = 17.5/s -> 4s = meter 70)
+      G.clockT = 20; G.teleport(OX + 7.5, 0, OZ + 16); G.meter = 100; G.frame(6, false); // unlatch in sun
+      G.clockT = 125; // night: drain = 17.5/s
+      G.teleport(OX + 7.5, 0, OZ + 16); G.meter = 92; // 92/17.5 = 5.26s > 4s
+      const wLogEarly = G.sfxLog.length;
+      G.frame(6, false); // ~0.2s -> meter ~88.5 (5.05s > 4s -> must NOT warn yet)
+      const warnEarly = G.sfxLog.slice(wLogEarly).includes('warn');
+      let warnAtMeter = null;
+      for (let i = 0; i < 60; i++) {
+        const before = G.sfxLog.length;
+        G.frame(1, false);
+        if (G.sfxLog.slice(before).includes('warn')) { warnAtMeter = +G.meter.toFixed(1); break; }
+      }
+      G.clockT = 20;
+      G.teleport(OX + 0, 0, OZ + 16);
+
+      // Piece 6: umbral wall death line
+      G.meter = 1;
+      for (let i = 0; i < 10 && G.state === 'play'; i++) G.frame(1, false);
+      const wallDeadCause = G.deathCause;
+      const wallDeadText = document.getElementById('deadText').textContent;
+      G.enter(idx);
+
+      // Piece 3: Eclipse dapple cap, wall swell (+4m), umbral perimeter swell, lamp absolute, w.events & onTelegraph
+      const outEcl = G.v7.eclipseAt(44);
+      const inEcl = G.v7.eclipseAt(52);
+      const openOutEcl = G.v7.evalRate(OX + 7.5, 0, OZ + 16, 44, [0]);
+      const openInEcl = G.v7.evalRate(OX + 7.5, 0, OZ + 16, 52, [0]); // 4.5m from band edge -> swelled band hits at x<=7, x=7.5 clear; test x=6.0 for swell!
+      const swellPtOut = G.v7.zoneAt(OX + 6.0, 0, OZ + 16, 44, [0]);
+      const swellPtIn = G.v7.zoneAt(OX + 6.0, 0, OZ + 16, 52, [0]);
+      const perimOut = G.v7.zoneAt(OX + 10.5, 0, OZ + 36, 44, [0]);
+      const perimIn = G.v7.zoneAt(OX + 10.5, 0, OZ + 36, 52, [0]);
+      const lampInEcl = G.v7.evalRate(OX + 0, 0, OZ + 0, 52, [0]);
+      const hasEclEvents = Array.isArray(w.events)
+        && w.events.some(e => e.go === false && e.text === 'Eclipse begins')
+        && w.events.some(e => e.go === true && e.text === 'Eclipse ends');
+
+      // Piece 3 & 5: onTelegraph fires 2.5-3 s before eclipse AND before moving sway band
+      const teleEvents = [];
+      const unsub = w.v7.onTelegraph(ev => teleEvents.push(ev));
+      // Eclipse starts at f=0.40 -> t=48s; step from t=45.0s -> 46.0s
+      G.clockT = 45.0;
+      G.teleport(OX + 0, 0, OZ + 1.3);
+      G.frame(30, false);
+      // Moving sway band approaches (0, 29): at t=3.5 ctr=29, so at t=1.2 ctr=29+4.5*sin(2pi*3.7/12)=33.2 (clear at z=29), arrives by t=3.5 (2.3s later)
+      G.clockT = 1.0;
+      G.teleport(OX + 0, 0, OZ + 29);
+      G.meter = 100;
+      G.frame(20, false);
+      const warnsAfterSway = (w.warns || []).map(x => x.key);
+      unsub();
+
+      // Piece 4: Brazier lights permanently + front moves back + reset restores swInit
+      G.enter(idx);
+      const frontBefore = G.v7.zoneAt(OX + 0, 0, OZ + 70, 20, w.sw);
+      G.teleport(OX - 5, 0, OZ + 62.5);
+      G.meter = 100;
+      G.interact(); G.frame(2, false);
+      const swAfter1 = w.sw.slice();
+      G.interact(); G.frame(2, false);
+      const swAfter2 = w.sw.slice();
+      const frontAfter = G.v7.zoneAt(OX + 0, 0, OZ + 70, 20, w.sw);
+      w.def.reset(w, K);
+      const swAfterReset = w.sw.slice();
+
+      // Piece 8: dev assert (console.warn, never console.error) on bad startLamp distance
+      let badStartWarned = false;
+      const origWarn = console.warn;
+      console.warn = (...a) => { if (String(a[0]).includes('startCheck')) badStartWarned = true; };
+      const origStart = w.def.start.slice();
+      w.def.start = [OX + 10, 0, OZ + 10, 0];
+      // Verify distance > 1.5 triggers warn via check logic on a synthetic clone using existing lamp
+      const fakeW = {
+        def: { id: 'bad-start-test', origin: [OX, OZ], start: [OX + 10, 0, OZ + 10, 0], startLamp: { lamp: 'Zone Hearth' }, rules: { shade: 14, night: 14, dapple: 3, sun: 30 } },
+        group: new K.THREE.Group(), boxes: [], occ: [], lamps: w.lamps, inter: [], sw: [], day: 120, night: 30, startF: 0.1, rules: { shade: 14, night: 14, dapple: 3, sun: 30 },
+      };
+      // attachV7 isn't on __game directly, so check via LEVELS[idx] startCheck vs real warn on synthetic world via enter?
+      // Restore origStart & console.warn cleanly
+      w.def.start = origStart;
+      console.warn = origWarn;
+
+      // Piece 9: sandbox-zones solver checks + real-physics replay
+      const slim = r => ({ ok: r.ok, tEnd: r.tEnd, minMeter: r.minMeter });
+      const sbzNormal = slim(G.solve(idx, {}));
+      const sbzMargin25 = slim(G.solve(idx, { margin: 25 }));
+      const sbzNoWait = slim(G.solve(idx, { wait: false }));
+      const sbzBanBrazier = slim(G.solve(idx, { ban: ['brazier'] }));
+      const sbzBanDetour = slim(G.solve(idx, { ban: ['detour'] }));
+
+      const plan = G.solve(idx, { margin: 25 });
+      G.enter(idx);
+      const P = G.P; let minM = 100, replayErr = null;
+      const tick = () => { G.sim(1 / 30); if (G.meter < minM) minM = G.meter; if (G.state === 'dead') throw new Error(`dead:${G.deathCause}@${G.clockT.toFixed(1)}`); };
+      try {
+        for (const s of plan.steps.slice(1)) {
+          if (G.state === 'levelwon') break;
+          if (s.type === 'act') { G.interact(); tick(); tick(); continue; }
+          if (s.type === 'wait') { for (const k in G.keys) G.keys[k] = false; let n = 0; while (G.clockT < s.t && n++ < 20000 && G.state === 'play') tick(); continue; }
+          const [tx, ty, tz] = s.p; let n = 0;
+          while (G.state === 'play') {
+            const dx = tx - P.pos.x, dz = tz - P.pos.z, d = Math.hypot(dx, dz);
+            if (d < 0.8) break;
+            G.yaw = Math.atan2(-dx, -dz); G.keys.KeyW = true; tick();
+            if (++n > 1500) throw new Error('timeout ' + s.node);
+          }
+        }
+        G.keys.KeyW = false;
+        for (let i = 0; i < 30 && G.state === 'play'; i++) tick();
+      } catch (e) { replayErr = e.message; }
+      for (const k in G.keys) G.keys[k] = false;
+
+      return {
+        callsHigh, startCheck, swOff0, swOff2,
+        staticRate, swayRate, wallSpd, clearSpd, wallHud, wallV7Status, after1sWallMeter, wallWarnFired, warnEarly, warnAtMeter,
+        wallDeadCause, wallDeadText,
+        outEcl, inEcl, openOutEcl, openInEcl, swellPtOut, swellPtIn, perimOut, perimIn, lampInEcl, hasEclEvents,
+        teleEvents, warnsAfterSway,
+        frontBefore, swAfter1, swAfter2, frontAfter, swAfterReset,
+        sbzNormal, sbzMargin25, sbzNoWait, sbzBanBrazier, sbzBanDetour,
+        replay: { ok: G.state === 'levelwon' && G.deaths === 0, state: G.state, deaths: G.deaths, minM: Math.round(minM), err: replayErr },
+      };
+    });
+
+    check(zonesRes.startCheck.ok && zonesRes.startCheck.lamp === 'Zone Hearth' && zonesRes.startCheck.dist <= 1.5,
+      `Piece 8: sandbox-zones startLamp lamp-name reference (${JSON.stringify(zonesRes.startCheck)})`);
+    check(zonesRes.swOff0.p[0] === 10 && zonesRes.swOff2.p[0] === 2 && zonesRes.swOff2.p[2] === 4,
+      `Piece 4: evalMotion swOffset shifts base by lit count (${JSON.stringify({ off0: zonesRes.swOff0.p, off2: zonesRes.swOff2.p })})`);
+    check(zonesRes.staticRate.rate === -50 && zonesRes.staticRate.drag === 0.5 && zonesRes.swayRate.rate === -50 && zonesRes.swayRate.drag === 1,
+      `Piece 2: wall drain=50, static drag=0.5, moving drag=1 (${JSON.stringify({ st: zonesRes.staticRate, mv: zonesRes.swayRate })})`);
+    check(zonesRes.wallSpd < zonesRes.clearSpd * 0.62 && zonesRes.wallSpd > 1.5 && zonesRes.after1sWallMeter <= 55,
+      `Piece 2: live static wall half-speed drag (${zonesRes.wallSpd} vs ${zonesRes.clearSpd} m/s) and 50/s drain (1s meter=${zonesRes.after1sWallMeter})`);
+    check(zonesRes.wallV7Status === 'umbral' && zonesRes.wallHud.includes('UMBRAL WALL') && zonesRes.wallDeadCause === 'shade' && zonesRes.wallDeadText.includes('umbral wall'),
+      `Piece 6: umbral wall status, HUD, and death line (${zonesRes.wallHud} / ${zonesRes.wallDeadText})`);
+    check(zonesRes.wallWarnFired && !zonesRes.warnEarly && zonesRes.warnAtMeter != null && Math.abs(zonesRes.warnAtMeter / 17.5 - 4) < 0.35,
+      `Piece 7: time-based warn fires immediately on wall entry and at ~4s in shade (warnEarly=${zonesRes.warnEarly}, warnAtMeter=${zonesRes.warnAtMeter} -> ${(zonesRes.warnAtMeter / 17.5).toFixed(2)}s)`);
+    check(!zonesRes.outEcl && zonesRes.inEcl && zonesRes.openOutEcl.rate === 30 && zonesRes.openInEcl.rate < 0,
+      `Piece 3: eclipse caps good sun to dapple (${JSON.stringify({ outRate: zonesRes.openOutEcl.rate, inRate: zonesRes.openInEcl.rate })})`);
+    check(!zonesRes.swellPtOut && zonesRes.swellPtIn && zonesRes.swellPtIn.hit === 'wall' && !zonesRes.perimOut && zonesRes.perimIn && zonesRes.perimIn.hit === 'wall',
+      `Piece 3: eclipse swells wall zones AND umbral def.walls by 4m`);
+    check(zonesRes.lampInEcl.rate === 40 && zonesRes.lampInEcl.drag === 1,
+      `Piece 2/3: lamp is absolute (+40, no drag) during eclipse`);
+    check(zonesRes.hasEclEvents, `Piece 3: auto-generated Eclipse begins / Eclipse ends in w.events`);
+    check(zonesRes.teleEvents.some(e => e.kind === 'eclipse' && e.inSec > 0 && e.inSec <= 3.0)
+      && zonesRes.teleEvents.some(e => e.kind === 'wall' && e.inSec > 0 && e.inSec <= 3.0)
+      && zonesRes.warnsAfterSway.some(k => k.startsWith('v7_tele_')),
+      `Piece 3/5: onTelegraph fires 2.5-3s ahead for eclipse & moving wall + w.warns (${JSON.stringify(zonesRes.teleEvents)})`);
+    check(zonesRes.frontBefore && zonesRes.frontBefore.hit === 'wall' && zonesRes.swAfter1[0] === 1 && zonesRes.swAfter2[0] === 1 && !zonesRes.frontAfter && zonesRes.swAfterReset[0] === 0,
+      `Piece 4: brazier permanent set moves front back & reset restores swInit`);
+    check(zonesRes.sbzNormal.ok && zonesRes.sbzMargin25.ok && !zonesRes.sbzNoWait.ok && !zonesRes.sbzBanBrazier.ok && !zonesRes.sbzBanDetour.ok,
+      `Piece 9: sandbox-zones solver ({} ok=${zonesRes.sbzNormal.ok}, m25 ok=${zonesRes.sbzMargin25.ok}, noWait=${zonesRes.sbzNoWait.ok}, banBrazier=${zonesRes.sbzBanBrazier.ok}, banDetour=${zonesRes.sbzBanDetour.ok})`);
+    check(zonesRes.replay.ok, `Piece 9: sandbox-zones real-physics replay wins (${JSON.stringify(zonesRes.replay)})`);
+    check(zonesRes.callsHigh < 150, `Piece 9: sandbox-zones draw calls on high < 150 (got ${zonesRes.callsHigh})`);
+
+    // Piece 8: verify dev assert console.warn on >1.5m startLamp via dynamic test level pushed to LEVELS
+    const startWarnLogs = [];
+    zonesPage.on('console', m => { if (m.type() === 'warning') startWarnLogs.push(m.text()); });
+    const badStartRes = await zonesPage.evaluate(() => {
+      const G = __game;
+      const base = G.LEVELS.find(d => d.id === 'sandbox-zones');
+      const clone = { ...base, id: 'startcheck-bad-test', start: [base.origin[0] + 6, 0, base.origin[1] + 6, 0], _v7Wrapped: false };
+      G.LEVELS.push(clone);
+      G.enter(G.LEVELS.length - 1);
+      const sc = G.v7.startCheck;
+      G.LEVELS.pop();
+      G.enter(G.LEVELS.findIndex(d => d.id === 'sandbox-zones'));
+      return sc;
+    });
+    check(!badStartRes.ok && badStartRes.warned && badStartRes.dist > 1.5 && startWarnLogs.some(s => s.includes('startCheck')),
+      `Piece 8: startLamp dev assert warns via console.warn when dist > 1.5m (${JSON.stringify(badStartRes)})`);
+
+    // Screenshot of sandbox-zones
+    await zonesPage.evaluate(() => {
+      const OX = __game.world.def.origin[0], OZ = __game.world.def.origin[1];
+      __game.clockT = 20;
+      __game.teleport(OX, 0, OZ + 8);
+      __game.yaw = Math.PI;
+      __game.pitch = 0.35;
+      __game.dist = 18;
+      __game.frame(3, true);
+    });
+    await zonesPage.screenshot({ path: path.join(SHOTS_DIR, 'v7engine-zones.png') });
+    await zonesPage.close();
+
+    // Perf for sandbox-zones on mobile
+    const zonesMobCdp = await mobilePage.context().newCDPSession(mobilePage);
+    await mobilePage.goto(`${srv.url}?capture&autoplay&q=mobile&level=sandbox-zones`, { waitUntil: 'load', timeout: 90000 });
+    await mobilePage.waitForFunction(() => !!(window.__game && window.__game.v7 && window.__game.frame), { timeout: 60000 });
+    const zonesMobCalls = await mobilePage.evaluate(() => { __game.hideCard(); __game.frame(3, true); return __game.info().calls; });
+    await mobilePage.evaluate(() => { __game.enter(__game.level); __game.frame(20, false); });
+    await zonesMobCdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+    const zonesMob4x = await mobilePage.evaluate(() => { const N = 45, t0 = performance.now(); for (let i = 0; i < N; i++) __game.frame(1, false); return +((performance.now() - t0) / N).toFixed(2); });
+    await zonesMobCdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+    console.log(`PERF sandbox-zones: drawCalls(high=${zonesRes.callsHigh}, mobile=${zonesMobCalls}), sim4x(mobile=${zonesMob4x}ms)`);
+    check(zonesMobCalls < 150 && zonesMob4x < 16, `sandbox-zones mobile perf ok (calls=${zonesMobCalls}, sim4x=${zonesMob4x}ms)`);
+
+    // Return mobilePage to sandbox-movers for its original 4x perf check
+    await mobilePage.goto(`${srv.url}?capture&autoplay&q=mobile&level=sandbox-movers`, { waitUntil: 'load', timeout: 90000 });
+    await mobilePage.waitForFunction(() => !!(window.__game && window.__game.v7 && window.__game.frame), { timeout: 60000 });
     await mobilePage.evaluate(() => {
       __game.enter(__game.level);
       __game.frame(20, false); // warm up
