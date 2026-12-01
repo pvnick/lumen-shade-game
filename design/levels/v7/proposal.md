@@ -282,7 +282,7 @@ Obelisk, Lamp_Shrine as the Rime Lantern, braziers as in L6.
 | R1 Mirror Shelf (start) | **the gaze** | The gaze sweeps the shelf back and forth (18 s cycle) as a wall wedge | Move pillar to pillar in each pillar's lee, between sweeps |
 | R2 Beam and Bridge (Mid-Shelf Lamp) | combine: beam + bridge + gaze | The bridge lives only if the prism feeds its anchor while the eye is lit (f 0.30–0.55) | Turn the prism first; cross in the window, between sweeps |
 | R3 Tug at the Rim (Rim Lamp) | combine: front + braziers + gaze | The front holds the rim while the gaze sweeps | Light b, c, d on the ebbs, using the pillars |
-| R4 Rime Lantern (Lantern Steps Lamp) | finale | The last eclipse (f 0.53–0.57) swells the lanes and the front surges | Reach the Lantern before the eclipse, or wait it out at the steps |
+| R4 Rime Lantern (Lantern Steps Lamp) | finale | The pulsing front has a catch at any arrival; the last eclipse (f 0.53–0.57) still swells the lanes and surges the front | Reach the Lantern before the peak, or wait it out at the steps |
 *Sun-mote:* in the lee of the last pillar, closest to the gaze's pivot.
 
 ## 6. Story order (rubric F15)
@@ -335,9 +335,9 @@ penumbra counts as shade). **mobile** (like low, plus 85 % speed: 4.76 m/s, spri
 | L7 The Drifting Isles | high | 77.7 s / **37** | 77.6 s / 11 | fails / fails | 32 / **0** |
 | L7 The Drifting Isles | low | 85.3 s / **34** | 80.6 s / 16 | fails / fails | 32 / **0** |
 | L7 The Drifting Isles | mobile | 104.3 s / **39** | 102.3 s / 29 | fails / fails | 32 / **0** |
-| L8 The Rimeglass Crevasse | high | 87.8 s / **31** | 87.5 s / 25 | fails / fails | 640 / **0** |
-| L8 The Rimeglass Crevasse | low | 95.8 s / **39** | 87.8 s / 11 | fails / fails | 640 / **0** |
-| L8 The Rimeglass Crevasse | mobile | 113.8 s / **38** | 92.5 s / 8 | fails / fails | 640 / **0** |
+| L8 The Rimeglass Crevasse | high | 90.8 s / **31** | 89.5 s / 22 | fails / fails | 640 / **0** |
+| L8 The Rimeglass Crevasse | low | 90.8 s / **35** | 89.8 s / 14 | fails / fails | 640 / **0** |
+| L8 The Rimeglass Crevasse | mobile | 99.4 s / **32** | 92.5 s / 8 | fails / fails | 640 / **0** |
 
 
 Per-room detail (solo solve from each room's lamp, blind-go %, what makes the catch bite) is in `runs/scorecard.md`.
@@ -500,20 +500,20 @@ Per-room detail (solo solve from each room's lamp, blind-go %, what makes the ca
 | F1 one catch per room (D) | ✔ combine rooms use up to 3 systems (finale only) |
 | F2 teach alone, ≤ 30 s (A) | ✔ longest teach room 16 s active (skippable waits excluded) across presets |
 | F3 reinforce, then twist (A) | ✔ combine room: yes; reuse later: gaze 2× |
-| F4 the catch bites (A) | ✔ high/low/mobile: Mirror Shelf: 30%/35%/48%; Beam and Bridge: 40%/40%/43%; Tug at the Rim: 83%/85%/95%; Rime Lantern: 48%/30%/38% |
+| F4 the catch bites (A) | ✔ high/low/mobile: Mirror Shelf: 30%/35%/48%; Beam and Bridge: 40%/40%/35%; Tug at the Rim: 68%/88%/85%; Rime Lantern: 73%/60%/60% |
 | F5 rushing fails (A) | ✔ rush and sprint-rush have no plan on all presets |
-| F6 margins ≥ 25 (A) | ✔ careful-plan minM 31 / 39 / 38 |
+| F6 margins ≥ 25 (A) | ✔ careful-plan minM 31 / 35 / 32 |
 | F7 fast fair failure (A + Coder) | ✔ longest lamp-to-lamp stretch 20.7 s active; time-based warning is C-P5 |
-| F8 warn before danger (A + Art/Sound) | ✔ gaze 9.8-11.4 deg/s constant with glare-line telegraph; fronts < 3 m/s |
+| F8 warn before danger (A + Art/Sound) | ✔ gaze 9.8-11.4 deg/s constant with glare-line telegraph; R4 front 3.6 m/s, still under a walking Foto on mobile |
 | F9 walls read as walls (P) | ◐ gaze wedge in wall material, needs the greyscale phone test |
 | F10 little world in view (D/P) | ◐ risk: wide shelf; pillars must not block the next lamp |
 | F11 rest beats (D) | ✔ R2 bridge timing is gentler than R3 |
 | F12 no soft-locks (A) | ✔ 640 / 640 / 640 audit runs, 0 soft-locks |
-| F13 touch-fair (A + Coder) | ✔ mobile preset (85% speed, padded shadows) solves with minM 38; same rules on every preset is C-P1 |
+| F13 touch-fair (A + Coder) | ✔ mobile preset (85% speed, padded shadows) solves with minM 32; same rules on every preset is C-P1 |
 | F14 optional risk (D) | ✔ sun-mote: last pillar lee |
 | F15 story order (D) | ✔ see §6 |
 
-*Principles that drove this level:* F3 (the finale reuses beam, bridge, front, braziers and eclipse); F6 (margins of 31-39 on every preset despite the finale); the story ends with light winning.
+*Principles that drove this level:* F3 (the finale reuses beam, bridge, front, braziers and eclipse); F6 (margins of 31-35 on every preset despite the finale); the story ends with light winning.
 
 
 
@@ -571,8 +571,25 @@ What this shows:
   −32/s in double sun (the terrace's careful plan then waits ~150 s for the evil sun to set). In good-sun shade the evil drain
   stacks on the open-shade drain (21 + 40 = 61/s), which already behaves like the harness's umbral walls. The terrace test map
   is too short to have a catch at evil 40 (lamps every 11 cells); it was a rate probe, not a finished room.
-- **Not yet ported:** levels 2–8. The engine has no per-zone "umbral wall" drain, so walls currently block Foto and cast
-  ordinary shade. See the Coder Q&A in `worklists/v7-coder.md` for what is needed.
+- **Levels 2–8 on the real engine:** later ported; see §8.5. The engine still has no per-zone "umbral wall" drain, so walls
+  currently block Foto and cast ordinary shade. See the Coder Q&A in `worklists/v7-coder.md` for what is needed.
+
+### 8.5 Levels 2-8 on the real v7 engine
+
+The game's solver tested Levels 2–8 on a local lab v7 engine (drainMul 1.5) across high, mobile, and low presets. All
+audits found zero soft-locks, with the longest lamp-to-lamp stretch at 11–20 s.
+
+Careful plans cleared every level: L2 87 s (44% min light), L3 62 s (36%; 31% mobile/low), L4 72 s (39%), L5 96 s
+(49%), L6 92 s (40%), L7 73 s (36%), and L8 81 s (35% high; 33% mobile/low). Rushing fails everywhere. Sprint-rushing
+and naive walking fail everywhere except L2, surviving the morning shade bands.
+
+One key caveat explains that softer catch. The engine lacks the 50/s "umbral wall" drain, so moving walls, tides, and
+fronts use ordinary shade (21–24/s). The eclipse is stubbed as a dimming veil with no warning cue. Brazier fronts use
+one band per brazier (exact if lit in order). Light-bridges toggle in level code. The Counter-Sun's gaze is a low
+western evil sun (rate 45) sweeping with a gap, with rime walls and ice pillars as cover. Art rules hold: a petal's 3 m
+safe radius beats the tide, and lamp rings cut overlapping wall bands.
+
+The per-preset table is in `runs/port2/RESULTS.md`. Logs: `runs/port2/v7-l2-*.log` through `v7-l8-*.log`.
 
 ## 9. Honesty notes and open risks
 
@@ -590,8 +607,11 @@ What this shows:
 - **Tuning done during verification:** L5's first hour-gate now closes at f 0.48 instead of 0.43. At 85 % speed the mobile
   proxy missed it by about a second, and the careful plan then had to wait a whole day (298 s). Now it takes 104 s. L8's Tug
   at the Rim gained a mid-room **Brazier Ring Lamp**, because the mobile lamp-to-lamp stretch was 45 s; it's now 12 s, and the
-  catch still bites (blind-go dies 83–95 %). L7's Mirror Storm became a single ledge with cliff pockets, because the old
-  north lane let a blind run walk past the black twin.
+  catch still bites (blind-go dies 68–88 %). L7's Mirror Storm became a single ledge with cliff pockets, because the old
+  north lane let a blind run walk past the black twin. L8's Rime Lantern front was retuned from base −2 / amp 5 / period 22
+  to base 0 / amp 8 / period 28 (eclipsePush stays 6), because a slower mobile plan arrived after the eclipse and then rush,
+  sprint and a naive walk all survived. The catch now bites on every preset (blind-go 73% / 60% / 60%); careful plans stay
+  fair (min light 31 / 35 / 32, lamp-to-goal under 35 s, peak 3.6 m/s).
 - **The L1 teaching cloud** loops every 110 s, beyond the 30 s rhythm guideline. It's a single slow cloud, deliberately easy to
   read, and the Meadow Stone lamp's fast-forward covers the wait.
 - **Eclipse + wall swell** is new rendering work (a post effect plus a wall-mesh offset) and must hold 60 fps on phones.
@@ -604,7 +624,7 @@ What this shows:
   `v7/runs/*.log` (harness and in-game baseline logs); `v7/runs/speeds.txt`.
 - `v7/sim/` the harness: `engine.mjs`, `levels-v7.mjs`, `run-all.mjs`, `scorecard.mjs`, `layouts.mjs`, `dbg.mjs`.
   Run `node run-all.mjs 1,2,3,4,5,6,7,8 high,low,mobile 8`.
-- `v7/ingame/baseline63.mjs` (the in-game runner for §7 and §8.3), `v7/ingame/v7port-run.mjs` and `v7port-probe.mjs` (real-engine runs and light maps, §8.4).
+- `v7/ingame/baseline63.mjs` (the in-game runner for §7 and §8.3), `v7/ingame/v7port-run.mjs` and `v7port-probe.mjs` (real-engine runs and light maps, §8.4–8.5).
 - `v7/engine-port/levels-v7-port.js` (draft levels in the v7-engine schema), `v7/runs/port-*.log`.
 - `worklists/v7-coder.md`, `worklists/v7-art.md`, `worklists/v7-sound.md`.
 - `research/fun-level-design.md` (sources and rubric), `research/neon-rubric-*.{md,txt}`, `v7/neon/` (mechanics brainstorm).

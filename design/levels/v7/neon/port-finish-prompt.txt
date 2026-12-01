@@ -1,0 +1,29 @@
+You are helping a level designer for "Lumen". Answer in plain English, concise, no preamble. Never use the word "Manichean".
+Do not use tools. Do not run commands. Write the two answers only.
+
+Your earlier simulations of L8 R4 "Rime Lantern" (harness, start at Lantern Steps lamp (60,5), goal (77,5)) already finished. Current front is dir=+1, base=-2, amp=5, period=22, eclipsePush=6. Constraint: careful player waiting at the lamp always survives with >=25% light; lamp-to-goal stretch under 35 s; catch at ANY arrival time, not only around the eclipse; eclipse stays the climax.
+
+Key results (failC=careful plan failures; maxTot/maxAct = longest careful room time / active crossing; minM = min light % on careful plans; bf = fraction of arrival times where rush fails; spr/nv = sprint-rush / naive fail rates; ec85 = careful plan arriving at t=85 / eclipse window):
+
+BASELINE (base=-2 amp=5 period=22 ecPush=6): mobile arrival after eclipse, rush/sprint/naive all PASS (no catch). High catch works only pre-eclipse (bf 18%).
+
+OPT1 / 1C: front base=0 amp=8 period=28 ecPush=6 (peak 3.59 m/s, under 3.81 limit)
+  high   failC=0 maxTot=30.0s maxAct=15.0s minM=35 bf=82% (spr:36%, nv:64%) ec85=25s/m35
+  low    failC=0 maxTot=30.0s maxAct=15.0s minM=35 bf=82% (spr:36%, nv:64%) ec85=25s/m35
+  mobile failC=0 maxTot=33.0s maxAct=16.0s minM=57 bf=82% (spr:36%, nv:82%) ec85=28s/m57
+  Also from full-plan check: mobile rush/sprint/naive FAIL at the careful arrival; post-eclipse stretch 31s minM 40.
+
+OPT2: front dir=-1 base=-1 amp=9 period=30 ecPush=6
+  high   failC=0 maxTot=31.1s maxAct=31.1s minM=54 bf=36% (spr:45%, nv:64%) ec85=24.1s/m54
+  low    failC=0 maxTot=31.1s maxAct=31.1s minM=54 bf=36% (spr:45%, nv:64%) ec85=24.1s/m54
+  mobile failC=0 maxTot=31.3s maxAct=31.3s minM=45 bf=45% (spr:45%, nv:64%) ec85=24.3s/m45
+
+2C: dir=-1 base=-1 amp=8 period=26 ecPush=6
+  high   failC=0 maxTot=31.0s maxAct=26.1s minM=39 bf=58% (spr:33%, nv:67%) ec85=16.1s/m59
+  mobile failC=0 maxTot=33.0s maxAct=31.0s minM=51 bf=58% (spr:42%, nv:67%) ec85=18s/m51
+
+Rejected: adding a mid-lane sway or a new gaze (3A/3B) makes mobile unsolvable. Shading row 5 (OPT3) makes all presets unsolvable. F2 (base=1 amp=8 p=28) stretched some careful plans to 88s. 1B (p=27) hit 85s on mobile. 2A hit 81s on mobile. G1 (added gaze) failed the full plan on low/mobile.
+
+TASK A: Give 2-3 concrete, minimal parameter changes (numbers) that meet the constraints. Rank them, say which you'd pick and why in 2 sentences.
+
+TASK B (prose, ~180 words, markdown, heading "### 8.5 Levels 2-8 on the real v7 engine"): summarise these results for the game's owner. Plain language, short sentences. Results (game's own solver on a local lab copy of the engine, drainMul 1.5, every level on high/mobile/low): careful plan time / min light: L2 87 s/44, L3 62 s/36 (31 on mobile/low), L4 72 s/39, L5 96 s/49, L6 92 s/40, L7 73 s/36, L8 81 s/35 (high; 33 on mobile/low). Longest lamp-to-lamp stretch 11-20 s everywhere. Rushing fails everywhere; sprint-rushing fails everywhere except L2; the naive walk dies everywhere except L2 (it survives the morning shade bands). 0 soft-locks in all audits. Key caveat: the engine has no 50/s "umbral wall" drain yet, so moving walls/tides/fronts are stubbed as ordinary shade (21-24/s); catches are softer than designed, which is why L2's sprint and naive runs survive. Other stubs: eclipse = a dimming veil without a warning cue; brazier fronts = one band per brazier (exact if lit in order); light-bridges toggled in level code; the Counter-Sun's gaze = a low western evil sun (rate 45) sweeping with a gap, with rime walls and ice pillars as cover. Art rules applied: petal's 3 m safe radius beats the tide; a lamp ring cuts any wall band it overlaps.

@@ -189,7 +189,7 @@ export const LEVELS = [];
       { name: 'Mirror Shelf', x0: 0, x1: 19, teaches: ['gaze'], uses: [], catch: "The Counter-Sun's gaze sweeps back and forth across the ice shelf on an 18 s cycle, a wall of dark. Ice pillars throw a lee: move pillar to pillar between sweeps." },
       { name: 'Beam and Bridge', x0: 20, x1: 39, teaches: [], uses: ['beam', 'light-bridge', 'gaze'], combine: true, catch: 'Set it now, it fires later: turn the prism toward the bridge anchor, and the bridge lives while the sun-eye is lit (f 0.30-0.55).' },
       { name: 'Tug at the Rim', x0: 40, x1: 59, teaches: [], uses: ['tug-front', 'braziers', 'gaze'], combine: true, catch: 'The front holds the rim and the gaze still sweeps. Light the three braziers on the ebb, using pillars and timing.' },
-      { name: 'Rime Lantern', x0: 60, x1: 77, teaches: [], uses: ['eclipse', 'umbral-walls', 'tug-front'], combine: true, catch: 'Finale: the last eclipse (f 0.53-0.57) swells the lanes and the front surges. Reach the Lantern before it, or ride it out at the steps.' } ],
+      { name: 'Rime Lantern', x0: 60, x1: 77, teaches: [], uses: ['eclipse', 'umbral-walls', 'tug-front'], combine: true, catch: 'Finale: the pulsing front has a catch at any arrival; the last eclipse (f 0.53-0.57) still swells the lanes and surges the front. Reach the Lantern before the peak, or ride it out at the steps.' } ],
     acts: { a: { sw: 0, kind: 'set', v: 1, label: 'turn the prism to the anchor' }, b: { sw: 1, kind: 'set', v: 1, label: 'light brazier 1' }, c: { sw: 2, kind: 'set', v: 1, label: 'light brazier 2' }, d: { sw: 3, kind: 'set', v: 1, label: 'light brazier 3' } },
     gates: { '=': { fatal: true, open: c => c.sw[0] === 1 && !c.ck.night && c.ck.f >= 0.30 && c.ck.f <= 0.55 } },
     mech: [
@@ -197,4 +197,4 @@ export const LEVELS = [];
       { type: 'gaze', cx: 30, cz: -8, r0: 0, r1: 40, arms: 1, armW: 22, period: 14, phase: 4, swing: { center: 90, amp: 40 }, rect: [21, 5, 27, 5] },
       { type: 'front', rect: [41, 3, 59, 7], axis: 'x', dir: -1, base: sw => 13 - 6 * (sw[1] + sw[2] + sw[3]), amp: 4, period: 24, phase: 0 },
       { type: 'gaze', cx: 50, cz: -8, r0: 0, r1: 40, arms: 1, armW: 22, period: 16, phase: 0, swing: { center: 90, amp: 40 }, rect: [41, 3, 59, 7] },
-      { type: 'front', rect: [61, 3, 76, 7], axis: 'x', dir: 1, base: () => -2, amp: 5, period: 22, phase: 0, eclipsePush: 6 } ] }); }
+      { type: 'front', rect: [61, 3, 76, 7], axis: 'x', dir: 1, base: () => 0, amp: 8, period: 28, phase: 0, eclipsePush: 6 } ] }); }

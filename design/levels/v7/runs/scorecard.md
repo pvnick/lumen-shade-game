@@ -25,9 +25,9 @@
 | L7 The Drifting Isles | high | 77.6 / 11 | 37 | fails | fails | n/a | blocked: gate shut at (8,3) | 32 | 0 | 140 |
 | L7 The Drifting Isles | low | 80.6 / 16 | 34 | fails | fails | n/a | blocked: gate shut at (8,3) | 32 | 0 | 141 |
 | L7 The Drifting Isles | mobile | 102.3 / 29 | 39 | fails | fails | n/a | blocked: gate shut at (8,3) | 32 | 0 | 148 |
-| L8 The Rimeglass Crevasse | high | 87.5 / 25 | 31 | fails | fails | fails | goes dark at (8,5) | 640 | 0 | 230 |
-| L8 The Rimeglass Crevasse | low | 87.8 / 11 | 39 | fails | fails | fails | goes dark at (7,5) | 640 | 0 | 230 |
-| L8 The Rimeglass Crevasse | mobile | 92.5 / 8 | 38 | fails | fails | fails | goes dark at (25,5) | 640 | 0 | 233 |
+| L8 The Rimeglass Crevasse | high | 89.5 / 22 | 31 | fails | fails | fails | goes dark at (8,5) | 640 | 0 | 230 |
+| L8 The Rimeglass Crevasse | low | 89.8 / 14 | 35 | fails | fails | fails | goes dark at (7,5) | 640 | 0 | 230 |
+| L8 The Rimeglass Crevasse | mobile | 92.5 / 8 | 32 | fails | fails | fails | goes dark at (25,5) | 640 | 0 | 232 |
 
 ## Per-room results (lamp to next lamp, starting with full light at the moment the margin-25 plan arrives)
 
@@ -126,15 +126,15 @@
 | L8 | R1 Mirror Shelf | high | 0.12 | 13.6 (13.6) | 39 | 39 | 30% (sprint 10%) | blind 30%, naive dies |
 | L8 | R1 Mirror Shelf | low | 0.12 | 13.6 (13.6) | 39 | 39 | 35% (sprint 10%) | blind 35%, naive dies |
 | L8 | R1 Mirror Shelf | mobile | 0.12 | 16 (16) | 22 | 39 | 48% (sprint 20%) | blind 48% |
-| L8 | R2 Beam and Bridge | high | 0.20 | 24.7 (20.7) | 29 | 52 | 40% (sprint 40%) | blind 40%, naive meets a shut gate, no-act fails |
-| L8 | R2 Beam and Bridge | low | 0.20 | 24.6 (20.6) | 44 | 44 | 40% (sprint 45%) | blind 40%, naive meets a shut gate, no-act fails |
-| L8 | R2 Beam and Bridge | mobile | 0.23 | 22.8 (20.8) | 96 | 54 | 43% (sprint 35%) | blind 43%, naive dies, no-act fails |
-| L8 | R3 Tug at the Rim | high | 0.36 | 24.7 (24.7) | 31 | 31 | 83% (sprint 33%) | blind 83%, naive dies, no-act fails |
-| L8 | R3 Tug at the Rim | low | 0.36 | 24.7 (24.7) | 11 | 39 | 85% (sprint 40%) | blind 85%, naive dies, no-act fails |
-| L8 | R3 Tug at the Rim | mobile | 0.37 | 37.5 (32.5) | 8 | 38 | 95% (sprint 65%) | blind 95%, naive dies, no-act fails |
-| L8 | R4 Rime Lantern | high | 0.51 | 25 (15) | 39 | 39 | 48% (sprint 20%) | blind 48%, naive dies |
-| L8 | R4 Rime Lantern | low | 0.64 | 12.1 (12.1) | 100 | 87 | 30% (sprint 0%) | blind 30% |
-| L8 | R4 Rime Lantern | mobile | 0.74 | 14.3 (14.3) | 54 | 54 | 38% (sprint 13%) | blind 38% |
+| L8 | R2 Beam and Bridge | high | 0.20 | 24.7 (20.7) | 29 | 67 | 40% (sprint 40%) | blind 40%, naive meets a shut gate, no-act fails |
+| L8 | R2 Beam and Bridge | low | 0.20 | 24.7 (17.7) | 14 | 59 | 40% (sprint 45%) | blind 40%, naive meets a shut gate, no-act fails |
+| L8 | R2 Beam and Bridge | mobile | 0.23 | 22.1 (19.1) | 57 | 93 | 35% (sprint 28%) | blind 35%, naive dies, no-act fails |
+| L8 | R3 Tug at the Rim | high | 0.36 | 24.7 (24.7) | 31 | 31 | 68% (sprint 30%) | blind 68%, naive dies, no-act fails |
+| L8 | R3 Tug at the Rim | low | 0.36 | 24.7 (24.7) | 16 | 44 | 88% (sprint 40%) | blind 88%, naive dies, no-act fails |
+| L8 | R3 Tug at the Rim | mobile | 0.37 | 36.5 (31.5) | 8 | 32 | 85% (sprint 48%) | blind 85%, naive dies, no-act fails |
+| L8 | R4 Rime Lantern | high | 0.51 | 27 (15) | 28 | 35 | 73% (sprint 60%) | blind 73%, naive dies |
+| L8 | R4 Rime Lantern | low | 0.55 | 20.6 (13.6) | 28 | 35 | 60% (sprint 45%) | blind 60%, naive dies |
+| L8 | R4 Rime Lantern | mobile | 0.65 | 14.3 (14.3) | 93 | 72 | 60% (sprint 53%) | blind 60% |
 
 ## Rubric scorecard (automatic checks; design-review checks are scored in the proposal)
 
