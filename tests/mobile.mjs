@@ -310,10 +310,17 @@ async function main() {
     check(!afterHold.keyE && !afterHold.holdDown && afterHold.relDur >= 0.28 && !afterHold.waiting, `Hold-E release (${afterHold.relDur.toFixed(2)}s) does NOT trigger short-tap wait`);
 
     // Short tap (< 280ms) on #tRest near lamp -> toggles waiting ON
-    await tapAt(cdp, restC.x, restC.y, 40);
+    await tapAt(cdp, restC.x, restC.y, 60);
     await nextFrames(page, 2);
-    const afterTapE = await page.evaluate(() => __game.waiting);
-    check(afterTapE === true, `Short-tap #tRest toggles waiting at lamp (${afterTapE})`);
+    const afterTapE = await page.evaluate(() => ({
+      waiting: __game.waiting,
+      relDur: __touch.hold.releasedDuration,
+      lamp: !!__game.world.lamps[0],
+      dist: (() => { const L = __game.world.lamps[0]; return L ? Math.hypot(__game.P.pos.x - L.pos.x, __game.P.pos.y - L.pos.y, __game.P.pos.z - L.pos.z) : -1; })(),
+      state: __game.state,
+      intro: __game.introHold,
+    }));
+    check(afterTapE.waiting === true, `Short-tap #tRest toggles waiting at lamp (${JSON.stringify(afterTapE)})`);
     // Short tap again -> stops waiting
     await tapAt(cdp, restC.x, restC.y, 40);
     await nextFrames(page, 2);
@@ -464,7 +471,7 @@ async function main() {
 
     // 11. Elder Canopy B10 floor check on mobile preset
     const canopyInfo = await page.evaluate(() => {
-      const idx = __game.LEVELS.findIndex(l => l.id === 'prism-hollow');
+      const idx = __game.LEVELS.findIndex(l => l.id === 'elder-canopy');
       __game.enter(idx);
       __game.setQuality('mobile');
       __game.setTime(0.32); // morning sunlight across the mossy forest floor

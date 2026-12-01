@@ -156,8 +156,10 @@ function resetStick() {
 
 function resetHold(fireTap, eventTs) {
   const wasDown = touch.hold.down;
-  const nowTs = typeof eventTs === 'number' && eventTs > 0 ? eventTs : performance.now();
-  const elapsedMs = wasDown ? Math.max(touch.hold.duration * 1000, nowTs - holdStartMs) : 0;
+  // Wall-clock only. Event timeStamps from CDP-synthesized pointer events are not
+  // reliable, and game-tick duration under-counts on a low-FPS (swiftshader) pass.
+  const nowTs = performance.now();
+  const elapsedMs = wasDown ? Math.max(0, nowTs - holdStartMs) : 0;
   restId = null;
   touch.hold.down = false;
   touch.hold.duration = 0;
@@ -302,7 +304,7 @@ export const touch = {
         touch.unlockAudio();
         restId = e.pointerId;
         capture(elRest, e.pointerId);
-        holdStartMs = typeof e.timeStamp === 'number' && e.timeStamp > 0 ? e.timeStamp : performance.now();
+        holdStartMs = performance.now();
         touch.hold.down = true;
         touch.hold.duration = 0;
         touch.hold.justPressed = true;
