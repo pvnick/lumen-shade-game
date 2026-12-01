@@ -35,9 +35,11 @@ d = os.environ['GAME'] + '/'
 out = os.environ['OUT'] + '/'
 h = open(d + 'index.html').read()
 css = open(d + 'style.css').read()
+mcss = open(d + 'mobile.css').read() if os.path.exists(d + 'mobile.css') else ''
 js = open('/tmp/tnpm/bundle.js').read().replace('</script>', '<\\/script>')
 h = re.sub(r'<script type="importmap">.*?</script>\n', '', h, flags=re.S)
 h = h.replace('<link rel="stylesheet" href="style.css" />', '<style>' + css + '</style>')
+h = h.replace('<link rel="stylesheet" href="mobile.css" />', ('<style>' + mcss + '</style>') if mcss else '')
 web = h.replace('<script type="module" src="main.js"></script>', '<script type="module">' + js + '</script>')
 
 names = ['day', 'night', 'shade']
