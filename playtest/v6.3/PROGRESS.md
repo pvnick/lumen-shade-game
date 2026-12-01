@@ -18,3 +18,4 @@ Findings so far: B1 B3? B4 B5 B6 fixed (flows.log); card holds clock 9 s; warn a
 - msim2 running -> logs/sim_cost.log (Mobile Canopy sim 4x 3.5 ms, 6x 5.5 ms; Vale 244 calls 1.25M tris Mobile).
 - Neon sheets built (review/sheet_{mobile,collision,art_states}.jpg), agy running -> review/neon/review_*.md
 - Next: perf summary + bookmarklet test, REPORT_v6.3.md, sync63.sh, push.
+- 08:45 msim2 done (logs/sim_cost.json). Neon done; claims kept/dropped are in REPORT §8. REPORT_v6.3.md written. Annotated shots are in v6.3/shots-annotated. Next: sync and push, then reply.

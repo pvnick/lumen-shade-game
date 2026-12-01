@@ -1,0 +1,288 @@
+[
+ {
+  "tag": "nograss-nofol-high_f0.25_orbit",
+  "url": "high",
+  "toggle": null,
+  "f": 0.25,
+  "mode": "orbit",
+  "dist": null,
+  "pitch": null,
+  "hidefol": true,
+  "hide": "Grass|Flower|Clover|Fern|Plant|Bush|Reed|Weed|Mushroom|Tuft",
+  "noshadow": false,
+  "frames": 24,
+  "flipPx": 18196,
+  "hotPx": 1890,
+  "hotPctLowerHalf": 0.387,
+  "maxFlips": 4,
+  "bbox": [
+   0,
+   170,
+   959,
+   407
+  ],
+  "q": "Graphics: High (Q to switch)",
+  "cam": {
+   "yaw": 0.692,
+   "pitch": 0.36,
+   "dist": 7
+  }
+ },
+ {
+  "tag": "nograss-nofol-high_f0.45_orbit",
+  "url": "high",
+  "toggle": null,
+  "f": 0.45,
+  "mode": "orbit",
+  "dist": null,
+  "pitch": null,
+  "hidefol": true,
+  "hide": "Grass|Flower|Clover|Fern|Plant|Bush|Reed|Weed|Mushroom|Tuft",
+  "noshadow": false,
+  "frames": 24,
+  "flipPx": 19607,
+  "hotPx": 3048,
+  "hotPctLowerHalf": 0.775,
+  "maxFlips": 5,
+  "bbox": [
+   0,
+   168,
+   959,
+   408
+  ],
+  "q": "Graphics: High (Q to switch)",
+  "cam": {
+   "yaw": 0.692,
+   "pitch": 0.36,
+   "dist": 7
+  }
+ },
+ {
+  "tag": "nograss-nofol-high_f0.45_walk",
+  "url": "high",
+  "toggle": null,
+  "f": 0.45,
+  "mode": "walk",
+  "dist": null,
+  "pitch": null,
+  "hidefol": true,
+  "hide": "Grass|Flower|Clover|Fern|Plant|Bush|Reed|Weed|Mushroom|Tuft",
+  "noshadow": false,
+  "frames": 24,
+  "flipPx": 18905,
+  "hotPx": 5089,
+  "hotPctLowerHalf": 1.418,
+  "maxFlips": 5,
+  "bbox": [
+   1,
+   199,
+   959,
+   539
+  ],
+  "q": "Graphics: High (Q to switch)",
+  "cam": {
+   "yaw": 0.6,
+   "pitch": 0.36,
+   "dist": 7
+  }
+ },
+ {
+  "tag": "nograss-nofol-low_f0.45_orbit",
+  "url": "low",
+  "toggle": null,
+  "f": 0.45,
+  "mode": "orbit",
+  "dist": null,
+  "pitch": null,
+  "hidefol": true,
+  "hide": "Grass|Flower|Clover|Fern|Plant|Bush|Reed|Weed|Mushroom|Tuft",
+  "noshadow": false,
+  "frames": 24,
+  "flipPx": 1076,
+  "hotPx": 47,
+  "hotPctLowerHalf": 0.001,
+  "maxFlips": 7,
+  "bbox": [
+   54,
+   180,
+   939,
+   479
+  ],
+  "q": "Graphics: Low (Q to switch)",
+  "cam": {
+   "yaw": 0.692,
+   "pitch": 0.36,
+   "dist": 7
+  }
+ },
+ {
+  "tag": "nograss-nofol-low_f0.7_orbit",
+  "url": "low",
+  "toggle": null,
+  "f": 0.7,
+  "mode": "orbit",
+  "dist": null,
+  "pitch": null,
+  "hidefol": true,
+  "hide": "Grass|Flower|Clover|Fern|Plant|Bush|Reed|Weed|Mushroom|Tuft",
+  "noshadow": false,
+  "frames": 24,
+  "flipPx": 2016,
+  "hotPx": 197,
+  "hotPctLowerHalf": 0.02,
+  "maxFlips": 3,
+  "bbox": [
+   54,
+   179,
+   857,
+   332
+  ],
+  "q": "Graphics: Low (Q to switch)",
+  "cam": {
+   "yaw": 0.692,
+   "pitch": 0.36,
+   "dist": 7
+  }
+ },
+ {
+  "tag": "nograss-nofol-high-toglow_f0.45_orbit",
+  "url": "high",
+  "toggle": "low",
+  "f": 0.45,
+  "mode": "orbit",
+  "hidefol": true,
+  "hide": "Grass|Flower|Clover|Fern|Plant|Bush|Reed|Weed|Mushroom|Tuft",
+  "noshadow": false,
+  "frames": 24,
+  "flipPx": 2306,
+  "hotPx": 194,
+  "hotPctLowerHalf": 0.008,
+  "maxFlips": 4,
+  "bbox": [
+   67,
+   172,
+   853,
+   463
+  ],
+  "q": "Graphics: Low (Q to switch)",
+  "cam": {
+   "yaw": 0.692,
+   "pitch": 0.36,
+   "dist": 7
+  }
+ },
+ {
+  "tag": "nograss-nofol-high-toghigh_f0.45_orbit",
+  "url": "high",
+  "toggle": "high",
+  "f": 0.45,
+  "mode": "orbit",
+  "hidefol": true,
+  "hide": "Grass|Flower|Clover|Fern|Plant|Bush|Reed|Weed|Mushroom|Tuft",
+  "noshadow": false,
+  "frames": 24,
+  "flipPx": 19597,
+  "hotPx": 3038,
+  "hotPctLowerHalf": 0.775,
+  "maxFlips": 5,
+  "bbox": [
+   0,
+   168,
+   959,
+   408
+  ],
+  "q": "Graphics: High (Q to switch)",
+  "cam": {
+   "yaw": 0.692,
+   "pitch": 0.36,
+   "dist": 7
+  }
+ },
+ {
+  "tag": "nograss-nofol-high_f0.45_orbit_d4p0.15",
+  "url": "high",
+  "toggle": null,
+  "f": 0.45,
+  "mode": "orbit",
+  "dist": 4,
+  "pitch": 0.15,
+  "hidefol": true,
+  "hide": "Grass|Flower|Clover|Fern|Plant|Bush|Reed|Weed|Mushroom|Tuft",
+  "noshadow": false,
+  "frames": 24,
+  "flipPx": 4274,
+  "hotPx": 442,
+  "hotPctLowerHalf": 0.082,
+  "maxFlips": 4,
+  "bbox": [
+   30,
+   0,
+   959,
+   389
+  ],
+  "q": "Graphics: High (Q to switch)",
+  "cam": {
+   "yaw": 0.692,
+   "pitch": 0.15,
+   "dist": 4
+  }
+ },
+ {
+  "tag": "nograss-nofol-high_f0.45_orbit_d14p0.6",
+  "url": "high",
+  "toggle": null,
+  "f": 0.45,
+  "mode": "orbit",
+  "dist": 14,
+  "pitch": 0.6,
+  "hidefol": true,
+  "hide": "Grass|Flower|Clover|Fern|Plant|Bush|Reed|Weed|Mushroom|Tuft",
+  "noshadow": false,
+  "frames": 24,
+  "flipPx": 559,
+  "hotPx": 21,
+  "hotPctLowerHalf": 0.008,
+  "maxFlips": 4,
+  "bbox": [
+   61,
+   199,
+   698,
+   474
+  ],
+  "q": "Graphics: High (Q to switch)",
+  "cam": {
+   "yaw": 0.692,
+   "pitch": 0.6,
+   "dist": 14
+  }
+ },
+ {
+  "tag": "nograss-nofol-high_f0.45_orbit_d20p1.1",
+  "url": "high",
+  "toggle": null,
+  "f": 0.45,
+  "mode": "orbit",
+  "dist": 20,
+  "pitch": 1.1,
+  "hidefol": true,
+  "hide": "Grass|Flower|Clover|Fern|Plant|Bush|Reed|Weed|Mushroom|Tuft",
+  "noshadow": false,
+  "frames": 24,
+  "flipPx": 476,
+  "hotPx": 20,
+  "hotPctLowerHalf": 0.007,
+  "maxFlips": 4,
+  "bbox": [
+   366,
+   213,
+   651,
+   405
+  ],
+  "q": "Graphics: High (Q to switch)",
+  "cam": {
+   "yaw": 0.692,
+   "pitch": 1.1,
+   "dist": 20
+  }
+ }
+]
