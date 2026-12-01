@@ -21,12 +21,12 @@ tools/post.mjs            gltf-transform post (tints, webp, meshopt):  node post
 |---|---|---|---|
 | lumen-trees.glb | 874 KB | 21.5k | Tree_Oak_A/B, Tree_Gloom (+ _LOD1 each) |
 | lumen-trees-elder.glb | 1.24 MB | 38k | Tree_Elder_A/B/C (+ _LOD1 each, ~2.8k tris) |
-| lumen-foliage.glb | 716 KB | 10.5k | bushes, fern, plants, grass, flowers, clover, mushrooms, rocks, pebbles, stepping stones |
-| lumen-village.glb | 1.45 MB | 43k | Cottage_Small (4x4 m), Cottage_Long (6x4), Cottage_Wide (6x6), Cottage_Large (8x6), Wagon, Crate, Fence, Barrel, Stall, Bench, Lantern_Wall, Banner, Bucket, Crate_Apples, Vine_Hang_A/B |
+| lumen-foliage.glb | 822 KB | 10.5k | bushes, fern, plants, grass, flowers, clover, mushrooms, rocks, pebbles, stepping stones |
+| lumen-village.glb | 1.59 MB | 52k | Cottage_Small (4x4 m walls), Cottage_Medium (6x5), Cottage_Long (6x4), Cottage_Wide (6x6), Cottage_Large (8x6), Wagon, Crate, Fence, Barrel, Stall, Bench, Lantern_Wall, Banner, Bucket, Crate_Apples, Vine_Hang_A/B |
 | lumen-mystic.glb | 549 KB | 14k | Crystal_Cluster_A/B/C, Prism_Base/Prism_Head, Anchor_Base/Anchor_Crystal, Island_A/B (+LOD1), Lamp_Post, Lamp_Shrine, Bridge_Plank/Post/Rope, Lever_Base(+Lever_Arm) |
 | lumen-temple.glb | 217 KB | 3.6k | Column, Column_Broken, Arch, Obelisk, Sundial, Gnomon, Altar, Rubble, Wall_Block |
 | vines/*.webp | 216 KB | – | 6 textures, 512² |
-| **total** | **≈5.2 MB** | | Each level loads only the packs it needs (see §2). |
+| **total** | **≈5.4 MB** | | Each level loads only the packs it needs (see §2). |
 
 Every root node is a clean pivot (an Empty), so meshopt quantisation never moves an origin. Origins sit at the base centre;
 trees use the trunk base. Moving parts are child nodes with their own pivot: `Prism_Head` at y=1.45, `Anchor_Crystal` at y=1.4,
@@ -74,7 +74,7 @@ ever do change an occluder, rerun the solver test bot on all five mazes.)
 |---|---|---|
 | `oakTree()` → `inst(t.w)` + `inst(t.l)` (procedural oak) | `Tree_Oak_A` / `Tree_Oak_B` (+LOD1) | Gather transforms into an array and call `lib.instanced('Tree_Oak_A', list, { lod1: 'Tree_Oak_A_LOD1', lodDist: 60 })` once per variant. **Scale 1.5** so the canopy matches the old occluder: Oak_A canopy is centred at y=4.9, half-extent 2.2 → ×1.5 gives y 7.3, rx 3.3 (old occSph: y 7.2, rx 3.7). Keep `colCyl` and `occSph`. For the ring of far trees (`far=true`, ~70 of them), use only the `_LOD1` names. |
 | `birch()` | `Tree_Oak_B` at scale 1.2 (canopy y 7.3, half-height 4) | Same instancing. There is no birch model: Oak_B is the tall, slim one. |
-| `cottage(x,z,w,d,h,yaw)` box + cone roof | `Cottage_Long` (6x4), `Cottage_Wide` (6x6), `Cottage_Small` (4x4), `Cottage_Large` (8x6, ridge along x, door on the long +z-facing eave side) | Pick by footprint. Scale x by `w/6` and z by `d/4` (or `d/6`; `w/8`, `d/6` for Cottage_Large); keep it under about 1.3× stretch and use `Cottage_Wide` for square-ish ones. The models are about 6.9–8 m tall, so the roof occluder (`occ` box y0=h…h+rh*0.55) sits a little low. That is harmless (a bit of extra shade by the eaves), but you can set y0 = 3.1 and y1 = 5.5 to match. Keep `box()`'s **collider** and drop its mesh: call `colBox` directly. The windows have warm emissive glass, which glows at night. |
+| `cottage(x,z,w,d,h,yaw)` box + cone roof | `Cottage_Small` (4x4), `Cottage_Medium` (6x5), `Cottage_Long` (6x4), `Cottage_Wide` (6x6), `Cottage_Large` (8x6, ridge along x, door on the long +z side). Sizes are **wall footprints**; see the collider vs mesh table below | Fit the **wall footprint** to the collider (`sx = w / wallW`, `sz = d / wallD`, `sy = 1`), not the mesh AABB. The roof should overhang the collider by 0.8–1.1 m a side, like a real eave, and fitting the AABB shrinks every house to about 0.6–0.85 and stretches it unevenly (the overhang differs per axis). Keep the stretch under about 1.2× and add π/2 yaw when the footprint is turned. The walls are 3.12 m tall, which matches the proxy wall height h of 3.2–4.4. The roof occluder (`occ` box y0=h…h+rh*0.55) sits a little low; that's harmless (a bit of extra shade by the eaves), or set y0 = 3.1 and y1 = 5.5 to match. Keep `box()`'s **collider** and drop its mesh: call `colBox` directly. The windows have warm emissive glass, which glows at night. |
 | `stall()` posts + awning box | `Stall` | `lib.clone('Stall')`, scale 1.4 to cover the old 3.2 m awning. Keep `colCyl` and the awning `occ` (t 0.45). |
 | `fence()` rails + posts | `Fence` (2.1 m segment) | Instance along the segment every 2.05 m, yaw = atan2(dx,dz) + π/2. Keep `colBox`. |
 | lamps `lamp(...,'post')` | `Lamp_Post` | `const g = lib.clone('Lamp_Post')`, then put `g` inside the existing lamp group. Keep the PointLight and sprite (the lantern is at (0.7, 2.2, 0), the same as now). Remove the cylinder, box arm and octahedron. Pulse `g.getObjectByName('Lamp_Post_Glow')` with mat.lampGlow (assign `material = mat.lampGlow`). |
@@ -85,6 +85,27 @@ ever do change an occluder, rerun the solver test bot on all five mazes.)
 | `bridge()` deck box + rails + posts | `Bridge_Plank`, `Bridge_Post`, `Bridge_Rope` | Keep the deck `box()` as the collider (`thin:true`) but hide its mesh. Instance `Bridge_Plank` every 0.34 m along the span (yaw = bridge yaw, a little random jitter in yaw and height), `Bridge_Post` where `inst('post')` is now (scale y 0.85), and `Bridge_Rope` scaled z = length (a 1 m rope running from the origin to z = −1) for the two hand ropes, with a sag via 3–4 segments. You can also wrap the hand ropes with `vines.drape()` leaves. |
 | ruin props near z 60–126 | `Column`, `Column_Broken`, `Arch`, `Rubble`, `Wall_Block`, `Rock_A/B/C` + `vines.mossify(mat)` | Clone them as decoration, and add a `colCyl` (r 0.5) for each column. |
 | forest floor / clearing | `Fern`, `Plant_Broad`, `Bush`, `Bush_Flowers`, `Rock_*`, `Stepping_Stones` (on `pathStrip`) | Instance them. These are decoration only, with no occluders, and `cast:false` for the small ones. |
+
+#### Cottages: collider (wall footprint) vs mesh AABB
+Origins sit at the centre of the wall footprint, at floor level, so a cottage placed at the collider centre lines up. These values are also in ASSET_TABLE.md (generated by `tools/dims.mjs`).
+| node | walls W x D (m) = collider | wall height | mesh AABB W x H x D (m) | overhang per side x / z | ridge |
+|---|---|---|---|---|---|
+| Cottage_Small | 4 x 4 | 3.12 | 5.5 x 6.9 x 5.6 | 0.76 / 0.79 | along z, door under the +z gable |
+| Cottage_Medium | 6 x 5 | 3.12 | 8.2 x 8.0 x 6.7 | 1.12 / 0.85 | along z, door under the +z gable |
+| Cottage_Long | 6 x 4 | 3.12 | 8.2 x 8.0 x 5.6 | 1.12 / 0.79 | along z, door under the +z gable |
+| Cottage_Wide | 6 x 6 | 3.12 | 8.2 x 8.0 x 8.0 | 1.12 / 1.02 | along z, door under the +z gable |
+| Cottage_Large | 8 x 6 | 3.12 | 9.7 x 8.0 x 8.3 | 0.84 / 1.13 | along x, door on the long +z side |
+
+Recommended Vale mapping with wall-footprint fit (proxies from `ART_INTEGRATION_NOTES.md` on `integrate-art-packs`; sy = 1):
+| x | z | proxy w×d | model | extra yaw | sx | sz | note |
+|---|---|---|---|---|---|---|---|
+| -24 | -27 | 6×5 | **Cottage_Medium** | 0 | 1.00 | 1.00 | new variant, exact fit (was Cottage_Large at ~0.62) |
+| 15 | -37 | 8×6 | **Cottage_Large** | 0 | 1.00 | 1.00 | exact fit with wall-fit. The 1.14× stretch came from AABB-fit (Large's overhang is 0.84 m in x but 1.13 m in z) |
+| 17 | -53 | 6×8 | Cottage_Large | π/2 | 1.00 | 1.00 | exact |
+| 11 / -10 / -8 / 21 / -24 / 24 | various | 6×6 | Cottage_Wide | 0 | 1.00 | 1.00 | exact |
+| -11 / -19 | -70 / -40 | 7×6 | Cottage_Large | 0 | 0.875 | 1.00 | or Cottage_Medium at 1.167 × 1.2 (less stretch but a bigger house) |
+| -15 | -58 | 6×7 | Cottage_Large | π/2 | 1.00 | 0.875 | as above, turned |
+| 8 | -59 | 7×5 | Cottage_Medium | 0 | 1.167 | 1.00 | or Cottage_Long at 1.167 × 1.25 |
 
 ### First Light (levels.js `LT`)
 Use the same Vale replacements for oaks, meadow and lamps. It's the tutorial, so keep it light: add flowers and ferns along
@@ -146,8 +167,8 @@ the dawn path and a `Lamp_Shrine` for the lamp. Your note said the sunny floor l
 | Worker | serves | raw | payload (base64) | gzip |
 |---|---|---|---|---|
 | `lumen-asset-forest` | /assets/packs/lumen-trees-elder.glb, lumen-temple.glb, /assets/vines/*.webp | 1.71 MB | 2.28 MB | ~1.5 MB |
-| `lumen-asset-nature` | /assets/packs/lumen-trees.glb, lumen-foliage.glb | 1.63 MB | 2.17 MB | ~1.5 MB |
-| `lumen-asset-world` | /assets/packs/lumen-village.glb, lumen-mystic.glb | 2.05 MB | 2.73 MB | ~1.7 MB |
+| `lumen-asset-nature` | /assets/packs/lumen-trees.glb, lumen-foliage.glb | 1.74 MB | 2.32 MB | ~1.6 MB |
+| `lumen-asset-world` | /assets/packs/lumen-village.glb, lumen-mystic.glb | 2.19 MB | 2.92 MB | ~1.8 MB |
 
 Steps (after the user approves, from the deploy-capable session):
 1. `user-Cloudflare execute {"code":"$file:/workspace/lumen-assets/deploy/deploy-asset-forest.js"}`, then the same for nature and world.
@@ -172,3 +193,10 @@ Originals are backed up in `/workspace/lumen-assets-backup-2026-11-30/`. Before/
 - **Crate_Apples: 4,028 → 622 tris** (`slim_apple_crate()`). It drops the hidden apple undersides and the buried apples, adds a single "apple bed" quad, and decimates the apples (0.2), the rope handles and the metal brackets. Planks are unchanged.
 - **Cottages were broken from the back and sides, and that's fixed.** The glTF importer puts objects in QUATERNION rotation mode, so `place()`'s `rotation_euler` yaw did nothing. Back walls faced inward, side walls stood as fins, back gables were missing, and `Roof_RoundTiles_6x4` sat 2.35 m off-centre. `place()` now composes the yaw into `matrix_world`, roofs are re-centred on the footprint, and the door sits in its opening for every width (on Cottage_Small it used to overlap the window). All three existing cottages were rebuilt (same tri counts; Cottage_Long is now 5.6 m deep, not 7.2), and **Cottage_Large (8x6)** was added (Roof 6x8 turned 90°, gables on the east and west ends). **Integrator note:** the side and back views of all cottages now look different (correct), and the footprints match §3.
 - Rebuild: `blender -b --python build_packs.py -- foliage village mystic temple` (run mystic before temple so the Rubble random state matches), then `post.mjs` for each, as in §6. `tools/contact_sheet.py` rebuilds `preview/contact_sheet.png` from the per-pack shots.
+
+## 8. Polish pass 2 (2026-11-30, after the `integrate-art-packs` review)
+- **Footprints:** §3 now says cottage sizes are wall footprints (= collider size) and includes the collider vs mesh AABB table. ASSET_TABLE.md gets the same table from `tools/dims.mjs`.
+- **Cottage_Medium (new, 6x5 m walls, 9,134 tris):** this is the 6x6 build with its depth scaled 5/6. The kit walls only come in 2 m modules, so the side windows and the roof tiles along the ridge are about 17% narrower. The front and back walls, the door, the gables, the chimney and the height are all at true scale. It fits the 6×5 Vale proxy at (-24,-27) at 1.0. The (15,-37) 8×6 proxy fits Cottage_Large at 1.0 once you fit the wall footprint instead of the AABB.
+- **Fern and Plant_Broad:** they now use their own `Leaves_Bright` material (texture `src/restyled/Leaves_Bright_Dream.png`, from `tools/restyle_tex.py`). It's more lift and desaturation, Plant_Broad's leaf (the slate-blue one in the atlas, u 0.22–0.37) is recoloured to sage-mint, and there's a soft emissive (0.16, 0.18, 0.15) so the shaded side of the tall leaves stays pastel. Triangle counts are unchanged.
+- The crate, barrel and bucket saturation is unchanged (on hold).
+- Asset Worker payloads: forest 2.28 MB, nature 2.32 MB, world **2.92 MB** (under 3 MB, but that's the headroom; anything more for the village or mystic packs needs a fourth Worker or a regroup).

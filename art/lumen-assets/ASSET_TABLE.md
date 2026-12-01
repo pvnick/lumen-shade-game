@@ -1,7 +1,7 @@
 # Lumen asset table (generated from the shipped GLBs)
 Y is up; origins sit at the base centre (trees: trunk base). Moving parts are child nodes.
 
-### lumen-foliage.glb (716 KB)
+### lumen-foliage.glb (822 KB)
 | node | size W x H x D (m) | tris |
 |---|---|---|
 | Bush | 1.9 x 1.6 x 2.0 | 900 |
@@ -77,13 +77,14 @@ Y is up; origins sit at the base centre (trees: trunk base). Moving parts are ch
 | Tree_Gloom | 6.7 x 11.5 x 6.4 | 6557 |
 | Tree_Gloom_LOD1 | 6.7 x 11.5 x 6.4 | 1967 |
 
-### lumen-village.glb (1453 KB)
+### lumen-village.glb (1587 KB)
 | node | size W x H x D (m) | tris |
 |---|---|---|
 | Cottage_Small | 5.5 x 6.9 x 5.6 | 6108 |
 | Cottage_Long | 8.2 x 8.0 x 5.6 | 7412 |
 | Cottage_Wide | 8.2 x 8.0 x 8.0 | 9134 |
 | Cottage_Large | 9.7 x 8.0 x 8.3 | 10412 |
+| Cottage_Medium | 8.2 x 8.0 x 6.7 | 9134 |
 | Wagon | 2.0 x 1.5 x 4.0 | 1672 |
 | Crate | 1.1 x 1.1 x 1.1 | 230 |
 | Fence | 2.1 x 0.8 x 0.1 | 40 |
@@ -96,3 +97,13 @@ Y is up; origins sit at the base centre (trees: trunk base). Moving parts are ch
 | Banner | 1.6 x 2.4 x 0.2 | 448 |
 | Crate_Apples | 0.7 x 0.2 x 0.4 | 622 |
 | Bucket | 0.4 x 0.3 x 0.4 | 976 |
+
+### Cottages: collider (wall footprint) vs mesh AABB
+Origins sit at the centre of the wall footprint, at floor level. Walls are 3.12 m tall; the ridge is at the AABB height. **Fit the wall footprint to the collider** (sx = w / wallW, sz = d / wallD, sy = 1) and let the roof overhang past it, the way a real eave does.
+| node | walls W x D (m) | wall height (m) | mesh AABB W x H x D (m) | overhang per side x / z (m) | ridge axis |
+|---|---|---|---|---|---|
+| Cottage_Small | 4 x 4 | 3.12 | 5.5 x 6.9 x 5.6 | 0.76 / 0.79 | z (door under the +z gable) |
+| Cottage_Long | 6 x 4 | 3.12 | 8.2 x 8.0 x 5.6 | 1.12 / 0.79 | z (door under the +z gable) |
+| Cottage_Wide | 6 x 6 | 3.12 | 8.2 x 8.0 x 8.0 | 1.12 / 1.02 | z (door under the +z gable) |
+| Cottage_Large | 8 x 6 | 3.12 | 9.7 x 8.0 x 8.3 | 0.84 / 1.13 | x (door on the long +z side) |
+| Cottage_Medium | 6 x 5 | 3.12 | 8.2 x 8.0 x 6.7 | 1.12 / 0.85 | z (door under the +z gable) |
