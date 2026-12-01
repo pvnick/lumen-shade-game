@@ -116,6 +116,7 @@ async function tapAt(cdp, x, y, holdMs = 45, id = 1) {
 }
 
 async function tapEl(page, cdp, selector, holdMs = 45) {
+  await page.locator(selector).evaluate(el => { try { el.scrollIntoView({ block: 'center', inline: 'center' }); } catch (e) {} });
   const c = await boxCenter(page, selector);
   await tapAt(cdp, c.x, c.y, holdMs);
   return c;

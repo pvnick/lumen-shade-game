@@ -39,7 +39,8 @@ export const MOBILE_PRESET = {
   pixelRatioCap: 1,
   shadowMap: 1024,
   softShadows: false,
-  bloom: { strength: 0.28, radius: 0.4, threshold: 0.92 },
+  // Built on the v6.2 B10 High bloom (0.36 / 0.4 / 1.15): slightly weaker, higher threshold.
+  bloom: { strength: 0.24, radius: 0.35, threshold: 1.2 },
   composer: true,
   rtSamples: 0,
   fogPlanes: false,
@@ -166,14 +167,14 @@ function resetHold(fireTap, eventTs) {
   }
   if (wasDown) {
     setKey('KeyE', false);
+    const isTap = !!(fireTap && elapsedMs < HOLD_TAP_MS);
     if (fireTap) {
       touch.hold.justReleased = true;
       touch.hold.releasedDuration = elapsedMs / 1000;
-      if (elapsedMs < HOLD_TAP_MS) {
-        touch.restQueued = true;
-        if (apiRef && typeof apiRef.onRestTap === 'function') apiRef.onRestTap();
-      }
+      if (isTap) touch.restQueued = true;
     }
+    if (apiRef && typeof apiRef.onRestUp === 'function') apiRef.onRestUp(isTap);
+    else if (isTap && apiRef && typeof apiRef.onRestTap === 'function') apiRef.onRestTap();
   }
 }
 
@@ -238,6 +239,7 @@ export const touch = {
         stickCy = r.top + r.height / 2;
         elStick.classList.add('active');
         updateStick(e.clientX, e.clientY);
+        if (apiRef && typeof apiRef.onBegin === 'function') apiRef.onBegin();
       });
       elStick.addEventListener('pointermove', e => {
         if (e.pointerId !== stickId) return;
@@ -308,6 +310,8 @@ export const touch = {
         setKey('KeyE', true);
         elRest.classList.add('active', 'holding');
         elRest.style.setProperty('--hold', '0');
+        if (apiRef && typeof apiRef.onRestDown === 'function') apiRef.onRestDown();
+        else if (apiRef && typeof apiRef.onBegin === 'function') apiRef.onBegin();
       });
       const endRest = e => {
         if (e.pointerId !== restId) return;
@@ -326,7 +330,8 @@ export const touch = {
         if (isControlTarget(e.target)) return;
         promoteTouch();
         touch.unlockAudio();
-        if (apiRef && typeof apiRef.isCardVisible === 'function' && apiRef.isCardVisible()) {
+        if (apiRef && typeof apiRef.onBegin === 'function') apiRef.onBegin();
+        else if (apiRef && typeof apiRef.isCardVisible === 'function' && apiRef.isCardVisible()) {
           if (typeof apiRef.onHideCard === 'function') apiRef.onHideCard();
         }
         e.preventDefault();

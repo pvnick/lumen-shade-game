@@ -18,6 +18,8 @@ import { VineKit } from './assets/vines.js';
 // MOBILE v6.2
 import { touch, detectTouch, defaultQuality, nextQuality, qualityLabel, applyMossSafety, MOBILE_PRESET } from './touch.js';
 // /MOBILE v6.2
+import { input, press, release, consume, endFrame, clearAll } from './input.js';
+import { LUMEN_VERSION, LUMEN_SHA } from './version.js';
 
 // ---------------------------------------------------------------- utils
 let seed = 20261130;
@@ -161,6 +163,7 @@ const normalCache = {};
 function dreamNormal(key, repeat = 1, strength = 2.5) {
   const c = document.createElement('canvas'); c.width = c.height = 256; const t = new THREE.CanvasTexture(c);
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat, repeat);
+  t.colorSpace = THREE.NoColorSpace;
   const fill = (src) => { const g = c.getContext('2d'); g.putImageData(src, 0, 0); t.needsUpdate = true; };
   const ck = key + strength;
   if (normalCache[ck]) { if (normalCache[ck].data) fill(normalCache[ck].data); else normalCache[ck].wait.push(fill); return t; }
@@ -182,7 +185,7 @@ tex.groundNoise = tex.ground;   // the old speckle stays for dirt paths
 tex.ground = dreamTex('ground_detail', 70); tex.groundN = dreamNormal('ground_detail', 70, 3);
 tex.stone = dreamTex('stone', 1); tex.stoneN = dreamNormal('stone', 1, 4);
 tex.bark = dreamTex('bark', 1); tex.barkN = dreamNormal('bark', 1, 4);
-tex.moss = dreamTex('moss_soil', 70); tex.mossN = dreamNormal('moss_soil', 70, 3);
+tex.moss = dreamTex('moss_soil', 70); tex.mossN = dreamNormal('moss_soil', 70, 1.1);
 tex.grassFull = dreamTex('grass', 70); tex.grassFullN = dreamNormal('grass', 70, 3);
 tex.crystal = dreamTex('crystal', 1); tex.crystalN = dreamNormal('crystal', 1, 4);
 tex.temple = dreamTex('temple_tile', 1); tex.templeN = dreamNormal('temple_tile', 1, 4);
@@ -1274,6 +1277,23 @@ for (const s of [-1, 1]) {
 const tail = []; { let parent = player; for (let i = 0; i < 7; i++) { const t = new THREE.Mesh(new THREE.SphereGeometry(0.115 - i * 0.012, 12, 8), fotoMat); t.position.set(0, i === 0 ? 0.48 : 0.03, i === 0 ? -0.38 : -0.16); parent.add(t); tail.push(t); parent = t; } }
 const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0x9ff8ff, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending })); halo.scale.setScalar(2.4); halo.position.y = 0.5; player.add(halo);
 const pLight = new THREE.PointLight(0x9ff8ff, 5, 8, 1.8); pLight.position.y = 0.8; player.add(pLight);
+// v6.2: light-state ring decal under Foto (gold in sun/lamp, soft green in dapple, violet in deep shade)
+const ringTex = canvasTex(128, (g, s) => {
+  const c = s / 2;
+  const gr = g.createRadialGradient(c, c, c * 0.25, c, c, c);
+  gr.addColorStop(0, 'rgba(255,255,255,0.16)');
+  gr.addColorStop(0.58, 'rgba(255,255,255,0.06)');
+  gr.addColorStop(0.72, 'rgba(255,255,255,0.95)');
+  gr.addColorStop(0.84, 'rgba(255,255,255,0.7)');
+  gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, s, s);
+}, 1, false);
+const ringCols = { sun: C(1, 0.83, 0.3), lamp: C(1, 0.7, 0.36), dapple: C(0.68, 0.95, 0.48), shade: C(0.76, 0.45, 1.0) };
+const lightRing = new THREE.Mesh(
+  new THREE.PlaneGeometry(1.75, 1.75),
+  new THREE.MeshBasicMaterial({ map: ringTex, color: 0xffd34d, transparent: true, opacity: 0.45, depthWrite: false, side: THREE.DoubleSide })
+);
+lightRing.rotation.x = -Math.PI / 2; lightRing.renderOrder = 3; lightRing.visible = false; scene.add(lightRing);
 // v4: the Blender-built animated Foto (foto.glb) replaces the primitive one once loaded; primitives stay as a fallback.
 const primParts = player.children.filter(c => c !== halo && c !== pLight);
 let foto = null, airT = 0, lastJumps = 0, deathPuff = false;
@@ -1340,34 +1360,76 @@ function resolveWalls() {
 // ---------------------------------------------------------------- input
 const keys = {};
 let camYaw = Math.PI, camPitch = 0.36, camDist = 7;
-let jumpQueued = false, restQueued = false, interactQueued = false, waiting = false;
+let waiting = false, sunSkip = false;
 const moveInput = () => !!(keys.KeyW || keys.KeyA || keys.KeyS || keys.KeyD || keys.ArrowUp || keys.ArrowDown || keys.ArrowLeft || keys.ArrowRight || Math.hypot(touchMove.x, touchMove.y) > 0.3);
+const restIsHeld = () => input.restHeld || !!keys.KeyE;
 function lockPointer() { if (isTouch || !canvas.requestPointerLock || params.has('autoplay')) return; try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) {} }
+const isMenuOpen = () => !$('levels').classList.contains('hidden');
+const cardVisible = () => !$('lvlCard').classList.contains('hidden');
+const isIntroHold = () => state === 'play' && cardVisible();
+function goNextLevel() {
+  if (state !== 'levelwon') return;
+  const nx = W.id + 1 < LEVELS.length ? W.id + 1 : 0;
+  $('lvlDone').classList.add('hidden');
+  startGame(nx);
+}
+function fmtTime(sec) {
+  const s = Math.max(0, Math.round(sec));
+  return `${Math.floor(s / 60)}:${(s % 60).toString().padStart(2, '0')}`;
+}
+function nextGoGap() {
+  if (!W.def) return 1e9;
+  let gGo = 1e9;
+  for (const e of (W.events || W.def.events || [])) {
+    const g = (((e.f * DAY - clockT) % CYCLE) + CYCLE) % CYCLE;
+    if (isGo(e) && g > 0 && g < gGo) gGo = g;
+  }
+  return gGo;
+}
+function stampVersion() {
+  const label = LUMEN_SHA && LUMEN_SHA !== 'dev' ? `${LUMEN_VERSION} · ${LUMEN_SHA}` : LUMEN_VERSION;
+  for (const id of ['ver', 'verStart', 'verLevels', 'verDone']) { const el = $(id); if (el) el.textContent = label; }
+}
 addEventListener('keydown', e => {
+  if (e.code === 'KeyL' || (e.code === 'Escape' && isMenuOpen())) { toggleLevelMenu(); return; }
+  if (e.code === 'KeyQ') { setQuality(nextQuality(quality)); return; }
+  if (e.code === 'KeyM') { music.toggleMute(); flashHint(music.muted ? 'Music off (M)' : 'Music on (M)', 1.5); return; }
+  if (e.code === 'Minus' || e.code === 'NumpadSubtract') { music.setVolume(music.volume - 0.1); flashHint(`Music volume ${Math.round(music.volume * 100)}%`, 1.2); return; }
+  if (e.code === 'Equal' || e.code === 'NumpadAdd') { music.setVolume(music.volume + 0.1); flashHint(`Music volume ${Math.round(music.volume * 100)}%`, 1.2); return; }
+  if (isIntroHold() && !isMenuOpen()) {
+    if (e.code === 'Space') e.preventDefault();
+    press('begin');
+    hideCard();
+    return;
+  }
   keys[e.code] = true;
-  if (e.code === 'Space') { jumpQueued = true; e.preventDefault(); if (state === 'dead' && W === W0 && deadT > deadUiT()) respawn(); }
-  if (e.code === 'Enter' && state === 'dead' && deadT > deadUiT()) respawn();
-  if (e.code === 'KeyE') restQueued = true;
-  if (e.code === 'KeyF') interactQueued = true;
-  if (e.code === 'KeyR' && W !== W0 && (state === 'play' || state === 'dead')) enterWorld(W.id);
-  if (e.code === 'KeyL' || (e.code === 'Escape' && !$('levels').classList.contains('hidden'))) toggleLevelMenu();
-  if (!$('lvlCard').classList.contains('hidden') && state === 'play') hideCard();
-  // MOBILE v6.2
-  if (e.code === 'KeyQ') setQuality(nextQuality(quality));
-  // /MOBILE v6.2
-  if (e.code === 'KeyM') { music.toggleMute(); flashHint(music.muted ? 'Music off (M)' : 'Music on (M)', 1.5); }
-  if (e.code === 'Minus' || e.code === 'NumpadSubtract') { music.setVolume(music.volume - 0.1); flashHint(`Music volume ${Math.round(music.volume * 100)}%`, 1.2); }
-  if (e.code === 'Equal' || e.code === 'NumpadAdd') { music.setVolume(music.volume + 0.1); flashHint(`Music volume ${Math.round(music.volume * 100)}%`, 1.2); }
+  if (e.code === 'Space') {
+    e.preventDefault();
+    // B4: Space on the death / solved screens is confirm, never a jump
+    if (state === 'dead' && W === W0 && deadT > deadUiT() && !isMenuOpen()) press('confirm');
+    else if (state === 'levelwon') press('confirm');
+    else if (state === 'play') press('jump');
+  }
+  if (e.code === 'Enter') {
+    if (state === 'levelwon') press('confirm');
+    else if (state === 'dead' && deadT > deadUiT() && !isMenuOpen()) press('confirm');
+  }
+  if (e.code === 'KeyE' && state === 'play') { press('rest'); input.restHeld = true; }
+  if (e.code === 'KeyF' && state === 'play') press('interact');
+  if (e.code === 'KeyR' && W !== W0 && (state === 'play' || state === 'dead') && !isMenuOpen()) enterWorld(W.id);
 });
-addEventListener('keyup', e => { keys[e.code] = false; });
-canvas.addEventListener('click', () => { if (state === 'play') lockPointer(); });
+addEventListener('keyup', e => {
+  keys[e.code] = false;
+  if (e.code === 'KeyE') input.restHeld = false;
+});
+canvas.addEventListener('click', () => { if (state === 'play' && !isMenuOpen()) lockPointer(); });
 let dragging = false, hudDt = 1 / 60;
 // review #19: alt-tab / hidden tab must not leave keys held
 // MOBILE v6.2
-const clearInput = () => { for (const k in keys) keys[k] = false; dragging = false; touch.clear(); };
+const clearInput = () => { for (const k in keys) keys[k] = false; dragging = false; touch.clear(); clearAll(); };
 // /MOBILE v6.2
 addEventListener('blur', clearInput); document.addEventListener('visibilitychange', () => { if (document.hidden) clearInput(); });
-canvas.addEventListener('mousedown', () => { dragging = true; });
+canvas.addEventListener('mousedown', () => { if (isIntroHold() && !isMenuOpen()) { press('begin'); hideCard(); return; } dragging = true; });
 addEventListener('mouseup', () => { dragging = false; });
 addEventListener('mousemove', e => { if (document.pointerLockElement === canvas || dragging) { camYaw -= clamp(e.movementX, -150, 150) * 0.0032; camPitch = clamp(camPitch + clamp(e.movementY, -150, 150) * 0.0028, -0.25, 1.25); } });
 addEventListener('wheel', e => { camDist = clamp(camDist + e.deltaY * 0.01, 3, 16); }, { passive: true });
@@ -1379,9 +1441,9 @@ touch.mount(mobileApi);
 
 // ---------------------------------------------------------------- post-processing + quality
 const GradeShader = {
-  uniforms: { tDiffuse: { value: null }, uDark: { value: 0 } },
+  uniforms: { tDiffuse: { value: null }, uDark: { value: 0 }, uDesat: { value: 0 } },
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float uDark; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float uDark; uniform float uDesat; varying vec2 vUv;
   void main(){
     vec3 c = texture2D(tDiffuse, vUv).rgb;
     float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
@@ -1390,21 +1452,25 @@ const GradeShader = {
     c = mix(c, c * vec3(0.9, 1.03, 1.05), 0.5 * (1.0 - hi)); // teal mids
     c += vec3(0.07, 0.045, 0.0) * hi;                // golden highlights
     c = mix(vec3(l), c, 1.12);
+    float l2 = dot(c, vec3(0.2126, 0.7152, 0.0722));
+    c = mix(c, vec3(l2) * vec3(0.82, 0.76, 0.96), clamp(uDesat, 0.0, 0.85));
     vec2 q = vUv - 0.5; float v = smoothstep(0.9, 0.25, length(q * vec2(1.15, 1.0)));
     c *= mix(0.7, 1.0, v);
-    c = mix(c, c * vec3(0.5, 0.4, 0.7), uDark * (1.0 - v * 0.6));
+    c = mix(c, c * vec3(0.38, 0.26, 0.62), clamp(uDark, 0.0, 1.0) * (1.0 - v * 0.45));
     gl_FragColor = vec4(c, 1.0);
   }`,
 };
 // MOBILE v6.2
 let composer = null, bloom = null, grade = null, composerSamples = -1;
+// B10: High bloom at threshold 0.85 / strength 0.6 blew the pale moss floor and near-camera leaves to white
+const BLOOM_STR = 0.36, BLOOM_RAD = 0.4, BLOOM_THR = 1.15;
 function buildComposer(samples = 4) {
   if (composer) composer.dispose();
   const pr = renderer.getPixelRatio();
   const rt = new THREE.WebGLRenderTarget(innerWidth * pr, innerHeight * pr, { type: THREE.HalfFloatType, samples });
   composer = new EffectComposer(renderer, rt);
   composer.addPass(new RenderPass(scene, camera));
-  bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), 0.6, 0.55, 0.85);
+  bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), BLOOM_STR, BLOOM_RAD, BLOOM_THR);
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
   grade = new ShaderPass(GradeShader); composer.addPass(grade);
@@ -1422,9 +1488,8 @@ function setQuality(q) {
   if (isHigh || isMob) {
     const wantSamples = isHigh ? 4 : MOBILE_PRESET.rtSamples;
     if (!composer || composerSamples !== wantSamples) buildComposer(wantSamples);
-    bloom.strength = isHigh ? 0.6 : MOBILE_PRESET.bloom.strength;
-    bloom.radius = isHigh ? 0.55 : MOBILE_PRESET.bloom.radius;
-    bloom.threshold = isHigh ? 0.85 : MOBILE_PRESET.bloom.threshold;
+    const b = isHigh ? { strength: BLOOM_STR, radius: BLOOM_RAD, threshold: BLOOM_THR } : MOBILE_PRESET.bloom;
+    bloom.strength = b.strength; bloom.radius = b.radius; bloom.threshold = b.threshold;
     composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(innerWidth, innerHeight);
   }
   for (const f of fogPlanes) f.visible = isHigh;
@@ -1448,6 +1513,22 @@ let clockT = DAY * (params.has('t') ? parseFloat(params.get('t')) : 0.13);
 let respawnT = 0, dayNum = 1, state = 'start', meter = 100, shadeTime = 0, deaths = 0, playTime = 0, deadT = 0;
 let resting = false, restNight = false, checkpoint = null, expSmooth = 1, status = 'sun', hintOverride = '', hintTimer = 0, shadeAmt = 0, audioShade = 0;
 let seenRuins = false, seenFallen = false;
+let deathCause = null, floorGloomT = 0, refillSfxT = 0, celT = 0;
+let nudgePos = new V3(), nudgeT = 0, nudgeDur = 0.85, nudgeSlowT = 0;
+function cameraNudge(pos, dur = 0.85, slow = 0.25) {
+  if (CAPTURE || state !== 'play' || !pos) return;
+  if (Array.isArray(pos)) nudgePos.set(pos[0], pos[1], pos[2]);
+  else nudgePos.copy(pos);
+  nudgeT = dur; nudgeDur = dur; nudgeSlowT = slow;
+}
+function emitCelebration(x, y, z) {
+  celT = 1.6;
+  for (let i = 0; i < 120; i++) {
+    const a = rand() * 6.28, sp = rr(0.6, 4.2);
+    const c0 = i % 3 === 0 ? C(3.2, 2.6, 1.0) : i % 3 === 1 ? C(1.2, 3.0, 3.0) : C(3.0, 1.6, 2.4);
+    embers.emit(x, y + 0.9, z, Math.cos(a) * sp, rr(1.4, 5.2), Math.sin(a) * sp, rr(1.1, 2.6), 0.14, 0.02, 1, c0, C(1.4, 2.4, 2.8));
+  }
+}
 const $ = id => document.getElementById(id);
 const ui = { fill: $('meterFill'), status: $('status'), dot: $('sunDot'), clock: $('clock'), hint: $('hint'), prompt: $('prompt'), vig: $('vignette'), flash: $('flash'), dist: $('dist') };
 // MOBILE v6.2
@@ -1475,19 +1556,25 @@ $('playBtn').addEventListener('click', () => startGame(firstUnsolved()));
   for (const el of [btn, vol]) el.addEventListener('mousedown', e => e.stopPropagation()); }
 $('respawnBtn').addEventListener('click', () => respawn());
 
-function die(fell) {
+function die(cause) {
   if (state !== 'play') return;
-  waiting = false;
+  waiting = false; floorGloomT = 0;
+  const c = cause === true ? 'fell' : (cause || (clockT >= DAY ? 'night' : 'shade'));
+  deathCause = c;
   state = 'dead'; deadT = 0; deaths++; meter = 0; sfx('die');
   for (let i = 0; i < 90; i++) { const a = rand() * 6.28, s = rr(0.3, 1.4); smoke.emit(P.pos.x + rr(-0.3, 0.3), P.pos.y + rr(0.2, 0.9), P.pos.z + rr(-0.3, 0.3), Math.cos(a) * s, rr(0.6, 2), Math.sin(a) * s, rr(1.5, 3), 0.25, 1.4, 0.55, smokeA, smokeB); }
   for (let i = 0; i < 70; i++) { const a = rand() * 6.28, s = rr(0.5, 2.5); embers.emit(P.pos.x, P.pos.y + 0.5, P.pos.z, Math.cos(a) * s, rr(1, 3.5), Math.sin(a) * s, rr(0.6, 1.6), 0.09, 0.02, 1, emberA, emberB); }
   if (W === W0) document.exitPointerLock?.();   // review #7: mazes respawn without an overlay, keep mouse-look
-  $('deadText').textContent = `${fell ? 'Foto fell from the isles into the cloud sea.' : 'The shade drank the last of his light.'} Foto will rekindle at the ${checkpoint ? checkpoint.name : 'Village Gate'}.`;
+  const fellTxt = W.def?.id === 'elder-canopy' ? 'Foto fell into the gloom.' : 'Foto fell from the isles into the cloud sea.';
+  const reason = c === 'fell' ? fellTxt : c === 'night' ? 'Night swallowed the last of his light.' : 'The shade drank the last of his light.';
+  $('deadText').textContent = `${reason} Foto will rekindle at the ${checkpoint ? checkpoint.name : 'Village Gate'}.`;
+  if (W !== W0) flashHint(reason, 2.5);
 }
 function respawn() {
   // v6.1: a mistake never forces a restart. Levers, crystals and the clock stay as they are; Foto rekindles at the last lamp
   // he touched, or at the maze entrance if he has touched none. If the entrance cannot lead to the goal from this time of
   // day (def.startOK says so), time moves on to the next dawn instead of rewinding: progress is never lost.
+  clearAll(); floorGloomT = 0;
   let c = checkpoint;
   if (W !== W0 && !c) {
     const st = W.def.start;
@@ -1501,11 +1588,14 @@ function respawn() {
     flashHint(`Foto rekindles at the ${c.name}${W === W0 ? '' : ' (levers and the sun stay as they were). Press E to wait for the next window.'}`, 3.5);
   }
   P.vel.set(0, 0, 0); P.climbing = false;
-  meter = 100; shadeTime = 0; expSmooth = 1; state = 'play'; $('dead').classList.add('hidden'); ui.flash.style.opacity = 0;
-  respawnT = 8; sfx('rekindle'); lockPointer();
+  const menuOpen = isMenuOpen();
+  meter = 100; shadeTime = 0; expSmooth = 1; state = menuOpen ? 'paused' : 'play'; $('dead').classList.add('hidden'); ui.flash.style.opacity = 0;
+  respawnT = 8; sfx('rekindle'); if (!menuOpen) lockPointer();
 }
 function win() {
   state = 'won'; document.exitPointerLock?.();
+  sfx('chime');
+  emitCelebration(P.pos.x, P.pos.y, P.pos.z);
   const m = Math.floor(playTime / 60), s = Math.floor(playTime % 60).toString().padStart(2, '0');
   $('winText').textContent = `Foto carried his light to the Sun Beacon in ${m}:${s}, on day ${dayNum}, going dark ${deaths} time${deaths === 1 ? '' : 's'}.`;
   $('win').classList.remove('hidden'); $('hud').classList.add('hidden');
@@ -1596,9 +1686,9 @@ function updateTelegraphs(dt, sky) {
   const el = $('evLine');
   if (ws.length) { el.textContent = '⚠ ' + ws[0].text; el.className = 'urgent'; }
   else if (next && inSec < 15) { el.textContent = `${next.text} in ${Math.ceil(inSec)} s`; el.className = inSec < 4 ? 'soon' : ''; }
-  else if (nextGo && W.def && state === 'play' && (respawnT > 0 || nearLamp(P.pos))) {
-    // v6.1: a missed window always comes back: say when, and how to get there quickly
-    const gs = gGo / (waiting ? 12 : 1), lampTxt = waiting ? 'waiting ⏩' : nearLamp(P.pos) ? 'press E to wait' : 'wait at a lamp (E)';
+  else if (nextGo && W.def && state === 'play') {
+    // v6.2: always show the next opening window in mazes, including dusk/night
+    const gs = gGo / (waiting ? 12 : 1), lampTxt = waiting ? (sunSkip ? 'skipping ⏩' : 'waiting ⏩') : nearLamp(P.pos) ? 'press E to wait' : 'hold E in the sun to skip';
     // MOBILE v6.2
     el.textContent = touch.rewriteHint(`Next: ${nextGo.text.toLowerCase()} in ${gs >= 90 ? Math.round(gs / 60) + ' min' : Math.ceil(gs) + ' s'} · ${lampTxt}`); el.className = '';
     // /MOBILE v6.2
@@ -1611,7 +1701,7 @@ function updateTelegraphs(dt, sky) {
   if (creepT <= 0) {
     creepT = 0.25; creepCount = 0; creepOwn = false;
     const pos = creepGeo.attributes.position, lead = 2.5 * ts, t1 = clockT + lead;
-    if (state === 'play' && !resting && clockT < DAY && t1 < DAY * 0.97) {
+    if (state === 'play' && !isIntroHold() && !resting && clockT < DAY && t1 < DAY * 0.97) {
       creepPts.length = 0;
       for (const [r, n] of [[1.3, 6], [2.5, 9], [3.8, 11], [5.2, 12], [7, 13], [9, 13]]) for (let i = 0; i < n; i++) {
         const a = i / n * Math.PI * 2 + r, x = P.pos.x + Math.cos(a) * r, z = P.pos.z + Math.sin(a) * r, gy = findGround(x, z, P.pos.y + 1.5);
@@ -1638,12 +1728,13 @@ function updateTelegraphs(dt, sky) {
 const K = {
   THREE, V3, rr, rand, clamp, lerp, smooth, mesh, box, colBox, colCyl, occSph, lamp, giant, bridge, ramp, oakTree, birch, inst, shrooms,
   boxGeo, mergeGeos, withColor, leafCluster, fillCanopy, taperTube, grow, roots, canvasTex, noiseFill, M, mat, tex, leafD, leafL, glowTex,
-  dTints, lTints, PLAT, BOXG, CYLG, shaftGeo, shaftMat, fogMat, sunDir, sunExposure, transmit, rayBox, setSunAt, embers, smoke, C,
+  dTints, lTints, PLAT, BOXG, CYLG, shaftGeo, shaftMat, fogMat, sunDir, sunExposure, transmit, rayBox, raySph, setSunAt, embers, smoke, C,
   get root() { return root; }, get boxes() { return boxes; }, get occ() { return occ; }, get cyls() { return cyls; }, get lamps() { return lamps; },
-  // MOBILE v6.2
+  // MOBILE v6.2: levels.js branches on 'high' | 'low' only, so mobile uses the low-detail art path
   get P() { return P; }, get animT() { return animT; }, get DAY() { return DAY; }, get quality() { return quality === 'high' ? 'high' : 'low'; }, get camera() { return camera; },
   // /MOBILE v6.2
-  flashHint: (t, s) => flashHint(t, s), nearLamp: p => nearLamp(p), sfx, dreamTex, dreamNormal, meadow: (...a) => meadow(...a),
+  flashHint: (t, s) => flashHint(t, s), nearLamp: p => nearLamp(p), sfx, nudge: (pos, dur, slow) => cameraNudge(pos, dur, slow),
+  dreamTex, dreamNormal, meadow: (...a) => meadow(...a),
   get lib() { return lib; }, get vines() { return vines; }, artInst, placeClone,
 };
 function buildWorld(i) {
@@ -1667,7 +1758,9 @@ function buildWorld(i) {
 }
 const levelNames = LEVELS.map((d, i) => i === 0 ? { name: 'Prologue: The Sunlit Vale', sub: 'The original journey to the Sun Beacon' } : i === 1 ? { name: `Tutorial: ${d.name}`, sub: d.sub } : { name: `${i - 1}. ${d.name}`, sub: d.sub });
 let solved = {}; try { solved = JSON.parse(localStorage.getItem('lumenSolved2') || '{}') || {}; } catch (e) {}   // v6: keyed by level id
+let badges = {}; try { badges = JSON.parse(localStorage.getItem('lumenBadges2') || '{}') || {}; } catch (e) {}
 const isSolved = i => !!solved[LEVELS[i].id];
+const saveBadges = () => { try { localStorage.setItem('lumenBadges2', JSON.stringify(badges)); } catch (e) {} };
 const firstUnsolved = () => { for (let i = 1; i < LEVELS.length; i++) if (!isSolved(i)) return i; return 1; };
 const MENU_ORDER = [1, 0, ...LEVELS.map((d, i) => i).slice(2)];   // the tutorial first, then the Vale prologue, then the mazes
 function enterWorld(i) {
@@ -1676,7 +1769,9 @@ function enterWorld(i) {
   DAY = w.day; NIGHT = w.night; CYCLE = DAY + NIGHT;
   const lt = params.get('lt');
   clockT = DAY * (w === W0 ? (params.has('t') ? parseFloat(params.get('t')) : 0.13) : (lt !== null ? parseFloat(lt) : w.startF));
-  dayNum = 1; meter = 100; resting = false; waiting = false; shadeTime = 0; deaths = 0; playTime = 0; expSmooth = 1; shadeAmt = 0;
+  dayNum = 1; meter = 100; resting = false; waiting = false; sunSkip = false; shadeTime = 0; deaths = 0; playTime = 0; expSmooth = 1; shadeAmt = 0;
+  deathCause = null; floorGloomT = 0; refillSfxT = 0; celT = 0; nudgeT = 0; nudgeSlowT = 0;
+  if (bloom) { const b = quality === 'mobile' ? MOBILE_PRESET.bloom : { strength: BLOOM_STR, threshold: BLOOM_THR }; bloom.strength = b.strength; bloom.threshold = b.threshold; }
   if (w.def) w.def.reset(w, K);
   checkpoint = w === W0 ? (lamps[0] || null) : null;   // v6: in a maze, Foto rekindles at the last lamp he touched (or the start)
   warnKeys.clear(); evTick = -1; creepPts.length = 0;
@@ -1713,17 +1808,28 @@ function showCard(w) {
 function hideCard() { $('lvlCard').classList.add('hidden'); cardT = 0; }
 function levelDone() {
   if (state !== 'play') return;
-  state = 'levelwon'; waiting = false; document.exitPointerLock?.();
-  const sid = W.def.id; solved[sid] = Math.min(solved[sid] || 1e9, Math.round(playTime)); try { localStorage.setItem('lumenSolved2', JSON.stringify(solved)); } catch (e) {}
+  state = 'levelwon'; waiting = false; sunSkip = false; document.exitPointerLock?.();
+  const sid = W.def.id, rec = Math.round(playTime);
+  solved[sid] = Math.min(solved[sid] || 1e9, rec); try { localStorage.setItem('lumenSolved2', JSON.stringify(solved)); } catch (e) {}
+  const prev = badges[sid] || {};
+  badges[sid] = { best: Math.min(prev.best ?? 1e9, rec), clean: !!(prev.clean || deaths === 0) };
+  saveBadges();
   sfx('chime');
-  const m = Math.floor(playTime / 60), s = Math.floor(playTime % 60).toString().padStart(2, '0');
   $('lvlDoneT').textContent = `${W.def.name} solved`;
-  $('lvlDoneX').textContent = `${W.def.outro} (${m}:${s}, ${deaths} time${deaths === 1 ? '' : 's'} gone dark)`;
+  $('lvlDoneX').textContent = `${W.def.outro} (${fmtTime(playTime)}, ${deaths} time${deaths === 1 ? '' : 's'} gone dark)`;
+  const bEl = $('lvlDoneBadges');
+  if (bEl) {
+    const bits = [`Best ${fmtTime(badges[sid].best)}`];
+    if (deaths === 0) bits.push('Never went dark');
+    else if (badges[sid].clean) bits.push('Never-went-dark earned');
+    bits.push('Press Enter for the next level');
+    bEl.textContent = bits.join(' · ');
+  }
   const nx = W.id + 1 < LEVELS.length ? W.id + 1 : 0;
   $('nextBtn').textContent = nx ? `Next: ${LEVELS[nx].name}` : 'Back to the Sunlit Vale';
   $('nextBtn').onclick = () => { $('lvlDone').classList.add('hidden'); startGame(nx); };
   $('lvlDone').classList.remove('hidden');
-  for (let i = 0; i < 80; i++) { const a = rand() * 6.28, sp = rr(0.5, 3); embers.emit(P.pos.x, P.pos.y + 1, P.pos.z, Math.cos(a) * sp, rr(1, 4), Math.sin(a) * sp, rr(1, 2.5), 0.12, 0.02, 1, C(3, 2.6, 1.2), C(1.2, 2.2, 2.6)); }
+  emitCelebration(P.pos.x, P.pos.y, P.pos.z);
 }
 function nearestInter() {
   let best = null, bd = 1e9;
@@ -1736,11 +1842,14 @@ function toggleLevelMenu() {
   const list = $('levelList'); list.innerHTML = '';
   MENU_ORDER.forEach(i => { const n = levelNames[i];
     const b = document.createElement('button'); b.className = 'lvlBtn' + (W.id === i && state !== 'start' ? ' cur' : '');
-    b.innerHTML = `<span>${n.name}${i && isSolved(i) ? ' <i>✓</i>' : ''}</span><small>${n.sub}</small>`;
+    const bd = badges[LEVELS[i].id];
+    const extra = i && isSolved(i) ? ` · best ${fmtTime(bd?.best ?? solved[LEVELS[i].id] ?? 0)}${bd?.clean ? ' · never went dark' : ''}` : '';
+    b.innerHTML = `<span>${n.name}${i && isSolved(i) ? ' <i>✓</i>' : ''}</span><small>${n.sub}${extra}</small>`;
     b.onclick = e => { e.stopPropagation(); el.classList.add('hidden'); startGame(i); };
     list.appendChild(b);
   });
   if (state === 'play') { state = 'paused'; document.exitPointerLock?.(); }
+  else if (state === 'dead') { document.exitPointerLock?.(); }
   el.classList.remove('hidden');
 }
 $('lvlDoneLevels').addEventListener('click', e => { e.stopPropagation(); $('lvlDone').classList.add('hidden'); toggleLevelMenu(); });
@@ -1748,12 +1857,30 @@ $('levelsBtn').addEventListener('click', e => { e.stopPropagation(); toggleLevel
 $('levelsClose').addEventListener('click', e => { e.stopPropagation(); toggleLevelMenu(); });
 // MOBILE v6.2
 Object.assign(mobileApi, {
-  onJump: () => { jumpQueued = true; },
-  onRestTap: () => { restQueued = true; },
-  onInteract: () => { interactQueued = true; },
+  onBegin: () => { press('begin'); if (isIntroHold() && !isMenuOpen()) hideCard(); },
+  onJump: () => {
+    press('begin');
+    if (isIntroHold() && !isMenuOpen()) { hideCard(); return; }
+    if (state === 'levelwon' || (state === 'dead' && deadT > deadUiT() && !isMenuOpen())) press('confirm');
+    else press('jump');
+  },
+  onRestDown: () => {
+    press('begin');
+    if (isIntroHold() && !isMenuOpen()) { hideCard(); return; }
+    input.restHeld = true; // hold-E skip
+  },
+  onRestUp: (isTap) => {
+    input.restHeld = false;
+    if (isTap && state === 'play') press('rest');
+  },
+  onInteract: () => {
+    press('begin');
+    if (isIntroHold() && !isMenuOpen()) { hideCard(); return; }
+    press('interact');
+  },
   onMenu: () => { toggleLevelMenu(); },
   onQuality: () => { setQuality(nextQuality(quality)); },
-  onHideCard: () => { hideCard(); },
+  onHideCard: () => { press('begin'); hideCard(); },
   getState: () => state,
   isCardVisible: () => !$('lvlCard').classList.contains('hidden'),
 });
@@ -1766,7 +1893,6 @@ function update(dt) {
   animT += dt; windU.value = animT;
   if (vines) vines.tick(animT);
   lodT += dt; if (lodT > 0.5) { lodT = 0; for (const g of lodGroups) if (g.userData.updateLOD) g.userData.updateLOD(camera); }
-  if (cardT > 0) { cardT -= dt; $('lvlCard').style.opacity = clamp(cardT / 1.2, 0, 1); if (cardT <= 0) hideCard(); }
   // MOBILE v6.2
   touch.tick(dt);
   if (state !== 'paused') {
@@ -1775,66 +1901,110 @@ function update(dt) {
     camPitch = clamp(camPitch + look.dy * 0.005, -0.25, 1.25);
     if (look.zoom) camDist = clamp(camDist + look.zoom, 3, 16);
   } else touch.consumeLook();
-  if (touch.jumpQueued) jumpQueued = true;
-  if (touch.restQueued) restQueued = true;
-  if (touch.interactQueued) interactQueued = true;
+  if (touch.jumpQueued) press('jump');
+  if (touch.restQueued) press('rest');
+  if (touch.interactQueued) press('interact');
+  if (touch.hold.down) input.restHeld = true;
   // /MOBILE v6.2
-  if (state === 'paused') { updateSky(); animate(0); touch.consume(); return; }
+  if (state === 'paused' || (state === 'dead' && isMenuOpen())) {
+    endFrame();
+    updateSky(); animate(0); return;
+  }
+  if (consume('confirm')) {
+    if (state === 'levelwon') { goNextLevel(); endFrame(); return; }
+    if (state === 'dead' && deadT > deadUiT() && !isMenuOpen()) respawn();
+  }
+  if (cardT > 0 && state === 'play') { cardT -= dt; $('lvlCard').style.opacity = clamp(cardT / 1.2, 0, 1); if (cardT <= 0) hideCard(); }
+  const introHold = isIntroHold();
+  if (nudgeSlowT > 0) nudgeSlowT = Math.max(0, nudgeSlowT - dt);
+  const simDt = nudgeSlowT > 0 ? dt * 0.45 : dt;
   const timeScale = resting ? 45 : waiting ? 12 : 1;
-  if (state !== 'won' && state !== 'levelwon') {
-    clockT += dt * timeScale;
+  if (state !== 'won' && state !== 'levelwon' && !introHold) {
+    clockT += simDt * timeScale;
     if (clockT >= CYCLE) { clockT -= CYCLE; dayNum++; }
     if (resting && clockT >= DAY) restNight = true;   // review #2: a rest begun in the afternoon lasts through the night
     if (resting && restNight && clockT < DAY && clockT > DAY * 0.1) { resting = false; flashHint('Dawn. The light returns.', 3); }
   }
   const sky = updateSky();
-  if (waiting && (moveInput() || state !== 'play')) { waiting = false; flashHint('Foto stops waiting.', 1.2); }
-  if (state === 'play' && interactQueued) { const it = nearestInter(); if (it) { it.use(); if (it.say) flashHint(it.say(), 2.5); sfx(it.sfx || 'use'); for (let i = 0; i < 26; i++) { const a = rand() * 6.28, sp = rr(0.8, 2.6); embers.emit(it.pos.x, it.pos.y + 1.2, it.pos.z, Math.cos(a) * sp, rr(1, 3), Math.sin(a) * sp, rr(0.4, 0.9), 0.08, 0.02, 1, C(3, 2.4, 1), C(2.6, 1.6, 0.6)); } } }
-  if (W.def) W.def.tick(W, K, dt, clockT);
-  if (state === 'play' && !resting && !waiting) updatePlayer(dt);
+  if (waiting && (moveInput() || state !== 'play')) { waiting = false; sunSkip = false; flashHint('Foto stops waiting.', 1.2); }
+  if (state === 'play' && !introHold && consume('interact')) { const it = nearestInter(); if (it) { it.use(); if (it.say) flashHint(it.say(), 2.5); sfx(it.sfx || 'use'); cameraNudge(it.nudgePos || it.pos, 0.85, 0.25); for (let i = 0; i < 26; i++) { const a = rand() * 6.28, sp = rr(0.8, 2.6); embers.emit(it.pos.x, it.pos.y + 1.2, it.pos.z, Math.cos(a) * sp, rr(1, 3), Math.sin(a) * sp, rr(0.4, 0.9), 0.08, 0.02, 1, C(3, 2.4, 1), C(2.6, 1.6, 0.6)); } } }
+  if (W.def) W.def.tick(W, K, introHold ? 0 : simDt, clockT);
+  if (state === 'play' && !introHold && !resting && !waiting) updatePlayer(simDt);
 
   const lampNear = nearLamp(P.pos);
-  if (waiting && !lampNear) waiting = false;
   const e = Math.max(sunExposure(P.pos), W.def && W.def.light ? W.def.light(W, K, P.pos) : 0);
   expSmooth += (e - expSmooth) * Math.min(1, dt * 8);
   status = lampNear ? 'lamp' : expSmooth > 0.62 ? 'sun' : expSmooth > 0.26 ? 'dapple' : 'shade';
-  if (state === 'play') {
+  if (waiting && sunSkip) {
+    if (status !== 'sun' && status !== 'lamp') { waiting = false; sunSkip = false; flashHint('Foto stops waiting — the light is leaving.', 2); }
+    else if (nextGoGap() <= 3) { waiting = false; sunSkip = false; flashHint('The next window is close. Foto stops waiting.', 2.5); }
+    else if (!restIsHeld() && !isTouch) { waiting = false; sunSkip = false; }
+  } else if (waiting && !lampNear) waiting = false;
+  if (state === 'play' && !introHold) {
+    refillSfxT = Math.max(0, refillSfxT - simDt);
     if (lampNear) {
-      meter = Math.min(100, meter + 40 * dt);
+      const prevM = meter;
+      meter = Math.min(100, meter + 40 * simDt);
+      if (meter > prevM + 0.01 && prevM < 99.5 && refillSfxT <= 0) { refillSfxT = 0.38; sfx.refill(meter / 100); }
       if (checkpoint !== lampNear) { checkpoint = lampNear; flashHint(`${lampNear.name}: Foto will rekindle here.${W === W0 ? '' : ' Press E to wait for the sun to move.'}`, 3.5); }
-    } else if (status === 'sun') meter = Math.min(100, meter + W.rules.sun * dt);
-    else if (status === 'dapple') meter -= W.rules.dapple * dt;
-    else meter -= (sky.isDay ? W.rules.shade : W.rules.night) * dt;
-    shadeTime = status === 'shade' ? shadeTime + dt : 0;
+    } else if (status === 'sun') meter = Math.min(100, meter + W.rules.sun * simDt);
+    else if (status === 'dapple') meter -= W.rules.dapple * simDt;
+    else meter -= (sky.isDay ? W.rules.shade : W.rules.night) * simDt;
+    shadeTime = status === 'shade' ? shadeTime + simDt : 0;
     if (resting) meter = 100;
-    if (meter <= 0) die();
-    if (P.pos.y < W.killY) die(true);
+    if (meter <= 0) die(sky.isDay ? 'shade' : 'night');
+    if (P.pos.y < W.killY) die('fell');
+    if (W.def?.id === 'elder-canopy' && P.pos.y < 2.0 && !P.climbing) {
+      floorGloomT += simDt;
+      if (floorGloomT >= 1.5) die('fell');
+    } else floorGloomT = 0;
+    const restTap = consume('rest');
     if (W === W0) {
       const canRest = lampNear && (!sky.isDay || sky.f > 0.6);
-      if (canRest && restQueued && !resting) { resting = true; restNight = clockT >= DAY; sfx('lamp-rest'); flashHint('Foto rests by the lamp until dawn...', 4); }
-    } else if (lampNear && restQueued) { waiting = !waiting; flashHint(waiting ? 'Foto waits by the lamp: time flows faster. Move or press E to stop.' : 'Foto stops waiting.', 2.5); }
+      if (canRest && restTap && !resting) { resting = true; restNight = clockT >= DAY; sfx('lamp-rest'); flashHint('Foto rests by the lamp until dawn...', 4); }
+      else if (lampNear && restTap && !canRest && !resting) { flashHint('Foto can rest here from late afternoon.', 3); }
+    } else if (lampNear && restTap) {
+      waiting = !waiting; sunSkip = false;
+      flashHint(waiting ? 'Foto waits by the lamp: time flows faster. Move or press E to stop.' : 'Foto stops waiting.', 2.5);
+    } else if (W !== W0 && !lampNear && status === 'sun' && nextGoGap() > 3 && (restIsHeld() || restTap) && !waiting) {
+      // Fun #1: hold E in a safe sunlit spot to skip toward the next sundial mark
+      waiting = true; sunSkip = true;
+      flashHint('Skipping to the next sun window. Foto will stop 3 seconds before it opens.', 3);
+    }
     if (W === W0 && Math.hypot(P.pos.x - GOAL.x, P.pos.z - GOAL.z) < 3.4) win();
     if (W !== W0 && W.goal && Math.hypot(P.pos.x - W.goal.x, P.pos.z - W.goal.z) < W.goal.r && Math.abs(P.pos.y - W.goal.y) < 2.5) levelDone();
     if (W !== W0) { /* per-level hints come from levels.js */ }
     else if (!seenRuins && P.pos.z > 60) { seenRuins = true; flashHint('The Sunken Ruins. Light reaches different corridors as the sun moves: wait in a bright spot if you must.', 7); }
     if (W === W0 && !seenFallen && P.pos.z > 19 && P.pos.z < 24 && P.pos.y > 6 && P.pos.x > 9) { seenFallen = true; flashHint('The bridge ahead has fallen. Drop down, cross quickly, and climb the next glowing trunk.', 6); }
-    playTime += dt;
+    playTime += simDt;
   }
-  if (state === 'dead') { deadT += dt; if (W !== W0) { if (deadT > MAZE_DEATH_T) respawn(); } else { if (deadT > deadUiT()) $('dead').classList.remove('hidden'); if (deadT > 7) respawn(); } }
+  if (state === 'dead' && !isMenuOpen()) { deadT += dt; if (W !== W0) { if (deadT > MAZE_DEATH_T) respawn(); } else { if (deadT > deadUiT()) $('dead').classList.remove('hidden'); if (deadT > 7) respawn(); } }
+  endFrame();
   // MOBILE v6.2
-  restQueued = false; jumpQueued = false; interactQueued = false; touch.consume();
+  touch.consume();
   // /MOBILE v6.2
   // shade amount drives smoke, glow and grading
-  const targetShade = state === 'dead' ? 1 : (status === 'lamp' || resting) ? 0 : Math.max(clamp((0.62 - expSmooth) / 0.5, 0, 1), creepOwn ? 0.28 : 0);   // v6: the music and glow dip a little when shade is about to reach Foto
+  const inGoal = state === 'levelwon' || state === 'won' || !!(W.inGoalGlow && W.inGoalGlow(P.pos));
+  const targetShade = state === 'dead' ? 1 : (introHold || inGoal || status === 'lamp' || resting) ? 0 : Math.max(clamp((0.62 - expSmooth) / 0.5, 0, 1), creepOwn ? 0.28 : 0);   // v6: the music and glow dip a little when shade is about to reach Foto
   shadeAmt += (targetShade - shadeAmt) * Math.min(1, dt * 4);
   audioShade += (targetShade - audioShade) * Math.min(1, dt * 9);   // faster than the visual shade so the music reacts within ~1 s
   music.update(sky.dayAmt, audioShade, 1 - clamp(meter / 100, 0, 1), state);
+  if (celT > 0) {
+    celT = Math.max(0, celT - dt);
+    if (celT > 0.25 && rand() < dt * 28) {
+      const a = rand() * 6.28, sp = rr(0.4, 2.2);
+      embers.emit(P.pos.x, P.pos.y + 0.9, P.pos.z, Math.cos(a) * sp, rr(1.2, 3.2), Math.sin(a) * sp, rr(0.7, 1.4), 0.11, 0.02, 0.95, C(3, 2.5, 1.1), C(1.2, 2.4, 2.8));
+    }
+  }
+  if (bloom) { const base = quality === 'mobile' ? MOBILE_PRESET.bloom.strength : BLOOM_STR; bloom.strength = base + (celT > 0 ? 0.5 * Math.sin(clamp(celT / 1.6, 0, 1) * Math.PI) : 0); }
   updateParticles(dt, sky);
   if (W === W0) updateShafts(dt, sky.dayAmt);
   updateTelegraphs(dt, sky);
   hudDt = dt; updateHUD(sky, lampNear);
   animate(dt);
-  landSq = Math.max(0, landSq - dt * 5); player.scale.set(1 + 0.14 * landSq, 1 - 0.22 * landSq, 1 + 0.14 * landSq);
+  landSq = Math.max(0, landSq - dt * 5);
+  const celPunch = celT > 0 ? Math.sin((1.6 - celT) * Math.PI * 5) * 0.14 * clamp(celT / 1.2, 0, 1) : 0;
+  player.scale.set(1 + 0.14 * landSq - celPunch * 0.6, 1 - 0.22 * landSq + celPunch, 1 + 0.14 * landSq - celPunch * 0.6);
 }
 
 function updatePlayer(dt) {
@@ -1858,7 +2028,7 @@ function updatePlayer(dt) {
     if ((tx * wx + tz * wz) / tl > 0.3 && P.pos.y < c.climbTop - 0.3) { P.climbing = true; P.vel.y = 4.4; P.jumps = 0; }
   }
   P.coyote = P.ground ? 0.12 : P.coyote - dt;
-  if (jumpQueued) {
+  if (consume('jump')) {
     if (P.ground || P.coyote > 0 || P.climbing) { P.vel.y = 8.2; P.jumps = 1; P.ground = false; P.coyote = 0; sfx('jump'); }
     else if (P.jumps < 2) { P.vel.y = 7.4; P.jumps = 2; sfx('jump', { rate: 1.2 }); for (let i = 0; i < 12; i++) embers.emit(P.pos.x, P.pos.y + 0.2, P.pos.z, rr(-1.5, 1.5), rr(-1, 0), rr(-1.5, 1.5), 0.5, 0.07, 0.01, 0.8, C(1.2, 2.6, 2.8), C(0.3, 0.8, 1)); }
   }
@@ -1912,19 +2082,28 @@ function updateParticles(dt, sky) {
 function updateHUD(sky, lampNear) {
   ui.fill.style.width = clamp(meter, 0, 100).toFixed(1) + '%';
   ui.fill.style.background = meter < 30 ? 'linear-gradient(90deg,#8a5cc8,#ff9a70)' : '';
-  const S = { sun: ['☀ SUNLIGHT', '#ffd34d'], dapple: ['❋ DAPPLED LIGHT', '#b9f27a'], shade: ['☾ DEEP SHADE', '#c58cff'], lamp: ['✦ LAMPLIGHT', '#ffb35c'] }[status];
+  const inGoal = state === 'levelwon' || state === 'won' || !!(W.inGoalGlow && W.inGoalGlow(P.pos));
+  const hudStatus = inGoal ? 'sun' : status;
+  const S = { sun: ['☀ SUNLIGHT', '#ffd34d'], dapple: ['❋ DAPPLED LIGHT', '#b9f27a'], shade: ['☾ DEEP SHADE', '#c58cff'], lamp: ['✦ LAMPLIGHT', '#ffb35c'] }[hudStatus];
   ui.status.textContent = S[0]; ui.status.style.color = S[1];
-  ui.vig.style.opacity = state === 'play' ? shadeAmt * (0.4 + 0.6 * (1 - meter / 100)) : 0;
-  if (grade) grade.uniforms.uDark.value = shadeAmt * (0.25 + 0.5 * (1 - meter / 100));
+  const inShadeFx = state === 'play' && !isIntroHold() && !inGoal;
+  const vigAmt = inShadeFx ? clamp(shadeAmt * (0.65 + 0.35 * (1 - meter / 100)) + (hudStatus === 'shade' ? 0.15 : 0), 0, 1) : 0;
+  const desatAmt = inShadeFx ? clamp(shadeAmt * (0.55 + 0.35 * (1 - meter / 100)), 0, 0.78) : 0;
+  ui.vig.style.opacity = vigAmt;
+  canvas.style.filter = (quality !== 'high' && desatAmt > 0.02) ? `saturate(${(1 - desatAmt * 0.6).toFixed(2)})` : '';
+  if (grade) {
+    grade.uniforms.uDark.value = inShadeFx ? clamp(shadeAmt * (0.55 + 0.45 * (1 - meter / 100)), 0, 1) : 0;
+    grade.uniforms.uDesat.value = desatAmt;
+  }
   let hint = '';
   if (hintTimer > 0) { hint = hintOverride; hintTimer -= hudDt; }
   else if (resting) hint = 'Foto rests by the lamp until dawn...';
-  else if (!sky.isDay && !lampNear) hint = 'Night has fallen. Get Foto to a lamp!';
-  else if (status === 'shade') hint = meter < 40 ? 'Foto is going dark! Get into the light!' : 'The shade is drinking Foto\'s light...';
-  else if (sky.isDay && sky.f > 0.8) hint = 'The sun is setting. Find a lamp to rest at.';
+  else if (!sky.isDay && !lampNear && !inGoal && !isIntroHold()) hint = 'Night has fallen. Get Foto to a lamp!';
+  else if (hudStatus === 'shade' && !isIntroHold()) hint = meter < 40 ? 'Foto is going dark! Get into the light!' : 'The shade is drinking Foto\'s light...';
+  else if (sky.isDay && sky.f > 0.8 && !inGoal) hint = 'The sun is setting. Find a lamp to rest at.';
   else if (P.touchClimb) hint = 'Push into the glowing vines to climb.';
   ui.hint.textContent = hint;
-  const it = state === 'play' ? nearestInter() : null;
+  const it = (state === 'play' && !isIntroHold()) ? nearestInter() : null;
   // MOBILE v6.2
   const tp = isTouch || touch.isTouch;
   if (W === W0) {
@@ -1932,18 +2111,25 @@ function updateHUD(sky, lampNear) {
     ui.prompt.textContent = touch.rewriteHint(canRest ? (tp ? 'Tap E to rest until dawn' : 'Press E to rest until dawn') : '');
     ui.dist.textContent = `Sun Beacon: ${Math.round(Math.hypot(P.pos.x - GOAL.x, P.pos.z - GOAL.z))} m`;
   } else {
-    ui.prompt.textContent = touch.rewriteHint(it ? `${tp ? 'Tap Use' : 'Press F'}: ${it.label()}` : (lampNear && state === 'play' ? (waiting ? 'Waiting... (E or move to stop)' : `${tp ? 'Tap E' : 'Press E'}: wait here for the sun to move`) : ''));
+    const deadBanner = state === 'dead'
+      ? (deathCause === 'fell' ? (W.def?.id === 'elder-canopy' ? 'Fell into the gloom' : 'Fell into the clouds') : deathCause === 'night' ? 'Swallowed by night' : 'Consumed by deep shade')
+      : '';
+    const sunSkipPrompt = (state === 'play' && !isIntroHold() && status === 'sun' && !lampNear && nextGoGap() > 3)
+      ? (waiting && sunSkip ? 'Skipping to the next sun window... (release E or move to stop)' : 'Hold E: skip to the next sun window')
+      : '';
+    ui.prompt.textContent = touch.rewriteHint(deadBanner || (it ? `${tp ? 'Tap Use' : 'Press F'}: ${it.label()}` : (lampNear && state === 'play' && !isIntroHold() ? (waiting ? 'Waiting... (E or move to stop)' : `${tp ? 'Tap E' : 'Press E'}: wait here for the sun to move`) : sunSkipPrompt)));
     ui.dist.textContent = touch.rewriteHint(`${W.def.name} · ${W.def.goalName}: ${Math.round(Math.hypot(P.pos.x - W.goal.x, P.pos.z - W.goal.z))} m · R: restart · L: levels`);
   }
   // /MOBILE v6.2
 }
 
-const camTmp = new V3();
+const camTmp = new V3(), camLook = new V3(), nudgeDir = new V3();
 function animateFoto(dt, spd) {
   // pick Foto's clip from the game state (all clips are in place; the game moves him)
   airT = P.ground ? 0 : airT + dt;
   let clip, ts = 1;
   if (state === 'dead') clip = 'death';
+  else if ((state === 'levelwon' || state === 'won') && celT > 0.25 && foto.actions.jump) clip = 'jump';
   else if (resting) clip = 'rest';
   else if (P.climbing) clip = 'climb';
   else if (!P.ground && P.vel.y > 0.5) clip = 'jump';
@@ -1960,7 +2146,9 @@ function animateFoto(dt, spd) {
 }
 let stepPhase = Math.PI * 0.6;
 function animate(dt) {
-  player.position.copy(P.pos); player.rotation.y = P.face;
+  const celHop = (state === 'levelwon' || state === 'won') && celT > 0 ? Math.abs(Math.sin((1.6 - celT) * Math.PI * 2.5)) * 0.7 * clamp(celT / 1.2, 0, 1) : 0;
+  player.position.set(P.pos.x, P.pos.y + celHop, P.pos.z);
+  player.rotation.y = P.face + ((state === 'levelwon' || state === 'won') && celT > 0 ? (1.6 - celT) * 3.8 : 0);
   const spd = Math.hypot(P.vel.x, P.vel.z);
   const bob = P.ground ? Math.abs(Math.sin(animT * spd * 1.6)) * 0.06 * Math.min(1, spd) : 0;
   if (dt > 0 && state === 'play' && P.ground && !P.climbing && !resting && !waiting && spd > 0.6) {
@@ -1985,17 +2173,45 @@ function animate(dt) {
   if (foto && state === 'dead' && deadT > (W === W0 ? 1.5 : 0.75) && !deathPuff) { deathPuff = true; const c = fotoCore(); for (let i = 0; i < 60; i++) { const a = rand() * 6.28, s2 = rr(0.2, 1.0); smoke.emit(c.x + rr(-0.4, 0.4), c.y + rr(-0.2, 0.3), c.z + rr(-0.4, 0.4), Math.cos(a) * s2, rr(0.4, 1.4), Math.sin(a) * s2, rr(1.5, 3), 0.25, 1.3, 0.55, smokeA, smokeB); } }
   if (state !== 'dead') deathPuff = false;
   player.visible = state !== 'dead' || deadT < (W !== W0 ? 0.8 : foto ? 1.55 : 0.25);   // let the death clip play before he fades into ash
+  // light-state ground ring under Foto
+  {
+    const gy = findGround(P.pos.x, P.pos.z, P.pos.y + 0.5);
+    const inGoal = state === 'levelwon' || state === 'won' || !!(W.inGoalGlow && W.inGoalGlow(P.pos));
+    const ringSt = inGoal ? 'sun' : status;
+    const showRing = state !== 'start' && player.visible && gy > -1e6 && (P.pos.y - gy) < 4.5;
+    lightRing.visible = showRing;
+    if (showRing) {
+      lightRing.position.set(P.pos.x, gy + 0.05, P.pos.z);
+      lightRing.material.color.lerp(ringCols[ringSt] || ringCols.sun, Math.min(1, dt * 8 || 1));
+      const hFade = 1 - clamp((P.pos.y - gy) / 4.5, 0, 0.7);
+      const pulse = ringSt === 'shade' ? Math.sin(animT * 7) : 0;
+      const sc = ringSt === 'shade' ? (1.18 + 0.14 * shadeAmt + 0.06 * pulse) : ringSt === 'dapple' ? 1.06 : 0.94;
+      const op = ringSt === 'shade' ? (0.76 + 0.16 * pulse) : ringSt === 'dapple' ? 0.58 : 0.4;
+      lightRing.scale.setScalar(sc);
+      lightRing.material.opacity = clamp(op * hFade, 0, 0.95);
+    }
+  }
   beaconCrystal.rotation.y += dt; beaconCrystal.position.y = 3 + Math.sin(animT * 1.5) * 0.25;
   for (const l of lamps) { const s = l.group.getObjectByName('spin'); if (s) { s.rotation.y += dt * 1.2; s.position.y = 1.4 + Math.sin(animT * 2) * 0.1; } l.light.intensity = 16 + Math.sin(animT * 7 + l.pos.x) * 1.5; }
   // camera
   const tgt = camTmp.set(P.pos.x, P.pos.y + 1.0, P.pos.z);
   const off = new V3(Math.sin(camYaw) * Math.cos(camPitch), Math.sin(camPitch), Math.cos(camYaw) * Math.cos(camPitch));
   let dist = camDist;
+  const celAmt = (!CAPTURE && celT > 0) ? Math.sin(clamp(celT / 1.6, 0, 1) * Math.PI) : 0;
+  dist *= 1 - 0.28 * celAmt;
   for (const b of boxes) { if (b.thin) continue; const t = rayBox(b, tgt.x, tgt.y, tgt.z, off.x, off.y, off.z); if (t >= 0 && t < dist) dist = Math.max(1.2, t - 0.3); }
   if (CAPTURE) dist = captureCamDist(tgt, off, dist);
   const want = tgt.clone().addScaledVector(off, dist); want.y = Math.max(want.y, 0.4);
-  camera.position.lerp(want, Math.min(1, dt * 10));
-  camera.lookAt(tgt);
+  camera.position.lerp(want, Math.min(1, dt * (10 - 6 * celAmt)));
+  camLook.copy(tgt);
+  if (nudgeT > 0 && !CAPTURE) {
+    nudgeT = Math.max(0, nudgeT - dt);
+    const u = Math.sin(clamp(nudgeT / nudgeDur, 0, 1) * Math.PI);
+    nudgeDir.copy(nudgePos).sub(tgt);
+    const len = Math.min(nudgeDir.length(), 14);
+    if (len > 0.1) camLook.addScaledVector(nudgeDir.normalize(), len * 0.42 * u);
+  }
+  camera.lookAt(camLook);
   sky.position.copy(camera.position);
 }
 
@@ -2025,6 +2241,7 @@ function captureFrame(n = 1, draw = true) { for (let i = 0; i < n; i++) update(1
 // /MOBILE v6.2
 camera.position.set(P.pos.x, P.pos.y + 4, P.pos.z - 7);
 setQuality(quality);
+stampVersion();
 hintTimer = 0;
 music.setWorld(worldAudioId(W));
 updateSky();
@@ -2036,14 +2253,16 @@ window.__game = {
   get surface() { return playerSurface(); },
   get state() { return state; }, get meter() { return meter; }, get status() { return status; }, get exposure() { return expSmooth; }, get fps() { return fps; },
   get shade() { return shadeAmt; }, get audioShade() { return audioShade; }, get foto() { return foto; }, get clip() { return foto ? foto.current : null; }, MAZE, P, lamps, setTime: f => { clockT = DAY * f; }, teleport: (x, y, z) => P.pos.set(x, y, z),
-  jump: () => { jumpQueued = true; }, set yaw(v) { camYaw = v; }, set pitch(v) { camPitch = v; }, set dist(v) { camDist = v; }, keys, respawn, setQuality,
+  jump: () => press('jump'), set yaw(v) { camYaw = v; }, set pitch(v) { camPitch = v; }, set dist(v) { camDist = v; }, keys, respawn, setQuality, input, press, consume,
   expAt: (x, y, z) => { if (nearLamp(new V3(x, y, z))) return 2; return sunExposure(new V3(x, y, z)); },
   sky: () => updateSky(),
   sim: sec => { for (let i = 0; i < sec * 30; i++) update(1 / 30); },
   info: () => ({ objects: scene.children.length, occluders: occ.length, boxes: boxes.length, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }),
   // v5 levels
-  LEVELS, enter: i => { enterWorld(i); hideCard(); state = 'play'; }, get world() { return W; }, get level() { return W.id; }, interact: () => { interactQueued = true; }, die: () => die(), get checkpointName() { return checkpoint ? checkpoint.name : null; },
-  get waiting() { return waiting; }, wait: on => { waiting = on; }, get clockT() { return clockT; }, set clockT(v) { clockT = v; }, get DAY() { return DAY; },
+  LEVELS, enter: i => { enterWorld(i); hideCard(); state = 'play'; }, get world() { return W; }, get level() { return W.id; }, interact: () => press('interact'), die: cause => die(cause), get checkpointName() { return checkpoint ? checkpoint.name : null; },
+  get introHold() { return isIntroHold(); }, get cardVisible() { return cardVisible(); }, get deathCause() { return deathCause; }, get menuOpen() { return isMenuOpen(); },
+  hideCard: () => hideCard(), showCard: () => { if (W.def) showCard(W); },
+  get waiting() { return waiting; }, wait: on => { waiting = !!on; if (!waiting) sunSkip = false; }, get sunSkip() { return sunSkip; }, get clockT() { return clockT; }, set clockT(v) { clockT = v; }, get DAY() { return DAY; }, get nextGoGap() { return nextGoGap(); },
   get f() { return clockT / DAY; }, solve: (i, opts) => { if (W.id !== i) enterWorld(i); hideCard(); return solveLevel(K, W, opts || {}); }, K,
   levelMenu: () => toggleLevelMenu(), startGame: i => startGame(i), get resting() { return resting; }, findGround: (x, z, y) => findGround(x, z, y), isGo: e => isGo(e), get levelDoneShown() { return !document.getElementById('lvlDone').classList.contains('hidden'); }, levelDone: () => levelDone(), get W0lamps() { return W0.lamps; },
   naive: i => { if (W.id !== i) enterWorld(i); hideCard(); return naiveCheck(K, W); },
@@ -2053,4 +2272,4 @@ window.__game = {
   touch, get quality() { return quality; }, get cam() { return { yaw: camYaw, pitch: camPitch, dist: camDist }; },
   // /MOBILE v6.2
 };
-if (CAPTURE) Object.defineProperties(window.__game, Object.getOwnPropertyDescriptors({ frame: captureFrame, set driveYaw(v) { driveYaw = v; }, get cam() { return { yaw: camYaw, pitch: camPitch, dist: camDist, pos: camera.position }; }, get meter() { return meter; }, set meter(v) { meter = v; }, setHint: (t, s) => flashHint(t, s), rest: () => { restQueued = true; }, get sunF() { return updateSky().f; } }));
+if (CAPTURE) Object.defineProperties(window.__game, Object.getOwnPropertyDescriptors({ frame: captureFrame, set driveYaw(v) { driveYaw = v; }, get cam() { return { yaw: camYaw, pitch: camPitch, dist: camDist, pos: camera.position }; }, get meter() { return meter; }, set meter(v) { meter = v; }, setHint: (t, s) => flashHint(t, s), rest: () => press('rest'), get sunF() { return updateSky().f; } }));

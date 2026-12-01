@@ -24,6 +24,7 @@
   <div id="prompt"></div>
   <div id="dist"></div>
   <div id="qual"></div>
+  <div id="ver">v6.2</div>
   <div id="music"><button id="muteBtn" title="Music on/off (M)">&#9835;</button><input id="vol" type="range" min="0" max="100" step="1" title="Music volume (- / =)"><span id="musicLbl">Music</span></div>
 </div>
 
@@ -39,7 +40,9 @@
       <div><kbd>Shift</kbd>: sprint</div>
       <div><kbd>W</kbd> into glowing vines: climb</div>
       <div><kbd>E</kbd> at a lamp: wait for the sun (mazes) / rest until dawn</div>
+      <div><kbd>E</kbd> in sunlight: hold to skip to the next sun window</div>
       <div><kbd>F</kbd>: use levers, turn crystals</div>
+      <div><kbd>Enter</kbd> on a solved screen: next level</div>
       <div><kbd>R</kbd>: restart maze &nbsp; <kbd>L</kbd>: level select</div>
       <div><kbd>Q</kbd>: graphics quality (high / mobile / low)</div>
       <div><kbd>Scroll</kbd>: zoom &nbsp; <kbd>Esc</kbd>: free mouse</div>
@@ -56,6 +59,7 @@
       <div><kbd>Gfx</kbd>: switch graphics quality</div>
     </div>
     <div class="btnRow"><button id="playBtn">Play</button><button id="levelsBtn" class="alt">Levels</button></div>
+    <p class="verLine" id="verStart">v6.2</p>
   </div>
 </div>
 
@@ -65,6 +69,7 @@
     <p class="sub">The sundial in the top right shows where the sun is. Marks on it show the hours that matter in each maze.</p>
     <div id="levelList"></div>
     <button id="levelsClose" class="alt">Close</button>
+    <p class="verLine" id="verLevels">v6.2</p>
   </div>
 </div>
 
@@ -73,14 +78,16 @@
   <div class="cardT" id="lvlCardT"></div>
   <div class="cardS" id="lvlCardS"></div>
   <div class="cardI" id="lvlCardI"></div>
-  <p id="lvlCardP" class="cardP"></p>
+  <div class="cardP" id="lvlCardP">Press any key to begin</div>
 </div>
 
 <div id="lvlDone" class="overlay hidden">
   <div class="panel">
     <h1 id="lvlDoneT">Solved</h1>
     <p id="lvlDoneX"></p>
+    <p id="lvlDoneBadges" class="badges"></p>
     <div class="btnRow"><button id="nextBtn">Next</button><button class="alt" id="lvlDoneLevels">Levels</button></div>
+    <p class="verLine" id="verDone">v6.2</p>
   </div>
 </div>
 
