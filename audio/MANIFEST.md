@@ -1,6 +1,6 @@
 # Lumen audio manifest
 
-Updated: 2026-11-30 23:30 America/New_York.
+Updated: 2026-11-30 23:35 America/New_York.
 
 Batch 1A (6 ambience loops) and 1B (14 SFX) are generated. ElevenLabs flow: [Lumen audio batch 1](https://elevenlabs.io/app/flows/jUQN1nf8ki05CFTZTCxQ) (`jUQN1nf8ki05CFTZTCxQ`), model `eleven_text_to_sound_v3`, one take each. Prompts are the Neon-drafted, reviewed text in `PLAN.md` §7.
 
@@ -41,12 +41,12 @@ Delivery: MP3, 48 kHz, 96 kbps. Ambience stereo, loudnorm ≈ −20 LUFS. SFX mo
 | `sfx/lever.mp3` | split `sfx('use')` for levers | 0.36 | 9,836 | 0.765 s | -3.58 | 8 |
 | `sfx/crystal-turn.mp3` | split `sfx('use')` for crystals | 0.36 | 10,124 | 0.773 s | -4.57 | 9 |
 | `sfx/beam-hit.mp3` | split Prism `K.sfx('chime')` on lockLit | 0.46 | 17,036 | 1.351 s | -4.25 | 14 |
-| `sfx/lamp-rest.mp3` | **new** when resting starts | 0.34 | 17,036 | 1.355 s | -2.89 | 16 |
+| `sfx/lamp-rest.mp3` | **new** when resting starts | 0.34 | 17,036 | 1.355 s | -5.07 (TP −4.5) | 16 |
 | `sfx/warn.mp3` | existing `sfx('warn')` | 0.55 | 11,276 | 0.880 s | -3.49 | 9 |
 | `sfx/death.mp3` | existing `sfx('die')` | 0.50 | 17,900 | 1.417 s | -3.60 | 18 |
 | `sfx/level-solved.mp3` | existing `sfx('chime')` in `levelDone()` only | 0.48 | 25,388 | 2.054 s | -3.60 | 25 |
 
-Batch 1C was not generated. Batch 2 per-world day music is below. Full prompts and hook strings: `manifest.json` and `PLAN.md` §7 / `neon-draft/MUSIC-PROMPTS.md`. Raw ElevenLabs takes are in `/workspace/lumen-audio/raw/` on the box and are not committed.
+lamp-rest.mp3 was re-encoded from the original raw take so its true peak is −4.5 dBFS (was −2.9); no new generation credits. Batch 1C is below. Batch 2 per-world day music is below. Full prompts and hook strings: `manifest.json` and `PLAN.md` §7 / `neon-draft/MUSIC-PROMPTS.md`. Raw ElevenLabs takes are in `/workspace/lumen-audio/raw/` on the box and are not committed.
 
 ## Batch 2 — per-world day music (generated)
 
@@ -70,3 +70,19 @@ Delivery: 48 kHz stereo 96 kbps MP3, loudnorm ≈ −18 LUFS. Beat-aligned 1.5�
 | `music/drifting-isles.mp3` | `drifting-isles` | yes | 0.90 | 695,852 | 57.932 s | -18.6 | -1.9 | 0.0005 (-65.5 dBFS) | 900 | clean (metadata instrumental; local heuristic did not flag) |
 
 Total Batch 2 music: **4,161,288 bytes**. No vocal flags. Prompts used are the reviewed Neon drafts, with duration wording changed from 75 s to 60 s after the budget estimate.
+
+## Batch 1C — remaining live synth cues (generated)
+
+Generated on the existing Batch 1 flow [Lumen audio batch 1](https://elevenlabs.io/app/flows/jUQN1nf8ki05CFTZTCxQ) (`jUQN1nf8ki05CFTZTCxQ`), model `eleven_text_to_sound_v3`, one take each, using the approved Neon/PLAN.md prompts. These replace the synthesized `sfx('rekindle')`, `sfx('open')`, `sfx('creep')`, and `sfx('tick')` cues. `tick` and `creep` fire repeatedly, so they were kept short and subtle.
+
+**Credits (exact as reported):** rekindle 13, open 15, creep 12, tick 5 + 5. The first tick take peaked around −60 dBFS and was discarded; take 2 (5 more credits) is the delivery file. **Total billed: 50 credits**, under the ~300 cap. No quota failure.
+
+Delivery: mono 48 kHz 96 kbps MP3, peak-normalized to about −3 dBFS plus a limiter (same as 1B).
+
+| File | Cue / hook | Gain | Bytes | Duration | Peak dBFS | TP | Credits |
+|---|---|---:|---:|---:|---:|---:|---:|
+| `sfx/rekindle.mp3` | existing `sfx('rekindle')` (respawn) | 0.40 | 13,004 | 1.014 s | -3.37 | -3.4 | 13 |
+| `sfx/open.mp3` | existing `sfx('open')` / `K.sfx('open')` | 0.44 | 17,324 | 1.373 s | -3.36 | -3.4 | 15 |
+| `sfx/creep.mp3` | existing `sfx('creep')` (repeated) | 0.42 | 14,156 | 1.107 s | -3.88 | -3.9 | 12 |
+| `sfx/tick.mp3` | existing `sfx('tick')` (repeated) | 0.34 | 2,060 | 0.115 s | -3.92 | -3.9 | 10 |
+

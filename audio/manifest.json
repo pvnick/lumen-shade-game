@@ -1,13 +1,13 @@
 {
   "title": "Lumen first-batch audio manifest",
-  "updated": "2026-11-30T23:30:00-05:00",
+  "updated": "2026-11-30T23:35:00-05:00",
   "timezone": "America/New_York",
-  "status": "batch_1_and_2_generated",
+  "status": "batch_1_1C_and_2_generated",
   "credits": {
     "checked_account_get_usage": false,
     "account_get_usage_error": "user_read permission still missing; not retried after that failure. Remaining balance unknown.",
     "estimate_20x1": 1516.0,
-    "used_this_turn": 5400.0,
+    "used_this_turn": 50.0,
     "used_breakdown": {
       "batch_1A_ambience": 1380.0,
       "batch_1B_sfx": 136.0,
@@ -19,6 +19,13 @@
         "prism-hollow": 900,
         "sundial-temple": 900,
         "drifting-isles": 900
+      },
+      "batch_1C_sfx": 50.0,
+      "batch_1C_sfx_per_track": {
+        "rekindle": 13,
+        "open": 15,
+        "creep": 12,
+        "tick": 10
       }
     },
     "remaining": null,
@@ -29,12 +36,14 @@
     "generations_count": 1,
     "used_batch_1": 1516.0,
     "used_batch_2_music": 5400.0,
-    "used_cumulative": 6916.0,
+    "used_cumulative": 6966.0,
     "batch_2_estimate_notes": "Six tracks at 75 s estimated 6,750 credits (1,125 each), over the ~6,000 cap, so duration was shortened to 60 s (still in the approved 60\u201390 s range). Re-estimate and actual billed cost were 5,400 (900 each). First vale take was generated and confirmed at 900 before the other five were started.",
     "batch_2_flow_id": "RJvJHmsO3hNJ7bq3ppoA",
     "batch_2_flow_url": "https://elevenlabs.io/app/flows/RJvJHmsO3hNJ7bq3ppoA",
     "batch_2_model": "eleven_music_v2_5",
-    "batch_2_generations_count": 1
+    "batch_2_generations_count": 1,
+    "used_batch_1C": 50.0,
+    "batch_1C_notes": "Generated on the existing Batch 1 flow jUQN1nf8ki05CFTZTCxQ, model eleven_text_to_sound_v3, one take each. Estimate and initial bill were 45 credits (13+15+12+5). The first tick take was nearly silent (peak about -60 dBFS) and was discarded; a second take was generated for 5 more credits and used. Total billed for 1C: 50 credits, under the ~300 cap. No quota failure."
   },
   "format": {
     "delivery": "mp3",
@@ -913,27 +922,29 @@
       "target_lufs": -16,
       "bytes": 17036,
       "duration_s": 1.355,
-      "lufs": -20.7,
-      "true_peak_dbfs": -2.9,
-      "md5": "620f12dbf0bc44a25e243ff5ac8af96d",
+      "lufs": -22.2,
+      "true_peak_dbfs": -4.5,
+      "md5": "de9c80fdb1803aec872ff4559e9e440c",
       "prompt": "Warm sanctuary lantern gently brightening as a small spirit settles beside it to rest. Soft hearth-flame whoosh blooming warmly inside glass, accompanied by a gentle calming warm celesta harmonic swell that settles into cozy stillness, comforting and tranquil, smooth fade-out. One-shot, no music bed, no voices.",
       "status": "generated",
       "generate": "elevenlabs text_to_sound_v2, short duration, loop false",
       "raw_bytes": 43918,
       "qa_flags": [],
-      "peak_dbfs": -2.89,
+      "peak_dbfs": -5.07,
       "rms_dbfs": -25.73,
       "norm": {
-        "method": "peak_to_-3dBFS_plus_limiter",
+        "method": "reencoded_from_raw_to_-4.5dB_true_peak_plus_limiter",
         "src_peak_db": -16.106651396958036,
-        "gain_db": 13.106651396958036
+        "gain_db": 11.506651396958036,
+        "mp3_overshoot_comp_db": -0.1
       },
       "credits": 16,
       "elevenlabs": {
         "node_id": "FbtUhNkeFQkuLSz8Jnio",
         "generation_id": "4EtGWYV0wVwxRgCaY4tA",
         "session_id": "XsNl8JxOgY2WNYlLiMi5"
-      }
+      },
+      "notes": "Re-encoded from the original raw take so true peak is about -4.5 dBFS (was -2.9). Same duration and file length; no new generation credits."
     },
     {
       "file": "sfx/warn.mp3",
@@ -1485,14 +1496,29 @@
       "target_duration_s": 1.2,
       "prompt_influence": 0.55,
       "target_lufs": -16,
-      "bytes": null,
-      "duration_s": null,
-      "lufs": null,
-      "true_peak_dbfs": null,
-      "md5": null,
+      "bytes": 13004,
+      "duration_s": 1.014,
+      "lufs": -21.9,
+      "true_peak_dbfs": -3.4,
+      "md5": "75734edb8599baf87832a087c43aef3a",
       "prompt": "Small lantern flame and golden light spirit gently reigniting into warmth. Crisp warm spark bloom rising into a luminous two-note ascending celesta and glass-chime shimmer, hopeful and restorative, clean natural tail. One-shot, no music bed, no voices.",
-      "status": "pending-if-credits-remain",
-      "generate": "elevenlabs text_to_sound_v2, short duration, loop false"
+      "status": "generated",
+      "generate": "elevenlabs eleven_text_to_sound_v3, loop false, generations_count=1",
+      "raw_bytes": 38484,
+      "peak_dbfs": -3.37,
+      "rms_dbfs": -27.41,
+      "qa_flags": [],
+      "norm": {
+        "method": "peak_to_-3dBFS_plus_limiter",
+        "src_peak_db": -26.28652075504677,
+        "gain_db": 23.28652075504677
+      },
+      "credits": 13,
+      "elevenlabs": {
+        "node_id": "Ydl6QVwfz5LhGREX656O",
+        "generation_id": "WEMzPMXmMeWG7da18j5t",
+        "session_id": "QqgyJzqLt4ovIYKtxZYa"
+      }
     },
     {
       "file": "sfx/open.mp3",
@@ -1517,14 +1543,29 @@
       "target_duration_s": 1.4,
       "prompt_influence": 0.55,
       "target_lufs": -16,
-      "bytes": null,
-      "duration_s": null,
-      "lufs": null,
-      "true_peak_dbfs": null,
-      "md5": null,
+      "bytes": 17324,
+      "duration_s": 1.373,
+      "lufs": -15.9,
+      "true_peak_dbfs": -3.4,
+      "md5": "fa1829ee9de8f0c426e152ec26b13fe2",
       "prompt": "Ancient sunlit stone sanctuary mechanism awakening with pure light. Subtle warm sliding sandstone resonance blooming into an airy ascending harmonic fifth on resonant bells and glass, clear magical opening cue, smooth decay. One-shot, no music bed, no voices.",
-      "status": "pending-if-credits-remain",
-      "generate": "elevenlabs text_to_sound_v2, short duration, loop false"
+      "status": "generated",
+      "generate": "elevenlabs eleven_text_to_sound_v3, loop false, generations_count=1",
+      "raw_bytes": 41828,
+      "peak_dbfs": -3.36,
+      "rms_dbfs": -18.93,
+      "qa_flags": [],
+      "norm": {
+        "method": "peak_to_-3dBFS_plus_limiter",
+        "src_peak_db": -18.032162261672976,
+        "gain_db": 15.032162261672976
+      },
+      "credits": 15,
+      "elevenlabs": {
+        "node_id": "NL195b81bNSqrO5wHOqi",
+        "generation_id": "sjtjVyhJ8ohZvOovomrV",
+        "session_id": "PTK4RIBEFTwTUPLXeumJ"
+      }
     },
     {
       "file": "sfx/creep.mp3",
@@ -1549,14 +1590,29 @@
       "target_duration_s": 1.1,
       "prompt_influence": 0.55,
       "target_lufs": -16,
-      "bytes": null,
-      "duration_s": null,
-      "lufs": null,
-      "true_peak_dbfs": null,
-      "md5": null,
+      "bytes": 14156,
+      "duration_s": 1.107,
+      "lufs": -19.4,
+      "true_peak_dbfs": -3.9,
+      "md5": "662a9ce2e5d50fc7a9f414e4916b2d89",
       "prompt": "Soft ominous shadow tide inching closer across forest ground. Low velvety rushing dark draft with a subtle descending hollow resonant hum and quiet dry rustle, uncanny and hushed without harsh noise, smooth decay. One-shot, no music, no voices.",
-      "status": "pending-if-credits-remain",
-      "generate": "elevenlabs text_to_sound_v2, short duration, loop false"
+      "status": "generated",
+      "generate": "elevenlabs eleven_text_to_sound_v3, loop false, generations_count=1",
+      "raw_bytes": 37231,
+      "peak_dbfs": -3.88,
+      "rms_dbfs": -22.06,
+      "qa_flags": [],
+      "norm": {
+        "method": "peak_to_-3dBFS_plus_limiter",
+        "src_peak_db": -27.631836195127665,
+        "gain_db": 24.0
+      },
+      "credits": 12,
+      "elevenlabs": {
+        "node_id": "YkDAy7d7a6ibImB70x5g",
+        "generation_id": "7tFpaNCqnMl4ajb59Qei",
+        "session_id": "4p1FrGYeuQxu3kVBZNK7"
+      }
     },
     {
       "file": "sfx/tick.mp3",
@@ -1581,19 +1637,37 @@
       "target_duration_s": 0.22,
       "prompt_influence": 0.65,
       "target_lufs": -16,
-      "bytes": null,
-      "duration_s": null,
-      "lufs": null,
-      "true_peak_dbfs": null,
-      "md5": null,
+      "bytes": 2060,
+      "duration_s": 0.115,
+      "lufs": -70.0,
+      "true_peak_dbfs": -3.9,
+      "md5": "8cd0971f4997343bf9339df082b7fae3",
       "prompt": "Single crisp resonant tap of a carved sandstone and brass sundial timepiece. Clean dry mineral click with a delicate short crystalline overtone, precise and calm, decay under 160 ms. Dry one-shot, no music, no voices.",
-      "status": "pending-if-credits-remain",
-      "generate": "elevenlabs text_to_sound_v2, short duration, loop false"
+      "status": "generated",
+      "generate": "elevenlabs eleven_text_to_sound_v3, loop false, generations_count=1",
+      "raw_bytes": 25946,
+      "peak_dbfs": -3.92,
+      "rms_dbfs": -29.98,
+      "qa_flags": [],
+      "norm": {
+        "method": "peak_to_-3dBFS_plus_limiter",
+        "src_peak_db": -4.447495896737081,
+        "gain_db": 1.447495896737081
+      },
+      "credits": 10,
+      "elevenlabs": {
+        "node_id": "xBvVIRTcOm3eIF4sACnK",
+        "generation_id": "W5bGSsMCmsSsQeQQH7aM",
+        "session_id": "7AzgvHbKtBhKFvkbXFQo",
+        "note": "First take (generation yLDqIom5yB9g61urwNMt, session gb3alvxsfmUq4XQjbJbF, 5 credits) peaked around -60 dBFS and was discarded. Delivery is take 2 (5 additional credits)."
+      }
     }
   ],
   "qa_notes": {
     "ambience": "Two-pass loudnorm ~-20 LUFS (measured -19.9 to -20.6). Loop seams: last-to-first sample jump -27.9 to -37.5 dBFS after 0.7s crossfade (prism-hollow used 1.2s). No clipping, none silent, all files << 3 MB.",
     "sfx": "Short one-shots often cannot measure integrated LUFS (ebur128 reports -70 / n/a). Delivery used peak-normalize to -3 dBFS plus a -1 dBFS limiter, mono 48 kHz 96 kbps MP3. No clipping. crystal-turn and death used a gentler silence trim so the peak was not cut off.",
-    "music": "Batch 2 day loops are 48 kHz stereo 96 kbps MP3, loudnorm \u2248 \u221218 LUFS (measured \u221218.3 to \u221218.8), true peak \u2264 \u22121.8 dBFS, no clipping, none silent. Beat-aligned 1.5\u20133 s equal-power crossfade plus a 250 ms post-loudnorm seam fix. Decoded MP3 loop jumps \u221235.9 to \u2212112 dBFS (vale \u221239.0), comparable to or cleaner than shipped day.mp3 (\u221233.4 dBFS). Each file is ~0.65\u20130.67 MB, well under the 3 MiB per-file Worker limit. The six tracks together are 4,161,288 bytes (3.97 MiB) and already exceed 3 MiB as a single bundle, so they will need Worker splitting (or equivalent) \u2014 as will packing them with shipped day/night/shade (3.17 MiB) or Batch 1A ambience. All six were forced instrumental (lyrics_type=instrumental, instrumental=true). Generation metadata had no lyrics. A cheap local librosa vocal-band / syllabic-AM / F0 heuristic flagged none of them; no transcription credits were spent."
+    "music": "Batch 2 day loops are 48 kHz stereo 96 kbps MP3, loudnorm \u2248 \u221218 LUFS (measured \u221218.3 to \u221218.8), true peak \u2264 \u22121.8 dBFS, no clipping, none silent. Beat-aligned 1.5\u20133 s equal-power crossfade plus a 250 ms post-loudnorm seam fix. Decoded MP3 loop jumps \u221235.9 to \u2212112 dBFS (vale \u221239.0), comparable to or cleaner than shipped day.mp3 (\u221233.4 dBFS). Each file is ~0.65\u20130.67 MB, well under the 3 MiB per-file Worker limit. The six tracks together are 4,161,288 bytes (3.97 MiB) and already exceed 3 MiB as a single bundle, so they will need Worker splitting (or equivalent) \u2014 as will packing them with shipped day/night/shade (3.17 MiB) or Batch 1A ambience. All six were forced instrumental (lyrics_type=instrumental, instrumental=true). Generation metadata had no lyrics. A cheap local librosa vocal-band / syllabic-AM / F0 heuristic flagged none of them; no transcription credits were spent.",
+    "sfx_1C": "Batch 1C one-shots are mono 48 kHz 96 kbps MP3, peak-normalized to about -3 dBFS plus a limiter (same as 1B). No clipping. tick is 0.115 s (short and subtle for repeated sundial cues). creep is 1.107 s. tick integrated LUFS is unmeasurable (ebur128 -70), as expected for a short transient.",
+    "lamp_rest": "lamp-rest.mp3 was re-encoded from the original raw take (no new credits) so true peak is -4.5 dBFS (was -2.9 / PCM peak -2.89). Duration remains 1.355 s; size is still 17,036 bytes."
   }
 }
