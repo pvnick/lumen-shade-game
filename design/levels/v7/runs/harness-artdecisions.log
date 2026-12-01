@@ -314,3 +314,46 @@
    R2 Beam and Bridge          arrive f 0.20  solo 24.7s (active 17.7s, longest lamp-to-lamp 16.3s) minM 14  plan-min 59  blind-go fails 40% (sprint 45%)  no-act fails  naive: blocked: gate shut at (28,5)
    R3 Tug at the Rim           arrive f 0.36  solo 24.7s (active 24.7s, longest lamp-to-lamp 12s) minM 16  plan-min 44  blind-go fails 88% (sprint 40%)  no-act fails  naive: goes dark at (47,5)
    R4 Rime Lantern             arrive f 0.55  solo 12.1s (active 12.1s, longest lamp-to-lamp 12.1s) minM 14  plan-min 53  blind-go fails 0% (sprint 3%)  naive: goes dark at (64,5)
+  AUDIT 640 runs (5 lamps x 16 switch states x 8 times): 0 soft-locks, worst time-to-goal 226 s
+
+== L8 The Rimeglass Crevasse [mobile]
+  default     ok    91.5 s  minM   8  ends f 0.692
+  margin15    ok    98.4 s  minM  29  ends f 0.735
+  margin25    ok    99.4 s  minM  32  ends f 0.741
+  rush        no plan
+  rushSprint  no plan
+  noAct       no plan
+  naive       goes dark at (25,5) after 20 s
+   R1 Mirror Shelf             arrive f 0.12  solo 16s (active 16s, longest lamp-to-lamp 16s) minM 22  plan-min 39  blind-go fails 48% (sprint 20%)  naive: REACHES the goal with 100%
+   R2 Beam and Bridge          arrive f 0.23  solo 22.1s (active 19.1s, longest lamp-to-lamp 19.1s) minM 57  plan-min 93  blind-go fails 35% (sprint 28%)  no-act fails  naive: goes dark at (24,5)
+   R3 Tug at the Rim           arrive f 0.37  solo 36.5s (active 31.5s, longest lamp-to-lamp 14.6s) minM 8  plan-min 32  blind-go fails 85% (sprint 48%)  no-act fails  naive: goes dark at (46,5)
+   R4 Rime Lantern             arrive f 0.65  solo 14.3s (active 14.3s, longest lamp-to-lamp 14.3s) minM 100  plan-min 72  blind-go fails 0% (sprint 0%)  naive: REACHES the goal with 100%
+   !! mobile L8 room Rime Lantern: rush, sprint and naive all pass (no catch)
+  AUDIT 640 runs (5 lamps x 16 switch states x 8 times): 0 soft-locks, worst time-to-goal 228 s
+
+MOVING WALL PEAK SPEEDS (m/s)
+  L1 cloud   shade 3.0  (slower than a walking Foto on mobile: OK)
+  L1 cloud   shade 3.0  (slower than a walking Foto on mobile: OK)
+  L1 cloud   shade 3.0  (slower than a walking Foto on mobile: OK)
+  L2 sway    wall  5.2  (crossing hazard: telegraphed rhythm)
+  L2 sway    wall  5.2  (crossing hazard: telegraphed rhythm)
+  L2 sway    wall  5.2  (crossing hazard: telegraphed rhythm)
+  L2 sway    wall  6.3  (crossing hazard: telegraphed rhythm)
+  L2 sway    wall  7.0  (crossing hazard: telegraphed rhythm)
+  L2 sway    wall  7.0  (crossing hazard: telegraphed rhythm)
+  L3 cloud   shade 2.5  (slower than a walking Foto on mobile: OK)
+  L4 rotor   wall  4.7  (crossing hazard: telegraphed rhythm)
+  L6 front   wall  2.1  (slower than a walking Foto on mobile: OK)
+  L6 front   wall  3.1  (slower than a walking Foto on mobile: OK)
+  L6 front   wall  2.1  (slower than a walking Foto on mobile: OK)
+  L7 cloud   shade 3.0  (slower than a walking Foto on mobile: OK)
+  L7 cloud   wall  2.0  (slower than a walking Foto on mobile: OK)
+  L7 cloud   shade 3.0  (slower than a walking Foto on mobile: OK)
+  L7 cloud   shade 3.0  (slower than a walking Foto on mobile: OK)
+  L8 gaze    wall  swing 10 deg/s (constant)  (crossing hazard: telegraphed rhythm)
+  L8 gaze    wall  swing 11 deg/s (constant)  (crossing hazard: telegraphed rhythm)
+  L8 front   wall  2.1  (slower than a walking Foto on mobile: OK)
+  L8 gaze    wall  swing 10 deg/s (constant)  (crossing hazard: telegraphed rhythm)
+  L8 front   wall  2.9  (slower than a walking Foto on mobile: OK)
+
+RESULT: 2 check(s) failed
