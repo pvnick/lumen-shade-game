@@ -5,10 +5,10 @@ await MeshoptDecoder.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
 let md = '';
 for (const f of fs.readdirSync('../web/packs').sort()) {
-  const d = await io.read('../web/packs/' + f); md += `\n### ${f} (${(fs.statSync('../web/packs/' + f).size / 1024).toFixed(0)} KB)\n| node | size W x H x D (m) | tris |\n|---|---|---|\n`;
+  const d = await io.read('../web/packs/' + f); md += `\n### ${f} (${(fs.statSync('../web/packs/' + f).size / 1024).toFixed(0)} KB)\n| node | size W x H x D (m) | tris | draw calls (primitives) |\n|---|---|---|---|\n`;
   for (const n of d.getRoot().listScenes()[0].listChildren()) {
-    const b = getBounds(n); let t = 0; n.traverse(c => { const m = c.getMesh(); if (m) for (const p of m.listPrimitives()) t += p.getIndices().getCount() / 3; });
-    md += `| ${n.getName()} | ${(b.max[0] - b.min[0]).toFixed(1)} x ${(b.max[1] - b.min[1]).toFixed(1)} x ${(b.max[2] - b.min[2]).toFixed(1)} | ${t} |\n`;
+    const b = getBounds(n); let t = 0, dc = 0; n.traverse(c => { const m = c.getMesh(); if (m) for (const p of m.listPrimitives()) { t += p.getIndices().getCount() / 3; dc++; } });
+    md += `| ${n.getName()} | ${(b.max[0] - b.min[0]).toFixed(1)} x ${(b.max[1] - b.min[1]).toFixed(1)} x ${(b.max[2] - b.min[2]).toFixed(1)} | ${t} | ${dc} |\n`;
   }
 }
 // cottages: logical wall footprint (= what a game collider should match) vs the full mesh AABB (roof overhang, gables)
