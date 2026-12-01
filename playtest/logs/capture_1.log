@@ -1,0 +1,2 @@
+{"walkS":21.5,"waitS":4.5,"waits":1,"acts":0,"statusS":{"sun":16.8,"dapple":2,"lamp":5.8,"shade":1.5},"meterMin":56.200000000000145,"timeline":["wait until f=0.55 (5 s waited so far)"],"end":{"state":"levelwon","deaths":0,"text":"The First Bloom opens. Foto has learned to read the sun. (0:30, 0 times gone dark)"},"frames":135}
+ERRS []

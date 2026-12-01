@@ -1,0 +1,2 @@
+{"walkS":49.3,"waitS":3.2,"waits":2,"acts":1,"statusS":{"sun":31.5,"dapple":8.3,"shade":8.4,"lamp":4.4},"meterMin":41.949999999999555,"timeline":["act pull the root-bell lever f=0.20","wait until f=0.40 (1 s waited so far)","wait until f=0.55 (3 s waited so far)"],"end":{"state":"levelwon","deaths":0,"text":"The Heartbloom opens in Foto's light. (1:02, 0 times gone dark)"},"frames":295}
+ERRS []
