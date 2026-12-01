@@ -561,6 +561,7 @@ export function attachV7(K, w) {
       kind,
       motion: spec.motion || { type: 'static', p: [0, 0, 0] },
       target: tg,
+      telegraph: spec.telegraph || null,
       pose: { p: [0, 0, 0], yaw: 0, u: 0 },
       world: [OX, 0, OZ],
       curC: 1,
@@ -714,6 +715,12 @@ export function attachV7(K, w) {
 
   const telegraphListeners = [];
   const eclipseTeleFired = new Set();
+  const activeTeleKeys = new Set();
+  const v7Warns = [];
+  let teleAcc = 0;
+  let evilCreepActive = false;
+  const teleTmpPt = new V3();
+
   function onTelegraph(fn) {
     if (typeof fn === 'function') telegraphListeners.push(fn);
     return () => {
@@ -743,6 +750,155 @@ export function attachV7(K, w) {
         eclipseTeleFired.delete(i);
       }
     }
+  }
+
+  function moverCoversPoint(m, pt, t, sw) {
+    const pose = evalMotion(m.motion, t, sw, ctx);
+    let lx = pose.p[0], lz = pose.p[2];
+    const plx = pt.x - OX, plz = pt.z - OZ;
+    if (m.kind === 'cloud' && K.sunDir.y > 0.08) {
+      const dy = Math.max(0, pose.p[1] - pt.y);
+      lx -= (K.sunDir.x / K.sunDir.y) * dy;
+      lz -= (K.sunDir.z / K.sunDir.y) * dy;
+    }
+    if (m.footprint === 'box') {
+      const yaw = (m.target.yaw ?? 0) + (pose.yaw ?? 0);
+      const c = Math.cos(yaw), s = Math.sin(yaw);
+      const px = plx - lx, pz = plz - lz;
+      const bx = c * px - s * pz, bz = s * px + c * pz;
+      return Math.abs(bx) <= m.hw + 0.5 && Math.abs(bz) <= m.hd + 0.5;
+    }
+    if (m.footprint === 'sph') {
+      return Math.hypot(plx - lx, plz - lz) <= m.r + 0.5;
+    }
+    return false;
+  }
+
+  function buildTeleSamples() {
+    const P = K.P;
+    const pts = [[P.pos.x, P.pos.y, P.pos.z]];
+    if (w.nav && Array.isArray(w.nav.nodes)) {
+      for (let i = 0; i < w.nav.nodes.length; i++) {
+        const np = w.nav.nodes[i].p;
+        if (Math.hypot(np[0] - P.pos.x, np[2] - P.pos.z) <= 10.5) {
+          pts.push([np[0], np[1], np[2]]);
+        }
+      }
+    }
+    for (let ring = 0; ring < 2; ring++) {
+      const r = ring === 0 ? 4.5 : 9.0;
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        pts.push([P.pos.x + Math.cos(a) * r, P.pos.y, P.pos.z + Math.sin(a) * r]);
+      }
+    }
+    return pts;
+  }
+
+  function updateMovingTelegraphs(dt, t) {
+    const hasZoneTele = !!(zones && zones.list.some(z => z.telegraph));
+    const hasMoverTele = movers.some(m => m.telegraph);
+    if (!hasZoneTele && !hasMoverTele) return;
+    teleAcc -= dt;
+    if (teleAcc > 0) return;
+    teleAcc = 0.22; // ~4.5 Hz
+
+    v7Warns.length = 0;
+    const seenNow = new Set();
+    const pts = buildTeleSamples();
+    const eclNow = eclipseAt(t);
+    const swlNow = eclNow ? eclipseSwell : 0;
+
+    if (hasZoneTele) {
+      for (let zi = 0; zi < zones.list.length; zi++) {
+        const z = zones.list[zi];
+        if (!z.telegraph) continue;
+        const lead = (typeof z.telegraph === 'object' && z.telegraph.lead) || 2.75;
+        const tMid = t + lead * 0.5;
+        const tFut = t + lead;
+        const eclMid = eclipseAt(tMid), swlMid = eclMid ? eclipseSwell : 0;
+        const eclFut = eclipseAt(tFut), swlFut = eclFut ? eclipseSwell : 0;
+        let hitPt = null, inSec = lead;
+        for (let pi = 0; pi < pts.length; pi++) {
+          const pp = pts[pi];
+          teleTmpPt.set(pp[0], pp[1], pp[2]);
+          if (K.nearLamp(teleTmpPt)) continue;
+          if (zones.evalZoneHit(z.id, teleTmpPt, t, w.sw, eclNow, swlNow)) continue;
+          if (zones.evalZoneHit(z.id, teleTmpPt, tMid, w.sw, eclMid, swlMid)) {
+            hitPt = pp; inSec = +(lead * 0.5).toFixed(2); break;
+          }
+          if (zones.evalZoneHit(z.id, teleTmpPt, tFut, w.sw, eclFut, swlFut)) {
+            hitPt = pp; inSec = +lead.toFixed(2); break;
+          }
+        }
+        if (hitPt) {
+          seenNow.add(z.id);
+          const kind = z.kind === 'wall' ? 'wall' : 'shade';
+          const text = (typeof z.telegraph === 'object' && z.telegraph.text)
+            || (kind === 'wall' ? 'Umbral wall approaching' : 'Moving shade approaching');
+          v7Warns.push({ key: `v7_tele_${z.id}`, text });
+          if (!activeTeleKeys.has(z.id)) {
+            activeTeleKeys.add(z.id);
+            emitTelegraph({ kind, id: z.id, inSec, text, pos: hitPt.slice() });
+          }
+        }
+      }
+    }
+
+    if (hasMoverTele) {
+      for (let mi = 0; mi < movers.length; mi++) {
+        const m = movers[mi];
+        if (!m.telegraph) continue;
+        const lead = (typeof m.telegraph === 'object' && m.telegraph.lead) || 2.75;
+        const tMid = t + lead * 0.5;
+        const tFut = t + lead;
+        let hitPt = null, inSec = lead;
+        for (let pi = 0; pi < pts.length; pi++) {
+          const pp = pts[pi];
+          teleTmpPt.set(pp[0], pp[1], pp[2]);
+          if (K.nearLamp(teleTmpPt)) continue;
+          if (moverCoversPoint(m, teleTmpPt, t, w.sw)) continue;
+          if (moverCoversPoint(m, teleTmpPt, tMid, w.sw)) {
+            hitPt = pp; inSec = +(lead * 0.5).toFixed(2); break;
+          }
+          if (moverCoversPoint(m, teleTmpPt, tFut, w.sw)) {
+            hitPt = pp; inSec = +lead.toFixed(2); break;
+          }
+        }
+        if (hitPt) {
+          seenNow.add(m.id);
+          const kind = m.kind === 'wall' ? 'wall' : 'shade';
+          const text = (typeof m.telegraph === 'object' && m.telegraph.text)
+            || (kind === 'wall' ? 'Moving wall approaching' : 'Moving shade approaching');
+          v7Warns.push({ key: `v7_tele_${m.id}`, text });
+          if (!activeTeleKeys.has(m.id)) {
+            activeTeleKeys.add(m.id);
+            emitTelegraph({ kind, id: m.id, inSec, text, pos: hitPt.slice() });
+          }
+        }
+      }
+    }
+
+    for (const k of [...activeTeleKeys]) {
+      if (!seenNow.has(k)) activeTeleKeys.delete(k);
+    }
+  }
+
+  function syncWarns() {
+    if (!v7Warns.length && (!w.warns || !w.warns.length)) return;
+    const base = Array.isArray(w.warns) ? w.warns.filter(x => !x.key || !x.key.startsWith('v7_tele_')) : [];
+    for (let i = 0; i < v7Warns.length; i++) base.push(v7Warns[i]);
+    w.warns = base;
+  }
+
+  function noteEvilCreep(leadSec) {
+    if (!evilCreepActive) {
+      evilCreepActive = true;
+      emitTelegraph({ kind: 'evil', id: 'evil_sun', inSec: +(leadSec ?? 2.5).toFixed(2), text: 'Counter-Sun approaching' });
+    }
+  }
+  function clearEvilCreep() {
+    evilCreepActive = false;
   }
 
   // 5d. Braziers (permanent switch interactables)
@@ -964,6 +1120,7 @@ export function attachV7(K, w) {
     }
     if (braziers.length) syncBraziers(w.sw);
     checkEclipseTelegraph(t);
+    updateMovingTelegraphs(dt, t);
   }
 
   function sunAt(t, sunDir, isDay) {
@@ -1144,7 +1301,7 @@ export function attachV7(K, w) {
     };
   }
 
-  w.v7 = { movers, zones, braziers, brazier, light, apply, tick, sunAt, sky, at, clear, near, zoneAt, speedMul, evalRate, eclipseAt, eclipseCap, onTelegraph, emitTelegraph, debug };
+  w.v7 = { movers, zones, braziers, brazier, light, apply, tick, sunAt, sky, at, clear, near, zoneAt, speedMul, evalRate, eclipseAt, eclipseCap, onTelegraph, emitTelegraph, syncWarns, noteEvilCreep, clearEvilCreep, debug };
 
   // Wrap def lifecycle methods ONCE per def (and supply defaults for pure-data levels)
   if (!def._v7Wrapped) {
@@ -1162,6 +1319,7 @@ export function attachV7(K, w) {
     def.tick = (w2, K2, dt, t) => {
       if (w2.v7) w2.v7.tick(dt, t);
       if (origTick) origTick(w2, K2, dt, t);
+      if (w2.v7 && w2.v7.syncWarns) w2.v7.syncWarns();
     };
     const origReset = def.reset;
     def.reset = (w2, K2) => {
@@ -1174,7 +1332,13 @@ export function attachV7(K, w) {
       }
     };
   }
-  w.v7._resetState = () => { eclipseTeleFired.clear(); };
+  w.v7._resetState = () => {
+    eclipseTeleFired.clear();
+    activeTeleKeys.clear();
+    v7Warns.length = 0;
+    teleAcc = 0;
+    evilCreepActive = false;
+  };
 
   // Initial pose at startF
   apply(w.startF * w.day, def.swInit ? def.swInit(w) : []);

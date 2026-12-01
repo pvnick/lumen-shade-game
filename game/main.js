@@ -1789,14 +1789,27 @@ function updateTelegraphs(dt, sky) {
       const up0 = smooth(0.04, 0.14, sunDir.y), lt = (p) => W.def && W.def.light ? W.def.light(W, K, p) : 0;
       for (const c of creepPts) if (c.ok) c.n = transmit(c.x, c.y + 0.5, c.z) * up0;
       const own0 = Math.max(sunExposure(P.pos), lt(P.pos));
+      // V7 ENGINE
+      const ev0 = (W.v7 && W.v7.light && W.v7.light.evil && W.v7.light.evil.effect === 'drain') ? W.v7.light.evilAt(P.pos) : 0;
+      // /V7 ENGINE
       setSunAt(t1); if (W.def) W.def.apply(W, K, t1, true);
       const up1 = smooth(0.04, 0.14, sunDir.y);
       for (const c of creepPts) if (c.ok) c.l = transmit(c.x, c.y + 0.5, c.z) * up1;
       const own1 = Math.max(sunExposure(P.pos), lt(P.pos));
+      // V7 ENGINE
+      const ev1 = (W.v7 && W.v7.light && W.v7.light.evil && W.v7.light.evil.effect === 'drain') ? W.v7.light.evilAt(P.pos) : 0;
+      // /V7 ENGINE
       setSunAt(clockT); if (W.def) W.def.apply(W, K, clockT, true);
       creepPts.forEach((c, i) => { const on = c.ok && c.n > 0.5 && c.l < 0.26; if (on) creepCount++; pos.setXYZ(i, on ? c.x : 0, on ? c.y + 0.25 : -1e4, on ? c.z : 0); });
       for (let i = creepPts.length; i < CREEP_N; i++) pos.setXYZ(i, 0, -1e4, 0);
       creepOwn = !nearLamp(P.pos) && own0 > 0.62 && own1 < 0.26;
+      // V7 ENGINE
+      if (W.v7 && W.v7.light && W.v7.light.evil && W.v7.light.evil.effect === 'drain') {
+        const evilOwn = !nearLamp(P.pos) && ev0 <= W.v7.light.evil.threshold && ev1 > W.v7.light.evil.threshold;
+        if (evilOwn) { creepOwn = true; W.v7.noteEvilCreep && W.v7.noteEvilCreep(lead / ts); }
+        else if (W.v7.clearEvilCreep) W.v7.clearEvilCreep();
+      }
+      // /V7 ENGINE
     } else for (let i = 0; i < CREEP_N; i++) pos.setXYZ(i, 0, -1e4, 0);
     pos.needsUpdate = true;
     if (creepOwn && creepHintT <= 0) { creepHintT = 8; playOrQueueCue('creep', 'The shade is creeping toward Foto: find the light!', 3); }
