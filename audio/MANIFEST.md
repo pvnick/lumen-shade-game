@@ -86,3 +86,23 @@ Delivery: mono 48 kHz 96 kbps MP3, peak-normalized to about −3 dBFS plus a lim
 | `sfx/creep.mp3` | existing `sfx('creep')` (repeated) | 0.42 | 14,156 | 1.107 s | -3.88 | -3.9 | 12 |
 | `sfx/tick.mp3` | existing `sfx('tick')` (repeated) | 0.34 | 2,060 | 0.115 s | -3.92 | -3.9 | 10 |
 
+## v7 minimal — 0-credit fallback (2026-12-01 10:02 America/New_York)
+
+WebAudio synthesis in `audio/v7/v7audio.js` plus the reused/retimed MP3s below. **0 ElevenLabs credits.** Cumulative known spend stays **6,966**. Hook names match Coder’s `setAudioHooks` signatures (see `audio/v7/INTEGRATION.md`). Paul later approved a 450-credit ElevenLabs character batch; this folder remains the fallback when a sample has not loaded.
+
+Delivery: mono MP3, 48 kHz, 96 kbps, high-passed at 150 Hz. Short cues are peak-limited (integrated LUFS often unmeasurable). Phone check: all 8 files and 27 synth/hook renders passed energy in 150–4000 Hz (35/35). `lamp-settle`, `moonpetal-chime`, and `brazier-whoomp` were re-balanced so midrange energy is audible on phone speakers (the Batch 1 `lamp-rest` / `rekindle` sources were very bright).
+
+| File | Hook | Gain | Bytes | Duration | TP dBFS | Credits | Source |
+|---|---|---:|---:|---:|---:|---:|---|
+| `v7/cloud-wind.mp3` | `onMoverTelegraph('cloud', dir, eta, 'cloud'|'train')` | 0.30 | 26,828 | 2.232 s | -16.4 | 0 | reuse-retime+ffmpeg (0 ElevenLabs credits) |
+| `v7/blacktwin-wind.mp3` | `onMoverTelegraph(type, dir, eta, 'blacktwin')` | 0.38 | 33,452 | 2.784 s | -12.6 | 0 | reuse-retime+ffmpeg (0 ElevenLabs credits) |
+| `v7/lamp-settle.mp3` | `onLampArrive() (faded if onLampRest() follows within 2 s)` | 0.24 | 19,628 | 1.632 s | -2.0 | 0 | reuse-retime+ffmpeg (0 ElevenLabs credits) |
+| `v7/moonpetal-chime.mp3` | `onMoverTelegraph(..., 'moonpetal')` | 0.36 | 12,716 | 1.056 s | -8.8 | 0 | reuse-retime+ffmpeg (0 ElevenLabs credits) |
+| `v7/hourgate-open.mp3` | `onMoverTelegraph(..., 'hourgate'|'hourgate-open')` | 0.42 | 17,036 | 1.416 s | -2.7 | 0 | reuse-retime+ffmpeg (0 ElevenLabs credits) |
+| `v7/brazier-whoomp.mp3` | `setBrazierChord(n) when n increases` | 0.46 | 14,732 | 1.224 s | -8.7 | 0 | reuse-retime+ffmpeg (0 ElevenLabs credits) |
+| `v7/good-sun-resolve.mp3` | `onLevelResolved(), or after onRimeLanternRelight() on L8` | 0.48 | 57,356 | 4.776 s | -4.0 | 0 | reuse-retime+ffmpeg (0 ElevenLabs credits) |
+| `v7/rime-lantern.mp3` | `onRimeLanternRelight()` | 0.54 | 49,004 | 4.08 s | -3.4 | 0 | reuse-retime+ffmpeg (0 ElevenLabs credits) |
+
+Also in `audio/v7/`: `v7audio.js`, `demo.html` (serve over http), `INTEGRATION.md`, `check-spectrum.mjs`.
+
+Synth-only cues (no new files): umbral hum, drink texture, heartbeat, mover telegraphs not listed above, eclipse held note + swell/release, brazier chord bed, bridge shimmer/fade, gaze whine + 60 ms lee mute, fast-forward whoosh, pool shimmer/leave, sun-swing swell, room-role intensity and L6 surge tension on the music insert.

@@ -1,12 +1,47 @@
 # Lumen v7 audio plan
 
 Written: 2026-12-01 09:48 America/New_York.
-Source work list: `design/levels/worklists/v7-sound.md` @ a12898b (Level Designer). Spec: `design/levels/v7/proposal.md` @ a12898b.
-**Planning only. No audio was generated this turn, and 0 ElevenLabs credits were spent.** Generation still needs Paul's go-ahead. Nothing here merges or deploys without that.
+Revised: 2026-12-01 10:02 America/New_York (Level Designer answers + Coder hook signatures + 0-credit build).
 
-Tone (hard rule): darkness has wrongly risen to stand as light's equal; light is rightfully supreme; Foto restores that order. Horror stays implied and subtle. No file, prompt, or hook text names any philosophy or religion. Audio stays mystical, dreamy, and instrumental: no vocals, no wordless choir, no human breath (air is wind or a draft through a hollow).
+**Default ship is the 0-credit batch** in `audio/v7/`: WebAudio synth plus reused/retimed MP3s. No ElevenLabs credits were spent on this build. A later 19-SFX character batch, if Paul approves a 450-credit cap, is optional and must keep this synth path as the fallback.
 
-Game code was read only (`/workspace/shade-game` and Coder branches). It was not modified. The `audio` branch is the only branch this plan is committed to.
+Tone (hard rule): darkness has wrongly risen to stand as light's equal; light is rightfully supreme; Foto restores that order. Horror stays implied and subtle. No file, prompt, or hook text names any philosophy or religion. Audio stays mystical, dreamy, and instrumental.
+
+---
+
+## Revision — Level Designer answers and Coder hooks (2026-12-01)
+
+### Answers (all applied)
+
+1. **Marching pools and sun-swing** get quiet cues, reuse or synth only, never louder than the wall hum (0.28) or gaze (0.36). Each pool: a soft shimmer as it moves (`kind: 'pool'`) and a falling tone 2.5–3 s before it leaves Foto (`kind: 'pool-leave'`, or `kind: 'pool'` with `eta >= 2.2`). Sun-swing: a slow, low mid swell (`kind: 'sunswing'`). Gains: pool 0.16, sun-swing 0.18.
+2. **L6 music** uses `sundial-temple`. Extra tension on surges is **DSP on the existing track** (music insert: tighter low-pass, mid peak, slight gain), pulsed when `kind === 'front'`. No new generation.
+3. **Walk in and press E:** skip the quiet arrival; keep the rest confirmation. `onLampArrive()` plays `lamp-settle`. If `onLampRest()` (helper) is called within 2 s, the settle fades and existing `sfx('lamp-rest')` stands alone.
+4. **Gaze lee** goes fully quiet in **60 ms** (inside 45–80 ms) after Foto enters a pillar’s lee. It should feel instant. Other SFX and music are not muted.
+5. **L6 has 3 braziers (a, b, c)**, lit in order on the ebbs, and they stay lit, same as L8. Chord voice cap is 3. Whoomp on each increase of `n`.
+6. **L8:** `onRimeLanternRelight()` plays the relight first, then flows into the shared good-sun resolve (about 0.55 s overlap at the tail). Do not also fire `onLevelResolved()` on L8.
+7. **Coder owns the hook names.** They adopted the proposed names. Official signatures (game/audio-hooks.js: `hooks` no-ops + `setAudioHooks(impl)` — file not yet on `origin/v7-engine` @ 5d7b619; `v7audio.js` registers at load if the module is reachable):
+
+| Hook | Signature | Origin |
+|---|---|---|
+| `onMoverTelegraph` | `(type, dir, eta, kind?)` | **Coder’s real name.** `type`: `'wall'`, `'platform'`, `'cloud'`, `'evil'`, `'eclipse'`. `dir`: unit vec3 from Foto toward the mover, or `null` (pan via `dir.x`). `eta` in seconds, once per approach 2.5–3 s ahead. **`kind` is Sound’s optional 4th argument** so the 13 mover cues (plus pool and sun-swing) can be told apart; without it the module falls back to a generic cue per `type`. |
+| `setUmbral` | `(proximity 0..1, inside)` | **Coder’s real name.** |
+| `setBurning` | `(on)` | **Coder’s real name** (boolean, not an amount). |
+| `onLampArrive` | `()` | **Coder’s real name** (no lamp id). |
+| `setFastForward` | `(on)` | **Coder’s real name** (no wait/skip mode; one whoosh). |
+| `setRoomRole` | `('rest' \| 'combine')` | **Coder’s real name.** The module also accepts `'default'` / `null` so ordinary rooms can reset; please call that or the last role will stick. |
+| `setEclipse` | `(t 0..1)` | **Coder’s real name** (scalar, not named phases). Held note follows `t`; swell one-shot at 0.7 rising; release one-shot when it later falls through 0.3. |
+| `setBrazierChord` | `(n)` | **Coder’s real name.** Whoomp when `n` increases. |
+| `setGaze` | `(near 0..1, inLee)` | **Coder’s real name.** |
+| `onRimeLanternRelight` | `()` | **Coder’s real name.** |
+| `setTimeToDark` | `(seconds)` | **Coder’s real name** (heartbeat is driven here, not from `setUmbral`). |
+
+Still **proposed helpers** (not in the official `setAudioHooks` list): `onLampRest()`, `onLevelResolved()`, `setSurgeTension(amount)`, `setGazePan(pan)`.
+
+Discrete setters fire only when the value changes. Continuous ones may be throttled to ~10 Hz; the module smooths with `setTargetAtTime`.
+
+### 0-credit build (default)
+
+Shipped on branch `audio` under `audio/v7/`. Implementer: `v7audio.js` (`init(ctx, sfxOut)` plus `getMusicInsert()`). Listen: `demo.html`. Coder notes: `INTEGRATION.md`. Phone check: `check-spectrum.mjs` — **35/35 passed** (8 files + 27 synth/hook renders). Reuse MP3s are in `audio/v7/*.mp3` (not `sfx/` — the later EL batch, if approved, goes in `audio/v7/sfx/`).
 
 ---
 
@@ -370,6 +405,8 @@ Post-process when a batch is approved: save raw bytes under `raw/`; trim silence
 ---
 
 ## 9. Open questions for the Level Designer
+
+**All seven were answered on 2026-12-01 (see the revision at the top). The answers are in the 0-credit build. The original questions are kept below for the record.**
 
 1. **Marching pools and sun-swing** are in the proposal’s mechanic table (pipe glow and hiss before a pour; sun-arc / shadow-edge only) but not in the Sound S2 list of 13. Should they stay visual-only, reuse an existing cue (for example a quiet `bough-hiss`-like air for the pipe, and no extra cue for sun-swing), or be added to the plan? No new assets are budgeted unless requested.
 2. **L6 music reuse:** this plan defaults to `sundial-temple` (continuity with L5). Do you prefer that, or more variety via `elder-canopy` at a slight rate change?
