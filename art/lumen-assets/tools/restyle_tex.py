@@ -36,7 +36,8 @@ def pastel(src,dst,desat=0.35,lift=0.15,tint=(1.0,1.0,1.0)):
     L=(rgb*np.array([0.3,0.59,0.11])).sum(2,keepdims=True)
     rgb=rgb*(1-desat)+L*desat; rgb=rgb*(1-lift)+lift; rgb*=np.array(tint)
     Image.fromarray((np.dstack([np.clip(rgb,0,1),a[...,3:]])*255).astype(np.uint8)).save(dst)
-pastel(QN+'Leaves.png',O+'Leaves_Dream.png',0.3,0.14,(0.95,1.03,1.0))
-pastel(QN+'Grass.png',O+'Grass_Dream.png',0.3,0.12,(0.95,1.03,1.0))
+# 2026-11-30 polish: foliage leaves/grass read darker than the pastel palette -> more lift, more desaturation, mint tilt
+pastel(QN+'Leaves.png',O+'Leaves_Dream.png',0.45,0.38,(0.94,1.04,1.0))
+pastel(QN+'Grass.png',O+'Grass_Dream.png',0.4,0.28,(0.94,1.04,1.0))
 pastel(QN+'Flowers.png',O+'Flowers_Dream.png',0.2,0.18,(1.0,0.97,1.03))
 print('pastel ok')

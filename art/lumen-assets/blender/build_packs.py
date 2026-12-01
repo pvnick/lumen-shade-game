@@ -199,6 +199,15 @@ def pack_trees():
     export('lumen-trees-elder', elder)
     export('lumen-trees', rest)
 
+def geometric_normals(o):
+    """2026-11-30 polish: drop the source's custom split normals (they point 'up'/'out of the bush'). With
+    three.js DoubleSide those get negated on every back-facing card, which is what made bushes and grass read
+    near-black. Geometric (smoothed per card) normals flip correctly, so both faces of a card are lit."""
+    for x in bpy.data.objects: x.select_set(False)
+    o.select_set(True); bpy.context.view_layer.objects.active = o
+    if o.data.has_custom_normals: bpy.ops.mesh.customdata_custom_splitnormals_clear()
+    for p in o.data.polygons: p.use_smooth = True
+
 # ===================================================================== FOLIAGE
 def pack_foliage():
     reset(); roots = []
@@ -207,8 +216,10 @@ def pack_foliage():
             ('Flower_3_Group', 'Flowers_A'), ('Flower_4_Group', 'Flowers_B'), ('Clover_1', 'Clover'), ('Mushroom_Common', 'Mushroom'),
             ('Mushroom_Laetiporus', 'Mushroom_Shelf'), ('Rock_Medium_1', 'Rock_A'), ('Rock_Medium_2', 'Rock_B'), ('Rock_Medium_3', 'Rock_C'),
             ('Pebble_Round_1', 'Pebble_A'), ('Pebble_Round_3', 'Pebble_B'), ('RockPath_Round_Wide', 'Stepping_Stones')]
+    LEAFY = {'Bush', 'Bush_Flowers', 'Fern', 'Plant_Broad', 'Plant_Low', 'Grass_Tall', 'Grass_Short', 'Flowers_A', 'Flowers_B', 'Clover'}
     for src, name in spec:
-        o = import_asset(f'{QN}/{src}.gltf', name); lift_vcol(o, 0.5)
+        o = import_asset(f'{QN}/{src}.gltf', name); lift_vcol(o, 0.62 if name in LEAFY else 0.5)
+        if name in LEAFY: geometric_normals(o)
         if name == 'Mushroom_Shelf': o = lod(o, 0.3, ''); bpy.data.objects.remove(bpy.data.objects[name]); o.name = name
         if name == 'Stepping_Stones': mod_apply(o, 'DECIMATE', ratio=0.2)
         roots.append(o)
@@ -228,8 +239,12 @@ def pack_foliage():
 def place(src, loc=(0, 0, 0), rot=0, d=QV):
     objs = imp(f'{d}/{src}.gltf')
     top = [o for o in objs if o.parent is None]
+    # 2026-11-30 polish: the glTF importer creates objects in QUATERNION rotation mode, so the old
+    # `rotation_euler.z += rot` was a no-op and every back/side wall, side gable and vine faced the wrong way.
+    # Compose the yaw into the world matrix instead (rotate about the piece's own origin, then move it).
+    R = Matrix.Translation(Vector(loc)) @ Matrix.Rotation(math.radians(rot), 4, 'Z')
     for t in top:
-        t.location = Vector(loc) + t.location; t.rotation_euler.z += math.radians(rot)
+        t.matrix_world = R @ t.matrix_world
     bpy.context.view_layer.update()
     return objs
 
@@ -256,6 +271,11 @@ def cottage(name, W, D):
     roof = f'Roof_RoundTiles_{W}x{D}' if os.path.exists(f'{QV}/Roof_RoundTiles_{W}x{D}.gltf') else f'Roof_RoundTiles_{D}x{W}'
     rot = 0 if roof.endswith(f'{W}x{D}') else 90
     r = place(roof, (0, 0, H), rot); parts += r
+    # centre the roof on the footprint (Roof_RoundTiles_6x4 is authored ~2.35 m off-centre along its ridge)
+    bpy.context.view_layer.update()
+    pts = [o.matrix_world @ v.co for o in r if o.type == 'MESH' for v in o.data.vertices]
+    cx = (max(p.x for p in pts) + min(p.x for p in pts)) / 2; cy = (max(p.y for p in pts) + min(p.y for p in pts)) / 2
+    for t in [o for o in r if o.parent is None]: t.matrix_world = Matrix.Translation((-cx, -cy, 0)) @ t.matrix_world
     # find ridge axis from the roof's highest vertices
     bpy.context.view_layer.update()
     pts = [o.matrix_world @ v.co for o in r if o.type == 'MESH' for v in o.data.vertices]
@@ -269,11 +289,76 @@ def cottage(name, W, D):
     else:
         parts += place(g, (0, -hd, H), 0); parts += place(g, (0, hd, H), 180)
     # door, windows (glass picks up a warm emissive in post), chimney, vines
-    parts += place('Door_1_Round', (-0.53, -hd - 0.02, 0), 0) if (W // 2) % 2 == 0 else place('Door_1_Round', (-0.53 + (-hw + 1 + 2 * ((W // 2) // 2)), -hd - 0.02, 0), 0)
+    # the door leaf's origin is its hinge edge, 0.53 m left of the opening centre; the opening is wall segment (W//2)//2
+    parts += place('Door_1_Round', (-0.53 + (-hw + 1 + 2 * ((W // 2) // 2)), -hd - 0.02, 0), 0)
     parts += place('Prop_Chimney', (hw * 0.45, hd * 0.35, H + 0.6))
     parts += place('Prop_Vine1', (-hw + 0.6, -hd - 0.12, 2.6), 0)
     parts += place('Prop_Vine2', (hw + 0.12, 0.4, 2.7), 90)
     o = join(parts, name); cleanup_empties(); ground_origin(o)
+    return o
+
+def slim_apple_crate(o):
+    """FarmCrate_Apple is 4,028 tris for a 0.7 m prop: drop the apples buried under the top layer, then decimate the
+    apples, the two turned handles and the tiny metal brackets. Planks stay as they are (2 tris each)."""
+    me = o.data; mats = [m.name.split('.')[0] for m in me.materials]   # names get .001 suffixes when other props share them
+    bm = bmesh.new(); bm.from_mesh(me); bm.faces.ensure_lookup_table()
+    seen = set(); kill = []; apple_faces = None
+    for f in list(bm.faces):
+        if f.index in seen: continue
+        st = [f]; isl = []
+        while st:
+            g = st.pop()
+            if g.index in seen: continue
+            seen.add(g.index); isl.append(g)
+            for e in g.edges:
+                for h in e.link_faces:
+                    if h.index not in seen: st.append(h)
+        if mats[isl[0].material_index] == 'MI_Trim_Props_Vertex':
+            zmax = max(v.co.z for g in isl for v in g.verts); nt = sum(len(g.verts) - 2 for g in isl)
+            # each apple is a 60-tri top + a 32-tri underside; undersides and apples buried under the top layer never show
+            if nt < 40 or zmax < 0.14: kill += isl
+            else: apple_faces = isl
+    bmesh.ops.delete(bm, geom=list({f for f in kill}), context='FACES')
+    # one hidden 'apple bed' quad under the top layer so the gaps between apples read red, not as an empty crate
+    col = bm.loops.layers.color.active or (bm.loops.layers.float_color.active if hasattr(bm.loops.layers, 'float_color') else None)
+    uvl = bm.loops.layers.uv.active
+    ref = apple_faces[0].loops[0]
+    vs = [bm.verts.new(c) for c in ((-0.27, -0.15, 0.125), (0.27, -0.15, 0.125), (0.27, 0.15, 0.125), (-0.27, 0.15, 0.125))]
+    f = bm.faces.new(vs); f.material_index = apple_faces[0].material_index; f.normal_update()
+    if f.normal.z < 0: f.normal_flip()
+    for l in f.loops:
+        if uvl: l[uvl].uv = ref[uvl].uv
+        if col: l[col] = ref[col]
+    bm.to_mesh(me); bm.free()
+    keep = {'MI_Trim_Props_Vertex': 0.2, 'MI_Trim_Metal': 0.12}
+    for x in bpy.data.objects: x.select_set(False)
+    o.select_set(True); bpy.context.view_layer.objects.active = o
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='DESELECT'); bpy.ops.object.mode_set(mode='OBJECT')
+    # decimate per material: separate, decimate, join back
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.separate(type='MATERIAL'); bpy.ops.object.mode_set(mode='OBJECT')
+    parts = [x for x in bpy.context.selected_objects]
+    for p_ in parts:
+        mn = p_.data.materials[p_.data.polygons[0].material_index].name.split('.')[0] if p_.data.polygons else ''
+        if mn in keep: mod_apply(p_, 'DECIMATE', ratio=keep[mn], use_collapse_triangulate=True)
+        elif mn == 'MI_Trim_Furniture':
+            # only the two lathe-turned handles are dense (180 tris each); collapse just those faces via a vertex group
+            vg = p_.vertex_groups.new(name='dense')
+            bm2 = bmesh.new(); bm2.from_mesh(p_.data); bm2.verts.ensure_lookup_table(); seen2 = set(); dense = []
+            for v in bm2.verts:
+                if v.index in seen2: continue
+                st = [v]; isl = []
+                while st:
+                    w = st.pop()
+                    if w.index in seen2: continue
+                    seen2.add(w.index); isl.append(w.index); st += [e.other_vert(w) for e in w.link_edges]
+                if len(isl) > 60: dense += isl     # the handles; planks are 4-8 verts each
+            bm2.free(); vg.add(dense, 1.0, 'REPLACE')
+            mod_apply(p_, 'DECIMATE', ratio=0.5, vertex_group='dense', use_collapse_triangulate=True)
+            if 'dense' in p_.vertex_groups: p_.vertex_groups.remove(p_.vertex_groups['dense'])
+    print('CRATE_PARTS', [(p_.data.materials[0].name if p_.data.materials else '', tris(p_)) for p_ in parts])
+    name = o.name
+    o = join(parts, name)
+    print('CRATE_APPLES tris', tris(o))
     return o
 
 def pack_village():
@@ -281,12 +366,14 @@ def pack_village():
     roots.append(cottage('Cottage_Small', 4, 4))
     roots.append(cottage('Cottage_Long', 6, 4))
     roots.append(cottage('Cottage_Wide', 6, 6))
+    roots.append(cottage('Cottage_Large', 8, 6))   # 8 m eave front (door side) x 6 m deep; Roof_RoundTiles_6x8 turned 90 deg, gables east/west
     for src, name, d in [('Prop_Wagon', 'Wagon', QV), ('Prop_Crate', 'Crate', QV), ('Prop_WoodenFence_Single', 'Fence', QV),
                          ('Prop_Vine1', 'Vine_Hang_A', QV), ('Prop_Vine4', 'Vine_Hang_B', QV), ('Barrel', 'Barrel', QP), ('Stall_Empty', 'Stall', QP),
                          ('Bench', 'Bench', QP), ('Lantern_Wall', 'Lantern_Wall', QP), ('Banner_1', 'Banner', QP), ('FarmCrate_Apple', 'Crate_Apples', QP),
                          ('Bucket_Wooden_1', 'Bucket', QP)]:
         o = import_asset(f'{d}/{src}.gltf', name, center=name not in ('Lantern_Wall', 'Banner', 'Vine_Hang_A', 'Vine_Hang_B'),
                          origin=name not in ('Lantern_Wall', 'Banner', 'Vine_Hang_A', 'Vine_Hang_B'))
+        if name == 'Crate_Apples': o = slim_apple_crate(o)
         roots.append(o)
     for m in bpy.data.materials:
         if m.name.startswith('MI_RoundTiles'): swap_basecolor(m, RS + '/Roof_Dream.png')
@@ -502,7 +589,27 @@ def fluted_column(name, r, h, flutes=16, mat=None, broken=False):
         edges = [e for e in bm.edges if e.is_boundary]; bmesh.ops.holes_fill(bm, edges=edges)
         for v in bm.verts:
             if v.co.z > h * 0.4: v.co.z += 0.12 * noise.noise(v.co * 6)
-    o = bm_to_obj(bm, name, mat, smooth=False); uv_project(o, 'cube', 0.3); return o
+    o = bm_to_obj(bm, name, mat, smooth=False); uv_column(o); return o
+
+def uv_column(o, around=0.5, per_m=0.125, cap=0.25):
+    """Cylindrical UVs for the columns: 0.5 texture repeat around (4 tile columns, ~0.6 m at r 0.4) and 0.125 per metre
+    upwards (1 tile = 1 m), so a 4 m column reads as four stacked drums instead of a fine checkerboard. Flat caps
+    (plinth/abacus tops, break face) get a planar map."""
+    me = o.data
+    if not me.uv_layers: me.uv_layers.new(name='UVMap')
+    uv = me.uv_layers.active.data
+    for p in me.polygons:
+        li = list(p.loop_indices)
+        if abs(p.normal.z) > 0.7:
+            for l in li:
+                c = me.vertices[me.loops[l].vertex_index].co; uv[l].uv = (c.x * cap + 0.5, c.y * cap + 0.5)
+            continue
+        cen = p.center; a0 = math.atan2(cen.y, cen.x)
+        for l in li:
+            c = me.vertices[me.loops[l].vertex_index].co; a = math.atan2(c.y, c.x)
+            while a - a0 > math.pi: a -= math.tau        # keep each face on one side of the seam
+            while a - a0 < -math.pi: a += math.tau
+            uv[l].uv = (a / math.tau * around + 0.5, c.z * per_m)
 
 def pack_temple():
     reset(); roots = []
