@@ -372,9 +372,9 @@ function applyMusicShape() {
 function pulseHeartbeat() {
   if (!ctx || !sfxBus) return;
   // Mid thud so phones hear it: 240→165 + 290→195 plus a 650 Hz click.
-  playTone({ type: 'triangle', f0: 240, f1: 165, peak: 0.38, attack: 0.006, decay: 0.12, filt: { type: 'lowpass', f: 900, Q: 0.8 } });
-  playTone({ type: 'triangle', f0: 290, f1: 195, peak: 0.30, attack: 0.006, decay: 0.10, delay: 0.135, filt: { type: 'lowpass', f: 1000, Q: 0.8 } });
-  playNoiseBurst({ peak: 0.22, attack: 0.004, decay: 0.022, f: 650, Q: 3 });
+  playTone({ type: 'triangle', f0: 240, f1: 165, peak: 0.34, attack: 0.006, decay: 0.12, filt: { type: 'lowpass', f: 900, Q: 0.8 } });
+  playTone({ type: 'triangle', f0: 290, f1: 195, peak: 0.27, attack: 0.006, decay: 0.10, delay: 0.135, filt: { type: 'lowpass', f: 1000, Q: 0.8 } });
+  playNoiseBurst({ peak: 0.18, attack: 0.004, decay: 0.022, f: 650, Q: 3 });
 }
 
 function heartbeatPeriod() {
@@ -408,7 +408,7 @@ function stopHeartbeat() {
 // ---- one-shot recipes (synth fallbacks, used when a sample is missing too) ----
 
 function cueCloud(pan, kind) {
-  const played = playBuffer('cloud-wind', kind === 'train' ? 0.32 : 0.30, pan, kind === 'train' ? 0.92 : 1);
+  const played = playBuffer('cloud-wind', kind === 'train' ? 0.24 : 0.28, pan, kind === 'train' ? 0.92 : 1);
   if (played) return;
   // Pink swell 2.2 s
   const t = now();
@@ -438,12 +438,12 @@ function cueBlacktwin(pan) {
     const s = ctx.createBufferSource(); s.buffer = rev; s.playbackRate.value = 0.80;
     const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1450;
     const pk = ctx.createBiquadFilter(); pk.type = 'peaking'; pk.frequency.value = 320; pk.gain.value = 4; pk.Q.value = 1.4;
-    const g = ctx.createGain(); g.gain.value = 0.38;
+    const g = ctx.createGain(); g.gain.value = 0.34;
     s.connect(pk); pk.connect(lp); lp.connect(g); g.connect(panned(sfxBus, pan));
     s.start(t);
     return;
   }
-  const played = playBuffer('blacktwin-wind', 0.38, pan, 1);
+  const played = playBuffer('blacktwin-wind', 0.34, pan, 1);
   if (played) return;
   if (buf) {
     // Reverse in place if we have the source buffer but not the file.
@@ -458,7 +458,7 @@ function cueBlacktwin(pan) {
     const s = ctx.createBufferSource(); s.buffer = rev; s.playbackRate.value = 0.80;
     const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1450;
     const pk = ctx.createBiquadFilter(); pk.type = 'peaking'; pk.frequency.value = 320; pk.gain.value = 4; pk.Q.value = 1.4;
-    const g = ctx.createGain(); g.gain.value = 0.38;
+    const g = ctx.createGain(); g.gain.value = 0.34;
     s.connect(pk); pk.connect(lp); lp.connect(g); g.connect(panned(sfxBus, pan));
     s.start(t);
     return;
@@ -467,7 +467,7 @@ function cueBlacktwin(pan) {
 }
 
 function cueBoughCreak(pan) {
-  if (playBuffer('bough-creak', 0.34, pan, 1)) return;
+  if (playBuffer('bough-creak', 0.28, pan, 1)) return;
   playTone({ type: 'sawtooth', f0: 240, f1: 185, peak: 0.32, attack: 0.08, decay: 0.95, pan, filt: { type: 'bandpass', f: 480, Q: 5 } });
 }
 
@@ -477,57 +477,57 @@ function cueBoughHiss(pan) {
 }
 
 function cueTideSwell(pan) {
-  if (playBuffer('tide-swell', 0.32, pan, 1)) return;
+  if (playBuffer('tide-swell', 0.76, pan, 1)) return;
   playTone({ type: 'triangle', f0: 190, f1: 250, peak: 0.26, attack: 0.6, decay: 1.5, pan });
   playNoiseBurst({ peak: 0.22, attack: 0.4, decay: 1.6, pan, f: 700, Q: 2.4 });
 }
 
 function cueTideEbb(pan) {
-  if (playBuffer('tide-ebb', 0.28, pan, 1)) return;
+  if (playBuffer('tide-ebb', 0.22, pan, 1)) return;
   playTone({ type: 'triangle', f0: 250, f1: 180, peak: 0.20, attack: 0.15, decay: 1.4, pan });
   playNoiseBurst({ peak: 0.18, attack: 0.2, decay: 1.3, pan, f: 600, Q: 2.2 });
 }
 
 function cueMoonpetal(pan) {
-  if (playBuffer('moonpetal-chime', 0.36, pan, 1)) return;
+  if (playBuffer('moonpetal-chime', 0.28, pan, 1)) return;
   playTone({ type: 'sine', f0: 1320, f1: 1760, peak: 0.22, attack: 0.01, decay: 1.0, pan });
   playTone({ type: 'sine', f0: 1760, f1: 1980, peak: 0.16, attack: 0.01, decay: 1.1, delay: 0.06, pan });
   playTone({ type: 'triangle', f0: 990, peak: 0.12, attack: 0.01, decay: 0.9, delay: 0.12, pan });
 }
 
 function cueOrrery(pan) {
-  if (playBuffer('orrery-tick', 0.28, pan, 1)) return;
+  if (playBuffer('orrery-tick', 0.30, pan, 1)) return;
   playNoiseBurst({ peak: 0.22, attack: 0.008, decay: 0.35, pan, f: 700, Q: 3 });
   playTone({ type: 'triangle', f0: 800, f1: 500, peak: 0.20, attack: 0.004, decay: 0.4, pan, filt: { type: 'bandpass', f: 800, Q: 2.5 } });
 }
 
 function cueLouvre(pan) {
-  if (playBuffer('louvre-rattle', 0.30, pan, 1)) return;
+  if (playBuffer('louvre-rattle', 0.52, pan, 1)) return;
   for (let i = 0; i < 5; i++) {
     playNoiseBurst({ peak: 0.28, attack: 0.004, decay: 0.07, delay: i * 0.09, pan, f: 1150, Q: 4 });
   }
 }
 
 function cueHourgateOpen(pan) {
-  if (playBuffer('hourgate-open', 0.42, pan, 1)) return;
+  if (playBuffer('hourgate-open', 0.35, pan, 1)) return;
   playTone({ type: 'sine', f0: 587, peak: 0.28, attack: 0.02, decay: 1.3, pan });
   playTone({ type: 'sine', f0: 880, peak: 0.20, attack: 0.02, decay: 1.4, delay: 0.04, pan });
 }
 
 function cueHourgateClose(pan) {
-  if (playBuffer('hourgate-close', 0.40, pan, 1)) return;
+  if (playBuffer('hourgate-close', 0.46, pan, 1)) return;
   playTone({ type: 'sine', f0: 587, peak: 0.28, attack: 0.015, decay: 1.0, pan });
   playTone({ type: 'sine', f0: 440, peak: 0.26, attack: 0.015, decay: 1.1, delay: 0.38, pan });
 }
 
 function cueEclipseSwell(pan) {
-  if (playBuffer('eclipse-swell', 0.36, pan, 1)) return;
+  if (playBuffer('eclipse-swell', 0.44, pan, 1)) return;
   playNoiseBurst({ peak: 0.34, attack: 0.4, decay: 1.6, pan, f: 500, Q: 1.8 });
   playTone({ type: 'triangle', f0: 220, f1: 280, peak: 0.22, attack: 0.35, decay: 1.6, pan });
 }
 
 function cueEclipseRelease(pan) {
-  if (playBuffer('eclipse-release', 0.32, pan, 1)) return;
+  if (playBuffer('eclipse-release', 0.28, pan, 1)) return;
   playNoiseBurst({ peak: 0.28, attack: 0.08, decay: 1.6, pan, f: 700, Q: 1.6 });
   playTone({ type: 'triangle', f0: 280, f1: 196, peak: 0.18, attack: 0.1, decay: 1.5, pan });
 }
@@ -541,7 +541,7 @@ function cueFrontDrum(pan) {
 }
 
 function cueWhoomp(pan) {
-  if (playBuffer('brazier-whoomp', 0.46, pan, 1)) return;
+  if (playBuffer('brazier-whoomp', 0.42, pan, 1)) return;
   playTone({ type: 'triangle', f0: 220, f1: 140, peak: 0.36, attack: 0.01, decay: 0.5, pan });
   playNoiseBurst({ peak: 0.28, attack: 0.008, decay: 0.25, pan, f: 600, Q: 1.6 });
   playTone({ type: 'sine', f0: 392, f1: 523, peak: 0.18, attack: 0.02, decay: 0.7, delay: 0.05, pan });
@@ -554,12 +554,12 @@ function cueBridgeShimmer(pan) {
 }
 
 function cueBridgeFade(pan) {
-  playTone({ type: 'triangle', f0: 1175, f1: 587, peak: 0.28, attack: 0.05, decay: 1.4, pan, filt: { type: 'bandpass', f: 1000, Q: 1.5 } });
-  playTone({ type: 'sine', f0: 1760, f1: 880, peak: 0.18, attack: 0.05, decay: 1.4, pan });
+  playTone({ type: 'triangle', f0: 1175, f1: 587, peak: 0.18, attack: 0.05, decay: 1.4, pan, filt: { type: 'bandpass', f: 1000, Q: 1.5 } });
+  playTone({ type: 'sine', f0: 1760, f1: 880, peak: 0.11, attack: 0.05, decay: 1.4, pan });
 }
 
 function cueIslet(pan) {
-  if (playBuffer('islet-rise', 0.34, pan, 1)) return;
+  if (playBuffer('islet-rise', 0.28, pan, 1)) return;
   playTone({ type: 'sawtooth', f0: 175, f1: 150, peak: 0.22, attack: 0.4, decay: 1.5, pan, filt: { type: 'bandpass', f: 280, Q: 1.8 } });
   playTone({ type: 'triangle', f0: 233, f1: 190, peak: 0.18, attack: 0.4, decay: 1.5, pan, filt: { type: 'bandpass', f: 780, Q: 3 } });
   playNoiseBurst({ peak: 0.20, attack: 0.3, decay: 1.5, pan, f: 500, Q: 1.6 });
@@ -590,8 +590,8 @@ function cueGenericPlatform(pan) {
 }
 
 function cueEvilApproach(pan) {
-  playTone({ type: 'sawtooth', f0: 494, f1: 622, peak: 0.18, attack: 0.4, decay: 1.6, pan, filt: { type: 'bandpass', f: 900, Q: 3 } });
-  playNoiseBurst({ peak: 0.14, attack: 0.5, decay: 1.6, pan, f: 1600, Q: 2.2 });
+  playTone({ type: 'sawtooth', f0: 494, f1: 622, peak: 0.34, attack: 0.4, decay: 1.6, pan, filt: { type: 'bandpass', f: 900, Q: 3 } });
+  playNoiseBurst({ peak: 0.26, attack: 0.5, decay: 1.6, pan, f: 1600, Q: 2.2 });
 }
 
 function cueWhoosh(on) {
@@ -618,7 +618,7 @@ function cueWhoosh(on) {
 }
 
 function cueLampSettle() {
-  const played = playBuffer('lamp-settle', 0.24, 0, 1);
+  const played = playBuffer('lamp-settle', 0.14, 0, 1);
   if (played) { settleSrc = played; return; }
   playTone({ type: 'sine', f0: 392, f1: 523, peak: 0.16, attack: 0.04, decay: 1.0 });
   playTone({ type: 'triangle', f0: 659, peak: 0.10, attack: 0.05, decay: 1.1, delay: 0.08 });
@@ -631,7 +631,7 @@ function fadeSettle() {
 }
 
 function cueResolve() {
-  if (playBuffer('good-sun-resolve', 0.48, 0, 1)) return;
+  if (playBuffer('good-sun-resolve', 0.40, 0, 1)) return;
   playTone({ type: 'triangle', f0: 294, peak: 0.16, attack: 0.02, decay: 1.6 });
   playTone({ type: 'triangle', f0: 330, peak: 0.15, attack: 0.02, decay: 1.6, delay: 0.32 });
   playTone({ type: 'sine', f0: 440, peak: 0.15, attack: 0.02, decay: 1.7, delay: 0.68 });
@@ -639,7 +639,7 @@ function cueResolve() {
 }
 
 function cueRimeThenResolve() {
-  const played = playBuffer('rime-lantern', 0.54, 0, 1);
+  const played = playBuffer('rime-lantern', 0.46, 0, 1);
   const lead = played && played.dur ? Math.max(0.4, played.dur - 0.55) : 3.5;
   // Flow into the shared resolve as the relight settles (level end).
   const t = now();
@@ -648,7 +648,7 @@ function cueRimeThenResolve() {
   const buf = samples.get('good-sun-resolve');
   if (buf) {
     const src = ctx.createBufferSource(); src.buffer = buf;
-    const g = ctx.createGain(); g.gain.value = 0.48;
+    const g = ctx.createGain(); g.gain.value = 0.46;
     src.connect(g); g.connect(sfxBus);
     src.start(startAt);
   } else {
@@ -732,9 +732,9 @@ function setUmbral(proximity, inside) {
   umbralProx = clamp(+proximity || 0, 0, 1);
   umbralInside = !!inside;
   const closeness = umbralProx;
-  ramp(humGain.gain, 0.28 * Math.pow(closeness, 1.6), 0.12);
+  ramp(humGain.gain, 0.22 * Math.pow(closeness, 1.6), 0.12);
   if (humClose) ramp(humClose.frequency, 240 + 340 * closeness, 0.12);
-  ramp(drinkGain.gain, umbralInside ? (drinkLoopSrc ? 0.28 : 0.36) : 0.0001, umbralInside ? 0.08 : 0.12);
+  ramp(drinkGain.gain, umbralInside ? (drinkLoopSrc ? 0.34 : 0.30) : 0.0001, umbralInside ? 0.08 : 0.12);
 }
 
 function setBurning(on) {
@@ -742,7 +742,7 @@ function setBurning(on) {
   const v = !!on;
   if (!changed('burning', v)) return;
   burning = v;
-  ramp(burnGain.gain, burning ? (burnLoopSrc ? 0.30 : 0.38) : 0.0001, burning ? 0.1 : 0.2);
+  ramp(burnGain.gain, burning ? (burnLoopSrc ? 0.36 : 0.28) : 0.0001, burning ? 0.1 : 0.2);
 }
 
 function onLampArrive() {
@@ -779,7 +779,7 @@ function setEclipse(tVal) {
   if (!ensureReady()) return;
   const t = clamp(+tVal || 0, 0, 1);
   lastEclipse = t;
-  ramp(eclipseGain.gain, 0.32 * Math.pow(t, 0.8), 0.2);
+  ramp(eclipseGain.gain, 0.045 * Math.pow(t, 0.8), 0.2);
   if (t < 0.05) {
     swellArmed = true;
     releaseArmed = false;
@@ -805,7 +805,7 @@ function setBrazierChord(n) {
   if (count > lastBrazier) cueWhoomp(0);
   lastBrazier = count;
   for (let i = 0; i < chordGains.length; i++) {
-    ramp(chordGains[i].gain, i < count ? 0.08 : 0.0001, i < count ? 0.13 : 0.3);
+    ramp(chordGains[i].gain, i < count ? 0.028 : 0.0001, i < count ? 0.13 : 0.3);
   }
 }
 
@@ -821,7 +821,7 @@ function setGaze(near, inLee) {
     // Instant quiet: complete the mute in 60 ms.
     linearTo(gazeGain.gain, 0.0001, LEE_MUTE_S);
   } else if (!lee) {
-    const target = 0.36 * Math.pow(n, 1.4);
+    const target = 0.30 * Math.pow(n, 1.4);
     ramp(gazeGain.gain, target, 0.05);
   }
   gazeLee = lee;
