@@ -1,6 +1,7 @@
 // Lumen v7 redesigned levels (L1 First Light .. L8 The Rimeglass Crevasse).
 // Built on the real v7 engine (game/movers.js, game/zones.js, game/audio-hooks.js) with no stubs/shims.
 // Map convention: 1 cell = 4 m; harness x (along level) -> local +z (north), harness row z -> local x (middle row = 0).
+import { buildWorld as buildFirstLightWorld, L1_THEME } from './assets/worlds/L1/first-light.world.js';
 
 const CELL = 4;
 const OFF = -60;
@@ -569,32 +570,8 @@ function buildL1Terrain() {
     heights,
     surface: 'grass',
     maxSlopeDeg: 22,
-    tex: 'ground_detail',
-    tileSize: 10,
-    color: 0x86ab68,
-    lowColor: 0x678a56,
-    highColor: 0xa0b47c,
-    cliffColor: 0x6f6a62,
-    pathColor: 0xcab68c,
-    paths: [
-      { width: 3.4, points: [[0, 6], [0, 35], [0, 39], [0, 58], [0, 82], [-2.5, 108], [0, 135], [5, 144], [0, 152], [0, 160], [5.5, 163], [0, 167], [-5.5, 171], [0, 178], [-2, 184], [0, 198], [0, 210], [4.2, 220], [0, 229], [-4.2, 238], [0, 246], [0, 256]] },
-      { width: 2.2, points: [[0, 59], [2.4, 59.5]] },
-      { width: 2.2, points: [[-2, 184], [-7.5, 188], [-7.5, 192], [-7.5, 195], [0, 196]] },
-    ],
-    colorAt(lx, lz, h, ny, col) {
-      // Brook & ditch beds: cool damp river stone
-      if ((lz >= 35.5 && lz <= 38.6 && Math.abs(lx) <= 10.5) || (lz >= 188.5 && lz <= 191.5 && lx >= -12.5 && lx <= -4.5)) {
-        col.setRGB(0.36, 0.48, 0.52);
-        return;
-      }
-      // Subtle atmospheric biome shift north into Act 3 basalt basin
-      const act3 = Math.max(0, Math.min(1, (lz - 196) / 28));
-      if (act3 > 0) {
-        col.r = col.r * (1 - act3 * 0.16) + 0.05 * act3;
-        col.g = col.g * (1 - act3 * 0.22);
-        col.b = col.b * (1 - act3 * 0.10) + 0.08 * act3;
-      }
-    },
+    triangulation: 'v00-v11',
+    mesh: false, // rendered by Art's 5-surface WebP splat terrain in first-light.world.js
     surfaces: [
       { rect: [-2.2, 7, 2.2, 13], surface: 'stone' },
       { rect: [-4, 246, 4, 260], surface: 'stone' },
@@ -640,17 +617,17 @@ const L1_FIRST_LIGHT = {
   killY: -10,
   drainMul: 1.5,
   rules: { shade: 14, night: 14, dapple: 3, sun: 30, wall: 50, evil: 40 },
-  theme: { skyTop: 0x4a86c0, skyHor: 0xffe0c0, skyMix: 0.52, fog: 0xbfd8c8, fogMix: 0.52, fogNear: 75, fogFar: 280, hemi: 1.0, sun: 1.12 },
+  theme: { ...L1_THEME },
   swInit: () => [0, 0],
   terrain: buildL1Terrain(),
   bounds: { walkable: L1_WALKABLE_POLY, lips: 0.5 },
   startLamp: { x: 0, z: 10, kind: 'shrine', name: 'Dawn Shrine', face: 0, offset: [0, 1.2] },
   walls: [
     { id: 'cairnEave',      height: 2.4,  thick: 1.6, color: 0x8b8374, segments: [[6.0, 68, 6.0, 74]] },
-    { id: 'spineWall',      height: 4.0,  thick: 1.6, color: 0x7a7268, segments: [[3.6, 88, 3.6, 130]] },
+    { id: 'spineWall',      height: 7.2,  thick: 1.6, color: 0x7a7268, segments: [[3.6, 86, 3.6, 134]] },
     { id: 'eastRidgeWall',  height: 5.2,  thick: 1.6, color: 0x6c665f, segments: [[7.5, 214, 7.5, 232]] },
     { id: 'leeMonolith',    height: 5.5,  thick: 1.6, color: 0x625d5a, segments: [[-6.5, 226, -6.5, 232]] },
-    { id: 'westEscarpment', height: 12.0, thick: 4.0, color: 0x5c6852, segments: [[-20, 0, -20, 196]] },
+    { id: 'westEscarpment', y: 1.0, height: 12.0, thick: 4.0, color: 0x5c6852, segments: [[-20, 0, -20, 196]] },
     // Non-occluding logs & pasture/sluice fences
     { id: 'jumpLogs', height: 0.8, thick: 1.2, occlude: false, color: 0x6d4f37, segments: [[-8, 47, 8, 47], [-2.5, 167, 2.5, 167]] },
     { id: 'fences',   height: 2.4, thick: 0.7, occlude: false, color: 0x7b634b, segments: [[-13, 62, -2.1, 62], [2.1, 62, 13, 62], [-14, 198, -2.2, 198], [2.2, 198, 14, 198]] },
@@ -776,8 +753,14 @@ const L1_FIRST_LIGHT = {
   build(K, w) {
     const { THREE } = K;
     const [OX, OZ] = L1_FIRST_LIGHT.origin;
-    const ter = w.terrain;
-    const gAt = (lx, lz) => ter ? ter.groundAt(OX + lx, OZ + lz) : 0;
+    const physTerrain = w.terrain;
+    const gAt = (lx, lz) => physTerrain ? physTerrain.groundAt(OX + lx, OZ + lz) : 0;
+
+    // Integrate Art's grounded Dawn Meadow world (5-surface Neon WebP splat terrain, far skirt,
+    // skyline, groundcover, kit set-dressing cast:false, stream ribbons, First Bloom beacon, 3-act lighting)
+    buildFirstLightWorld(K, w, { OX, OZ }, { quality: K.rawQuality || K.quality });
+    // Restore engine physics/solver terrain instance (with resolvePlayer, inBounds, raycastSun, v00->v11 groundAt)
+    w.terrain = physTerrain;
 
     // 5 non-start lamps (Dawn Shrine is created by attachV7 via startLamp; First Bloom is goal shrine)
     const lampDefs = [
@@ -790,71 +773,7 @@ const L1_FIRST_LIGHT = {
     for (const ld of lampDefs) {
       K.lamp(OX + ld.x, gAt(ld.x, ld.z), OZ + ld.z, ld.kind, ld.name);
     }
-
-    // First Bloom tall +3.5 m golden beacon spire atop Bloom Knoll (visible from z=10, z=82, z=210)
-    {
-      const gx = OX, gz = OZ + 254, gy = gAt(0, 254);
-      const grp = new THREE.Group();
-      grp.position.set(gx, gy, gz);
-      w.group.add(grp);
-      const pm = new THREE.MeshStandardMaterial({
-        color: 0xfff2c0,
-        emissive: 0xffc860,
-        emissiveIntensity: 1.9,
-      });
-      const bloom = new THREE.Group();
-      bloom.position.y = 3.2;
-      grp.add(bloom);
-      for (let i = 0; i < 6; i++) {
-        const p = new THREE.Mesh(new THREE.SphereGeometry(0.6, 10, 8), pm);
-        p.scale.set(0.5, 0.18, 1.25);
-        const a = (i / 6) * Math.PI * 2;
-        p.position.set(Math.sin(a) * 0.65, 0, Math.cos(a) * 0.65);
-        p.rotation.y = a;
-        bloom.add(p);
-      }
-      const spire = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.18, 0.42, 4.6, 10, 1, true),
-        new THREE.MeshBasicMaterial({ color: 0xffe48c, transparent: true, opacity: 0.26, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }),
-      );
-      spire.position.y = 4.2;
-      grp.add(spire);
-      const glow = new THREE.Sprite(new THREE.SpriteMaterial({
-        map: K.glowTex,
-        color: 0xffe090,
-        transparent: true,
-        opacity: 0.85,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-      }));
-      glow.position.y = 3.5;
-      glow.scale.setScalar(6.5);
-      grp.add(glow);
-      w.bloom = bloom;
-      w.goal = { x: gx, y: gy, z: gz, r: 3.4 };
-    }
-
-    // Subtle translucent brook & sluice ditch water planes (visual only, non-occluding)
-    {
-      const waterMat = new THREE.MeshStandardMaterial({
-        color: 0x5ca4c4,
-        emissive: 0x163848,
-        roughness: 0.25,
-        metalness: 0.1,
-        transparent: true,
-        opacity: 0.62,
-      });
-      const brook = new THREE.Mesh(new THREE.PlaneGeometry(22, 2.6), waterMat);
-      brook.rotation.x = -Math.PI / 2;
-      brook.position.set(OX, 0.42, OZ + 37.1);
-      brook.receiveShadow = true;
-      w.group.add(brook);
-      const ditch = new THREE.Mesh(new THREE.PlaneGeometry(8, 2.4), waterMat);
-      ditch.rotation.x = -Math.PI / 2;
-      ditch.position.set(OX - 8.5, 2.42, OZ + 190.0);
-      ditch.receiveShadow = true;
-      w.group.add(ditch);
-    }
+    w.goal = { x: OX, y: gAt(0, 254), z: OZ + 254, r: 3.4 };
 
     // Interactables: Pasture Latch (sw 0) and Sluice Bell (sw 1)
     w.inter = w.inter || [];
@@ -910,44 +829,8 @@ const L1_FIRST_LIGHT = {
       });
     }
 
-    // Ground-snapped decorative dressing (kit only, strictly cast: false, occlude: false -> identical shade on High/Mobile/Low)
-    const placeDeco = (name, lx, lz, o = {}) => {
-      placeArt(K, w, name, OX + lx, gAt(lx, lz) + (o.dy || 0), OZ + lz, { ...o, cast: false });
-    };
-    // Act 1: warm farmstead cottages, ridge oaks, creek rocks
-    placeDeco('Cottage_Small', -16, 12, { yaw: 0.35, s: 1.05 });
-    placeDeco('Cottage_Long', 18, 68, { yaw: -1.1, s: 1.0 });
-    for (const [lx, lz, sc, nm] of [
-      [-21, 4, 1.25, 'Tree_Oak_A'], [-24, 24, 1.3, 'Tree_Oak_B'], [-22, 46, 1.2, 'Tree_Oak_A'],
-      [-24, 70, 1.3, 'Tree_Oak_B'], [20, 18, 1.15, 'Tree_Oak_A'], [24, 42, 1.2, 'Tree_Oak_B'],
-      // Act 2: silhouetted oaks on ridge crests
-      [-26, 108, 1.35, 'Tree_Oak_B'], [-25, 152, 1.3, 'Tree_Oak_B'], [22, 114, 1.25, 'Tree_Oak_B'],
-      [24, 162, 1.2, 'Tree_Oak_A'], [23, 194, 1.25, 'Tree_Oak_B'],
-      // Act 3: two oaks flanking First Bloom on Bloom Knoll
-      [-11, 256, 1.25, 'Tree_Oak_A'], [11, 256, 1.25, 'Tree_Oak_A'],
-    ]) {
-      placeDeco(nm, lx, lz, { yaw: (lx * 1.7 + lz * 0.3) % 6.28, s: sc });
-    }
-    // Rock clusters framing creek banks, cairnEave, spineWall, escarpment, eastRidgeWall, leeMonolith, and western burn notches
-    for (const [lx, lz, sc, nm] of [
-      [-11, 36, 0.7, 'Rock_A'], [11, 36, 0.65, 'Rock_B'], [-11, 38.5, 0.6, 'Rock_B'], [11, 38.5, 0.7, 'Rock_A'],
-      [7.2, 69, 0.75, 'Rock_A'], [7.4, 73, 0.65, 'Rock_B'],
-      [5.5, 96, 0.85, 'Rock_B'], [5.5, 118, 0.9, 'Rock_C'], [-16, 102, 1.1, 'Rock_C'], [-17, 128, 1.05, 'Rock_B'],
-      [-17, 164, 1.15, 'Rock_C'], [17, 174, 0.95, 'Rock_B'],
-      [9.5, 218, 1.0, 'Rock_C'], [9.5, 228, 1.05, 'Rock_C'], [-8.2, 229, 1.05, 'Rock_C'],
-      [-15.5, 214, 0.95, 'Rock_C'], [-15.5, 226, 0.95, 'Rock_C'], [-15.5, 232, 0.95, 'Rock_C'], [-15.5, 246, 0.95, 'Rock_C'],
-    ]) {
-      placeDeco(nm, lx, lz, { yaw: (lx * 0.9 + lz * 0.4) % 6.28, s: sc });
-    }
-    // Lush meadow grass & wildflowers across open Act 1-2 meadow basins (snapped to terrain)
-    K.meadow([
-      [OX - 11, OZ + 4, OX + 11, OZ + 33],
-      [OX - 9.5, OZ + 40, OX + 9.5, OZ + 55],
-      [OX - 11, OZ + 64, OX + 11, OZ + 84],
-      [OX - 12, OZ + 140, OX + 12, OZ + 158],
-    ], { density: 0.14, flowers: 0.14 });
-
     // Navigation graph: walkable valley lattice + exact anchor nodes + 5 jump edges + 2 gate edges
+    const ter = physTerrain;
     const nodes = [], edges = [], id = {};
     const addNode = (name, lx, lz, extra = {}) => {
       if (id[name] !== undefined) return id[name];
@@ -1089,7 +972,8 @@ const L1_FIRST_LIGHT = {
     if (w._pastureHandle) w._pastureHandle.rotation.z = -0.4;
   },
   apply() {},
-  tick(w, K, dt) {
+  tick(w, K, dt, t) {
+    if (w._groundedWorld) w._groundedWorld.tick(dt, t);
     if (w.bloom) w.bloom.rotation.y += dt * 0.6;
     if (w._bells) {
       for (const b of w._bells) {

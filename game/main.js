@@ -2138,6 +2138,18 @@ function updateSky() {
         }
         v7CounterSun.update(camera, sunDir, { mode, eclipse: eVis.approach, travel: v7TravelTmp.set(0, 0, 1) });
       }
+      if (W._groundedWorld && W._groundedWorld.applySky) {
+        W._groundedWorld.applySky({
+          skyU,
+          fog: scene.fog,
+          hemi,
+          sun,
+          counterSun: v7CounterSun,
+          checkpoint,
+          dayFrac: clockT / DAY,
+          goalReached: state === 'levelwon' || !!W._goalReached,
+        });
+      }
     }
   } else if (v7fx) {
     v7fx.umbral.uSwell.value = 0;
@@ -2262,7 +2274,7 @@ const K = {
   dTints, lTints, PLAT, BOXG, CYLG, shaftGeo, shaftMat, fogMat, sunDir, sunExposure, transmit, rayBox, raySph, setSunAt, embers, smoke, C,
   get root() { return root; }, get boxes() { return boxes; }, get occ() { return occ; }, get cyls() { return cyls; }, get lamps() { return lamps; }, get terrain() { return activeTerrain; },
   // MOBILE v6.2: levels.js branches on 'high' | 'low' only, so mobile uses the low-detail art path
-  get P() { return P; }, get animT() { return animT; }, get DAY() { return DAY; }, get quality() { return quality === 'high' ? 'high' : 'low'; }, get camera() { return camera; },
+  get P() { return P; }, get animT() { return animT; }, get DAY() { return DAY; }, get quality() { return quality === 'high' ? 'high' : 'low'; }, get rawQuality() { return quality; }, get camera() { return camera; },
   // /MOBILE v6.2
   flashHint: (t, s) => flashHint(t, s), nearLamp: p => nearLamp(p), sfx, nudge: (pos, dur, slow) => cameraNudge(pos, dur, slow),
   get ctl() { return ctl(); },
@@ -2286,7 +2298,7 @@ function buildWorld(i) {
     w.floorSurface = w.terrain.surface;
   }
   useArrays(w);
-  if (w.terrain) {
+  if (w.terrain && def.terrain?.mesh !== false) {
     w.terrainMesh = w.terrain.buildMesh(K, { quality });
     w.group.add(w.terrainMesh.group);
   }
@@ -2295,7 +2307,7 @@ function buildWorld(i) {
   if (!K.findGround) K.findGround = findGround;
   // /V7 ENGINE
   def.build(K, w);
-  if (w.terrain && !w.terrainMesh) {
+  if (w.terrain && !w.terrainMesh && def.terrain?.mesh !== false) {
     activeTerrain = w.terrain;
     w.terrainMesh = w.terrain.buildMesh(K, { quality });
     w.group.add(w.terrainMesh.group);
@@ -2344,7 +2356,7 @@ function enterWorld(i, opts = {}) {
   if (w.def) w.def.reset(w, K);
   // V7 ENGINE
   evilSmooth = 0; v7Status = 'sun'; v7PrevStatus = 'sun'; v7DrainPerSec = 0; v7LampRestPressed = false;
-  w._rimeLit = false;
+  w._rimeLit = false; w._goalReached = false;
   if (w._rimeCrystal && v7fx) v7fx.glow(w._rimeCrystal, 0.15);
   if (v7fx) {
     v7fx.setLamps(w.lamps, w.def ? w.def.start[0] : 0, w.def ? w.def.start[2] : 0);
@@ -2428,6 +2440,7 @@ function levelDone() {
   if (!W.def?.rimeLantern) sfx('chime');
   // V7 ENGINE
   if (W.def?.rimeLantern) W._rimeLit = true;
+  W._goalReached = true;
   if (W.v7 && W.v7.onLevelDone) W.v7.onLevelDone();
   // /V7 ENGINE
   $('lvlDoneT').textContent = `${W.def.name} solved`;

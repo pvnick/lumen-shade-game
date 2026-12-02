@@ -188,8 +188,9 @@ export function createTerrain(spec, worldOrigin = [0, 0], fallbackBounds = null)
   const defaultSurface = typeof spec.surface === 'string' ? spec.surface : 'grass';
   const surfaceFn = typeof spec.surface === 'function' ? spec.surface : null;
   const surfaceRegions = Array.isArray(spec.surfaces) ? spec.surfaces : null;
+  const triV00V11 = spec.triangulation === 'v00-v11';
 
-  // Bilinear height sample at world (x, z)
+  // Height sample at world (x, z) — exact bilinear by default, or v00->v11 triangle match when requested
   function groundAt(x, z) {
     const gx = clamp((x - ox) * invResX, 0, cellsX);
     const gz = clamp((z - oz) * invResZ, 0, cellsZ);
@@ -203,12 +204,17 @@ export function createTerrain(spec, worldOrigin = [0, 0], fallbackBounds = null)
     const h10 = heights[row0 + ix + 1];
     const h01 = heights[row1 + ix];
     const h11 = heights[row1 + ix + 1];
+    if (triV00V11) {
+      return fz >= fx
+        ? h00 + (h11 - h01) * fx + (h01 - h00) * fz
+        : h00 + (h10 - h00) * fx + (h11 - h10) * fz;
+    }
     const h0 = h00 + (h10 - h00) * fx;
     const h1 = h01 + (h11 - h01) * fx;
     return h0 + (h1 - h0) * fz;
   }
 
-  // Analytic bilinear surface normal at world (x, z)
+  // Analytic surface normal at world (x, z)
   function normalAt(x, z, out) {
     const gx = clamp((x - ox) * invResX, 0, cellsX);
     const gz = clamp((z - oz) * invResZ, 0, cellsZ);
@@ -222,8 +228,19 @@ export function createTerrain(spec, worldOrigin = [0, 0], fallbackBounds = null)
     const h10 = heights[row0 + ix + 1];
     const h01 = heights[row1 + ix];
     const h11 = heights[row1 + ix + 1];
-    const dhdx = ((h10 - h00) * (1 - fz) + (h11 - h01) * fz) * invResX;
-    const dhdz = ((h01 - h00) * (1 - fx) + (h11 - h10) * fx) * invResZ;
+    let dhdx, dhdz;
+    if (triV00V11) {
+      if (fz >= fx) {
+        dhdx = (h11 - h01) * invResX;
+        dhdz = (h01 - h00) * invResZ;
+      } else {
+        dhdx = (h10 - h00) * invResX;
+        dhdz = (h11 - h10) * invResZ;
+      }
+    } else {
+      dhdx = ((h10 - h00) * (1 - fz) + (h11 - h01) * fz) * invResX;
+      dhdz = ((h01 - h00) * (1 - fx) + (h11 - h10) * fx) * invResZ;
+    }
     const invLen = 1 / Math.sqrt(dhdx * dhdx + 1 + dhdz * dhdz);
     const nxv = -dhdx * invLen;
     const nyv = invLen;
