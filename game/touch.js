@@ -299,6 +299,7 @@ export const touch = {
       };
       el.addEventListener('pointerup', endBtn);
       el.addEventListener('pointercancel', endBtn);
+      el.addEventListener('touchend', e => { e.preventDefault(); }, { passive: false });
     };
 
     bindTapBtn(elJump, () => {

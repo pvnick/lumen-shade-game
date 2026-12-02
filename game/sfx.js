@@ -135,6 +135,7 @@ sfx.refill = function refill(frac = 0.5) {
   } catch (e) {}
 };
 sfx.preload = preloadSamples;
+sfx.getBus = () => sfxOut();
 Object.defineProperties(sfx, {
   loaded: { get: () => [...buffers.keys()] },
   failed: { get: () => [...failed] },

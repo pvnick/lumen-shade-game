@@ -641,8 +641,10 @@ export function createZones(K, w, zoneSpecs, origin, ctx, umbralWallBoxes = []) 
   const unitQuadGeo = new THREE.PlaneGeometry(1, 1);
   unitQuadGeo.rotateX(-Math.PI / 2);
   const dummy = new THREE.Object3D();
+  const fx = K.v7fx || null;
+  const staticWallRects = [];
 
-  // Build 1 cheap mesh per zone (visual placeholder for Art)
+  // Build visuals per zone: real V7FX when available, cheap fallback otherwise
   for (const z of list) {
     if (!z.visual) continue;
     const mat = z.kind === 'wall' ? wallMat : shadeMat;
@@ -653,34 +655,163 @@ export function createZones(K, w, zoneSpecs, origin, ctx, umbralWallBoxes = []) 
     if (z.mechType === 'cloud' || z.mechType === 'mirror') {
       const src = z.mechType === 'mirror' ? byId.get(m.of) : z;
       const count = Math.max(1, (src && src.mech && src.mech.count) || 1);
-      const im = new THREE.InstancedMesh(unitQuadGeo, mat, count);
-      im.frustumCulled = false;
-      im.renderOrder = 1;
-      w.group.add(im);
-      z.mesh = im;
-      z.visKind = z.mechType;
+      if (z.mechType === 'mirror' && fx) {
+        const sm = src ? src.mech : m;
+        const r = z.rect || [-20, -20, 20, 20];
+        const axis = sm.axis || (src && src.shape && src.shape.axis) || 'x';
+        const len = sm.len ?? 8;
+        const span = axis === 'x' ? Math.max(2, r[3] - r[1]) : Math.max(2, r[2] - r[0]);
+        const bw = axis === 'x' ? len : span;
+        const bd = axis === 'x' ? span : len;
+        const grp = new THREE.Group();
+        const items = [];
+        for (let k = 0; k < count; k++) {
+          const holder = new THREE.Group();
+          const band = fx.umbralBand([[0, 0, bw, bd]], { y: z.visY, h: 0.22, veil: 1.4, motes: true });
+          holder.add(band.object);
+          const twin = fx.blackTwin({ r: Math.max(2.2, Math.min(len, span) * 0.42), seed: 3 + k * 7 });
+          twin.object.position.y = 5.5;
+          holder.add(twin.object);
+          grp.add(holder);
+          items.push({ holder, band, twin });
+        }
+        w.group.add(grp);
+        z.mesh = grp;
+        z.fxItems = items;
+        z.visKind = 'mirror-fx';
+      } else {
+        const im = new THREE.InstancedMesh(unitQuadGeo, mat, count);
+        im.frustumCulled = false;
+        im.renderOrder = 1;
+        w.group.add(im);
+        z.mesh = im;
+        z.visKind = z.mechType;
+      }
     } else if (z.mechType === 'shutter') {
-      const count = Math.max(1, (m.segs && m.segs.length) || 1);
-      const im = new THREE.InstancedMesh(unitQuadGeo, mat, count);
-      im.frustumCulled = false;
-      im.renderOrder = 1;
-      w.group.add(im);
-      z.mesh = im;
-      z.visKind = 'shutter';
+      const segs = m.segs || [];
+      const count = Math.max(1, segs.length);
+      if (fx && z.kind === 'wall' && segs.length) {
+        const r = z.rect || [-10, -10, 10, 10];
+        const axis = m.axis || s.axis || 'x';
+        const grp = new THREE.Group();
+        const bands = [];
+        const spans = [];
+        for (let k = 0; k < segs.length; k++) {
+          const [a, b] = segs[k];
+          const mid = (a + b) * 0.5;
+          const segLen = Math.max(0.5, b - a);
+          const cx = axis === 'x' ? OX + mid : OX + (r[0] + r[2]) * 0.5;
+          const cz = axis === 'x' ? OZ + (r[1] + r[3]) * 0.5 : OZ + mid;
+          const bw = axis === 'x' ? segLen : Math.max(0.5, r[2] - r[0]);
+          const bd = axis === 'x' ? Math.max(0.5, r[3] - r[1]) : segLen;
+          const band = fx.umbralBand([[cx, cz, bw, bd]], { y: z.visY, h: 0.22, veil: 1.1, motes: false });
+          grp.add(band.object);
+          bands.push(band);
+          if (K.lib && K.lib.has('Louvre_Span')) {
+            const sp = K.lib.clone('Louvre_Span');
+            sp.position.set(cx, z.visY + 4.0, cz);
+            if (axis === 'x') {
+              sp.rotation.y = Math.PI / 2;
+              sp.scale.set(Math.max(0.5, bd / 4.32), 1, Math.max(0.5, segLen / 4.4));
+            } else {
+              sp.scale.set(Math.max(0.5, bw / 4.32), 1, Math.max(0.5, segLen / 4.4));
+            }
+            grp.add(sp);
+            spans.push(sp);
+          }
+        }
+        w.group.add(grp);
+        z.mesh = grp;
+        z.fxBands = bands;
+        z.fxLouvre = spans.length === segs.length
+          ? fx.louvreRow({ mech: m, spans, bands, leakDrop: 4.0 })
+          : null;
+        z.visKind = 'shutter-fx';
+      } else {
+        const im = new THREE.InstancedMesh(unitQuadGeo, mat, count);
+        im.frustumCulled = false;
+        im.renderOrder = 1;
+        w.group.add(im);
+        z.mesh = im;
+        z.visKind = 'shutter';
+      }
     } else if (z.mechType === 'front') {
-      const mesh = new THREE.Mesh(unitQuadGeo, mat);
-      mesh.position.y = visY;
-      mesh.renderOrder = 1;
-      w.group.add(mesh);
-      z.mesh = mesh;
-      z.visKind = 'front';
+      if (fx && z.kind === 'wall' && z.rect) {
+        const r = z.rect;
+        const axis = m.axis || s.axis || 'x';
+        const dir = (m.dir ?? 1) >= 0 ? 1 : -1;
+        const width = axis === 'x' ? Math.max(2, r[3] - r[1]) : Math.max(2, r[2] - r[0]);
+        const depth = axis === 'x' ? Math.max(4, r[2] - r[0]) : Math.max(4, r[3] - r[1]);
+        const fFx = fx.front({ width, depth, lead: Math.min(8, Math.max(3, (m.amp || 4) * 0.9)), y: z.visY });
+        if (axis === 'x') fFx.object.rotation.y = dir > 0 ? 0 : Math.PI;
+        else fFx.object.rotation.y = dir > 0 ? -Math.PI / 2 : Math.PI / 2;
+        w.group.add(fFx.object);
+        z.mesh = fFx.object;
+        z.fxObj = fFx;
+        z.visKind = 'front-fx';
+      } else {
+        const mesh = new THREE.Mesh(unitQuadGeo, mat);
+        mesh.position.y = visY;
+        mesh.renderOrder = 1;
+        w.group.add(mesh);
+        z.mesh = mesh;
+        z.visKind = 'front';
+      }
     } else if (z.mechType === 'sway') {
-      const mesh = new THREE.Mesh(unitQuadGeo, mat);
-      mesh.position.y = visY;
-      mesh.renderOrder = 1;
-      w.group.add(mesh);
-      z.mesh = mesh;
-      z.visKind = 'sway';
+      if (fx && z.kind === 'wall') {
+        const r = z.rect || [-10, -10, 10, 10];
+        const axis = s.axis || m.axis || 'x';
+        const bw = axis === 'x' ? (s.width ?? m.width ?? 4) : Math.max(0.5, r[2] - r[0]);
+        const bd = axis === 'x' ? Math.max(0.5, r[3] - r[1]) : (s.width ?? m.width ?? 4);
+        const band = fx.umbralBand([[0, 0, bw, bd]], { y: z.visY, h: 0.22, veil: 1.5, motes: true });
+        w.group.add(band.object);
+        const lf = fx.leafFall();
+        w.group.add(lf.object);
+        z.mesh = band.object;
+        z.fxObj = band;
+        z.fxLeaf = lf;
+        z.visKind = 'sway-fx';
+      } else {
+        const mesh = new THREE.Mesh(unitQuadGeo, mat);
+        mesh.position.y = visY;
+        mesh.renderOrder = 1;
+        w.group.add(mesh);
+        z.mesh = mesh;
+        z.visKind = 'sway';
+      }
+    } else if (z.mechType === 'gaze' && fx && z.kind === 'wall') {
+      const cx = s.cx ?? m.cx ?? 0;
+      const cz = s.cz ?? m.cz ?? 0;
+      const r0 = s.r0 ?? m.r0 ?? 0;
+      const r1 = s.r1 ?? m.r1 ?? 10;
+      const arms = s.arms || m.arms || 1;
+      const armW = s.armW ?? m.armW ?? 30;
+      const gFx = fx.gaze({
+        mech: { cx, cz, r0, r1, arms, armW, center: m.center ?? 0, amp: m.amp ?? 0, period: m.period || 16, phase: m.phase || 0, pillars: m.pillars || [] },
+        origin,
+        rect: z.rect || [cx - r1, cz - r1, cx + r1, cz + r1],
+        from: z.raw.from ?? m.from,
+        lead: (typeof z.telegraph === 'object' && z.telegraph && z.telegraph.lead) || 2.75,
+        y: z.visY + 0.04,
+      });
+      w.group.add(gFx.object);
+      z.mesh = gFx.object;
+      z.fxObj = gFx;
+      z.visKind = 'gaze-fx';
+    } else if (z.mechType === 'rotor' && fx && z.kind === 'wall') {
+      const cx = s.cx ?? m.cx ?? 0;
+      const cz = s.cz ?? m.cz ?? 0;
+      const r0 = s.r0 ?? m.r0 ?? 0;
+      const r1 = s.r1 ?? m.r1 ?? 10;
+      const arms = s.arms || m.arms || 1;
+      const armW = s.armW ?? m.armW ?? 30;
+      const per = m.period || 30;
+      const sFx = fx.sectorDecal({ r0, r1, arms, width: armW, lead: Math.min(45, 360 * 2.75 / per), dir: -1, y: z.visY + 0.03 });
+      sFx.object.position.set(OX + cx, z.visY + 0.03, OZ + cz);
+      w.group.add(sFx.object);
+      z.mesh = sFx.object;
+      z.fxObj = sFx;
+      z.visKind = 'rotor-fx';
     } else if (z.mechType === 'rotor' || z.mechType === 'gaze' || s.type === 'sector' || s.type === 'wedge') {
       const cx = s.cx ?? m.cx ?? 0;
       const cz = s.cz ?? m.cz ?? 0;
@@ -699,13 +830,22 @@ export function createZones(K, w, zoneSpecs, origin, ctx, umbralWallBoxes = []) 
       z.baseR1 = r1;
     } else if (z.mechType === 'tide' || s.type === 'height') {
       const r = z.rect || [-10, -10, 10, 10];
-      const mesh = new THREE.Mesh(unitQuadGeo, mat);
-      mesh.scale.set(r[2] - r[0], 1, r[3] - r[1]);
-      mesh.position.set(OX + (r[0] + r[2]) * 0.5, s.level ?? m.base ?? 0, OZ + (r[1] + r[3]) * 0.5);
-      mesh.renderOrder = 1;
-      w.group.add(mesh);
-      z.mesh = mesh;
-      z.visKind = 'tide';
+      if (fx && z.kind === 'wall') {
+        const tFx = fx.tide([Math.max(1, r[2] - r[0]), Math.max(1, r[3] - r[1])], { y: s.level ?? m.base ?? 0 });
+        tFx.object.position.set(OX + (r[0] + r[2]) * 0.5, s.level ?? m.base ?? 0, OZ + (r[1] + r[3]) * 0.5);
+        w.group.add(tFx.object);
+        z.mesh = tFx.object;
+        z.fxObj = tFx;
+        z.visKind = 'tide-fx';
+      } else {
+        const mesh = new THREE.Mesh(unitQuadGeo, mat);
+        mesh.scale.set(r[2] - r[0], 1, r[3] - r[1]);
+        mesh.position.set(OX + (r[0] + r[2]) * 0.5, s.level ?? m.base ?? 0, OZ + (r[1] + r[3]) * 0.5);
+        mesh.renderOrder = 1;
+        w.group.add(mesh);
+        z.mesh = mesh;
+        z.visKind = 'tide';
+      }
     } else if (s.type === 'poly' && Array.isArray(s.points) && s.points.length >= 3) {
       const sh = new THREE.Shape();
       sh.moveTo(s.points[0][0], -s.points[0][1]);
@@ -720,23 +860,62 @@ export function createZones(K, w, zoneSpecs, origin, ctx, umbralWallBoxes = []) 
       z.mesh = mesh;
       z.visKind = 'poly';
     } else if (s.type === 'band') {
-      const mesh = new THREE.Mesh(unitQuadGeo, mat);
-      mesh.position.y = visY;
-      mesh.renderOrder = 1;
-      w.group.add(mesh);
-      z.mesh = mesh;
-      z.visKind = 'static-band';
+      if (fx && z.kind === 'wall') {
+        const r = z.rect || [-10, -10, 10, 10];
+        const axis = s.axis || 'x';
+        const cx = axis === 'x' ? OX + (s.center ?? 0) : OX + (r[0] + r[2]) * 0.5;
+        const cz = axis === 'x' ? OZ + (r[1] + r[3]) * 0.5 : OZ + (s.center ?? 0);
+        const bw = axis === 'x' ? (s.width ?? 4) : Math.max(0.5, r[2] - r[0]);
+        const bd = axis === 'x' ? Math.max(0.5, r[3] - r[1]) : (s.width ?? 4);
+        if (!z.windows && z.visY === 0) {
+          staticWallRects.push([cx, cz, bw, bd, 0]);
+        } else {
+          const band = fx.umbralBand([[cx, cz, bw, bd]], { y: z.visY, h: 0.22, veil: 1.5, motes: true });
+          w.group.add(band.object);
+          z.mesh = band.object;
+          z.fxObj = band;
+          z.visKind = 'window-band-fx';
+        }
+      } else {
+        const mesh = new THREE.Mesh(unitQuadGeo, mat);
+        mesh.position.y = visY;
+        mesh.renderOrder = 1;
+        w.group.add(mesh);
+        z.mesh = mesh;
+        z.visKind = 'static-band';
+      }
     } else {
       // static box
-      const mesh = new THREE.Mesh(unitQuadGeo, mat);
-      mesh.position.set(OX + (s.x ?? 0), visY, OZ + (s.z ?? 0));
-      mesh.rotation.y = s.yaw || 0;
-      mesh.scale.set(s.w ?? 2, 1, s.d ?? 2);
-      mesh.renderOrder = 1;
-      w.group.add(mesh);
-      z.mesh = mesh;
-      z.visKind = 'static-box';
+      if (fx && z.kind === 'wall') {
+        const cx = OX + (s.x ?? 0), cz = OZ + (s.z ?? 0);
+        const bw = s.w ?? 2, bd = s.d ?? 2, yaw = s.yaw || 0;
+        if (!z.windows && z.visY === 0) {
+          staticWallRects.push([cx, cz, bw, bd, yaw]);
+        } else {
+          const band = fx.umbralBand([[cx, cz, bw, bd, yaw]], { y: z.visY, h: 0.22, veil: 1.5, motes: true });
+          w.group.add(band.object);
+          z.mesh = band.object;
+          z.fxObj = band;
+          z.visKind = 'window-band-fx';
+        }
+      } else {
+        const mesh = new THREE.Mesh(unitQuadGeo, mat);
+        mesh.position.set(OX + (s.x ?? 0), visY, OZ + (s.z ?? 0));
+        mesh.rotation.y = s.yaw || 0;
+        mesh.scale.set(s.w ?? 2, 1, s.d ?? 2);
+        mesh.renderOrder = 1;
+        w.group.add(mesh);
+        z.mesh = mesh;
+        z.visKind = 'static-box';
+      }
     }
+  }
+
+  // Merge all static ground-level umbral wall rects into ONE V7FX umbralBand (3 draw calls total per level)
+  let staticWallBand = null;
+  if (fx && staticWallRects.length) {
+    staticWallBand = fx.umbralBand(staticWallRects, { y: 0, h: 0.22, veil: 1.5, motes: true });
+    w.group.add(staticWallBand.object);
   }
 
   function clockAt(t, eclipse) {
@@ -795,6 +974,10 @@ export function createZones(K, w, zoneSpecs, origin, ctx, umbralWallBoxes = []) 
       if (!z.mesh) continue;
       if (z.windows) {
         const winOn = inDayWindows(ck, z.windows);
+        if (z.visKind === 'window-band-fx' && z.fxObj) {
+          z.fxObj.setOn(winOn ? 1 : 0);
+          continue;
+        }
         z.mesh.visible = winOn;
         if (!winOn) continue;
       }
@@ -803,7 +986,111 @@ export function createZones(K, w, zoneSpecs, origin, ctx, umbralWallBoxes = []) 
       const swl = (eclipse && z.kind === 'wall') ? swell : 0;
       const visY = z.visY + (z.kind === 'wall' ? 0.09 : 0.06);
 
-      if (z.visKind === 'static-box') {
+      if (z.visKind === 'window-band-fx') {
+        z.fxObj && z.fxObj.setOn(1);
+      } else if (z.visKind === 'sway-fx') {
+        const r = z.rect || [-10, -10, 10, 10];
+        const axis = s.axis || m.axis || 'x';
+        const baseCenter = s.center ?? m.center ?? 0;
+        const per = m.period || 12;
+        const ph = m.phase || 0;
+        const ctr = baseCenter + (m.amp ?? 0) * Math.sin(TWO_PI * (tw + ph) / per);
+        const futCtr = baseCenter + (m.amp ?? 0) * Math.sin(TWO_PI * (tw + 2.75 + ph) / per);
+        if (axis === 'x') {
+          z.mesh.position.set(OX + ctr, 0, OZ + (r[1] + r[3]) * 0.5);
+          if (z.fxLeaf) { z.fxLeaf.setTarget(OX + futCtr, OZ + (r[1] + r[3]) * 0.5, Math.max(2.5, (s.width ?? m.width ?? 4) * 0.5), z.visY); z.fxLeaf.setOn(Math.abs(futCtr - ctr) > 0.4 ? 0.75 : 0.25); }
+        } else {
+          z.mesh.position.set(OX + (r[0] + r[2]) * 0.5, 0, OZ + ctr);
+          if (z.fxLeaf) { z.fxLeaf.setTarget(OX + (r[0] + r[2]) * 0.5, OZ + futCtr, Math.max(2.5, (s.width ?? m.width ?? 4) * 0.5), z.visY); z.fxLeaf.setOn(Math.abs(futCtr - ctr) > 0.4 ? 0.75 : 0.25); }
+        }
+      } else if (z.visKind === 'rotor-fx') {
+        z.fxObj.set(-rotorBaseAngle(m, tw) * DEG2RAD);
+      } else if (z.visKind === 'gaze-fx') {
+        z.fxObj.update(tw);
+      } else if (z.visKind === 'tide-fx') {
+        if (z.mechType === 'tide') {
+          const lvl = tideLevel(z, tw, ck);
+          const futLvl = tideLevel(z, tw + 3.0, ck);
+          const warn = clamp01((futLvl - lvl) / Math.max(0.25, m.amp || 1));
+          z.fxObj.set(lvl + 0.05, warn);
+        }
+      } else if (z.visKind === 'shutter-fx') {
+        if (z.fxLouvre) {
+          z.fxLouvre.update(tw, K.sunDir);
+        } else if (z.fxBands) {
+          const segs = m.segs || [];
+          const period = m.period || 16, open = m.open ?? 7, step = m.step ?? 2.86, phase = m.phase || 0;
+          for (let k = 0; k < segs.length; k++) {
+            const ph = posMod(tw + phase - k * step, period);
+            z.fxBands[k].setOn(ph >= open ? 1 : 0);
+          }
+        }
+      } else if (z.visKind === 'front-fx') {
+        const r = z.rect;
+        const reach = r ? frontReach(z, tw, sw, ck, swl) : 0;
+        if (!r || reach <= 0.01) {
+          z.mesh.visible = false;
+        } else {
+          z.mesh.visible = true;
+          const axis = m.axis || s.axis || 'x';
+          const dir = (m.dir ?? 1) >= 0 ? 1 : -1;
+          const span = axis === 'x' ? (r[2] - r[0]) : (r[3] - r[1]);
+          const cl = Math.min(span, reach);
+          if (axis === 'x') {
+            const ex = dir > 0 ? r[0] + cl : r[2] - cl;
+            z.mesh.position.set(OX + ex, 0, OZ + (r[1] + r[3]) * 0.5);
+          } else {
+            const ez = dir > 0 ? r[1] + cl : r[3] - cl;
+            z.mesh.position.set(OX + (r[0] + r[2]) * 0.5, 0, OZ + ez);
+          }
+          const futReach = frontReach(z, tw + 2.75, sw, ck, swl);
+          const lean = clamp01((futReach - reach) / Math.max(1, (m.amp || 4) * 0.5));
+          const surge = clamp01((reach - (Array.isArray(m.base) ? m.base[0] : (m.base ?? 0))) / Math.max(1, m.amp || 4));
+          z.fxObj.set(lean, surge);
+        }
+      } else if (z.visKind === 'mirror-fx') {
+        const src = byId.get(m.of);
+        const sm = src ? src.mech : m;
+        const r = z.rect || [-20, -20, 20, 20];
+        const count = sm.count || 1;
+        const hidden = ck.night && !sm.atNight;
+        const axis = sm.axis || (src && src.shape && src.shape.axis) || 'x';
+        const speed = sm.speed ?? 2.5;
+        const period = sm.period || 30;
+        const track = period * speed;
+        const dir = (sm.dir ?? 1) >= 0 ? 1 : -1;
+        const head = (sm.from ?? 0) + dir * posMod((tw + (sm.phase || 0)) * speed, Math.max(1e-6, track));
+        const gap = sm.gap || 0;
+        const len = sm.len ?? 8;
+        const mirrorSameAxis = m.axis === axis;
+        const mDir = mirrorSameAxis ? -dir : dir;
+        for (let k = 0; k < z.fxItems.length; k++) {
+          const it = z.fxItems[k];
+          let lo, hi;
+          const h = head - dir * k * gap;
+          lo = (dir > 0 ? h - len : h);
+          hi = (dir > 0 ? h : h + len);
+          if (mirrorSameAxis) {
+            const nLo = 2 * (m.about ?? 0) - hi;
+            const nHi = 2 * (m.about ?? 0) - lo;
+            lo = nLo; hi = nHi;
+          }
+          const rLo = axis === 'x' ? r[0] : r[1];
+          const rHi = axis === 'x' ? r[2] : r[3];
+          const mid = (lo + hi) * 0.5;
+          const vis = !hidden && hi > rLo && lo < rHi;
+          it.holder.visible = vis;
+          if (vis) {
+            if (axis === 'x') {
+              it.holder.position.set(OX + mid, 0, OZ + (r[1] + r[3]) * 0.5);
+              it.twin.setVel(mDir * speed, 0);
+            } else {
+              it.holder.position.set(OX + (r[0] + r[2]) * 0.5, 0, OZ + mid);
+              it.twin.setVel(0, mDir * speed);
+            }
+          }
+        }
+      } else if (z.visKind === 'static-box') {
         z.mesh.scale.set((s.w ?? 2) + swl * 2, 1, (s.d ?? 2) + swl * 2);
       } else if (z.visKind === 'static-band') {
         const r = z.rect || [-10, -10, 10, 10];

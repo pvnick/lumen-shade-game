@@ -6,10 +6,23 @@
 # v7fx.js is NOT served from here: copy it into game/assets/v7/ so esbuild bundles it with the game.
 import json, base64, os
 HERE = os.path.dirname(os.path.abspath(__file__)); W = os.path.join(HERE, '..', 'web') + '/'
+ROOT = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
 FILES = ['lumen-v7.glb', 'umbral_ink.webp', 'counter_sun_corona.webp', 'sun_flame.webp']
-MIME = {'.glb': 'model/gltf-binary', '.webp': 'image/webp'}
+MIME = {'.glb': 'model/gltf-binary', '.webp': 'image/webp', '.mp3': 'audio/mpeg'}
 name = 'lumen-asset-v7'
 table = {('/assets/v7/' + f): [MIME[os.path.splitext(f)[1]], base64.b64encode(open(W + f, 'rb').read()).decode()] for f in FILES}
+raw = sum(os.path.getsize(W + f) for f in FILES)
+audio_v7 = os.path.join(ROOT, 'audio', 'v7')
+if os.path.isdir(audio_v7):
+    for sub in ('', 'sfx'):
+        d = os.path.join(audio_v7, sub) if sub else audio_v7
+        if not os.path.isdir(d): continue
+        for fn in sorted(os.listdir(d)):
+            if not fn.endswith('.mp3'): continue
+            fp = os.path.join(d, fn)
+            route = f'/audio/v7/{sub}/{fn}' if sub else f'/audio/v7/{fn}'
+            table[route] = [MIME['.mp3'], base64.b64encode(open(fp, 'rb').read()).decode()]
+            raw += os.path.getsize(fp)
 worker = 'const FILES = ' + json.dumps(table) + """;
 const CACHE = new Map();
 export default { async fetch(request) {
@@ -26,6 +39,5 @@ const r = await cloudflare.request({ method: 'PUT', path: `/accounts/${accountId
 return { script: '""" + name + """', success: r.success, errors: r.errors };
 }"""
 out = os.path.join(HERE, 'deploy-asset-v7.js'); open(out, 'w').write(payload)
-raw = sum(os.path.getsize(W + f) for f in FILES)
-print(f'{os.path.basename(out)}  files={len(FILES)}  raw={raw/1e6:.3f} MB  payload={len(payload)/1e6:.3f} MB  (limit 3 MB)')
+print(f'{os.path.basename(out)}  files={len(table)}  raw={raw/1e6:.3f} MB  payload={len(payload)/1e6:.3f} MB  (limit 3 MB)')
 assert len(payload) < 3e6

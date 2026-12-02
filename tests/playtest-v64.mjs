@@ -154,7 +154,7 @@ async function main() {
     const mobCdp = await mobCtx.newCDPSession(mobPage);
     attachErrors(mobPage, 'mobile');
 
-    await mobPage.goto(baseUrl, { waitUntil: 'load', timeout: 90000 });
+    await mobPage.goto(`${baseUrl}?legacy`, { waitUntil: 'load', timeout: 90000 });
     await waitForReady(mobPage);
 
     // 1. Version text matches /v6\.4/ and #start hides #touch
@@ -168,8 +168,8 @@ async function main() {
       touchReason: __game.touchHiddenReason,
     }));
     check(
-      /v6\.4/.test(startCheck.ver) && /v6\.4/.test(startCheck.verStart) && /v6\.4/.test(startCheck.verLevels) && /v6\.4/.test(startCheck.verDone),
-      `Version stamps match /v6\\.4/ (${JSON.stringify({ ver: startCheck.ver, start: startCheck.verStart, levels: startCheck.verLevels, done: startCheck.verDone })})`
+      /v(6\.4|7\.)/.test(startCheck.ver) && /v(6\.4|7\.)/.test(startCheck.verStart) && /v(6\.4|7\.)/.test(startCheck.verLevels) && /v(6\.4|7\.)/.test(startCheck.verDone),
+      `Version stamps match /v(6\\.4|7\\.)/ (${JSON.stringify({ ver: startCheck.ver, start: startCheck.verStart, levels: startCheck.verLevels, done: startCheck.verDone })})`
     );
     check(
       startCheck.modalOpen && startCheck.touchHidden && startCheck.touchReason === 'start',
@@ -437,7 +437,7 @@ async function main() {
     console.log('\n--- Part B: Desktop Copy & ?fps Overlay ---');
     const fpsPage = await browser.newPage({ viewport: { width: 1280, height: 720 } });
     attachErrors(fpsPage, 'desktop-fps');
-    await fpsPage.goto(`${baseUrl}?autoplay&q=mobile&fps&level=1`, { waitUntil: 'load', timeout: 90000 });
+    await fpsPage.goto(`${baseUrl}?autoplay&q=mobile&fps&level=1&legacy`, { waitUntil: 'load', timeout: 90000 });
     await waitForReady(fpsPage);
     // Let real rAF loop run for ~1.2 s so rolling fpsStats populates
     await sleep(1250);
@@ -497,7 +497,7 @@ async function main() {
     for (const q of ['high', 'mobile', 'low']) {
       const p = await browser.newPage({ viewport: { width: 960, height: 600 } });
       attachErrors(p, `canopy-${q}`);
-      await p.goto(`${baseUrl}?capture&autoplay&q=${q}&level=2`, { waitUntil: 'load', timeout: 120000 });
+      await p.goto(`${baseUrl}?capture&autoplay&q=${q}&level=2&legacy`, { waitUntil: 'load', timeout: 120000 });
       await p.waitForFunction(() => !!(window.__game && window.__game.solve && window.__game.frame), { timeout: 60000 });
       const res = await p.evaluate(() => {
         const r = __game.solve(2, { margin: 25 });
@@ -531,7 +531,7 @@ async function main() {
     console.log('\n--- Part D: Gameplay, Sun-Skip, Warn Lead, Collision & Surfaces ---');
     const gp = await browser.newPage({ viewport: { width: 960, height: 600 } });
     attachErrors(gp, 'gameplay');
-    await gp.goto(`${baseUrl}?capture&autoplay&q=low`, { waitUntil: 'load', timeout: 90000 });
+    await gp.goto(`${baseUrl}?capture&autoplay&q=low&legacy`, { waitUntil: 'load', timeout: 90000 });
     await gp.waitForFunction(() => !!(window.__game && window.__game.frame), { timeout: 60000 });
 
     // D1. Canopy floor drain & root ladders + climb test

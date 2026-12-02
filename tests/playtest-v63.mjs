@@ -352,7 +352,7 @@ async function main() {
     });
     check(!uiInputRes.touchHelp.includes('E at a lamp'), `Item 5 Start-card #controlsTouch removed 'E at a lamp'`);
     check(/Sprint/i.test(uiInputRes.touchHelp) && /Restart/i.test(uiInputRes.touchHelp), `Item 5 Start-card #controlsTouch mentions Sprint and Restart`);
-    check(/v6\.[34]/.test(uiInputRes.verStart) && /v6\.[34]/.test(uiInputRes.verHud), `Item 5 Version stamp is v6.3/v6.4 ('${uiInputRes.verStart}' / '${uiInputRes.verHud}')`);
+    check(/v(6\.[34]|7\.)/.test(uiInputRes.verStart) && /v(6\.[34]|7\.)/.test(uiInputRes.verHud), `Item 5 Version stamp is v6.3+/v7.x ('${uiInputRes.verStart}' / '${uiInputRes.verHud}')`);
     check(uiInputRes.hasSprintKey && uiInputRes.hasRestartKey && uiInputRes.hasButtons, `Item 5 input.sprint/restart & #tSprint/#tRestart exist`);
     check(uiInputRes.sprintStillHeld && uiInputRes.sprintSpd > uiInputRes.walkSpd + 2.0, `Item 5 sprint held level boosts speed (${uiInputRes.walkSpd} -> ${uiInputRes.sprintSpd} m/s)`);
     check(uiInputRes.afterRestartClock < 20 && uiInputRes.restartCleared, `Item 5 restart edge resets maze & clears (clockT=${uiInputRes.afterRestartClock}, cleared=${uiInputRes.restartCleared})`);

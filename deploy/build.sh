@@ -69,6 +69,7 @@ export default { async fetch(request, env) { const u = new URL(request.url);
   if (M) return M.fetch(request);
   if (u.pathname.startsWith('/audio/music/')) return new Response('not found', { status: 404 });
   if (u.pathname.startsWith('/audio/ambience/') || u.pathname.startsWith('/audio/sfx/')) return env.ASSET_AUDIO.fetch(request);
+  if (u.pathname.startsWith('/assets/v7/') || u.pathname.startsWith('/audio/v7/')) return env.ASSET_V7.fetch(request);
   if (u.pathname === '/assets/foto.glb') return env.ASSET_FOTO.fetch(request);
   const AP = { 'lumen-trees-elder.glb': 'ASSET_FOREST', 'lumen-temple.glb': 'ASSET_FOREST', 'lumen-trees.glb': 'ASSET_NATURE',
     'lumen-foliage.glb': 'ASSET_NATURE', 'lumen-village.glb': 'ASSET_WORLD', 'lumen-mystic.glb': 'ASSET_WORLD' };
@@ -123,7 +124,8 @@ const metadata = { main_module: 'worker.js', compatibility_date: '2026-11-01', b
   { type: 'service', name: 'ASSET_WORLD', service: 'lumen-asset-world' },
   { type: 'service', name: 'ASSET_AUDIO', service: 'lumen-asset-audio' },
   { type: 'service', name: 'ASSET_MUSIC_A', service: 'lumen-asset-music-a' },
-  { type: 'service', name: 'ASSET_MUSIC_B', service: 'lumen-asset-music-b' } ] };
+  { type: 'service', name: 'ASSET_MUSIC_B', service: 'lumen-asset-music-b' },
+  { type: 'service', name: 'ASSET_V7', service: 'lumen-asset-v7' } ] };
 const form = new FormData();
 form.append('metadata', new Blob([JSON.stringify(metadata)], { type: 'application/json' }));
 form.append('worker.js', new Blob([code], { type: 'application/javascript+module' }), 'worker.js');
@@ -136,5 +138,7 @@ PY
 
 python3 "$ROOT/deploy/build-asset-audio.py"
 python3 "$ROOT/deploy/build-asset-music.py"
-ls -l "$OUT/lumen-standalone.html"
+python3 "$ROOT/art/v7/deploy/build-asset-v7-worker.py"
+cp "$ROOT/art/v7/deploy/deploy-asset-v7.js" "$OUT/deploy-asset-v7.js"
+ls -l "$OUT/lumen-standalone.html" "$OUT/deploy-asset-v7.js"
 echo -n "deploy-worker.js gzip bytes: "; gzip -c "$OUT/deploy-worker.js" | wc -c

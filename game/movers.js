@@ -1433,8 +1433,12 @@ export function attachV7(K, w) {
     for (let i = 0; i < braziers.length; i++) {
       const b = braziers[i];
       const lit = !!(swArr && swArr[b.sw]);
-      b.flame.visible = lit;
-      b.glow.visible = lit;
+      if (b.fx) {
+        if (lit && !b.fx.lit) b.fx.light();
+      } else {
+        b.flame.visible = lit;
+        b.glow.visible = lit;
+      }
     }
   }
   function brazier(spec) {
@@ -1443,32 +1447,40 @@ export function attachV7(K, w) {
     const wx = OX + bx, wz = OZ + bz;
     const swIdx = spec.sw ?? 0;
     const bName = spec.name || 'Sun Brazier';
-    if (!brazierPedGeo) {
-      brazierPedGeo = new THREE.CylinderGeometry(0.45, 0.32, 0.9, 8);
-      brazierPedMat = new THREE.MeshStandardMaterial({ color: 0x4a423a, roughness: 0.7, metalness: 0.45 });
-      brazierFlameGeo = new THREE.ConeGeometry(0.28, 0.72, 7);
-      brazierFlameMat = new THREE.MeshBasicMaterial({ color: 0xffb840 });
-      brazierGlowMat = new THREE.SpriteMaterial({
-        map: K.glowTex, color: 0xffb848, transparent: true, opacity: 0.85,
-        depthWrite: false, blending: THREE.AdditiveBlending,
-      });
-    }
     const grp = new THREE.Group();
     grp.position.set(wx, by, wz);
-    const ped = new THREE.Mesh(brazierPedGeo, brazierPedMat);
-    ped.position.y = 0.45;
-    ped.castShadow = true;
-    ped.receiveShadow = true;
-    grp.add(ped);
-    const flame = new THREE.Mesh(brazierFlameGeo, brazierFlameMat);
-    flame.position.y = 1.15;
-    flame.visible = !!(w.sw && w.sw[swIdx]);
-    grp.add(flame);
-    const glow = new THREE.Sprite(brazierGlowMat);
-    glow.position.y = 1.25;
-    glow.scale.setScalar(2.4);
-    glow.visible = flame.visible;
-    grp.add(glow);
+    let flame = null, glow = null, bFx = null;
+    if (K.lib && K.lib.has('Sun_Brazier') && K.v7fx) {
+      const mdl = K.lib.clone('Sun_Brazier');
+      bFx = K.v7fx.brazier(mdl);
+      if (w.sw && w.sw[swIdx]) bFx.light();
+      grp.add(mdl);
+    } else {
+      if (!brazierPedGeo) {
+        brazierPedGeo = new THREE.CylinderGeometry(0.45, 0.32, 0.9, 8);
+        brazierPedMat = new THREE.MeshStandardMaterial({ color: 0x4a423a, roughness: 0.7, metalness: 0.45 });
+        brazierFlameGeo = new THREE.ConeGeometry(0.28, 0.72, 7);
+        brazierFlameMat = new THREE.MeshBasicMaterial({ color: 0xffb840 });
+        brazierGlowMat = new THREE.SpriteMaterial({
+          map: K.glowTex, color: 0xffb848, transparent: true, opacity: 0.85,
+          depthWrite: false, blending: THREE.AdditiveBlending,
+        });
+      }
+      const ped = new THREE.Mesh(brazierPedGeo, brazierPedMat);
+      ped.position.y = 0.45;
+      ped.castShadow = true;
+      ped.receiveShadow = true;
+      grp.add(ped);
+      flame = new THREE.Mesh(brazierFlameGeo, brazierFlameMat);
+      flame.position.y = 1.15;
+      flame.visible = !!(w.sw && w.sw[swIdx]);
+      grp.add(flame);
+      glow = new THREE.Sprite(brazierGlowMat);
+      glow.position.y = 1.25;
+      glow.scale.setScalar(2.4);
+      glow.visible = flame.visible;
+      grp.add(glow);
+    }
     w.group.add(grp);
 
     let justLit = false;
@@ -1496,7 +1508,7 @@ export function attachV7(K, w) {
       },
     };
     w.inter.push(inter);
-    const rec = { id, sw: swIdx, name: bName, group: grp, flame, glow, inter };
+    const rec = { id, sw: swIdx, name: bName, group: grp, flame, glow, fx: bFx, inter };
     braziers.push(rec);
     return rec;
   }
@@ -1531,6 +1543,21 @@ export function attachV7(K, w) {
       w.group.add(pointLight);
     }
 
+    let poolFx = null;
+    let petalModel = null;
+    if (K.v7fx) {
+      poolFx = K.v7fx.moonpetalPool({ r, lightRange, y: py + 0.07 });
+      poolFx.object.position.set(wx, py + 0.07, wz);
+      w.group.add(poolFx.object);
+      if (K.lib && K.lib.has('Moonpetal')) {
+        petalModel = K.lib.clone('Moonpetal');
+        petalModel.position.set(wx, py, wz);
+        petalModel.scale.setScalar(2.2);
+        w.group.add(petalModel);
+        K.v7fx.moonpetal(petalModel, 0);
+      }
+    }
+
     const rec = {
       id,
       x: wx,
@@ -1544,6 +1571,8 @@ export function attachV7(K, w) {
       rate,
       intensity,
       pointLight,
+      poolFx,
+      petalModel,
     };
     moonpetals.push(rec);
     return rec;
@@ -1569,11 +1598,15 @@ export function attachV7(K, w) {
     const tw = wrapTime(t, ctx);
     for (let i = 0; i < moonpetals.length; i++) {
       const mp = moonpetals[i];
-      if (!mp.pointLight) continue;
-      if (mp.pointLight.distance > mp.maxLightRange || mp.pointLight.distance === 0) {
-        mp.pointLight.distance = mp.maxLightRange;
+      const open = tw >= mp.openF * w.day ? 1 : clamp((tw - (mp.openF - 0.04) * w.day) / Math.max(1, 0.04 * w.day), 0, 1);
+      if (mp.pointLight) {
+        if (mp.pointLight.distance > mp.maxLightRange || mp.pointLight.distance === 0) {
+          mp.pointLight.distance = mp.maxLightRange;
+        }
+        mp.pointLight.intensity = tw >= mp.openF * w.day ? mp.intensity : 0;
       }
-      mp.pointLight.intensity = tw >= mp.openF * w.day ? mp.intensity : 0;
+      if (mp.poolFx) mp.poolFx.set(open);
+      if (mp.petalModel && K.v7fx) K.v7fx.moonpetal(mp.petalModel, open);
     }
   }
 

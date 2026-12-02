@@ -24,8 +24,11 @@ import { LUMEN_VERSION, LUMEN_SHA } from './version.js';
 import { attachV7, resolveLevelParam, mazeWalls, evalMotion, makeExpAt } from './movers.js';
 import { lowLightWarnDue } from './warn.js';
 import { hooks as audioHooks, setAudioHooks, hookLog, clearHookLog, callAudioHook } from './audio-hooks.js';
+import { init as initV7Audio, loadSamples as loadV7AudioSamples, getMusicInsert as getV7MusicInsert, hooks as v7AudioHooks } from './audio/v7/v7audio.js';
+import { V7FX } from './assets/v7/v7fx.js';
 import { SANDBOX_LEVELS } from './levels-sandbox.js';
 import { V7_LEVELS } from './levels-v7.js';
+setAudioHooks(v7AudioHooks);
 // /V7 ENGINE
 
 // ---------------------------------------------------------------- utils
@@ -673,19 +676,60 @@ function pickCottage(w, d) {
   return cands.find(c => c.stretch <= 1.2) || cands[0];
 }
 
+// V7 ENGINE
+let v7fx = null, v7CounterSun = null, v7EvilTint = null, v7EvilTintAcc = 0;
+let v7AudioReady = false, v7LampPosX = 1e9, v7LampPosZ = 1e9;
+const v7BaseFog = new THREE.Color(), v7TravelTmp = new V3(0, 0, 1);
+function ensureV7Audio() {
+  if (v7AudioReady || !music.ctx) return;
+  const bus = sfx.getBus && sfx.getBus();
+  if (!bus) return;
+  v7AudioReady = true;
+  try {
+    initV7Audio(music.ctx, bus);
+    setAudioHooks(v7AudioHooks);
+    const ins = getV7MusicInsert();
+    if (ins && music.setDayInsert) music.setDayInsert(ins);
+    if (!STANDALONE) {
+      loadV7AudioSamples(new URL('audio/v7/', location.href).href).catch(() => {});
+    }
+  } catch (e) {
+    console.warn('Lumen v7 audio init failed', e);
+  }
+}
+music.onChange(() => { if (music.ctx) ensureV7Audio(); });
+// /V7 ENGINE
 async function loadArt() {
   const panel = document.querySelector('#start .panel');
   let note = null;
   if (panel) { note = document.createElement('p'); note.id = 'artLoadNote'; note.textContent = 'Loading art…'; note.style.opacity = '0.8'; panel.appendChild(note); }
+  // V7 ENGINE
+  v7fx = new V7FX(THREE, { quality, base: 'assets/v7/' });
+  v7CounterSun = v7fx.counterSun({ dist: 380 });
+  scene.add(v7CounterSun.object);
+  v7EvilTint = v7fx.evilTint({ cells: 24, cell: 2, threshold: 0.5, lead: 2.75 });
+  // /V7 ENGINE
   if (STANDALONE) { note?.remove(); return; }
   try {
     const L = new AssetLib(THREE, GLTFLoader, MeshoptDecoder, {
       base: 'assets/packs/',
       tweak: (m, assetName) => { if (m.alphaTest > 0) addWind(m, 0.05, assetName); },
     });
+    const L7 = new AssetLib(THREE, GLTFLoader, MeshoptDecoder, {
+      base: 'assets/v7/',
+      tweak: (m, assetName) => { if (m.alphaTest > 0) addWind(m, 0.05, assetName); },
+    });
     const V = new VineKit(THREE, { base: 'assets/vines/' });
     const timeout = new Promise((_, rej) => setTimeout(() => rej(new Error('art pack load timeout')), 30000));
-    await Promise.race([L.load(PACK_NAMES), timeout]);
+    await Promise.race([
+      Promise.all([
+        L.load(PACK_NAMES),
+        L7.load(['lumen-v7']).catch(e => { console.warn('Lumen v7 pack unavailable', e); return null; }),
+        v7fx.load().catch(() => null),
+      ]),
+      timeout,
+    ]);
+    for (const [k, v] of L7.nodes) L.nodes.set(k, v);
     lib = L; vines = V;
   } catch (e) {
     console.warn('Lumen art packs unavailable, using procedural visuals', e);
@@ -810,8 +854,14 @@ function lamp(x, y, z, kind, name) {
   const L = new THREE.PointLight(0xffb060, 18, 14, 1.6); L.position.set(kind === 'post' ? 0.7 : 0, kind === 'post' ? 2.2 : 1.4, 0); g.add(L);
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffb060, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending }));
   sp.position.copy(L.position); sp.scale.setScalar(3.5); g.add(sp);
-  const ring = new THREE.Mesh(new THREE.RingGeometry(4.2, 4.5, 48), new THREE.MeshBasicMaterial({ color: 0xffc070, transparent: true, opacity: 0.35, depthWrite: false }));
-  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.05; g.add(ring);
+  // V7 ENGINE
+  if (v7fx) {
+    g.add(v7fx.lampWard(4.5).object);
+  } else {
+    const ring = new THREE.Mesh(new THREE.RingGeometry(4.2, 4.5, 48), new THREE.MeshBasicMaterial({ color: 0xffc070, transparent: true, opacity: 0.35, depthWrite: false }));
+    ring.rotation.x = -Math.PI / 2; ring.position.y = 0.05; g.add(ring);
+  }
+  // /V7 ENGINE
   lamps.push({ pos: new V3(x, y, z), r: 4.5, group: g, light: L, name });
 }
 
@@ -1446,6 +1496,9 @@ const lightRing = new THREE.Mesh(
   new THREE.MeshBasicMaterial({ map: ringTex, color: 0xffd34d, transparent: true, opacity: 0.45, depthWrite: false, side: THREE.DoubleSide })
 );
 lightRing.rotation.x = -Math.PI / 2; lightRing.renderOrder = 3; lightRing.visible = false; scene.add(lightRing);
+// V7 ENGINE
+if (v7fx) v7fx.patchFotoRing(lightRing.material);
+// /V7 ENGINE
 // v4: the Blender-built animated Foto (foto.glb) replaces the primitive one once loaded; primitives stay as a fallback.
 const primParts = player.children.filter(c => c !== halo && c !== pLight);
 let foto = null, airT = 0, lastJumps = 0, deathPuff = false;
@@ -1875,7 +1928,7 @@ function flashHint(t, s = 3) {
 
 function startGame(level) {
   $('start').classList.add('hidden'); $('hud').classList.remove('hidden'); $('levels').classList.add('hidden');
-  if (!CAPTURE) music.start();
+  if (!CAPTURE) { music.start(); ensureV7Audio(); }
   if (typeof level === 'number' && level !== W.id) enterWorld(level);
   else if (typeof level === 'number' && level > 0) enterWorld(level);
   state = 'play'; if (W === W0 && !checkpoint) checkpoint = lamps[0];   // review #1: mazes keep enterWorld's checkpoint (none until a lamp is touched)
@@ -2003,7 +2056,45 @@ function updateSky() {
   const label = !isDay ? 'Night' : f < 0.1 ? 'Dawn' : f < 0.38 ? 'Morning' : f < 0.62 ? 'Midday' : f < 0.85 ? 'Afternoon' : 'Dusk';
   ui.clock.textContent = W === W0 ? `Day ${dayNum} · ${label}` : `${label}${waiting ? ' · waiting ⏩' : ''}`;
   // V7 ENGINE
-  if (W.v7) W.v7.sky({ sun, isDay, dayAmt, t: clockT });
+  if (W.v7) {
+    W.v7.sky({ sun, isDay, dayAmt, t: clockT });
+    if (v7fx) {
+      let eVis = { approach: 0, dim: 0, inhale: 0, swell: 0 };
+      const ecl = W.v7.fx && W.v7.fx.eclipse;
+      if (ecl && ecl.windows && ecl.windows.length) {
+        const swMax = ecl.swell ?? 4;
+        for (const [t0, t1] of ecl.windows) {
+          const ev = v7fx.eclipse(clockT, t0, t1, swMax);
+          if (ev.approach > eVis.approach) eVis.approach = ev.approach;
+          if (ev.dim > eVis.dim) eVis.dim = ev.dim;
+          if (ev.inhale > eVis.inhale) eVis.inhale = ev.inhale;
+          if (ev.swell > eVis.swell) eVis.swell = ev.swell;
+        }
+      }
+      v7fx.applyEclipse(eVis, { sun, hemi, fog: scene.fog, base: { sun: sun.intensity, hemi: hemi.intensity, fogColor: v7BaseFog.copy(scene.fog.color) } });
+      v7fx.liftShade(hemi, sun);
+      if (v7CounterSun) {
+        const rm = W.v7.fx && W.v7.fx.roomAt ? W.v7.fx.roomAt(P.pos) : null;
+        const wid = W.def?.id || '';
+        const defaultMode = (ecl || (W.v7.fx && W.v7.fx.evil) || /temple|hourpipe|drifting|rimeglass/.test(wid)) ? 'full'
+          : /gloamcap|prism/.test(wid) ? 'smudge' : 'hidden';
+        const mode = (rm && rm.counterSunMode) || defaultMode;
+        if (rm) {
+          if (rm.from != null) v7CounterSun.setRoom(rm.id, { dir: v7fx.bearingDir(rm.from) });
+          else {
+            if (rm.travel) v7TravelTmp.set(rm.travel[0] ?? 0, 0, rm.travel[1] ?? 1);
+            else v7TravelTmp.set(0, 0, 1);
+            v7CounterSun.setRoom(rm.id, { travel: v7TravelTmp, sunDir });
+          }
+        }
+        v7CounterSun.update(camera, sunDir, { mode, eclipse: eVis.approach, travel: v7TravelTmp.set(0, 0, 1) });
+      }
+    }
+  } else if (v7fx) {
+    v7fx.umbral.uSwell.value = 0;
+    v7fx.umbral.uPulse.value = 0;
+    if (v7CounterSun) v7CounterSun.object.visible = false;
+  }
   // /V7 ENGINE
   return { isDay, f, dayAmt };
 }
@@ -2118,6 +2209,7 @@ const K = {
   get ctl() { return ctl(); },
   dreamTex, dreamNormal, meadow: (...a) => meadow(...a),
   get lib() { return lib; }, get vines() { return vines; }, artInst, placeClone,
+  get v7fx() { return v7fx; }, get v7EvilTint() { return v7EvilTint; },
 };
 function buildWorld(i) {
   const def = LEVELS[i];
@@ -2174,6 +2266,15 @@ function enterWorld(i, opts = {}) {
   if (w.def) w.def.reset(w, K);
   // V7 ENGINE
   evilSmooth = 0; v7Status = 'sun'; v7PrevStatus = 'sun'; v7DrainPerSec = 0; v7LampRestPressed = false;
+  w._rimeLit = false;
+  if (w._rimeCrystal && v7fx) v7fx.glow(w._rimeCrystal, 0.15);
+  if (v7fx) {
+    v7fx.setLamps(w.lamps, w.def ? w.def.start[0] : 0, w.def ? w.def.start[2] : 0);
+    v7LampPosX = w.def ? w.def.start[0] : 0;
+    v7LampPosZ = w.def ? w.def.start[2] : 0;
+  }
+  if (v7CounterSun) v7CounterSun.clearRoom();
+  if (v7EvilTint) { v7EvilTint.uniforms.uEvilRect.value.w = 0; v7EvilTintAcc = 0; }
   if (ui.fill && ui.fill.parentElement) { ui.fill.parentElement.style.boxShadow = ''; ui.fill.parentElement.style.borderColor = ''; }
   checkpoint = w === W0 ? (lamps[0] || null) : (w.startLamp || null);
   // /V7 ENGINE
@@ -2245,8 +2346,9 @@ function levelDone() {
   const prev = badges[sid] || {};
   badges[sid] = { best: Math.min(prev.best ?? 1e9, rec), clean: !!(prev.clean || deaths === 0) };
   saveBadges();
-  sfx('chime');
+  if (!W.def?.rimeLantern) sfx('chime');
   // V7 ENGINE
+  if (W.def?.rimeLantern) W._rimeLit = true;
   if (W.v7 && W.v7.onLevelDone) W.v7.onLevelDone();
   // /V7 ENGINE
   $('lvlDoneT').textContent = `${W.def.name} solved`;
@@ -2358,6 +2460,27 @@ let animT = 0;
 function update(dt) {
   animT += dt; windU.value = animT;
   if (vines) vines.tick(animT);
+  // V7 ENGINE
+  if (v7fx) {
+    v7fx.update(dt, camera);
+    if (W.lamps && W.lamps.length > 8 && Math.hypot(P.pos.x - v7LampPosX, P.pos.z - v7LampPosZ) > 3) {
+      v7fx.setLamps(W.lamps, P.pos.x, P.pos.z);
+      v7LampPosX = P.pos.x; v7LampPosZ = P.pos.z;
+    }
+    if (v7EvilTint) {
+      if (W.v7 && W.v7.fx && W.v7.fx.evil && W.v7.fx.evil.effect === 'drain') {
+        v7EvilTintAcc -= dt;
+        if (v7EvilTintAcc <= 0) {
+          v7EvilTintAcc = 0.22;
+          const thr = W.v7.fx.evil.threshold ?? 0.5;
+          v7EvilTint.update(P.pos.x, P.pos.z, (x, z, dtOff) => W.v7.expAt(x, z, clockT + dtOff).evil, { rows: 6, threshold: thr, lead: 2.75 });
+        }
+      } else if (v7EvilTint.uniforms.uEvilRect.value.w !== 0) {
+        v7EvilTint.uniforms.uEvilRect.value.w = 0;
+      }
+    }
+  }
+  // /V7 ENGINE
   lodT += dt; if (lodT > 0.5) { lodT = 0; for (const g of lodGroups) if (g.userData.updateLOD) g.userData.updateLOD(camera); }
   // MOBILE v6.2
   touch.tick(dt);
@@ -2835,6 +2958,13 @@ function animate(dt) {
       lightRing.material.opacity = clamp(op * hFade, 0, 0.95);
     }
     // V7 ENGINE
+    if (lightRing.material.userData.setEvil) {
+      const evThr = (W.v7 && W.v7.light && W.v7.light.evil) ? W.v7.light.evil.threshold : 0.5;
+      const evK = (W.v7 && state === 'play')
+        ? (v7Status === 'burning' ? 1 : (W.v7.light && W.v7.light.evil && evilSmooth >= evThr ? clamp((evilSmooth - evThr) / Math.max(0.1, 1 - evThr), 0.35, 1) : 0))
+        : 0;
+      lightRing.material.userData.setEvil(evK);
+    }
     if (W.v7 && v7Status === 'burning' && state === 'play') {
       lightRing.material.color.setHex(0xff3830);
       lightRing.material.opacity = clamp(0.85 + 0.12 * Math.sin(animT * 11), 0, 0.98);
@@ -3049,6 +3179,10 @@ window.__game.v7 = {
   expAtTime: (x, z, t, sw) => (W.v7 && W.v7.expAt) ? W.v7.expAt(x, z, t ?? clockT, sw ?? W.sw) : null,
   makeExpAt: (w = W) => makeExpAt(w),
   get fx() { return W.v7 ? W.v7.fx : null; },
+  get v7fx() { return v7fx; },
+  get counterSun() { return v7CounterSun; },
+  get evilTint() { return v7EvilTint; },
+  get audioReady() { return v7AudioReady; },
   petalAt: (x, y, z, t) => (W.v7 && W.v7.petalAt) ? W.v7.petalAt(new V3(x, y, z), t ?? clockT) : null,
   zoneAt: (x, y, z, t, sw) => (W.v7 && W.v7.zoneAt) ? W.v7.zoneAt(new V3(x, y, z), t ?? clockT, sw ?? W.sw) : null,
   evalRate: (x, y, z, t, sw) => (W.v7 && W.v7.evalRate) ? W.v7.evalRate(new V3(x, y, z), t ?? clockT, sw ?? W.sw) : null,

@@ -16,6 +16,7 @@ const DAY_WORLDS = new Set(Object.keys(AMB_GAINS));
 const AMB_XFADE = 1.8; // seconds, equal-power crossfade on world switch
 const DAY_XFADE = 1.8; // seconds, equal-power crossfade on day music switch
 let ctx = null, master = null, bus = null, lp = null, drone = null, gains = {}, started = false, ready = false;
+let dayInsert = null;
 let ambWorld = null;
 const ambBuffers = new Map(), ambLoading = new Set(), ambFailed = new Set(), ambNodes = new Map();
 let dayWorld = null, daySource = null;
@@ -278,4 +279,13 @@ export const music = {
   setVolume(v) { volume = Math.min(1, Math.max(0, v)); if (volume > 0 && muted) muted = false; this.apply(); },
   toggleMute() { muted = !muted; this.apply(); },
   apply() { if (master) master.gain.setTargetAtTime(outLevel(), ctx.currentTime, 0.05); save(); notify(); },
+  setDayInsert(insert) {
+    if (!ctx || !gains.day || !bus || !insert || !insert.input || !insert.output) return false;
+    if (dayInsert === insert) return true;
+    try { gains.day.disconnect(); } catch (e) {}
+    dayInsert = insert;
+    gains.day.connect(insert.input);
+    insert.output.connect(bus);
+    return true;
+  },
 };

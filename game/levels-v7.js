@@ -283,6 +283,7 @@ function makeLevel(spec) {
         map: K.dreamTex(spec.floorTex || 'stone', 8),
         normalMap: K.dreamNormal(spec.floorTex || 'stone', 8, 3),
       });
+      if (K.v7EvilTint) K.v7EvilTint.patch(floorMat);
       const roofMat = new THREE.MeshStandardMaterial({ color: spec.roofColor ?? 0x4a4038, roughness: 0.9 });
       const solidFloor = c => walk(c) && !pit(c);
 
@@ -408,16 +409,33 @@ function makeLevel(spec) {
       }
       w.bloom = bloom;
       w.goal = { x: gx, y: 0, z: gz, r: 3.0 };
-      if (spec.rimeLantern) placeArt(K, w, 'Rime_Lantern', gx, 0, gz, { s: 1.0 });
+      if (spec.rimeLantern) {
+        const rl = placeArt(K, w, 'Rime_Lantern', gx, 0, gz, { s: 1.0, clone: true });
+        if (rl) {
+          const crys = rl.getObjectByName('Rime_Lantern_Crystal');
+          w._rimeCrystal = crys || null;
+          if (crys && K.v7fx) K.v7fx.glow(crys, 0.15);
+          bloom.visible = false;
+        }
+      }
 
       // Live interactables for non-brazier act cells (braziers are created via def.braziers)
       w.inter = w.inter || [];
+      w._bells = [];
       for (let cx = 0; cx < NX; cx++) {
         for (let cz = 0; cz < NZ; cz++) {
           const a = acts[at(cx, cz)];
           if (!a || a.brazier) continue;
           const ix = OX + lx(cz), iz = OZ + lz(cx);
-          if (a.prop) placeArt(K, w, a.prop, ix, 0, iz, { s: 1.0 });
+          let bellNode = null;
+          if (a.prop === 'Bell_Root') {
+            const bm = placeArt(K, w, a.prop, ix, 0, iz, { s: 1.0, clone: true });
+            bellNode = bm ? bm.getObjectByName('Bell_Root_Bell') : null;
+          } else if (a.prop) {
+            placeArt(K, w, a.prop, ix, 0, iz, { s: 1.0 });
+          }
+          const bellRec = bellNode ? { node: bellNode, t: -1 } : null;
+          if (bellRec) w._bells.push(bellRec);
           w.inter.push({
             pos: new K.V3(ix, 0, iz),
             r: 2.4,
@@ -425,6 +443,7 @@ function makeLevel(spec) {
             label: () => a.label,
             use: () => {
               w.sw[a.sw] = a.kind === 'toggle' ? 1 - w.sw[a.sw] : (a.v ?? 1);
+              if (bellRec) bellRec.t = 0;
             },
             say: () => a.say || '',
           });
@@ -476,9 +495,25 @@ function makeLevel(spec) {
     },
     reset(w) { w.sw = def.swInit(); },
     apply() {},
-    tick(w, K, dt) {
+    tick(w, K, dt, t) {
       if (w.bloom) w.bloom.rotation.y += dt * 0.6;
-      if (spec.tick) spec.tick(w, K, dt);
+      if (w._rimeCrystal) {
+        w._rimeCrystal.rotation.y += dt * 1.1;
+        if (K.v7fx && w._rimeLit) K.v7fx.glow(w._rimeCrystal, 1.5);
+      }
+      if (w._bells) {
+        for (const b of w._bells) {
+          if (b.t >= 0) {
+            b.t += dt;
+            b.node.rotation.x = Math.sin(b.t * 9) * Math.exp(-b.t * 1.6) * 0.45;
+            if (b.t > 3.5) { b.node.rotation.x = 0; b.t = -1; }
+          }
+        }
+      }
+      if (w._orreryRotor && typeof t === 'number') {
+        w._orreryRotor.rotation.y = -((t % 30) / 30) * Math.PI * 2;
+      }
+      if (spec.tick) spec.tick(w, K, dt, t);
     },
   };
   return def;
@@ -728,9 +763,6 @@ const L3_GLOAMCAP = makeLevel({
     }
   },
   extraBuild: (K, w, B) => {
-    for (const cx of PETAL_L3) {
-      B.placeArt(K, w, 'Moonpetal', B.OX + B.lx(3), 0, B.OZ + B.lz(cx), { s: 1.0, cast: false });
-    }
     for (const cx of TIDE1_STONES_L3) {
       B.placeArt(K, w, 'Stepping_Stones', B.OX + B.lx(3), 0.04, B.OZ + B.lz(cx), { s: 0.9, cast: false });
     }
@@ -842,7 +874,8 @@ const L4_PRISM_HOLLOW = makeLevel({
     }
   },
   extraBuild: (K, w, B) => {
-    B.placeArt(K, w, 'Orrery_Crown', B.OX + B.lx(5), 4.5, B.OZ + B.lz(24), { s: 1.5, cast: false });
+    const crown = B.placeArt(K, w, 'Orrery_Crown', B.OX + B.lx(5), 12.0, B.OZ + B.lz(24), { s: 2.2, cast: false, clone: true });
+    if (crown) w._orreryRotor = crown.getObjectByName('Orrery_Crown_Rotor') || null;
     for (const cx of [4, 7, 10, 13]) {
       B.placeArt(K, w, 'Crystal_Cluster_A', B.OX + B.lx(5) - 1.6, 0, B.OZ + B.lz(cx), { s: 0.7, cast: false });
     }
@@ -927,9 +960,6 @@ const L5_TEMPLE_SUNDIAL = makeLevel({
   extraBuild: (K, w, B) => {
     for (const cx of Object.values(L5_GATE_CX)) {
       B.placeArt(K, w, 'Hour_Mark', B.OX + B.lx(3) - 2.2, 0, B.OZ + B.lz(cx), { s: 1.0, cast: false });
-    }
-    for (const cx of [18, 22, 26, 30, 76, 80, 84]) {
-      B.placeArt(K, w, 'Louvre_Span', B.OX + B.lx(3), 3.6, B.OZ + B.lz(cx), { s: 1.0, cast: false });
     }
   },
 });
