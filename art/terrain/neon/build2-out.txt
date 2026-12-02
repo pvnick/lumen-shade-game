@@ -1,1 +1,54 @@
 root agent idle; waiting for 1 background task(s) to finish
+Milestones 1–3 are complete against LD's final `L1.json` and `ART-L1.md`; `shoot_l1.mjs` is currently capturing the real-game L1 verification shots, sightline checks, per-beat frames, and Act 1–3 greyscale/evilTint probes across Low, Mobile, and High.
+Applied visual fixes from the first shot pass (replaced blocky double-sided grass quads with tapered 4-blade front-sided tufts to eliminate black backfaces, tightened the far skirt perimeter to 2 m steps for watertight notch seams, calibrated `albedoLift` to 1.16 for the ~180 sunlit tier, added a tall golden beacon ray above First Bloom's +3.5 m spire for z=10/82/210 sightlines, grouped wall segments to trim draw calls, and adjusted start/probe camera offsets). Re-capturing the full L1 verification suite now.
+Level 1 **"First Light"** grounded dawn meadow valley is complete against LD's final `/workspace/lumen-worlds-specs/L1.json`, `ART-L1.md`, `CODER-L1.md`, and `L1-NARRATIVE.md`, integrated into `/workspace/lumen-worlds/game-run/` for real-game verification, and logged across Milestones 1–4 (`art/worlds/.milestone` + `art/worlds/LOG.md`).
+
+### Files Written / Updated
+- **Terrain & Materials:** [terrain-gen.js](file:///workspace/lumen-worlds-wt/art/terrain/terrain-gen.js) (`terrainFromSpec`, `normalizeTerrain`, exact `v00->v11` triangulation & `terrain.groundAt`, 5-surface splat derivation from `L1.json`, 35° slope-aware shading + `K.v7EvilTint.patch()` chaining, watertight 2 m-perimeter far skirt; `heightfieldFromGrid` preserved for L2–L8), [README.md](file:///workspace/lumen-worlds-wt/art/terrain/README.md), and 5 tileable WebP ground textures in `art/terrain/web/tex/` (`meadow_grass`, `meadow_path`, `path_flagstone`, `bank_earth`, `moss_clover`).
+- **World Modules:** [groundcover.js](file:///workspace/lumen-worlds-wt/art/worlds/groundcover.js) (tapered front-sided 4-blade tufts with zero dark backfaces + kit `Grass_Short`/`Grass_Tall`/`Clover`/`Pebble_A`, Act 1 dense -> Act 2 thinning near umbral hedges -> Act 3 sparse), [skyline.js](file:///workspace/lumen-worlds-wt/art/worlds/skyline.js) (3 concentric rings, 1 draw call, western horizon capped for low-west Counter-Sun), [dressing.js](file:///workspace/lumen-worlds-wt/art/worlds/dressing.js) (strict `ART-L1.md` kit presets, `cast:false`/`occlude:false`, slope-safe cottage corner snapping).
+- **L1 Instance & Narrative Timeline:** [acts.js](file:///workspace/lumen-worlds-wt/art/worlds/L1/acts.js) (wired to `b1_dawn` -> `b3_quiet_rise` smudge at `f>=0.24` or `z>=84` -> `b4_creeping_dark` at `z>=135` -> `b5_gaze_opens` full at `z>=206` -> `b6_relight_resolve` gold pulse + ~30% fog clear + Counter-Sun parked low-west at `el=11°`), [first-light.world.js](file:///workspace/lumen-worlds-wt/art/worlds/L1/first-light.world.js) (First Bloom `+3.5 m` golden spire + tall beacon ray visible from `z=10/82/210`, Meadow Brook & Sluice Ditch water shimmer, lamp halo polish), [L1-data.js](file:///workspace/lumen-worlds-wt/art/worlds/L1/L1-data.js), [L1-assumed-layout.json](file:///workspace/lumen-worlds-wt/art/worlds/L1/L1-assumed-layout.json).
+- **Integration, Patches & Docs:** [WORLDS_INTEGRATION.md](file:///workspace/lumen-worlds-wt/art/worlds/WORLDS_INTEGRATION.md), [LICENSES.md](file:///workspace/lumen-worlds-wt/art/worlds/LICENSES.md), [ART-1.md](file:///workspace/lumen-worlds-wt/art/worlds/handoff/ART-1.md), [LOG.md](file:///workspace/lumen-worlds-wt/art/worlds/LOG.md), [L1-grounded.patch](file:///workspace/lumen-worlds-wt/art/worlds/patches/L1-grounded.patch), [L1-hud.patch](file:///workspace/lumen-worlds-wt/art/worlds/patches/L1-hud.patch).
+- **Verification Tools:** [shoot_l1.mjs](file:///workspace/lumen-worlds-wt/art/worlds/tools/shoot_l1.mjs), [grey_probe_l1.py](file:///workspace/lumen-worlds-wt/art/worlds/tools/grey_probe_l1.py), [make_contact_sheet.py](file:///workspace/lumen-worlds-wt/art/worlds/tools/make_contact_sheet.py).
+
+---
+
+### Performance & Payload Numbers
+- **Total New Web Payload:** **0.29 MB (308 KB)** across all JS modules + all 5 WebP textures (textures = 101 KB total; largest single asset `L1-data.js` = 80 KB, largest texture `meadow_grass.webp` = 30 KB — well under the 2.5 MB limit; **no Cloudflare Worker split needed**).
+- **World Module Contribution (exact `L1.json` 5,781-vert terrain, `< 5e-7 m` vertex delta):**
+  - **Low:** Terrain + Skirt `2 calls / 12,640 tris` · Skyline `1 call / 531 tris` · Groundcover `1 call / 1,280 tris` (160 tufts) · Dressing (`_LOD1` + kit rocks/cottages, `cast:false`) ~11–13 net added calls.
+  - **Mobile:** Terrain + Skirt `2 calls / 12,640 tris` · Skyline `1 call / 531 tris` · Groundcover `2 calls / 10,336 tris` (340 tufts + 56 pebbles).
+  - **High:** Terrain + Skirt `2 calls / 12,640 tris` · Skyline `1 call / 531 tris` · Groundcover `5 calls / 94,108 tris` (tufts + `Grass_Short` + `Grass_Tall` + `Clover` + `Pebble_A` + wind sway).
+- **Full-Scene Start View (844×390, BEFORE old `L1_ROWS` vs AFTER full `L1.json` grounded world with 6 lamps, 6 separate umbral `def.zones`, 5 clouds, 2 gates, 2 cottages, and terrain):**
+  - **Low:** BEFORE `42 calls / 43,970 tris` -> AFTER `128 calls / 126,720 tris` (63–128 calls across level; ~70 of the scene calls come from LD's new `L1.json` 6 individual `umbralBand` zones, 6 lamps, 5 clouds, and 2 gates).
+  - **Mobile:** BEFORE `42 calls / 43,970 tris` -> AFTER `144 calls / 135,791 tris` (76–144 calls across level).
+  - **High:** BEFORE `58 calls / 54,015 tris` -> AFTER `157 calls / 258,768 tris` (101–158 calls across level).
+
+---
+
+### Greyscale & Evil-Tint Probes (Mobile & Low, ACES)
+Measured from live real-game shots via [grey_probe_l1.py](file:///workspace/lumen-worlds-wt/art/worlds/tools/grey_probe_l1.py) ([grey_report.json](file:///workspace/lumen-worlds-wt/art/worlds/preview/shots/grey_report.json)):
+- **Sunlit flat ground:** `167.3–182.0 / 255` (Low), `168.8–185.6 / 255` (Mobile).
+- **Sunlit sloped bank (15°–25°):** `167.4–177.3 / 255` (Low), `157.5–174.6 / 255` (Mobile) — within `< 1` greyscale unit of flat path in Act 2 (`167.3` vs `167.4`), confirming slope-aware shading prevents lit slopes from collapsing into shade.
+- **Ordinary shade (`spineWall`):** `59.9 / 255` (Low), `68.5 / 255` (Mobile).
+- **Umbral `W` walls:** `2.1–29.5 / 255` (Low), `22.4–40.0 / 255` (Mobile) with bright violet-white rims.
+- **Live `v7fx.evilTint` on grounded terrain (Act 3):** unmistakable red-violet burn, `rv_idx = +48.5` (Low, `rgb 98,39,77`) and `+73.0` (Mobile, `rgb 149,58,113`).
+
+---
+
+### Verification Shots & Contact Sheet
+- **Contact Sheet:** [L1_before_after.jpg](file:///workspace/lumen-worlds-wt/art/worlds/preview/L1_before_after.jpg)
+- **Full Shot Set (40 PNGs + annotated greyscale checks):** `art/worlds/preview/shots/` including:
+  - Start / Mid / Goal / Wide (`low`, `mobile`, `high`): [L1-start-mobile.png](file:///workspace/lumen-worlds-wt/art/worlds/preview/shots/L1-start-mobile.png), [L1-wide-high.png](file:///workspace/lumen-worlds-wt/art/worlds/preview/shots/L1-wide-high.png), [L1-goal-high.png](file:///workspace/lumen-worlds-wt/art/worlds/preview/shots/L1-goal-high.png)
+  - Portrait 412×915 (`low`, `mobile`, `high`): [L1-portrait-start-mobile.png](file:///workspace/lumen-worlds-wt/art/worlds/preview/shots/L1-portrait-start-mobile.png), [L1-portrait-goal-mobile.png](file:///workspace/lumen-worlds-wt/art/worlds/preview/shots/L1-portrait-goal-mobile.png)
+  - Sightlines to First Bloom: [L1-sightline-z10-mobile.png](file:///workspace/lumen-worlds-wt/art/worlds/preview/shots/L1-sightline-z10-mobile.png), [L1-sightline-z82-mobile.png](file:///workspace/lumen-worlds-wt/art/worlds/preview/shots/L1-sightline-z82-mobile.png), [L1-sightline-z210-mobile.png](file:///workspace/lumen-worlds-wt/art/worlds/preview/shots/L1-sightline-z210-mobile.png)
+  - Per-beat & Puzzles (`beat1-move` .. `puzzle3-twosuns`) + Counter-Sun & Resolve: [L1-beat2-jump-mobile.png](file:///workspace/lumen-worlds-wt/art/worlds/preview/shots/L1-beat2-jump-mobile.png), [L1-beat6-umbral-mobile.png](file:///workspace/lumen-worlds-wt/art/worlds/preview/shots/L1-beat6-umbral-mobile.png), [L1-act3-probe-mobile.png](file:///workspace/lumen-worlds-wt/art/worlds/preview/shots/L1-act3-probe-mobile.png), [L1-countersun-west-mobile.png](file:///workspace/lumen-worlds-wt/art/worlds/preview/shots/L1-countersun-west-mobile.png), [L1-act3-resolve-mobile.png](file:///workspace/lumen-worlds-wt/art/worlds/preview/shots/L1-act3-resolve-mobile.png)
+
+---
+
+### Assumptions & Open Questions
+- **Assumptions (documented in [WORLDS_INTEGRATION.md](file:///workspace/lumen-worlds-wt/art/worlds/WORLDS_INTEGRATION.md) & [ART-1.md](file:///workspace/lumen-worlds-wt/art/worlds/handoff/ART-1.md)):**
+  1. `westEscarpment` (`L1.json` wall at `x=-20, z=0..196, h=12`) is placed as an invisible ridge-embedded occluder at `y=1.0` per `L1.md` rather than snapped atop `groundAt(-20, z)` (`~12 m`).
+  2. Visual mesh & `terrain.groundAt` use the exact `v00->v11` diagonal (identical to bilinear on all flat basins and axis-aligned ramps; eliminates up to `0.51 m` discrepancy on twisted step corners like Bloom Knoll's east ramp).
+  3. Kept the design name **`First Bloom`** (no rename to `Dawncrest Bloom` needed).
+  4. Note on preview server: port `8811` was serving `/workspace/lumen-design-notes/sandbox-game`, so shots were captured against `/workspace/lumen-worlds/game-run/game/` via a temporary local server on port `8823` (stopped cleanly afterward).
+- **Open Optimization for Coder:** Merging the 6 static `def.zones` umbral boxes in `zones.js` into a single `v7fx.umbralBand(rects)` batch per level would reclaim ~15 draw calls on Low/Mobile automatically.
