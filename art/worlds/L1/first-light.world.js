@@ -326,30 +326,32 @@ function buildWaterRibbons(THREE, OX, OZ) {
     transparent: true,
     opacity: 0.72,
   });
-  // Two horizontal quads merged into 1 BufferGeometry (1 draw call)
-  const pos = new Float32Array([
-    // Meadow Brook (z=36..38.2, |x|<=10.3, y=0.38)
-    OX - 10.3, 0.38, OZ + 36.0,
-    OX + 10.3, 0.38, OZ + 36.0,
-    OX + 10.3, 0.38, OZ + 38.2,
-    OX - 10.3, 0.38, OZ + 38.2,
-    // Sluice Ditch (z=188.95..191.05, x=-12.2..-4.8, y=2.36)
-    OX - 12.2, 2.36, OZ + 188.95,
-    OX - 4.8,  2.36, OZ + 188.95,
-    OX - 4.8,  2.36, OZ + 191.05,
-    OX - 12.2, 2.36, OZ + 191.05,
-  ]);
-  const nor = new Float32Array([
-    0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0,
-    0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0,
-  ]);
-  const idx = [0, 2, 1, 0, 3, 2, 4, 6, 5, 4, 7, 6];
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
-  g.setIndex(idx);
-  g.computeBoundingSphere();
-  const mesh = new THREE.Mesh(g, mat);
+  const specs = [
+    // Meadow Brook (z=36..38.2, |x|<=10, bed y=0.2 -> water surface at y=0.38)
+    { x: OX, y: 0.38, z: OZ + 37.1, w: 20.6, d: 2.2 },
+    // Sluice Ditch (z=189..191, x=-12..-5, bed y=2.2 -> water surface at y=2.36)
+    { x: OX - 8.5, y: 2.36, z: OZ + 190.0, w: 7.4, d: 2.1 },
+  ];
+  const pos = [], nor = [], uv = [], idx = [];
+  for (const s of specs) {
+    const b = pos.length / 3, hx = s.w * 0.5, hz = s.d * 0.5;
+    pos.push(
+      s.x - hx, s.y, s.z - hz,
+      s.x + hx, s.y, s.z - hz,
+      s.x + hx, s.y, s.z + hz,
+      s.x - hx, s.y, s.z + hz,
+    );
+    nor.push(0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0);
+    uv.push(0, 0, 1, 0, 1, 1, 0, 1);
+    idx.push(b, b + 3, b + 2, b, b + 2, b + 1);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(idx);
+  geo.computeBoundingSphere();
+  const mesh = new THREE.Mesh(geo, mat);
   mesh.name = 'L1WaterRibbons';
   mesh.receiveShadow = true;
   mesh.castShadow = false;

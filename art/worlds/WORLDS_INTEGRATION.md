@@ -6,6 +6,17 @@ All modules are dependency-free ES modules that take `THREE` as a parameter (com
 
 ---
 
+## Quick start for Coder (v7-terrain 0a1ab7b)
+
+```
+cd <repo>   # on v7-terrain
+cp art/terrain/terrain-gen.js game/assets/terrain/terrain-gen.js
+cp art/worlds/{dressing,groundcover,skyline}.js game/assets/worlds/
+cp art/worlds/L1/{acts,first-light.world}.js game/assets/worlds/L1/
+git apply art/worlds/patches/v7t-grade-blackfloor.patch
+```
+Do NOT copy `art/worlds/L1/L1-data.js` (identical heights to Coder's resync; art copy is only a mirror) and do not apply anything in `patches/obsolete/`. The art modules are a three-way merge of our pass 3 with Coder's edits (water ribbons, maxSlopeDeg=20, v00-v11 groundAt). Test: load `?level=1` on q=low/mobile/high, console clean, call counts as in section 4.
+
 ## 1. File Copy Locations (into `game/`)
 
 Copy these files into `game/assets/worlds/` (preserving relative paths so `first-light.world.js` imports work unchanged):
@@ -99,19 +110,17 @@ Walkable slope rejection (`slope > 22°`, `|∇h| > 0.404` per `CODER-L1.md` §3
 
 ---
 
-## 4. Quality Branches & Performance Budget
+## 4. Quality Branches & Performance Budget (measured)
 
-| Module | Low (`q=low`) | Mobile (`q=mobile`) | High (`q=high`) |
+Whole-scene L1 start view, 844x390, `?capture&q=<preset>`, script `art/worlds/tools/perf_after.mjs`, on v7-terrain 0a1ab7b:
+
+| | Low | Mobile | High |
 |---|---|---|---|
-| **Terrain heightfield** (`40×140` cells) | 1 call · 11,200 tris · `cast:false` | 1 call · 11,200 tris · `cast:false` | 1 call · 11,200 tris · `cast:false` |
-| **Far horizon skirt** | 1 call · ~2,880 tris · `cast:false` | 1 call · ~2,880 tris · `cast:false` | 1 call · ~2,880 tris · `cast:false` |
-| **Skyline backdrop** (3 concentric rings) | 1 call · ~1,536 tris · `fog:false`-safe | 1 call · ~1,536 tris · `fog:false`-safe | 1 call · ~1,536 tris · `fog:false`-safe |
-| **Groundcover** (`InstancedMesh`) | 1 call · 160 tufts (~640 tris) · cutoff 52 m · no wind | 2 calls · 340 tufts + 56 pebbles (~8.5k tris) · cutoff 78 m | 5 calls · tufts + `Grass_Short` + `Grass_Tall` + `Clover` + `Pebble_A` + wind sway · cutoff 115 m |
-| **Dressing** (`K.artInst` batched, `cast:false`) | `_LOD1` trees + kit cottages/rocks (~6–8 batched calls) | `_LOD1` trees + kit cottages/rocks (~6–8 batched calls) | Full LOD trees + LOD1 @ 65 m + extra rock/bank detail |
-| **First Bloom golden spire/beacon** | 1–2 cheap calls (additive core + spire) | 1–2 cheap calls | 1–2 cheap calls |
-| **Total added draw calls (Mobile/Low)** | **~11–13 calls** | **~12–14 calls** | **~16–19 calls** |
+| v7-terrain 0a1ab7b as-is (Coder's copies of our modules) | 78 calls / 120,561 tris | 94 / 128,912 | 107 / 257,358 |
+| 0a1ab7b + art modules at this commit + v7t-grade-blackfloor | **63 / 127,013** | **79 / 136,084** | **96 / 258,892** |
+| Original release-v7 L1 (before) | 42 / 43,970 | 42 / 43,970 | 58 / 54,015 |
 
----
+Our modules alone (Neon's visibility-toggle audit at aa412ae): Low 12 calls / 90.9k tris, Mobile 13 / 99.9k, High 24 / 208.1k. Terrain 1 call + skirt 1 call + skyline 1 call + ground cover 1-2 (High 5) + merged dressing 4 (rocks 1, oaks 2, cottages 1) + beacon 1. Tris are about +6.5k on Low vs Coder's current copy because the merged dressing keeps full geometry; calls are -15. Not re-measured: greyscale tiers on the merged tree (last measured at 4ab8027, see section 5).
 
 ## 5. Slope-Aware Shading & Greyscale Tier Contract (Measured on `v7-terrain`)
 
