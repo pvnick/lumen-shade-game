@@ -58,9 +58,11 @@ check(Array.isArray(wins) && wins.every(w => w[0] < w[1]), `conjunction windows 
 
 // 7. other levels: no orbit def -> untouched
 const others = V7_LEVELS.filter(l => l.id !== 'v7-first-light');
-check(others.every(l => !l.orbit && !(l.suns && l.suns.evil && l.suns.evil.look)), `L2-L8: no orbit def, no inverse look (unchanged): ${others.map(l => l.id).join(', ')}`);
+check(others.every(l => !l.orbit && !(l.suns && l.suns.evil && l.suns.evil.look && l.suns.evil.look.kind === 'inverse')), `L2-L8: no orbit def, no inverse look (opted out): ${others.map(l => l.id).join(', ')}`);
 check(!L1.orbit && !(L1.suns.good && L1.suns.good.motion), 'L1 good sun: motion null -> built-in Dawn Hearth arc (LD ORBIT-L1.md)');
 check(L1.suns.evil.motion && L1.suns.evil.motion.type === 'keys' && L1.suns.evil.motion.period === 20 && JSON.stringify(L1.suns.evil.window) === '[0.24,0.96]', 'L1 counter-sun: EVIL_MOTION keys + window [0.24, 0.96] unchanged');
+const L8 = V7_LEVELS.find(l => l && l.id === 'v7-rimeglass-crevasse');
+check(L8 && L8.suns && L8.suns.evil && L8.suns.evil.look && L8.suns.evil.look.kind === 'legacy', 'L8 drain sun explicitly opts out of the inverse default (look: legacy)');
 check(L1.suns.evil.look && L1.suns.evil.look.kind === 'inverse' && L1.suns.evil.look.bloom === false && L1.suns.evil.color === 0xb828ff, 'L1 counter-sun look { kind: inverse, bloom: false }, color 0xb828ff');
 
 console.log(fails ? `RESULT: FAIL (${fails})` : 'RESULT: PASS');

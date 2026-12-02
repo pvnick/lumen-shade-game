@@ -51,3 +51,19 @@ export function artSwapName(K, art, node) {
   const to = art && art.swap && art.swap[node];
   return to && K.lib && K.lib.has(to) ? to : node;
 }
+
+// Place n = round(len / section) (or 1) copies along a segment. Returns the meshes, or [] if the node is missing
+// so the caller can keep today's visual. size is the slot [width, height, pieceLength].
+export function tileArtAlong(K, ms, len, size, place) {
+  if (!ms) return [];
+  const spec = typeof ms === 'string' ? { node: ms } : ms;
+  const n = spec.section ? Math.max(1, Math.round(len / spec.section)) : 1;
+  const pieces = [];
+  for (let k = 0; k < n; k++) {
+    const mdl = artModel(K, spec, size && size.length ? [size[0], size[1], size[2] != null ? size[2] : len / n] : null);
+    if (!mdl) return [];
+    place(mdl, k, n);
+    pieces.push(mdl);
+  }
+  return pieces;
+}

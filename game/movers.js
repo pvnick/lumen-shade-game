@@ -4,7 +4,7 @@ import { createZones, evalZoneHit } from './zones.js';
 import { callAudioHook, VALID_TELEGRAPH_KINDS } from './audio-hooks.js';
 import { createTriggerSystem } from './triggers.js';
 import { moverModelSpec, artModel } from './art-hooks.js';
-import { compileOrbit, evalSunOrbitU, conjunctionWindows, sepDeg, dirToBearingEl, LEGACY_GOOD_ORBIT } from './orbits.js';
+import { compileOrbit, evalSunOrbitU, conjunctionWindows, sepDeg, dirToBearingEl, bearingElDir, LEGACY_GOOD_ORBIT } from './orbits.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -607,9 +607,12 @@ export function attachV7(K, w) {
   }
   const goodSpec = sunsSpec.good || null;
   const evilSpec = sunsSpec.evil || null;
-  // Inverse look (LD ORBIT-L1.md): suns.evil.look = { kind: 'inverse', bloom: false } (or orbit.look.evil = 'inverse')
+  // Drain suns default to the inverse look; the old additive disc is opt-out (`look: { kind: 'legacy' }`).
+  // L2–L8 currently opt out (V72_INVERSE_DRAIN_ON_L2_L8 in levels-v7.js) so they still look like v7.1.
   const evilLook = (evilSpec && evilSpec.look) || (orbitSpec && orbitSpec.look && orbitSpec.look.evil ? { kind: orbitSpec.look.evil } : null);
-  const antiLook = !!(evilLook && evilLook.kind === 'inverse');
+  const lookKind = (evilLook && evilLook.kind)
+    || (evilSpec && (evilSpec.effect || 'drain') === 'drain' ? 'inverse' : null);
+  const antiLook = lookKind === 'inverse';
   const goodState = {
     color: goodSpec && goodSpec.color !== undefined ? new THREE.Color(goodSpec.color) : null,
     intensity: goodSpec && goodSpec.intensity !== undefined ? goodSpec.intensity : 1,
@@ -725,7 +728,7 @@ export function attachV7(K, w) {
   const ANTI_LIGHT = (evilLook && evilLook.antiLight) ?? 1.25;
   // antiSun: what the sky shader draws for an inverse bad sun. k = strength before the room/event visibility ladder
   // (main.js multiplies by hidden 0 / smudge 0.45 / full 1, LD ORBIT-L1.md).
-  const antiSun = { dir: new V3(-1, 0.3, 0).normalize(), k: 0, active: false, enabled: antiLook && !!evilState,
+  const antiSun = { dir: new V3(-1, 0.3, 0).normalize(), k: 0, active: false, parked: false, enabled: antiLook && !!evilState,
     color: new THREE.Color(evilState ? evilState.color : 0xb828ff), rest: (evilLook && evilLook.rest) ?? 0.55, bloom: !!(evilLook && evilLook.bloom) };
   if (antiSun.enabled) {
     // its light is subtracted (negative intensity, green removed most -> the lit ground darkens toward violet); the
@@ -1020,7 +1023,7 @@ export function attachV7(K, w) {
   // 5b. Exact-volume zones (umbral walls + moving shade shapes)
   const umbralWalls = w._umbralWalls || [];
   const zones = ((def.zones && def.zones.length) || umbralWalls.length)
-    ? createZones(K, w, def.zones || [], origin, ctx, umbralWalls)
+    ? createZones(K, w, def.zones || [], origin, ctx, umbralWalls, def.art || null)
     : null;
   if (zones && zones.swDep) def.swAffectsLight = true;
 
@@ -1814,6 +1817,25 @@ export function attachV7(K, w) {
       const pi = pose.i !== undefined ? pose.i : 1;
       evilState.active = trigOk && inWin && pi > 0;
       evilState.curIntensity = evilState.active ? evilState.intensity * pi : 0;
+      // After the win, park the inverse sun low-west (az 180, el 11), faint and non-draining, like the old Counter-Sun.
+      if (antiLook && triggers && triggers.evilRiseState.keepHorizon) {
+        const park = bearingElDir(180, 11);
+        evilState.dir.set(park[0], park[1], park[2]);
+        evilState.inWin = false;
+        evilState.active = false;
+        evilState.curIntensity = 0;
+      } else if (antiLook) {
+        // Act 1 (mode 'hidden') is visual only: gameplay intensity stays 0. Drain still follows the existing
+        // windows once the ladder grows to smudge / full.
+        const ov = triggers ? triggers.counterSunOverride : null;
+        let mode = (ov === 'hidden' || ov === 'smudge' || ov === 'full') ? ov : null;
+        if (!mode && K.P && K.P.pos) {
+          const rm = roomAt(K.P.pos);
+          const m = rm && rm.counterSunMode;
+          if (m === 'hidden' || m === 'smudge' || m === 'full') mode = m;
+        }
+        if (mode === 'hidden') { evilState.active = false; evilState.curIntensity = 0; }
+      }
     }
   }
 
@@ -2169,12 +2191,17 @@ export function attachV7(K, w) {
       evilState.light.target.position.set(P.pos.x, eTgtY, P.pos.z);
       evilState.light.position.set(P.pos.x + d.x * 110, eTgtY + d.y * 110, P.pos.z + d.z * 110);
       if (antiLook) {
-        // inside its window the bad sun is in the sky: a fainter dark disc while its pendulum rests (i = 0), full while it
-        // drains. Drawn by the sky shader (main.js uAnti*), 0 extra draw calls.
+        // Visual all day (including Act 1, before the drain window): the room/event ladder in main.js scales it
+        // (hidden = faint small disc, smudge, full). Gameplay intensity stays 0 outside the window.
+        // After keepHorizon, the disc is already parked low-west and non-draining (evalSunsAt).
         const fade = K.smooth(-0.06, 0.06, d.y);
-        antiSun.k = (o.isDay && evilState.inWin) ? fade * (evilState.active ? 0.55 + 0.45 * Math.min(1, evilState.curIntensity) : antiSun.rest) : 0;
+        const keep = !!(triggers && triggers.evilRiseState.keepHorizon);
+        antiSun.parked = keep;
         antiSun.dir.copy(d);
+        const vis = evilState.active ? 0.55 + 0.45 * Math.min(1, evilState.curIntensity) : antiSun.rest;
+        antiSun.k = o.isDay ? fade * vis : 0;
         antiSun.active = !!(evilState.active && o.isDay);
+        if (keep) { antiSun.active = false; evilState.light.intensity = 0; }
         evilState.disc.visible = false;
         evilState.core.visible = false;
       }

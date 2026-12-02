@@ -7,6 +7,18 @@ const CELL = 4;
 const OFF = -60;
 const ZONE_H = 1.4;
 
+// v7.2: drain suns default to the inverse look in the engine. Flip this to true (and you can drop
+// look: { kind: 'legacy' } on later levels) when Paul opens the look past Level 1.
+const V72_INVERSE_DRAIN_ON_L2_L8 = false;
+function laterDrainLook() {
+  return V72_INVERSE_DRAIN_ON_L2_L8 ? { kind: 'inverse', bloom: false } : { kind: 'legacy' };
+}
+function withLaterDrainLook(suns) {
+  if (!suns || !suns.evil) return suns;
+  if (suns.evil.look) return suns;
+  return { ...suns, evil: { ...suns.evil, look: laterDrainLook() } };
+}
+
 // Keys that are "on" during day-fraction windows over the whole cycle (period 'cycle')
 function cycleKeys(day, night, wins, onP, offP, eps = 0.003) {
   const C = day + night;
@@ -271,7 +283,7 @@ function makeLevel(spec) {
     moonpetals: moonpetals.length ? moonpetals : undefined,
     rooms: rooms.length ? rooms : undefined,
     rimeLantern: !!spec.rimeLantern,
-    suns: spec.suns,
+    suns: withLaterDrainLook(spec.suns),
     marks: spec.marks,
     swInit: () => (spec.swInit || []).slice(),
     build(K, w) {
@@ -676,6 +688,8 @@ const L1_FIRST_LIGHT = {
   art: {
     models: { pastureGate: 'Gate_Pasture', sluiceGate: 'Gate_Sluice', cloud: 'Cloud_Puff' },
     walls: { fences: { node: 'Fence_Meadow', section: 2.1 }, jumpLogs: { node: 'Log_Oak' } },
+    zones: { hedgeS: { node: 'Hedge_Row', section: 3 }, hedgeN: { node: 'Hedge_Row', section: 3 }, driftHedgeW: { node: 'Hedge_Row', section: 3 } },
+    sky: { cloudBank: { node: 'Cloud_Bank', fit: 'none', slots: [[-42, 26, 70], [-50, 30, 170], [38, 28, 130]] } },
     swap: {},
   },
   suns: {
@@ -1698,6 +1712,7 @@ const L8_RIMEGLASS = makeLevel({
       color: 0xa040ff,
       intensity: 1,
       effect: 'drain',
+      look: laterDrainLook(),   // opted out of the engine inverse default until V72_INVERSE_DRAIN_ON_L2_L8
       rate: 45,
       threshold: 0.26,
       window: [0.04, 0.96],
