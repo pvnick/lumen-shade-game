@@ -1,0 +1,52 @@
+{
+ "v71 rest at Dawn Shrine (wav 2.6-5.4)": {
+  "fit": {
+   "window": [
+    2.6,
+    5.4
+   ],
+   "weights_db": {
+    "music": -13.8,
+    "amb": -18.1,
+    "air": -18.7,
+    "birds": -31.1
+   },
+   "fit_err_db_rms": 0.67
+  },
+  "stem_LUFS": {
+   "music": -37.4,
+   "amb": -41.4,
+   "air": -43.3,
+   "birds": -54.9
+  },
+  "beds_LUFS": -39.2,
+  "sum_LUFS": -35.5,
+  "measured_LUFS": -35.5,
+  "beds_minus_music_LU": -1.8
+ },
+ "v71 walking in sun (wav 16.5-20.5)": {
+  "fit": {
+   "window": [
+    16.5,
+    20.5
+   ],
+   "weights_db": {
+    "music": -11.7,
+    "amb": -18.1,
+    "air": -15.0,
+    "birds": -13.6
+   },
+   "fit_err_db_rms": 0.27
+  },
+  "stem_LUFS": {
+   "music": -30.2,
+   "amb": -39.9,
+   "air": -38.9,
+   "birds": -40.2
+  },
+  "beds_LUFS": -36.0,
+  "sum_LUFS": -30.3,
+  "measured_LUFS": -30.0,
+  "beds_minus_music_LU": -5.8
+ }
+}

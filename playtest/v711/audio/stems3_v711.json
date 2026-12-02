@@ -1,0 +1,98 @@
+{
+ "rest at Dawn Shrine, linger (wav 3.6-6.4; capture 13.6-16.4)": {
+  "fit": {
+   "window": [
+    3.6,
+    6.4
+   ],
+   "weights_db": {
+    "music": -13.5,
+    "amb": -18.7,
+    "air": -16.6
+   },
+   "fit_err_db_rms": 0.53
+  },
+  "stem_LUFS": {
+   "music": -43.7,
+   "amb": -42.1,
+   "air": -41.2
+  },
+  "beds_LUFS": -38.6,
+  "sum_LUFS": -37.6,
+  "measured_LUFS": -37.7,
+  "beds_minus_music_LU": 5.1
+ },
+ "rest at Dawn Shrine, linger later (wav 6.4-9.2)": {
+  "fit": {
+   "window": [
+    6.4,
+    9.2
+   ],
+   "weights_db": {
+    "music": -13.8,
+    "amb": -18.2,
+    "air": -17.7
+   },
+   "fit_err_db_rms": 0.34
+  },
+  "stem_LUFS": {
+   "music": -34.3,
+   "amb": -41.4,
+   "air": -42.3
+  },
+  "beds_LUFS": -38.8,
+  "sum_LUFS": -33.3,
+  "measured_LUFS": -33.4,
+  "beds_minus_music_LU": -4.5
+ },
+ "hold-E rest at Dawn Shrine (wav 9.5-12.5)": {
+  "fit": {
+   "window": [
+    9.5,
+    12.5
+   ],
+   "weights_db": {
+    "music": -12.7,
+    "amb": -18.4,
+    "air": -15.7,
+    "birds": -14.5
+   },
+   "fit_err_db_rms": 2.59
+  },
+  "stem_LUFS": {
+   "music": -33.6,
+   "amb": -41.6,
+   "air": -40.1,
+   "birds": -40.4
+  },
+  "beds_LUFS": -37.4,
+  "sum_LUFS": -32.8,
+  "measured_LUFS": -31.7,
+  "beds_minus_music_LU": -3.8
+ },
+ "walking in sun (wav 15.2-19.2)": {
+  "fit": {
+   "window": [
+    15.2,
+    19.2
+   ],
+   "weights_db": {
+    "music": -12.4,
+    "amb": -12.7,
+    "air": -24.6,
+    "birds": -22.7
+   },
+   "fit_err_db_rms": 1.56
+  },
+  "stem_LUFS": {
+   "music": -30.1,
+   "amb": -34.9,
+   "air": -48.5,
+   "birds": -47.6
+  },
+  "beds_LUFS": -34.7,
+  "sum_LUFS": -31.4,
+  "measured_LUFS": -30.1,
+  "beds_minus_music_LU": -4.6
+ }
+}

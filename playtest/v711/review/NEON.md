@@ -1,0 +1,1 @@
+Neon (gemini-4-neon-high) was not tried for this pass. The user stated Neon is still out; the last attempt (3:12 PM ET Dec 2) returned a 429 whose quota resets ~1:50 AM ET Dec 8. Report is self-written, "not Neon-reviewed"; no other model used.

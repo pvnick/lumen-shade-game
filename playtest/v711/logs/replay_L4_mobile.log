@@ -1,0 +1,4 @@
+REPLAY {"ok":true,"state":"levelwon","deaths":0,"causes":[],"minM":34,"minAt":"walk>40,2 f=0.421","timeSec":68.9,"lvl":4,"q":"mobile","f":0.551,"wallSec":9.58}
+   act aim the heart prism @f=0.500 m=100
+ERRORS []
+RESULT PASS

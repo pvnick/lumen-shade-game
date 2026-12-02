@@ -1,0 +1,14 @@
+import puppeteer from 'puppeteer-core'; import fs from 'fs';
+const OUT='/workspace/lumen-playtest/v711/shots/';
+const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:'new',protocolTimeout:0,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox']});
+const p=await b.newPage(); await p.setViewport({width:1280,height:720});
+await p.goto('https://lumen-shade-game.pvnick.workers.dev/?capture&autoplay&level=v7-first-light&q=high',{waitUntil:'load',timeout:180000}); await p.waitForFunction('window.__game&&__game.frame');
+const shot=async(name,fn)=>{ await p.evaluate(fn); await new Promise(r=>setTimeout(r,300)); await p.screenshot({path:OUT+name}); console.log(name, await p.evaluate(()=>({d:+__game.cam.dist.toFixed(2),z:+__game.P.pos.z.toFixed(1),y:+__game.P.pos.y.toFixed(2),st:__game.state,hint:document.getElementById('hint')?.textContent||'',prompt:document.getElementById('trigPrompt')?.textContent||''}))); };
+const tp=(x,z,f,sw)=>`(()=>{const G=__game; G.setTime(${f}); ${sw?'G.world.sw[0]=1;':''} G.teleport(21000+(${x}),G.groundAt(21000+(${x}),${z})+0.05,${z}); G.frame(40,true);})()`;
+await p.evaluate(()=>{__game.hideCard(); __game.frame(30,true);});
+await shot('v711_spawn_desktop.png',()=>{__game.frame(20,true);});
+await shot('v711_crestwatch_desktop.png',new Function(`return ${tp(0,212,0.45,true)}`));
+await shot('v711_brook_bed_blocked.png',()=>{const G=__game; G.setTime(0.12); G.teleport(21000,G.groundAt(21000,34)+0.05,34); G.frame(5,true); G.yaw=Math.PI; G.keys.KeyW=true; G.frame(120,true); G.keys.KeyW=false; G.frame(20,true);});
+await shot('v711_sluice_bypass_walk.png',()=>{const G=__game; G.setTime(0.40); G.world.sw[0]=1; G.teleport(21000,G.groundAt(21000,184)+0.05,184); G.frame(5,true); const wp=[[0,189],[-3,191],[-7.5,192.2]]; for(const [x,z] of wp){ for(let i=0;i<400;i++){ const q=G.P.pos,dx=21000+x-q.x,dz=z-q.z; if(Math.hypot(dx,dz)<0.5)break; G.yaw=Math.atan2(-dx,-dz); G.keys.KeyW=true; G.frame(1,false);} } G.keys.KeyW=false; G.frame(30,true);});
+await shot('v711_patch_rest_noskip.png',()=>{const G=__game; G.setTime(0.36); G.world.sw[0]=1; G.teleport(21000-2,G.groundAt(21000-2,184)+0.05,184); G.frame(20,true); G.press('rest'); G.input.restHeld=true; G.keys.KeyE=true; G.frame(90,true);});
+await b.close();

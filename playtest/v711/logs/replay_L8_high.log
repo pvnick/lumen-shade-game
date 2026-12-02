@@ -1,0 +1,6 @@
+REPLAY {"ok":true,"state":"levelwon","deaths":0,"causes":[],"minM":25,"minAt":"walk>64,5 f=0.622","timeSec":89.7,"lvl":8,"q":"high","f":0.681,"wallSec":15.51}
+   act turn the prism to the anchor @f=0.218 m=100
+   act light brazier 1 @f=0.389 m=100
+   act light brazier 3 @f=0.424 m=99
+ERRORS []
+RESULT PASS
