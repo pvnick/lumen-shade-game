@@ -25,6 +25,8 @@ const DEFAULT_HOOKS = Object.freeze({
   setAmbienceGain: noop,      // (level 0..1, fadeSec)
   setDreadMotif: noop,        // (level 0..1, fadeSec)
   onRelightResolve: noop,     // ()
+  l1Reset: noop,              // (fadeSec?) ends the First Light beds; called by triggers reset()
+  onClimbStep: noop,          // () one soft rustle per reach while climbing a vine
 });
 
 // Exact optional 4th-argument kinds from audio/v7/INTEGRATION.md.

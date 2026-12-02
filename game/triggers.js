@@ -495,6 +495,7 @@ export function createTriggerSystem(K, w, origin, promptCtrl) {
   }
 
   function reset() {
+    callAudioHook('l1Reset');   // First Light beds (birds, dread motif) end with the run; no-op on every other level
     fired.clear();
     firedLog.length = 0;
     skyTarget.active = false;

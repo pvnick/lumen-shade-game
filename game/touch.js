@@ -558,8 +558,10 @@ export const touch = {
   unlockAudio() {
     if (audioUnlocked) return;
     if (apiRef && typeof apiRef.unlock === 'function') {
-      audioUnlocked = true;
       apiRef.unlock();
+      // iOS rejects resume() from touchstart/pointerdown: only latch once the context really runs, so a later tap retries.
+      const c = window.__game && window.__game.music && window.__game.music.ctx;
+      if (c ? c.state === 'running' : true) audioUnlocked = true;
     }
   },
 };

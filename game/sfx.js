@@ -6,26 +6,45 @@ import { music } from './audio.js';
 export const sfxLog = [];   // tests read this to confirm cues fire even when audio is not running
 
 const SAMPLES = {
-  'footstep-grass':   { file: 'footstep-grass.mp3',   gain: 0.18, jitter: [0.90, 1.12] },
-  'footstep-stone':   { file: 'footstep-stone.mp3',   gain: 0.20, jitter: [0.90, 1.12] },
-  'footstep-wood':    { file: 'footstep-wood.mp3',    gain: 0.22, jitter: [0.90, 1.10] },
-  'footstep-crystal': { file: 'footstep-crystal.mp3', gain: 0.18, jitter: [0.92, 1.08] },
-  'footstep-cloud':   { file: 'footstep-cloud.mp3',   gain: 0.15, jitter: [0.92, 1.10] },
-  jump:               { file: 'jump.mp3',             gain: 0.28, jitter: [0.95, 1.05] },
-  land:               { file: 'land.mp3',             gain: 0.32, jitter: [0.92, 1.08] },
-  lever:              { file: 'lever.mp3',            gain: 0.36, jitter: [0.96, 1.04] },
-  'crystal-turn':     { file: 'crystal-turn.mp3',     gain: 0.36, jitter: [0.97, 1.03] },
-  'beam-hit':         { file: 'beam-hit.mp3',         gain: 0.46 },
-  'lamp-rest':        { file: 'lamp-rest.mp3',        gain: 0.34 },
-  warn:               { file: 'warn.mp3',             gain: 0.55 },
+  'footstep-grass':   { file: 'footstep-grass.mp3',   gain: 0.17, jitter: [0.90, 1.12] },
+  'footstep-stone':   { file: 'footstep-stone.mp3',   gain: 0.24, jitter: [0.90, 1.12] },
+  'footstep-wood':    { file: 'footstep-wood.mp3',    gain: 0.15, jitter: [0.90, 1.10] },
+  'footstep-crystal': { file: 'footstep-crystal.mp3', gain: 0.25, jitter: [0.92, 1.08] },
+  'footstep-cloud':   { file: 'footstep-cloud.mp3',   gain: 0.28, jitter: [0.92, 1.10] },
+  jump:               { file: 'jump.mp3',             gain: 0.36, jitter: [0.95, 1.05] },
+  land:               { file: 'land.mp3',             gain: 0.26, jitter: [0.92, 1.08] },
+  lever:              { file: 'lever.mp3',            gain: 0.48, jitter: [0.96, 1.04] },
+  'crystal-turn':     { file: 'crystal-turn.mp3',     gain: 0.85, jitter: [0.97, 1.03] },
+  'beam-hit':         { file: 'beam-hit.mp3',         gain: 0.70 },
+  'lamp-rest':        { file: 'lamp-rest.mp3',        gain: 0.56 },
+  warn:               { file: 'warn.mp3',             gain: 0.52 },
   die:                { file: 'death.mp3',            gain: 0.50 },
-  chime:              { file: 'level-solved.mp3',     gain: 0.48 },
-  rekindle:           { file: 'rekindle.mp3',         gain: 0.40 },
-  open:               { file: 'open.mp3',             gain: 0.44 },
-  creep:              { file: 'creep.mp3',            gain: 0.42 },
-  tick:               { file: 'tick.mp3',             gain: 0.34 },
+  chime:              { file: 'level-solved.mp3',     gain: 0.58 },
+  rekindle:           { file: 'rekindle.mp3',         gain: 0.58 },
+  open:               { file: 'open.mp3',             gain: 0.39 },
+  creep:              { file: 'creep.mp3',            gain: 0.52 },
+  tick:               { file: 'tick.mp3',             gain: 0.44 },
 };
 const SURFACES = new Set(['grass', 'stone', 'wood', 'crystal', 'cloud']);
+// Grounded terrain: any surface name maps onto the five footstep files with its own pitch, level and tone.
+// [base file, rate, gain multiplier, low-pass Hz (0 = off), high-pass Hz (0 = off)]
+const SURFACE_ALIASES = {
+  grass: ['grass', 1, 1, 0, 0], meadow: ['grass', 0.98, 0.96, 0, 0], turf: ['grass', 0.96, 1, 4200, 0],
+  clover: ['grass', 1.04, 0.92, 0, 0], flowers: ['grass', 1.08, 0.88, 0, 320], leaves: ['grass', 1.12, 0.96, 0, 420],
+  dirt: ['grass', 0.82, 1.04, 2400, 0], soil: ['grass', 0.78, 1.02, 2100, 0], earth: ['grass', 0.8, 1.04, 2200, 0],
+  shallowwater: ['grass', 1.18, 0.98, 4000, 620], wet: ['grass', 1.14, 0.96, 3600, 520], puddle: ['grass', 1.2, 0.98, 4200, 650], water: ['grass', 1.16, 0.98, 3800, 600],
+  stone: ['stone', 1, 1, 0, 0], rock: ['stone', 0.92, 1.04, 3400, 0], flagstone: ['stone', 0.96, 1.02, 3800, 0],
+  path: ['stone', 0.82, 0.86, 2200, 0], trail: ['stone', 0.84, 0.86, 2300, 0], sand: ['stone', 0.76, 0.82, 1900, 0],
+  gravel: ['stone', 1.16, 0.94, 0, 520], pebbles: ['stone', 1.22, 0.9, 0, 620], cobble: ['stone', 1.08, 0.98, 0, 280],
+  slate: ['stone', 1.12, 0.96, 0, 350], brick: ['stone', 1.04, 1, 0, 260],
+  wood: ['wood', 1, 1, 0, 0], boards: ['wood', 1.05, 0.98, 0, 0], plank: ['wood', 1.06, 0.98, 0, 0],
+  bridge: ['wood', 0.92, 1.06, 3200, 0], log: ['wood', 0.84, 1.04, 2600, 0], bark: ['wood', 0.88, 0.98, 2800, 0], root: ['wood', 0.86, 0.96, 2800, 0],
+  crystal: ['crystal', 1, 1, 0, 0], glass: ['crystal', 1.12, 0.92, 0, 480], ice: ['crystal', 1.18, 0.9, 0, 550],
+  cloud: ['cloud', 1, 1, 0, 0], mist: ['cloud', 1.06, 0.9, 0, 300], moss: ['cloud', 0.88, 0.9, 2600, 0], mud: ['cloud', 0.74, 1.04, 1500, 0],
+};
+// Four [rate, level] steps; a step never repeats the previous one for the same file (about 3.5% pitch apart at least).
+const STEP_BUCKETS = [[0.93, 0.9], [0.98, 1.05], [1.03, 0.95], [1.08, 1.09]];
+const lastStepBucket = Object.create(null);
 
 let bus = null, busCtx = null, noiseBuf = null, preloadCtx = null;
 const buffers = new Map(), failed = new Set();
@@ -93,14 +112,17 @@ function playSample(name, opts) {
   const src = ctx.createBufferSource();
   src.buffer = buf;
   let rate = (opts && opts.rate) || 1;
-  if (spec.jitter) {
+  if (spec.jitter && !(opts && opts.noJitter)) {
     const [lo, hi] = spec.jitter;
     rate *= lo + Math.random() * (hi - lo);
   }
   src.playbackRate.value = rate;
   const g = ctx.createGain();
-  g.gain.value = spec.gain;
-  src.connect(g);
+  g.gain.value = spec.gain * ((opts && opts.gainMul) || 1);
+  let tail = src;
+  if (opts && opts.hpf > 0) { const f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = opts.hpf; tail.connect(f); tail = f; }
+  if (opts && opts.lpf > 0) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = opts.lpf; tail.connect(f); tail = f; }
+  tail.connect(g);
   g.connect(out);
   src.start(0);
   return true;
@@ -116,8 +138,15 @@ export function sfx(name, opts) {
 }
 
 sfx.footstep = function footstep(surface) {
-  const s = SURFACES.has(surface) ? surface : 'grass';
-  sfx('footstep-' + s);
+  const key = typeof surface === 'string' ? surface.trim().toLowerCase().replace(/[\s_-]+/g, '') : 'grass';
+  const spec = SURFACE_ALIASES[key] || SURFACE_ALIASES[key.replace(/(y|s)$/, '')] || SURFACE_ALIASES.grass;
+  const [base, baseRate, gainMul, lpf, hpf] = spec;
+  const prev = lastStepBucket[base];
+  const idx = prev === undefined ? Math.floor(Math.random() * 4) : (prev + 1 + Math.floor(Math.random() * 3)) % 4;
+  lastStepBucket[base] = idx;
+  const [bRate, bGain] = STEP_BUCKETS[idx];
+  // the log still reads 'footstep-<file>' so existing tests are unchanged
+  sfx('footstep-' + base, { rate: baseRate * bRate * (0.985 + Math.random() * 0.03), gainMul: gainMul * bGain, lpf, hpf, noJitter: true });
 };
 let lastRefillMs = 0;
 sfx.refill = function refill(frac = 0.5) {

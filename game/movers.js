@@ -932,8 +932,8 @@ export function attachV7(K, w) {
       ? w.events.slice()
       : (Array.isArray(def.events) ? def.events.map(e => ({ ...e })) : []);
     for (const [f0, f1] of eclipseSpec.windows) {
-      baseEvs.push({ f: f0, go: false, text: 'Eclipse begins' });
-      baseEvs.push({ f: f1, go: true, text: 'Eclipse ends' });
+      baseEvs.push({ f: f0, go: false, text: 'Eclipse begins', v7Audio: true });
+      baseEvs.push({ f: f1, go: true, text: 'Eclipse ends', v7Audio: true });
     }
     w.events = baseEvs;
   }
@@ -1516,7 +1516,7 @@ export function attachV7(K, w) {
       id,
       pos: new V3(wx, by, wz),
       r: spec.r ?? 2.4,
-      sfx: spec.sfx || 'rekindle',
+      sfx: spec.sfx || 'none',   // the brazier whoomp comes from setBrazierChord; rekindle is the death-respawn cue
       label: () => (w.sw && w.sw[swIdx]) ? `${bName} (lit)` : `light ${bName}`,
       use: () => {
         if (!w.sw) w.sw = [];

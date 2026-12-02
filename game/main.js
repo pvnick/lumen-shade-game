@@ -695,7 +695,7 @@ function pickCottage(w, d) {
 
 // V7 ENGINE
 let v7fx = null, v7CounterSun = null, v7EvilTint = null, v7EvilTintAcc = 0;
-let v7AudioReady = false, v7LampPosX = 1e9, v7LampPosZ = 1e9;
+let v7AudioReady = false, v7LampPosX = 1e9, v7LampPosZ = 1e9, v7EvilOwnNow = false;
 const v7BaseFog = new THREE.Color(), v7TravelTmp = new V3(0, 0, 1);
 function ensureV7Audio() {
   if (v7AudioReady || !music.ctx) return;
@@ -1891,12 +1891,12 @@ function stopSunSkip(reason, hintMsg = null, showLamp = false) {
 }
 const queuedCues = new Map();
 let queuedHint = null;
-function playOrQueueCue(cue, hintText = null, hintDur = 2.5) {
+function playOrQueueCue(cue, hintText = null, hintDur = 2.5) {   // cue may be null: hint only (the v7 audio module already made the sound)
   if (isIntroHold() || cardVisible()) {
     if (!queuedCues.has(cue)) queuedCues.set(cue, hintText ? { text: hintText, dur: hintDur } : null);
     return;
   }
-  sfx(cue);
+  if (cue) sfx(cue);
   if (hintText) flashHint(hintText, hintDur);
 }
 function flushQueuedCues() {
@@ -1907,7 +1907,7 @@ function flushQueuedCues() {
   }
   if (!queuedCues.size) return;
   for (const [cue, h] of queuedCues) {
-    sfx(cue);
+    if (cue) sfx(cue);
     if (h) flashHint(h.text, h.dur);
   }
   queuedCues.clear();
@@ -2180,7 +2180,7 @@ function updateTelegraphs(dt, sky) {
   const ts = resting ? 45 : waiting ? 12 : 1, f = clockT / DAY;
   // (1) live warnings (gated under the intro card; queued and flushed on first real input)
   const ws = (state === 'play' && W.def && W.warns) || [], now = new Set();
-  for (const w of ws) { now.add(w.key); if (!warnKeys.has(w.key)) { warnKeys.set(w.key, animT); playOrQueueCue('warn', '⚠ ' + w.text, 2.5); } }
+  for (const w of ws) { now.add(w.key); if (!warnKeys.has(w.key)) { warnKeys.set(w.key, animT); playOrQueueCue(((w.key || '').startsWith('v7_tele_') && v7AudioReady) ? null : 'warn', '⚠ ' + w.text, 2.5); } }
   for (const k of [...warnKeys.keys()]) if (!now.has(k)) warnKeys.delete(k);
   // (2) timed events
   const evs = W.def ? sundialEvents(W) : [];
@@ -2188,13 +2188,13 @@ function updateTelegraphs(dt, sky) {
   for (const e of evs) {
     // v6.1: the day cycles, so every window comes back: time to the event wraps through the night to the next day
     const g = (((e.f * DAY - clockT) % CYCLE) + CYCLE) % CYCLE;
-    if (state === 'play' && !isIntroHold() && e._last !== undefined && e._last < 30 && g > e._last + 1) { sfx(isGo(e) ? 'open' : 'tick'); flashHint(e.text + '.', 3); if (waiting && isGo(e)) { waiting = false; sunSkip = false; sunSkipInfo = { active: false, until: null, reason: 'window', atLamp: false, _rem: 0 }; flashHint(e.text + '. Foto stops waiting.', 3.5); } }
+    if (state === 'play' && !isIntroHold() && e._last !== undefined && e._last < 30 && g > e._last + 1) { if (!(e.v7Audio && v7AudioReady)) sfx(isGo(e) ? 'open' : 'tick'); flashHint(e.text + '.', 3); if (waiting && isGo(e)) { waiting = false; sunSkip = false; sunSkipInfo = { active: false, until: null, reason: 'window', atLamp: false, _rem: 0 }; flashHint(e.text + '. Foto stops waiting.', 3.5); } }
     e._last = g;
     if (g > 0 && g < gBest) { gBest = g; next = e; }
     if (isGo(e) && g > 0 && g < gGo) { gGo = g; nextGo = e; }
   }
   const inSec = next ? gBest / ts : null;
-  if (next && inSec <= 3.2 && state === 'play' && !isIntroHold()) { const c = Math.ceil(inSec); if (c !== evTick) { evTick = c; sfx('tick'); } } else evTick = -1;
+  if (next && inSec <= 3.2 && state === 'play' && !isIntroHold()) { const c = Math.ceil(inSec); if (c !== evTick) { evTick = c; if (!(next.v7Audio && v7AudioReady)) sfx('tick'); } } else evTick = -1;
   const el = $('evLine');
   const cardUp = isIntroHold() || cardVisible();
   if (cardUp) { el.textContent = ''; el.className = ''; }
@@ -2213,7 +2213,7 @@ function updateTelegraphs(dt, sky) {
   creepHintT -= dt; creepT -= dt;
   if (creepT <= 0) {
     const isHigh = quality === 'high';
-    creepT = isHigh ? 0.25 : 0.6; creepCount = 0; creepOwn = false;
+    creepT = isHigh ? 0.25 : 0.6; creepCount = 0; creepOwn = false; v7EvilOwnNow = false;
     const pos = creepGeo.attributes.position, lead = 2.5 * ts, t1 = clockT + lead;
     if (state === 'play' && !isIntroHold() && !resting && clockT < DAY && t1 < DAY * 0.97) {
       creepPts.length = 0;
@@ -2255,13 +2255,13 @@ function updateTelegraphs(dt, sky) {
       // V7 ENGINE
       if (W.v7 && W.v7.light && W.v7.light.evil && W.v7.light.evil.effect === 'drain') {
         const evilOwn = !nearLamp(P.pos) && ev0 <= W.v7.light.evil.threshold && ev1 > W.v7.light.evil.threshold;
-        if (evilOwn) { creepOwn = true; W.v7.noteEvilCreep && W.v7.noteEvilCreep(lead / ts); }
+        if (evilOwn) { creepOwn = true; v7EvilOwnNow = true; W.v7.noteEvilCreep && W.v7.noteEvilCreep(lead / ts); }
         else if (W.v7.clearEvilCreep) W.v7.clearEvilCreep();
       }
       // /V7 ENGINE
     } else for (let i = 0; i < CREEP_N; i++) pos.setXYZ(i, 0, -1e4, 0);
     pos.needsUpdate = true;
-    if (creepOwn && creepHintT <= 0) { creepHintT = 8; playOrQueueCue('creep', 'The shade is creeping toward Foto: find the light!', 3); }
+    if (creepOwn && creepHintT <= 0) { creepHintT = 8; playOrQueueCue((v7EvilOwnNow && v7AudioReady) ? null : 'creep', 'The shade is creeping toward Foto: find the light!', 3); }
   }
   creepMat.opacity = 0.55 + 0.35 * Math.sin(animT * 9); creepMat.size = 1.25 + 0.35 * Math.sin(animT * 13);
   teleInfo = { warn: ws.length ? ws[0].key : null, next: next ? next.text : null, inSec, creep: creepCount, own: creepOwn };
@@ -2625,7 +2625,7 @@ function update(dt) {
   if (waiting) { P.vel.x = 0; P.vel.z = 0; }
   const nearInterNow = (state === 'play' && !introHold) ? nearestInter() : null;
   const doInteract = state === 'play' && !introHold && (consume('interact') || (nearInterNow && !nearLamp(P.pos) && consume('rest')));
-  if (doInteract && nearInterNow) { const it = nearInterNow; it.use(); if (it.say) flashHint(it.say(), 2.5); sfx(it.sfx || 'use'); cameraNudge(it.nudgePos || it.pos, 0.85, 0.25); for (let i = 0; i < 26; i++) { const a = rand() * 6.28, sp = rr(0.8, 2.6); embers.emit(it.pos.x, it.pos.y + 1.2, it.pos.z, Math.cos(a) * sp, rr(1, 3), Math.sin(a) * sp, rr(0.4, 0.9), 0.08, 0.02, 1, C(3, 2.4, 1), C(2.6, 1.6, 0.6)); } }
+  if (doInteract && nearInterNow) { const it = nearInterNow; it.use(); if (it.say) flashHint(it.say(), 2.5); if (it.sfx !== 'none') sfx(it.sfx || 'use'); cameraNudge(it.nudgePos || it.pos, 0.85, 0.25); for (let i = 0; i < 26; i++) { const a = rand() * 6.28, sp = rr(0.8, 2.6); embers.emit(it.pos.x, it.pos.y + 1.2, it.pos.z, Math.cos(a) * sp, rr(1, 3), Math.sin(a) * sp, rr(0.4, 0.9), 0.08, 0.02, 1, C(3, 2.4, 1), C(2.6, 1.6, 0.6)); } }
   promptCtrl.tick(dt, state !== 'play' || introHold || isMenuOpen());
   if (W.def) W.def.tick(W, K, introHold ? 0 : simDt, clockT);
   if (state === 'play' && !introHold && !resting && !waiting) updatePlayer(simDt);
@@ -2725,7 +2725,7 @@ function update(dt) {
       v7DrainPerSec = inGoalNow ? 0 : Math.max(0, -(baseRate + ex));
     } else evilSmooth = 0;
     v7Status = !W.v7 ? status : lampNear ? 'lamp' : (v7Zone && v7Zone.hit === 'wall') ? 'umbral' : v7EvilDraining ? 'burning' : status;
-    if (W.v7 && v7Status === 'burning' && v7PrevStatus !== 'burning') sfx('burn');
+    if (W.v7 && v7Status === 'burning' && v7PrevStatus !== 'burning' && !v7AudioReady) sfx('burn');
     const v7InWall = !!(W.v7 && v7Status === 'umbral');
     const v7EnteredWall = v7InWall && v7PrevStatus !== 'umbral';
     // /V7 ENGINE
@@ -2736,7 +2736,7 @@ function update(dt) {
     const drainRate = currentDrainRate(drainCtx);
     const ttd = drainRate > 0 ? meter / drainRate : Infinity;
     if (!inGoalNow && !lampNear && !resting && lowLightWarn(meter, drainRate, { ...drainCtx, latched: lowWarnLatched })) {
-      lowWarnLatched = true; lastWarnLead = isFinite(ttd) ? +ttd.toFixed(2) : 0; sfx('warn');
+      lowWarnLatched = true; lastWarnLead = isFinite(ttd) ? +ttd.toFixed(2) : 0; if (!(W.v7 && v7AudioReady)) sfx('warn');   // v7: setTimeToDark's heartbeat is the warning
     } else if (lampNear || inGoalNow || resting || (!v7InWall && (drainRate <= 0 || ttd > 5.5))) {
       lowWarnLatched = false;
     }
@@ -3018,7 +3018,7 @@ function animateFoto(dt, spd) {
   const cur = foto.actions[clip]; if (cur) cur.timeScale = ts;
   foto.update(dt);
 }
-let stepPhase = Math.PI * 0.6;
+let stepPhase = Math.PI * 0.6, climbPhase = Math.PI * 0.5;
 function animate(dt) {
   const celHop = (state === 'levelwon' || state === 'won') && celT > 0 ? Math.abs(Math.sin((1.6 - celT) * Math.PI * 2.5)) * 0.7 * clamp(celT / 1.2, 0, 1) : 0;
   player.position.set(P.pos.x, P.pos.y + celHop, P.pos.z);
@@ -3031,6 +3031,11 @@ function animate(dt) {
   } else if (!P.ground || spd <= 0.6) {
     stepPhase = Math.PI * 0.6;
   }
+  // Vine climbing had no sound at all: one soft rustle per reach (v7audio.js onClimbStep).
+  if (dt > 0 && state === 'play' && P.climbing && !resting && !waiting && Math.abs(P.vel.y) + spd > 0.6) {
+    climbPhase += dt * 5.5;
+    if (climbPhase >= Math.PI) { climbPhase %= Math.PI; callAudioHook('onClimbStep'); }
+  } else climbPhase = Math.PI * 0.5;
   body.position.y = 0.42 + bob; head.position.y = 0.68 + bob;
   player.children.forEach(ch => { if (ch.name === 'leg') { const { s, f } = ch.userData; ch.rotation.x = P.ground ? Math.sin(animT * spd * 1.6 + (s * f > 0 ? 0 : Math.PI)) * 0.7 * Math.min(1, spd / 3) : 0.6 * f; } });
   tail.forEach((t, i) => { t.rotation.y = Math.sin(animT * 3 - i * 0.6) * 0.25; t.rotation.x = i === 0 ? -0.5 : 0.1 + (P.ground ? 0 : 0.15); });
