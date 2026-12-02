@@ -312,7 +312,98 @@ function reed(K, x, y, z, h, rgb, lean, yaw) {
   const { THREE } = K; const g = new THREE.ConeGeometry(0.05, h, 3, 1, true); g.translate(0, h / 2, 0);
   g.rotateZ(lean); g.rotateY(yaw); g.translate(x, y, z); ensureUv(THREE, g); return paint(THREE, g, rgb);
 }
-export function makeWallExtras(K, w, quality, { zones = [], waters = [], origin = [0, 0] } = {}) {
+// ---------------------------------------------------------------- water edges (L1.json waterEdges): foam, stones, reeds
+// Valid x intervals of [x0, x1] once the keepClear zone [c0, c1] (widened by `pad` on each side) is removed.
+function clearIntervals(x0, x1, keep, pad) {
+  if (!keep) return [[x0, x1]];
+  const a = keep[0] - pad, b = keep[1] + pad, out = [];
+  if (a > x0) out.push([x0, Math.min(a, x1)]);
+  if (b < x1) out.push([Math.max(b, x0), x1]);
+  return out;
+}
+// Rock_A / Rock_B kit stones along both faces: [{node, x, y, z, yaw, sx, sy, sz}] in WORLD coordinates for buildMergedDressing
+// (shared "Rocks" material bucket: 0 extra draw calls, cast:false, no collider). Footprints never enter keepClear (centres are
+// pushed out by the stone's half width, or the stone is dropped), y snaps to the heightfield (groundAt) minimum under the footprint.
+const ROCK_HALF = { Rock_A: [1.61, 1.49], Rock_B: [1.52, 1.24] };   // unit-scale footprint half extents (x, z) of the kit nodes
+const ROCK_H = { Rock_A: 2.26, Rock_B: 1.9 };                        // unit-scale heights
+export function waterEdgeStones(edges, origin, sampleH, quality, seed = 0x5707e) {
+  const [OX, OZ] = origin; const r = rng(seed); const out = [];
+  for (const e of edges) {
+    const st = e.stones; if (!st) continue;
+    const kit = st.kit && st.kit.length ? st.kit : ['Rock_A', 'Rock_B'], sc = st.scale || [0.45, 0.7], jit = st.jitter ?? 0.35;
+    for (const row of st.rows || []) {
+      for (let x = st.x0; x <= st.x1 + 1e-6; x += st.step) {
+        const node = kit[Math.floor(r() * kit.length) % kit.length], s = sc[0] + r() * (sc[1] - sc[0]);
+        const hx = ROCK_HALF[node][0] * s * 0.82, hz = ROCK_HALF[node][1] * s * 0.82;   // 0.82: rocks taper, effective footprint
+        let px = x + (r() * 2 - 1) * jit, pz = row.z + (r() * 2 - 1) * jit;
+        if (st.keepClear && px + hx > st.keepClear[0] && px - hx < st.keepClear[1]) {      // footprint would enter the clear zone
+          const c = (st.keepClear[0] + st.keepClear[1]) / 2, side = px < c ? -1 : 1;
+          const nx = side < 0 ? st.keepClear[0] - hx - 0.05 : st.keepClear[1] + hx + 0.05;
+          if (Math.abs(nx - px) > 0.8) continue; px = nx;
+        }
+        if (px < st.x0 - 0.5 || px > st.x1 + 0.5) continue;
+        const yaw = r() * Math.PI * 2, hCap = (st.maxH ?? 0.7) * (0.65 + r() * 0.35);   // low-profile: the water must stay readable from 12+ m (hazard visible 2.5-3 s ahead)
+        let hMin = 1e9; for (const [ox, oz] of [[0, 0], [hx, 0], [-hx, 0], [0, hz], [0, -hz]]) hMin = Math.min(hMin, sampleH(OX + px + ox, OZ + pz + oz));
+        out.push({ node, x: OX + px, y: hMin - 0.06, z: OZ + pz, yaw, sx: s, sy: Math.min(s, hCap / ROCK_H[node]), sz: s });
+      }
+    }
+  }
+  return out;
+}
+// Grass_Tall reeds. High = the whole kit tuft (27 blades); Mobile every 2nd blade; Low every 3rd (same model, fewer blades).
+// Baked into the no-cast walls mesh with collapsed UVs + painted vertex colours (the shared stone map only tints them).
+let _tallBlades = null;
+function tallBlades(K) {
+  if (_tallBlades && _tallBlades.lib === K.lib) return _tallBlades;
+  const p = K.lib && K.lib.has && K.lib.has('Grass_Tall') && K.lib._parts ? K.lib._parts('Grass_Tall')[0] : null;
+  if (!p) return (_tallBlades = { lib: K.lib, comps: null });
+  const g = p.geo, P = g.attributes.position, I = g.index, nv = P.count, par = Array.from({ length: nv }, (_, i) => i);
+  const f = (a) => { while (par[a] !== a) { par[a] = par[par[a]]; a = par[a]; } return a; };
+  const cnt = I ? I.count : nv;
+  for (let i = 0; i < cnt; i += 3) { const a = I ? I.getX(i) : i, b = I ? I.getX(i + 1) : i + 1, c = I ? I.getX(i + 2) : i + 2; par[f(a)] = f(b); par[f(b)] = f(c); }
+  const roots = new Map(); for (let i = 0; i < nv; i++) { const k = f(i); if (!roots.has(k)) roots.set(k, roots.size); }
+  const comp = new Int32Array(nv); for (let i = 0; i < nv; i++) comp[i] = roots.get(f(i));
+  return (_tallBlades = { lib: K.lib, comp, n: roots.size, p });
+}
+function waterEdgeReeds(K, e, quality, OX, OZ, gAt, r) {
+  const { THREE } = K, rd = e.reeds; if (!rd || !rd.count) return [];
+  const st = e.stones || {}, x0 = st.x0 ?? -9, x1 = st.x1 ?? 9, zs = rd.z || [], T = tallBlades(K), out = [];
+  const iv = clearIntervals(x0, x1, st.keepClear, 0.45), total = iv.reduce((a, b) => a + (b[1] - b[0]), 0);
+  const keepEvery = quality === 'high' ? 1 : quality === 'low' ? 3 : 2;
+  const lo = lin(THREE, 0x4f7f3e), hi = lin(THREE, 0xb2d68a);
+  for (let i = 0; i < rd.count; i++) {
+    let u = ((i + 0.15 + r() * 0.7) / rd.count) * total, x = x0;
+    for (const [a, b] of iv) { if (u <= b - a) { x = a + u; break; } u -= b - a; }
+    const z = zs[i % Math.max(1, zs.length)] + (r() - 0.5) * 0.24, s = 0.5 + r() * 0.22, yaw = r() * 6.283, gy = gAt(x, z) - 0.03;
+    let g;
+    if (T.comps === null) {   // pack not loaded: procedural fallback tuft
+      g = reed(K, OX + x, gy, OZ + z, 0.55 * s * 2, lo.map((c, k) => (c + hi[k]) * 0.5), 0.2, yaw);
+    } else {
+      const src = T.p.geo, SP = src.attributes.position, SN = src.attributes.normal, I = src.index;
+      const M = new THREE.Matrix4().compose(new THREE.Vector3(OX + x, gy, OZ + z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw), new THREE.Vector3(s, s * (0.9 + r() * 0.3), s)).multiply(T.p.local);
+      const keepV = new Uint8Array(SP.count), seed = Math.floor(r() * keepEvery);
+      for (let v = 0; v < SP.count; v++) keepV[v] = (T.comp[v] + seed) % keepEvery === 0 ? 1 : 0;
+      const remap = new Int32Array(SP.count).fill(-1); let nvOut = 0; for (let v = 0; v < SP.count; v++) if (keepV[v]) remap[v] = nvOut++;
+      const pos = new Float32Array(nvOut * 3), nor = new Float32Array(nvOut * 3), col = new Float32Array(nvOut * 3), uv = new Float32Array(nvOut * 2), tv = new THREE.Vector3(), nm = new THREE.Matrix3().getNormalMatrix(M);
+      const tint = 0.85 + r() * 0.3;
+      for (let v = 0; v < SP.count; v++) {
+        const o = remap[v]; if (o < 0) continue;
+        tv.fromBufferAttribute(SP, v).applyMatrix4(M); pos[o * 3] = tv.x; pos[o * 3 + 1] = tv.y; pos[o * 3 + 2] = tv.z;
+        tv.fromBufferAttribute(SN, v).applyMatrix3(nm).normalize(); tv.multiplyScalar(0.35); tv.y += 0.65; tv.normalize(); nor[o * 3] = tv.x; nor[o * 3 + 1] = tv.y; nor[o * 3 + 2] = tv.z;
+        const t = Math.min(1, Math.max(0, (pos[o * 3 + 1] - gy) / (1.7 * s)));
+        for (let k = 0; k < 3; k++) col[o * 3 + k] = (lo[k] + (hi[k] - lo[k]) * t) * tint;
+        uv[o * 2] = 0.5; uv[o * 2 + 1] = 0.5;
+      }
+      const idx = []; const cnt = I ? I.count : SP.count;
+      for (let i2 = 0; i2 < cnt; i2 += 3) { const a = I ? I.getX(i2) : i2, b = I ? I.getX(i2 + 1) : i2 + 1, c = I ? I.getX(i2 + 2) : i2 + 2; if (keepV[a]) idx.push(remap[a], remap[b], remap[c]); }
+      g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+      g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(idx);
+    }
+    out.push(g);
+  }
+  return out;
+}
+export function makeWallExtras(K, w, quality, { zones = [], waters = [], edges = [], origin = [0, 0] } = {}) {
   const { THREE } = K; const [OX, OZ] = origin; const hi = quality === 'high', low = quality === 'low';
   const stats = { hedgeTris: 0, inkTris: 0, bankTris: 0 };
   const gAt = (lx, lz) => (w.terrain ? w.terrain.groundAt(OX + lx, OZ + lz) : 0);
@@ -353,16 +444,8 @@ export function makeWallExtras(K, w, quality, { zones = [], waters = [], origin 
       inkEdge(x - hx, zc - hz, x + hx, zc - hz, [0, -1]); inkEdge(x - hx, zc + hz, x + hx, zc + hz, [0, 1]);
       inkEdge(x - hx, zc - hz, x - hx, zc + hz, [-1, 0]); inkEdge(x + hx, zc - hz, x + hx, zc + hz, [1, 0]);
     }
-    const bank = lin(THREE, 0xb7b0c6), reedG = lin(THREE, 0x6f9a5a);
-    for (const wt of waters) {
-      const hx = wt.w / 2, hz = wt.d / 2, n = Math.round(wt.w / (hi ? 0.7 : 1.4));
-      for (const s of [-1, 1]) for (let i = 0; i < n; i++) {
-        const x = wt.x - hx + (i + r()) * wt.w / n, z = wt.z + s * (hz + 0.05 + r() * 0.25), gy = gAt(x, z);
-        const g = blob(K, 0.28 + r() * 0.25, 0.14 + r() * 0.08, 0.22 + r() * 0.15, 0, OX + x, gy + 0.03, OZ + z, bank.map(c => c * (0.85 + r() * 0.3)), bank.map(c => c * 0.6));
-        out.push(g); stats.bankTris += tris(g);
-        if (r() < 0.45) for (let j = 0; j < 2; j++) { const g2 = reed(K, OX + x + (r() - 0.5) * 0.4, gy, OZ + z + s * 0.2, 0.5 + r() * 0.5, reedG.map(c => c * (0.8 + r() * 0.4)), (r() - 0.5) * 0.4, r() * 6.28); out.push(g2); stats.bankTris += tris(g2); }
-      }
-    }
+    // Water-edge reeds (L1.json waterEdges.reeds): Grass_Tall tufts baked into this no-cast walls mesh (0 extra calls), visual only
+    for (const e of edges) { const g = waterEdgeReeds(K, e, quality, OX, OZ, gAt, r); for (const rg of g) { out.push(rg); stats.bankTris += tris(rg); } }
     return out;
   };
   fn.stats = stats;
@@ -370,35 +453,57 @@ export function makeWallExtras(K, w, quality, { zones = [], waters = [], origin 
 }
 
 // ---------------------------------------------------------------- water surface (replaces the flat ribbon look; 1 draw call)
-export function buildWater(K, waters, origin, quality) {
+export function buildWater(K, waters, origin, quality, edges = []) {
   const { THREE } = K; const [OX, OZ] = origin; const parts = [];
-  const deep = lin(THREE, 0x5f9fb8), shallow = lin(THREE, 0xa9dbe0), foam = lin(THREE, 0xeef6f4);
+  const dw = (edges[0] && edges[0].deepWater) || {};
+  const deep = lin(THREE, dw.color ? new THREE.Color(dw.color).getHex() : 0x2f7d93), lite = lin(THREE, 0x4a96a8), foamC = lin(THREE, dw.edgeColor ? new THREE.Color(dw.edgeColor).getHex() : 0xc8f0f0);
+  const opacity = dw.opacity ?? 0.9, anim = quality === 'high' ? 1 : 0;
   for (const wt of waters) {
     const nx = Math.max(4, Math.round(wt.w / (quality === 'high' ? 0.8 : 1.6))), nz = 4;
     const g = new THREE.PlaneGeometry(wt.w, wt.d, nx, nz); g.rotateX(-Math.PI / 2); g.translate(OX + wt.x, wt.y, OZ + wt.z);
     const P = g.attributes.position, C = new Float32Array(P.count * 3);
     for (let i = 0; i < P.count; i++) {
       const e = Math.abs(P.getZ(i) - (OZ + wt.z)) / (wt.d / 2), f = Math.abs(P.getX(i) - (OX + wt.x)) / (wt.w / 2);
-      const edge = Math.max(e, f * f * f);
-      for (let k = 0; k < 3; k++) C[i * 3 + k] = edge > 0.92 ? foam[k] : deep[k] + (shallow[k] - deep[k]) * Math.pow(edge, 1.6);
+      const t = 0.22 * Math.pow(Math.max(e, f * f * f), 2);   // a touch lighter toward the rim: deep centre, hard foam edge
+      for (let k = 0; k < 3; k++) C[i * 3 + k] = deep[k] + (lite[k] - deep[k]) * t;
     }
     g.setAttribute('color', new THREE.BufferAttribute(C, 3)); parts.push(g);
   }
-  const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.18, metalness: 0.08, transparent: true, opacity: 0.86, depthWrite: false });
+  // Foam bands (waterEdges.foamBand): 0.45 m strips on each face, same mesh = same draw call. uv.y >= 2 marks foam
+  // (uv.x = metres along the band, uv.y = 2 + 0..1 across); the shader gives them a ragged, softly faded look.
+  let foamTris = 0;
+  for (const e of edges) for (const fb of e.foamBand || []) {
+    const len = fb.x1 - fb.x0, wd = fb.width ?? 0.45, g = new THREE.PlaneGeometry(len, wd, Math.max(2, Math.round(len / 1.5)), 1);
+    g.rotateX(-Math.PI / 2); g.translate(OX + (fb.x0 + fb.x1) / 2, (e.surfaceY ?? 0) + 0.012, OZ + fb.z);
+    const P = g.attributes.position, U = g.attributes.uv, C = new Float32Array(P.count * 3);
+    for (let i = 0; i < P.count; i++) { U.setXY(i, P.getX(i) - OX, 2 + (P.getZ(i) - (OZ + fb.z) + wd / 2) / wd); C[i * 3] = foamC[0]; C[i * 3 + 1] = foamC[1]; C[i * 3 + 2] = foamC[2]; }
+    g.setAttribute('color', new THREE.BufferAttribute(C, 3)); parts.push(g); foamTris += tris(g);
+  }
+  const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.18, metalness: 0.08, transparent: true, opacity, depthWrite: false });
   const U = { uT: { value: 0 } };
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uT = U.uT;
-    sh.vertexShader = 'uniform float uT;\nvarying vec3 vWp;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    sh.vertexShader = 'uniform float uT;\nvarying vec3 vWp;\nvarying vec2 vFu;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      vFu = uv;
       vec4 wq = modelMatrix * vec4(transformed, 1.0); vWp = wq.xyz;
       transformed.y += sin(wq.x * 1.7 + uT * 1.9) * 0.015 + sin(wq.z * 3.1 - uT * 1.3) * 0.01;`);
-    sh.fragmentShader = 'uniform float uT;\nvarying vec3 vWp;\n' + sh.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+    sh.fragmentShader = 'uniform float uT;\nvarying vec3 vWp;\nvarying vec2 vFu;\n' + sh.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       { vec2 q = vWp.xz; float a = sin(q.x * 2.3 + uT * 1.6 + sin(q.y * 3.0)) + sin(q.y * 4.1 - uT * 1.1 + q.x * 0.7);
         vec3 pn = normalize(vec3(cos(q.x * 2.3 + uT * 1.6) * 0.09, 1.0, cos(q.y * 4.1 - uT * 1.1) * 0.09));
         normal = normalize((viewMatrix * vec4(pn, 0.0)).xyz); }`).replace('#include <dithering_fragment>', `#include <dithering_fragment>
-      { vec2 q = vWp.xz * 1.3; float s = sin(q.x * 3.0 + uT * 2.0) * sin(q.y * 5.0 - uT * 1.4); gl_FragColor.rgb += vec3(0.10, 0.12, 0.12) * smoothstep(0.82, 1.0, s); }`);
+      if (vFu.y > 1.5) {   // foam band: ragged, slow scroll on High only (static on Low / Mobile)
+        float v = vFu.y - 2.0, sc = uT * ${(0.35 * anim).toFixed(2)};
+        float n = 0.5 + 0.28 * sin(vFu.x * 4.7 + sc + sin(v * 6.0)) + 0.22 * sin(vFu.x * 11.9 - sc * 1.7 + v * 4.0);
+        float edge = smoothstep(0.0, 0.3, v) * (1.0 - smoothstep(0.7, 1.0, v));
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.80, 0.95, 0.95), 0.55);
+        gl_FragColor.a = clamp(edge * (0.62 + 0.5 * n), 0.0, 0.97);
+      } else {
+        vec2 q = vWp.xz * 1.3; float s = sin(q.x * 3.0 + uT * 2.0) * sin(q.y * 5.0 - uT * 1.4); gl_FragColor.rgb += vec3(0.10, 0.12, 0.12) * smoothstep(0.82, 1.0, s);
+      }`);
   };
+  mat.customProgramCacheKey = () => 'l1water-foam-' + anim;
   const mesh = new THREE.Mesh(K.mergeGeos(parts), mat); mesh.name = 'L1Water'; mesh.castShadow = false; mesh.receiveShadow = true; mesh.renderOrder = 1;
-  return { mesh, update: (t) => { U.uT.value = t; }, tris: tris(mesh.geometry) };
+  return { mesh, update: (t) => { U.uT.value = t; }, tris: tris(mesh.geometry), foamTris };
 }
 
 // ---------------------------------------------------------------- violet burn tint: soft mottled wash instead of a tile grid
