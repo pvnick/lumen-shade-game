@@ -1,0 +1,689 @@
+{
+ "keys": [
+  "DAY",
+  "K",
+  "LEVELS",
+  "MAZE",
+  "P",
+  "W0lamps",
+  "audioShade",
+  "cam",
+  "canNonLampSunSkip",
+  "cardShownFull",
+  "cardVisible",
+  "checkpoint",
+  "checkpointName",
+  "clip",
+  "clockT",
+  "consume",
+  "currentDrainRate",
+  "deathCause",
+  "deaths",
+  "die",
+  "dist",
+  "enter",
+  "expAt",
+  "exposure",
+  "f",
+  "findGround",
+  "floorGloomT",
+  "foto",
+  "fps",
+  "fpsStats",
+  "groundAt",
+  "held",
+  "hideCard",
+  "info",
+  "input",
+  "interact",
+  "introHold",
+  "isGo",
+  "jump",
+  "keys",
+  "lampBeaconActive",
+  "lamps",
+  "lastCardKind",
+  "lastWarnLead",
+  "level",
+  "levelDone",
+  "levelDoneShown",
+  "levelMenu",
+  "lowLightWarn",
+  "menuOpen",
+  "meter",
+  "music",
+  "naive",
+  "nearestInter",
+  "nextGoGap",
+  "normalAt",
+  "pitch",
+  "press",
+  "quality",
+  "release",
+  "renderOnce",
+  "respawn",
+  "resting",
+  "setQuality",
+  "setTime",
+  "sfx",
+  "sfxLog",
+  "shade",
+  "showCard",
+  "sim",
+  "sky",
+  "solve",
+  "startGame",
+  "state",
+  "status",
+  "step",
+  "sunSkip",
+  "sunSkipInfo",
+  "surface",
+  "tele",
+  "teleport",
+  "terrain",
+  "toastVisible",
+  "toggleFps",
+  "touch",
+  "touchHiddenReason",
+  "v7",
+  "wait",
+  "waiting",
+  "world",
+  "yaw"
+ ],
+ "state": "play",
+ "pos": [
+  21000,
+  1,
+  11.2
+ ],
+ "f": 0.08,
+ "DAY": 160,
+ "inter": [
+  {
+   "pos": [
+    21002.4,
+    1,
+    59.5
+   ],
+   "label": "Open Pasture Gate"
+  },
+  {
+   "pos": [
+    20992.5,
+    2.47,
+    192
+   ],
+   "label": "Ring Sluice Bell"
+  }
+ ],
+ "goal": {
+  "x": 21000,
+  "y": 4.5,
+  "z": 254,
+  "r": 3.4
+ },
+ "lamps": [
+  {
+   "n": "Stile Lamp",
+   "p": [
+    21000,
+    1.9,
+    82
+   ]
+  },
+  {
+   "n": "Spinegate Lamp",
+   "p": [
+    21000,
+    2,
+    135
+   ]
+  },
+  {
+   "n": "Hedgewatch Lamp",
+   "p": [
+    21000,
+    3,
+    178
+   ]
+  },
+  {
+   "n": "Crestwatch Lamp",
+   "p": [
+    21000,
+    3.5,
+    210
+   ]
+  },
+  {
+   "n": "First Bloom",
+   "p": [
+    21000,
+    4.5,
+    254
+   ]
+  },
+  {
+   "n": "Dawn Shrine",
+   "p": [
+    21000,
+    1,
+    10
+   ]
+  }
+ ],
+ "planOk": true,
+ "nSteps": 64,
+ "stepTypes": [
+  "start",
+  "walk",
+  "jump",
+  "act",
+  "wait"
+ ],
+ "waits": [
+  {
+   "type": "start",
+   "p": [
+    21000,
+    1,
+    11.2
+   ],
+   "t": 12.8,
+   "dur": 0,
+   "act": null
+  },
+  {
+   "type": "jump",
+   "p": [
+    21000,
+    0.5,
+    39
+   ],
+   "t": 17.8,
+   "dur": 0.7,
+   "act": null
+  },
+  {
+   "type": "jump",
+   "p": [
+    21000,
+    1,
+    49
+   ],
+   "t": 19.6,
+   "dur": 0.8,
+   "act": null
+  },
+  {
+   "type": "act",
+   "p": [
+    21002.4,
+    1,
+    59.5
+   ],
+   "t": 22.2,
+   "dur": 0.6,
+   "act": "Open Pasture Gate"
+  },
+  {
+   "type": "wait",
+   "p": [
+    20996,
+    2,
+    152
+   ],
+   "t": 46.8,
+   "dur": 6,
+   "act": null
+  },
+  {
+   "type": "wait",
+   "p": [
+    20996,
+    2,
+    156
+   ],
+   "t": 49.5,
+   "dur": 2,
+   "act": null
+  },
+  {
+   "type": "jump",
+   "p": [
+    21000,
+    2.2,
+    169
+   ],
+   "t": 52.1,
+   "dur": 0.7,
+   "act": null
+  },
+  {
+   "type": "wait",
+   "p": [
+    20998,
+    3,
+    184
+   ],
+   "t": 62.8,
+   "dur": 8,
+   "act": null
+  },
+  {
+   "type": "jump",
+   "p": [
+    20992.5,
+    2.5,
+    192
+   ],
+   "t": 65,
+   "dur": 0.7,
+   "act": null
+  },
+  {
+   "type": "act",
+   "p": [
+    20992.5,
+    2.5,
+    192
+   ],
+   "t": 65.6,
+   "dur": 0.6,
+   "act": "Ring Sluice Bell"
+  },
+  {
+   "type": "wait",
+   "p": [
+    21000,
+    3.5,
+    210
+   ],
+   "t": 74.9,
+   "dur": 4,
+   "act": null
+  },
+  {
+   "type": "wait",
+   "p": [
+    21000,
+    3.5,
+    229
+   ],
+   "t": 82.6,
+   "dur": 4,
+   "act": null
+  },
+  {
+   "type": "jump",
+   "p": [
+    21000,
+    4.3,
+    248
+   ],
+   "t": 86.5,
+   "dur": 0.7,
+   "act": null
+  }
+ ],
+ "stepSample": [
+  {
+   "type": "start",
+   "node": "start",
+   "t": 12.8,
+   "f": 0.08,
+   "day": 1,
+   "m": 100,
+   "sw": "00",
+   "p": [
+    21000,
+    1,
+    11.2
+   ]
+  },
+  {
+   "type": "walk",
+   "node": "g_0_16",
+   "t": 13.7,
+   "f": 0.085,
+   "day": 1,
+   "m": 100,
+   "sw": "00",
+   "p": [
+    21000,
+    1,
+    16
+   ]
+  },
+  {
+   "type": "walk",
+   "node": "g_0_20",
+   "t": 14.4,
+   "f": 0.09,
+   "day": 1,
+   "m": 100,
+   "sw": "00",
+   "p": [
+    21000,
+    1,
+    20
+   ]
+  },
+  {
+   "type": "walk",
+   "node": "g_0_24",
+   "t": 15.1,
+   "f": 0.094,
+   "day": 1,
+   "m": 100,
+   "sw": "00",
+   "p": [
+    21000,
+    1,
+    24
+   ]
+  }
+ ],
+ "ter": true,
+ "terKeys": [
+  "origin",
+  "localOffset",
+  "size",
+  "res",
+  "resX",
+  "resZ",
+  "nx",
+  "nz",
+  "cellsX",
+  "cellsZ",
+  "heights",
+  "minH",
+  "maxH",
+  "surface",
+  "maxSlopeDeg",
+  "minNy",
+  "maxSlopeTan",
+  "stepHeight",
+  "cliffLip",
+  "occlude",
+  "bounds",
+  "walkPoly",
+  "groundAt",
+  "normalAt",
+  "slopeAt",
+  "surfaceAt",
+  "inGrid",
+  "inBounds",
+  "clampToBounds",
+  "raycastSun",
+  "isTerrainBlocked",
+  "resolvePlayer",
+  "buildMesh"
+ ],
+ "v7info": {
+  "origin": [
+   21000,
+   0
+  ],
+  "drainMul": 1.5,
+  "rules": {
+   "shade": 21,
+   "night": 21,
+   "dapple": 4.5,
+   "sun": 30,
+   "wall": 50,
+   "evil": 40
+  },
+  "startLamp": "Dawn Shrine",
+  "startCheck": {
+   "ok": true,
+   "dist": 1.2,
+   "maxDist": 1.5,
+   "lamp": "Dawn Shrine",
+   "inRing": true,
+   "warned": false
+  },
+  "movers": [
+   {
+    "id": "pastureGate",
+    "kind": "wall",
+    "p": [
+     0,
+     -6,
+     62
+    ],
+    "world": [
+     21000,
+     -6,
+     62
+    ],
+    "yaw": 0,
+    "u": 1
+   },
+   {
+    "id": "sluiceGate",
+    "kind": "wall",
+    "p": [
+     0,
+     -6,
+     198
+    ],
+    "world": [
+     21000,
+     -6,
+     198
+    ],
+    "yaw": 0,
+    "u": 1
+   },
+   {
+    "id": "hedgeVeil",
+    "kind": "drainZone",
+    "p": [
+     0,
+     -10,
+     167
+    ],
+    "world": [
+     21000,
+     -10,
+     167
+    ],
+    "yaw": 0,
+    "u": 0.44500000000000006
+   },
+   {
+    "id": "driftSunPatch",
+    "kind": "light",
+    "p": [
+     -2,
+     3.06,
+     184
+    ],
+    "world": [
+     20998,
+     3.06,
+     184
+    ],
+    "yaw": 0,
+    "u": 0
+   },
+   {
+    "id": "leeSunPatch",
+    "kind": "light",
+    "p": [
+     0,
+     3.56,
+     229
+    ],
+    "world": [
+     21000,
+     3.56,
+     229
+    ],
+    "yaw": 0,
+    "u": 0
+   },
+   {
+    "id": "meadowCloudIntro",
+    "kind": "cloud",
+    "p": [
+     9.600000000000009,
+     10.5,
+     154
+    ],
+    "world": [
+     21009.6,
+     10.5,
+     154
+    ],
+    "yaw": 0,
+    "u": 0.9000000000000004
+   },
+   {
+    "id": "hedgeCloud",
+    "kind": "cloud",
+    "p": [
+     9.818181818181799,
+     10.5,
+     167
+    ],
+    "world": [
+     21009.81818181818,
+     10.5,
+     167
+    ],
+    "yaw": 0,
+    "u": 0.09090909090909172
+   },
+   {
+    "id": "driftCloud1",
+    "kind": "cloud",
+    "p": [
+     -7.5,
+     11,
+     178.98
+    ],
+    "world": [
+     20992.5,
+     11,
+     178.98
+    ],
+    "yaw": 0,
+    "u": 0.8080769230769231
+   },
+   {
+    "id": "driftCloud2",
+    "kind": "cloud",
+    "p": [
+     3.5,
+     11,
+     178.98
+    ],
+    "world": [
+     21003.5,
+     11,
+     178.98
+    ],
+    "yaw": 0,
+    "u": 0.8080769230769231
+   },
+   {
+    "id": "act3Cloud",
+    "kind": "cloud",
+    "p": [
+     -2.3999999999999915,
+     11.5,
+     237
+    ],
+    "world": [
+     20997.6,
+     11.5,
+     237
+    ],
+    "yaw": 0,
+    "u": 0.5999999999999996
+   }
+  ],
+  "zones": [
+   {
+    "id": "umbralIntro",
+    "kind": "wall",
+    "mech": "static",
+    "static": true
+   },
+   {
+    "id": "hedgeS",
+    "kind": "wall",
+    "mech": "static",
+    "static": true
+   },
+   {
+    "id": "hedgeN",
+    "kind": "wall",
+    "mech": "static",
+    "static": true
+   },
+   {
+    "id": "driftHedgeW",
+    "kind": "wall",
+    "mech": "static",
+    "static": true
+   },
+   {
+    "id": "driftCloudFront",
+    "kind": "wall",
+    "mech": "cloud",
+    "static": false
+   },
+   {
+    "id": "act3UmbralS",
+    "kind": "wall",
+    "mech": "static",
+    "static": true
+   },
+   {
+    "id": "act3UmbralN",
+    "kind": "wall",
+    "mech": "static",
+    "static": true
+   },
+   {
+    "id": "act3RidgeShade",
+    "kind": "shade",
+    "mech": "static",
+    "static": false
+   },
+   {
+    "id": "act3LateGate",
+    "kind": "wall",
+    "mech": "static",
+    "static": false
+   },
+   {
+    "id": "act3WestShade",
+    "kind": "shade",
+    "mech": "static",
+    "static": true
+   }
+  ],
+  "braziers": [],
+  "eclipse": null,
+  "evilSun": {
+   "active": true,
+   "dir": [
+    -0.8268763709439416,
+    0.35574002758550244,
+    0.4355737594805763
+   ],
+   "effect": "drain",
+   "rate": 40,
+   "threshold": 0.26,
+   "intensity": 1,
+   "tintCount": 0,
+   "tintVisible": false
+  }
+ }
+}
