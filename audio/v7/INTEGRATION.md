@@ -107,7 +107,7 @@ Prefer an explicit kind (`hourgate-close`, `bridge-fade`, `pool-leave`, `bough-h
 | `onLevelResolved()` | Call from `levelDone()` **alongside** `sfx('chime')` on levels that are not the L8 relight. L8 should call `onRimeLanternRelight()` only; that hook already sequences the shared resolve. |
 | `setSurgeTension(0..1)` | Manual L6-style tension on the music insert. `kind: 'front'` already pulses this. |
 | `setGazePan(pan)` | If you have a pan value separate from `setGaze`. `onMoverTelegraph` already pans one-shots from `dir`. |
-| `setOrbit(mode, intensity, az, u)` | L1 orbit-phase bed, ~10 Hz. `mode` is `'hidden'`, `'smudge'` or `'full'`; `intensity` 0..1; `az` degrees (0=east, 90=north, 180=west); `u` 0..1 along the current motion leg. No-op on every other level (until First Light hooks have run). Patch `0008`. |
+| `setOrbit(mode, intensity, az, u)` | L1 orbit-phase bed, ~10 Hz. `mode` is `'hidden'`, `'faint'`, `'smudge'` or `'full'`; `intensity` 0..1; `az` degrees (0=east, 90=north, 180=west); `u` 0..1 along the current motion leg. No-op on every other level (until First Light hooks have run). Patch `0008`. |
 | `onSundialMark(label, f)` | Once when the clock crosses a `def.marks` `f`. v7audio ticks only when `label` matches `/ridge/i` (East Ridge), using `orrery-tick`. Patch `0008`. |
 
 ## Files in this folder

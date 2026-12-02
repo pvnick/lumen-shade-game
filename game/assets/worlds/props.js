@@ -258,7 +258,7 @@ export function upgradeL1Props(K, w, quality) {
   const movers = (w.v7 && w.v7.movers) || [];
   let woodMat = null;
   for (const m of movers) {
-    if (m.kind === 'wall' && m.mesh && m.mesh.isMesh && (m.id === 'pastureGate' || m.id === 'sluiceGate')) {
+    if (m.kind === 'wall' && m.mesh && m.mesh.isMesh && (m.id === 'pastureGate' || m.id === 'sluiceGate') && !m.artModel) {
       const size = m.target.size || [4, 2, 0.6];
       const g = gateGeo(K, m.id === 'sluiceGate' ? 'sluice' : 'farm', size);
       if (!woodMat) woodMat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.86, map: K.tex.wood || null });

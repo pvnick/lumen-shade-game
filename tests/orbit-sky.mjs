@@ -167,7 +167,7 @@ for (const l of lv) check(!l.orbit && !l.anti && l.k === 0, `${l.id}: no orbit, 
 if (art.node) check(art.gateArt === 'Art_' + art.node, `art hook: pastureGate skinned by ${art.node} (${art.gateArt})`);
 check(art.gateCol && Math.abs(art.gateCol[0] - 2.1) < 1e-6 && Math.abs(art.gateCol[1] - 0.3) < 1e-6 && Math.abs(art.gateCol[2] - 2.2) < 1e-6, `art hook: gate collider unchanged ${JSON.stringify(art.gateCol)}`);
 check(art.cloudArt === null, 'art hook: unknown cloud node falls back to procedural puffs');
-check(art.cloud2Art === null || art.libHas[1], `art hook: pre-wired '${art.preWired.cloud}' not loaded yet -> procedural clouds`);
+check(art.libHas[1] && art.cloud2Art, `art hook: Cloud_Puff is loaded and skins act3Cloud (${art.cloud2Art})`);
 if (art.node) check(art.fenceSkins > 0, `art hook: fence wall segments skinned by ${art.node} sections (${art.fenceSkins} pieces), colliders kept (${art.boxes} boxes)`);
 if (art.node) check(art.hedgeSkins > 0, `art hook: hedgeS zone skinned by ${art.node} sections (${art.hedgeSkins} pieces), umbral rules kept`);
 check(art.missingBanks === 0, `art hook: unknown Cloud_Bank node falls back (no extra dressing, ${art.missingBanks} placed)`);

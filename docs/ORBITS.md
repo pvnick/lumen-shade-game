@@ -126,9 +126,9 @@ art: {
     jumpLogs: { node: 'Log_Oak' },            //   no section = one piece stretched over the segment
   },
   zones: {                                    // def.zones by id: tile a section model over the zone box (rules + umbral stay)
-    hedgeS: { node: 'Hedge_Row', section: 3 },
-    hedgeN: { node: 'Hedge_Row', section: 3 },
-    driftHedgeW: { node: 'Hedge_Row', section: 3 },
+    hedgeS: { node: 'Hedge_Row', section: 4.2 },
+    hedgeN: { node: 'Hedge_Row', section: 4.2 },
+    driftHedgeW: { node: 'Hedge_Row', section: 4.2 },
   },
   sky: {                                      // sky dressing, placed only when the node is in a loaded pack
     cloudBank: { node: 'Cloud_Bank', fit: 'none', slots: [[lx, y, lz, yaw?, scale?], ...] },

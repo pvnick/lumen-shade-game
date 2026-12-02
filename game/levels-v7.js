@@ -692,7 +692,7 @@ const L1_FIRST_LIGHT = {
   art: {
     models: { pastureGate: 'Gate_Pasture', sluiceGate: 'Gate_Sluice', cloud: 'Cloud_Puff' },
     walls: { fences: { node: 'Fence_Meadow', section: 2.1 }, jumpLogs: { node: 'Log_Oak' } },
-    zones: { hedgeS: { node: 'Hedge_Row', section: 3 }, hedgeN: { node: 'Hedge_Row', section: 3 }, driftHedgeW: { node: 'Hedge_Row', section: 3 } },
+    zones: { hedgeS: { node: 'Hedge_Row', section: 4.2 }, hedgeN: { node: 'Hedge_Row', section: 4.2 }, driftHedgeW: { node: 'Hedge_Row', section: 4.2 } },
     sky: { cloudBank: { node: 'Cloud_Bank', fit: 'none', slots: [[-42, 26, 70], [-50, 30, 170], [38, 28, 130]] } },
     swap: {},
     organicTint: true,   // Art: burn tint drawn as ragged violet darkening, not a flat magenta 2 m grid (playtest v7.1)
