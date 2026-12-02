@@ -22,6 +22,7 @@ const DEFAULT_HOOKS = Object.freeze({
   onLevelResolved: noop,      // ()
   setSurgeTension: noop,      // (amount 0..1)
   setGazePan: noop,           // (pan -1..1)
+  onClimbStep: noop,          // () one soft rustle per reach while climbing a vine
 });
 
 // Exact optional 4th-argument kinds from audio/v7/INTEGRATION.md.
