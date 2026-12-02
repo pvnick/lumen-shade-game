@@ -8,6 +8,8 @@ await p.goto(url + 'audio/v7/demo.html', { waitUntil: 'load' }).catch(() => {});
 const out = await p.evaluate(async ({ base }) => {
   const m = await import(base + 'audio/v7/v7audio.js'); const SR = 48000, r = [];
   const chk = (c, msg) => r.push([!!c, msg]);
+  const ducks = [];
+  globalThis.LUMEN_MUSIC = { setAmbienceDuck: (mul, tau) => ducks.push([mul, tau]) };
   m.hooks.setAmbienceGain(1, 1); m.hooks.setDreadMotif(0.65, 2); m.hooks.onRelightResolve();     // all before init
   m.hooks.setOrbit('full', 0.8, 200, 0.4);
   chk(m.default.l1.resolved && m.default.l1.dread === 0.65, 'pre-init hooks keep state');
@@ -26,8 +28,8 @@ const out = await p.evaluate(async ({ base }) => {
   // rest-role duck: the L1 beds follow the music's rest dip (0.62/0.85) instead of stepping up to it
   at(16, () => { m.hooks.setAmbienceGain(1, 0.2); m.hooks.setDreadMotif(0, 0); m.hooks.setRoomRole('default'); });
   at(17, () => { chk(Math.abs(m.default.l1.gains.atmos - 1) < 0.02, 'atmos gain 1 in the default room role: ' + m.default.l1.gains.atmos); m.hooks.setRoomRole('rest'); });
-  at(19, () => { chk(Math.abs(m.default.l1.gains.atmos - 0.78) < 0.02, 'atmos gain 0.78 in the rest role: ' + m.default.l1.gains.atmos); m.hooks.setRoomRole('default'); });
-  at(21, () => { chk(Math.abs(m.default.l1.gains.atmos - 1) < 0.02, 'atmos gain back to 1 after rest: ' + m.default.l1.gains.atmos);
+  at(19, () => { chk(Math.abs(m.default.l1.gains.atmos - 0.78) < 0.02, 'atmos gain 0.78 in the rest role: ' + m.default.l1.gains.atmos); chk(ducks.length && ducks[ducks.length - 1][0] === 0.78, 'music.ambience duck 0.78 in the rest role: ' + JSON.stringify(ducks.slice(-2))); m.hooks.setRoomRole('default'); });
+  at(21, () => { chk(Math.abs(m.default.l1.gains.atmos - 1) < 0.02, 'atmos gain back to 1 after rest: ' + m.default.l1.gains.atmos); chk(ducks.length && ducks[ducks.length - 1][0] === 1, 'music.ambience duck restored to 1 after rest: ' + JSON.stringify(ducks.slice(-2)));
     played0 = m.default.stats.played;
     m.hooks.setOrbit('smudge', 0, 180, 0);
     m.hooks.setOrbit('smudge', 1, 180, 0.25);
