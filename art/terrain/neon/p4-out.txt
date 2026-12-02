@@ -1,0 +1,4 @@
+terminating 1 daemon task(s) on exit
+error: Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 139h21m57s.
+AGY_ERROR: {"short_error":"RESOURCE_EXHAUSTED (code 429): Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 139h21m57s.","status":"RESOURCE_EXHAUSTED","error_code":429,"code_kind":"http","retryable":true,"error_id":"4c3c7f08-a3af-41e2-9395-07182d6d9a5a-24"}
+exit 3
