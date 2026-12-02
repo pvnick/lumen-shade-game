@@ -775,7 +775,7 @@ export class V7FX {
     const T = this.T, N = o.cells ?? 24, cell = o.cell ?? 2, data = new Uint8Array(N * N * 4);
     const thr0 = o.threshold ?? 0.5, lead0 = o.lead ?? 2.75;
     const tex = new T.DataTexture(data, N, N, T.RGBAFormat); tex.magFilter = tex.minFilter = T.LinearFilter; tex.needsUpdate = true;
-    const uni = { uEvilTex: { value: tex }, uEvilRect: { value: new T.Vector4(0, 0, N * cell, 0) }, uEvilTime: this.time };
+    const uni = { uEvilTex: { value: tex }, uEvilRect: { value: new T.Vector4(0, 0, N * cell, 0) }, uEvilTime: this.time, uEvilSoft: { value: 0 } };
     let row = 0, ox = 0, oz = 0;
     return { uniforms: uni,
       patch: (mat) => {
@@ -789,8 +789,11 @@ export class V7FX {
               v7p = instanceMatrix * v7p;
             #endif
             vV7w = (modelMatrix * v7p).xyz; }`);
-          sh.fragmentShader = 'uniform sampler2D uEvilTex; uniform vec4 uEvilRect; uniform float uEvilTime; varying vec3 vV7w;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-            { vec2 v7uv = (vV7w.xz - uEvilRect.xy) / uEvilRect.z;
+          sh.fragmentShader = 'uniform sampler2D uEvilTex; uniform vec4 uEvilRect; uniform float uEvilTime; uniform float uEvilSoft; varying vec3 vV7w;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+            { // uEvilSoft (def.art.organicTint): world-space warp of ~half a cell so burn edges are ragged, not a 2 m tile grid
+              vec2 v7j = vec2(sin(vV7w.x * 1.7 + vV7w.z * 0.9) + sin(vV7w.z * 2.3 - vV7w.x * 0.6),
+                              sin(vV7w.z * 1.9 + vV7w.x * 1.1) + sin(vV7w.x * 2.9 - vV7w.z * 0.7)) * 0.28 * uEvilSoft;
+              vec2 v7uv = (vV7w.xz + v7j - uEvilRect.xy) / uEvilRect.z;
               vec4 v7t = texture2D(uEvilTex, v7uv) * step(0.0, v7uv.x) * step(v7uv.x, 1.0) * step(0.0, v7uv.y) * step(v7uv.y, 1.0) * uEvilRect.w;
               float v7e = smoothstep(0.25, 0.4, v7t.r) * (0.55 + 0.45 * v7t.r);          // over the threshold now (hard edge)
               float v7s = v7t.g * (1.0 - smoothstep(0.1, 0.3, v7t.r));                   // will be over it within the lead
@@ -799,7 +802,10 @@ export class V7FX {
               float v7h = step(0.62, fract((vV7w.x + vV7w.z) * 0.9 - uEvilTime * 0.6));      // faint moving hatch: "coming", not "here"
               float v7l = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
               vec3 v7c = vec3(0.95, 0.26, 0.55) * (0.45 + 0.7 * v7l);
-              diffuseColor.rgb = mix(diffuseColor.rgb, v7c, clamp(v7e * 0.62 + (v7edge * 0.5 + v7s * (0.16 + 0.24 * v7h)) * v7f, 0.0, 0.75)); }`);
+              // soft look: the burn darkens the ground toward violet and keeps its texture (inverse light), instead of a flat pink fill
+              v7c = mix(v7c, diffuseColor.rgb * vec3(0.55, 0.34, 0.82) + vec3(0.09, 0.015, 0.13), uEvilSoft);
+              float v7p = 1.0 - uEvilSoft * 0.18 * (0.5 + 0.5 * sin(vV7w.x * 0.45 + 1.3 * sin(vV7w.z * 0.37)));
+              diffuseColor.rgb = mix(diffuseColor.rgb, v7c, clamp((v7e * 0.62 + (v7edge * 0.5 + v7s * (0.16 + 0.24 * v7h)) * v7f) * v7p, 0.0, 0.75)); }`);
         };
         mat.customProgramCacheKey = () => prevKey() + '|v7evil2';
         mat.needsUpdate = true; return mat;

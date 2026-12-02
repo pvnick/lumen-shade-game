@@ -677,6 +677,7 @@ const L1_FIRST_LIGHT = {
     models: { pastureGate: 'Gate_Pasture', sluiceGate: 'Gate_Sluice', cloud: 'Cloud_Puff' },
     walls: { fences: { node: 'Fence_Meadow', section: 2.1 }, jumpLogs: { node: 'Log_Oak' } },
     swap: {},
+    organicTint: true,   // Art: burn tint drawn as ragged violet darkening, not a flat magenta 2 m grid (playtest v7.1)
   },
   suns: {
     good: { intensity: 1, effect: 'charge' },

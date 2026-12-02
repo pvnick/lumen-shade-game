@@ -2708,6 +2708,7 @@ function update(dt) {
     if (v7EvilTint) {
       const evObj = W.v7 && W.v7.light && W.v7.light.evil;
       const evInWindow = !!(evObj && evObj.effect === 'drain' && (evObj.active || (W.v7.fx && W.v7.fx.evil && (clockT + 2.75) >= W.v7.fx.evil.windowSec[0] && clockT <= W.v7.fx.evil.windowSec[1])));
+      v7EvilTint.uniforms.uEvilSoft.value = W.def && W.def.art && W.def.art.organicTint ? 1 : 0;   // Art: ragged violet burn (L1)
       if (evInWindow) {
         v7EvilTintAcc -= dt;
         if (v7EvilTintAcc <= 0) {
