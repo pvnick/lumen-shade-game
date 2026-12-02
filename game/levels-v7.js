@@ -844,9 +844,95 @@ const L4_PRISM_HOLLOW = makeLevel({
   },
 });
 
+// ================================================================ L5 Temple of the Sundial
+const L5_ROWS = [
+  '########################################################################################',
+  '#########################################################...............################',
+  '#########################################################.WWWWWWWWWWWWW.################',
+  '#S..............L.................L...U.....V..L..X.....L...............L.Y............G',
+  '#########################################################.WWWWWWWWWWWWW.################',
+  '#########################################################...............################',
+  '########################################################################################',
+];
+const L5_GATES = { U: [0.19, 0.48], V: [0.30, 0.54], X: [0.50, 0.74], Y: [0.70, 0.86] };
+const L5_GATE_CX = { U: 38, V: 44, X: 50, Y: 74 };
+
+const L5_TEMPLE_SUNDIAL = makeLevel({
+  id: 'v7-temple-sundial',
+  name: 'Temple of the Sundial',
+  sub: 'Dawn porch, louvre waves, hour-gates, and the Eclipse Court',
+  goalName: 'Sun Altar',
+  intro: 'Wait for the porch to leave the dawn shadow. Walk with the louvre wave. Pass the hour-gates in their windows. When the black sun crosses the sun, wait out the eclipse at the ward.',
+  outro: 'Foto reached the Sun Altar.',
+  origin: [25000, 0],
+  day: 160,
+  night: 40,
+  startF: 0.16,
+  rules: R(12),
+  drainMul: 1.5,
+  floorSurface: 'sand',
+  floorColor: 0xd4be92,
+  roofColor: 0x7c6a52,
+  theme: { skyTop: 0x3a6fa8, skyHor: 0xffd89c, skyMix: 0.52, fog: 0xd8c8a0, fogMix: 0.5, fogNear: 70, fogFar: 260, hemi: 1.0, sun: 1.15 },
+  rows: L5_ROWS,
+  roofMode: 'zone',
+  lampNames: ['Dawn Porch Lamp', 'Louvre Lamp', 'Noon Shrine', 'Hour-stone Lamp', 'Eclipse Ward', 'Altar Steps Lamp'],
+  eclipse: { windows: [[0.58, 0.63]], swell: 4, dim: 'dapple', lead: 2.75 },
+  marks: [
+    { f: 0.28, label: 'Porch', color: '#ffd98a' },
+    { f: 0.48, label: 'U-End', color: '#ffae6e' },
+    { f: 0.58, label: 'Eclipse', color: '#a878ff' },
+    { f: 0.70, label: 'Y-Gate', color: '#ffd98a' },
+  ],
+  rooms: [
+    { id: 'r1_porch', cellRect: [1, 1, 16, 5], role: 'default' },
+    { id: 'r2_louvre', cellRect: [17, 1, 34, 5], role: 'default' },
+    { id: 'r3_hours', cellRect: [35, 1, 56, 5], role: 'default' },
+    { id: 'r4_eclipse', cellRect: [57, 1, 71, 5], role: 'default' },
+    { id: 'r5_altar', cellRect: [72, 1, 87, 5], role: 'combine' },
+  ],
+  gates: Object.fromEntries(Object.keys(L5_GATES).map(k => [k, { name: `hour-gate ${k}`, open: w => doorOpen(w, `gate${k}`) }])),
+  mech: H => {
+    // Dawn porch shadow (50/s wall until f 0.28)
+    H.windowZone('porchShadow', [2, 3, 15, 3], [[0, 0.28]], { kind: 'wall', audioKind: 'sunswing' });
+    // Real shutter / louvre zones (50/s wall, 1.00 s pre-open 'louvre' telegraph, exposed in w.v7.fx.shutters)
+    const segsZ = list => list.map(([a, b]) => [H.lz(a) - CELL / 2, H.lz(b) + CELL / 2]);
+    H.zone({
+      id: 'louvreGallery',
+      kind: 'wall',
+      audioKind: 'louvre',
+      mech: { type: 'shutter', axis: 'z', segs: segsZ([[17, 20], [21, 24], [25, 28], [29, 32]]), period: 16, open: 7, step: 2.86, phase: -5 },
+      shape: { type: 'band', axis: 'z' },
+      rect: H.localRect([17, 3, 32, 3]),
+    });
+    H.zone({
+      id: 'altarLouvre',
+      kind: 'wall',
+      audioKind: 'louvre',
+      mech: { type: 'shutter', axis: 'z', segs: segsZ([[75, 78], [79, 82], [83, 86]]), period: 12, open: 6, step: 2.86, phase: 0 },
+      shape: { type: 'band', axis: 'z' },
+      rect: H.localRect([75, 3, 86, 3]),
+    });
+    // Hour-gates U, V, X, Y
+    for (const [k, wnd] of Object.entries(L5_GATES)) {
+      const cx = L5_GATE_CX[k];
+      H.door(`gate${k}`, [cx, 3, cx, 3], [wnd], null, { color: 0xb0a070, audioKind: 'hourgate' });
+    }
+  },
+  extraBuild: (K, w, B) => {
+    for (const cx of Object.values(L5_GATE_CX)) {
+      B.placeArt(K, w, 'Hour_Mark', B.OX + B.lx(3) - 2.2, 0, B.OZ + B.lz(cx), { s: 1.0, cast: false });
+    }
+    for (const cx of [18, 22, 26, 30, 76, 80, 84]) {
+      B.placeArt(K, w, 'Louvre_Span', B.OX + B.lx(3), 3.6, B.OZ + B.lz(cx), { s: 1.0, cast: false });
+    }
+  },
+});
+
 export const V7_LEVELS = [
   L1_FIRST_LIGHT,
   L2_ELDER_CANOPY,
   L3_GLOAMCAP,
   L4_PRISM_HOLLOW,
+  L5_TEMPLE_SUNDIAL,
 ];
