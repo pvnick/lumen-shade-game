@@ -1,0 +1,95 @@
+--- a/game/style.css
++++ b/game/style.css
+@@ -9,11 +9,13 @@
+ #meter{width:240px;height:14px;border-radius:8px;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.35);overflow:hidden}
+ #meterFill{height:100%;width:100%;background:linear-gradient(90deg,#9ef7ff,#fff6c2);box-shadow:0 0 12px #bff;transition:width .1s}
+ #status{position:absolute;left:24px;top:62px;font-size:22px;font-weight:bold;letter-spacing:2px;text-shadow:0 0 8px rgba(0,0,0,.8)}
+-#sunDial{position:absolute;right:20px;top:14px;width:140px;text-align:center}
++#sunDial{position:absolute;right:20px;top:14px;width:140px;text-align:center;background:radial-gradient(ellipse at 50% 56%,rgba(8,12,26,.48),rgba(8,12,26,0) 76%);padding:4px 6px;border-radius:12px}
+ #sunDial svg{width:140px}
+-#clock{font-size:13px;opacity:.85;margin-top:-4px;text-shadow:0 0 6px #000}
+-#hint{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);font-size:16px;text-align:center;max-width:80vw;text-shadow:0 0 6px #000,0 0 2px #000;opacity:.95}
+-#prompt{position:absolute;left:50%;top:58%;transform:translateX(-50%);font-size:20px;color:#ffe9a8;text-shadow:0 0 8px #000}
++#clock{font-size:13px;opacity:.92;margin-top:-4px;text-shadow:0 1px 4px #000,0 0 6px #000}
++#hint{position:absolute;left:50%;bottom:54px;transform:translateX(-50%);font-size:15px;text-align:center;max-width:min(720px,74vw);text-shadow:0 1px 4px #000;opacity:.96;background:rgba(8,12,24,.58);border:1px solid rgba(255,255,255,.15);padding:5px 14px;border-radius:12px}
++#hint:empty{display:none}
++#prompt{position:absolute;left:50%;top:58%;transform:translateX(-50%);font-size:19px;color:#ffe9a8;text-shadow:0 1px 6px #000;background:rgba(10,12,24,.62);border:1px solid rgba(255,220,140,.28);padding:4px 14px;border-radius:14px}
++#prompt:empty{display:none}
+ #lampArrowWrap{position:absolute;left:50%;top:calc(58% - 40px);transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:4px 12px;border-radius:18px;background:rgba(12,14,26,.65);border:1px solid rgba(255,216,120,.45);color:#ffe9a8;font-size:14px;text-shadow:0 0 6px #000;pointer-events:none;white-space:nowrap}
+ #lampArrow{width:26px;height:26px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 0 6px rgba(255,210,96,.85));transition:transform .08s linear}
+ #dist{position:absolute;right:24px;bottom:24px;font-size:13px;opacity:.8;text-shadow:0 0 4px #000}
+--- a/game/mobile.css
++++ b/game/mobile.css
+@@ -231,23 +231,11 @@
+ }
+ 
+ html.touch #ver {
+-  display: block;
+-  left: calc(14px + env(safe-area-inset-left));
+-  top: calc(110px + env(safe-area-inset-top));
+-  bottom: auto;
+-  font-size: 14px;
+-  opacity: 0.65;
++  display: none;
+ }
+ 
+ html.touch #qual {
+-  left: calc(14px + env(safe-area-inset-left));
+-  top: calc(132px + env(safe-area-inset-top));
+-  right: auto;
+-  bottom: auto;
+-  max-width: min(156px, 40vw);
+-  font-size: 14px;
+-  line-height: 1.2;
+-  opacity: 0.78;
++  display: none;
+ }
+ 
+ html.touch #sunDial {
+@@ -288,19 +276,27 @@
+   max-width: 90vw;
+   font-size: 14px;
+   line-height: 1.35;
++  padding: 5px 12px;
++  background: rgba(8, 12, 24, 0.64);
++  border: 1px solid rgba(255, 255, 255, 0.16);
++  border-radius: 12px;
+ }
+ 
+ html.touch #prompt {
+   top: auto;
+-  bottom: calc(236px + env(safe-area-inset-bottom));
+-  font-size: 16px;
++  bottom: calc(268px + env(safe-area-inset-bottom));
++  font-size: 15px;
+   max-width: 90vw;
+   text-align: center;
++  padding: 5px 12px;
++  background: rgba(10, 12, 24, 0.68);
++  border: 1px solid rgba(255, 220, 140, 0.30);
++  border-radius: 14px;
+ }
+ 
+ html.touch #lampArrowWrap {
+   top: auto;
+-  bottom: calc(268px + env(safe-area-inset-bottom));
++  bottom: calc(308px + env(safe-area-inset-bottom));
+   font-size: 14px;
+ }
+ 
+@@ -559,13 +555,13 @@
+   }
+ 
+   html.touch #prompt {
+-    bottom: calc(66px + env(safe-area-inset-bottom));
++    bottom: calc(86px + env(safe-area-inset-bottom));
+     max-width: 48vw;
+     font-size: 15px;
+   }
+ 
+   html.touch #lampArrowWrap {
+-    bottom: calc(96px + env(safe-area-inset-bottom));
++    bottom: calc(122px + env(safe-area-inset-bottom));
+     font-size: 14px;
+   }
+ 
