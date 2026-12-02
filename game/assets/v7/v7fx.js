@@ -94,7 +94,7 @@ export class V7FX {
   // Returns { object, setOn(k) } — setOn(0..1) fades a moving wall in/out (louvre span closed/open, etc.).
   // Mobile: 1 draw call for the slab + 1 for the veil + 1 for motes, per call (merge many rects into one call).
   umbralBand(rects, o = {}) {
-    const T = this.T, y0 = o.y ?? 0, h = o.h ?? 0.12, vh = o.veil ?? 1.5;
+    const T = this.T, y0 = o.y ?? 0, h = o.h ?? 0.12, vh = o.veil ?? 1.5, gAt = o.groundAt || null;
     const P = [], OUT = [], LOC = [], UP = [], IDX = [], VP = [], VOUT = [], VUP = [], VIDX = [], MOTE = [];
     const pushV = (arrP, arrO, arrU, x, y, z, ox, oz, up) => { arrP.push(x, y, z); arrO.push(ox, oz); arrU.push(up); };
     for (const r of rects) {
@@ -103,28 +103,33 @@ export class V7FX {
       const W = (lx, lz) => [cx + lx * c + lz * s, cz - lx * s + lz * c];
       const O = (sx, sz) => [sx * c + sz * s, -sx * s + sz * c];
       const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+      const baseAt = (x, z) => gAt ? gAt(x, z) : ry;
+      const skirt = gAt ? 0.08 : 0;
       // top face (4 verts)
       let b = P.length / 3;
-      for (const [sx, sz] of corners) { const [x, z] = W(sx * hx, sz * hz), [ox, oz] = O(sx, sz); pushV(P, OUT, UP, x, ry + rh, z, ox, oz, 1); LOC.push(sx * hx, sz * hz, hx, hz); }
+      for (const [sx, sz] of corners) { const [x, z] = W(sx * hx, sz * hz), [ox, oz] = O(sx, sz); pushV(P, OUT, UP, x, baseAt(x, z) + rh, z, ox, oz, 1); LOC.push(sx * hx, sz * hz, hx, hz); }
       IDX.push(b, b + 2, b + 1, b, b + 3, b + 2);
       // sides (4 quads)
       for (let k = 0; k < 4; k++) {
         const [ax, az] = corners[k], [bx, bz] = corners[(k + 1) % 4]; b = P.length / 3;
         for (const [sx, sz, up] of [[ax, az, 0], [bx, bz, 0], [bx, bz, 1], [ax, az, 1]]) {
-          const [x, z] = W(sx * hx, sz * hz), [ox, oz] = O(sx, sz); pushV(P, OUT, UP, x, ry + up * rh, z, ox, oz, up); LOC.push(sx * hx, sz * hz, hx, hz);
+          const [x, z] = W(sx * hx, sz * hz), [ox, oz] = O(sx, sz);
+          const gy = baseAt(x, z);
+          pushV(P, OUT, UP, x, up ? gy + rh : gy - skirt, z, ox, oz, up); LOC.push(sx * hx, sz * hz, hx, hz);
         }
         IDX.push(b, b + 1, b + 2, b, b + 2, b + 3);
         if (vh > 0) {   // veil: a soft dark curtain standing on the slab edge, so the band reads as a wall from a tilted camera
           const vb = VP.length / 3;
           for (const [sx, sz, up] of [[ax, az, 0], [bx, bz, 0], [bx, bz, 1], [ax, az, 1]]) {
-            const ins = up * 0.18, [x, z] = W(sx * (hx - ins), sz * (hz - ins)), [ox, oz] = O(sx, sz); pushV(VP, VOUT, VUP, x, ry + rh + up * vh, z, ox, oz, up);
+            const ins = up * 0.18, [x, z] = W(sx * (hx - ins), sz * (hz - ins)), [ox, oz] = O(sx, sz); pushV(VP, VOUT, VUP, x, baseAt(x, z) + rh + up * vh, z, ox, oz, up);
           }
           VIDX.push(vb, vb + 1, vb + 2, vb, vb + 2, vb + 3);
         }
       }
       if (o.motes !== false) {   // motes drifting inward from the edges
         const n = Math.min(this.low ? 24 : 80, Math.ceil(w * d / (this.low ? 7 : 2.5)));
-        for (let i = 0; i < n; i++) MOTE.push(cx, cz, hx, hz, yaw, Math.random(), ry + rh);
+        const cy = baseAt(cx, cz) + rh;
+        for (let i = 0; i < n; i++) MOTE.push(cx, cz, hx, hz, yaw, Math.random(), cy);
       }
     }
     const g = new T.BufferGeometry();

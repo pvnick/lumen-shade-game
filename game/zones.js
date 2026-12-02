@@ -898,11 +898,11 @@ export function createZones(K, w, zoneSpecs, origin, ctx, umbralWallBoxes = []) 
         const cx = OX + (s.x ?? 0), cz = OZ + (s.z ?? 0);
         const bw = s.w ?? 2, bd = s.d ?? 2, yaw = s.yaw || 0;
         if (!z.windows) {
-          if (z._terrainY) staticWallRects.push([cx, cz, bw, bd, yaw, z.visY - 0.08, 0.20]);
+          if (z._terrainY) staticWallRects.push([cx, cz, bw, bd, yaw, z.visY, 0.12]);
           else if (z.visY === 0) staticWallRects.push([cx, cz, bw, bd, yaw]);
           else staticWallRects.push([cx, cz, bw, bd, yaw, z.visY, 0.12]);
         } else {
-          const band = fx.umbralBand([[cx, cz, bw, bd, yaw]], { y: z._terrainY ? z.visY - 0.08 : z.visY, h: z._terrainY ? 0.20 : 0.12, veil: 1.5, motes: true });
+          const band = fx.umbralBand([[cx, cz, bw, bd, yaw]], { y: z.visY, h: 0.12, veil: 1.5, motes: true, groundAt: z._terrainY && w.terrain ? (x, zz) => w.terrain.groundAt(x, zz) : null });
           w.group.add(band.object);
           z.mesh = band.object;
           z.fxObj = band;
@@ -924,7 +924,7 @@ export function createZones(K, w, zoneSpecs, origin, ctx, umbralWallBoxes = []) 
   // Merge all static ground-level umbral wall rects into ONE V7FX umbralBand (3 draw calls total per level)
   let staticWallBand = null;
   if (fx && staticWallRects.length) {
-    staticWallBand = fx.umbralBand(staticWallRects, { y: 0, h: 0.12, veil: 1.5, motes: true });
+    staticWallBand = fx.umbralBand(staticWallRects, { y: 0, h: 0.12, veil: 1.5, motes: true, groundAt: w.terrain ? (x, zz) => w.terrain.groundAt(x, zz) : null });
     w.group.add(staticWallBand.object);
   }
 
