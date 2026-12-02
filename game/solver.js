@@ -7,7 +7,9 @@ export function solveLevel(K, w, opts = {}) {
   const nav = w.nav, nodes = nav.nodes, edges = nav.edges, def = w.def, R = w.rules, DAY = w.day, CYC = w.day + w.night;
   // v6.1: the day cycles (day, night, next dawn...): times past the first day wrap modulo the cycle, so a plan may wait
   // through the night for the next day's window. opts.start / opts.sw0 / opts.m0 start the search from a checkpoint.
-  const t0 = opts.t0 ?? w.startF * DAY, tEnd = opts.tEnd ?? DAY * 0.985;
+  // V7 ENGINE
+  const t0 = opts.t0 ?? w.startF * DAY, tEnd = opts.tEnd ?? (w.v7 ? t0 + CYC : DAY * 0.985);
+  // /V7 ENGINE
   const wrap = t => ((t % CYC) + CYC) % CYC;
   const allowWait = opts.wait !== false, allowAct = opts.act !== false, SPEED = opts.speed ?? 5.6, CLIMB = 4.2, WAITSTEP = opts.waitStep ?? 2;
   const maxExp = opts.maxExpansions ?? 600000, FLOOR = opts.margin ?? 0.5, BAN = new Set(opts.ban || []);   // margin: never let luminescence fall below this

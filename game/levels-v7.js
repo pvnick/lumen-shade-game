@@ -626,7 +626,116 @@ const L2_ELDER_CANOPY = makeLevel({
   },
 });
 
+// ================================================================ L3 Gloamcap Hollow
+const L3_ROWS = [
+  '##########################################################################',
+  '##########################################################################',
+  '##....WW..........########################################################',
+  '#S....WW...WW.....L.................LrrmrrmrrmrrmrrmrrmrLrrmrrrmrrrmrrrmrG',
+  '##.........WW.....########################################################',
+  '##########################################################################',
+  '##########################################################################',
+];
+const PETAL_L3 = [39, 42, 45, 48, 51, 54, 59, 63, 67, 71];
+const TIDE1_STONES_L3 = new Set([20, 24, 28, 32]);
+const TIDE2_STONES_L3 = new Set([59, 63, 67, 71]);
+
+const L3_GLOAMCAP = makeLevel({
+  id: 'v7-gloamcap-hollow',
+  name: 'Gloamcap Hollow',
+  sub: 'Dusk clouds, dark tide flats, moonpetal sanctuary at night',
+  goalName: 'Moonpool Bloom',
+  intro: 'Weave around the umbral hedges between clouds. Stand on the tide-stones and cross each flat on the ebb. At dusk the moonpetals open: go petal to petal.',
+  outro: 'Foto crossed the Moonpool by moonlight.',
+  origin: [23000, 0],
+  day: 140,
+  night: 60,
+  startF: 0.58,
+  rules: R(16, { night: 12 }),
+  drainMul: 1.5,
+  floorSurface: 'moss',
+  floorColor: 0x5c6878,
+  roofColor: 0x362e42,
+  theme: { skyTop: 0x263254, skyHor: 0x8a789c, skyMix: 0.55, fog: 0x4a4868, fogMix: 0.6, fogNear: 55, fogFar: 220, hemi: 0.85, sun: 0.95 },
+  rows: L3_ROWS,
+  roofMode: 'zone',
+  lampNames: ['Threshold Ward', 'Tide Stone Lamp', 'Gloam Ward', 'Moonpool Lamp'],
+  marks: [
+    { f: 0.93, label: 'Petals', color: '#9fd8ff' },
+  ],
+  rooms: [
+    { id: 'r1_threshold', cellRect: [1, 1, 18, 5], role: 'default' },
+    { id: 'r2_tideflats', cellRect: [19, 1, 36, 5], role: 'default' },
+    { id: 'r3_gloam', cellRect: [37, 1, 56, 5], role: 'default' },
+    { id: 'r4_moonpool', cellRect: [57, 1, 73, 5], role: 'combine' },
+  ],
+  mech: H => {
+    for (const [i, ph] of [[0, 0], [1, 0.45]]) {
+      H.mover({
+        id: `thrCloud${i}`,
+        audioKind: 'train',
+        motion: { type: 'path', points: [[0, 9, -20], [0, 9, 90]], period: 45, phase: ph, mode: 'loop' },
+        target: { kind: 'cloud', r: 6, sy: 0.35, t: 0.08, puffs: 5 },
+      });
+    }
+    // Real exact-volume tide zones (50/s wall when tide > ground elev; stones stay dry above tide)
+    H.zone({
+      id: 'tideFlats',
+      kind: 'wall',
+      audioKind: 'tide-swell',
+      mech: { type: 'tide', base: 0.8, amp: 1.2, period: 20, phase: 0, nightRise: 0.8 },
+      shape: {
+        type: 'height',
+        elev: (lx, lz) => {
+          const cx = Math.round(lz / CELL);
+          return TIDE1_STONES_L3.has(cx) ? 2.8 : 1.0;
+        },
+      },
+      rect: H.localRect([19, 3, 35, 3]),
+      telegraph: { lead: 3.0, text: 'Dark tide rising' },
+    });
+    H.zone({
+      id: 'tideMoonpool',
+      kind: 'wall',
+      audioKind: 'tide-swell',
+      mech: { type: 'tide', base: 0.8, amp: 1.2, period: 20, phase: 5, nightRise: 0.8 },
+      shape: {
+        type: 'height',
+        elev: (lx, lz) => {
+          const cx = Math.round(lz / CELL);
+          return TIDE2_STONES_L3.has(cx) ? 2.8 : 1.0;
+        },
+      },
+      rect: H.localRect([57, 3, 72, 3]),
+      telegraph: { lead: 3.0, text: 'Moonpool tide rising' },
+    });
+    // Real moonpetal pools (r = 3.0, +12/s at dusk/night, beats tide, PointLight <= 1.3 * r = 3.9)
+    for (const cx of PETAL_L3) {
+      H.moonpetal({
+        id: `moonpetal_${cx}`,
+        x: H.lx(3),
+        z: H.lz(cx),
+        r: 3.0,
+        openF: 0.93,
+        rate: 12,
+        lightRange: 3.9,
+      });
+    }
+  },
+  extraBuild: (K, w, B) => {
+    for (const cx of PETAL_L3) {
+      B.placeArt(K, w, 'Moonpetal', B.OX + B.lx(3), 0, B.OZ + B.lz(cx), { s: 1.0, cast: false });
+    }
+    for (const cx of TIDE1_STONES_L3) {
+      B.placeArt(K, w, 'Stepping_Stones', B.OX + B.lx(3), 0.04, B.OZ + B.lz(cx), { s: 0.9, cast: false });
+    }
+    B.placeArt(K, w, 'Tree_Gloom', B.OX - 10, 0, B.OZ + 100, { s: 1.2, cast: false });
+    B.placeArt(K, w, 'Tree_Gloom', B.OX + 10, 0, B.OZ + 180, { s: 1.2, cast: false });
+  },
+});
+
 export const V7_LEVELS = [
   L1_FIRST_LIGHT,
   L2_ELDER_CANOPY,
+  L3_GLOAMCAP,
 ];
