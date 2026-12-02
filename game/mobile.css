@@ -712,3 +712,17 @@ html.touch .cardP {
     z-index: 2;
   }
 }
+
+/* art L1 HUD: tutorial toast must not cover the goal pill or the top-right Restart/Gfx/Menu buttons */
+html.touch:has(#trigPrompt:not(.hidden)) #goalCallout {
+  visibility: hidden;
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  html.touch #trigPrompt {
+    left: 146px;
+    right: auto;
+    transform: none;
+    box-sizing: border-box;
+    max-width: max(200px, calc(100vw - 146px - 340px));
+  }
+}

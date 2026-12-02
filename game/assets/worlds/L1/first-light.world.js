@@ -269,6 +269,14 @@ function buildFirstBloomBeacon(THREE, gx, gy, gz, quality) {
   const halo = new THREE.Mesh(haloGeo, haloMat);
   halo.name = 'FirstBloomHalo';
   halo.renderOrder = 4;
+  // Distance-scaled ray: constant-ish angular size so the beacon reads from spawn (~250 m) without a bigger mesh near the player.
+  // k = 1 inside 80 m, up to 3.4 at 270 m (about 66 m tall, 7 m wide at the base). Same single draw call.
+  const _hw = new THREE.Vector3();
+  halo.onBeforeRender = (_r, _s, camera) => {
+    halo.getWorldPosition(_hw);
+    const k = Math.max(1, Math.min(3.4, camera.position.distanceTo(_hw) / 80));
+    if (Math.abs(halo.scale.x - k) > 0.01) halo.scale.set(k, k, k);
+  };
   grp.add(halo);
 
   // 3) Expanding gold pulse ring for b6_relight_resolve (detached until resolve -> 0 draw calls during play)

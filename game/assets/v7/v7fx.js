@@ -105,25 +105,46 @@ export class V7FX {
       const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
       const baseAt = (x, z) => gAt ? gAt(x, z) : ry;
       const skirt = gAt ? 0.08 : 0;
-      // top face (4 verts)
+      // Terrain drape (groundAt): tessellate the top, sides and veil at <= 1 m so the slab follows the heightfield everywhere.
+      // With only 4 corners on a 9-12 m rect the terrain between them poked through the 0.12 m slab, so walls read as
+      // shaded grass (grey 12-31) instead of near-black ink. Flat bands keep the original 4-corner geometry (nU = nV = 1).
+      const nU = gAt ? Math.max(1, Math.ceil(w / 1.0)) : 1, nV = gAt ? Math.max(1, Math.ceil(d / 1.0)) : 1;
       let b = P.length / 3;
-      for (const [sx, sz] of corners) { const [x, z] = W(sx * hx, sz * hz), [ox, oz] = O(sx, sz); pushV(P, OUT, UP, x, baseAt(x, z) + rh, z, ox, oz, 1); LOC.push(sx * hx, sz * hz, hx, hz); }
-      IDX.push(b, b + 2, b + 1, b, b + 3, b + 2);
-      // sides (4 quads)
-      for (let k = 0; k < 4; k++) {
-        const [ax, az] = corners[k], [bx, bz] = corners[(k + 1) % 4]; b = P.length / 3;
-        for (const [sx, sz, up] of [[ax, az, 0], [bx, bz, 0], [bx, bz, 1], [ax, az, 1]]) {
-          const [x, z] = W(sx * hx, sz * hz), [ox, oz] = O(sx, sz);
-          const gy = baseAt(x, z);
-          pushV(P, OUT, UP, x, up ? gy + rh : gy - skirt, z, ox, oz, up); LOC.push(sx * hx, sz * hz, hx, hz);
+      for (let jv = 0; jv <= nV; jv++) {
+        for (let iu = 0; iu <= nU; iu++) {
+          const sx = -1 + 2 * iu / nU, sz = -1 + 2 * jv / nV;
+          const [x, z] = W(sx * hx, sz * hz), [ox, oz] = O(Math.abs(sx) > 0.999 ? Math.sign(sx) : 0, Math.abs(sz) > 0.999 ? Math.sign(sz) : 0);
+          pushV(P, OUT, UP, x, baseAt(x, z) + rh, z, ox, oz, 1); LOC.push(sx * hx, sz * hz, hx, hz);
         }
-        IDX.push(b, b + 1, b + 2, b, b + 2, b + 3);
-        if (vh > 0) {   // veil: a soft dark curtain standing on the slab edge, so the band reads as a wall from a tilted camera
-          const vb = VP.length / 3;
-          for (const [sx, sz, up] of [[ax, az, 0], [bx, bz, 0], [bx, bz, 1], [ax, az, 1]]) {
-            const ins = up * 0.18, [x, z] = W(sx * (hx - ins), sz * (hz - ins)), [ox, oz] = O(sx, sz); pushV(VP, VOUT, VUP, x, baseAt(x, z) + rh + up * vh, z, ox, oz, up);
+      }
+      for (let jv = 0; jv < nV; jv++) for (let iu = 0; iu < nU; iu++) {
+        const a0 = b + jv * (nU + 1) + iu, a1 = a0 + 1, a3 = a0 + (nU + 1), a2 = a3 + 1;
+        IDX.push(a0, a2, a1, a0, a3, a2);
+      }
+      // sides (4 edges, each split into segments)
+      for (let k = 0; k < 4; k++) {
+        const [ax, az] = corners[k], [bx, bz] = corners[(k + 1) % 4];
+        const segs = (ax !== bx) ? nU : nV;
+        for (let q = 0; q < segs; q++) {
+          const t0 = q / segs, t1 = (q + 1) / segs;
+          const p0 = [ax + (bx - ax) * t0, az + (bz - az) * t0], p1 = [ax + (bx - ax) * t1, az + (bz - az) * t1];
+          const eo = O((ax === bx) ? ax : 0, (az === bz) ? az : 0);
+          b = P.length / 3;
+          for (const [sx, sz, up] of [[p0[0], p0[1], 0], [p1[0], p1[1], 0], [p1[0], p1[1], 1], [p0[0], p0[1], 1]]) {
+            const [x, z] = W(sx * hx, sz * hz);
+            const isC = Math.abs(sx) > 0.999 && Math.abs(sz) > 0.999, [ox, oz] = isC ? O(sx, sz) : eo;
+            const gy = baseAt(x, z);
+            pushV(P, OUT, UP, x, up ? gy + rh : gy - skirt, z, ox, oz, up); LOC.push(sx * hx, sz * hz, hx, hz);
           }
-          VIDX.push(vb, vb + 1, vb + 2, vb, vb + 2, vb + 3);
+          IDX.push(b, b + 1, b + 2, b, b + 2, b + 3);
+          if (vh > 0) {   // veil: a soft dark curtain standing on the slab edge, so the band reads as a wall from a tilted camera
+            const vb = VP.length / 3;
+            for (const [sx, sz, up] of [[p0[0], p0[1], 0], [p1[0], p1[1], 0], [p1[0], p1[1], 1], [p0[0], p0[1], 1]]) {
+              const isC = Math.abs(sx) > 0.999 && Math.abs(sz) > 0.999, [ox, oz] = isC ? O(sx, sz) : eo;
+              const ins = up * 0.18, [x, z] = W(sx * (hx - ins), sz * (hz - ins)); pushV(VP, VOUT, VUP, x, baseAt(x, z) + rh + up * vh, z, ox, oz, up);
+            }
+            VIDX.push(vb, vb + 1, vb + 2, vb, vb + 2, vb + 3);
+          }
         }
       }
       if (o.motes !== false) {   // motes drifting inward from the edges

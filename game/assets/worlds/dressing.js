@@ -209,7 +209,7 @@ export function placeCluster(target, presetOrName, x, z, seed = 1, sampleHeight 
 
 // Warm painterly dawn-meadow palette for merged Low/Mobile cottages (fixes GLB metalness=1 dark/purple bug)
 const COTTAGE_PALETTE = {
-  MI_Plaster:       [0.92, 0.87, 0.78], // warm sunlit cream plaster
+  MI_Plaster:       [0.88, 0.82, 0.72], // warm sunlit cream plaster
   MI_WoodTrim:      [0.58, 0.42, 0.29], // warm honey-oak timber
   MI_WoodTrim_Wear: [0.52, 0.38, 0.27], // weathered oak beams
   MI_RoundTiles:    [0.64, 0.38, 0.31], // warm terracotta-clay roof tiles
@@ -369,7 +369,8 @@ export function buildMergedDressing(THREE, lib, placedList, opts = {}) {
           b = { name: 'Dressing_Cottages', mat: cottageFlatMat, wantUv: false, wantColor: true, items: [] };
           buckets.set(bKey, b);
         }
-        const tint = COTTAGE_PALETTE[part.mat?.name] || [0.78, 0.72, 0.64];
+        // palette values are authored as sRGB; vertex colours are linear, so convert (fixes washed-out peach roofs/walls)
+        const tint = (COTTAGE_PALETTE[part.mat?.name] || [0.78, 0.72, 0.64]).map(v => Math.pow(v, 2.2));
         b.items.push({
           pos,
           nor: g.attributes.normal || null,
