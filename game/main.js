@@ -25,6 +25,7 @@ import { attachV7, resolveLevelParam, mazeWalls, evalMotion, makeExpAt } from '.
 import { lowLightWarnDue } from './warn.js';
 import { hooks as audioHooks, setAudioHooks, hookLog, clearHookLog, callAudioHook } from './audio-hooks.js';
 import { SANDBOX_LEVELS } from './levels-sandbox.js';
+import { V7_LEVELS } from './levels-v7.js';
 // /V7 ENGINE
 
 // ---------------------------------------------------------------- utils
@@ -40,7 +41,7 @@ const params = new URLSearchParams(location.search);
 const CAPTURE = params.has('capture');
 let driveYaw = null;
 // V7 ENGINE
-const V7_LEVEL = resolveLevelParam(params.get('level'), LEVELS, SANDBOX_LEVELS);
+const V7_LEVEL = resolveLevelParam(params.get('level'), LEVELS, [...SANDBOX_LEVELS, ...V7_LEVELS]);
 let evilSmooth = 0, v7Status = 'sun', v7PrevStatus = 'sun', v7DrainPerSec = 0, v7LampRestPressed = false;
 // /V7 ENGINE
 // MOBILE v6.2

@@ -1,0 +1,540 @@
+// Lumen v7 redesigned levels (L1 First Light .. L8 The Rimeglass Crevasse).
+// Built on the real v7 engine (game/movers.js, game/zones.js, game/audio-hooks.js) with no stubs/shims.
+// Map convention: 1 cell = 4 m; harness x (along level) -> local +z (north), harness row z -> local x (middle row = 0).
+
+const CELL = 4;
+const OFF = -60;
+const ZONE_H = 1.4;
+
+// Keys that are "on" during day-fraction windows over the whole cycle (period 'cycle')
+function cycleKeys(day, night, wins, onP, offP, eps = 0.003) {
+  const C = day + night;
+  const ks = [{ at: 0, p: offP }];
+  const ws = wins.map(([a, b]) => [a * day / C, b * day / C]).sort((x, y) => x[0] - y[0]);
+  for (const [A, B] of ws) {
+    const a0 = Math.max(ks[ks.length - 1].at + 1e-4, A - eps);
+    ks.push(
+      { at: a0, p: offP },
+      { at: Math.max(a0 + 1e-4, A), p: onP },
+      { at: B, p: onP },
+      { at: Math.min(0.9999, B + eps), p: offP },
+    );
+  }
+  ks.push({ at: 1, p: offP });
+  if (ws.length && ws[0][0] <= 0) ks.splice(0, 3, { at: 0, p: onP });
+  return { type: 'keys', period: 'cycle', unit: 'f', mode: 'loop', keys: ks };
+}
+
+// Keys "on" for u in [u0, u1) of a short period (seconds); u0 may be > u1 (wraps)
+function pulseKeys(period, u0, u1, onP, offP, phase = 0, eps = 0.01) {
+  const n = x => ((x % 1) + 1) % 1;
+  const a = n(u0), b = n(u1);
+  let ks;
+  if (a < b) {
+    ks = [
+      { at: 0, p: offP },
+      { at: Math.max(0.0001, a - eps), p: offP },
+      { at: a, p: onP },
+      { at: b, p: onP },
+      { at: Math.min(0.9999, b + eps), p: offP },
+      { at: 1, p: offP },
+    ];
+  } else {
+    ks = [
+      { at: 0, p: onP },
+      { at: b, p: onP },
+      { at: Math.min(b + eps, a - 1e-4), p: offP },
+      { at: Math.max(b + eps + 1e-4, a - eps), p: onP },
+      { at: a, p: onP },
+      { at: 1, p: onP },
+    ];
+  }
+  return { type: 'keys', period, unit: 'f', mode: 'loop', phase: n(phase), keys: ks };
+}
+
+const doorOpen = (w, id) => {
+  const a = w.v7 && w.v7.at(id);
+  return !!a && a.p[1] < -1;
+};
+
+const R = (shade, extra = {}) => ({ shade, night: shade, dapple: 3, sun: 30, wall: 50, ...extra });
+
+// Optional prop placement via AssetLib (art names from lumen-v7.glb & existing pack), with cheap fallback
+function placeArt(K, w, name, x, y, z, o = {}) {
+  if (K.lib && K.lib.has(name)) {
+    if (o.clone) return K.placeClone(name, x, y, z, o);
+    K.artInst(name, { x, y, z, yaw: o.yaw || 0, s: o.s ?? 1, sx: o.sx, sy: o.sy, sz: o.sz }, { cast: o.cast !== false });
+    return true;
+  }
+  if (o.fallback) o.fallback(K, w, x, y, z, o);
+  return false;
+}
+
+function makeLevel(spec) {
+  const rows = spec.rows.slice();
+  const NX = rows[0].length;
+  const NZ = rows.length;
+  const zc = (NZ - 1) / 2;
+  const [OX, OZ] = spec.origin;
+  const day = spec.day;
+  const night = spec.night;
+  const lx = cz => (cz - zc) * CELL;
+  const lz = cx => cx * CELL;
+  const at = (cx, cz) => (cz >= 0 && cz < NZ && cx >= 0 && cx < NX) ? rows[cz][cx] : '#';
+  const walk = c => c !== '#';
+  const pit = c => (spec.pitChars || '').includes(c);
+  const gates = spec.gates || {};
+  const acts = spec.acts || {};
+
+  // Local box / rect [x0, z0, x1, z1] in engine metres (local x = harness row, local z = harness col)
+  const rectBox = ([x0, z0, x1, z1]) => ({
+    x: (lx(z0) + lx(z1)) / 2,
+    z: (lz(x0) + lz(x1)) / 2,
+    w: (z1 - z0 + 1) * CELL,
+    d: (x1 - x0 + 1) * CELL,
+  });
+  const localRect = ([x0, z0, x1, z1]) => [
+    lx(z0) - CELL / 2,
+    lz(x0) - CELL / 2,
+    lx(z1) + CELL / 2,
+    lz(x1) + CELL / 2,
+  ];
+
+  // Art decision (b): where a lamp ring (4.5 m around the post, 1.4 m east of its cell centre) overlaps a W band, lamp wins
+  const lampPos = [];
+  for (let cx = 0; cx < NX; cx++) {
+    for (let cz = 0; cz < NZ; cz++) {
+      if ('SL'.includes(at(cx, cz))) lampPos.push([lx(cz) + 1.4, lz(cx)]);
+    }
+  }
+  const inLampRing = (cx, cz) => lampPos.some(([x, z]) =>
+    Math.hypot(Math.max(0, Math.abs(x - lx(cz)) - CELL / 2), Math.max(0, Math.abs(z - lz(cx)) - CELL / 2)) < 4.5
+  );
+  for (let cx = 0; cx < NX; cx++) {
+    for (let cz = 0; cz < NZ; cz++) {
+      if (at(cx, cz) === 'W' && inLampRing(cx, cz)) {
+        rows[cz] = rows[cz].slice(0, cx) + '.' + rows[cz].slice(cx + 1);
+      }
+    }
+  }
+
+  // Merge static umbral wall W cells into axis-aligned static 'wall' zones (walkable, 50/s drain, 0.5x drag, eclipse swell)
+  const zones = [];
+  let wZoneIdx = 0;
+  for (let cz = 0; cz < NZ; cz++) {
+    let x0 = -1;
+    for (let cx = 0; cx <= NX; cx++) {
+      const isW = at(cx, cz) === 'W';
+      if (isW && x0 < 0) x0 = cx;
+      if (!isW && x0 >= 0) {
+        const b = rectBox([x0, cz, cx - 1, cz]);
+        zones.push({
+          id: `wZone_${wZoneIdx++}`,
+          kind: 'wall',
+          mech: 'static',
+          shape: { type: 'box', x: b.x, z: b.z, w: b.w, d: b.d },
+        });
+        x0 = -1;
+      }
+    }
+  }
+
+  // Roofed shade cells ('zone' mode uses exact-volume static 'shade' zones; 'slab' mode builds real roof + walls)
+  const roofChars = spec.roofChars ?? 'r^';
+  if (spec.roofMode !== 'slab') {
+    let rZoneIdx = 0;
+    for (let cz = 0; cz < NZ; cz++) {
+      let x0 = -1;
+      for (let cx = 0; cx <= NX; cx++) {
+        const ok = roofChars.includes(at(cx, cz));
+        if (ok && x0 < 0) x0 = cx;
+        if (!ok && x0 >= 0) {
+          const b = rectBox([x0, cz, cx - 1, cz]);
+          zones.push({
+            id: `roofZone_${rZoneIdx++}`,
+            kind: 'shade',
+            mech: 'static',
+            visual: false,
+            shape: { type: 'box', x: b.x, z: b.z, w: b.w, d: b.d },
+          });
+          x0 = -1;
+        }
+      }
+    }
+  }
+
+  const movers = [];
+  const braziers = [];
+  const moonpetals = [];
+
+  const H = {
+    day, night, lx, lz, rectBox, localRect, CELL, OFF,
+    windows: (wins, onP, offP) => cycleKeys(day, night, wins, onP, offP),
+    pulse: pulseKeys,
+    zone(z) { zones.push(z); },
+    mover(m) { movers.push(m); },
+    brazier(b) { braziers.push(b); },
+    moonpetal(mp) { moonpetals.push(mp); },
+    // Timed day-window wall or shade zone over a harness cell rect
+    windowZone(id, rect, windows, o = {}) {
+      const b = rectBox(rect);
+      zones.push({
+        id,
+        kind: o.kind || 'wall',
+        audioKind: o.audioKind,
+        mech: 'static',
+        windows,
+        shape: { type: 'box', x: b.x, z: b.z, w: b.w, d: b.d },
+        telegraph: o.telegraph !== undefined ? o.telegraph : false,
+      });
+    },
+    // Moving door wall (drops underground when open)
+    door(id, cell, wins, trig, o = {}) {
+      const b = rectBox(cell);
+      const on = [b.x, OFF, b.z];
+      const off = [b.x, 0, b.z];
+      const m = cycleKeys(day, night, wins, on, off);
+      if (trig) m.trigger = trig;
+      movers.push({
+        id,
+        audioKind: o.audioKind,
+        motion: m,
+        target: { kind: 'wall', size: [CELL, 3.6, o.thick ?? 1.0], color: o.color ?? 0x6a5a7a },
+      });
+    },
+  };
+  if (spec.mech) spec.mech(H);
+
+  // Collect lamp cells, start, goal, and braziers from acts
+  const lampCells = [];
+  for (let cx = 0; cx < NX; cx++) {
+    for (let cz = 0; cz < NZ; cz++) {
+      if ('SL'.includes(at(cx, cz))) lampCells.push([cx, cz, at(cx, cz)]);
+    }
+  }
+  const startCell = lampCells.find(c => c[2] === 'S');
+  let goalCell = null;
+  for (let cx = 0; cx < NX; cx++) {
+    for (let cz = 0; cz < NZ; cz++) {
+      if (at(cx, cz) === 'G') goalCell = [cx, cz];
+      const a = acts[at(cx, cz)];
+      if (a && a.brazier) {
+        braziers.push({
+          id: a.id || `brazier_${a.sw}`,
+          x: lx(cz),
+          z: lz(cx),
+          sw: a.sw,
+          name: a.name || a.label || `Sun Brazier ${a.sw}`,
+          say: a.say,
+        });
+      }
+    }
+  }
+
+  // Convert room specs from harness cell rects [x0, z0, x1, z1] to local metre rects
+  const rooms = (spec.rooms || []).map(rm => ({
+    ...rm,
+    rect: rm.cellRect ? localRect(rm.cellRect) : rm.rect,
+  }));
+
+  const def = {
+    id: spec.id,
+    name: spec.name,
+    sub: spec.sub || '',
+    goalName: spec.goalName,
+    intro: spec.intro,
+    outro: spec.outro,
+    origin: [OX, OZ],
+    day,
+    night,
+    startF: spec.startF,
+    floorY: -12,
+    killY: -6,
+    rules: spec.rules,
+    drainMul: spec.drainMul,
+    theme: spec.theme || { skyTop: 0x4a86c0, skyHor: 0xffe0c0, skyMix: 0.5, fog: 0xbfd8c8, fogMix: 0.55, fogNear: 70, fogFar: 260, hemi: 1.0, sun: 1.1 },
+    startLamp: {
+      x: lx(startCell[1]) + 1.4,
+      z: lz(startCell[0]),
+      y: 0,
+      kind: 'shrine',
+      name: spec.lampNames[0],
+      face: 0,
+      offset: [-1.4, 0],
+    },
+    walls: spec.extraWalls || undefined,
+    movers,
+    zones,
+    eclipse: spec.eclipse,
+    braziers: braziers.length ? braziers : undefined,
+    moonpetals: moonpetals.length ? moonpetals : undefined,
+    rooms: rooms.length ? rooms : undefined,
+    rimeLantern: !!spec.rimeLantern,
+    suns: spec.suns,
+    marks: spec.marks,
+    swInit: () => (spec.swInit || []).slice(),
+    build(K, w) {
+      const { THREE } = K;
+      w.bounds = [OX - (NZ / 2 + 2) * CELL, OX + (NZ / 2 + 2) * CELL, OZ - 2 * CELL, OZ + (NX + 2) * CELL];
+      w.floorSurface = spec.floorSurface || 'stone';
+      const floorMat = new THREE.MeshStandardMaterial({
+        color: spec.floorColor ?? 0xb8c89a,
+        roughness: 0.95,
+        map: K.dreamTex(spec.floorTex || 'stone', 8),
+        normalMap: K.dreamNormal(spec.floorTex || 'stone', 8, 3),
+      });
+      const roofMat = new THREE.MeshStandardMaterial({ color: spec.roofColor ?? 0x4a4038, roughness: 0.9 });
+      const solidFloor = c => walk(c) && !pit(c);
+
+      // Merged floor runs along +z per row (keeps draw calls very low)
+      const floorGeos = [];
+      for (let cz = 0; cz < NZ; cz++) {
+        let x0 = -1;
+        for (let cx = 0; cx <= NX; cx++) {
+          const ok = solidFloor(at(cx, cz));
+          if (ok && x0 < 0) x0 = cx;
+          if (!ok && x0 >= 0) {
+            const zm = OZ + (lz(x0) + lz(cx - 1)) / 2;
+            const len = (cx - x0) * CELL;
+            K.colBox(OX + lx(cz), -2, zm, CELL, 2, len, 0, { occlude: false, surface: w.floorSurface });
+            const g = K.boxGeo(CELL, 2, len, 4);
+            g.translate(OX + lx(cz), -1, zm);
+            floorGeos.push(g);
+            x0 = -1;
+          }
+        }
+      }
+      if (floorGeos.length) {
+        const fm = new THREE.Mesh(K.mergeGeos(floorGeos), floorMat);
+        fm.receiveShadow = true;
+        w.group.add(fm);
+      }
+
+      // Low non-occluding boundary colliders on '#' cells directly bordering walkable non-pit floor
+      // (keeps Foto on the path during live play and real-physics replay without casting unintended shadows)
+      for (let cz = 0; cz < NZ; cz++) {
+        let x0 = -1;
+        for (let cx = 0; cx <= NX; cx++) {
+          const isEdgeRock = cx < NX && at(cx, cz) === '#' && (
+            solidFloor(at(cx - 1, cz)) || solidFloor(at(cx + 1, cz)) ||
+            solidFloor(at(cx, cz - 1)) || solidFloor(at(cx, cz + 1))
+          );
+          if (isEdgeRock && x0 < 0) x0 = cx;
+          if (!isEdgeRock && x0 >= 0) {
+            const zm = OZ + (lz(x0) + lz(cx - 1)) / 2;
+            const len = (cx - x0) * CELL;
+            K.colBox(OX + lx(cz), 0, zm, CELL, 2.6, len, 0, { occlude: false });
+            x0 = -1;
+          }
+        }
+      }
+
+      // Roofed cells
+      const roofGeos = [];
+      for (let cz = 0; cz < NZ; cz++) {
+        let x0 = -1;
+        for (let cx = 0; cx <= NX; cx++) {
+          const ok = roofChars.includes(at(cx, cz));
+          if (ok && x0 < 0) x0 = cx;
+          if (!ok && x0 >= 0) {
+            const zm = OZ + (lz(x0) + lz(cx - 1)) / 2;
+            const len = (cx - x0) * CELL;
+            if (spec.roofMode === 'slab') {
+              K.colBox(OX + lx(cz), 3.4, zm, CELL + 2, 0.6, len, 0, { occlude: true });
+              const rg = K.boxGeo(CELL + 2, 0.6, len, 4);
+              rg.translate(OX + lx(cz), 3.7, zm);
+              roofGeos.push(rg);
+              for (const sd of (spec.tunnelOpenWest ? [1] : [-1, 1])) {
+                if (at(x0, cz + sd) === '#') {
+                  const wx = OX + lx(cz) + sd * (CELL / 2 + 0.4);
+                  K.colBox(wx, 0, zm, 0.8, 3.4, len, 0, { occlude: true });
+                  const wg = K.boxGeo(0.8, 3.4, len, 4);
+                  wg.translate(wx, 1.7, zm);
+                  roofGeos.push(wg);
+                }
+              }
+            } else {
+              const rg = K.boxGeo(CELL + 1, 0.4, len, 4);
+              rg.translate(OX + lx(cz), 3.6, zm);
+              roofGeos.push(rg);
+            }
+            x0 = -1;
+          }
+        }
+      }
+      if (roofGeos.length) {
+        const rm = new THREE.Mesh(K.mergeGeos(roofGeos), roofMat);
+        rm.castShadow = spec.roofMode === 'slab';
+        rm.receiveShadow = true;
+        w.group.add(rm);
+      }
+
+      // Dapple alcoves (enclosing 45% transmittance occluder)
+      for (let cx = 0; cx < NX; cx++) {
+        for (let cz = 0; cz < NZ; cz++) {
+          if (at(cx, cz) === 'd' || (spec.dappleChars || '').includes(at(cx, cz))) {
+            K.colBox(OX + lx(cz), 0, OZ + lz(cx), CELL, ZONE_H, CELL, 0, { collide: false, t: 0.45 });
+          }
+        }
+      }
+
+      // Room lamps (L); start lamp (S) is built by attachV7 via def.startLamp
+      lampCells.filter(c => c[2] === 'L').forEach((c, i) => {
+        K.lamp(OX + lx(c[1]) + 1.4, 0, OZ + lz(c[0]), 'post', spec.lampNames[i + 1] || `Lamp ${i + 1}`);
+      });
+
+      if (spec.extraBuild) spec.extraBuild(K, w, { OX, OZ, lx, lz, floorMat, roofMat, CELL, placeArt });
+
+      // Goal bloom (or Rime Lantern on L8)
+      const gx = OX + lx(goalCell[1]), gz = OZ + lz(goalCell[0]);
+      const g = new THREE.Group();
+      g.position.set(gx, 0, gz);
+      w.group.add(g);
+      const pm = new THREE.MeshStandardMaterial({
+        color: spec.rimeLantern ? 0xc8f0ff : 0xfff2c0,
+        emissive: spec.rimeLantern ? 0x80d8ff : 0xffc860,
+        emissiveIntensity: 1.6,
+      });
+      const bloom = new THREE.Group();
+      bloom.position.y = 1.8;
+      g.add(bloom);
+      for (let i = 0; i < 6; i++) {
+        const p = new THREE.Mesh(new THREE.SphereGeometry(0.5, 10, 8), pm);
+        p.scale.set(0.5, 0.16, 1.1);
+        const a = (i / 6) * Math.PI * 2;
+        p.position.set(Math.sin(a) * 0.55, 0, Math.cos(a) * 0.55);
+        p.rotation.y = a;
+        bloom.add(p);
+      }
+      w.bloom = bloom;
+      w.goal = { x: gx, y: 0, z: gz, r: 3.0 };
+      if (spec.rimeLantern) placeArt(K, w, 'Rime_Lantern', gx, 0, gz, { s: 1.0 });
+
+      // Live interactables for non-brazier act cells (braziers are created via def.braziers)
+      w.inter = w.inter || [];
+      for (let cx = 0; cx < NX; cx++) {
+        for (let cz = 0; cz < NZ; cz++) {
+          const a = acts[at(cx, cz)];
+          if (!a || a.brazier) continue;
+          const ix = OX + lx(cz), iz = OZ + lz(cx);
+          if (a.prop) placeArt(K, w, a.prop, ix, 0, iz, { s: 1.0 });
+          w.inter.push({
+            pos: new K.V3(ix, 0, iz),
+            r: 2.4,
+            sfx: a.sfx || 'lever',
+            label: () => a.label,
+            use: () => {
+              w.sw[a.sw] = a.kind === 'toggle' ? 1 - w.sw[a.sw] : (a.v ?? 1);
+            },
+            say: () => a.say || '',
+          });
+        }
+      }
+
+      // Nav graph: 1 node per walkable cell; real one-way 'set' acts (Gap 4)
+      const nodes = [];
+      const edges = [];
+      const id = {};
+      for (let cx = 0; cx < NX; cx++) {
+        for (let cz = 0; cz < NZ; cz++) {
+          if (!walk(at(cx, cz))) continue;
+          const nm = `${cx},${cz}`;
+          id[nm] = nodes.length;
+          const n = { name: nm, p: [OX + lx(cz), 0, OZ + lz(cx)] };
+          const a = acts[at(cx, cz)];
+          if (a) {
+            n.act = { sw: a.sw, kind: a.kind || 'set', v: a.v ?? 1, label: a.label };
+          }
+          nodes.push(n);
+        }
+      }
+      const E = (a, b) => {
+        const ca = at(...a), cb = at(...b);
+        const gs = [gates[ca], gates[cb]].filter(Boolean);
+        const e = { a: id[`${a[0]},${a[1]}`], b: id[`${b[0]},${b[1]}`], kind: 'walk' };
+        if (gs.length) {
+          e.gate = (w2, sw) => gs.every(gt => gt.open(w2, sw, K));
+          e.gateAll = true;
+          e.gateName = gs.map(g2 => g2.name).join(' + ');
+        }
+        edges.push(e);
+      };
+      for (let cx = 0; cx < NX; cx++) {
+        for (let cz = 0; cz < NZ; cz++) {
+          if (!walk(at(cx, cz))) continue;
+          if (walk(at(cx + 1, cz))) E([cx, cz], [cx + 1, cz]);
+          if (walk(at(cx, cz + 1))) E([cx, cz], [cx, cz + 1]);
+        }
+      }
+      w.nav = { nodes, edges, start: id[`${startCell[0]},${startCell[1]}`], goal: id[`${goalCell[0]},${goalCell[1]}`], id };
+      w.sw = def.swInit();
+    },
+    reset(w) { w.sw = def.swInit(); },
+    apply() {},
+    tick(w, K, dt) {
+      if (w.bloom) w.bloom.rotation.y += dt * 0.6;
+      if (spec.tick) spec.tick(w, K, dt);
+    },
+  };
+  return def;
+}
+
+// ================================================================ L1 First Light (expanded tutorial, absorbs Vale)
+const L1_ROWS = [
+  '##############################################################################',
+  '###############...WW..........###############################................#',
+  '###############...WW...WW.....#.................#############................#',
+  '#S............L...WW...WW.....L.................Lrrrr^^^....L.WWWWWW..WWWWWW.G',
+  '###############...WW...WW.....#.................#############................#',
+  '###############........WW.....###############################................#',
+  '##############################################################################',
+];
+
+const L1_FIRST_LIGHT = makeLevel({
+  id: 'v7-first-light',
+  name: 'First Light',
+  sub: 'Tutorial — Dawn Shrine, umbral hedges, drifting clouds, evening tunnel',
+  goalName: 'First Bloom',
+  intro: 'Wait at the <b>Dawn Shrine</b> until the sun clears the Spine, walk around the umbral hedges, let the cloud pass, wait for the evening sun into the tunnel, and read the two cloud lanes.',
+  outro: 'Foto reached the First Bloom.',
+  origin: [21000, 0],
+  day: 160,
+  night: 40,
+  startF: 0.10,
+  rules: R(14),
+  drainMul: 1.5,
+  floorSurface: 'grass',
+  floorColor: 0xb8c89a,
+  rows: L1_ROWS,
+  roofMode: 'slab',
+  tunnelOpenWest: true,
+  lampNames: ['Dawn Shrine', 'Hedgegate Lamp', 'Meadow Stone', 'Ledge Lamp', 'Bloom Lamp'],
+  marks: [
+    { f: 0.27, label: 'Spine', color: '#ffd98a' },
+    { f: 0.72, label: 'Ledge', color: '#ffae6e' },
+  ],
+  rooms: [
+    { id: 'r1_spine', cellRect: [1, 1, 14, 5], role: 'default' },
+    { id: 'r2_hedges', cellRect: [15, 1, 30, 5], role: 'default' },
+    { id: 'r3_meadow', cellRect: [31, 1, 48, 5], role: 'default' },
+    { id: 'r4_ledge', cellRect: [49, 1, 60, 5], role: 'default' },
+    { id: 'r5_bloom', cellRect: [61, 1, 77, 5], role: 'combine' },
+  ],
+  extraWalls: [{ height: 3, thick: 2, color: 0x8a8070, segments: [[3.2, 6, 3.2, 54]] }],
+  mech: H => {
+    H.mover({ id: 'meadowCloudA', audioKind: 'cloud', motion: { type: 'path', points: [[0, 9, 196], [0, 9, 96]], period: 33, phase: 0.0, mode: 'loop' }, target: { kind: 'cloud', r: 7, sy: 0.35, t: 0.08, puffs: 5 } });
+    H.mover({ id: 'meadowCloudB', audioKind: 'cloud', motion: { type: 'path', points: [[0, 9, 210], [0, 9, 110]], period: 33, phase: 0.0, mode: 'loop' }, target: { kind: 'cloud', r: 7, sy: 0.35, t: 0.08, puffs: 5 } });
+    H.mover({ id: 'bloomWest', audioKind: 'cloud', motion: { type: 'path', points: [[-7, 9, 316], [-7, 9, 236]], period: 27, phase: 0.0, mode: 'loop' }, target: { kind: 'cloud', r: 6, sy: 0.35, t: 0.08, puffs: 5 } });
+    H.mover({ id: 'bloomEast', audioKind: 'cloud', motion: { type: 'path', points: [[7, 9, 316], [7, 9, 236]], period: 27, phase: 0.5, mode: 'loop' }, target: { kind: 'cloud', r: 6, sy: 0.35, t: 0.08, puffs: 5 } });
+  },
+  extraBuild: (K, w, B) => {
+    // Meadow props from Vale pack (placed outside corridors so they never block nav or sun)
+    B.placeArt(K, w, 'Tree_Oak_A', B.OX - 12, 0, B.OZ + 16, { s: 1.2, cast: false });
+    B.placeArt(K, w, 'Tree_Oak_B', B.OX + 14, 0, B.OZ + 150, { s: 1.2, cast: false });
+    B.placeArt(K, w, 'Cottage_Small', B.OX - 14, 0, B.OZ + 4, { yaw: 0.4, s: 1.1, cast: false });
+  },
+});
+
+export const V7_LEVELS = [
+  L1_FIRST_LIGHT,
+];
