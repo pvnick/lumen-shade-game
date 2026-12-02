@@ -734,8 +734,119 @@ const L3_GLOAMCAP = makeLevel({
   },
 });
 
+// ================================================================ L4 Prism Hollow
+function prismRows() {
+  const g = Array.from({ length: 11 }, () => Array(67).fill('#'));
+  const S = (x, z, c) => { g[z][x] = c; };
+  const F = (x0, z0, x1, z1, c) => { for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) S(x, z, c); };
+  F(1, 5, 15, 5, 'r'); S(1, 5, 'S'); for (const x of [4, 7, 10, 13]) S(x, 5, 'p');
+  S(16, 5, 'L'); F(17, 5, 18, 5, '.');
+  for (let z = 0; z < 11; z++) for (let x = 18; x <= 30; x++) if (Math.hypot(x - 24, z - 5) <= 5.6) S(x, z, '.');
+  F(30, 5, 32, 5, '.'); S(33, 5, 'L'); F(34, 5, 36, 5, '.'); S(35, 5, 'a');
+  F(36, 2, 36, 8, 'r'); S(36, 5, '.'); F(37, 2, 48, 2, 'r'); S(49, 2, 'E'); F(50, 2, 50, 5, 'r');
+  F(37, 8, 42, 8, 'r'); S(43, 8, 'D'); F(44, 8, 50, 8, 'r'); F(50, 6, 50, 8, 'r'); S(50, 5, '.');
+  S(51, 5, 'L'); F(52, 5, 66, 5, '.'); S(54, 5, 'b'); F(55, 5, 59, 5, 'r'); S(60, 5, 'H'); F(61, 5, 65, 5, '.'); S(66, 5, 'G');
+  return g.map(r => r.join(''));
+}
+
+const L4_PRISM_HOLLOW = makeLevel({
+  id: 'v7-prism-hollow',
+  name: 'Prism Hollow',
+  sub: 'Crystal pools, Orrery Crown ribs, Sun-Eye prism doors',
+  goalName: 'Heart Bloom',
+  intro: 'Hop pool to pool. Walk in behind a rib of the turning crown. While the sun-eye is lit, the prism sends one beam: the Long Way or the east lock. Then aim the heart prism between ribs.',
+  outro: 'Foto lit the Heart Prism.',
+  origin: [24000, 0],
+  day: 160,
+  night: 40,
+  startF: 0.12,
+  rules: R(12),
+  drainMul: 1.5,
+  floorSurface: 'stone',
+  floorColor: 0x7a88a8,
+  roofColor: 0x30364a,
+  theme: { skyTop: 0x2a4072, skyHor: 0xb8d4f0, skyMix: 0.48, fog: 0x6a7ca8, fogMix: 0.55, fogNear: 60, fogFar: 240, hemi: 0.95, sun: 1.05 },
+  rows: prismRows(),
+  roofMode: 'zone',
+  roofChars: 'rpEDH',
+  lampNames: ['Prism Gate Shrine', 'Orrery Lamp', 'Beam Lamp', 'Heart Lamp'],
+  swInit: [0, 0],
+  marks: [
+    { f: 0.42, label: 'Eye', color: '#8ad8ff' },
+    { f: 0.66, label: 'Lock', color: '#ffd98a' },
+    { f: 0.75, label: 'Heart', color: '#ff9a8a' },
+  ],
+  rooms: [
+    { id: 'r1_pools', cellRect: [1, 4, 15, 6], role: 'default' },
+    { id: 'r2_orrery', cellRect: [16, 0, 32, 10], role: 'default' },
+    { id: 'r3_beams', cellRect: [33, 1, 50, 9], role: 'default' },
+    { id: 'r4_heart', cellRect: [51, 4, 66, 6], role: 'combine' },
+  ],
+  acts: {
+    a: { sw: 0, kind: 'toggle', label: 'turn the prism', prop: 'Prism_Base', say: 'The prism turns, shifting the sun-eye beam.' },
+    b: { sw: 1, kind: 'set', v: 1, label: 'aim the heart prism', prop: 'Prism_Base', say: 'The heart prism aligns with the crystal door.' },
+  },
+  gates: {
+    E: { name: 'Long Way door', open: w => doorOpen(w, 'doorE') },
+    D: { name: 'Short Way door', open: w => doorOpen(w, 'doorD') },
+    H: { name: 'Heart door', open: w => doorOpen(w, 'doorH') && doorOpen(w, 'doorHcrown') },
+  },
+  mech: H => {
+    // Crystal pools as data-driven safe light movers (+12/s)
+    for (const cx of [4, 7, 10, 13]) {
+      H.mover({
+        id: `crystalPool_${cx}`,
+        motion: { type: 'static', p: [H.lx(5), 0, H.lz(cx)] },
+        target: { kind: 'light', r: 2.6, value: 0.75, safe: true, rate: 12, color: 0x78dcff },
+      });
+    }
+    // Orrery Crown: real exact-volume rotor zone (2 ribs, 80 deg each, 30 s rotation, 50/s wall)
+    H.zone({
+      id: 'orreryCrown',
+      kind: 'wall',
+      audioKind: 'orrery',
+      mech: { type: 'rotor', period: 30, phase: 0 },
+      shape: { type: 'sector', cx: H.lx(5), cz: H.lz(24), r0: 6.4, r1: 22.4, arms: 2, armW: 80 },
+      telegraph: { lead: 2.75, text: 'Orrery rib sweeping' },
+    });
+    // Sun-Eye doors
+    const eye = [[0.42, 0.66]];
+    H.door('doorE', [49, 2, 49, 2], eye, { sw: 0, on: 0, rest: 0 });
+    H.door('doorD', [43, 8, 43, 8], eye, { sw: 0, on: 1, rest: 0 });
+    H.door('doorH', [60, 5, 60, 5], [[0.42, 0.75]], { sw: 1, on: 1, rest: 0 });
+    {
+      const b = H.rectBox([60, 5, 60, 5]);
+      H.mover({
+        id: 'doorHcrown',
+        motion: pulseKeys(12, 0.14, 1.0, [b.x, OFF, b.z], [b.x, 0, b.z], 0, 0.004),
+        target: { kind: 'wall', size: [CELL, 3.6, 0.6], color: 0x8a7aa0 },
+      });
+    }
+    // Beam-lit halls as data-driven light movers (replacing flag + def.light stubs)
+    {
+      const b = H.rectBox([36, 2, 48, 4]);
+      const m = cycleKeys(H.day, H.night, eye, [b.x, 0, b.z], [b.x, OFF, b.z]);
+      m.trigger = { sw: 0, on: 0, rest: 0 };
+      H.mover({ id: 'beamLong', motion: m, target: { kind: 'light', shape: 'box', size: [b.w, 1, b.d], value: 0.75, color: 0xffe490 } });
+    }
+    {
+      const b = H.rectBox([55, 5, 59, 5]);
+      const m = cycleKeys(H.day, H.night, [[0.42, 0.75]], [b.x, 0, b.z], [b.x, OFF, b.z]);
+      m.trigger = { sw: 1, on: 1, rest: 0 };
+      H.mover({ id: 'beamHeart', motion: m, target: { kind: 'light', shape: 'box', size: [b.w, 1, b.d], value: 0.45, color: 0x98d4ff } });
+    }
+  },
+  extraBuild: (K, w, B) => {
+    B.placeArt(K, w, 'Orrery_Crown', B.OX + B.lx(5), 4.5, B.OZ + B.lz(24), { s: 1.5, cast: false });
+    for (const cx of [4, 7, 10, 13]) {
+      B.placeArt(K, w, 'Crystal_Cluster_A', B.OX + B.lx(5) - 1.6, 0, B.OZ + B.lz(cx), { s: 0.7, cast: false });
+    }
+  },
+});
+
 export const V7_LEVELS = [
   L1_FIRST_LIGHT,
   L2_ELDER_CANOPY,
   L3_GLOAMCAP,
+  L4_PRISM_HOLLOW,
 ];
