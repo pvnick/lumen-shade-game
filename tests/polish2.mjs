@@ -62,7 +62,8 @@ try {
   check(r.shown, `'Foto went dark' panel (#dead) is visible ~0.8 s after an L1 death (shown=${r.shown}, early@0.3s=${r.early}, text='${r.text}')`);
   check(r.stillDead && r.autoRekindled, `L1 death auto-rekindles after the panel (~3.5 s) (stillDead@1.1s=${r.stillDead}, rekindled=${r.autoRekindled})`);
   check(r.spaceRekindled, `Space on the death panel rekindles early`);
-  check(r.sw === 0 && !/lever/i.test(r.hint), `L1 respawn hint is level-aware: no 'levers' when the level has no switches (sw=${r.sw}, hint='${r.hint}')`);
+  // v7.1: grounded L1 has two switches (pasture + sluice latches), so 'levers' is correct there; the hint must track the level's switch state.
+  check((r.sw > 0) === /lever/i.test(r.hint), `Respawn hint is level-aware: mentions levers iff the level has switches (sw=${r.sw}, hint='${r.hint}')`);
   check(!!r.knoll, `L1 is grounded on terrain (no floating start cottage) (${JSON.stringify(r.knoll)})`);
   const g = await page.evaluate(() => {
     const G = __game; G.enter(1); G.hideCard(); G.step(1 / 60, 120);
