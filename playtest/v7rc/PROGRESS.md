@@ -1,0 +1,29 @@
+# v6.3 pass progress (b8fa6db, stamp v6.3 · 35e6526)
+Started 07:47 AM EST Dec 1. Work dir: /workspace/lumen-playtest/v6.3, scripts: scripts63 (copies of ac6da95 scripts, paths -> v6.3). Source clone (read-only use): /workspace/lumen-v63-src.
+- [x] build verify: live inline bundle == esbuild of b8fa6db (v6.3/verify)
+- [x] stamp: title shows "v6.3 · 35e6526" (v6.3/mobile/*_title.png)
+- [ ] verify claimed fixes (list in REPORT)
+- [x] mobile pass: all PASS (L2 only with High-quality route: own Mobile/Low solver plan walks off Co2 edge; Low gets 4% min meter); Close covered by stick; hold/tap E copy on touch (+Sprint/Restart/Gfx/Menu buttons, card tap, safe areas)
+- [x] collision sweep desktop + mobile; spot reshots compare/ ; isleedge.json
+- [x] Isles zf recheck: box caps gone (boxes 0); flicker.mjs whole-frame run pending
+- [ ] art/audio (surfaces, warn/creep telegraph)
+- [ ] perf: sim cost + calls/tris, 4x and 6x; FPS bookmarklet steps
+- [ ] Neon review
+- [ ] report REPORT_v6.3.md, push
+
+Findings so far: B1 B3? B4 B5 B6 fixed (flows.log); card holds clock 9 s; warn at 40% everywhere; Canopy floor = fell death 1.4 s.
+
+## v6.3 progress 08:15 Dec 1
+- art.mjs done (art/states_*), doorshot done, surfaces/skipprobe done; mobaudio: touch Play unlocks AudioContext (running), 4 loops start (logs/mobaudio.json).
+- msim2 running -> logs/sim_cost.log (Mobile Canopy sim 4x 3.5 ms, 6x 5.5 ms; Vale 244 calls 1.25M tris Mobile).
+- Neon sheets built (review/sheet_{mobile,collision,art_states}.jpg), agy running -> review/neon/review_*.md
+- Next: perf summary + bookmarklet test, REPORT_v6.3.md, sync63.sh, push.
+- 08:45 msim2 done (logs/sim_cost.json). Neon done; claims kept/dropped are in REPORT §8. REPORT_v6.3.md written. Annotated shots are in v6.3/shots-annotated. Next: sync and push, then reply.
+
+## v7.0-rc pass (started 21:33 Dec 1) — LOCAL build, not deployed
+- Server: python3 -m http.server 8770 in /workspace/lumen-v7release-wt/game (read-only use). Stamp "v7.0-rc · b904382" confirmed.
+- Work: /workspace/lumen-playtest/v7rc/, scripts /workspace/lumen-playtest/scripts7/ (mobile7/replay7/collision7 written by Neon, from v7rc/neon-out/job*.md); sync7.sh -> playtest/v7rc.
+- Rule: Neon (agy gemini-4-neon-high --print, read-only) does analysis/scripts/report draft; I only run captures/tests and spot-check. If rate-limited: pause, wait, don't switch models.
+- 21:5x desktop replays high/low/mobile: all 8 PASS 0 deaths. Mobile touch: running 4 devices; so far all PASS, L3 Gloamcap minMeter 3.67% on touch (desktop 22%).
+- collision7: shots showed title panel (G.enter doesn't hide #start) -> one-line spot-fix, rerunning desktop then mobile.
+- Finding: title copy still says "four puzzle mazes ... original journey across the Sunlit Vale" (stale for v7).

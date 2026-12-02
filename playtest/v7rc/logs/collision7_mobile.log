@@ -1,0 +1,39 @@
+L1 ERROR: TargetCloseError: Protocol error (Runtime.callFunctionOn): Target closed
+    at CallbackRegistry.clear (file:///workspace/lumen-playtest/scripts/node_modules/puppeteer-core/lib/puppeteer/common/CallbackRegistry.js:88:36)
+    at CdpCDPSession.onClosed (file:///workspace/lumen-playtest/scripts/node_modules/puppeteer-core/lib/puppeteer/cdp/CdpSession.js:121:25)
+    at #onClose (file:///workspace/lumen-playtest/scripts/node_modules/puppeteer-core/lib/puppeteer/cdp/Connection.js:223:21)
+    at WebSocket.<anonymous> (file:///workspace/lumen-playtest/scripts/node_modules/puppeteer-core/lib/puppeteer/node/NodeWebSocketTransport.js:61:30)
+    at callListener (/workspace/lumen-playtest/scripts/node_modules/ws/lib/event-target.js:290:14)
+    at WebSocket.onClose (/workspace/lumen-playtest/scripts/node_modules/ws/lib/event-target.js:220:9)
+    at WebSocket.emit (node:events:514:28)
+    at WebSocket.emitClose (/workspace/lumen-playtest/scripts/node_modules/ws/lib/websocket.js:300:10)
+    at Socket.socketOnClose (/workspace/lumen-playtest/scripts/node_modules/ws/lib/websocket.js:1436:15)
+    at Socket.emit (node:events:514:28)
+L2 ERROR: Error: Attempted to use detached Frame 'C40B28AC9C407FF068090E7C48254339'.
+    at CdpFrame.<anonymous> (file:///workspace/lumen-playtest/scripts/node_modules/puppeteer-core/lib/puppeteer/util/decorators.js:99:23)
+    at CdpPage.evaluate (file:///workspace/lumen-playtest/scripts/node_modules/puppeteer-core/lib/puppeteer/api/Page.js:809:39)
+    at file:///workspace/lumen-playtest/scripts7/collision7.mjs:1549:28
+L3 ERROR: Error: Attempted to use detached Frame 'C40B28AC9C407FF068090E7C48254339'.
+    at CdpFrame.<anonymous> (file:///workspace/lumen-playtest/scripts/node_modules/puppeteer-core/lib/puppeteer/util/decorators.js:99:23)
+    at CdpPage.evaluate (file:///workspace/lumen-playtest/scripts/node_modules/puppeteer-core/lib/puppeteer/api/Page.js:809:39)
+    at file:///workspace/lumen-playtest/scripts7/collision7.mjs:1549:28
+L4 ERROR: Error: Attempted to use detached Frame 'C40B28AC9C407FF068090E7C48254339'.
+    at CdpFrame.<anonymous> (file:///workspace/lumen-playtest/scripts/node_modules/puppeteer-core/lib/puppeteer/util/decorators.js:99:23)
+    at CdpPage.evaluate (file:///workspace/lumen-playtest/scripts/node_modules/puppeteer-core/lib/puppeteer/api/Page.js:809:39)
+    at file:///workspace/lumen-playtest/scripts7/collision7.mjs:1549:28
+L5 ERROR: Error: Attempted to use detached Frame 'C40B28AC9C407FF068090E7C48254339'.
+    at CdpFrame.<anonymous> (file:///workspace/lumen-playtest/scripts/node_modules/puppeteer-core/lib/puppeteer/util/decorators.js:99:23)
+    at CdpPage.evaluate (file:///workspace/lumen-playtest/scripts/node_modules/puppeteer-core/lib/puppeteer/api/Page.js:809:39)
+    at file:///workspace/lumen-playtest/scripts7/collision7.mjs:1549:28
+L6 ERROR: Error: Attempted to use detached Frame 'C40B28AC9C407FF068090E7C48254339'.
+    at CdpFrame.<anonymous> (file:///workspace/lumen-playtest/scripts/node_modules/puppeteer-core/lib/puppeteer/util/decorators.js:99:23)
+    at CdpPage.evaluate (file:///workspace/lumen-playtest/scripts/node_modules/puppeteer-core/lib/puppeteer/api/Page.js:809:39)
+    at file:///workspace/lumen-playtest/scripts7/collision7.mjs:1549:28
+L7 ERROR: Error: Attempted to use detached Frame 'C40B28AC9C407FF068090E7C48254339'.
+    at CdpFrame.<anonymous> (file:///workspace/lumen-playtest/scripts/node_modules/puppeteer-core/lib/puppeteer/util/decorators.js:99:23)
+    at CdpPage.evaluate (file:///workspace/lumen-playtest/scripts/node_modules/puppeteer-core/lib/puppeteer/api/Page.js:809:39)
+    at file:///workspace/lumen-playtest/scripts7/collision7.mjs:1549:28
+L8 ERROR: Error: Attempted to use detached Frame 'C40B28AC9C407FF068090E7C48254339'.
+    at CdpFrame.<anonymous> (file:///workspace/lumen-playtest/scripts/node_modules/puppeteer-core/lib/puppeteer/util/decorators.js:99:23)
+    at CdpPage.evaluate (file:///workspace/lumen-playtest/scripts/node_modules/puppeteer-core/lib/puppeteer/api/Page.js:809:39)
+    at file:///workspace/lumen-playtest/scripts7/collision7.mjs:1549:28
