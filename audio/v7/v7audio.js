@@ -1285,7 +1285,7 @@ function isSuspendedBrowserCtx(c) {
 }
 
 function ensureReady() {
-  return !!(ctx && sfxBus && started && bedsBuilt && !isSuspendedBrowserCtx(ctx));
+  return !!(ctx && sfxBus && started && bedsBuilt);
 }
 
 // ---- lifecycle: mobile unlock, iOS silent switch, tab hidden/shown, level-menu pause ----
@@ -1333,6 +1333,7 @@ function setMasterFade(v, tau) { if (sfxMaster && ctx) ramp(sfxMaster.gain, v, t
 
 function tryResume(gesture) {
   if (!ctx || typeof ctx.resume !== 'function' || ctx.state === 'running' || ctx.state === 'closed') return;
+  if (!gesture && !life.gestured) return;
   if (typeof document !== 'undefined' && document.hidden && !gesture) return;
   if (life.hideTimer) { clearTimeout(life.hideTimer); life.hideTimer = 0; }
   try { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) {}

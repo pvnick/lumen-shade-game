@@ -456,38 +456,55 @@ async function main() {
     const distText = await page.evaluate(() => document.getElementById('dist').textContent);
     check(!/R:\s*restart/i.test(distText) && !/L:\s*levels/i.test(distText), `HUD #dist rewrote R/L keyboard text ('${distText}')`);
 
-    // 3a. POLISH1: Portrait phone #hint / #prompt / #lampArrowWrap non-overlap check (with multi-line hint + prompt)
+    // 3a. POLISH1 / POLISH1B: Portrait phone #hint / #prompt / #lampArrowWrap & #music/#ver/#lvlToast non-overlap check
     const portraitStack = await page.evaluate(() => {
       const hintEl = document.getElementById('hint');
       const promptEl = document.getElementById('prompt');
       const arrowEl = document.getElementById('lampArrowWrap');
+      const toastEl = document.getElementById('lvlToast');
       const prevHint = hintEl.textContent;
       const prevPrompt = promptEl.textContent;
       const prevArrowHidden = arrowEl.classList.contains('hidden');
+      const prevToastHidden = toastEl.classList.contains('hidden');
+      const prevToastText = toastEl.textContent;
       hintEl.textContent = 'Dawn Shrine: Foto will rekindle here. Tap Rest to wait for the sun to move across the corridor.';
       promptEl.textContent = 'Tap Rest: wait here (hold Rest to skip)';
       arrowEl.classList.remove('hidden');
       document.getElementById('lampArrowName').textContent = 'Dawn Shrine · 12 m';
+      toastEl.textContent = '1. First Light';
+      toastEl.classList.remove('hidden');
       const rect = el => { const r = el.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, h: r.height }; };
       const overlap = (a, b) => !(a.r <= b.l + 0.5 || b.r <= a.l + 0.5 || a.b <= b.t + 0.5 || b.b <= a.t + 0.5);
-      const hr = rect(hintEl), pr = rect(promptEl), ar = rect(arrowEl);
+      const hr = rect(hintEl), pr = rect(promptEl), ar = rect(arrowEl), tr = rect(toastEl);
       const sp = rect(document.getElementById('tSprint')), st = rect(document.getElementById('stick'));
+      const mw = rect(document.getElementById('meterWrap')), su = rect(document.getElementById('status')), sd = rect(document.getElementById('sunDial'));
+      const mu = rect(document.getElementById('music')), ve = rect(document.getElementById('ver')), qu = rect(document.getElementById('qual'));
       hintEl.textContent = prevHint;
       promptEl.textContent = prevPrompt;
       if (prevArrowHidden) arrowEl.classList.add('hidden');
+      toastEl.textContent = prevToastText;
+      if (prevToastHidden) toastEl.classList.add('hidden');
       return {
         hintOverPrompt: overlap(hr, pr),
         promptOverArrow: overlap(pr, ar),
         hintOverArrow: overlap(hr, ar),
         hintOverSprint: overlap(hr, sp),
         hintOverStick: overlap(hr, st),
+        musicOverVer: overlap(mu, ve),
+        verOverQual: overlap(ve, qu),
+        toastOverMeter: overlap(tr, mw),
+        toastOverStatus: overlap(tr, su),
+        toastOverDial: overlap(tr, sd),
+        toastOverMusic: overlap(tr, mu),
+        toastOverVer: overlap(tr, ve),
+        toastOverQual: overlap(tr, qu),
         hintRect: hr,
         promptRect: pr,
       };
     });
     check(
-      !portraitStack.hintOverPrompt && !portraitStack.promptOverArrow && !portraitStack.hintOverArrow && !portraitStack.hintOverSprint && !portraitStack.hintOverStick,
-      `Pixel7-portrait #hint/#prompt/#lampArrowWrap zero overlap (${JSON.stringify({ hop: portraitStack.hintOverPrompt, poa: portraitStack.promptOverArrow, hos: portraitStack.hintOverSprint, hintB: Math.round(portraitStack.hintRect.b), promptB: Math.round(portraitStack.promptRect.b) })})`
+      !portraitStack.hintOverPrompt && !portraitStack.promptOverArrow && !portraitStack.hintOverArrow && !portraitStack.hintOverSprint && !portraitStack.hintOverStick && !portraitStack.musicOverVer && !portraitStack.verOverQual && !portraitStack.toastOverMeter && !portraitStack.toastOverStatus && !portraitStack.toastOverDial && !portraitStack.toastOverMusic && !portraitStack.toastOverVer && !portraitStack.toastOverQual,
+      `Pixel7-portrait HUD (#hint/#prompt/#lampArrowWrap/#music/#ver/#lvlToast) zero overlap (${JSON.stringify({ hop: portraitStack.hintOverPrompt, poa: portraitStack.promptOverArrow, mv: portraitStack.musicOverVer, tm: portraitStack.toastOverMeter, ts: portraitStack.toastOverStatus, td: portraitStack.toastOverDial, tq: portraitStack.toastOverQual })})`
     );
 
     // 3b. v6.3 Sprint & Restart buttons visible in touch HUD
@@ -821,11 +838,19 @@ async function main() {
     await p2.page.screenshot({ path: path.join(SHOTS_DIR, 'mobile-landscape-hud.png') });
     console.log('Saved screenshot: mobile-landscape-hud.png');
 
-    // Verify no overlap between stick, buttons, sundial, and meter in landscape
+    // Verify no overlap between stick, buttons, sundial, meter, music/ver, and #lvlToast in landscape
     const landLayout = await p2.page.evaluate(() => {
+      const toastEl = document.getElementById('lvlToast');
+      const prevToastHidden = toastEl.classList.contains('hidden');
+      const prevToastText = toastEl.textContent;
+      toastEl.textContent = '1. First Light';
+      toastEl.classList.remove('hidden');
       const rect = id => { const r = document.getElementById(id).getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; };
-      const overlap = (a, b) => !(a.r <= b.l || b.r <= a.l || a.b <= b.t || b.b <= a.t);
+      const overlap = (a, b) => !(a.r <= b.l + 0.5 || b.r <= a.l + 0.5 || a.b <= b.t + 0.5 || b.b <= a.t + 0.5);
       const m = rect('meterWrap'), s = rect('sunDial'), mn = rect('tMenu'), q = rect('tQual'), rs = rect('tRestart'), st = rect('stick'), j = rect('tJump'), sp = rect('tSprint'), re = rect('tRest'), u = rect('tUse');
+      const mu = rect('music'), ve = rect('ver'), qu = rect('qual'), tr = rect('lvlToast');
+      toastEl.textContent = prevToastText;
+      if (prevToastHidden) toastEl.classList.add('hidden');
       return {
         menuOverDial: overlap(mn, s),
         qualOverDial: overlap(q, s),
@@ -837,9 +862,16 @@ async function main() {
         jumpOverUse: overlap(j, u),
         sprintOverJump: overlap(sp, j),
         sprintOverUse: overlap(sp, u),
+        musicOverVer: overlap(mu, ve),
+        verOverQual: overlap(ve, qu),
+        toastOverRestart: overlap(tr, rs),
+        toastOverQual: overlap(tr, q),
+        toastOverMenu: overlap(tr, mn),
+        toastOverDial: overlap(tr, s),
+        toastOverMeter: overlap(tr, m),
       };
     });
-    check(Object.values(landLayout).every(v => !v), `Landscape HUD/controls have zero overlap (${JSON.stringify(landLayout)})`);
+    check(Object.values(landLayout).every(v => !v), `Pixel 7 Landscape HUD/controls/#music-#ver/#lvlToast have zero overlap (${JSON.stringify(landLayout)})`);
 
     allPageErrors.push(...p2.pageErrors);
     allConsoleErrors.push(...p2.consoleErrors);
@@ -867,15 +899,23 @@ async function main() {
     const iphLayout = await p3.page.evaluate(() => {
       const hintEl = document.getElementById('hint');
       const promptEl = document.getElementById('prompt');
+      const toastEl = document.getElementById('lvlToast');
       const prevHint = hintEl.textContent;
       const prevPrompt = promptEl.textContent;
+      const prevToastHidden = toastEl.classList.contains('hidden');
+      const prevToastText = toastEl.textContent;
       hintEl.textContent = 'Dawn Shrine: Foto will rekindle here. Tap Rest to wait for the sun to move across the corridor.';
       promptEl.textContent = 'Tap Rest: wait here (hold Rest to skip)';
+      toastEl.textContent = '1. First Light';
+      toastEl.classList.remove('hidden');
       const rect = id => { const r = document.getElementById(id).getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; };
-      const overlap = (a, b) => !(a.r <= b.l || b.r <= a.l || a.b <= b.t || b.b <= a.t);
-      const m = rect('meterWrap'), s = rect('sunDial'), mn = rect('tMenu'), q = rect('tQual'), rs = rect('tRestart'), st = rect('stick'), j = rect('tJump'), sp = rect('tSprint'), re = rect('tRest'), u = rect('tUse'), hi = rect('hint'), pr = rect('prompt');
+      const overlap = (a, b) => !(a.r <= b.l + 0.5 || b.r <= a.l + 0.5 || a.b <= b.t + 0.5 || b.b <= a.t + 0.5);
+      const m = rect('meterWrap'), su = rect('status'), s = rect('sunDial'), mn = rect('tMenu'), q = rect('tQual'), rs = rect('tRestart'), st = rect('stick'), j = rect('tJump'), sp = rect('tSprint'), re = rect('tRest'), u = rect('tUse'), hi = rect('hint'), pr = rect('prompt');
+      const mu = rect('music'), ve = rect('ver'), qu = rect('qual'), tr = rect('lvlToast');
       hintEl.textContent = prevHint;
       promptEl.textContent = prevPrompt;
+      toastEl.textContent = prevToastText;
+      if (prevToastHidden) toastEl.classList.add('hidden');
       return {
         meterOverDial: overlap(m, s),
         menuOverDial: overlap(mn, s),
@@ -891,9 +931,17 @@ async function main() {
         hintOverPrompt: overlap(hi, pr),
         hintOverSprint: overlap(hi, sp),
         hintOverStick: overlap(hi, st),
+        musicOverVer: overlap(mu, ve),
+        verOverQual: overlap(ve, qu),
+        toastOverMeter: overlap(tr, m),
+        toastOverStatus: overlap(tr, su),
+        toastOverDial: overlap(tr, s),
+        toastOverMusic: overlap(tr, mu),
+        toastOverVer: overlap(tr, ve),
+        toastOverQual: overlap(tr, qu),
       };
     });
-    check(Object.values(iphLayout).every(v => !v), `iPhone 14 HUD/controls have zero overlap (${JSON.stringify(iphLayout)})`);
+    check(Object.values(iphLayout).every(v => !v), `iPhone 14 Portrait HUD/controls/#music-#ver/#lvlToast have zero overlap (${JSON.stringify(iphLayout)})`);
 
     allPageErrors.push(...p3.pageErrors);
     allConsoleErrors.push(...p3.consoleErrors);
@@ -913,6 +961,31 @@ async function main() {
     await p4.page.waitForFunction(() => __game.state === 'play', { timeout: 15000 });
     await sleep(200);
     await runModalSuiteForViewport(p4.page, p4.cdp, 'iPhone14-landscape', false);
+    await p4.page.evaluate(() => { __game.enter(1); });
+    await sleep(200);
+    const iphLandLayout = await p4.page.evaluate(() => {
+      const toastEl = document.getElementById('lvlToast');
+      const prevToastHidden = toastEl.classList.contains('hidden');
+      const prevToastText = toastEl.textContent;
+      toastEl.textContent = '1. First Light';
+      toastEl.classList.remove('hidden');
+      const rect = id => { const r = document.getElementById(id).getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; };
+      const overlap = (a, b) => !(a.r <= b.l + 0.5 || b.r <= a.l + 0.5 || a.b <= b.t + 0.5 || b.b <= a.t + 0.5);
+      const m = rect('meterWrap'), s = rect('sunDial'), mn = rect('tMenu'), q = rect('tQual'), rs = rect('tRestart');
+      const mu = rect('music'), ve = rect('ver'), qu = rect('qual'), tr = rect('lvlToast');
+      toastEl.textContent = prevToastText;
+      if (prevToastHidden) toastEl.classList.add('hidden');
+      return {
+        musicOverVer: overlap(mu, ve),
+        verOverQual: overlap(ve, qu),
+        toastOverRestart: overlap(tr, rs),
+        toastOverQual: overlap(tr, q),
+        toastOverMenu: overlap(tr, mn),
+        toastOverDial: overlap(tr, s),
+        toastOverMeter: overlap(tr, m),
+      };
+    });
+    check(Object.values(iphLandLayout).every(v => !v), `iPhone 14 Landscape #music-#ver/#lvlToast have zero overlap (${JSON.stringify(iphLandLayout)})`);
     allPageErrors.push(...p4.pageErrors);
     allConsoleErrors.push(...p4.consoleErrors);
     await p4.context.close();

@@ -222,22 +222,53 @@ async function main() {
         const r2 = __game.step(1 / 30, 45);
         const d2 = r2.clockT - r1.clockT;
 
-        // L1 sunlit opening check: sample exposure along opening corridor (z = 10..20) at startF=0.10
+        // L1 sunlit opening corridor check: sample exposure along opening corridor (z = 10..52) at startF=0.10
         __game.enter(1);
+        __game.hideCard();
         __game.setTime(0.10);
-        __game.step(1 / 60, 1);
+        __game.step(1 / 60, 30);
+        const startCam = __game.cam.pos;
+        const startCamDist = +Math.hypot(startCam.x - __game.P.pos.x, startCam.y - (__game.P.pos.y + 1.0), startCam.z - __game.P.pos.z).toFixed(2);
         const ox = __game.world.def.origin[0], oz = __game.world.def.origin[1];
-        const openExp = [10, 14, 18, 20].map(z => +__game.v7.expAt(ox, 0, oz + z).toFixed(3));
+        const openExp = [10, 18, 28, 38, 48, 52].map(z => +__game.v7.expAt(ox, 0, oz + z).toFixed(3));
 
-        // Walk forward from start for 2.0s at startF=0.10: should stay in sunlight (no DEEP SHADE drain!)
+        // Umbral slab top height check (must be <= 0.15 m so no 0.22 m clip)
+        let maxSlabTop = 0;
+        __game.world.group.traverse(o => {
+          if (o.isMesh && o.name === 'UmbralBand_Slab' && o.geometry) {
+            o.geometry.computeBoundingBox();
+            if (o.geometry.boundingBox) maxSlabTop = Math.max(maxSlabTop, o.geometry.boundingBox.max.y);
+          }
+        });
+
+        // Hold W straight north from start at f=0.10: must reach Hedgegate Lamp (z=56) alive without waiting!
+        __game.enter(1);
+        __game.hideCard();
+        __game.setTime(0.10);
         __game.yaw = Math.PI; // face +z
         __game.keys.KeyW = true;
-        __game.step(1 / 60, 120);
+        let minHoldWMeter = 100, midCorridorPrompt = null, midCorridorArrow = null, reachedHedgegate = null;
+        for (let stepIdx = 0; stepIdx < 720; stepIdx++) {
+          __game.step(1 / 60, 1);
+          if (__game.meter < minHoldWMeter) minHoldWMeter = __game.meter;
+          const zl = __game.P.pos.z - oz;
+          if (midCorridorPrompt === null && zl >= 28 && zl <= 34) {
+            midCorridorPrompt = document.getElementById('prompt')?.textContent || '';
+            midCorridorArrow = !document.getElementById('lampArrowWrap')?.classList.contains('hidden');
+          }
+          if (__game.state !== 'play') break;
+          if (zl >= 52 && __game.status === 'lamp') {
+            reachedHedgegate = { zLocal: +zl.toFixed(2), status: __game.status, meter: +__game.meter.toFixed(1), minMeter: +minHoldWMeter.toFixed(1), state: __game.state };
+            break;
+          }
+        }
         __game.keys.KeyW = false;
-        const afterWalk2s = {
+        const holdWEnd = reachedHedgegate || {
           zLocal: +(__game.P.pos.z - oz).toFixed(2),
           status: __game.status,
           meter: +__game.meter.toFixed(1),
+          minMeter: +minHoldWMeter.toFixed(1),
+          state: __game.state,
         };
 
         // Held-key movement framerate-independence test: 60 Hz vs 30 Hz vs 20 Hz over 1.0 s
@@ -258,7 +289,7 @@ async function main() {
         const dist30 = runMove(1 / 30, 30);
         const dist20 = runMove(1 / 20, 20);
 
-        return { hasStep, hasRenderOnce, ctxBefore, d1, drift, d2, openExp, afterWalk2s, dist60, dist30, dist20 };
+        return { hasStep, hasRenderOnce, ctxBefore, d1, drift, d2, startCamDist, maxSlabTop: +maxSlabTop.toFixed(3), openExp, holdWEnd, midCorridorPrompt, midCorridorArrow, dist60, dist30, dist20 };
       });
 
       check(fastRes.hasStep && !fastRes.hasRenderOnce, `?fast exposes __game.step and keeps renderOnce absent`);
@@ -270,8 +301,20 @@ async function main() {
         `Held-key movement speed is framerate-independent (60Hz=${fastRes.dist60}m, 30Hz=${fastRes.dist30}m, 20Hz=${fastRes.dist20}m, spread=${spread.toFixed(3)}m)`
       );
       check(
-        fastRes.openExp.every(v => v > 0.62) && fastRes.afterWalk2s.status === 'sun' && fastRes.afterWalk2s.meter >= 99,
-        `L1 opening path is sunlit at startF=0.10 (exp=${JSON.stringify(fastRes.openExp)}, after2s=${JSON.stringify(fastRes.afterWalk2s)})`
+        fastRes.startCamDist >= 5.5 && fastRes.startCamDist <= 8.0,
+        `L1 start camera sits at intended ~7m distance instead of pulling in (dist=${fastRes.startCamDist}m)`
+      );
+      check(
+        fastRes.maxSlabTop > 0 && fastRes.maxSlabTop <= 0.15,
+        `L1 UmbralBand_Slab height <= 0.15m (no 0.22m clip; got ${fastRes.maxSlabTop}m)`
+      );
+      check(
+        fastRes.openExp.every(v => v > 0.62) && fastRes.holdWEnd.state === 'play' && fastRes.holdWEnd.zLocal >= 52 && fastRes.holdWEnd.status === 'lamp' && fastRes.holdWEnd.minMeter >= 80,
+        `L1 opening corridor sunlit at startF=0.10 and holding W reaches Hedgegate Lamp alive (exp=${JSON.stringify(fastRes.openExp)}, holdW=${JSON.stringify(fastRes.holdWEnd)})`
+      );
+      check(
+        !/rest at the lamp/i.test(fastRes.midCorridorPrompt || '') && !fastRes.midCorridorArrow,
+        `Mid-corridor in sun far from lamps hides 'Rest at the lamp (E) to skip' prompt & arrow (prompt='${fastRes.midCorridorPrompt}', arrow=${fastRes.midCorridorArrow})`
       );
       await page.close();
     }

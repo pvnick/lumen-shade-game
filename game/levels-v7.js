@@ -325,7 +325,7 @@ function makeLevel(spec) {
           if (!isEdgeRock && x0 >= 0) {
             const zm = OZ + (lz(x0) + lz(cx - 1)) / 2;
             const len = (cx - x0) * CELL;
-            K.colBox(OX + lx(cz), 0, zm, CELL, 2.6, len, 0, { occlude: false });
+            K.colBox(OX + lx(cz), 0, zm, CELL, 2.6, len, 0, { occlude: false, noCam: true });
             x0 = -1;
           }
         }

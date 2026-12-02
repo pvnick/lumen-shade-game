@@ -220,6 +220,7 @@ html.touch #music {
   top: calc(74px + env(safe-area-inset-top));
   gap: 6px;
   font-size: 14px;
+  padding: 2px 8px 2px 4px;
 }
 
 html.touch #vol {
@@ -233,7 +234,7 @@ html.touch #musicLbl {
 html.touch #ver {
   display: block;
   left: calc(14px + env(safe-area-inset-left));
-  top: calc(110px + env(safe-area-inset-top));
+  top: calc(118px + env(safe-area-inset-top));
   bottom: auto;
   font-size: 14px;
   opacity: 0.65;
@@ -241,7 +242,7 @@ html.touch #ver {
 
 html.touch #qual {
   left: calc(14px + env(safe-area-inset-left));
-  top: calc(132px + env(safe-area-inset-top));
+  top: calc(140px + env(safe-area-inset-top));
   right: auto;
   bottom: auto;
   max-width: min(156px, 40vw);
@@ -323,6 +324,15 @@ html.touch #prompt {
 
 html.touch #lampArrowWrap {
   font-size: 14px;
+}
+
+html.touch #lvlToast {
+  top: calc(184px + env(safe-area-inset-top));
+  font-size: 14px;
+  padding: 6px 14px;
+  max-width: 90vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 html.touch #goalCallout {
@@ -486,16 +496,17 @@ html.touch .cardP {
   html.touch #music {
     left: calc(16px + env(safe-area-inset-left));
     top: calc(64px + env(safe-area-inset-top));
+    padding: 2px 8px 2px 4px;
   }
 
   html.touch #ver {
     left: calc(16px + env(safe-area-inset-left));
-    top: calc(98px + env(safe-area-inset-top));
+    top: calc(108px + env(safe-area-inset-top));
   }
 
   html.touch #qual {
     left: calc(16px + env(safe-area-inset-left));
-    top: calc(118px + env(safe-area-inset-top));
+    top: calc(128px + env(safe-area-inset-top));
     max-width: 260px;
   }
 
@@ -597,6 +608,13 @@ html.touch .cardP {
 
   html.touch #lampArrowWrap {
     font-size: 14px;
+  }
+
+  html.touch #lvlToast {
+    top: calc(58px + env(safe-area-inset-top));
+    font-size: 14px;
+    padding: 5px 14px;
+    max-width: min(320px, 44vw);
   }
 
   html.touch #goalCallout {
