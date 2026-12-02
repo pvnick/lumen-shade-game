@@ -1,14 +1,18 @@
-// Level 1 "First Light" — Three-Act Evil Sun Atmospheric Timeline.
+// Level 1 "First Light" — Three-Act Evil Sun Atmospheric Timeline (wired to ART-L1.md & L1.json).
 //
-// Subtle, understated progression (no philosophy names, no loud fanfare):
-//   Act 1 (Dawn Meadow, progress 0.0): gentle golden-pastel dawn under the good sun; ordinary cool shade.
-//   Act 2 (Quiet Arrival, progress 0.5): red-violet Counter-Sun rises quietly on the horizon; sky/fog grade
-//         slowly toward dusty rose-violet; spreading shadows frame the shade-maze and moving clouds.
-//   Act 3 (Two Suns Pulling, progress 1.0): opposing suns hold the horizon in the final puzzle;
-//         lighting the last lamp (pushback 0..1) eases the dark back softly while the Counter-Sun lingers.
+// Beats & Triggers (exact match to L1.json def.events + L1-NARRATIVE.md + ART-L1.md):
+//   b1_dawn            (f = 0.08, Dawn Shrine):         warm dawn meadow, Counter-Sun hidden
+//   b2_first_shade     (z >= 68, cairnEave):            soft cool ordinary shade; Stile Lamp visible ahead
+//   b3_quiet_rise      (f >= 0.24 OR z >= 84, Stile):   quiet unannounced rise, counterSunMode='smudge',
+//                                                       sky cools to bruised rose-slate (0xd6b0c4 / fog 0xaab0be)
+//   b4_creeping_dark   (z >= 135, Spinegate Lamp):      sky deepens violet-slate (0xc298b8), shadows creep
+//   b5_gaze_opens      (z >= 206, Crestwatch Lamp):     counterSunMode='full' low-west (el 20 deg), skyHor 0xb682b0,
+//                                                       red-violet burn tint on grass via v7fx.evilTint
+//   b6_relight_resolve (First Bloom reached / z >= 250): golden pulse wave, umbral veils recede, fog clears ~30%,
+//                                                       sky warms halfway (0xf0cfa8), disc stays parked low-west (el 11 deg).
 //
-// Greyscale contract (Mobile & Low, every Act):
-//   Sunlit ground ~180 · Ordinary shade 50-60 · Umbral W walls very dark (~3-8) · Evil-tint ground distinct red-violet.
+// Greyscale contract (Mobile & Low, every beat/act):
+//   Sunlit ground ~180 · Ordinary shade 50-60 · Umbral W walls very dark (~3-10) · Evil-tint ground distinct red-violet.
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const smoothstep = (a, b, x) => {
@@ -18,106 +22,147 @@ const smoothstep = (a, b, x) => {
 const lerp = (a, b, t) => a + (b - a) * t;
 
 export const L1_ACT_TRIGGERS = Object.freeze({
-  // World-Z (or local-Z relative to OZ) boundaries until LD's L1.json supplies explicit trigger polygons
-  act2StartZ: 112,    // r2_hedges -> r3_meadow transition
-  act2FullZ: 146,     // settled into Act 2 across meadow clouds
-  act3StartZ: 232,    // r4_ledge -> r5_bloom transition
-  act3FullZ: 256,     // settled into Act 3 in Bloom sanctuary
-  lastLampLocalZ: 244, // Bloom Lamp (last lamp before First Bloom)
-  lastLampPushbackZ: 272, // deeper into final puzzle / Bloom sanctuary pushback
+  // Exact local-Z and day-fraction triggers from L1.json def.events
+  b1DawnF: 0.08,
+  b2FirstShadeZ: 68,
+  b3QuietRiseF: 0.24,
+  b3QuietRiseZ: 84,
+  b4CreepingDarkZ: 135,
+  b5GazeOpensZ: 206,
+  b6RelightResolveZ: 250,
+  firstBloomZ: 254,
 });
 
-// Keyframed states per act (all intensities calibrated to work WITH main.js updateSky + v7fx.liftShade)
+// Keyframed atmospheric states per narrative beat (calibrated to work WITH main.js updateSky + v7fx.liftShade)
 export const L1_ACTS_SPEC = Object.freeze({
-  act1: {
-    name: 'Act 1',
+  b1_dawn: {
+    id: 'b1_dawn',
+    act: 1,
+    name: 'Act 1 · Dawn Meadow',
     skyTop: 0x4c88c4,
-    skyHor: 0xffe4c2,
+    skyHor: 0xffe0c0,      // exact L1.json b1_dawn skyHor
     skyMix: 0.54,
     fogColor: 0xc6dfd2,
     fogNear: 78,
-    fogFar: 275,
+    fogFar: 278,
     hemiColor: 0x8eaad6,
     hemiGround: 0x42384c,
-    hemiMul: 1.02,      // keeps ordinary shade right in 52-60 greyscale tier
+    hemiMul: 1.02,         // keeps ordinary shade ~52-60 greyscale
     sunColor: 0xffe8c2,
-    sunMul: 1.04,       // keeps sunlit meadow/path right around 178-186
+    sunMul: 1.04,          // keeps sunlit meadow/path ~178-186
     skylineTint: 0x9cb8a6,
     skylineMix: 0.0,
     counterSunMode: 'hidden',
-    counterSunAzDeg: -135,
-    counterSunElDeg: 6,
+    counterSunAzDeg: 176,  // West = 180 deg (-X)
+    counterSunElDeg: 10,
     gradeTint: 0xffffff,
     gradeStrength: 0.0,
-    evilTintStrength: 0.0,
+    umbralDim: 1.0,
   },
-  act2: {
-    name: 'Act 2',
-    skyTop: 0x4f4e7c,
-    skyHor: 0xebb2bc,
+  b3_quiet_rise: {
+    id: 'b3_quiet_rise',
+    act: 2,
+    name: 'Act 2 · Quiet Rise',
+    skyTop: 0x4d4e7c,
+    skyHor: 0xd6b0c4,      // exact L1.json b3_quiet_rise skyHor (bruised rose-slate)
     skyMix: 0.62,
-    fogColor: 0xcab4c4,
+    fogColor: 0xaab0be,    // exact L1.json b3_quiet_rise fog
     fogNear: 70,
-    fogFar: 255,
-    hemiColor: 0x8d88b8,
-    hemiGround: 0x43304c,
-    hemiMul: 1.04,      // preserves shade ~55 even as hue shifts rose-violet
-    sunColor: 0xffd7ba,
-    sunMul: 1.05,       // preserves sunlit ~180
-    skylineTint: 0xa4809c,
-    skylineMix: 0.36,
-    counterSunMode: 'full', // rises quietly low on the horizon
-    counterSunAzDeg: -145,
-    counterSunElDeg: 14,
-    gradeTint: 0xe6b8cc,
-    gradeStrength: 0.12,
-    evilTintStrength: 0.65,
+    fogFar: 252,
+    hemiColor: 0x8d8ab8,
+    hemiGround: 0x43324c,
+    hemiMul: 1.04,
+    sunColor: 0xffd8be,
+    sunMul: 1.05,
+    skylineTint: 0x9a7e98,
+    skylineMix: 0.34,
+    counterSunMode: 'smudge',
+    counterSunAzDeg: 178,  // low west peeking over West Escarpment
+    counterSunElDeg: 15,
+    gradeTint: 0xe2b8cc,
+    gradeStrength: 0.10,
+    umbralDim: 1.0,
   },
-  act3: {
-    name: 'Act 3',
+  b4_creeping_dark: {
+    id: 'b4_creeping_dark',
+    act: 2,
+    name: 'Act 2 · Creeping Dark',
+    skyTop: 0x433f70,
+    skyHor: 0xc298b8,      // exact L1.json b4_creeping_dark skyHor
+    skyMix: 0.65,
+    fogColor: 0xa69eb4,
+    fogNear: 66,
+    fogFar: 244,
+    hemiColor: 0x8a82b6,
+    hemiGround: 0x422d4a,
+    hemiMul: 1.05,
+    sunColor: 0xffd2b2,
+    sunMul: 1.06,
+    skylineTint: 0x906e90,
+    skylineMix: 0.46,
+    counterSunMode: 'smudge',
+    counterSunAzDeg: 180,
+    counterSunElDeg: 18,
+    gradeTint: 0xdcaac4,
+    gradeStrength: 0.15,
+    umbralDim: 1.0,
+  },
+  b5_gaze_opens: {
+    id: 'b5_gaze_opens',
+    act: 3,
+    name: 'Act 3 · Gaze Opens',
     skyTop: 0x3b3564,
-    skyHor: 0xdf94a8,
+    skyHor: 0xb682b0,      // exact L1.json b5_gaze_opens skyHor
     skyMix: 0.68,
-    fogColor: 0xbc9cb4,
-    fogNear: 64,
-    fogFar: 242,
+    fogColor: 0xa48ea8,
+    fogNear: 62,
+    fogFar: 238,
     hemiColor: 0x887db4,
     hemiGround: 0x422a4a,
-    hemiMul: 1.06,      // keeps ordinary shade >= 50 so it never collapses into W wall black
+    hemiMul: 1.06,         // preserves ordinary shade >= 50 even in Act 3
     sunColor: 0xffcfa8,
-    sunMul: 1.08,       // keeps sunlit ground ~176-184 in ACES despite dusk tint
-    skylineTint: 0x8e6288,
+    sunMul: 1.08,          // preserves sunlit ground ~176-186
+    skylineTint: 0x885c84,
     skylineMix: 0.56,
     counterSunMode: 'full',
-    counterSunAzDeg: -152,
-    counterSunElDeg: 22,
-    gradeTint: 0xdca0be,
+    counterSunAzDeg: 180,  // West horizon matching L1.json EVIL_MOTION el = 20 deg
+    counterSunElDeg: 20,
+    gradeTint: 0xd89ebc,
     gradeStrength: 0.22,
-    evilTintStrength: 1.0,
+    umbralDim: 1.0,
   },
-  // Lighting the last lamp pushes the dark back softly while the Counter-Sun stays on the horizon
-  act3Relieved: {
-    name: 'Act 3 (Rekindled)',
-    skyTop: 0x4b4e82,
-    skyHor: 0xf4beae,
-    skyMix: 0.60,
-    fogColor: 0xcab4be,
-    fogNear: 72,
-    fogFar: 262,
-    hemiColor: 0x9494c2,
-    hemiGround: 0x483850,
+  b6_relight_resolve: {
+    id: 'b6_relight_resolve',
+    act: 3,
+    name: 'Act 3 · Relight Resolve',
+    skyTop: 0x4c5488,
+    skyHor: 0xf0cfa8,      // exact L1.json b6_relight_resolve skyHor (warms halfway)
+    skyMix: 0.58,
+    fogColor: 0xc8b8be,
+    fogNear: 84,           // fog clears ~30% (62->84 near, 238->312 far)
+    fogFar: 312,
+    hemiColor: 0x9698c4,
+    hemiGround: 0x4a3b52,
     hemiMul: 1.05,
-    sunColor: 0xffe0b8,
+    sunColor: 0xffe2ba,
     sunMul: 1.06,
-    skylineTint: 0xa4849a,
-    skylineMix: 0.30,
+    skylineTint: 0xa68a9c,
+    skylineMix: 0.26,
     counterSunMode: 'full',
-    counterSunAzDeg: -156,
-    counterSunElDeg: 13, // stays watching on the horizon
-    gradeTint: 0xf0ccca,
-    gradeStrength: 0.08,
-    evilTintStrength: 0.45,
+    counterSunAzDeg: 180,  // Counter-Sun stays parked silently on the low west horizon
+    counterSunElDeg: 11,
+    gradeTint: 0xf0d2cc,
+    gradeStrength: 0.06,
+    umbralDim: 0.45,       // umbral veils recede / dim
   },
+});
+
+// Aliases for legacy callers expecting act1/act2/act3/act3Relieved
+export const L1_ACTS_ALIAS = Object.freeze({
+  act1: L1_ACTS_SPEC.b1_dawn,
+  act2: L1_ACTS_SPEC.b3_quiet_rise,
+  act3: L1_ACTS_SPEC.b5_gaze_opens,
+  act3Relieved: L1_ACTS_SPEC.b6_relight_resolve,
 });
 
 function lerpHex(THREE, a, b, t, out) {
@@ -126,34 +171,56 @@ function lerpHex(THREE, a, b, t, out) {
   return c.set(a).lerp(c2, clamp(t, 0, 1));
 }
 
-// Compute smooth 0..1 act progress & last-lamp pushback from player position / checkpoint state
+// Compute smooth 0..1 narrative progress & relight resolve pushback from player local Z, dayFrac f, and goal state.
+// progress mapping:
+//   0.00 = b1_dawn (Act 1)
+//   0.35 = b3_quiet_rise (Act 2 smudge, triggered by f >= 0.24 OR z >= 84)
+//   0.65 = b4_creeping_dark (Act 2 Spinegate z >= 135)
+//   1.00 = b5_gaze_opens (Act 3 full, z >= 206)
+//   pushback 0..1 = b6_relight_resolve (First Bloom reached / z >= 250)
 export function computeL1Progress(playerPos, opts = {}) {
-  // Optional deterministic test override: window.__l1ActOverride = { progress: 0|0.5|1, pushback: 0..1 }
+  // Deterministic capture/test override: window.__l1ActOverride = { progress, pushback, beat? }
   if (typeof window !== 'undefined' && window.__l1ActOverride != null) {
     const ov = window.__l1ActOverride;
-    const progress = clamp(typeof ov === 'number' ? ov : (ov.progress ?? 0), 0, 1);
-    const pushback = clamp(typeof ov === 'object' ? (ov.pushback ?? 0) : 0, 0, 1);
-    const act = progress < 0.25 ? 1 : progress < 0.75 ? 2 : 3;
+    let progress = 0, pushback = 0;
+    if (typeof ov === 'string') {
+      if (ov === 'b1_dawn' || ov === 'act1') progress = 0.0;
+      else if (ov === 'b3_quiet_rise' || ov === 'act2') progress = 0.38;
+      else if (ov === 'b4_creeping_dark') progress = 0.68;
+      else if (ov === 'b5_gaze_opens' || ov === 'act3') progress = 1.0;
+      else if (ov === 'b6_relight_resolve' || ov === 'resolve') { progress = 1.0; pushback = 1.0; }
+    } else if (typeof ov === 'number') {
+      progress = clamp(ov, 0, 1);
+    } else {
+      progress = clamp(ov.progress ?? 0, 0, 1);
+      pushback = clamp(ov.pushback ?? 0, 0, 1);
+    }
+    const act = progress < 0.25 ? 1 : progress < 0.85 ? 2 : 3;
     return { progress, act, pushback };
   }
 
   const trig = { ...L1_ACT_TRIGGERS, ...(opts.triggers || {}) };
   const oz = opts.oz ?? 0;
   const lz = (playerPos ? playerPos.z : oz) - oz;
+  const dayF = opts.dayFrac ?? 0.08;
 
-  const p12 = smoothstep(trig.act2StartZ, trig.act2FullZ, lz) * 0.5;
-  const p23 = smoothstep(trig.act3StartZ, trig.act3FullZ, lz) * 0.5;
-  const progress = clamp(p12 + p23, 0, 1);
+  // b3_quiet_rise triggers quietly on EITHER f >= 0.24 OR z >= 84 (Stile Lamp)
+  const riseByZ = smoothstep(trig.b3QuietRiseZ - 8, trig.b3QuietRiseZ + 2, lz);
+  const riseByF = smoothstep(trig.b3QuietRiseF - 0.025, trig.b3QuietRiseF + 0.005, dayF);
+  const pRise = Math.max(riseByZ, riseByF) * 0.38;
 
-  // Pushback engages gently once the player lights/reaches the last lamp (Bloom Lamp) or approaches First Bloom
+  const pCreep = smoothstep(trig.b4CreepingDarkZ - 10, trig.b4CreepingDarkZ + 4, lz) * 0.30;
+  const pGaze = smoothstep(trig.b5GazeOpensZ - 10, trig.b5GazeOpensZ + 2, lz) * 0.32;
+  const progress = clamp(pRise + pCreep + pGaze, 0, 1);
+
   let pushback = 0;
-  if (opts.lastLampLit) {
+  if (opts.goalReached || opts.lastLampLit) {
     pushback = 1.0;
-  } else if (lz >= trig.lastLampPushbackZ) {
-    pushback = smoothstep(trig.lastLampPushbackZ, trig.lastLampPushbackZ + 28, lz) * 0.65;
+  } else if (lz >= trig.b6RelightResolveZ) {
+    pushback = smoothstep(trig.b6RelightResolveZ, trig.firstBloomZ, lz);
   }
 
-  const act = progress < 0.25 ? 1 : progress < 0.75 ? 2 : 3;
+  const act = progress < 0.25 ? 1 : progress < 0.85 ? 2 : 3;
   return { progress, act, pushback };
 }
 
@@ -161,18 +228,26 @@ export function computeL1Progress(playerPos, opts = {}) {
 export function evalL1Acts(THREE, progress = 0, pushback = 0) {
   const p = clamp(progress, 0, 1);
   const pb = clamp(pushback, 0, 1);
-  let a, b, u;
-  if (p <= 0.5) {
-    a = L1_ACTS_SPEC.act1;
-    b = L1_ACTS_SPEC.act2;
-    u = p * 2;
+
+  let a, b, u, beatId;
+  if (p <= 0.38) {
+    a = L1_ACTS_SPEC.b1_dawn;
+    b = L1_ACTS_SPEC.b3_quiet_rise;
+    u = p / 0.38;
+    beatId = p < 0.18 ? 'b1_dawn' : 'b3_quiet_rise';
+  } else if (p <= 0.68) {
+    a = L1_ACTS_SPEC.b3_quiet_rise;
+    b = L1_ACTS_SPEC.b4_creeping_dark;
+    u = (p - 0.38) / 0.30;
+    beatId = u < 0.45 ? 'b3_quiet_rise' : 'b4_creeping_dark';
   } else {
-    a = L1_ACTS_SPEC.act2;
-    b = L1_ACTS_SPEC.act3;
-    u = (p - 0.5) * 2;
+    a = L1_ACTS_SPEC.b4_creeping_dark;
+    b = L1_ACTS_SPEC.b5_gaze_opens;
+    u = (p - 0.68) / 0.32;
+    beatId = u < 0.55 ? 'b4_creeping_dark' : 'b5_gaze_opens';
   }
 
-  const blend = (k) => lerp(a[k], b[k], u);
+  const blend = k => lerp(a[k], b[k], u);
   const skyTop = lerpHex(THREE, a.skyTop, b.skyTop, u);
   const skyHor = lerpHex(THREE, a.skyHor, b.skyHor, u);
   const fogColor = lerpHex(THREE, a.fogColor, b.fogColor, u);
@@ -182,10 +257,14 @@ export function evalL1Acts(THREE, progress = 0, pushback = 0) {
   const skylineTint = lerpHex(THREE, a.skylineTint, b.skylineTint, u);
   const gradeTint = lerpHex(THREE, a.gradeTint, b.gradeTint, u);
 
-  let state = {
+  // Exact ART-L1.md counterSunMode ladder: hidden (Act 1) -> smudge (Act 2) -> full (Act 3)
+  const counterSunMode = p < 0.20 ? 'hidden' : p < 0.85 ? 'smudge' : 'full';
+
+  const state = {
+    beatId: pb > 0.45 ? 'b6_relight_resolve' : beatId,
     progress: p,
     pushback: pb,
-    act: p < 0.25 ? 1 : p < 0.75 ? 2 : 3,
+    act: p < 0.25 ? 1 : p < 0.85 ? 2 : 3,
     skyTop,
     skyHor,
     skyMix: blend('skyMix'),
@@ -199,18 +278,18 @@ export function evalL1Acts(THREE, progress = 0, pushback = 0) {
     sunMul: blend('sunMul'),
     skylineTint,
     skylineMix: blend('skylineMix'),
-    counterSunMode: p < 0.22 ? 'hidden' : p < 0.42 ? 'smudge' : 'full',
+    counterSunMode,
     counterSunAzDeg: blend('counterSunAzDeg'),
     counterSunElDeg: blend('counterSunElDeg'),
     gradeTint,
     gradeStrength: blend('gradeStrength'),
-    evilTintStrength: blend('evilTintStrength'),
+    umbralDim: blend('umbralDim'),
   };
 
-  // Blend in gentle post-lamp pushback during Act 3
+  // Blend in b6_relight_resolve when First Bloom is kindled (sky warms halfway, fog clears ~30%, disc parked low-west)
   if (pb > 0.001 && p > 0.65) {
-    const r = L1_ACTS_SPEC.act3Relieved;
-    const k = pb * smoothstep(0.65, 0.9, p);
+    const r = L1_ACTS_SPEC.b6_relight_resolve;
+    const k = pb * smoothstep(0.65, 0.90, p);
     state.skyTop.lerp(new THREE.Color(r.skyTop), k);
     state.skyHor.lerp(new THREE.Color(r.skyHor), k);
     state.fogColor.lerp(new THREE.Color(r.fogColor), k);
@@ -225,15 +304,17 @@ export function evalL1Acts(THREE, progress = 0, pushback = 0) {
     state.hemiMul = lerp(state.hemiMul, r.hemiMul, k);
     state.sunMul = lerp(state.sunMul, r.sunMul, k);
     state.skylineMix = lerp(state.skylineMix, r.skylineMix, k);
+    state.counterSunAzDeg = lerp(state.counterSunAzDeg, r.counterSunAzDeg, k);
     state.counterSunElDeg = lerp(state.counterSunElDeg, r.counterSunElDeg, k);
     state.gradeStrength = lerp(state.gradeStrength, r.gradeStrength, k);
-    state.evilTintStrength = lerp(state.evilTintStrength, r.evilTintStrength, k);
+    state.umbralDim = lerp(state.umbralDim, r.umbralDim, k);
+    state.counterSunMode = 'full'; // stays parked low-west on the horizon
   }
 
   return state;
 }
 
-// Compute unit Vector3 direction for the Counter-Sun from azimuth/elevation degrees
+// Compute unit Vector3 direction for the Counter-Sun from azimuth (0=+X east, 180=-X west) & elevation degrees
 export function counterSunDir(THREE, azDeg, elDeg, out) {
   const az = azDeg * Math.PI / 180;
   const el = elDeg * Math.PI / 180;
@@ -247,7 +328,6 @@ export function applyL1Acts(THREE, ctx, actState) {
   if (!actState) return;
   const blend = clamp(actState.progress * 1.15, 0, 1);
 
-  // 1) Theme/Sky/Fog update (subtle grade so dawn transitions smoothly into rose-violet)
   if (ctx.theme) {
     ctx.theme.skyTop.copy(actState.skyTop);
     ctx.theme.skyHor.copy(actState.skyHor);
@@ -257,16 +337,16 @@ export function applyL1Acts(THREE, ctx, actState) {
     ctx.theme.fogFar = actState.fogFar;
   }
   if (ctx.skyU) {
-    ctx.skyU.uTop.value.lerp(actState.skyTop, 0.35 + 0.35 * blend);
-    ctx.skyU.uHor.value.lerp(actState.skyHor, 0.35 + 0.35 * blend);
+    ctx.skyU.uTop.value.lerp(actState.skyTop, 0.38 + 0.34 * blend);
+    ctx.skyU.uHor.value.lerp(actState.skyHor, 0.38 + 0.34 * blend);
   }
   if (ctx.fog) {
-    ctx.fog.color.lerp(actState.fogColor, 0.45);
+    ctx.fog.color.lerp(actState.fogColor, 0.48);
     ctx.fog.near = actState.fogNear;
     ctx.fog.far = actState.fogFar;
   }
 
-  // 2) Lights (preserve exact Mobile/Low greyscale ladder: sun ~180, shade 50-60)
+  // Lights (preserve exact Mobile/Low greyscale ladder: sun ~180, shade 50-60)
   if (ctx.hemi) {
     ctx.hemi.color.lerp(actState.hemiColor, 0.45 * blend);
     ctx.hemi.groundColor.lerp(actState.hemiGround, 0.45 * blend);
@@ -277,13 +357,13 @@ export function applyL1Acts(THREE, ctx, actState) {
     ctx.sun.intensity *= actState.sunMul;
   }
 
-  // 3) Skyline ring tint + fog sync
+  // Skyline ring tint + fog sync
   if (ctx.skyline) {
     if (ctx.fog) ctx.skyline.setFogColor(ctx.fog.color);
     ctx.skyline.setTint(actState.skylineTint, actState.skylineMix);
   }
 
-  // 4) Reuse v7fx Counter-Sun (never invents a new sun system)
+  // Reuse v7fx Counter-Sun (never invents a new sun system)
   if (ctx.counterSun && ctx.camera && ctx.sunDir) {
     const csDir = counterSunDir(THREE, actState.counterSunAzDeg, actState.counterSunElDeg, ctx._csDir);
     ctx.counterSun.clearRoom();

@@ -1,135 +1,35 @@
 {
-  "schemaVersion": "lumen-world-layout/v1",
-  "levelId": "v7-first-light",
-  "name": "First Light",
-  "biome": "dawn-meadow",
-  "status": "assumed-from-L1_ROWS-until-LD-spec-lands",
+  "status": "aligned-to-final-L1-json",
+  "specSource": "/workspace/lumen-worlds-specs/L1.json",
+  "artCues": "/workspace/lumen-worlds/spec/ART-L1.md",
+  "coderSpec": "/workspace/lumen-worlds/spec/CODER-L1.md",
   "origin": [21000, 0],
-  "cellSize": 4,
   "terrain": {
+    "localOrigin": [-40, -10],
+    "worldOrigin": [20960, -10],
+    "sizeCells": [40, 140],
+    "sizeMetres": [80, 280],
     "res": 2,
+    "vertices": 5781,
     "triangulation": "v00-v11",
-    "walkableHeight": 0.0,
-    "bankHeight": 2.35,
-    "bankSlopeDeg": 49.6,
-    "bankLipWidth": 2.0,
-    "surfaceIds": {
-      "0": "meadow_grass",
-      "1": "meadow_path",
-      "2": "path_flagstone",
-      "3": "bank_earth",
-      "4": "moss_clover"
-    }
+    "heightsModified": false
   },
-  "actTriggers": {
-    "act1StartZ": 0,
-    "act2StartZ": 112,
-    "act2FullZ": 146,
-    "act3StartZ": 232,
-    "act3FullZ": 256,
-    "lastLampLocalZ": 240,
-    "lastLampPushbackZ": 272,
-    "note": "Local Z metres relative to origin[1]. Replace with polygon triggers when L1.json lands."
+  "surfaceIds": {
+    "0": "meadow_grass",
+    "1": "meadow_path",
+    "2": "path_flagstone",
+    "3": "bank_earth",
+    "4": "moss_clover"
   },
-  "areas": [
-    {
-      "id": "r1_spine",
-      "role": "tutorial_spine",
-      "biome": "dawn-meadow",
-      "surface": "meadow_path",
-      "height": 0.0,
-      "localRect": [-2, 2, 2, 58],
-      "polygon": [[20998, 2], [21002, 2], [21002, 58], [20998, 58]],
-      "beats": ["beat1_move", "beat2_jump", "beat3_interact"]
-    },
-    {
-      "id": "r2_hedges",
-      "role": "tutorial_umbral_maze",
-      "biome": "dawn-meadow",
-      "surface": "meadow_path",
-      "height": 0.0,
-      "localRect": [-10, 58, 10, 122],
-      "polygon": [[20990, 58], [21010, 58], [21010, 122], [20990, 122]],
-      "beats": ["beat4_lamps", "beat5_shade_drain", "beat6_shade_maze"]
-    },
-    {
-      "id": "r3_meadow",
-      "role": "tutorial_moving_clouds",
-      "biome": "dawn-meadow",
-      "surface": "meadow_path",
-      "height": 0.0,
-      "localRect": [-6, 122, 6, 194],
-      "polygon": [[20994, 122], [21006, 122], [21006, 194], [20994, 194]],
-      "beats": ["beat7_moving_shade"]
-    },
-    {
-      "id": "r4_ledge",
-      "role": "tutorial_evening_tunnel",
-      "biome": "dawn-meadow",
-      "surface": "path_flagstone",
-      "height": 0.0,
-      "localRect": [-2, 194, 2, 242],
-      "polygon": [[20998, 194], [21002, 194], [21002, 242], [20998, 242]],
-      "beats": ["beat7_moving_shade"]
-    },
-    {
-      "id": "r5_bloom",
-      "role": "combine_final_puzzle",
-      "biome": "dawn-meadow",
-      "surface": "meadow_path",
-      "height": 0.0,
-      "localRect": [-10, 242, 10, 310],
-      "polygon": [[20990, 242], [21010, 242], [21010, 310], [20990, 310]],
-      "beats": ["beat8_combine"]
-    }
-  ],
-  "openViews": [
-    {
-      "id": "evening_tunnel_west_overlook",
-      "x0": 20948,
-      "x1": 20997.9,
-      "z0": 186,
-      "z1": 230,
-      "maxHeight": 0.35,
-      "dip": -0.65,
-      "feather": 8,
-      "reason": "Keeps western valley open so low evening sun shines visibly into tunnelOpenWest."
-    }
-  ],
-  "pathSplines": [
-    {
-      "id": "main_corridor",
-      "width": 4.0,
-      "surface": "meadow_path",
-      "points": [
-        [21000, 0, 4],
-        [21000, 0, 56],
-        [21006, 0, 74],
-        [20994, 0, 94],
-        [21000, 0, 120],
-        [21000, 0, 192],
-        [21000, 0, 240],
-        [20994, 0, 268],
-        [21006, 0, 290],
-        [21000, 0, 308]
-      ]
-    }
-  ],
-  "lamps": [
-    { "name": "Dawn Shrine", "kind": "shrine", "x": 21001.4, "y": 0, "z": 4, "r": 4.5 },
-    { "name": "Hedgegate Lamp", "kind": "post", "x": 21001.4, "y": 0, "z": 56, "r": 4.5 },
-    { "name": "Meadow Stone", "kind": "post", "x": 21001.4, "y": 0, "z": 120, "r": 4.5 },
-    { "name": "Ledge Lamp", "kind": "post", "x": 21001.4, "y": 0, "z": 192, "r": 4.5 },
-    { "name": "Bloom Lamp", "kind": "post", "x": 21001.4, "y": 0, "z": 240, "r": 4.5 }
-  ],
-  "tutorialBeats": [
-    { "order": 1, "id": "beat1_move", "mechanic": "Move", "localZ": [4, 24], "landmark": "West Cottage Yard & Fence Lane" },
-    { "order": 2, "id": "beat2_jump", "mechanic": "Jump", "localZ": [24, 42], "landmark": "Standing Shrine Stones" },
-    { "order": 3, "id": "beat3_interact", "mechanic": "Interact", "localZ": [42, 56], "landmark": "Lone Oak Knoll behind Hedgegate Lamp" },
-    { "order": 4, "id": "beat4_lamps", "mechanic": "Lamps & Rekindling", "localZ": [56, 66], "landmark": "Hedgegate Flagstone Plaza" },
-    { "order": 5, "id": "beat5_shade_drain", "mechanic": "Shade Drain", "localZ": [64, 82], "landmark": "Open Meadow Threshold" },
-    { "order": 6, "id": "beat6_shade_maze", "mechanic": "Shade-Maze (W) Walls", "localZ": [72, 116], "landmark": "Framing Valley Groves & North Shrine Stones" },
-    { "order": 7, "id": "beat7_moving_shade", "mechanic": "Moving Shade (Clouds) & Evening Tunnel", "localZ": [120, 240], "landmark": "Open Cloud Runway, East Cottage Hill, Sunset Overlook" },
-    { "order": 8, "id": "beat8_combine", "mechanic": "Combined Two-Sun Cloud Puzzle", "localZ": [240, 310], "landmark": "Sanctuary Standing Stones & First Bloom Ridge" }
+  "firstBloom": {
+    "name": "First Bloom",
+    "localPos": [0, 4.5, 254],
+    "spireHeight": 3.5,
+    "verifiedSightLinesFromZ": [10, 82, 210]
+  },
+  "artAssumptions": [
+    "westEscarpment wall (x=-20, z=0..196, h=12) sits embedded inside the west ridge at y=1.0 per L1.md rather than snapped atop groundAt(-20,z) (~12 m), and its debug box mesh is hidden.",
+    "5-surface splat map is derived deterministically from L1.json bounds.walkable, lamps, acts, nav/path spline, brook/ditch depressions, and slopes because L1.json specifies surface='grass'.",
+    "Meadow Brook (z=36..38.2) and Sluice Ditch (z=189..191) receive non-colliding shallow translucent water shimmer quads so the 2 m jump gap reads 3 s ahead."
   ]
 }
