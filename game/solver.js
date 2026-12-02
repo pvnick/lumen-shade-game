@@ -147,8 +147,19 @@ export function naiveCheck(K, w) {
       const e = edges.find(e2 => (e2.a === path[i - 1] && e2.b === path[i]) || (e2.b === path[i - 1] && e2.a === path[i]));
       K.setSunAt(t); def.apply(w, K, t, true, swR); if (e && e.gate && !e.gate(w, swR) && !gateShut) gateShut = `${e.gateName || 'gate'} shut at ${nodes[path[i]].name} (f=${(t / w.day).toFixed(2)})`;
       for (let k = 1; k <= n; k++) { const x = A[0] + (B[0] - A[0]) * k / n, y = A[1] + (B[1] - A[1]) * k / n, z = A[2] + (B[2] - A[2]) * k / n, dt = L / n / 8.4;
-        K.setSunAt(t); def.apply(w, K, t, true, swR); p.set(x, y, z); let v = K.sunExposure(p); if (def.light) v = Math.max(v, def.light(w, K, p)); if (K.nearLamp(p)) v = -1;
-        m = Math.min(100, m + (v < 0 ? 40 : v > 0.62 ? R.sun : v > 0.26 ? -R.dapple : -R.shade) * dt); t += dt;
+        K.setSunAt(t); def.apply(w, K, t, true, swR); p.set(x, y, z);
+        // V7 ENGINE
+        if (w.v7) {
+          const st = w.v7.evalRate(p, t, swR);
+          const stepDt = dt / st.drag;
+          m = Math.min(100, m + st.rate * stepDt); t += stepDt;
+        } else {
+        // /V7 ENGINE
+          let v = K.sunExposure(p); if (def.light) v = Math.max(v, def.light(w, K, p)); if (K.nearLamp(p)) v = -1;
+          m = Math.min(100, m + (v < 0 ? 40 : v > 0.62 ? R.sun : v > 0.26 ? -R.dapple : -R.shade) * dt); t += dt;
+        // V7 ENGINE
+        }
+        // /V7 ENGINE
         if (m <= 0) { died = `goes dark at ${nodes[path[i]].name} after ${Math.round(t - t0)} s (f=${(t / w.day).toFixed(2)})`; break; } }
     }
     out.rush = { route: path.map(i => nodes[i].name).join(' > '), result: died || gateShut || `reaches the goal with ${Math.round(m)}% light` };

@@ -71,7 +71,8 @@ function normalizeZone(spec, idx) {
     : (mechType === 'cloud' ? 'shade' : 'wall');
   const shape = spec.shape || {};
   const rect = spec.rect || shape.rect || mechObj.lane || mechObj.rect || null;
-  const isStatic = mechType === 'static';
+  const windows = Array.isArray(spec.windows) ? spec.windows : (Array.isArray(mechObj.windows) ? mechObj.windows : null);
+  const isStatic = mechType === 'static' && !windows;
   return {
     id,
     kind: mechType === 'mirror' ? 'wall' : kind,
@@ -81,6 +82,7 @@ function normalizeZone(spec, idx) {
     mech: mechObj,
     shape,
     rect,
+    windows,
     isStatic,
     telegraph: spec.telegraph !== undefined ? spec.telegraph : null,
     y0: spec.y0,
@@ -89,6 +91,16 @@ function normalizeZone(spec, idx) {
     visual: spec.visual !== false,
     raw: spec,
   };
+}
+
+function inDayWindows(ck, windows) {
+  if (!windows || !windows.length) return true;
+  if (ck.night || ck.f == null) return false;
+  for (let i = 0; i < windows.length; i++) {
+    const w = windows[i];
+    if (ck.f >= w[0] && ck.f <= w[1]) return true;
+  }
+  return false;
 }
 
 function gazeBaseAngle(mech, tw) {
@@ -107,22 +119,28 @@ function rotorBaseAngle(mech, tw) {
 
 function frontReach(z, tw, sw, ck, swl) {
   const m = z.mech;
+  const swList = Array.isArray(m.braziers) ? m.braziers : (Array.isArray(m.sw) ? m.sw : null);
   let baseReach;
   if (typeof m.base === 'function') {
     baseReach = m.base(sw || []);
   } else {
     let lit = 0;
-    if (Array.isArray(m.braziers) && sw) {
-      for (let i = 0; i < m.braziers.length; i++) {
-        if (sw[m.braziers[i]]) lit++;
+    if (swList && sw) {
+      for (let i = 0; i < swList.length; i++) {
+        if (sw[swList[i]]) lit++;
       }
     }
-    baseReach = (m.base ?? 0) - (m.push ?? 0) * lit;
+    if (Array.isArray(m.base)) {
+      baseReach = m.base[Math.min(lit, m.base.length - 1)] ?? 0;
+    } else {
+      baseReach = (m.base ?? 0) - (m.push ?? 0) * lit;
+    }
   }
   const period = m.period || 24;
   const phase = m.phase || 0;
   const breath = 0.5 + 0.5 * Math.sin(TWO_PI * (tw + phase) / period);
-  const eclipseExtra = ck.eclipse ? (m.eclipsePush !== undefined ? m.eclipsePush : swl) : 0;
+  const eclipsePush = m.eclipsePush !== undefined ? m.eclipsePush : (m.push && typeof m.push === 'object' && m.push.eclipse !== undefined ? m.push.eclipse : swl);
+  const eclipseExtra = ck.eclipse ? eclipsePush : 0;
   return baseReach
     + (m.amp ?? 0) * breath
     + (ck.night ? (m.nightPush || 0) : 0)
@@ -143,6 +161,7 @@ function tideLevel(z, tw, ck) {
 // Returns 'wall' | 'shade' | null.
 export function evalZoneHit(z, lx, ly, lz, tw, sw, ck, swell, byId, ignoreRect = false, depth = 0) {
   if (depth > 4) return null;
+  if (z.windows && !inDayWindows(ck, z.windows)) return null;
   if (z.y0 != null && ly < z.y0) return null;
   if (z.y1 != null && ly > z.y1) return null;
 
@@ -348,6 +367,7 @@ function pointInPillarLee(lx, lz, cx, cz, pillars) {
 // Returns 0 when inside, Infinity when z is not an active wall.
 function evalZoneWallDist(z, lx, ly, lz, tw, sw, ck, swell, byId, ignoreRect = false, depth = 0) {
   if (depth > 4 || z.kind !== 'wall') return Infinity;
+  if (z.windows && !inDayWindows(ck, z.windows)) return Infinity;
   if (z.y0 != null && ly < z.y0 - 2) return Infinity;
   if (z.y1 != null && ly > z.y1 + 2) return Infinity;
   if (evalZoneHit(z, lx, ly, lz, tw, sw, ck, swell, byId, ignoreRect, depth) === 'wall') return 0;
@@ -597,7 +617,7 @@ export function createZones(K, w, zoneSpecs, origin, ctx, umbralWallBoxes = []) 
     const z = normalizeZone(zoneSpecs[i], i);
     list.push(z);
     byId.set(z.id, z);
-    if (z.mechType === 'front' && ((Array.isArray(z.mech.braziers) && z.mech.braziers.length > 0) || typeof z.mech.base === 'function')) {
+    if (z.mechType === 'front' && ((Array.isArray(z.mech.braziers) && z.mech.braziers.length > 0) || (Array.isArray(z.mech.sw) && z.mech.sw.length > 0) || typeof z.mech.base === 'function')) {
       swDep = true;
     }
   }
@@ -773,6 +793,11 @@ export function createZones(K, w, zoneSpecs, origin, ctx, umbralWallBoxes = []) 
     for (let i = 0; i < list.length; i++) {
       const z = list[i];
       if (!z.mesh) continue;
+      if (z.windows) {
+        const winOn = inDayWindows(ck, z.windows);
+        z.mesh.visible = winOn;
+        if (!winOn) continue;
+      }
       const s = z.shape;
       const m = z.mech;
       const swl = (eclipse && z.kind === 'wall') ? swell : 0;

@@ -271,9 +271,19 @@ export function clearMover(mover, ax, az, bx, bz, pad = 0.4) {
   return true;
 }
 
-export function nearMover(mover, x, z, r) {
+export function nearMover(mover, x, z, r, opts) {
   if (!mover || !mover.pose) return false;
-  return Math.hypot(mover.pose.p[0] - x, mover.pose.p[2] - z) <= r;
+  if (Math.hypot(mover.pose.p[0] - x, mover.pose.p[2] - z) > r) return false;
+  if (opts && opts.y !== undefined) {
+    const py = mover.pose.p[1];
+    if (Array.isArray(opts.y)) {
+      if (py < opts.y[0] || py > opts.y[1]) return false;
+    } else if (typeof opts.y === 'number') {
+      const tol = opts.yTol ?? 1.0;
+      if (Math.abs(py - opts.y) > tol) return false;
+    }
+  }
+  return true;
 }
 
 // Maze walls helper: oriented colBoxes + ONE merged mesh (one draw call)
@@ -583,6 +593,19 @@ export function attachV7(K, w) {
     tintMesh.renderOrder = 2;
     w.group.add(tintMesh);
 
+    const rawSectors = sp.sector ? (Array.isArray(sp.sector) ? sp.sector : [sp.sector]) : null;
+    const sectors = rawSectors
+      ? rawSectors.map(sc => ({
+          pivot: sc.pivot ? [sc.pivot[0], sc.pivot[1]] : [0, 0],
+          halfAngle: sc.halfAngle ?? sc.armW * 0.5 ?? 20,
+          rect: sc.rect ? sc.rect.slice() : null,
+          r0: sc.r0 ?? 0,
+          r1: sc.r1 ?? Infinity,
+          pillars: Array.isArray(sc.pillars) ? sc.pillars.map(p => [p[0], p[1], p[2]]) : null,
+          from: typeof sc.from === 'number' ? sc.from : null,
+        }))
+      : null;
+
     evilState = {
       color,
       intensity: sp.intensity ?? 1,
@@ -591,6 +614,8 @@ export function attachV7(K, w) {
       threshold: sp.threshold ?? 0.26,
       motion: sp.motion || null,
       window: sp.window || (sp.motion && sp.motion.window) || [0, 1],
+      sector: sp.sector || null,
+      sectors,
       drivenByMover: false,
       dir: new V3(-1, -0.25, 0).normalize(),
       active: false,
@@ -621,7 +646,12 @@ export function attachV7(K, w) {
 
   const movers = [];
   const byId = new Map();
+  const lightMovers = [];
+  const drainZoneMovers = [];
+  const enabledByMovers = [];
   let triggeredOccludes = false;
+  let sharedDrainMat = null;
+  const lightMatCache = new Map();
 
   for (let i = 0; i < rawMovers.length; i++) {
     const spec = rawMovers[i];
@@ -631,6 +661,12 @@ export function attachV7(K, w) {
     const teleKind = (spec.telegraph && typeof spec.telegraph === 'object') ? spec.telegraph.kind : null;
     const rawAudioKind = spec.audioKind ?? teleKind ?? (VALID_TELEGRAPH_KINDS.has(spec.kind) ? spec.kind : null);
     const audioKind = VALID_TELEGRAPH_KINDS.has(rawAudioKind) ? rawAudioKind : null;
+    const rawEnabledBy = tg.enabledBy || spec.enabledBy || null;
+    const enabledBy = rawEnabledBy ? {
+      exposureAt: Array.isArray(rawEnabledBy.exposureAt) ? rawEnabledBy.exposureAt.slice() : null,
+      min: rawEnabledBy.min ?? 0.62,
+      trigger: rawEnabledBy.trigger || null,
+    } : null;
     const m = {
       id,
       kind,
@@ -638,6 +674,8 @@ export function attachV7(K, w) {
       motion: spec.motion || { type: 'static', p: [0, 0, 0] },
       target: tg,
       telegraph: spec.telegraph !== undefined ? spec.telegraph : null,
+      enabledBy,
+      enabled: true,
       pose: { p: [0, 0, 0], yaw: 0, u: 0 },
       world: [OX, 0, OZ],
       curC: 1,
@@ -652,6 +690,9 @@ export function attachV7(K, w) {
       occList: null,
       puffDefs: null,
       mesh: null,
+      pointLight: null,
+      lightCfg: null,
+      drainCfg: null,
       livePrev: null,
     };
 
@@ -717,6 +758,82 @@ export function attachV7(K, w) {
         w.occ.push(m.occObj);
       }
       if (m.motion.trigger || m.motion.swOffset) triggeredOccludes = true;
+    } else if (kind === 'light') {
+      const isBox = tg.shape === 'box' || (Array.isArray(tg.size) && tg.r === undefined);
+      const value = tg.value ?? 0.75;
+      const safe = !!tg.safe;
+      const rate = typeof tg.rate === 'number' ? tg.rate : null;
+      const openF = typeof tg.openF === 'number' ? tg.openF : null;
+      const sunYMax = typeof tg.sunYMax === 'number' ? tg.sunYMax : null;
+      if (isBox) {
+        const [sw, sh, sd] = tg.size || [4, 1, 4];
+        m.footprint = 'box';
+        m.hw = sw * 0.5;
+        m.hd = sd * 0.5;
+        m.h = sh;
+      } else {
+        m.footprint = 'sph';
+        m.r = tg.r ?? 3.0;
+      }
+      m.lightCfg = { value, safe, rate, openF, sunYMax, yMin: tg.yMin ?? -5 };
+      if (tg.visual !== false) {
+        const col = tg.color ?? (value >= 0.62 ? 0xffe49a : 0x98d4ff);
+        let lmat = lightMatCache.get(col);
+        if (!lmat) {
+          lmat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.34, depthWrite: false, side: THREE.DoubleSide });
+          lightMatCache.set(col, lmat);
+        }
+        const geo = isBox
+          ? new THREE.PlaneGeometry(m.hw * 2, m.hd * 2)
+          : new THREE.CircleGeometry(m.r, 18);
+        geo.rotateX(-Math.PI / 2);
+        const meshObj = new THREE.Mesh(geo, lmat);
+        meshObj.renderOrder = 1;
+        w.group.add(meshObj);
+        m.mesh = meshObj;
+      }
+      if (tg.pointLight) {
+        const maxR = m.footprint === 'sph' ? +(m.r * 1.3).toFixed(4) : Math.max(m.hw, m.hd) * 1.3;
+        const lr = typeof tg.lightRange === 'number' ? Math.min(tg.lightRange, maxR) : maxR;
+        const pl = new THREE.PointLight(tg.color ?? 0x9fd8ff, 0, lr, 2);
+        w.group.add(pl);
+        m.pointLight = pl;
+        m.lightCfg.intensity = tg.intensity ?? 5;
+      }
+      lightMovers.push(m);
+      if (m.motion.trigger || m.motion.swOffset) triggeredOccludes = true;
+    } else if (kind === 'drainZone') {
+      const isSph = tg.shape === 'sph' || (tg.r !== undefined && !Array.isArray(tg.size));
+      if (isSph) {
+        m.footprint = 'sph';
+        m.r = tg.r ?? 2;
+      } else {
+        const [sw, sh, sd] = tg.size || [4, 1.4, 4];
+        m.footprint = 'box';
+        m.hw = sw * 0.5;
+        m.hd = sd * 0.5;
+        m.h = sh;
+      }
+      const isStatic = m.motion.type === 'static' && !m.motion.trigger && !m.motion.swOffset;
+      const baseRate = tg.rate ?? (w.rules.wall ?? 50);
+      const rate = tg.scaleWithDrainMul ? baseRate * drainMul : baseRate;
+      const drag = tg.drag ?? (isStatic ? 0.5 : 1);
+      m.drainCfg = { rate, drag, isStatic, yMin: tg.yMin ?? -5, swellable: tg.swell !== false };
+      if (tg.visual !== false) {
+        if (!sharedDrainMat) {
+          sharedDrainMat = new THREE.MeshBasicMaterial({ color: 0x1a082c, transparent: true, opacity: 0.72, depthWrite: false, side: THREE.DoubleSide });
+        }
+        const geo = isSph
+          ? new THREE.CircleGeometry(m.r, 18)
+          : new THREE.PlaneGeometry(m.hw * 2, m.hd * 2);
+        geo.rotateX(-Math.PI / 2);
+        const meshObj = new THREE.Mesh(geo, sharedDrainMat);
+        meshObj.renderOrder = 1;
+        w.group.add(meshObj);
+        m.mesh = meshObj;
+      }
+      drainZoneMovers.push(m);
+      if (m.motion.trigger || m.motion.swOffset) triggeredOccludes = true;
     } else if (kind === 'sun') {
       const which = tg.sun === 'good' ? 'good' : 'evil';
       if (which === 'good') goodState.drivenByMover = true;
@@ -734,6 +851,11 @@ export function attachV7(K, w) {
       meshObj.receiveShadow = tg.receive !== false;
       w.group.add(meshObj);
       m.mesh = meshObj;
+    }
+
+    if (enabledBy) {
+      enabledByMovers.push(m);
+      if (enabledBy.trigger) triggeredOccludes = true;
     }
 
     movers.push(m);
@@ -1423,11 +1545,44 @@ export function attachV7(K, w) {
       }
     }
     if (m.mesh) {
-      const my = (m.kind === 'wall' || m.kind === 'platform' || (m.kind === 'mesh' && m.target.shape !== 'sph' && m.target.shape !== 'sphere'))
-        ? ly + m.h * 0.5
-        : ly;
-      m.mesh.position.set(wx, my, wz);
-      m.mesh.rotation.y = yaw;
+      if (m.kind === 'light') {
+        const cfg = m.lightCfg;
+        const tw = wrapTime(t, ctx);
+        const on = ly > cfg.yMin
+          && (pose.i === undefined || pose.i > 0)
+          && (cfg.openF == null || tw >= cfg.openF * w.day)
+          && (cfg.sunYMax == null || K.sunDir.y <= cfg.sunYMax);
+        m.mesh.visible = on;
+        m.mesh.position.set(wx, ly + 0.08, wz);
+        m.mesh.rotation.y = yaw;
+        if (m.pointLight) {
+          m.pointLight.position.set(wx, ly + 1.2, wz);
+          m.pointLight.intensity = on ? (cfg.intensity ?? 5) : 0;
+        }
+      } else if (m.kind === 'drainZone') {
+        const cfg = m.drainCfg;
+        const on = ly > cfg.yMin && (pose.i === undefined || pose.i > 0);
+        m.mesh.visible = on;
+        m.mesh.position.set(wx, ly + 0.09, wz);
+        m.mesh.rotation.y = yaw;
+        if (on && cfg.swellable) {
+          const swl = eclipseAt(t) ? eclipseSwell : 0;
+          if (m.footprint === 'sph') {
+            const sc = m.r > 0 ? (m.r + swl) / m.r : 1;
+            m.mesh.scale.set(sc, 1, sc);
+          } else {
+            const sx = m.hw > 0 ? (m.hw + swl) / m.hw : 1;
+            const sz = m.hd > 0 ? (m.hd + swl) / m.hd : 1;
+            m.mesh.scale.set(sx, 1, sz);
+          }
+        }
+      } else {
+        const my = (m.kind === 'wall' || m.kind === 'platform' || (m.kind === 'mesh' && m.target.shape !== 'sph' && m.target.shape !== 'sphere'))
+          ? ly + m.h * 0.5
+          : ly;
+        m.mesh.position.set(wx, my, wz);
+        m.mesh.rotation.y = yaw;
+      }
     }
     if (m.kind === 'sun') {
       const d = dirFromPose(pose, m.motion);
@@ -1447,6 +1602,50 @@ export function attachV7(K, w) {
     }
   }
 
+  const ebTmpPt = new V3();
+  function evalEnabledBy(t, sw, updateVisual = true) {
+    if (!enabledByMovers.length) return;
+    const tw = wrapTime(t, ctx);
+    const isDay = tw < w.day;
+    const ecl = eclipseAt(tw);
+    const gInt = light ? light.goodIntensity : goodState.intensity;
+    for (let i = 0; i < enabledByMovers.length; i++) {
+      const m = enabledByMovers[i];
+      const eb = m.enabledBy;
+      let on = true;
+      if (eb.trigger && !triggerActive(eb.trigger, sw)) {
+        on = false;
+      } else if (eb.exposureAt) {
+        const ea = eb.exposureAt;
+        const ax = ea[0] ?? 0;
+        const ay = ea.length >= 3 ? (ea[1] ?? 0) : 0;
+        const az = ea.length >= 3 ? (ea[2] ?? 0) : (ea[1] ?? 0);
+        ebTmpPt.set(OX + ax, ay, OZ + az);
+        let g = isDay ? K.sunExposure(ebTmpPt) * gInt : 0;
+        if (ecl) g = Math.min(g, eclipseCap);
+        const zHit = zoneAt(ebTmpPt, tw, sw);
+        if (zHit && (zHit.hit === 'shade' || zHit.hit === 'wall')) g = 0;
+        const li = lightInfoAt(ebTmpPt, tw);
+        if (li) g = Math.max(g, li.value);
+        if (def.light) g = Math.max(g, def.light(w, K, ebTmpPt));
+        on = g > eb.min;
+      }
+      m.enabled = on;
+      if (m.colObj) {
+        if (on) {
+          m.colObj.y0 = m.world[1];
+          m.colObj.y1 = m.world[1] + m.h;
+        } else {
+          m.colObj.y0 = -80;
+          m.colObj.y1 = -79;
+        }
+      }
+      if (updateVisual && m.mesh) {
+        m.mesh.visible = on;
+      }
+    }
+  }
+
   function apply(t, sw = w.sw) {
     curT = t;
     curSw = sw || w.sw;
@@ -1458,6 +1657,7 @@ export function attachV7(K, w) {
       const tw = wrapTime(t, ctx);
       if (tw < w.day) K.sunDir.copy(goodState.dir);
     }
+    evalEnabledBy(t, curSw, true);
     if (zones) {
       const ecl = eclipseAt(t);
       zones.updateVisuals(t, curSw, ecl, ecl ? eclipseSwell : 0);
@@ -1571,6 +1771,7 @@ export function attachV7(K, w) {
         m.livePrev = cur;
       }
     }
+    evalEnabledBy(t, w.sw, true);
     if (zones) {
       const ecl = eclipseAt(t);
       zones.updateVisuals(t, w.sw, ecl, ecl ? eclipseSwell : 0);
@@ -1637,11 +1838,86 @@ export function attachV7(K, w) {
     }
   }
 
+  function pointInEvilSectors(p) {
+    if (!evilState || !evilState.sectors || !evilState.sectors.length) return true;
+    const d = evilState.dir;
+    const bx = -d.x, bz = -d.z;
+    const bl = Math.hypot(bx, bz);
+    if (bl < 1e-5) return false;
+    const lx = p.x - OX, lz = p.z - OZ;
+    for (let i = 0; i < evilState.sectors.length; i++) {
+      const sc = evilState.sectors[i];
+      if (sc.rect && (lx < sc.rect[0] || lx > sc.rect[2] || lz < sc.rect[1] || lz > sc.rect[3])) continue;
+      const vx = lx - sc.pivot[0], vz = lz - sc.pivot[1];
+      const dist = Math.hypot(vx, vz);
+      if (dist < sc.r0 || dist > sc.r1) continue;
+      if (dist > 1e-4) {
+        const cosA = clamp((vx * bx + vz * bz) / (dist * bl), -1, 1);
+        const angDeg = Math.acos(cosA) * 180 / Math.PI;
+        if (angDeg > sc.halfAngle) continue;
+      }
+      if (sc.pillars && sc.pillars.length && dist > 1e-4) {
+        let shielded = false;
+        for (let pi = 0; pi < sc.pillars.length; pi++) {
+          const [px, pz, pr] = sc.pillars[pi];
+          const ox = px - sc.pivot[0], oz = pz - sc.pivot[1];
+          const proj = (ox * vx + oz * vz) / dist;
+          if (proj > 0 && proj < dist) {
+            const perp = Math.abs(ox * vz - oz * vx) / dist;
+            if (perp <= pr) { shielded = true; break; }
+          }
+        }
+        if (shielded) continue;
+      }
+      return true;
+    }
+    return false;
+  }
+
+  function evilSectorGazeState(p) {
+    if (!evilState || !evilState.sectors || !evilState.sectors.length || !evilState.active || evilState.curIntensity <= 0) {
+      return { near: 0, inLee: false, pan: 0 };
+    }
+    const d = evilState.dir;
+    const bx = -d.x, bz = -d.z;
+    const bl = Math.hypot(bx, bz);
+    if (bl < 1e-5) return { near: 0, inLee: false, pan: 0 };
+    const lx = p.x - OX, lz = p.z - OZ;
+    let best = { near: 0, inLee: false, pan: 0 };
+    for (let i = 0; i < evilState.sectors.length; i++) {
+      const sc = evilState.sectors[i];
+      let rDist = 0;
+      if (sc.rect) {
+        const rx = lx < sc.rect[0] ? sc.rect[0] - lx : (lx > sc.rect[2] ? lx - sc.rect[2] : 0);
+        const rz = lz < sc.rect[1] ? sc.rect[1] - lz : (lz > sc.rect[3] ? lz - sc.rect[3] : 0);
+        rDist = Math.hypot(rx, rz);
+      }
+      const vx = lx - sc.pivot[0], vz = lz - sc.pivot[1];
+      const dist = Math.hypot(vx, vz);
+      const radEx = dist < sc.r0 ? sc.r0 - dist : (dist > sc.r1 ? dist - sc.r1 : 0);
+      const radFactor = clamp(1 - Math.max(radEx, rDist) / 6, 0, 1);
+      if (radFactor <= 0) continue;
+      const cosA = dist > 1e-4 ? clamp((vx * bx + vz * bz) / (dist * bl), -1, 1) : 1;
+      const angDeg = Math.acos(cosA) * 180 / Math.PI;
+      const angSpan = Math.max(30, sc.halfAngle * 2);
+      const angFactor = angDeg <= sc.halfAngle ? 1 : clamp(1 - (angDeg - sc.halfAngle) / angSpan, 0, 1);
+      const near = radFactor * angFactor;
+      let inLee = false;
+      if (near > 0 && evilAt(p, true) <= evilState.threshold && angDeg <= sc.halfAngle) inLee = true;
+      const pdx = (OX + sc.pivot[0]) - p.x, pdz = (OZ + sc.pivot[1]) - p.z;
+      const plen = Math.hypot(pdx, pdz);
+      const pan = plen > 1e-4 ? clamp(pdx / plen, -1, 1) : 0;
+      if (near > best.near) best = { near, inLee, pan };
+    }
+    return best;
+  }
+
   function evilAt(p, fast = false) {
     if (!evilState || !evilState.active || evilState.curIntensity <= 0) return 0;
     const d = evilState.dir;
     const up = K.smooth(0.04, 0.14, d.y);
     if (up <= 0) return 0;
+    if (evilState.sectors && !pointInEvilSectors(p)) return 0;
     const smp = (fast && K.quality !== 'high') ? SAMPLES_LOW : SAMPLES_HIGH;
     let s = 0;
     for (let i = 0; i < smp.length; i++) {
@@ -1695,20 +1971,105 @@ export function attachV7(K, w) {
     return clearMover(byId.get(id), ax, az, bx, bz, pad);
   }
 
-  function near(id, x, z, r) {
-    return nearMover(byId.get(id), x, z, r);
+  function near(id, x, z, r, opts) {
+    return nearMover(byId.get(id), x, z, r, opts);
+  }
+
+  function enabled(id) {
+    const m = byId.get(id);
+    if (!m) return false;
+    return m.enabledBy ? !!m.enabled : true;
+  }
+
+  function lightInfoAt(p, t = curT) {
+    const tw = wrapTime(t, ctx);
+    let best = null;
+    const mp = petalAt(p, tw);
+    if (mp) {
+      best = { value: 0.75, safe: true, rate: mp.rate, id: mp.id };
+    }
+    for (let i = 0; i < lightMovers.length; i++) {
+      const m = lightMovers[i];
+      const cfg = m.lightCfg;
+      if (m.pose.p[1] <= cfg.yMin) continue;
+      if (m.pose.i !== undefined && m.pose.i <= 0) continue;
+      if (cfg.openF != null && tw < cfg.openF * w.day) continue;
+      if (cfg.sunYMax != null && K.sunDir.y > cfg.sunYMax) continue;
+      let hit = false;
+      if (m.footprint === 'sph') {
+        hit = Math.hypot(p.x - m.world[0], p.z - m.world[2]) <= m.r;
+      } else {
+        const px = p.x - m.world[0], pz = p.z - m.world[2];
+        const bx = m.curC * px - m.curS * pz, bz = m.curS * px + m.curC * pz;
+        hit = Math.abs(bx) <= m.hw && Math.abs(bz) <= m.hd;
+      }
+      if (!hit) continue;
+      if (!best || (cfg.safe && !best.safe) || (cfg.safe === best.safe && cfg.value > best.value)) {
+        best = { value: cfg.value, safe: cfg.safe, rate: cfg.rate, id: m.id };
+      }
+    }
+    return best;
+  }
+
+  function lightAt(p, t = curT) {
+    const info = lightInfoAt(p, t);
+    return info ? info.value : 0;
+  }
+
+  function drainZoneAt(p, t = curT) {
+    if (!drainZoneMovers.length) return null;
+    const swl = eclipseAt(t) ? eclipseSwell : 0;
+    let best = null;
+    for (let i = 0; i < drainZoneMovers.length; i++) {
+      const m = drainZoneMovers[i];
+      const cfg = m.drainCfg;
+      if (m.pose.p[1] <= cfg.yMin) continue;
+      if (m.pose.i !== undefined && m.pose.i <= 0) continue;
+      const pad = cfg.swellable ? swl : 0;
+      let hit = false;
+      if (m.footprint === 'sph') {
+        hit = Math.hypot(p.x - m.world[0], p.z - m.world[2]) <= m.r + pad;
+      } else {
+        const px = p.x - m.world[0], pz = p.z - m.world[2];
+        const bx = m.curC * px - m.curS * pz, bz = m.curS * px + m.curC * pz;
+        hit = Math.abs(bx) <= m.hw + pad && Math.abs(bz) <= m.hd + pad;
+      }
+      if (!hit) continue;
+      if (!best || cfg.rate > best.rate || (cfg.rate === best.rate && cfg.drag < best.drag)) {
+        best = { hit: 'wall', staticWall: cfg.isStatic, rate: cfg.rate, drag: cfg.drag, zoneId: m.id };
+      }
+    }
+    return best;
   }
 
   function zoneAt(p, t = curT, sw = curSw) {
-    if (!zones) return null;
     const ecl = eclipseAt(t);
-    return zones.query(p, t, sw, ecl, ecl ? eclipseSwell : 0);
+    const z1 = zones ? zones.query(p, t, sw, ecl, ecl ? eclipseSwell : 0) : null;
+    const z2 = drainZoneMovers.length ? drainZoneAt(p, t) : null;
+    if (!z1) return z2;
+    if (!z2) return z1;
+    if (z1.hit === 'wall') {
+      const r1 = z1.rate ?? (w.rules.wall ?? 50);
+      const d1 = z1.drag ?? (z1.staticWall ? 0.5 : 1);
+      return {
+        hit: 'wall',
+        staticWall: z1.staticWall || z2.staticWall,
+        rate: Math.max(r1, z2.rate),
+        drag: Math.min(d1, z2.drag),
+        zoneId: z2.rate > r1 ? z2.zoneId : z1.zoneId,
+      };
+    }
+    return z2;
   }
 
   function speedMul(p, t = curT, sw = curSw) {
-    if (!zones || K.nearLamp(p) || petalAt(p, t)) return 1;
+    if ((!zones && !drainZoneMovers.length) || K.nearLamp(p)) return 1;
+    const li = lightInfoAt(p, t);
+    if (li && li.safe) return 1;
     const z = zoneAt(p, t, sw);
-    return (z && z.staticWall) ? 0.5 : 1;
+    if (!z) return 1;
+    if (typeof z.drag === 'number') return z.drag;
+    return z.staticWall ? 0.5 : 1;
   }
 
   function evalRate(p, t = curT, sw = curSw) {
@@ -1716,36 +2077,42 @@ export function attachV7(K, w) {
     const tw = wrapTime(t, ctx);
     const isDay = tw < w.day;
     const ecl = eclipseAt(tw);
-    const petal = petalAt(p, tw);
-    if (petal) {
+    const li = lightInfoAt(p, tw);
+    if (li && li.safe) {
       const ev = (isDay && evilState) ? evilAt(p) : 0;
       const ex = rateExtra(ev);
+      const safeRate = li.rate != null
+        ? li.rate
+        : (li.value > 0.62 ? w.rules.sun : li.value > 0.26 ? -w.rules.dapple : -(isDay ? w.rules.shade : w.rules.night));
       return {
-        rate: petal.rate + ex,
+        rate: safeRate + ex,
         drag: 1,
         zone: null,
         evil: ev,
         evilExtra: ex,
-        good: 0.75,
+        good: li.value,
         eclipse: ecl,
       };
     }
-    const z = zones ? zones.query(p, tw, sw, ecl, ecl ? eclipseSwell : 0) : null;
+    const z = zoneAt(p, tw, sw);
     const gInt = light ? light.goodIntensity : goodState.intensity;
     let g = isDay ? K.sunExposure(p) * gInt : 0;
     if (ecl) g = Math.min(g, eclipseCap);
     if (z && z.hit === 'shade') g = 0;
+    if (li) g = Math.max(g, li.value);
     if (def.light) g = Math.max(g, def.light(w, K, p));
     let baseRate;
-    if (z && z.hit === 'wall') baseRate = -(w.rules.wall ?? 50);
+    if (z && z.hit === 'wall') baseRate = -(z.rate ?? w.rules.wall ?? 50);
+    else if (li && li.rate != null && li.value >= g) baseRate = li.rate;
     else if (g > 0.62) baseRate = w.rules.sun;
     else if (g > 0.26) baseRate = -w.rules.dapple;
     else baseRate = -(isDay ? w.rules.shade : w.rules.night);
     const ev = (isDay && evilState) ? evilAt(p) : 0;
     const ex = rateExtra(ev);
+    const drag = z ? (typeof z.drag === 'number' ? z.drag : (z.staticWall ? 0.5 : 1)) : 1;
     return {
       rate: baseRate + ex,
-      drag: (z && z.staticWall) ? 0.5 : 1,
+      drag,
       zone: z,
       evil: ev,
       evilExtra: ex,
@@ -1759,12 +2126,13 @@ export function attachV7(K, w) {
   // using the exact 6-sample rule on every preset, without disturbing live pose, sunDir, or visual meshes.
   const expTmpPt = new V3();
   const dynamicMovers = movers.filter(m =>
-    (m.motion.type !== 'static' || m.motion.swOffset)
-    && (m.occObj || m.occList || m.colObj || m.kind === 'sun' || m.kind === 'mesh')
+    (m.motion.type !== 'static' || m.motion.swOffset || m.enabledBy)
+    && (m.occObj || m.occList || m.colObj || m.kind === 'sun' || m.kind === 'mesh' || m.kind === 'light' || m.kind === 'drainZone')
   );
   const moverSnaps = dynamicMovers.map(m => ({
     m,
     pose: null,
+    enabled: m.enabled,
     wx: 0, wy: 0, wz: 0,
     curC: 1, curS: 0,
     col: m.colObj ? { x: 0, z: 0, y0: 0, y1: 0, c: 1, s: 0 } : null,
@@ -1842,6 +2210,7 @@ export function attachV7(K, w) {
     for (let i = 0; i < moverSnaps.length; i++) {
       const sn = moverSnaps[i], m = sn.m;
       sn.pose = m.pose;
+      sn.enabled = m.enabled;
       sn.wx = m.world[0]; sn.wy = m.world[1]; sn.wz = m.world[2];
       sn.curC = m.curC; sn.curS = m.curS;
       if (sn.col) {
@@ -1888,6 +2257,7 @@ export function attachV7(K, w) {
       if ((goodState.motion || goodState.drivenByMover) && isDay) {
         K.sunDir.copy(goodState.dir);
       }
+      evalEnabledBy(tw, useSw, false);
       if (callOrig) origApply(w, K, tw, true, useSw);
 
       const maxY = (K.P ? K.P.pos.y : 0) + 2;
@@ -1899,13 +2269,13 @@ export function attachV7(K, w) {
       }
 
       const ecl = eclipseAt(tw);
-      const petal = petalAt(expTmpPt, tw);
-      const zHit = (!petal && zones) ? zones.query(expTmpPt, tw, useSw, ecl, ecl ? eclipseSwell : 0) : null;
+      const li = lightInfoAt(expTmpPt, tw);
+      const zHit = !(li && li.safe) ? zoneAt(expTmpPt, tw, useSw) : null;
       const gInt = light ? light.goodIntensity : goodState.intensity;
       let good = (isDay && goodState.active) ? K.sunExposure(expTmpPt) * gInt : 0;
       if (ecl) good = Math.min(good, eclipseCap);
       if (zHit && zHit.hit === 'shade') good = 0;
-      if (petal) good = Math.max(good, 0.75);
+      if (li) good = Math.max(good, li.value);
       if (def.light) good = Math.max(good, def.light(w, K, expTmpPt));
 
       const evil = (isDay && evilState) ? evilAt(expTmpPt, false) : 0;
@@ -1926,6 +2296,7 @@ export function attachV7(K, w) {
       for (let i = 0; i < moverSnaps.length; i++) {
         const sn = moverSnaps[i], m = sn.m;
         m.pose = sn.pose;
+        m.enabled = sn.enabled;
         m.world[0] = sn.wx; m.world[1] = sn.wy; m.world[2] = sn.wz;
         m.curC = sn.curC; m.curS = sn.curS;
         if (sn.col) {
@@ -2047,6 +2418,40 @@ export function attachV7(K, w) {
       },
     };
   });
+  if (!fxGazes.length && evilState && evilState.sectors && evilState.sectors.length) {
+    evilState.sectors.forEach((sc, idx) => {
+      const rect = sc.rect ? sc.rect.slice() : null;
+      let defaultFrom = 180;
+      if (rect) {
+        const rcx = (rect[0] + rect[2]) * 0.5, rcz = (rect[1] + rect[3]) * 0.5;
+        defaultFrom = +(Math.atan2(sc.pivot[1] - rcz, sc.pivot[0] - rcx) * 180 / Math.PI).toFixed(2);
+      }
+      const matchedRoom = rect ? roomAt(OX + (rect[0] + rect[2]) * 0.5, OZ + (rect[1] + rect[3]) * 0.5) : null;
+      const from = (typeof sc.from === 'number') ? sc.from
+        : (matchedRoom && typeof matchedRoom.from === 'number') ? matchedRoom.from
+        : defaultFrom;
+      fxGazes.push({
+        id: `evil_sector_${idx}`,
+        origin: origin.slice(),
+        rect,
+        from,
+        lead: 2.75,
+        mech: {
+          cx: sc.pivot[0],
+          cz: sc.pivot[1],
+          r0: sc.r0,
+          r1: isFinite(sc.r1) ? sc.r1 : 120,
+          arms: 1,
+          armW: sc.halfAngle * 2,
+          center: 0,
+          amp: 44,
+          period: (evilState.motion && evilState.motion.period) || 16,
+          phase: (evilState.motion && evilState.motion.phase) || 0,
+          pillars: sc.pillars ? sc.pillars.map(p => [p[0], p[1], p[2]]) : [],
+        },
+      });
+    });
+  }
 
   const fxEclipseWindows = eclipseSpec
     ? eclipseSpec.windows.map(([f0, f1]) => [+(f0 * w.day).toFixed(4), +(f1 * w.day).toFixed(4)])
@@ -2110,9 +2515,10 @@ export function attachV7(K, w) {
     if (zones) {
       for (let i = 0; i < zones.list.length; i++) {
         const z = zones.list[i];
-        if (z.mechType === 'front' && Array.isArray(z.mech.braziers)) {
-          for (let j = 0; j < z.mech.braziers.length; j++) {
-            const idx = z.mech.braziers[j];
+        const bList = z.mechType === 'front' ? (Array.isArray(z.mech.braziers) ? z.mech.braziers : (Array.isArray(z.mech.sw) ? z.mech.sw : null)) : null;
+        if (bList) {
+          for (let j = 0; j < bList.length; j++) {
+            const idx = bList[j];
             if (!seen.has(idx)) { seen.add(idx); if (swArr[idx]) count++; }
           }
         }
@@ -2239,9 +2645,12 @@ export function attachV7(K, w) {
     }
 
     // 3c. setGaze(near 0..1, inLee bool) + optional setGazePan(pan)
-    if ((zones && zones.hasGaze) || audioState.gazeNear > 0 || audioState.gazeLee) {
-      const gs = (activePlay && !lampNear && zones && zones.hasGaze)
-        ? zones.gazeState(P.pos, t, ecl, swl)
+    const hasSectorGaze = !!(evilState && evilState.sectors && evilState.sectors.length);
+    if ((zones && zones.hasGaze) || hasSectorGaze || audioState.gazeNear > 0 || audioState.gazeLee) {
+      const gs = (activePlay && !lampNear)
+        ? ((zones && zones.hasGaze)
+            ? zones.gazeState(P.pos, t, ecl, swl)
+            : (hasSectorGaze ? evilSectorGazeState(P.pos) : { near: 0, inLee: false, pan: 0 }))
         : { near: 0, inLee: false, pan: 0 };
       const near = +clamp(gs.near, 0, 1).toFixed(3);
       const inLee = !!gs.inLee;
@@ -2281,7 +2690,9 @@ export function attachV7(K, w) {
 
   function onLevelDone() {
     silenceAudioBeds();
-    if (!audioState.rimeRelit && !def.rimeLantern) {
+    if (def.rimeLantern && !audioState.rimeRelit) {
+      relightRimeLantern();
+    } else if (!audioState.rimeRelit && !def.rimeLantern) {
       callAudioHook('onLevelResolved');
     }
   }
@@ -2314,7 +2725,7 @@ export function attachV7(K, w) {
     };
   }
 
-  w.v7 = { movers, zones, braziers, brazier, moonpetals, moonpetal, petalAt, light, apply, tick, sunAt, sky, at, clear, near, zoneAt, speedMul, evalRate, expAt, fx, eclipseAt, eclipseProgress, eclipseCap, onTelegraph, emitTelegraph, emitMoverTelegraph, syncWarns, noteEvilCreep, clearEvilCreep, postHUD, updateAudio, relightRimeLantern, onLevelDone, setSurgeTension, lastDeathKind: null, startCheck, debug };
+  w.v7 = { movers, zones, braziers, brazier, moonpetals, moonpetal, petalAt, lightAt, lightInfoAt, enabled, light, apply, tick, sunAt, sky, at, clear, near, zoneAt, speedMul, evalRate, expAt, fx, eclipseAt, eclipseProgress, eclipseCap, onTelegraph, emitTelegraph, emitMoverTelegraph, syncWarns, noteEvilCreep, clearEvilCreep, postHUD, updateAudio, relightRimeLantern, onLevelDone, setSurgeTension, lastDeathKind: null, startCheck, debug };
 
   // Wrap def lifecycle methods ONCE per def (and supply defaults for pure-data levels)
   if (!def._v7Wrapped) {

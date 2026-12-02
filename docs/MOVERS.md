@@ -102,9 +102,11 @@ Each entry is `{ id, motion, target, telegraph? }`.
 | `target.kind` | Options | Behavior |
 |---|---|---|
 | `'wall'` | `{ size:[w,h,d], yaw?, color?, collide=true, occlude=true, t=0 }` | Box collider in `w.boxes` + box occluder in `w.occ` + mesh. |
-| `'platform'` | `{ size:[w,h,d], yaw?, color?, collide=true, occlude=false, thin=true, surface='stone' }` | Carries Foto using previous live tick pose (immune to solver calls). |
+| `'platform'` | `{ size:[w,h,d], yaw?, color?, collide=true, occlude=false, thin=true, surface='stone', enabledBy? }` | Carries Foto using previous live tick pose (immune to solver calls). Optional `enabledBy: { exposureAt:[x,z], min:0.62, trigger? }` moves collider away and hides mesh when anchor exposure `<= min` (queried via `w.v7.enabled(id)`). |
 | `'cloud'` | `{ r=4, sy=0.35, t=0.15, puffs=5, color=0xffffff }` | `puffs` deterministic spherical occluders in `w.occ` + 1 merged mesh. |
 | `'occluder'` | `{ shape:'box'\|'sph', size?, r?, sy?, t=0 }` | Invisible occluder in `w.occ` only. |
+| `'light'` | `{ shape?:'sph'\|'box', r=3, size?, value=0.75, safe=false, rate?, openF?, sunYMax?, color?, visual=true, pointLight?, lightRange? }` | Data-driven light source read by `w.v7.lightAt(p)` and maxed into exposure live & in solver; when `safe: true`, wins over umbral wall zones and drag. |
+| `'drainZone'` | `{ shape?:'box'\|'sph', size?, r?, rate=50, drag?, scaleWithDrainMul=false, swell=true, visual=true }` | Motion-driven umbral wall drain zone read by `w.v7.zoneAt(p)` & `evalRate` (1 translucent slab). |
 | `'sun'` | `{ sun:'good'\|'evil' }` | Drives that sun's direction and intensity. |
 | `'mesh'` | `{ shape:'box'\|'sph'\|'cyl', size?, r?, color?, cast?, receive? }` | Visual-only moving mesh. |
 
@@ -201,6 +203,7 @@ suns: {
     shadows: true,           // high quality only
     window: [0.04, 0.96],
     motion: { type: 'arc', az: [180, 0], el: 50, window: [0.04, 0.96] },
+    sector: { pivot: [-40, 60], halfAngle: 18, rect: [-16, 0, 16, 120] }, // optional: confines evilAt to a sweeping sector (or array of sectors)
   },
 }
 ```
@@ -313,9 +316,11 @@ const { good, evil } = w.v7.expAt(x, z, clockT + 2.75);
 ## Gate Helpers & Solver Integration
 
 - `w.v7.clear(id, ax, az, bx, bz, pad = 0.4)` — `true` if mover `id`'s footprint does not intersect the padded 2D segment.
-- `w.v7.near(id, x, z, r)` — `true` if mover `id`'s local center is within `r` of `(x, z)`.
-- `w.v7.at(id)` — `{ p, world, yaw, u, kind }`.
-- `w.v7.zoneAt(p, t, sw)` — `{ hit: 'wall'|'shade', staticWall, zoneId } | null`.
+- `w.v7.near(id, x, z, r, opts?)` — `true` if mover `id`'s local center is within `r` of `(x, z)`, optionally filtered by height (`opts: { y: [lo, hi] }` or `{ y: targetY, yTol: 1.0 }`).
+- `w.v7.enabled(id)` — `true` if mover `id`'s `enabledBy` exposure check is currently satisfied (always `true` when `enabledBy` is not declared).
+- `w.v7.lightAt(p, t?)` — max active exposure value (`0..1`) from `kind: 'light'` movers and active moonpetals at world point `p`.
+- `w.v7.at(id)` — `{ p, world, yaw, u, kind }` (`at(id).p[1]` gives the mover's local `y`).
+- `w.v7.zoneAt(p, t, sw)` — `{ hit: 'wall'|'shade', staticWall, zoneId, rate?, drag? } | null`.
 - `w.v7.evalRate(p, t, sw)` — `{ rate, drag, zone, evil, evilExtra, good, eclipse }` (shared rule kernel for `solver.js`).
 
 `solver.js` samples `w.v7.evalRate` on 0.5 s buckets, divides edge step `dt` by `drag` (`0.5` inside static walls), and supports `kind: 'set'` nav acts.

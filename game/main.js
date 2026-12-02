@@ -2070,14 +2070,14 @@ function update(dt) {
 
   const lampNear = nearLamp(P.pos);
   // V7 ENGINE
-  const v7Petal = (!lampNear && W.v7 && W.v7.petalAt) ? W.v7.petalAt(P.pos, clockT) : null;
-  const v7Zone = (!lampNear && !v7Petal && W.v7 && W.v7.zoneAt) ? W.v7.zoneAt(P.pos, clockT, W.sw) : null;
+  const v7LightInfo = (!lampNear && W.v7 && W.v7.lightInfoAt) ? W.v7.lightInfoAt(P.pos, clockT) : null;
+  const v7SafeLight = !!(v7LightInfo && v7LightInfo.safe);
+  const v7Zone = (!lampNear && !v7SafeLight && W.v7 && W.v7.zoneAt) ? W.v7.zoneAt(P.pos, clockT, W.sw) : null;
   const v7Ecl = !!(W.v7 && W.v7.eclipseAt && W.v7.eclipseAt(clockT));
   let v7Sun = sunExposure(P.pos) * (W.v7 && W.v7.light ? W.v7.light.goodIntensity : 1);
   if (v7Ecl) v7Sun = Math.min(v7Sun, W.v7.eclipseCap ?? 0.55);
   if (v7Zone && v7Zone.hit === 'shade') v7Sun = 0;
-  let e = Math.max(v7Sun, W.def && W.def.light ? W.def.light(W, K, P.pos) : 0);
-  if (v7Petal) e = Math.max(e, 0.75);
+  let e = Math.max(v7Sun, v7LightInfo ? v7LightInfo.value : 0, W.def && W.def.light ? W.def.light(W, K, P.pos) : 0);
   // /V7 ENGINE
   expSmooth += (e - expSmooth) * Math.min(1, dt * 8);
   status = lampNear ? 'lamp' : expSmooth > 0.62 ? 'sun' : expSmooth > 0.26 ? 'dapple' : 'shade';
@@ -2109,14 +2109,17 @@ function update(dt) {
     v7DrainPerSec = 0;
     if (W.v7 && !lampNear && !resting) {
       let baseRate = status === 'sun' ? W.rules.sun : status === 'dapple' ? -W.rules.dapple : -(sky.isDay ? W.rules.shade : W.rules.night);
-      if (v7Petal) {
-        baseRate = v7Petal.rate;
+      if (v7SafeLight) {
+        baseRate = v7LightInfo.rate != null ? v7LightInfo.rate : (v7LightInfo.value > 0.62 ? W.rules.sun : v7LightInfo.value > 0.26 ? -W.rules.dapple : -(sky.isDay ? W.rules.shade : W.rules.night));
         meter = Math.min(100, v7PreMeter + baseRate * simDt);
-        status = 'sun';
+        status = v7LightInfo.value > 0.62 ? 'sun' : v7LightInfo.value > 0.26 ? 'dapple' : 'shade';
       } else if (v7Zone && v7Zone.hit === 'wall') {
-        baseRate = -(W.rules.wall ?? 50);
+        baseRate = -(v7Zone.rate ?? W.rules.wall ?? 50);
         meter = v7PreMeter + baseRate * simDt;
         status = 'shade';
+      } else if (v7LightInfo && v7LightInfo.rate != null && v7LightInfo.value >= e - 1e-6) {
+        baseRate = v7LightInfo.rate;
+        meter = Math.min(100, v7PreMeter + baseRate * simDt);
       }
       let ex = 0;
       if (W.v7.light) {
@@ -2523,8 +2526,11 @@ if (CAPTURE) Object.defineProperties(window.__game, Object.getOwnPropertyDescrip
 window.__game.v7 = {
   get info() { return W.v7 ? W.v7.debug() : null; },
   evilAt: (x, y, z) => (W.v7 && W.v7.light) ? W.v7.light.evilAt(new V3(x, y, z)) : 0,
-  expAt: (x, y, z) => { const p = new V3(x, y, z); if (nearLamp(p)) return 2; return Math.max(sunExposure(p) * (W.v7 && W.v7.light ? W.v7.light.goodIntensity : 1), W.def && W.def.light ? W.def.light(W, K, p) : 0); },
+  expAt: (x, y, z) => { const p = new V3(x, y, z); if (nearLamp(p)) return 2; return Math.max(sunExposure(p) * (W.v7 && W.v7.light ? W.v7.light.goodIntensity : 1), W.v7 && W.v7.lightAt ? W.v7.lightAt(p, clockT) : 0, W.def && W.def.light ? W.def.light(W, K, p) : 0); },
   evalAt: (x, y, z) => { const p = new V3(x, y, z); return (W.v7 && W.v7.light) ? W.v7.light.evalAt(p) : { good: sunExposure(p), evil: 0 }; },
+  lightAt: (x, y, z, t) => (W.v7 && W.v7.lightAt) ? W.v7.lightAt(new V3(x, y, z), t ?? clockT) : 0,
+  enabled: id => (W.v7 && W.v7.enabled) ? W.v7.enabled(id) : false,
+  near: (id, x, z, r, opts) => (W.v7 && W.v7.near) ? W.v7.near(id, x, z, r, opts) : false,
   expAtTime: (x, z, t, sw) => (W.v7 && W.v7.expAt) ? W.v7.expAt(x, z, t ?? clockT, sw ?? W.sw) : null,
   makeExpAt: (w = W) => makeExpAt(w),
   get fx() { return W.v7 ? W.v7.fx : null; },

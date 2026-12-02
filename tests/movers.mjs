@@ -1450,8 +1450,6 @@ async function main() {
       const gaze0 = aFx.gazes[0] || null;
       const gaze1 = aFx.gazes[1] || null;
 
-      G.LEVELS.pop();
-      if (pushedZones) G.LEVELS.pop();
       return {
         pureNoDisturb,
         lampExp,
@@ -1518,17 +1516,165 @@ async function main() {
       && artRes.liveOutMeterAfterHalfS < 62,
       `Piece 12: moonpetal +12/s dusk/night light strictly inside r (wins over tide) (${JSON.stringify({ day: artRes.petalDayRate, inR: artRes.petalInRate, dusk: artRes.petalDuskRate, outR: artRes.petalOutRate, liveIn: artRes.livePetalMeterAfter1s, liveOut: artRes.liveOutMeterAfterHalfS })})`);
 
+    // =========================================================================
+    // 17. Level Designer engine gaps 4-8 (set acts, light movers, enabledBy, evil sector, near y)
+    // =========================================================================
+    const gapsRes = await zonesPage.evaluate(() => {
+      const G = __game, K = G.K, V3 = K.V3;
+      const OX = 9800, OZ = 0;
+      const gapDef = {
+        id: 'gaps-4-8-test',
+        name: 'Gaps 4-8 Test',
+        origin: [OX, OZ],
+        day: 120,
+        night: 30,
+        startF: 0.25,
+        floorY: -10,
+        killY: -5,
+        rules: { shade: 14, night: 14, dapple: 3, sun: 30, wall: 50, evil: 45 },
+        drainMul: 1.5,
+        theme: { skyTop: 0x4a86c0, skyHor: 0xffe0c0, skyMix: 0.5, fog: 0xbfd8c8, fogMix: 0.5, fogNear: 70, fogFar: 260, hemi: 1, sun: 1 },
+        startLamp: { x: 0, z: 0, y: 0, kind: 'shrine', name: 'Gap Start', offset: [0, 1.2], face: 0 },
+        suns: {
+          good: { intensity: 1, effect: 'charge' },
+          evil: {
+            color: 0xa040ff, intensity: 1, effect: 'drain', rate: 45, threshold: 0.26, window: [0.04, 0.96],
+            motion: { type: 'static', p: [-Math.cos(0.38), Math.sin(0.38), 0] }, // low in west (-x), shining east (+x)
+            sector: { pivot: [-20, 20], halfAngle: 15, rect: [-10, 0, 10, 40] },
+          },
+        },
+        zones: [
+          { id: 'gapWall', kind: 'wall', mech: 'static', shape: { type: 'box', x: 0, z: 12, w: 8, d: 8 } },
+        ],
+        movers: [
+          // Gap 5: data-driven safe light mover (inside the wall zone, toggled by sw 0)
+          {
+            id: 'safePool',
+            motion: {
+              type: 'keys', period: 1e9, phase: 0.5, unit: 'f', mode: 'clamp',
+              keys: [{ at: 0, p: [0, -60, 12] }, { at: 0.1, p: [0, 0, 12] }, { at: 1, p: [0, 0, 12] }],
+              trigger: { sw: 0, on: 1, rest: 0 },
+            },
+            target: { kind: 'light', r: 3.0, value: 0.75, safe: true },
+          },
+          // Gap 6: cloud shading anchor [6, 20] during t in [0..5) of a 10 s loop, and light-bridge enabledBy it
+          {
+            id: 'anchorShade',
+            motion: {
+              type: 'keys', period: 10, unit: 's', mode: 'loop',
+              keys: [{ at: 0, p: [6, 0, 20] }, { at: 4.9, p: [6, 0, 20] }, { at: 5.0, p: [6, -60, 20] }, { at: 10, p: [6, -60, 20] }],
+            },
+            target: { kind: 'occluder', shape: 'box', size: [4, 2, 4] },
+          },
+          {
+            id: 'lightBridge',
+            motion: { type: 'static', p: [0, -0.5, 24] },
+            target: { kind: 'platform', size: [4, 0.5, 8], enabledBy: { exposureAt: [6, 20], min: 0.62 } },
+          },
+          // Gap 8: bobbing islet moving in y only
+          {
+            id: 'bobIslet',
+            motion: {
+              type: 'keys', period: 10, unit: 's', mode: 'loop',
+              keys: [{ at: 0, p: [0, -0.5, 34] }, { at: 4.9, p: [0, -0.5, 34] }, { at: 5.0, p: [0, -7, 34] }, { at: 10, p: [0, -7, 34] }],
+            },
+            target: { kind: 'platform', size: [4, 0.5, 4] },
+          },
+        ],
+        swInit: () => [0],
+        build(K2, w2) {
+          const fm = new K2.THREE.MeshStandardMaterial({ color: 0x99aa88 });
+          K2.box(OX, -2, OZ + 8, 12, 2, 24, fm, 0, { occlude: false });
+          K2.box(OX, -2, OZ + 36, 12, 2, 16, fm, 0, { occlude: false });
+          w2.goal = { x: OX, y: 0, z: OZ + 40, r: 3 };
+          const nodes = [
+            { name: 'start', p: [OX, 0, OZ + 1.2] },
+            { name: 'sw_node', p: [OX, 0, OZ + 6], act: { sw: 0, kind: 'set', v: 1, label: 'ignite pool' } },
+            { name: 'in_pool', p: [OX, 0, OZ + 12] },
+            { name: 'pre_bridge', p: [OX, 0, OZ + 18] },
+            { name: 'post_bridge', p: [OX, 0, OZ + 30] },
+            { name: 'islet_node', p: [OX, 0, OZ + 34] },
+            { name: 'goal', p: [OX, 0, OZ + 40] },
+          ];
+          const edges = [
+            { a: 0, b: 1, kind: 'walk' },
+            { a: 1, b: 2, kind: 'walk' },
+            { a: 2, b: 3, kind: 'walk' },
+            { a: 3, b: 4, kind: 'walk', gate: w3 => w3.v7.enabled('lightBridge'), gateAll: true, gateName: 'lightBridge' },
+            { a: 4, b: 5, kind: 'walk', gate: w3 => w3.v7.near('bobIslet', 0, 34, 2, { y: [-1.5, 1] }), gateAll: true, gateName: 'bobIslet' },
+            { a: 5, b: 6, kind: 'walk' },
+          ];
+          w2.nav = { nodes, edges, start: 0, goal: 6 };
+          w2.sw = [0];
+        },
+        reset(w2) { w2.sw = [0]; },
+        apply() {},
+        tick() {},
+      };
+      G.LEVELS.push(gapDef);
+      const gi = G.LEVELS.length - 1;
+      G.enter(gi);
+      const w = G.world;
+      // Gap 5 checks: lightAt off when sw=0, 0.75 & beats wall when sw=1
+      K.setSunAt(30); w.def.apply(w, K, 30, true, [0]);
+      const lOff = w.v7.lightAt(new V3(OX, 0, OZ + 12), 30);
+      const rOff = w.v7.evalRate(new V3(OX, 0, OZ + 12), 30, [0]);
+      w.def.apply(w, K, 30, true, [1]);
+      const lOn = w.v7.lightAt(new V3(OX, 0, OZ + 12), 30);
+      const rOn = w.v7.evalRate(new V3(OX, 0, OZ + 12), 30, [1]);
+      // Gap 6 checks: lightBridge disabled at t=32 (mod 10 = 2, shaded) and enabled at t=37 (mod 10 = 7, sunlit)
+      K.setSunAt(32); w.def.apply(w, K, 32, true, [1]);
+      const lbOff = w.v7.enabled('lightBridge');
+      const lbColOffY = w.v7.movers.find(m => m.id === 'lightBridge').colObj.y0;
+      K.setSunAt(37); w.def.apply(w, K, 37, true, [1]);
+      const lbOn = w.v7.enabled('lightBridge');
+      const lbColOnY = w.v7.movers.find(m => m.id === 'lightBridge').colObj.y0;
+      // Gap 7 checks: evil sector (pivot [-20, 20], beam east +x, halfAngle 15 deg, rect [-10, 0, 10, 40])
+      // (0, 20) is directly east of pivot -> angle 0 deg -> inside sector -> evil > 0.5
+      // (0, 35) is 36.8 deg north of east -> outside sector -> evil === 0
+      // (15, 20) is angle 0 deg, but outside rect x <= 10 -> evil === 0
+      const evIn = +w.v7.light.evilAt(new V3(OX + 0, 0, OZ + 20)).toFixed(3);
+      const evOutAng = +w.v7.light.evilAt(new V3(OX + 0, 0, OZ + 35)).toFixed(3);
+      const evOutRect = +w.v7.light.evilAt(new V3(OX + 15, 0, OZ + 20)).toFixed(3);
+      // Gap 8 checks: near() with height band
+      K.setSunAt(32); w.def.apply(w, K, 32, true, [1]); // mod 10 = 2 -> y = -0.5
+      const nearUp = w.v7.near('bobIslet', 0, 34, 2, { y: [-1.5, 1] });
+      K.setSunAt(37); w.def.apply(w, K, 37, true, [1]); // mod 10 = 7 -> y = -7
+      const nearDown2D = w.v7.near('bobIslet', 0, 34, 2);
+      const nearDownY = w.v7.near('bobIslet', 0, 34, 2, { y: [-1.5, 1] });
+      // Gap 4 + 5 + 6 + 8 solver integration check
+      const solOk = G.solve(gi, { margin: 15 });
+      const solNoAct = G.solve(gi, { act: false });
+      return {
+        lOff, rOffRate: rOff.rate, lOn, rOnRate: rOn.rate, rOnDrag: rOn.drag,
+        lbOff, lbColOffY, lbOn, lbColOnY,
+        evIn, evOutAng, evOutRect,
+        nearUp, nearDown2D, nearDownY,
+        solOk: solOk.ok, solActs: (solOk.steps || []).filter(s => s.type === 'act').length,
+        solNoActOk: solNoAct.ok,
+      };
+    });
+    check(gapsRes.lOff === 0 && gapsRes.rOffRate === -50 && gapsRes.lOn === 0.75 && gapsRes.rOnRate === 30 && gapsRes.rOnDrag === 1,
+      `Gap 5: light mover target {kind:'light', safe:true} drives lightAt & beats umbral wall (${JSON.stringify(gapsRes)})`);
+    check(gapsRes.lbOff === false && gapsRes.lbColOffY === -80 && gapsRes.lbOn === true && gapsRes.lbColOnY === -0.5,
+      `Gap 6: platform enabledBy:{exposureAt, min} toggles collider & w.v7.enabled() (off=${gapsRes.lbOff}/${gapsRes.lbColOffY}, on=${gapsRes.lbOn}/${gapsRes.lbColOnY})`);
+    check(gapsRes.evIn > 0.5 && gapsRes.evOutAng === 0 && gapsRes.evOutRect === 0,
+      `Gap 7: suns.evil.sector confines evilAt to sweeping sector & rect (in=${gapsRes.evIn}, outAng=${gapsRes.evOutAng}, outRect=${gapsRes.evOutRect})`);
+    check(gapsRes.nearUp === true && gapsRes.nearDown2D === true && gapsRes.nearDownY === false,
+      `Gap 8: near(id, x, z, r, {y:[lo,hi]}) filters by height (up=${gapsRes.nearUp}, down2D=${gapsRes.nearDown2D}, downY=${gapsRes.nearDownY})`);
+    check(gapsRes.solOk && gapsRes.solActs === 1 && !gapsRes.solNoActOk,
+      `Gap 4-8 solver integration: one-way 'set' act + light mover + enabledBy bridge + near(y) solves cleanly (ok=${gapsRes.solOk}, acts=${gapsRes.solActs}, noAct=${gapsRes.solNoActOk})`);
+
     await zonesPage.close();
 
     // Perf for sandbox-zones on mobile
-    const zonesMobCdp = await mobilePage.context().newCDPSession(mobilePage);
     await mobilePage.goto(`${srv.url}?capture&autoplay&q=mobile&level=sandbox-zones`, { waitUntil: 'load', timeout: 90000 });
     await mobilePage.waitForFunction(() => !!(window.__game && window.__game.v7 && window.__game.frame), { timeout: 60000 });
     const zonesMobCalls = await mobilePage.evaluate(() => { __game.hideCard(); __game.frame(3, true); return __game.info().calls; });
     await mobilePage.evaluate(() => { __game.enter(__game.level); __game.frame(20, false); });
-    await zonesMobCdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+    await mobileCdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
     const zonesMob4x = await mobilePage.evaluate(() => { const N = 45, t0 = performance.now(); for (let i = 0; i < N; i++) __game.frame(1, false); return +((performance.now() - t0) / N).toFixed(2); });
-    await zonesMobCdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+    await mobileCdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
     console.log(`PERF sandbox-zones: drawCalls(high=${zonesRes.callsHigh}, mobile=${zonesMobCalls}), sim4x(mobile=${zonesMob4x}ms)`);
     check(zonesMobCalls < 150 && zonesMob4x < 16, `sandbox-zones mobile perf ok (calls=${zonesMobCalls}, sim4x=${zonesMob4x}ms)`);
 
