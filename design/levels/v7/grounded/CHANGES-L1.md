@@ -161,3 +161,62 @@ All of these are 134–178 s (well over 100 s). The start-to-goal careful path i
 A 100+ s lamp wait at the finale is safe but slow. Paul's rule: Neon does design thinking; do **not** redesign the windows without a Neon call. One Neon follow-up was tried at 5:19 AM ET (`agy --model=gemini-4-neon-high`, prompt in `lumen-design-notes/v7/grounded/neon-evening-wait-prompt.txt`) and returned **429 Individual quota reached, resets in ~140 h 28 m**. Left as an open item: consider a second short later window so arrivals in 0.62–0.90 wait tens of seconds, not 2–3 minutes, while keeping the 0.52–0.62 careful window and the evening west-lane closure. No window change in this commit.
 
 Post-polish harness (high / mobile / low, 5:20–5:33 AM ET): identical to Patch 2 — careful **76.6 s**, minM **39**, 3 waits, rush fail, sprint fail, teach no-wait PASS, **56 runs, 0 soft-locks, worst 190 s**, ERRORS []. Telegraphs now list `evil` lead 2.75 as well.
+
+## 2026-12-02 (America/New_York, ~7:13–8:00 AM) — Crestwatch late-arrival fix (executor design; Neon still 429)
+
+Paul authorized design without Neon until quota resets. Level 1 only, applied in the 2436086 lab on top of `977afca`. Data-only; no new engine APIs.
+
+### Reasoning
+
+A second `act3RidgeShade` clear window is required so arrivals at `f = 0.62–0.90` do not wait 134–178 s for next-day `0.52`. Constraints:
+
+- Keep the `0.52–0.62` careful window (start-to-goal still times the East Ridge mark).
+- Do not reopen the Playtester always-sunny west apron (local `x ≈ -10` to `-5` at `f = 0.74 / 0.78 / 0.82`). That means the second clear cannot include those `f`.
+- Every late arrival `f` must still need a timing read (no-wait fails).
+- Wait at the finale should be tens of seconds, target ≤ 40 s.
+
+Probe (natural Act 3 light with ridge shade forced off, `expAt` / `evalRate` / solver, `f = 0.50–0.96`):
+
+- Evening sun already throws cloud shadows east. With ridge shade off, no-wait from Crestwatch **passes** at `0.62, 0.66, 0.70, 0.78, 0.82, 0.86, 0.90` (fails only at `0.74` and `0.94`). Cloud phase (`0–1` in steps of `0.05`) does not change those late no-wait results; it only moves minM in the `0.52` window. A cloud-phase-only fix cannot force a timing read after `0.84`.
+- Therefore the second ridge clear must start after `0.82` (west lane stays shaded at the Playtester times) and early enough that a `0.62` arrival waits ≤ 40 s, **plus** a sun-direction-independent gate so leaving immediately at `0.86` / `0.90` (inside the late clear) still dies.
+- A single late clear long enough to finish the ~8.7–10.3 s crossing and opening by `~0.87` necessarily contains `0.90`. A shade-window-only design cannot both serve `0.62` in ≤ 40 s and make `0.90` no-wait fail. A short full-width **wall** pulse (`kind: wall`, existing API, drain 50/s, telegraph 2.75 s) across the basin, plus a safe `leeSunPatch` (same pattern as `driftSunPatch`) so careful play can wait in the lee rather than through night, solves that. `act3WestShade` (always-on shade on `x ≈ -11` to `-5`) keeps the west apron dark even when the ridge is later clear (`act3_w1` at `x = -4.2` stays open).
+
+Windows were tuned in-solver. Opening the ridge at `0.84` (not `0.86`) lets a `0.62` arrival walk to the lee patch and slip through just before the late gate, in **36.7 s**. The gate starts at `0.86` so a `0.82` no-wait cannot finish the 8.7 s crossing in the pre-gate gap.
+
+### Old → new
+
+| key | old (`977afca`) | new | why |
+|---|---|---|---|
+| `act3RidgeShade.windows` | `[[0, 0.52], [0.62, 1.0]]` (clear only `0.52–0.62`) | `[[0, 0.52], [0.62, 0.84]]` (clear `0.52–0.62` and after `0.84`) | Second evening gap so late arrivals are not stuck until next-day `0.52`. `0.74 / 0.78 / 0.82` stay in shade. |
+| **new** `act3LateGate` | — | kind wall, same box as the ridge shade, windows `[[0.86, 0.925]]`, telegraph 2.75 | Timing read inside the late gap. No-wait at `0.62–0.90` fails; careful waits at Crestwatch or `lee_sanctuary` and still finishes before night. |
+| **new** `act3WestShade` | — | kind shade, box `x=-8, z=230.5, w=6, d=38`, always on, telegraph 2.75 | Closes the sun-side west apron (`x ≈ -10` to `-5`) even when the ridge is clear. |
+| **new** `leeSunPatch` | — | static safe light `r:2.4, value:0.85` at `(0, 3.56, 229)` | Safe mid-path rest in the lee of `leeMonolith` (evening lee is otherwise drain 21/s). Same mover API as `driftSunPatch`. |
+| `act3Cloud` phase | `0.25` | unchanged | Phase sweep could not replace the late gate. |
+
+### Arrival-f sweep (high, margin 31, start at `crestwatch_lamp`, sw1 on, m0=100)
+
+| arrive f | old wait (to next-day 0.52) | new careful (total / waits) | minM | no-wait |
+|---|---|---|---|---|
+| 0.52 (open) | 0 s | 8.9 s, no wait | 63 | PASS minM 55, 8.7 s |
+| 0.55 (open) | 0 s | 8.7 s, no wait | 96 | PASS minM 96, 8.7 s |
+| 0.62 | **178 s** | **36.7 s**, lee_sanctuary 28 s | 41 | FAIL |
+| 0.66 | 170 s | 30.3 s, crest 8 s + lee 12 s | 41 | FAIL |
+| 0.70 | 166 s | 24.6 s, crest 2 s + lee 12 s | 49 | FAIL |
+| 0.74 | 160 s | 18.1 s, lee 2+6 s | 64 | FAIL |
+| 0.78 | 154 s | 27.4 s, crest 6 s + lee 10 s | 52 | FAIL |
+| 0.82 | 146 s | 21.0 s, lee 10 s | 77 | FAIL |
+| 0.86 | 140 s | 18.4 s, g_4_212 8 s | 72 | FAIL |
+| 0.90 | **134 s** | **11.7 s** | 52 | FAIL |
+
+All late waits are 11.7–36.7 s (≤ 40). West-lane samples at `0.74 / 0.78 / 0.82` stay drain 21 (ridge + west shade); at `0.86–0.925` they are drain 50 (late gate) or 21 (west shade) after the gate. The `0.52–0.62` window is unchanged.
+
+### Harness (high / mobile / low, identical; same light samples)
+
+- careful **74.6 s**, minM **39**, legMax **13.7 s**, 3 waits: Inked `g_4_156` 6 s @ f=0.259; Bell `p2_wait` 10 s @ f=0.335; Two Suns `lee_sanctuary` 4 s @ f=0.489 (still a timing read; walk/sprint no-wait from Crestwatch FAIL, careful pass minM 61).
+- rush FAIL; sprint-rush FAIL.
+- teach no-wait to Spinegate PASS minM 50 in 23.6 s.
+- All three puzzle legs: walk no-wait FAIL, sprint no-wait FAIL, careful pass.
+- Audit 56 runs (7 cps × 4 sw × 2 t), **0 soft-locks**, worst **188 s**. ERRORS [].
+- peakFront **2.4**; all telegraphs **2.75** (including `act3LateGate`, `act3WestShade`, evil); drainMul **1.5**; evil **40**; maxSlopeDeg **20**.
+
+The 5:20 AM open item is closed.
