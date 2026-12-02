@@ -2,6 +2,7 @@
 // Built on the real v7 engine (game/movers.js, game/zones.js, game/audio-hooks.js) with no stubs/shims.
 // Map convention: 1 cell = 4 m; harness x (along level) -> local +z (north), harness row z -> local x (middle row = 0).
 import { buildWorld as buildFirstLightWorld, L1_THEME } from './assets/worlds/L1/first-light.world.js';
+import { LEGACY_GOOD_ORBIT } from './orbits.js';
 
 const CELL = 4;
 const OFF = -60;
@@ -596,19 +597,18 @@ function buildL1Terrain() {
   };
 }
 
-const L1_EVIL_MOTION = (() => {
-  const el = 20 * Math.PI / 180, A = 34 * Math.PI / 180, uo = 0.25;
-  const dir = a => [-Math.cos(a) * Math.cos(el), Math.sin(el), Math.sin(a) * Math.cos(el)];
-  return {
-    type: 'keys', period: 20, unit: 'f', mode: 'pingpong',
-    keys: [
-      { at: 0, p: dir(-A), i: 0 },
-      { at: uo - 0.01, p: dir(-A + 2 * A * (uo - 0.01)), i: 0 },
-      { at: uo, p: dir(-A + 2 * A * uo), i: 1 },
-      { at: 1, p: dir(A), i: 1 },
-    ],
-  };
-})();
+// L1 three-body sky (docs/ORBITS.md). PLACEHOLDER pattern until the Level Designer specs L1's orbit: it reproduces the
+// v7.1 timing so every L1 puzzle keeps its solver plan.
+//   good sun : the legacy day arc (rises due east, apex ~29 deg toward the south, sets due west, one day).
+//   bad sun  : a small circle 20 deg above the western horizon, sweeping bearing 236 -> 304 and back every 20 s; it
+//              rests (no drain) for the first quarter of each sweep (u < 0.24), then drains along its sector.
+//   world    : Foto's world holds still (no precession) in L1, so the lee behind each stone is stable to learn.
+const L1_ORBIT = {
+  world: { yaw: 0, precess: null },
+  good: { ...LEGACY_GOOD_ORBIT },
+  evil: { period: 20, mode: 'pingpong', sweep: [-34, 34], node: 270, tilt: 90, lat: 20, on: [[0.24, 1]], ramp: 0.01 },
+  look: { evil: 'anti', dormant: 0.55 },
+};
 
 const L1_WALKABLE_POLY = [[-12, 0], [12, 0], [12, 34], [10, 34], [10, 56], [12, 56], [12, 86], [8, 86], [8, 138], [14, 138], [14, 154], [8, 158], [8, 174], [14, 178], [14, 246], [10, 246], [10, 264], [-10, 264], [-10, 246], [-14, 246], [-14, 178], [-8, 174], [-8, 158], [-14, 154], [-14, 138], [-8, 138], [-8, 86], [-12, 86], [-12, 56], [-10, 56], [-10, 34], [-12, 34]
 ];
@@ -619,7 +619,7 @@ const L1_FIRST_LIGHT = {
   sub: 'Dawn meadow valley — tutorial & two-sun basin',
   goalName: 'First Bloom',
   intro: "Follow the morning sun north and kindle the First Bloom.",
-  outro: 'Foto kindled the First Bloom — yet the red-violet sun still hangs on the western ridge.',
+  outro: 'Foto kindled the First Bloom — yet the dark sun still hangs on the western ridge.',
   origin: [21000, 0],
   day: 160,
   night: 40,
@@ -669,6 +669,11 @@ const L1_FIRST_LIGHT = {
     {"id": "driftCloud2", "audioKind": "cloud", "telegraph": {"lead": 2.75}, "motion": {"type": "path", "points": [[3.5, 11.0, 221], [3.5, 11.0, 169]], "period": 26, "phase": 0.385, "mode": "loop"}, "target": {"kind": "cloud", "r": 6.5, "sy": 0.35, "t": 0.08, "puffs": 5}},
     {"id": "act3Cloud", "audioKind": "cloud", "telegraph": {"lead": 2.75}, "motion": {"type": "path", "points": [[12, 11.5, 237], [-12, 11.5, 237]], "period": 20, "phase": 0.25, "mode": "pingpong"}, "target": {"kind": "cloud", "r": 6.5, "sy": 0.35, "t": 0.08, "puffs": 5}},
   ],
+  orbit: L1_ORBIT,
+  // Art hook points (game/art-hooks.js, docs/ORBITS.md). Empty until Art ships the new L1 models; fill with AssetLib node
+  // names, e.g. models: { pastureGate: 'Gate_Pasture', sluiceGate: 'Gate_Sluice', cloud: 'Cloud_Cumulus_A' },
+  // swap: { Tree_Elder_A: 'Tree_Meadow_A' }. Unknown / unloaded names fall back to today's visuals.
+  art: { models: {}, swap: {} },
   suns: {
     good: { intensity: 1, effect: 'charge' },
     evil: {
@@ -678,7 +683,6 @@ const L1_FIRST_LIGHT = {
       rate: 40,
       threshold: 0.26,
       window: [0.24, 0.96],
-      motion: L1_EVIL_MOTION,
       telegraph: { lead: 2.75 },
       sector: [{ pivot: [-38, 229], halfAngle: 20, rect: [-16, 206, 16, 256], from: 180 }],
     },
@@ -714,7 +718,7 @@ const L1_FIRST_LIGHT = {
     {"id": "tut_drift", "area": {"type": "circle", "x": 0, "z": 178, "r": 5.5}, "marker": {"x": 0, "z": 178, "y": 5.4}, "title": "Drift", "desktop": "A dark front sweeps the drift. Rest in the lit patch ahead, then follow behind it to ring the bell.", "touch": "A dark front sweeps the drift. Rest in the lit patch ahead, then follow behind it to ring the bell.", "dur": 6.5},
     {"id": "tut_sunpatch", "area": {"type": "circle", "x": -2, "z": 184, "r": 4.5}, "marker": {"x": -2, "z": 184, "y": 5.2}, "title": "Safe Light", "desktop": "Rest in this light until the front passes, then go ring the bell.", "touch": "Hold Rest in this light until the front passes, then go ring the bell.", "dur": 6},
     {"id": "tut_two_suns", "area": {"type": "circle", "x": 0, "z": 210, "r": 5.5}, "marker": {"x": 0, "z": 210, "y": 5.9}, "title": "Ridge", "desktop": "The ridge shades the basin until the East Ridge mark. Rest here until then.", "touch": "The ridge shades the basin until the East Ridge mark. Rest here until then.", "dur": 6},
-    {"id": "tut_red_sun", "area": {"type": "box", "x": 0, "z": 216, "w": 28, "d": 4}, "marker": {"x": 0, "z": 229, "y": 5.5}, "title": "Red Sun", "desktop": "The red sun burns in the open. Shelter behind the stone, then go.", "touch": "The red sun burns in the open. Shelter behind the stone, then go.", "dur": 5.5},
+    {"id": "tut_red_sun", "area": {"type": "box", "x": 0, "z": 216, "w": 28, "d": 4}, "marker": {"x": 0, "z": 229, "y": 5.5}, "title": "Dark Sun", "desktop": "The dark sun drinks your light in the open. Shelter behind the stone, then go.", "touch": "The dark sun drinks your light in the open. Shelter behind the stone, then go.", "dur": 5.5},
   ],
   build(K, w) {
     const { THREE } = K;
@@ -724,7 +728,7 @@ const L1_FIRST_LIGHT = {
 
     // Integrate Art's grounded Dawn Meadow world (5-surface Neon WebP splat terrain, far skirt,
     // skyline, groundcover, kit set-dressing cast:false, stream ribbons, First Bloom beacon, 3-act lighting)
-    buildFirstLightWorld(K, w, { OX, OZ }, { quality: K.rawQuality || K.quality });
+    buildFirstLightWorld(K, w, { OX, OZ }, { quality: K.rawQuality || K.quality, art: L1_FIRST_LIGHT.art });
     // Restore engine physics/solver terrain instance (with resolvePlayer, inBounds, raycastSun, v00->v11 groundAt)
     w.terrain = physTerrain;
 

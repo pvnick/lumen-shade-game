@@ -3,6 +3,8 @@
 import { createZones, evalZoneHit } from './zones.js';
 import { callAudioHook, VALID_TELEGRAPH_KINDS } from './audio-hooks.js';
 import { createTriggerSystem } from './triggers.js';
+import { moverModelSpec, artModel } from './art-hooks.js';
+import { compileOrbit, evalSunOrbitU, conjunctionWindows, sepDeg, LEGACY_GOOD_ORBIT } from './orbits.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -116,6 +118,14 @@ function evalOrbit(m, tw, sw, ctx) {
   return { p, yaw, u };
 }
 
+// three-body sky (game/orbits.js, docs/ORBITS.md): a sun body on a tilted orbit / small circle / keyed sky path
+function evalSunOrbit(m, tw, sw, ctx) {
+  const P = resolvePeriod(m.period, ctx);
+  const u = computeU(tw, P, m.phase, m.mode || 'loop', m.ease, m.trigger, sw, true);
+  const day = (ctx && ctx.day) || 120;
+  return evalSunOrbitU(m, u, tw, { day, cycle: (ctx && ctx.cycle) || day + ((ctx && ctx.night) || 30) });
+}
+
 function evalKeys(m, tw, sw, ctx) {
   const keys = m.keys || [];
   if (!keys.length) return { p: [0, 0, 0], yaw: 0, u: 0 };
@@ -216,6 +226,7 @@ export function evalMotion(m, t, sw, ctx) {
     case 'orbit': out = evalOrbit(m, tw, sw, ctx); break;
     case 'keys': out = evalKeys(m, tw, sw, ctx); break;
     case 'arc': out = evalArc(m, tw, sw, ctx); break;
+    case 'sunorbit': out = evalSunOrbit(m, tw, sw, ctx); break;
     case 'static':
     default: {
       const p = m.p ? [m.p[0], m.p[1], m.p[2]] : [0, 0, 0];
@@ -481,7 +492,7 @@ export function resolveLevelParam(param, levels, sandboxLevels) {
 export function attachV7(K, w) {
   const def = w.def;
   if (!def) return null;
-  const hasV7 = !!(def.movers || def.suns || def.walls || def.startLamp || (def.drainMul != null) || def.clouds || def.zones || def.eclipse || def.braziers || def.rooms || def.moonpetals || def.moonpetalPools || def.triggers || def.terrain);
+  const hasV7 = !!(def.movers || def.suns || def.walls || def.startLamp || (def.drainMul != null) || def.clouds || def.zones || def.eclipse || def.braziers || def.rooms || def.orbit || def.moonpetals || def.moonpetalPools || def.triggers || def.terrain);
   if (!hasV7) return null;
 
   const { THREE, V3 } = K;
@@ -568,9 +579,16 @@ export function attachV7(K, w) {
   }
 
   // 4. Two suns setup
-  const sunsSpec = def.suns || {};
+  // 4a. Orbit (three-body sky): compile def.orbit into the two sun motions; every other sun field stays as authored
+  const orbitSpec = compileOrbit(def.orbit);
+  const sunsSpec = { ...(def.suns || {}) };
+  if (orbitSpec) {
+    if (orbitSpec.good) sunsSpec.good = { ...(sunsSpec.good || {}), motion: orbitSpec.good };
+    if (orbitSpec.evil) sunsSpec.evil = { ...(sunsSpec.evil || {}), motion: orbitSpec.evil };
+  }
   const goodSpec = sunsSpec.good || null;
   const evilSpec = sunsSpec.evil || null;
+  const antiLook = !!(orbitSpec && orbitSpec.evil && orbitSpec.look.evil === 'anti');
   const goodState = {
     color: goodSpec && goodSpec.color !== undefined ? new THREE.Color(goodSpec.color) : null,
     intensity: goodSpec && goodSpec.intensity !== undefined ? goodSpec.intensity : 1,
@@ -683,6 +701,14 @@ export function attachV7(K, w) {
     return evilState;
   }
   if (evilSpec) ensureEvil(evilSpec);
+  const ANTI_LIGHT = (orbitSpec && orbitSpec.look.antiLight) ?? 1.25;
+  const antiSun = { dir: new V3(-1, 0.3, 0).normalize(), k: 0, active: false, actMul: 1, enabled: antiLook,
+    setAct(mode) { this.actMul = mode === 'hidden' ? 0.6 : mode === 'smudge' ? 0.8 : 1; } };
+  if (antiLook && evilState) {
+    evilState.light.color.setRGB(0.45, 0.95, 0.4);          // subtracted: removes green most -> violet-dark
+    evilState.tintMesh.material.color.setHex(0x3a1466);     // exposed-cell ground cue reads as darkness, not red
+    evilState.tintMesh.material.opacity = 0.4;
+  }
 
   // 5. Movers (including def.clouds shorthand)
   const rawMovers = (def.movers || []).slice();
@@ -767,6 +793,13 @@ export function attachV7(K, w) {
         w.occ.push(m.occObj);
         if (m.motion.trigger || m.motion.swOffset) triggeredOccludes = true;
       }
+      // Art hook (game/art-hooks.js): a named model skins the box (gate, doors, props); collider/occluder unchanged
+      const artMdl = artModel(K, moverModelSpec(def, spec), [sw, sh, sd], { base: 'center' });
+      if (artMdl) {
+        w.group.add(artMdl);
+        m.mesh = artMdl;
+        m.artModel = artMdl.name;
+      } else {
       const mat = new THREE.MeshStandardMaterial({
         color: tg.color ?? (kind === 'platform' ? 0xc4a472 : 0x8e867c),
         roughness: 0.9,
@@ -778,6 +811,7 @@ export function attachV7(K, w) {
       meshObj.receiveShadow = true;
       w.group.add(meshObj);
       m.mesh = meshObj;
+      }
     } else if (kind === 'cloud') {
       const r = tg.r ?? 4;
       const sy = tg.sy ?? 0.35;
@@ -802,10 +836,18 @@ export function attachV7(K, w) {
         w.occ.push(o);
         m.occList.push(o);
       }
-      const key = `${puffs}|${sy}|${col}`;
-      let cb = cloudBatches.get(key);
-      if (!cb) cloudBatches.set(key, cb = { sy, puffs, color: col, list: [] });
-      cb.list.push({ m, r, tg });
+      // Art hook: a named cloud model replaces the procedural puffs (the occluding puff spheres stay the rule)
+      const cloudMdl = artModel(K, moverModelSpec(def, spec), [r * 2, r * sy * 2, r * 2], { base: 'center' });
+      if (cloudMdl) {
+        w.group.add(cloudMdl);
+        m.mesh = cloudMdl;
+        m.artModel = cloudMdl.name;
+      } else {
+        const key = `${puffs}|${sy}|${col}`;
+        let cb = cloudBatches.get(key);
+        if (!cb) cloudBatches.set(key, cb = { sy, puffs, color: col, list: [] });
+        cb.list.push({ m, r, tg });
+      }
       if (m.motion.trigger || m.motion.swOffset) triggeredOccludes = true;
     } else if (kind === 'occluder') {
       const shape = tg.shape || 'box';
@@ -965,14 +1007,23 @@ export function attachV7(K, w) {
   let curSw = def.swInit ? def.swInit(w) : [];
 
   // 5c. Eclipse configuration + auto-generated w.events + telegraph hook
-  const eclipseSpec = def.eclipse
-    ? (Array.isArray(def.eclipse)
-        ? { windows: def.eclipse, swell: 4, dim: 'dapple', lead: 2.75 }
+  let eclipseDef = def.eclipse;
+  if (!eclipseDef && orbitSpec && orbitSpec.eclipse && orbitSpec.good && orbitSpec.evil) {
+    const oe = orbitSpec.eclipse;
+    const wins = conjunctionWindows(t => ({
+      good: dirFromPose(evalMotion(orbitSpec.good, t, [], ctx), orbitSpec.good),
+      evil: dirFromPose(evalMotion(orbitSpec.evil, t, [], ctx), orbitSpec.evil),
+    }), w.day, oe.sepDeg ?? 8, oe.step ?? 0.25, oe.minDur ?? 1);
+    if (wins.length) eclipseDef = { windows: wins, swell: oe.swell ?? 4, dim: oe.dim || 'dapple', lead: oe.lead ?? 2.75 };
+  }
+  const eclipseSpec = eclipseDef
+    ? (Array.isArray(eclipseDef)
+        ? { windows: eclipseDef, swell: 4, dim: 'dapple', lead: 2.75 }
         : {
-            windows: def.eclipse.windows || [],
-            swell: def.eclipse.swell ?? 4,
-            dim: def.eclipse.dim || 'dapple',
-            lead: def.eclipse.lead ?? 2.75,
+            windows: eclipseDef.windows || [],
+            swell: eclipseDef.swell ?? 4,
+            dim: eclipseDef.dim || 'dapple',
+            lead: eclipseDef.lead ?? 2.75,
           })
     : null;
   const eclipseSwell = eclipseSpec ? eclipseSpec.swell : 0;
@@ -2087,13 +2138,30 @@ export function attachV7(K, w) {
       const d = evilState.dir;
       const up = K.smooth(0.02, 0.15, d.y);
       const on = evilState.active && o.isDay && up > 0;
-      evilState.light.intensity = on ? 2.6 * up * evilState.curIntensity : 0;
+      // anti-light (orbit look 'anti'): a NEGATIVE directional light subtracts a green-heavy colour, so lit ground
+      // darkens toward violet where the bad sun sees it, while its shadow (the lee) stays untouched.
+      evilState.light.intensity = on ? (antiLook ? -ANTI_LIGHT : 2.6) * up * evilState.curIntensity : 0;
       const eTgtY = w.terrain ? P.pos.y : 0;
       evilState.light.target.position.set(P.pos.x, eTgtY, P.pos.z);
       evilState.light.position.set(P.pos.x + d.x * 110, eTgtY + d.y * 110, P.pos.z + d.z * 110);
-      const showDisc = evilState.active && o.isDay && d.y > -0.04;
-      evilState.disc.visible = showDisc;
-      evilState.core.visible = showDisc;
+      if (antiLook) {
+        // the bad sun is always in the sky by day: dormant (outside its drain window / resting part of its orbit) it is a
+        // smaller, fainter dark disc; drawn by the sky shader (main.js uAnti*), 0 extra draw calls. The act ladder
+        // (L1 acts.js) scales it through antiSun.setAct().
+        const fade = K.smooth(-0.06, 0.06, d.y);
+        const act = antiSun.actMul;
+        const k = o.isDay ? fade * act * (evilState.active ? 0.55 + 0.45 * Math.min(1, evilState.curIntensity) : orbitSpec.look.dormant) : 0;
+        antiSun.k = k;
+        antiSun.dir.copy(d);
+        antiSun.active = !!(evilState.active && o.isDay);
+        evilState.disc.visible = false;
+        evilState.core.visible = false;
+      }
+      const showDisc = !antiLook && evilState.active && o.isDay && d.y > -0.04;
+      if (!antiLook) {
+        evilState.disc.visible = showDisc;
+        evilState.core.visible = showDisc;
+      }
       if (showDisc) {
         const cp = K.camera.position;
         evilState.disc.position.set(cp.x + d.x * 380, cp.y + d.y * 380, cp.z + d.z * 380);
@@ -2999,7 +3067,24 @@ export function attachV7(K, w) {
     };
   }
 
-  w.v7 = { movers, zones, braziers, brazier, moonpetals, moonpetal, petalAt, lightAt, lightInfoAt, enabled, light, apply, tick, sunAt, sky, at, clear, near, zoneAt, speedMul, evalRate, expAt, fx, eclipseAt, eclipseProgress, eclipseCap, onTelegraph, emitTelegraph, emitMoverTelegraph, syncWarns, noteEvilCreep, clearEvilCreep, postHUD, updateAudio, relightRimeLantern, onLevelDone, setSurgeTension, triggers, evalTriggersForSolver: triggers ? triggers.evalForSolver : null, get counterSunOverride() { return triggers ? triggers.counterSunOverride : null; }, lastDeathKind: null, startCheck, debug };
+  const legacyGood = compileOrbit({ good: LEGACY_GOOD_ORBIT }).good;
+  // orbitAt(t): both suns at level clock t (pure; does not touch live state). Used by __game.v7.orbitAt and tests.
+  function orbitAt(t = curT, sw = w.sw) {
+    const tw = wrapTime(t, ctx);
+    const gm = goodState.motion || legacyGood;
+    const g = dirFromPose(evalMotion(gm, tw, sw, ctx), gm);
+    let e = null, ei = 0;
+    if (evilState && evilState.motion) {
+      const pe = evalMotion(evilState.motion, tw, sw, ctx);
+      e = dirFromPose(pe, evilState.motion); ei = pe.i ?? 1;
+    }
+    const r4 = v => v.map(x => +x.toFixed(4));
+    const be = v => { const az = ((Math.atan2(v[0], v[2]) * 180 / Math.PI) % 360 + 360) % 360; return [+az.toFixed(2), +(Math.asin(clamp(v[1], -1, 1)) * 180 / Math.PI).toFixed(2)]; };
+    return { t: tw, f: +(tw / w.day).toFixed(4), isDay: tw < w.day, orbit: !!orbitSpec, good: r4(g), goodAzEl: be(g), evil: e ? r4(e) : null, evilAzEl: e ? be(e) : null,
+      evilI: +(+ei).toFixed(3), sepDeg: e ? +sepDeg(g, e).toFixed(2) : null, eclipse: eclipseAt(t) };
+  }
+  const orbit = { spec: orbitSpec, def: def.orbit || null, at: orbitAt, antiSun };
+  w.v7 = { movers, zones, orbit, orbitAt, antiSun, braziers, brazier, moonpetals, moonpetal, petalAt, lightAt, lightInfoAt, enabled, light, apply, tick, sunAt, sky, at, clear, near, zoneAt, speedMul, evalRate, expAt, fx, eclipseAt, eclipseProgress, eclipseCap, onTelegraph, emitTelegraph, emitMoverTelegraph, syncWarns, noteEvilCreep, clearEvilCreep, postHUD, updateAudio, relightRimeLantern, onLevelDone, setSurgeTension, triggers, evalTriggersForSolver: triggers ? triggers.evalForSolver : null, get counterSunOverride() { return triggers ? triggers.counterSunOverride : null; }, lastDeathKind: null, startCheck, debug };
 
   // Wrap def lifecycle methods ONCE per def (and supply defaults for pure-data levels)
   if (!def._v7Wrapped) {

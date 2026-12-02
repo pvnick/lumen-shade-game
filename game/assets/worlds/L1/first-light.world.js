@@ -13,6 +13,7 @@ import {
 } from '../../terrain/terrain-gen.js';
 import { buildGroundcover } from '../groundcover.js';
 import { buildSkyline } from '../skyline.js';
+import { artSwapName } from '../../../art-hooks.js';
 import { placeCluster, buildMergedDressing } from '../dressing.js';
 import {
   L1_ACT_TRIGGERS,
@@ -490,7 +491,11 @@ export function buildWorld(K, w, B, opts = {}) {
   const beats = opts.beats || L1_BEATS;
   const useMerged = !!(K.lib && typeof K.lib._parts === 'function');
   const placedDressing = [];
-  const collector = useMerged ? (nodeName, tr) => { placedDressing.push({ node: nodeName, ...tr }); } : K;
+  // Art hook (game/art-hooks.js): opts.art.swap renames dressing nodes (trees / props) to Art's new models when loaded
+  const swapArt = opts.art && opts.art.swap ? (n) => artSwapName(K, opts.art, n) : (n) => n;
+  const collector = useMerged
+    ? (nodeName, tr) => { placedDressing.push({ node: swapArt(nodeName), ...tr }); }
+    : (opts.art && opts.art.swap ? { ...K, artInst: (n, tr, o) => K.artInst(swapArt(n), tr, o) } : K);
   let dressingPlaced = 0;
   for (const beat of beats) {
     for (const cl of (beat.clusters || [])) {
@@ -579,6 +584,7 @@ export function buildWorld(K, w, B, opts = {}) {
         sun: skyCtx.sun,
         skyline,
         counterSun: skyCtx.counterSun,
+        antiSun: w.v7 ? w.v7.antiSun : null,
         camera: K.camera,
         sunDir: K.sunDir,
         _csDir: actCtx._csDir,

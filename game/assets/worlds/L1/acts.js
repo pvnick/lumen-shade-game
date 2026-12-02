@@ -368,8 +368,13 @@ export function applyL1Acts(THREE, ctx, actState) {
     ctx.skyline.setTint(actState.skylineTint, actState.skylineMix);
   }
 
-  // Reuse v7fx Counter-Sun (never invents a new sun system)
-  if (ctx.counterSun && ctx.camera && ctx.sunDir) {
+  // v7.2 orbit: the bad sun lives in the sky shader at its orbit position (always visible by day); the act ladder now
+  // only scales its presence (hidden -> faint, smudge -> growing, full -> full). The fixed Counter-Sun prop is retired.
+  if (ctx.antiSun && ctx.antiSun.enabled) {
+    ctx.antiSun.setAct(actState.counterSunMode);
+    if (ctx.counterSun) ctx.counterSun.object.visible = false;
+  } else if (ctx.counterSun && ctx.camera && ctx.sunDir) {
+    // Reuse v7fx Counter-Sun (never invents a new sun system)
     const csDir = counterSunDir(THREE, actState.counterSunAzDeg, actState.counterSunElDeg, ctx._csDir);
     ctx.counterSun.clearRoom();
     ctx.counterSun.update(ctx.camera, ctx.sunDir, {

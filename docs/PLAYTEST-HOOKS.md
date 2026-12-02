@@ -26,6 +26,11 @@ window.__game.renderOnce()
 - Returns `{ calls, tris }`.
 - Absent (`undefined`) unless `?norender` is in the URL query string.
 
+### Orbit sky (v7.2)
+- `__game.v7.orbitAt(t?)` → `{ f, isDay, good, goodAzEl, evil, evilAzEl, evilI, sepDeg, eclipse }`: both suns at level clock `t` (default: now). See docs/ORBITS.md.
+- `__game.v7.orbit` → `{ def, anti: { k, active, act } }` (null on levels without an orbit def).
+- With `?norender`, `__game.renderOnce({ look: [x, y, z], lift })` aims the camera along a world direction, raised `lift` m, for one frame. Use it for sky screenshots.
+
 ## Combined Usage
 
 Combine both flags for fast, deterministic headless playtests with zero GPU cost until a screenshot is needed:

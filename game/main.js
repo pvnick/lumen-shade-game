@@ -282,12 +282,13 @@ const skyU = {
   uSun: { value: new V3(0, 1, 0) }, uMoon: { value: new V3(0, 1, 0) }, uTop: { value: new THREE.Color() }, uHor: { value: new THREE.Color() },
   uSunCol: { value: new THREE.Color(1, 0.8, 0.5) }, uNight: { value: 0 }, uTime: windU,
   uPano: { value: null }, uPanoAmt: { value: 0.85 },   // v6.1: painterly pastel cloud panorama (Gemini 4 Neon), drifting slowly
+  uAnti: { value: new V3(-1, 0.3, 0).normalize() }, uAntiK: { value: 0 },   // v7.2 orbit: the bad sun as an inverse light (0 = off)
 };
 skyU.uPano.value = (() => { const t = texLoader.load(DREAM.sky_pano); t.wrapS = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; return t; })();
 const sky = new THREE.Mesh(new THREE.SphereGeometry(500, 32, 16), new THREE.ShaderMaterial({
   uniforms: skyU, side: THREE.BackSide, depthWrite: false, fog: false,
   vertexShader: `varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
-  fragmentShader: `varying vec3 vDir; uniform vec3 uSun, uMoon, uTop, uHor, uSunCol; uniform float uNight, uTime, uPanoAmt; uniform sampler2D uPano;
+  fragmentShader: `varying vec3 vDir; uniform vec3 uSun, uMoon, uTop, uHor, uSunCol; uniform float uNight, uTime, uPanoAmt; uniform sampler2D uPano; uniform vec3 uAnti; uniform float uAntiK;
   void main(){
     vec3 d = normalize(vDir); float h = d.y;
     vec3 col = mix(uHor, uTop, pow(clamp(h, 0.0, 1.0), 0.5));
@@ -308,6 +309,21 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(500, 32, 16), new THREE.Shad
     col += uSunCol * smoothstep(0.99935, 0.9996, sd) * 9.0;
     float rays = 0.5 + 0.5 * sin(atan(dot(d, cross(uSun, vec3(0.0,1.0,0.0))), dot(d, vec3(0.0,1.0,0.0))) * 24.0 + uTime * 0.2);
     col += uSunCol * pow(sd, 120.0) * rays * 0.6;
+    // v7.2 the bad sun: an inverse light. A dark-violet corona swallows the sky around a near-black disc with a thin
+    // violet rim and slow dark rays; strength uAntiK (0 = absent). Angular radius ~2.6 deg (the good sun ~2.1 deg).
+    if (uAntiK > 0.001) {
+      float ad = max(dot(d, uAnti), 0.0);
+      vec3 t1 = normalize(cross(uAnti, abs(uAnti.y) > 0.98 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0))); vec3 t2 = cross(uAnti, t1);
+      float ang = atan(dot(d, t2), dot(d, t1));
+      float drays = 0.65 + 0.35 * sin(ang * 11.0 + uTime * 0.15) * sin(ang * 5.0 - uTime * 0.09);
+      float cor = pow(ad, 9.0) * 0.55 + pow(ad, 70.0) * 0.6 * drays + pow(ad, 400.0) * 0.5;
+      col = mix(col, vec3(0.045, 0.008, 0.08), clamp(cor * uAntiK, 0.0, 0.92));
+      float disc = smoothstep(0.99886, 0.99905, ad);
+      float rim = smoothstep(0.99850, 0.99890, ad) * (1.0 - smoothstep(0.99895, 0.99920, ad));
+      // the disc is a hole in the sky even when dormant; only its corona and rim grow with uAntiK
+      col = mix(col, vec3(0.02, 0.0, 0.045), disc * clamp(0.92 + 0.08 * uAntiK, 0.0, 1.0));
+      col = mix(col, vec3(0.36, 0.1, 0.72), rim * clamp(0.35 + 0.55 * uAntiK, 0.0, 0.9));
+    }
     vec3 sp = d * 260.0; vec3 cell = floor(sp);
     float r = fract(sin(dot(cell, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
     float star = step(0.986, r) * smoothstep(0.45, 0.0, length(fract(sp) - 0.5)) * (0.55 + 0.45 * sin(uTime * 2.5 + r * 90.0));
@@ -2216,6 +2232,10 @@ function updateSky() {
         }
         v7CounterSun.update(camera, sunDir, { mode, eclipse: eVis.approach, travel: v7TravelTmp.set(0, 0, 1) });
       }
+      // v7.2 orbit levels: the sky shader draws the bad sun at its orbit position; the fixed Counter-Sun prop is retired
+      const anti = W.v7.antiSun && W.v7.antiSun.enabled ? W.v7.antiSun : null;
+      skyU.uAntiK.value = anti ? anti.k : 0;
+      if (anti) skyU.uAnti.value.copy(anti.dir);
       if (W._groundedWorld && W._groundedWorld.applySky) {
         W._groundedWorld.applySky({
           skyU,
@@ -2228,8 +2248,10 @@ function updateSky() {
           goalReached: state === 'levelwon' || !!W._goalReached,
         });
       }
+      if (anti && v7CounterSun) v7CounterSun.object.visible = false;
     }
   } else if (v7fx) {
+    skyU.uAntiK.value = 0;
     v7fx.umbral.uSwell.value = 0;
     v7fx.umbral.uPulse.value = 0;
     if (v7CounterSun) v7CounterSun.object.visible = false;
@@ -3460,7 +3482,10 @@ if (FAST) {
   };
 }
 if (NORENDER) {
-  window.__game.renderOnce = () => {
+  // o.look = [x, y, z]: aim the camera along a world direction, o.lift = raise it (m), for this one frame (test-only; orbit sky shots)
+  window.__game.renderOnce = (o) => {
+    if (o && o.lift) camera.position.y += o.lift;
+    if (o && o.look) camera.lookAt(camera.position.x + o.look[0], camera.position.y + o.look[1], camera.position.z + o.look[2]);
     renderScene();
     return { calls: renderer.info.render.calls, tris: renderer.info.render.triangles };
   };
@@ -3499,6 +3524,8 @@ window.__game.v7 = {
     return { ok: bd <= 1.5 + 1e-6, dist: isFinite(bd) ? +bd.toFixed(3) : Infinity, maxDist: 1.5, lamp: best ? best.name : null, inRing: !!(best && bd < best.r), warned: false };
   },
   evalMotion,
+  orbitAt: t => (W.v7 && W.v7.orbitAt) ? W.v7.orbitAt(t ?? clockT) : null,
+  get orbit() { return (W.v7 && W.v7.orbit) ? { def: W.v7.orbit.def, anti: { k: +W.v7.antiSun.k.toFixed(3), active: W.v7.antiSun.active, act: W.v7.antiSun.actMul } } : null; },
   lowLightWarnDue,
   hookLog,
   clearHookLog,
