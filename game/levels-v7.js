@@ -535,6 +535,98 @@ const L1_FIRST_LIGHT = makeLevel({
   },
 });
 
+// ================================================================ L2 The Elder Canopy
+const L2_ROWS = [
+  '########################################################################',
+  '###################.##########........####a#############################',
+  '###################.##########.######.####d#############################',
+  '#S................L.##########L######.L.......====....L................G',
+  '###################.##########.#########################################',
+  '###################............#########################################',
+  '########################################################################',
+];
+
+const L2_ELDER_CANOPY = makeLevel({
+  id: 'v7-elder-canopy',
+  name: 'The Elder Canopy',
+  sub: 'Swaying boughs, Elder sun swing, root-bell bridge',
+  goalName: 'Heartwood Bloom',
+  intro: 'Cross each swaying bough as it swings away. Go up the east span, wait at the Noon Bough Lantern, ring the root-bell, then cross the Heartwood early and in rhythm.',
+  outro: 'Foto reached the Heartwood.',
+  origin: [22000, 0],
+  day: 160,
+  night: 40,
+  startF: 0.12,
+  rules: R(14),
+  drainMul: 1.5,
+  floorSurface: 'wood',
+  floorColor: 0x8e7c64,
+  theme: { skyTop: 0x3b6e5c, skyHor: 0xd8e0b8, skyMix: 0.52, fog: 0x9ab89e, fogMix: 0.55, fogNear: 65, fogFar: 240, hemi: 0.95, sun: 1.1 },
+  rows: L2_ROWS,
+  pitChars: '=',
+  roofMode: 'zone',
+  lampNames: ['Rootlamp', 'East Bough Lantern', 'Noon Bough Lantern', 'Root-bell Lamp', 'Heartwood Lamp'],
+  swInit: [0],
+  marks: [
+    { f: 0.47, label: 'Noon', color: '#ffd98a' },
+    { f: 0.55, label: 'East', color: '#c4a6ff' },
+    { f: 0.72, label: 'Heart', color: '#ff8a7a' },
+  ],
+  rooms: [
+    { id: 'r1_rootlamp', cellRect: [1, 1, 18, 5], role: 'default' },
+    { id: 'r2_elderwall', cellRect: [19, 1, 38, 5], role: 'default' },
+    { id: 'r3_rootbell', cellRect: [39, 1, 53, 5], role: 'default' },
+    { id: 'r4_heartwood', cellRect: [54, 1, 71, 5], role: 'combine' },
+  ],
+  acts: {
+    a: { sw: 0, kind: 'set', v: 1, label: 'ring the root-bell', prop: 'Bell_Root', say: 'A deep bell tolls; the Heartwood bridge lowers.' },
+  },
+  gates: {
+    '=': { name: 'Heartwood bridge', open: (w, sw) => !!sw[0] },
+  },
+  mech: H => {
+    const sway = (id, x0, x1, amp, width, period, phaseFrac) => {
+      H.zone({
+        id,
+        kind: 'wall',
+        audioKind: 'bough-hiss',
+        mech: { type: 'sway', amp: amp * CELL, period, phase: phaseFrac * period },
+        shape: { type: 'band', axis: 'x', center: 0, width: width * CELL },
+        rect: H.localRect([x0, 3, x1, 3]),
+        telegraph: { lead: 2.75, text: 'Swaying bough approaching' },
+      });
+    };
+    sway('boughA', 4, 6, 2.5, 2.5, 12, 0);
+    sway('boughB', 8, 10, 2.5, 2.5, 12, 0.21);
+    sway('boughC', 12, 14, 2.5, 2.5, 12, 0.42);
+    // Elder trunk shadow: west span shaded until noon, east span from f 0.55
+    H.windowZone('elderMorning', [31, 1, 37, 1], [[0, 0.47]], { kind: 'wall', audioKind: 'sunswing' });
+    H.windowZone('elderAfternoon', [20, 5, 29, 5], [[0.55, 1.0]], { kind: 'wall', audioKind: 'sunswing' });
+    sway('boughBell', 44, 45, 2.5, 2, 10, 0.1);
+    H.windowZone('heartShadow', [60, 3, 64, 3], [[0.72, 0.97]], { kind: 'wall', audioKind: 'sunswing' });
+    sway('boughH1', 57, 58, 2.5, 2, 9, 0);
+    sway('boughH2', 67, 68, 2.5, 2, 9, 0.5);
+    // Heartwood bridge: platform that lowers when the root-bell rings
+    const b = H.rectBox([46, 3, 49, 3]);
+    H.mover({
+      id: 'heartBridge',
+      audioKind: 'bridge',
+      motion: {
+        type: 'keys', period: 1e9, phase: 0.5, unit: 'f', mode: 'clamp',
+        keys: [{ at: 0, p: [b.x, -8, b.z] }, { at: 0.1, p: [b.x, -0.5, b.z] }, { at: 1, p: [b.x, -0.5, b.z] }],
+        trigger: { sw: 0, on: 1, rest: 0 },
+      },
+      target: { kind: 'platform', size: [CELL, 0.5, b.d], color: 0x8a6a48, surface: 'wood' },
+    });
+  },
+  extraBuild: (K, w, B) => {
+    B.placeArt(K, w, 'Tree_Elder_A', B.OX - 16, 0, B.OZ + 110, { s: 1.4, cast: false });
+    B.placeArt(K, w, 'Tree_Elder_B', B.OX + 16, 0, B.OZ + 160, { s: 1.3, cast: false });
+    B.placeArt(K, w, 'Tree_Elder_C', B.OX - 16, 0, B.OZ + 250, { s: 1.4, cast: false });
+  },
+});
+
 export const V7_LEVELS = [
   L1_FIRST_LIGHT,
+  L2_ELDER_CANOPY,
 ];
