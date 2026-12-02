@@ -152,8 +152,8 @@ Nothing here needs game code except the patches listed under "Game patches". Cop
 
 | Patch | Files | What |
 |---|---|---|
-| `0001-sfx-gain-rebalance.patch` | `sfx.js`, `movers.js` | Footstep, land and warn levels against the measured hierarchy; no other behaviour change. |
-| `0002-v7-no-double-triggers.patch` | `main.js`, `movers.js` | No `sfx('warn')` for `v7_tele_*` keys when v7audio is up (the telegraph hook already sounds); interactables can set `sfx: 'none'`. |
+| `0001-sfx-gain-rebalance.patch` | `sfx.js` | SAMPLES gains (footsteps, land, warn and others) against the measured hierarchy; no other behaviour change. |
+| `0002-v7-no-double-triggers.patch` | `main.js`, `movers.js` | The old mixer cues no longer sound on top of the v7 hooks when v7audio is up: `warn` for `v7_tele_*` keys, the low-light `warn` (the heartbeat is the warning), `burn` (setBurning has it), `creep` for evil creeps, sundial/eclipse `open` / `tick` events, and the brazier interactable (`sfx: 'none'`; `setBrazierChord` has the whoomp). Hints still show. |
 | `0003-vine-climb-sound.patch` | `main.js`, `audio-hooks.js` | Calls `onClimbStep`. |
 | `0004-ios-unlock-latch.patch` | `touch.js` | The one-shot unlock no longer latches before the context really runs (iOS needs `touchend` or `click`). |
 | `0005-footstep-surfaces-no-repeat.patch` | `sfx.js` | `sfx.footstep(surface)` takes any terrain name (`meadow, flowers, dirt, path, sand, moss, gravel, cobble, bridge, log, puddle, ...`), maps it onto the five footstep files with its own pitch, level and tone, and never repeats the previous variation. `sfxLog` still records `footstep-<file>`. Unknown names play grass. |
