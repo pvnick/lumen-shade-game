@@ -877,6 +877,22 @@ function setGazePan(pan) {
   if (gazePan) ramp(gazePan.pan, clamp(pan, -1, 1), 0.08);
 }
 
+let climbAlt = false;
+function cueClimbStep() {
+  climbAlt = !climbAlt;
+  const k = climbAlt ? 1 : 0.94;
+  playNoiseBurst({ peak: 0.065, attack: 0.012, decay: 0.085, f: 1850 * k, Q: 3.2 });
+  playTone({ type: 'sine', f0: (climbAlt ? 988 : 880), f1: (climbAlt ? 988 : 880), peak: 0.035, attack: 0.008, decay: 0.12 });
+}
+function onClimbStep() {
+  if (!ensureReady()) return;
+  if (!liveNow()) return;
+  const t = clockMs();
+  if (t - (onClimbStep._t || -1e9) < 140) return; // one rustle per reach, never a buzz
+  onClimbStep._t = t;
+  cueClimbStep();
+}
+
 function onRimeLanternRelight() {
   if (!ensureReady()) return;
   if (allow('rime', 0)) cueRimeThenResolve();
@@ -1232,6 +1248,7 @@ export const hooks = {
   onLevelResolved,
   setSurgeTension,
   setGazePan,
+  onClimbStep,   // game patch 0003: one soft rustle per reach while climbing
 };
 
 export async function connectAudioHooks(path) {
@@ -1280,6 +1297,7 @@ export const cues = {
   resolve: () => onLevelResolved(),
   rime: () => onRimeLanternRelight(),
   heartbeat: () => pulseHeartbeat(),
+  'climb-step': () => cueClimbStep(),
 };
 
 const api = {
