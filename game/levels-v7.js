@@ -519,61 +519,589 @@ function makeLevel(spec) {
   return def;
 }
 
-// ================================================================ L1 First Light (expanded tutorial, absorbs Vale)
-const L1_ROWS = [
-  '##############################################################################',
-  '###############...WW..........###############################................#',
-  '###############...WW...WW.....#.................#############................#',
-  '#S............L...WW...WW.....L.................Lrrrr^^^....L.WWWWWW..WWWWWW.G',
-  '###############...WW...WW.....#.................#############................#',
-  '###############........WW.....###############################................#',
-  '##############################################################################',
+// ================================================================ L1 First Light (grounded dawn-meadow tutorial + 3-act Counter-Sun)
+function buildL1Terrain() {
+  const ox = -40, oz = -10, w = 80, d = 280, res = 2;
+  const nX = w / res + 1, nZ = d / res + 1;
+  const heights = new Float32Array(nX * nZ);
+  const ss = (a, b, x) => { const u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
+  for (let iz = 0; iz < nZ; iz++) {
+    const z = oz + iz * res;
+    // Valley floor spine elevation (all ramps <= 5.7 deg; Bloom Knoll step at z=246)
+    const floor = 1.0
+      + 1.0 * ss(74, 84, z)
+      + 1.0 * ss(166, 176, z)
+      + 0.5 * ss(200, 208, z)
+      + (z >= 246 ? 0.8 + 0.2 * ss(246, 250, z) : 0);
+    for (let ix = 0; ix < nX; ix++) {
+      const x = ox + ix * res;
+      let y = floor;
+      // Meadow Brook (z=36..38.2) with 14-deg walk-out ramp on south bank x=-8..-5
+      if (z >= 36 && z <= 38 && Math.abs(x) <= 10) y = 0.2;
+      if (z >= 32 && z < 36 && x >= -8 && x <= -5) y = 0.2 + 0.8 * (36 - z) / 4;
+      // Sluice Ditch (z=189..191, x=-12..-5) with 14-deg walk-out ramp x=-12..-10
+      if (z >= 189 && z <= 191 && x >= -12 && x <= -5) y = 2.2;
+      if (z >= 186 && z < 189 && x >= -12 && x <= -10) y = 2.2 + 0.8 * (189 - z) / 3;
+      // Bloom Knoll optional east ramp (x=5..8, z=242..246, 14 deg)
+      if (z >= 242 && z < 246 && x >= 5 && x <= 8) y = 3.5 + 0.8 * (z - 242) / 4;
+      // Walkable corridor half-width
+      const hw = (z >= 86 && z <= 136) ? 8.5 : (z < 86 ? 12 : 14);
+      // West Escarpment (high in Act 1-2 to block 20-deg Counter-Sun; notched in Act 3 burn windows)
+      if (x < -hw) {
+        const dx = -hw - x;
+        const notch = (z >= 215 && z <= 225) || (z >= 233 && z <= 245);
+        const maxRise = notch ? 0.5 : (z <= 198 ? 11.0 : 6.0);
+        y += maxRise * ss(0, 14, dx);
+      }
+      // East Flank (low in Act 1 so dawn sun floods spawn; gentle rise in Act 2-3)
+      if (x > hw) {
+        const dx = x - hw;
+        const maxRise = z < 66 ? 1.5 : 6.5;
+        y += maxRise * ss(0, 16, dx);
+      }
+      heights[iz * nX + ix] = +y.toFixed(3);
+    }
+  }
+  return {
+    origin: [ox, oz],
+    size: [w, d],
+    res,
+    heights,
+    surface: 'grass',
+    maxSlopeDeg: 22,
+    tex: 'ground_detail',
+    tileSize: 10,
+    color: 0x86ab68,
+    lowColor: 0x678a56,
+    highColor: 0xa0b47c,
+    cliffColor: 0x6f6a62,
+    pathColor: 0xcab68c,
+    paths: [
+      { width: 3.4, points: [[0, 6], [0, 35], [0, 39], [0, 58], [0, 82], [-2.5, 108], [0, 135], [5, 144], [0, 152], [0, 160], [5.5, 163], [0, 167], [-5.5, 171], [0, 178], [-2, 184], [0, 198], [0, 210], [4.2, 220], [0, 229], [-4.2, 238], [0, 246], [0, 256]] },
+      { width: 2.2, points: [[0, 59], [2.4, 59.5]] },
+      { width: 2.2, points: [[-2, 184], [-7.5, 188], [-7.5, 192], [-7.5, 195], [0, 196]] },
+    ],
+    colorAt(lx, lz, h, ny, col) {
+      // Brook & ditch beds: cool damp river stone
+      if ((lz >= 35.5 && lz <= 38.6 && Math.abs(lx) <= 10.5) || (lz >= 188.5 && lz <= 191.5 && lx >= -12.5 && lx <= -4.5)) {
+        col.setRGB(0.36, 0.48, 0.52);
+        return;
+      }
+      // Subtle atmospheric biome shift north into Act 3 basalt basin
+      const act3 = Math.max(0, Math.min(1, (lz - 196) / 28));
+      if (act3 > 0) {
+        col.r = col.r * (1 - act3 * 0.16) + 0.05 * act3;
+        col.g = col.g * (1 - act3 * 0.22);
+        col.b = col.b * (1 - act3 * 0.10) + 0.08 * act3;
+      }
+    },
+    surfaces: [
+      { rect: [-2.2, 7, 2.2, 13], surface: 'stone' },
+      { rect: [-4, 246, 4, 260], surface: 'stone' },
+      { rect: [-10, 35.5, 10, 38.5], surface: 'stone' },
+      { rect: [-12, 188.5, -5, 191.5], surface: 'stone' },
+    ],
+  };
+}
+
+const L1_EVIL_MOTION = (() => {
+  const el = 20 * Math.PI / 180, A = 34 * Math.PI / 180, uo = 0.35;
+  const dir = a => [-Math.cos(a) * Math.cos(el), Math.sin(el), Math.sin(a) * Math.cos(el)];
+  return {
+    type: 'keys', period: 20, unit: 'f', mode: 'pingpong',
+    keys: [
+      { at: 0, p: dir(-A), i: 0 },
+      { at: uo - 0.01, p: dir(-A + 2 * A * (uo - 0.01)), i: 0 },
+      { at: uo, p: dir(-A + 2 * A * uo), i: 1 },
+      { at: 1, p: dir(A), i: 1 },
+    ],
+  };
+})();
+
+const L1_WALKABLE_POLY = [
+  [-12, 0], [12, 0], [12, 34], [10, 34], [10, 56], [12, 56], [12, 86],
+  [8, 86], [8, 138], [14, 138], [14, 246], [10, 246], [10, 264],
+  [-10, 264], [-10, 246], [-14, 246], [-14, 138], [-8, 138], [-8, 86],
+  [-12, 86], [-12, 56], [-10, 56], [-10, 34], [-12, 34],
 ];
 
-const L1_FIRST_LIGHT = makeLevel({
+const L1_FIRST_LIGHT = {
   id: 'v7-first-light',
   name: 'First Light',
-  sub: 'Tutorial — Dawn Shrine, umbral hedges, drifting clouds, evening tunnel',
+  sub: 'Dawn meadow valley — tutorial & two-sun basin',
   goalName: 'First Bloom',
-  intro: 'Wait at the <b>Dawn Shrine</b> (press <b>E</b> at any lamp) until the sun clears the Spine, walk around the umbral hedges, let the cloud pass, wait for the evening sun into the tunnel, and read the two cloud lanes.',
-  outro: 'Foto reached the First Bloom.',
+  intro: 'WASD to move, Space to jump, E to interact and rest at lamps — follow the morning sun north to kindle the First Bloom.',
+  outro: 'Foto kindled the First Bloom — yet the red-violet sun still hangs on the western ridge.',
   origin: [21000, 0],
   day: 160,
   night: 40,
-  startF: 0.10,
-  rules: R(14),
+  startF: 0.08,
+  floorY: -12,
+  killY: -10,
   drainMul: 1.5,
-  floorSurface: 'grass',
-  floorColor: 0xb8c89a,
-  rows: L1_ROWS,
-  roofMode: 'slab',
-  tunnelOpenWest: true,
-  lampNames: ['Dawn Shrine', 'Hedgegate Lamp', 'Meadow Stone', 'Ledge Lamp', 'Bloom Lamp'],
+  rules: { shade: 14, night: 14, dapple: 3, sun: 30, wall: 50, evil: 40 },
+  theme: { skyTop: 0x4a86c0, skyHor: 0xffe0c0, skyMix: 0.52, fog: 0xbfd8c8, fogMix: 0.52, fogNear: 75, fogFar: 280, hemi: 1.0, sun: 1.12 },
+  swInit: () => [0, 0],
+  terrain: buildL1Terrain(),
+  bounds: { walkable: L1_WALKABLE_POLY, lips: 0.5 },
+  startLamp: { x: 0, z: 10, kind: 'shrine', name: 'Dawn Shrine', face: 0, offset: [0, 1.2] },
+  walls: [
+    { id: 'cairnEave',      height: 2.4,  thick: 1.6, color: 0x8b8374, segments: [[6.0, 68, 6.0, 74]] },
+    { id: 'spineWall',      height: 4.0,  thick: 1.6, color: 0x7a7268, segments: [[3.6, 88, 3.6, 130]] },
+    { id: 'eastRidgeWall',  height: 5.2,  thick: 1.6, color: 0x6c665f, segments: [[7.5, 214, 7.5, 232]] },
+    { id: 'leeMonolith',    height: 5.5,  thick: 1.6, color: 0x625d5a, segments: [[-6.5, 226, -6.5, 232]] },
+    { id: 'westEscarpment', height: 12.0, thick: 4.0, color: 0x5c6852, segments: [[-20, 0, -20, 196]] },
+    // Non-occluding logs & pasture/sluice fences
+    { id: 'jumpLogs', height: 0.8, thick: 1.2, occlude: false, color: 0x6d4f37, segments: [[-8, 47, 8, 47], [-2.5, 167, 2.5, 167]] },
+    { id: 'fences',   height: 2.4, thick: 0.7, occlude: false, color: 0x7b634b, segments: [[-13, 62, -2.1, 62], [2.1, 62, 13, 62], [-14, 198, -2.2, 198], [2.2, 198, 14, 198]] },
+  ],
+  zones: [
+    { id: 'umbralIntro', kind: 'wall', mech: 'static', telegraph: { lead: 2.75 }, shape: { type: 'box', x: -2.5, z: 144, w: 7.0,  d: 2.4 } },
+    { id: 'hedgeS',      kind: 'wall', mech: 'static', telegraph: { lead: 2.75 }, shape: { type: 'box', x: -4.5, z: 163, w: 13.0, d: 2.4 } },
+    { id: 'hedgeN',      kind: 'wall', mech: 'static', telegraph: { lead: 2.75 }, shape: { type: 'box', x:  4.5, z: 171, w: 13.0, d: 2.4 } },
+    { id: 'driftHedgeW', kind: 'wall', mech: 'static', telegraph: { lead: 2.75 }, shape: { type: 'box', x: -3.5, z: 191, w: 2.4,  d: 10.0 } },
+    { id: 'act3UmbralS', kind: 'wall', mech: 'static', telegraph: { lead: 2.75 }, shape: { type: 'box', x: -1.5, z: 220, w: 7.0,  d: 2.4 } },
+    { id: 'act3UmbralN', kind: 'wall', mech: 'static', telegraph: { lead: 2.75 }, shape: { type: 'box', x:  2.5, z: 238, w: 9.0,  d: 2.4 } },
+  ],
+  movers: [
+    { id: 'pastureGate', motion: { type: 'keys', period: 1, unit: 'f', mode: 'clamp', trigger: { sw: 0, on: 1, rest: 0 }, keys: [{ at: 0, p: [0, 1.0, 62] }, { at: 1, p: [0, -6, 62] }] }, target: { kind: 'wall', size: [4.2, 2.2, 0.6], occlude: false, color: 0x8d6e52 } },
+    { id: 'sluiceGate',  motion: { type: 'keys', period: 1, unit: 'f', mode: 'clamp', trigger: { sw: 1, on: 1, rest: 0 }, keys: [{ at: 0, p: [0, 3.0, 198] }, { at: 1, p: [0, -6, 198] }] }, target: { kind: 'wall', size: [4.4, 2.8, 0.8], occlude: false, color: 0x6f5a74 } },
+    { id: 'meadowCloudIntro', audioKind: 'cloud', telegraph: { lead: 2.75 }, motion: { type: 'path', points: [[-12, 10.5, 154], [12, 10.5, 154]], period: 20, phase: 0.0,  mode: 'pingpong' }, target: { kind: 'cloud', r: 6.0, sy: 0.35, t: 0.08, puffs: 5 } },
+    { id: 'hedgeCloud',       audioKind: 'cloud', telegraph: { lead: 2.75 }, motion: { type: 'path', points: [[12, 10.5, 167], [-12, 10.5, 167]], period: 22, phase: 0.0,  mode: 'pingpong' }, target: { kind: 'cloud', r: 6.5, sy: 0.35, t: 0.08, puffs: 5 } },
+    { id: 'driftCloud1',      audioKind: 'cloud', telegraph: { lead: 2.75 }, motion: { type: 'path', points: [[-7.5, 11.0, 206], [-7.5, 11.0, 178]], period: 22, phase: 0.0, mode: 'loop' },     target: { kind: 'cloud', r: 6.5, sy: 0.35, t: 0.08, puffs: 5 } },
+    { id: 'driftCloud2',      audioKind: 'cloud', telegraph: { lead: 2.75 }, motion: { type: 'path', points: [[3.5, 11.0, 206], [3.5, 11.0, 178]],   period: 22, phase: 0.5, mode: 'loop' },     target: { kind: 'cloud', r: 6.5, sy: 0.35, t: 0.08, puffs: 5 } },
+    { id: 'act3Cloud',        audioKind: 'cloud', telegraph: { lead: 2.75 }, motion: { type: 'path', points: [[12, 11.5, 237], [-12, 11.5, 237]],    period: 20, phase: 0.25, mode: 'pingpong' }, target: { kind: 'cloud', r: 6.5, sy: 0.35, t: 0.08, puffs: 5 } },
+  ],
+  suns: {
+    good: { intensity: 1, effect: 'charge' },
+    evil: {
+      color: 0xb828ff,
+      intensity: 1,
+      effect: 'drain',
+      rate: 40,
+      threshold: 0.26,
+      window: [0.24, 0.96],
+      motion: L1_EVIL_MOTION,
+      sector: [{ pivot: [-38, 229], halfAngle: 17, rect: [-16, 206, 16, 256], from: 180 }],
+    },
+  },
   marks: [
-    { f: 0.27, label: 'Spine', color: '#ffd98a' },
-    { f: 0.72, label: 'Ledge', color: '#ffae6e' },
+    { f: 0.27, label: 'Spine',      color: '#ffd98a' },
+    { f: 0.44, label: 'East Ridge', color: '#ffae6e' },
   ],
   rooms: [
-    { id: 'r1_spine', cellRect: [1, 1, 14, 5], role: 'default' },
-    { id: 'r2_hedges', cellRect: [15, 1, 30, 5], role: 'default' },
-    { id: 'r3_meadow', cellRect: [31, 1, 48, 5], role: 'default' },
-    { id: 'r4_ledge', cellRect: [49, 1, 60, 5], role: 'default' },
-    { id: 'r5_bloom', cellRect: [61, 1, 77, 5], role: 'combine' },
+    { id: 'act1_meadow', rect: [-16,   0, 16,  84], role: 'default', counterSunMode: 'hidden' },
+    { id: 'act2_spine',  rect: [-16,  84, 16, 138], role: 'default', counterSunMode: 'smudge', from: 180 },
+    { id: 'act2_hedges', rect: [-16, 138, 16, 206], role: 'default', counterSunMode: 'smudge', from: 180 },
+    { id: 'act3_basin',  rect: [-16, 206, 16, 266], role: 'combine', counterSunMode: 'full',   from: 180 },
   ],
-  extraWalls: [{ height: 3, thick: 2, color: 0x8a8070, segments: [[3.2, 6, 3.2, 54]] }],
-  mech: H => {
-    H.mover({ id: 'meadowCloudA', audioKind: 'cloud', motion: { type: 'path', points: [[0, 9, 196], [0, 9, 96]], period: 33, phase: 0.0, mode: 'loop' }, target: { kind: 'cloud', r: 7, sy: 0.35, t: 0.08, puffs: 5 } });
-    H.mover({ id: 'meadowCloudB', audioKind: 'cloud', motion: { type: 'path', points: [[0, 9, 210], [0, 9, 110]], period: 33, phase: 0.0, mode: 'loop' }, target: { kind: 'cloud', r: 7, sy: 0.35, t: 0.08, puffs: 5 } });
-    H.mover({ id: 'bloomWest', audioKind: 'cloud', motion: { type: 'path', points: [[-7, 9, 316], [-7, 9, 236]], period: 27, phase: 0.0, mode: 'loop' }, target: { kind: 'cloud', r: 6, sy: 0.35, t: 0.08, puffs: 5 } });
-    H.mover({ id: 'bloomEast', audioKind: 'cloud', motion: { type: 'path', points: [[7, 9, 316], [7, 9, 236]], period: 27, phase: 0.5, mode: 'loop' }, target: { kind: 'cloud', r: 6, sy: 0.35, t: 0.08, puffs: 5 } });
+  events: [
+    { id: 'b1_dawn',            once: true, when: { f: 0.08 },                         fx: { birds: 1.0, dread: 0.0, skyHor: 0xffe0c0, counterSunMode: 'hidden' } },
+    { id: 'b2_first_shade',     once: true, when: { zMin: 68 },                        fx: { lampHint: 'Stile Lamp' } },
+    { id: 'b3_quiet_rise',      once: true, when: { or: [{ f: 0.24 }, { zMin: 84 }] }, fx: { birds: 0.0, birdsFade: 1.5, dread: 0.35, dreadFade: 3.0, skyHor: 0xd6b0c4, fog: 0xaab0be, counterSunMode: 'smudge', announce: false } },
+    { id: 'b4_creeping_dark',   once: true, when: { zMin: 135 },                       fx: { dread: 0.65, dreadFade: 2.0, skyHor: 0xc298b8 } },
+    { id: 'b5_gaze_opens',      once: true, when: { zMin: 206 },                       fx: { dread: 0.90, dreadFade: 1.5, skyHor: 0xb682b0, counterSunMode: 'full' } },
+    { id: 'b6_relight_resolve', once: true, when: { goal: 'First Bloom' },             fx: { bloomPulse: true, umbralDim: 0.45, birds: 0.35, dread: 0.20, skyHor: 0xf0cfa8, keepCounterSunHorizon: true, audio: 'onRelightResolve' } },
+  ],
+  triggers: [
+    {
+      id: 'tut_move',
+      area: { type: 'circle', x: 0, z: 16, r: 7 },
+      marker: { x: 0, z: 18 },
+      title: 'Move & Look',
+      desktop: 'Use WASD to walk, Shift to sprint, and move the mouse to look toward the golden First Bloom ahead.',
+      touch: 'Use the left Stick to move, hold Sprint to run faster, and drag anywhere to look toward the golden First Bloom.',
+      dur: 7.5,
+    },
+    {
+      id: 'tut_jump',
+      area: { type: 'box', x: 0, z: 32, w: 18, d: 6 },
+      marker: { x: 0, z: 34.5 },
+      title: 'Jump',
+      desktop: 'Press Space to leap across the Meadow Brook and over the fallen oak log ahead (press Space again mid-air to double jump).',
+      touch: 'Tap Jump to leap across the Meadow Brook and over the fallen oak log ahead (tap Jump again mid-air to double jump).',
+      dur: 7.5,
+    },
+    {
+      id: 'tut_interact',
+      area: { type: 'circle', x: 1.8, z: 57, r: 6 },
+      marker: { x: 2.4, z: 59.5 },
+      title: 'Interact',
+      desktop: 'Approach the Pasture Latch and press F (or E) to open the wooden gate.',
+      touch: 'Approach the Pasture Latch and tap Use to open the wooden gate.',
+      dur: 7.0,
+    },
+    {
+      id: 'tut_shade_hud',
+      area: { type: 'box', x: 0, z: 71, w: 18, d: 7 },
+      title: 'Light & Shade',
+      desktop: 'Watch your Luminescence bar at top-left: shade drains Foto, while sunlight refills him quickly.',
+      touch: 'Watch your Luminescence bar at top-left: shade drains Foto, while sunlight refills him quickly.',
+      dur: 7.0,
+    },
+    {
+      id: 'tut_lamp',
+      area: { type: 'circle', x: 0, z: 82, r: 5.5 },
+      marker: { x: 0, z: 82 },
+      title: 'Lamps & Waiting',
+      desktop: 'Lamps recharge Foto and save his rekindle point. Press or hold E here to wait for the Spine mark on the sundial.',
+      touch: 'Lamps recharge Foto and save his rekindle point. Tap or hold Rest here to wait for the Spine mark on the sundial.',
+      dur: 8.5,
+    },
+    {
+      id: 'tut_umbral',
+      area: { type: 'box', x: 0, z: 140, w: 22, d: 6 },
+      title: 'Umbral Walls',
+      desktop: 'Ink-black umbral walls slow Foto and drink his light fast — weave around them through the sunlit grass.',
+      touch: 'Ink-black umbral walls slow Foto and drink his light fast — weave around them through the sunlit grass.',
+      dur: 7.5,
+    },
+    {
+      id: 'tut_clouds',
+      area: { type: 'box', x: 0, z: 150, w: 22, d: 6 },
+      title: 'Moving Shade',
+      desktop: 'Drifting clouds cast moving shadows. Wait in the sun for a clear gap, then cross before the next shadow arrives.',
+      touch: 'Drifting clouds cast moving shadows. Wait in the sun for a clear gap, then cross before the next shadow arrives.',
+      dur: 7.5,
+    },
+    {
+      id: 'tut_two_suns',
+      area: { type: 'circle', x: 0, z: 210, r: 6 },
+      title: 'Two Suns',
+      desktop: 'Wait for the East Ridge mark so morning light clears the ridge, then shelter behind the western stone monolith when the red-violet sun sweeps.',
+      touch: 'Wait for the East Ridge mark so morning light clears the ridge, then shelter behind the western stone monolith when the red-violet sun sweeps.',
+      dur: 9.0,
+    },
+  ],
+  build(K, w) {
+    const { THREE } = K;
+    const [OX, OZ] = L1_FIRST_LIGHT.origin;
+    const ter = w.terrain;
+    const gAt = (lx, lz) => ter ? ter.groundAt(OX + lx, OZ + lz) : 0;
+
+    // 5 non-start lamps (Dawn Shrine is created by attachV7 via startLamp; First Bloom is goal shrine)
+    const lampDefs = [
+      { x: 0, z: 82,  kind: 'post',   name: 'Stile Lamp' },
+      { x: 0, z: 135, kind: 'post',   name: 'Spinegate Lamp' },
+      { x: 0, z: 178, kind: 'post',   name: 'Hedgewatch Lamp' },
+      { x: 0, z: 210, kind: 'post',   name: 'Crestwatch Lamp' },
+      { x: 0, z: 254, kind: 'shrine', name: 'First Bloom', goal: true },
+    ];
+    for (const ld of lampDefs) {
+      K.lamp(OX + ld.x, gAt(ld.x, ld.z), OZ + ld.z, ld.kind, ld.name);
+    }
+
+    // First Bloom tall +3.5 m golden beacon spire atop Bloom Knoll (visible from z=10, z=82, z=210)
+    {
+      const gx = OX, gz = OZ + 254, gy = gAt(0, 254);
+      const grp = new THREE.Group();
+      grp.position.set(gx, gy, gz);
+      w.group.add(grp);
+      const pm = new THREE.MeshStandardMaterial({
+        color: 0xfff2c0,
+        emissive: 0xffc860,
+        emissiveIntensity: 1.9,
+      });
+      const bloom = new THREE.Group();
+      bloom.position.y = 3.2;
+      grp.add(bloom);
+      for (let i = 0; i < 6; i++) {
+        const p = new THREE.Mesh(new THREE.SphereGeometry(0.6, 10, 8), pm);
+        p.scale.set(0.5, 0.18, 1.25);
+        const a = (i / 6) * Math.PI * 2;
+        p.position.set(Math.sin(a) * 0.65, 0, Math.cos(a) * 0.65);
+        p.rotation.y = a;
+        bloom.add(p);
+      }
+      const spire = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.18, 0.42, 4.6, 10, 1, true),
+        new THREE.MeshBasicMaterial({ color: 0xffe48c, transparent: true, opacity: 0.26, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }),
+      );
+      spire.position.y = 4.2;
+      grp.add(spire);
+      const glow = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: K.glowTex,
+        color: 0xffe090,
+        transparent: true,
+        opacity: 0.85,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      }));
+      glow.position.y = 3.5;
+      glow.scale.setScalar(6.5);
+      grp.add(glow);
+      w.bloom = bloom;
+      w.goal = { x: gx, y: gy, z: gz, r: 3.4 };
+    }
+
+    // Subtle translucent brook & sluice ditch water planes (visual only, non-occluding)
+    {
+      const waterMat = new THREE.MeshStandardMaterial({
+        color: 0x5ca4c4,
+        emissive: 0x163848,
+        roughness: 0.25,
+        metalness: 0.1,
+        transparent: true,
+        opacity: 0.62,
+      });
+      const brook = new THREE.Mesh(new THREE.PlaneGeometry(22, 2.6), waterMat);
+      brook.rotation.x = -Math.PI / 2;
+      brook.position.set(OX, 0.42, OZ + 37.1);
+      brook.receiveShadow = true;
+      w.group.add(brook);
+      const ditch = new THREE.Mesh(new THREE.PlaneGeometry(8, 2.4), waterMat);
+      ditch.rotation.x = -Math.PI / 2;
+      ditch.position.set(OX - 8.5, 2.42, OZ + 190.0);
+      ditch.receiveShadow = true;
+      w.group.add(ditch);
+    }
+
+    // Interactables: Pasture Latch (sw 0) and Sluice Bell (sw 1)
+    w.inter = w.inter || [];
+    w._bells = [];
+    {
+      const lx1 = 2.4, lz1 = 59.5, ly1 = gAt(lx1, lz1);
+      const post = new THREE.Group();
+      post.position.set(OX + lx1, ly1, OZ + lz1);
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 1.15, 8), K.mat.darkwood);
+      base.position.y = 0.58;
+      post.add(base);
+      const handle = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.72, 0.12), new THREE.MeshStandardMaterial({ color: 0xffd27a, emissive: 0xaa7420, emissiveIntensity: 0.7 }));
+      handle.position.set(0, 1.05, 0);
+      handle.rotation.z = -0.4;
+      post.add(handle);
+      w.group.add(post);
+      w._pastureHandle = handle;
+      w.inter.push({
+        pos: new K.V3(OX + lx1, ly1, OZ + lz1),
+        r: 2.5,
+        sfx: 'lever',
+        label: () => w.sw[0] ? 'Pasture Gate (open)' : 'Open Pasture Gate',
+        use: () => { w.sw[0] = 1; handle.rotation.z = 0.45; },
+        say: () => 'The wooden latch clicks; the Pasture Gate opens.',
+      });
+    }
+    {
+      const lx2 = -7.5, lz2 = 192, ly2 = gAt(lx2, lz2);
+      let bellNode = null;
+      const bm = placeArt(K, w, 'Bell_Root', OX + lx2, ly2, OZ + lz2, { s: 1.0, clone: true, cast: false });
+      bellNode = bm ? bm.getObjectByName('Bell_Root_Bell') : null;
+      if (!bm) {
+        const bg = new THREE.Group();
+        bg.position.set(OX + lx2, ly2, OZ + lz2);
+        const frame = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.15, 1.6, 8), K.mat.darkwood);
+        frame.position.y = 0.8;
+        bg.add(frame);
+        const bell = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.52, 10), new THREE.MeshStandardMaterial({ color: 0xe6c870, emissive: 0x705418, roughness: 0.35, metalness: 0.65 }));
+        bell.position.y = 1.35;
+        bg.add(bell);
+        w.group.add(bg);
+        bellNode = bell;
+      }
+      const bellRec = bellNode ? { node: bellNode, t: -1 } : null;
+      if (bellRec) w._bells.push(bellRec);
+      w.inter.push({
+        pos: new K.V3(OX + lx2, ly2, OZ + lz2),
+        r: 2.5,
+        sfx: 'lever',
+        label: () => w.sw[1] ? 'Sluice Bell (rung)' : 'Ring Sluice Bell',
+        use: () => { w.sw[1] = 1; if (bellRec) bellRec.t = 0; },
+        say: () => 'The Sluice Bell rings across the meadow; the gate ahead lowers.',
+      });
+    }
+
+    // Ground-snapped decorative dressing (kit only, strictly cast: false, occlude: false -> identical shade on High/Mobile/Low)
+    const placeDeco = (name, lx, lz, o = {}) => {
+      placeArt(K, w, name, OX + lx, gAt(lx, lz) + (o.dy || 0), OZ + lz, { ...o, cast: false });
+    };
+    // Act 1: warm farmstead cottages, ridge oaks, creek rocks
+    placeDeco('Cottage_Small', -16, 12, { yaw: 0.35, s: 1.05 });
+    placeDeco('Cottage_Long', 18, 68, { yaw: -1.1, s: 1.0 });
+    for (const [lx, lz, sc, nm] of [
+      [-21, 4, 1.25, 'Tree_Oak_A'], [-24, 24, 1.3, 'Tree_Oak_B'], [-22, 46, 1.2, 'Tree_Oak_A'],
+      [-24, 70, 1.3, 'Tree_Oak_B'], [20, 18, 1.15, 'Tree_Oak_A'], [24, 42, 1.2, 'Tree_Oak_B'],
+      // Act 2: silhouetted oaks on ridge crests
+      [-26, 108, 1.35, 'Tree_Oak_B'], [-25, 152, 1.3, 'Tree_Oak_B'], [22, 114, 1.25, 'Tree_Oak_B'],
+      [24, 162, 1.2, 'Tree_Oak_A'], [23, 194, 1.25, 'Tree_Oak_B'],
+      // Act 3: two oaks flanking First Bloom on Bloom Knoll
+      [-11, 256, 1.25, 'Tree_Oak_A'], [11, 256, 1.25, 'Tree_Oak_A'],
+    ]) {
+      placeDeco(nm, lx, lz, { yaw: (lx * 1.7 + lz * 0.3) % 6.28, s: sc });
+    }
+    // Rock clusters framing creek banks, cairnEave, spineWall, escarpment, eastRidgeWall, leeMonolith, and western burn notches
+    for (const [lx, lz, sc, nm] of [
+      [-11, 36, 0.7, 'Rock_A'], [11, 36, 0.65, 'Rock_B'], [-11, 38.5, 0.6, 'Rock_B'], [11, 38.5, 0.7, 'Rock_A'],
+      [7.2, 69, 0.75, 'Rock_A'], [7.4, 73, 0.65, 'Rock_B'],
+      [5.5, 96, 0.85, 'Rock_B'], [5.5, 118, 0.9, 'Rock_C'], [-16, 102, 1.1, 'Rock_C'], [-17, 128, 1.05, 'Rock_B'],
+      [-17, 164, 1.15, 'Rock_C'], [17, 174, 0.95, 'Rock_B'],
+      [9.5, 218, 1.0, 'Rock_C'], [9.5, 228, 1.05, 'Rock_C'], [-8.2, 229, 1.05, 'Rock_C'],
+      [-15.5, 214, 0.95, 'Rock_C'], [-15.5, 226, 0.95, 'Rock_C'], [-15.5, 232, 0.95, 'Rock_C'], [-15.5, 246, 0.95, 'Rock_C'],
+    ]) {
+      placeDeco(nm, lx, lz, { yaw: (lx * 0.9 + lz * 0.4) % 6.28, s: sc });
+    }
+    // Lush meadow grass & wildflowers across open Act 1-2 meadow basins (snapped to terrain)
+    K.meadow([
+      [OX - 11, OZ + 4, OX + 11, OZ + 33],
+      [OX - 9.5, OZ + 40, OX + 9.5, OZ + 55],
+      [OX - 11, OZ + 64, OX + 11, OZ + 84],
+      [OX - 12, OZ + 140, OX + 12, OZ + 158],
+    ], { density: 0.14, flowers: 0.14 });
+
+    // Navigation graph: walkable valley lattice + exact anchor nodes + 5 jump edges + 2 gate edges
+    const nodes = [], edges = [], id = {};
+    const addNode = (name, lx, lz, extra = {}) => {
+      if (id[name] !== undefined) return id[name];
+      id[name] = nodes.length;
+      nodes.push({ name, p: [OX + lx, gAt(lx, lz), OZ + lz], lx, lz, ...extra });
+      return id[name];
+    };
+    const edgeSet = new Set();
+    const addEdge = (aIdx, bIdx, kind = 'walk', extra = {}) => {
+      if (aIdx === undefined || bIdx === undefined || aIdx === bIdx) return;
+      const k = aIdx < bIdx ? `${aIdx}_${bIdx}` : `${bIdx}_${aIdx}`;
+      if (edgeSet.has(k)) return;
+      edgeSet.add(k);
+      edges.push({ a: aIdx, b: bIdx, kind, ...extra });
+    };
+
+    // Static blocker segments (local XZ) that walk edges must not cross directly
+    const segBlocker = [
+      // Cairn eave, spine wall, east ridge wall, lee monolith
+      [6.0, 67.2, 6.0, 74.8, 1.3],
+      [3.6, 87.2, 3.6, 130.8, 1.3],
+      [7.5, 213.2, 7.5, 232.8, 1.3],
+      [-6.5, 225.2, -6.5, 232.8, 1.3],
+      // Jump logs (must use jump edge over logs)
+      [-8.5, 47.0, 8.5, 47.0, 1.05],
+      [-2.8, 167.0, 2.8, 167.0, 1.05],
+      // Fences + closed gates (must use explicit gate edge)
+      [-14, 62.0, 14, 62.0, 0.9],
+      [-15, 198.0, 15, 198.0, 0.9],
+      // Meadow brook (z=36..38), Sluice ditch (z=189..191, x=-12..-5), Bloom knoll step (z=246, x=-10..5)
+      [-11, 37.0, 11, 37.0, 1.1],
+      [-12.5, 190.0, -4.5, 190.0, 1.1],
+      [-10.5, 246.0, 5.0, 246.0, 0.85],
+    ];
+    const segDist2 = (px, pz, ax, az, bx, bz) => {
+      const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz;
+      const t = l2 > 1e-8 ? Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / l2)) : 0;
+      return Math.hypot(px - (ax + dx * t), pz - (az + dz * t));
+    };
+    const hitsBlocker = (ax, az, bx, bz) => {
+      const steps = Math.max(4, Math.ceil(Math.hypot(bx - ax, bz - az) / 0.6));
+      for (let i = 0; i <= steps; i++) {
+        const u = i / steps;
+        const x = ax + (bx - ax) * u, z = az + (bz - az) * u;
+        for (let bi = 0; bi < segBlocker.length; bi++) {
+          const [x1, z1, x2, z2, rad] = segBlocker[bi];
+          if (segDist2(x, z, x1, z1, x2, z2) < rad) return true;
+        }
+      }
+      return false;
+    };
+
+    // Named key waypoints along the valley (start, lamps, acts, jumps, gates, puzzle waits, goal)
+    const startIdx = addNode('start', 0, 11.2);
+    const goalIdx = addNode('goal', 0, 254);
+
+    // Explicit jump & gate endpoint nodes + key puzzle & lamp anchors
+    const anchors = [
+      ['brook_s', 0, 35], ['brook_n', 0, 39],
+      ['log1_s', 0, 45], ['log1_n', 0, 49],
+      ['latch', 2.4, 59.5, { act: { sw: 0, kind: 'set', v: 1, label: 'Open Pasture Gate' } }],
+      ['pgate_s', 0, 60], ['pgate_n', 0, 64],
+      ['cairn', 0, 71],
+      ['stile_lamp', 0, 82],
+      ['spine_w1', -2.5, 96], ['spine_w2', -2.5, 108], ['spine_w3', -2.5, 122],
+      ['spinegate_lamp', 0, 135],
+      ['umbral_e', 5.0, 144], ['meadow_wait', 0, 150],
+      ['p1_wait', 0, 160], ['p1_e', 5.5, 163],
+      ['log2_s', 0, 165], ['log2_n', 0, 169],
+      ['p1_w', -5.5, 171], ['hedgewatch_lamp', 0, 178],
+      ['p2_wait', -2.0, 184],
+      ['ditch_s', -7.5, 188],
+      ['ditch_n', -7.5, 192, { act: { sw: 1, kind: 'set', v: 1, label: 'Ring Sluice Bell' } }],
+      ['sgate_s', 0, 196], ['sgate_n', 0, 200],
+      ['crestwatch_lamp', 0, 210],
+      ['act3_e1', 4.2, 220], ['lee_sanctuary', 0, 229], ['act3_w1', -4.2, 238],
+      ['knoll_s', 0, 245], ['knoll_n', 0, 248],
+      // Direct/rush center nodes so solver & naiveCheck can test straight-through umbral cuts
+      ['rush_umbral', -2.0, 144], ['rush_hedgeS', -2.0, 163], ['rush_hedgeN', 2.0, 171],
+      ['rush_drift', -3.5, 191], ['rush_act3S', -1.5, 220], ['rush_act3N', 2.0, 238],
+    ];
+    for (const [nm, lx, lz, ex] of anchors) addNode(nm, lx, lz, ex || {});
+
+    // Add 4 m lattice nodes across the walkable valley interior (skipping points inside wall blockers or too close to anchors)
+    for (let lz = 8; lz <= 258; lz += 4) {
+      for (let lx = -12; lx <= 12; lx += 4) {
+        if (!ter.inBounds(OX + lx, OZ + lz, 0.8)) continue;
+        if (hitsBlocker(lx, lz, lx, lz)) continue;
+        if (nodes.some(nd => Math.hypot(nd.lx - lx, nd.lz - lz) < 2.2)) continue;
+        addNode(`g_${lx}_${lz}`, lx, lz);
+      }
+    }
+
+    // Connect nearby walkable nodes (within 6.4 m) when clear of wall/brook/fence blockers
+    for (let i = 0; i < nodes.length; i++) {
+      const A = nodes[i];
+      for (let j = i + 1; j < nodes.length; j++) {
+        const B = nodes[j];
+        const d = Math.hypot(B.lx - A.lx, B.lz - A.lz);
+        if (d > 6.4) continue;
+        if (hitsBlocker(A.lx, A.lz, B.lx, B.lz)) continue;
+        addEdge(i, j, 'walk');
+      }
+    }
+
+    // Explicit jump edges (from CODER-L1.md)
+    addEdge(id.brook_s, id.brook_n, 'jump');
+    addEdge(id.log1_s, id.log1_n, 'jump');
+    addEdge(id.log2_s, id.log2_n, 'jump');
+    addEdge(id.ditch_s, id.ditch_n, 'jump');
+    addEdge(id.knoll_s, id.knoll_n, 'jump');
+
+    // Explicit gated edges (require latch sw[0] and sluice bell sw[1])
+    addEdge(id.pgate_s, id.pgate_n, 'walk', { gate: (w2, sw) => !!sw[0], gateAll: true, gateName: 'pastureGate' });
+    addEdge(id.sgate_s, id.sgate_n, 'walk', { gate: (w2, sw) => !!sw[1], gateAll: true, gateName: 'sluiceGate' });
+
+    // Key spine & puzzle corridor direct links (kept well within replay steering clarity)
+    addEdge(id.stile_lamp, id.spine_w1, 'walk');
+    addEdge(id.spine_w1, id.spine_w2, 'walk');
+    addEdge(id.spine_w2, id.spine_w3, 'walk');
+    addEdge(id.spine_w3, id.spinegate_lamp, 'walk');
+    addEdge(id.p1_wait, id.p1_e, 'walk');
+    addEdge(id.p1_e, id.log2_s, 'walk');
+    addEdge(id.log2_n, id.p1_w, 'walk');
+    addEdge(id.p1_w, id.hedgewatch_lamp, 'walk');
+    addEdge(id.p2_wait, id.ditch_s, 'walk');
+    addEdge(id.ditch_n, id.sgate_s, 'walk');
+    addEdge(id.crestwatch_lamp, id.act3_e1, 'walk');
+    addEdge(id.act3_e1, id.lee_sanctuary, 'walk');
+    addEdge(id.lee_sanctuary, id.act3_w1, 'walk');
+    addEdge(id.act3_w1, id.knoll_s, 'walk');
+    addEdge(id.knoll_n, id.goal, 'walk');
+
+    w.nav = { nodes, edges, start: startIdx, goal: goalIdx, id };
+    w.sw = L1_FIRST_LIGHT.swInit();
   },
-  extraBuild: (K, w, B) => {
-    // Meadow props from Vale pack (placed outside corridors so they never block nav or sun)
-    B.placeArt(K, w, 'Tree_Oak_A', B.OX - 12, 0, B.OZ + 16, { s: 1.2, cast: false });
-    B.placeArt(K, w, 'Tree_Oak_B', B.OX + 14, 0, B.OZ + 150, { s: 1.2, cast: false });
-    B.placeArt(K, w, 'Cottage_Small', B.OX - 14, 0, B.OZ + 4, { yaw: 0.4, s: 1.1, cast: false });
+  reset(w) {
+    w.sw = L1_FIRST_LIGHT.swInit();
+    if (w._pastureHandle) w._pastureHandle.rotation.z = -0.4;
   },
-});
+  apply() {},
+  tick(w, K, dt) {
+    if (w.bloom) w.bloom.rotation.y += dt * 0.6;
+    if (w._bells) {
+      for (const b of w._bells) {
+        if (b.t >= 0) {
+          b.t += dt;
+          b.node.rotation.x = Math.sin(b.t * 9) * Math.exp(-b.t * 1.6) * 0.45;
+          if (b.t > 3.5) { b.node.rotation.x = 0; b.t = -1; }
+        }
+      }
+    }
+  },
+};
 
 // ================================================================ L2 The Elder Canopy
 const L2_ROWS = [

@@ -155,12 +155,13 @@ async function runPresetSolver(browser, baseUrl, levelId, preset) {
             continue;
           }
           const [tx, ty, tz] = s.p;
-          let n = 0, best = 1e9, stuck = 0;
+          let n = 0, best = 1e9, stuck = 0, jumped = false;
           while (G.state === 'play') {
             const dx = tx - P.pos.x, dz = tz - P.pos.z, d = Math.hypot(dx, dz);
             if (d < 0.75 && (s.type !== 'climb' || P.pos.y > ty - 0.6) && (s.type !== 'drop' || P.pos.y < ty + 0.5)) break;
             G.yaw = Math.atan2(-dx, -dz);
             G.keys.KeyW = true;
+            if (s.type === 'jump' && P.ground && (!jumped || stuck > 8)) { G.jump(); jumped = true; }
             tick();
             if (d < best - 0.04) { best = d; stuck = 0; }
             else if (++stuck > 15 && d < 1.8 && s.type !== 'climb') break;

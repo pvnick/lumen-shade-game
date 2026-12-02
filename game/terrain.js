@@ -337,6 +337,25 @@ export function createTerrain(spec, worldOrigin = [0, 0], fallbackBounds = null)
     return defaultSurface;
   }
 
+  // Coarse 4x4 cell max-height grid for fast raycastSun skipping
+  const blk = 4;
+  const bnx = Math.ceil(cellsX / blk), bnz = Math.ceil(cellsZ / blk);
+  const blkMax = new Float32Array(bnx * bnz);
+  blkMax.fill(-Infinity);
+  for (let iz = 0; iz < nz; iz++) {
+    const bz = Math.min(bnz - 1, Math.floor(iz / blk));
+    for (let ix = 0; ix < nx; ix++) {
+      const bx = Math.min(bnx - 1, Math.floor(ix / blk));
+      const h = heights[iz * nx + ix];
+      const bi = bz * bnx + bx;
+      if (h > blkMax[bi]) blkMax[bi] = h;
+      // Also cover neighbor block on exact boundary vertices
+      if (ix > 0 && ix % blk === 0 && bx > 0 && h > blkMax[bz * bnx + (bx - 1)]) blkMax[bz * bnx + (bx - 1)] = h;
+      if (iz > 0 && iz % blk === 0 && bz > 0 && h > blkMax[(bz - 1) * bnx + bx]) blkMax[(bz - 1) * bnx + bx] = h;
+    }
+  }
+  const blkW = resX * blk, blkD = resZ * blk;
+
   // Heightfield raymarch for sun / counter-sun self-occlusion.
   // Returns true if the ray from (ox, oy, oz) along unit (dx, dy, dz) hits higher terrain.
   const occludeEnabled = spec.occlude !== false;
@@ -347,7 +366,8 @@ export function createTerrain(spec, worldOrigin = [0, 0], fallbackBounds = null)
     if (ry >= maxH + 0.05) return false;
     const tCap = Math.min(maxD, (maxH - ry + 0.2) / dy);
     if (tCap <= 0.35) return false;
-    const baseStep = Math.max(0.55, Math.min(resX, resZ) * 0.5);
+    const baseStep = Math.max(0.6, Math.min(resX, resZ) * 0.5);
+    const coarseStep = Math.min(blkW, blkD) * 0.65;
     let t = Math.max(0.4, baseStep * 0.75);
     const xEnd = ox + width, zEnd = oz + depth;
     while (t < tCap) {
@@ -356,6 +376,12 @@ export function createTerrain(spec, worldOrigin = [0, 0], fallbackBounds = null)
       if (px < ox || px > xEnd || pz < oz || pz > zEnd) return false;
       const py = ry + dy * t;
       if (py > maxH + 0.05) return false;
+      const bx = Math.min(bnx - 1, Math.floor((px - ox) / blkW));
+      const bz = Math.min(bnz - 1, Math.floor((pz - oz) / blkD));
+      if (py > blkMax[bz * bnx + bx] + 0.08) {
+        t += coarseStep;
+        continue;
+      }
       const h = groundAt(px, pz);
       if (h > py + 0.08) return true;
       t += t < 18 ? baseStep : t < 45 ? baseStep * 1.6 : baseStep * 2.5;
