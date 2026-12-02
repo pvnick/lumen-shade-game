@@ -22,3 +22,12 @@ Full three-body treatment, inverse-light rules, and the common-object model list
 - Act 3 (`z = 206..264`): `Rock_C` clusters at `eastRidgeWall`, `leeMonolith`, and the western burn notches; two `Tree_Oak_A` flanking First Bloom at `(±11, 256)`.
 
 See `L1.json` / `L1.md` for polygons, heightfield, and exact placements.
+
+## Water: make "too deep to wade" readable (v7.1.2)
+The brook and the ditch are hard collision volumes (`brookWater`, `sluiceWater`). Today they sit behind one flat, pale translucent ribbon, so the wall at the face reads as a bug. Needed, all data in `L1.json` `waterEdges`:
+1. **Ditch ribbon at full lane width.** `buildWaterRibbons`: ditch spec `{ x: OX, y: 2.36, z: OZ + 190, w: 29.6, d: 2.1 }` (was `x: OX - 8.5, w: 7.4`). The ditch now spans the whole lane (`x -14.5..14.5`).
+2. **Deeper water look** on both ribbons: colour `#2f7d93`, opacity about 0.9 (was `0x9cd0d8` at 0.72), so it reads as deep, not a shallow shimmer. Keep one merged draw call, non-colliding.
+3. **Foam band** along both faces of each water: a 0.45 m wide pale strip (`#c8f0f0`) at the water surface, z 35.95 and 38.05 (brook, x ±10) and z 188.95 and 191.05 (ditch, x ±14.5), with a slow UV scroll. This is the "edge of the wall" signal.
+4. **Edge stones:** kit `Rock_A` / `Rock_B` only, scale 0.45–0.7, rows at z 35.35 and 38.75 (brook, step 2.4 m, keep x −1.6..1.6 clear) and z 188.3 and 191.7 (ditch, step 2.7 m, keep x −8.9..−6.1 clear for the bell approach). Ground-snapped with `groundAt`, `cast: false`, `occlude: false`, **no collision**.
+5. **Reeds:** `Grass_Tall` tufts 14 along the brook edges and 18 along the ditch edges, same flags.
+Do not add colliders or `def.walls` for any of this. No new kit assets are needed. Low/Mobile: keep stones and reeds, drop the UV scroll.

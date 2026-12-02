@@ -314,3 +314,48 @@ Answers to Coder's `l1-orbit` @7714cb6 (`docs/ORBITS.md`, `game/orbits.js`), ter
 `faint` is a new ladder step (below `smudge` ×0.45, about ×0.2 and a smaller disc). Coder must draw it outside `window` with gameplay intensity 0; today's `hidden` = not drawn, and `antiSun.k` = 0 outside the window, would hide Act 1.
 
 Harness re-check on high / mobile / low after the L1.json visibility fields: **identical** to `de6e298` (careful 74.6 s, minM 39, legMax 13.8 s, rush/sprint fail, audit 56 runs 0 soft-locks worst 188 s). Light samples unchanged and the same on every preset.
+
+
+## 2026-12-02 (America/New_York, ~6:10 PM) — playtester v7.1.1 follow-ups (sluice, East Ridge ticks, water language) and orbit-ramp direction
+
+Source: `playtest/REPORT_v7.1.1-1d08c03.md` (fixes 4, 6, 7; B11, B14). Lab: `git archive 1d08c03` plus this data. Orbit keys, windows and Act 3 shutters are unchanged.
+
+### Old → new
+
+| key | old | new | why |
+|---|---|---|---|
+| `terrain` ditch rows (z 186–194) | bed and banks only at `x -12..-5`, east lip eased `x -5..-2` | banks and bed across the whole lane (`|x| ≤ 18`); lip easing removed | You could walk round the ditch (x −3..−7.5, x ≤ −12.5, x ≥ −4). 46 height vertices change; corridor max slope 14.9° (was 21.8° at x −14) |
+| `colBoxes.sluiceWater` | `x −8.5, w 7` | `x 0, w 29` (x −14.5..14.5) | Closes the lane. Walking probe: blocked at z 188.54 for every x from −14 to 14 |
+| `colBoxes.*` flags | none | `water: true, gap: true` on both | Engine hints (see below); ignored by v7.1.1, so safe to ship early |
+| nav ditch blocker | `(-12.5,190)→(-4.5,190)` | `(-15,190)→(15,190)` | Solver now matches the closed lane; the jump edge (−7.5,188)→(−7.5,192) is unchanged |
+| terrain `surfaces` ditch stone rect | `[-12,188.5,-5,191.5]` | `[-14.5,188.5,14.5,191.5]` | Footsteps over the full width |
+| `marks` | Crossing 0.31, East Ridge 0.47 | + violet `0.49` (lee), green `0.52` (go), both `label: ''` | Playtester fix 6. Empty labels: any label near East Ridge overprints it on the 120 px dial. East Ridge label unchanged |
+| `tut_jump` copy | “Space to jump. Clear the brook and the log.” | “Too deep to wade. Space to jump the brook, then the log.” (touch matches) | Fix 4 |
+| `tut_two_suns` (6.5 s) | “…until the East Ridge mark, then take the lee of the standing stone.” | “…until the East Ridge mark, take the lee of the standing stone, then go on the green tick.” | Consistent with the ticks |
+| `tut_red_sun` | “…Shelter behind the stone, then go.” | “…Shelter behind the stone, then go on the green tick.” | Same |
+| new `tut_ditch` | — | box `(0, 187.4) 29×1.6`, “Too deep to wade. Jump the ditch, then ring the bell.” | Ditch wall is now explained |
+| new `tut_lee` | — | circle `(0, 229) r 3.5`, “Safe here. Wait for the green tick on the dial, then go.” | Marks the lee stop in words |
+| new `waterEdges` (spec only) | — | foam bands, deep water colour, edge stones, reeds for brook and ditch | Fix 4 / Art |
+| `TEMPLATE.md` | items 1–13 | + item 14: orbit complexity ramps level by level | Paul's 5:22 PM direction |
+
+### Decisions
+
+- **(a) Sluice:** closed by widening the ditch to the lane edge, not a wall, so the water language is the same as the brook.
+- **(b) East Ridge:** probe (real drain, straight walk from Crestwatch, x 0): departing at f 0.46 dies, 0.47–0.49 dies at z ≈ 238, 0.50 survives at light 0, 0.51 min 11, 0.52 min 15, 0.53 min 24. Stop at the lee at z 229 from 0.47 and leave at f 0.50 or 0.51 dies, 0.515 survives at light 0, **0.52 survives with min light 23**, 0.53 min 23. Solver: lee wait 4 s from f 0.489 gives departure ≈ 0.514, so the green tick sits at 0.52. The violet tick at 0.49 is where careful play arrives (0.489).
+- **(c) Hop-spam: not intended, but not fixable in data.** The water box top is hop-reachable (ground + 1.9 m) and standable; a `lip` box (never standable) needs the player 0.65 m above the bank for 2.9 m of flight, a take-off window under 0.3 s. Lowering or raising the box either leaves the exploit or breaks the real jump. Engine request: `gap: true` (non-standable, blocks grounded movement only, push-out on a short landing). Full spec in `CODER-L1.md`, “Water volumes”. Until it ships, the hop-spam is the same soft gate as before (retry-friendly; a jump is still needed to leave the dip).
+- **(d) “Too deep” language:** copy now says it; `waterEdges` plus `ART-L1.md` specify the foam band, deeper colour, stones, reeds; Coder and Sound get the splash and hint.
+
+### Harness (lab 1d08c03 + this data; high / mobile / low identical)
+
+- careful31: **74.6 s, minM 39, legMax 13.7 s, 3 waits** (was 13.8 s, 4 waits; the lane now forces the jump at the same node, route cost identical). margin25: 74.7 s, minM 39. default 69.1 s, minM 6.
+- rush FAIL, sprint-rush FAIL. All three puzzle legs: walk no-wait FAIL, sprint no-wait FAIL, careful pass (Inked minM 85 wait 6.0 s; Bell minM 39 wait 10.0 s; Two Suns minM 61 wait 4.0 s). NAIVE goes dark at g_0_128 after 14 s.
+- Audit **56 runs (7 cps × 4 sw × 2 t), 0 soft-locks, worst 188 s**. ERRORS [].
+- Lamp-to-lamp ≤ 35 s (legMax 13.7 s). peakFront 2.4; every telegraph 2.75; drainMul 1.5; evil 40; maxSlopeDeg 20.
+- Movement probes on the lab (real engine, walking speed unless noted): walk into the ditch blocked at z 188.54 for x ∈ {−14, −12.5, −11, −8.5, −7.5, −6, −4, −3, 0, 6, 12, 14}; single jump from the bank crosses with take-off z 186.0–188.5 (any x), sprint from z 184; too-early (≤185) or too-late (≥189) jumps land back on the bank. Hop-spam still crosses both gates (13 hops, every x): open engine item (c).
+
+### What Coder, Art, and Sound need to do
+
+- **Coder:** apply `L1.json` (terrain heights, `sluiceWater`, marks, triggers) and `CODER-L1.md` (generator and nav blocker). Add `gap: true` (and optional `water: true` feedback) to `K.colBox` per the new section. Optional: per-mark `labelR` on the dial.
+- **Art:** `ART-L1.md` “Water”: ditch ribbon at lane width, deeper water colour, foam bands, edge stones, reeds.
+- **Sound:** water contact splash; East Ridge tick unchanged (label); optional soft tick on the green mark.
+

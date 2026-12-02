@@ -87,7 +87,7 @@ Keep the orbit as **data in the level def**. Use hooks that already exist. Do no
 - `def.suns.evil` — color, intensity, effect, rate, threshold, `window`, `motion` (keys / period / unit / mode), `sector`, `telegraph`. Already wired in `movers.js` (`evalMotion`, `dirFromPose`, `evalSunsAt`) and in v7.2 `game/orbits.js`. L1's Western Gaze is the `EVIL_MOTION` keys in `CODER-L1.md` (equivalent `sunorbit`: `{ period: 20, mode: 'pingpong', sweep: [-34, 34], node: 180, tilt: 90, lat: 20, on: [[0.24, 1]], ramp: 0.01 }`). Leave the keys, window, and sector as they are. A drain sun defaults to the inverse look; L1 does not set `suns.evil.look`.
 - `def.rooms[].counterSunMode` — `'faint' | 'smudge' | 'full'` (and `'hidden'` if a later level truly wants no disc), plus `from` (180 for L1).
 - `def.events[].fx.counterSunMode` — one-shot overrides (`b1_dawn` **`faint`**, `b3_quiet_rise` `smudge`, `b5_gaze_opens` `full`, `b6_relight_resolve` `faint` + `keepCounterSunHorizon`).
-- `def.marks` — sundial. East Ridge is **`f = 0.47`** (was 0.52) so the prompt and the first real opening agree.
+- `def.marks` — sundial. East Ridge is **`f = 0.47`** (was 0.52) so the prompt and the first real opening agree. v7.1.2 adds two unlabeled ticks: violet `0.49` (be in the lee) and green `0.52` (go). East Ridge's label is unchanged.
 - Zone `windows` on `act3RidgeShade` / `act3LateGate` — already the puzzle shutters for this orbit.
 
 ### Look default, `faint`, and the post-win park
@@ -191,7 +191,7 @@ Mystical, dreamy, instrumental. Must read on phone speakers (nothing information
 | `b3_quiet_rise` (drain window opens, disc grows to smudge) | Birds cut (1.5 s); dread motif fades in (3 s) | Already specified. This is the first western-gaze sound. No voiceline, no announcement. |
 | Evil intensity flip (`i` 0 → 1 at `u = 0.25` of each ~10 s leg), once mode is `smudge` or `full` | Soft directional whoosh / gaze pulse, spatialized west, 2.75 s lead if a sector telegraph is also running | Quiet in Act 2; clearer in Act 3. Do not stinger every flip in Act 2 or it will nag during Inked Crossing / Bell. |
 | Pendulum extremes (az 146° and 214°) in Act 3 | Slight bed shift, still west | Helps the Two Suns read feel like a sweep. |
-| East Ridge mark (`f = 0.47`) | Existing sundial tick | The prompt points at this mark. |
+| East Ridge mark (`f = 0.47`) | Existing sundial tick | The prompt points at this mark. Keep keying off the label (`/ridge/i`). The violet `0.49` and green `0.52` ticks have no label; an optional softer second chime on the green tick is welcome, key it off colour or index. |
 | Two Suns open floor vs lee | Warm good-sun air vs a violet drain bed from the west | Lee of the stone ducks the drain bed. |
 | `b5_gaze_opens` | Existing dread tighten + `setGaze` / `setBurning` | Both suns are now readable. |
 | `b6_relight_resolve` | Existing `onRelightResolve`; birds 0.35; dread lingers 0.20 | Counter-sun bed stays faintly parked west; drain is off. |

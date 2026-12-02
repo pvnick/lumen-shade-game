@@ -20,3 +20,11 @@ Hooks (for `audio-hooks.js` / `v7audio.js`): `setAmbienceGain(level, fadeSec)`, 
 | Footsteps | Map new surfaces to existing grass / stone / wood | Shrine path = stone; meadow = grass; logs = wood |
 
 Trigger points match `def.events` in `CODER-L1.md` and `L1.json`.
+
+## v7.1.2 additions
+| Beat / action | Cue | Notes |
+|---|---|---|
+| Grounded push into a water face (`brookWater`, `sluiceWater`) | Soft splash plus a short low-passed "plip", once per contact, not repeated while held | Pairs with the Coder's splash and the "Too deep to wade" hint. Mid-high band so phones carry it. |
+| Landing a short jump inside a water footprint (pushed back to the bank) | Same splash, slightly bigger | No stinger |
+| East Ridge sundial tick (`0.47`) | **Unchanged.** Keep keying off the mark label (`/ridge/i`); the label is not changed | |
+| Violet tick `0.49` and green tick `0.52` (empty labels) | Optional: a softer second tick on the green one (`go`), keyed off colour or index, not the label | Nothing for the violet tick |

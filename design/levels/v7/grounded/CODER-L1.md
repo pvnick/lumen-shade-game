@@ -62,17 +62,13 @@ function buildL1Terrain() {
       // West walk-out (slightly longer, still ~14°)
       if (z >= 32 && z < 36 && x >= -8 && x <= -5) y = 0.2 + 0.8 * (36 - z) / 4;
       if (z > 38 && z <= 42 && x >= -8 && x <= -5) y = 0.2 + 0.8 * (z - 38) / 4;
-      // Sluice Ditch: bed 189..191, both banks over 3 m
-      if (z >= 189 && z <= 191 && x >= -12 && x <= -5) y = 2.2;
-      if (z >= 186 && z < 189 && x >= -12 && x <= -5) y = 2.2 + 0.8 * (189 - z) / 3;
-      if (z > 191 && z <= 194 && x >= -12 && x <= -5) y = 2.2 + 0.8 * (z - 191) / 3;
+      // Sluice Ditch: bed 189..191, both banks over 3 m. v7.1.2: spans the WHOLE lane (|x| <= 18, past the +-14 corridor walls)
+      // so the only way to the bell is the jump (was x -12..-5; you could walk round it).
+      if (z >= 189 && z <= 191 && Math.abs(x) <= 18) y = 2.2;
+      if (z >= 186 && z < 189 && Math.abs(x) <= 18) y = 2.2 + 0.8 * (189 - z) / 3;
+      if (z > 191 && z <= 194 && Math.abs(x) <= 18) y = 2.2 + 0.8 * (z - 191) / 3;
       // Bloom Knoll east walk-up (floor already ramps)
       if (z >= 242 && z < 246 && x >= 5 && x <= 8) y = Math.max(y, 3.5 + 0.8 * (z - 242) / 4);
-      // East lip of the ditch bed (x=-5 -> -2) eased over 3 m so the bed edge is <= 20 deg
-      if (z >= 186 && z <= 194 && x > -5 && x <= -2) {
-        const bedY = z < 189 ? 2.2 + 0.8 * (189 - z) / 3 : z > 191 ? 2.2 + 0.8 * (z - 191) / 3 : 2.2;
-        y = bedY + (floor - bedY) * (x + 5) / 3;
-      }
       // Walkable corridor half-width (narrows smoothly at Spine Hollow 86..136 and Inked Crossing 158..174)
       let hw = (z >= 86 && z <= 136) ? 8.5 : (z < 86 ? 12 : 14);
       if (z >= 150 && z <= 182) {
@@ -175,8 +171,10 @@ const L1_FIRST_LIGHT = {
     { id: 'act3Cloud',        audioKind: 'cloud', motion: { type: 'path', points: [[12, 11.5, 237], [-12, 11.5, 237]],    period: 20, phase: 0.25, mode: 'pingpong' }, target: { kind: 'cloud', r: 6.5, sy: 0.35, t: 0.08, puffs: 5 } },
   ],
   colBoxes: [
-    { id: 'brookWater',  x: 0,    y: 0.2, z: 37,  w: 20.0, h: 1.45, d: 2.2, yaw: 0, occlude: false, noCam: true, surface: 'stone' },
-    { id: 'sluiceWater', x: -8.5, y: 2.2, z: 190, w:  7.0, h: 1.45, d: 2.2, yaw: 0, occlude: false, noCam: true, surface: 'stone' },
+    // v7.1.2: sluiceWater now spans the full lane (x -14.5..14.5). `water` / `gap` are new optional flags (see "Water volumes" below);
+    // an engine that ignores them behaves exactly like v7.1.1.
+    { id: 'brookWater',  x: 0, y: 0.2, z: 37,  w: 20.0, h: 1.45, d: 2.2, yaw: 0, occlude: false, noCam: true, surface: 'stone', water: true, gap: true },
+    { id: 'sluiceWater', x: 0, y: 2.2, z: 190, w: 29.0, h: 1.45, d: 2.2, yaw: 0, occlude: false, noCam: true, surface: 'stone', water: true, gap: true },
   ],
   suns: {
     good: { intensity: 1, effect: 'charge' },
@@ -188,8 +186,10 @@ const L1_FIRST_LIGHT = {
     },
   },
   marks: [
-    { f: 0.31, label: 'Crossing',      color: '#ffd98a' },
-    { f: 0.47, label: 'East Ridge', color: '#ffae6e' },
+    { f: 0.31, label: 'Crossing',   color: '#ffd98a' },
+    { f: 0.47, label: 'East Ridge', color: '#ffae6e' },   // leave Crestwatch (label unchanged: Sound's tick keys off /ridge/i)
+    { f: 0.49, label: '',           color: '#c4a6ff' },   // violet: be in the lee of the stone by now
+    { f: 0.52, label: '',           color: '#9be8a6' },   // green: go (earliest comfortable departure)
   ],
   rooms: [
     { id: 'act1_meadow', rect: [-16,   0, 16,  84], role: 'default', counterSunMode: 'faint' },
@@ -201,6 +201,7 @@ const L1_FIRST_LIGHT = {
     // 4 m lattice inside walkable area polygons snapped to terrain.groundAt(x,z);
     // explicit jump edges: (0,35)->(0,39) [brook], (0,45)->(0,49) [log1], (0,165)->(0,169) [log2],
     // (-7.5,188)->(-7.5,192) [ditch], (0,245)->(0,248) [knoll];
+    // static walk blockers: the ditch blocker segment is now (-15,190)->(15,190), radius 1.1 (was (-12.5,190)->(-4.5,190));
     // gated edges: (0,60)->(0,64) requires sw[0]===1; (0,196)->(0,200) requires sw[1]===1.
     gridStep: 4,
     jumpEdges: [
@@ -258,4 +259,33 @@ for (const b of def.colBoxes || []) {
 
 Do not also spawn a meshed `box()` / `def.walls` entry for these volumes.
 
-Staged prompts (`def.triggers`) that changed this pass: `tut_sunpatch` (“Stay in this light…”), `tut_two_suns` (“Rest here until the East Ridge mark, then take the lee of the standing stone.”), `tut_red_sun` retitled **Violet Sun** (“The violet sun drinks the open ground. Shelter behind the stone, then go.”).
+Staged prompts (`def.triggers`) that changed this pass (v7.1.2):
+
+- `tut_jump`: “Too deep to wade. Space to jump the brook, then the log.” (touch: “Too deep to wade. Tap Jump to clear the brook, then the log.”)
+- new `tut_ditch`, box `(0, 187.4)` `w 29, d 1.6`, 4 s, **Ditch**: “Too deep to wade. Jump the ditch, then ring the bell.” (touch: “Too deep to wade. Tap Jump to clear the ditch, then ring the bell.”)
+- `tut_two_suns` (6.5 s): “Rest here until the East Ridge mark, take the lee of the standing stone, then go on the green tick.”
+- `tut_red_sun` (**Violet Sun**): “The violet sun drinks the open ground. Shelter behind the stone, then go on the green tick.”
+- new `tut_lee`, circle `(0, 229)` `r 3.5`, 5 s, **Lee**: “Safe here. Wait for the green tick on the dial, then go.”
+
+Exact JSON for all of these is in `L1.json` (`triggers`, `marks`, `colBoxes`, `waterEdges`, regenerated `terrain.heights`).
+
+### Water volumes (v7.1.2): `water`, `gap`, and what stays an engine job
+
+Data now guarantees the **walk-block**: the ditch spans the whole lane and `sluiceWater` covers it (`x -14.5..14.5`), so there is no way round. Probed on the live lab at 1d08c03 + this data: walking blocked at every x from −14 to 14 (stops at z 188.54); the real jump works from the bank (walk take-off z 186.0–188.5, sprint from 184); a jump that is too early or late lands back on the bank, recoverable, no soft-lock.
+
+**Open engine item (Coder): hop-spam still crosses both water gates.** Standing in the dip next to the box (brook z ≈ 35.5, ditch z ≈ 188.5), Jump + W repeated lands on the **walkable box top** (`y1` 1.65 / 3.65, i.e. 0.65 above the bank; `resolveWalls` lets feet within `stepH` of a top step onto it, and `findGround` treats the top as ground) and walks across. This cannot be fixed in data: the top is hop-reachable up to ground + 1.9 m, and a `lip` box (never standable) needs the player 0.65 m above the bank for the whole 2.9 m span, which is a window under 0.3 s at walking speed after the dip slope. So, please add a `gap: true` option to `K.colBox` (the data already carries it):
+
+1. **Not standable:** `findGround` skips it (no top, nothing to land on).
+2. **Blocks grounded movement only:** in `resolveWalls`, `if (b.gap && !onGround) continue;` — a grounded player at the face is stopped exactly as today (z 35.54 / 188.54), but while airborne the volume is ignored, so a real jump flies over it and each hop is just a jump.
+3. **On landing inside the footprint** (jump too short), push the player to the nearest footprint edge in XZ (ties go back to the take-off side), with the existing hop-back, and play the splash cue below. Never damage or respawn.
+4. Optional `water: true`: on a grounded push into the face, emit one small splash (particles at the face + `sfx` splash) and, the first time per life, `flashHint('Too deep to wade. Jump.')`. The playtester asked for this feedback (fix 4).
+
+Result: no walking on water, no wading, and a real jump from anywhere in the dip crosses. Hand estimate of the take-off window with step 3 at walking speed: about z 33–35.5 at the brook (landing has to pass the footprint midline, so a jump from z 32.5 now lands back on the south bank). Please re-measure; if the walking window is under about 1.5 m, shorten the water box `d` in data and tell the Level Designer. Please re-run the hop-spam probe afterwards (`Jump` held + `W`, from the dip bottom at x 0 and ±9.6 at the brook and anywhere along the ditch): it should land on the far bank only after a real jump, never stand on the box top.
+
+### Dial ticks and labels
+
+`marks` now carries four entries; the last two have **empty labels** on purpose: the dial draws each label at radius 34 in 8 px type, and any label within about ±0.2 f of `East Ridge` collides with it. Colour carries the meaning (violet = be in the lee, green = go) and the prompts name the green tick. Optional, nice to have: honour a per-mark `labelR` (default 34) so `Lee` can sit at 24 and `Go` at 15 under `East Ridge`; add `labelR` to those two entries when you do. The ticks pulse as the clock passes them, as today.
+
+### Orbit direction for later levels
+
+Paul's direction (5:22 PM, Dec 2): keep the tutorial simple, and let orbit patterns get more complex level by level. L1's orbit is unchanged and stays the simplest case. The rule is recorded as `TEMPLATE.md` item 14. No L2+ work yet.
