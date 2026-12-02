@@ -46,9 +46,7 @@ f2d1115: `spineWall` height **4**, segment `[3.6, 88]–[3.6, 130]`.
 
 This is what currently makes rush fail. Leave it for now if you need rush to fail tonight; design intent is to move that pressure into the three puzzles and keep Acts 1 / early Act 2 teaching forgiving (no forced wait). A later note will say whether to revert this wall once the puzzle retune lands.
 
-### 3. Puzzle retune (Inked Crossing, Bell in the Drift, Two Suns) — pending
-
-Not in this file yet. Neon is specifying exact zone/cloud/evil-sector/bounds changes so each puzzle forces ≥1 careful wait, with no walk-around. Will append as a numbered old→new list.
+### 3. Puzzle retune (Inked Crossing, Bell in the Drift, Two Suns) — see Patch 2 below
 
 ## Baseline on Coder 2436086 (America/New_York, 11:51–11:53 PM) — no bank ease, no puzzle retune
 
@@ -67,3 +65,61 @@ Fresh lab copy of 2436086 only (no edits to Coder's branch). Identical on **high
 - `game/assets/worlds/dressing.js` places kit with `cast: false`, `occlude: false` and keeps props out of the walkable corridor and lamp wards.
 - Live `w.occ`: **5** gameplay wall boxes (cairnEave, spineWall, eastRidgeWall, leeMonolith, westEscarpment) + **25** cloud-puff occluders (5 clouds × 5 puffs). No dressing occluders on the path.
 - Sight lines: Stile Lamp → First Bloom and Crestwatch → First Bloom, 2.4–4 m above ground along x=0, hit **0** wall occluders. Beacon is visible up the spine; spineWall sits at x=3.6 and does not block the north look.
+
+
+## 2026-12-02 (America/New_York, ~5:15 AM) — Patch 2: puzzles force waits; spineWall softened; Playtester west-lane closed
+
+Apply on top of f2d1115 / Coder 2436086 **and** Patch 1 (bank eases + `maxSlopeDeg` 20, commit eb5cb58). Lab: isolated copy of 2436086 at `v7lab-coder-l1` port 8843. Do **not** deepen `spineWall` again.
+
+Teaching (Acts 1 / early Act 2, z<138) stays forgiving: no forced wait, `spineWall` height **4** at `[3.6, 88]–[3.6, 130]`. Rush and sprint-from-start fail because of the three puzzles.
+
+### Old → new
+
+| Id / field | Old (f2d1115 / 2436086) | New | Why |
+|---|---|---|---|
+| `spineWall` height / segments | 2436086: height **7.2**, `[3.6,86]–[3.6,134]` (f2d1115 was already 4 / 88–130) | height **4.0**, `[3.6,88]–[3.6,130]`; matching segBlocker `[3.6,87.2,3.6,130.8,1.3]` | Move fail out of teaching |
+| `eastRidgeWall` height / segments | height 5.2, `[7.5,214]–[7.5,232]` | height **8.5**, `[7.5,212]–[7.5,244]`; segBlocker `[7.5,211.2,7.5,244.8,1.3]` | Close east walk-around in Two Suns |
+| `hedgeS` box | x=-4.5, z=163, w=13, d=2.4 | x=**-7.5**, z=**167**, w=**9**, d=**12** (west half) | Span the passage; center lane over log2 |
+| `hedgeN` box | x=4.5, z=171, w=13, d=2.4 | x=**7.5**, z=**167**, w=**9**, d=**12** (east half) | Span the passage |
+| `driftHedgeW` box | w=2.4, d=10 | w=**3.2**, d=**11** | No Bell bypass |
+| `act3UmbralS` box | x=-1.5, z=220, w=7, d=2.4 | x=**-5.5**, w=**17**, d=2.4 | Staggered west-biased cut |
+| `act3UmbralN` box | x=2.5, z=238, w=9, d=2.4 | x=**5.5**, w=**17**, d=2.4 | Staggered east-biased cut |
+| `driftCloud1` / `driftCloud2` | points z 206–178, period 22, phases 0 / 0.5, r 6.5 | points z **221–169**, period **26**, phase **0.385**, r **7.5** | Sync with front |
+| **new** `driftCloudFront` | — | kind **wall**, cloud mech axis z, from 208, dir -1, speed 2.0, len 26, period 26, phase 10, rect `[-14.5,179.5,14.5,206.5]`, telegraph 2.75 | Bell timing front; wall kind so sprint cannot slip through |
+| **new** `hedgeVeil` mover | — | keys period cycle, down at 0.248–0.680, target drainZone size `[6.4,1.4,12]`, rate 50, drag 0.5, telegraph 2.75 | Inked Crossing wait until Crossing mark f=0.31 |
+| **new** `driftSunPatch` mover | — | static `[-2, 3.06, 184]`, light r 2.2, safe 0.85, color 0xffe69c | Cued rest for Bell |
+| **new** `act3RidgeShade` | — | kind shade, box x=0, z=230.5, w=30, d=38, **windows `[[0, 0.52], [0.62, 1.0]]`**, telegraph 2.75 | Good-sun path only in 0.52–0.62; closes Playtester always-sunny west lane at 0.74 / 0.78 / 0.82 (evening sun throws cloud shadows east). Late arrivals in 0.70–0.90 wait for the next 0.52 window |
+| `L1_EVIL_MOTION` `uo` | 0.35 | **0.25** | Earlier burn in the basin |
+| evil sector `halfAngle` | 17 | **20** | Wider burn on the direct line |
+| marks | Spine f=0.27, East Ridge f=0.44 | **Crossing f=0.31**, **East Ridge f=0.52** | Match veil drop and ridge-shade clear |
+| `L1_WALKABLE_POLY` | x=±14 through Inked | pinched to **x=±8 at z 158–174** (`[14,154],[8,158],[8,174],[14,178]` and west mirror) | No side walk-around |
+| `buildL1Terrain` hw pinch | hw=14 in Act 2-3 | if z 150–182: `hw = 14 - 5.5 * ss(150,158,z)*(1-ss(174,182,z))` | Match poly pinch |
+| `buildL1Terrain` sluice east lip | bed edge at x=-5 was a 21.8° lip | ease x=-5..-2 over 3 m (z 186–194) | Keep ≤20° |
+| `jumpLogs` oak 1 | `[-8,47]–[8,47]` | `[-10.6,47]–[10.6,47]`; blocker `[-11.1,47,11.1,47,1.05]` | Jump required, no walk around the log |
+| **new** `spineStepA/B/C` | — | non-occluding treads height 0.2 / 0.4 / 0.2 at z=88.5 / 89.5 / 90.5, x=±8.4 | Rise and steps in the tutorial |
+| intro + `def.triggers` | one long intro card; older tuts | Short intro: "Follow the morning sun north and kindle the First Bloom." Staged prompts lamp-by-lamp (`tut_move` … `tut_red_sun`), including Rest at Spinegate / Hedgewatch / Crestwatch as the cued solve. Shade telegraphed ahead (lead 2.75 on every preset). | Playtester tutorial notes; keep the run brisk |
+
+Nav anchors to keep/add: `p1_wait`, `p2_wait` (-2, 184), `act3_e1` (4.2, 220), `lee_sanctuary` (0, 229), `act3_w1` (-4.2, 238), plus existing `rush_*` test nodes.
+
+### Harness (2436086 lab, Patch 2 applied, high / mobile / low identical samples)
+
+Identical light samples on **high, mobile, and low**. Soft-lock audit: **56 runs** (7 cps × 4 sw × 2 t), **0 soft-locks**, worst **190 s** on every preset.
+
+| Preset | careful (minM≥31) | waits | lamp-to-lamp | rush | sprint-rush (speed 9) | teach no-wait (to Spinegate) | soft-locks |
+|---|---|---|---|---|---|---|---|
+| high / mobile / low | pass, **76.6 s**, minM **39**, legMax **13.7 s** | Inked `g_4_156` 6 s @ f=0.259–0.297; Bell `p2_wait` 10 s @ f=0.335–0.398; Two Suns `crestwatch_lamp` 8 s @ f=0.453–0.503 | 13.7 s | **fails** | **fails** | **PASS** minM 50 in 23.7 s | **0**, worst 190 s |
+
+Puzzle legs (from each lamp at the careful arrival time): Inked, Bell, and Two Suns all **walk-no-wait FAIL** and **sprint-no-wait FAIL**; careful passes with the waits above.
+
+Finale arrival-f sweep (start at Crestwatch, sw1 on, high):
+
+| arrival f | no-wait | careful margin 31 |
+|---|---|---|
+| 0.48 | FAIL | pass, 11.7 s, minM 36 (leaves after the shade lifts) |
+| 0.52 (window open) | PASS minM 55, 8.7 s | pass minM 63, 8.9 s, 0 waits |
+| 0.55 (window open) | PASS minM 96, 8.7 s | pass minM 96, 8.7 s, 0 waits |
+| 0.62, 0.70, 0.74, 0.78, 0.82, 0.86, 0.90 | **FAIL** | pass, wait at Crestwatch until next **f ≈ 0.50–0.52** (timing read; ~2–3 min including night) |
+
+Playtester 0.74 / 0.78 / 0.82 west-lane hole is closed. Peak front 2.4 m/s, all telegraphs 2.75 s, maxSlopeDeg 20, drainMul 1.5, evil 40, slopes at brook 14.9°.
+
+`L1.json` / `L1.md` / `CODER-L1.md` in this folder (and `/workspace/lumen-worlds-specs`) match this patch.

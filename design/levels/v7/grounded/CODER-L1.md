@@ -2,7 +2,7 @@
 
 Level Designer greybox for the only geometry rebuild tonight. Machine-readable copy: `/workspace/lumen-worlds-specs/L1.json` (also `design/levels/v7/grounded/L1.json`). Terrain uses Coder's schema `terrain: { origin, size, res: 2, heights, surface }` plus `bounds`. Heights in the JSON were generated from the function below (5,781 vertices).
 
-Fairness locked: `drainMul` 1.5, shade 14, evil 40, telegraphs 2.75 s, `startF` 0.08, start inside the Dawn Shrine ring, min light ≥ 31 on high / mobile / low, 0 soft-locks, rushing fails, same light samples on every preset.
+Fairness locked: `drainMul` 1.5, shade 14, evil 40, telegraphs 2.75 s, `startF` 0.08, start inside the Dawn Shrine ring, min light ≥ 31 on high / mobile / low, 0 soft-locks, rushing and sprint-rush fail because of the three puzzles (teaching stays forgiving), same light samples on every preset. Patch 2 data is in `L1.json` and in the pasteable block below; see `CHANGES-L1.md` for the old→new list.
 
 ### Engine Needs Beyond Promised Terrain Schema
 1. **`groundAt(x, z)` in `findGround`, `expAt`, `sunExposure`, `evilAt`, `startLamp`, and `solver.js`:**
@@ -58,8 +58,17 @@ function buildL1Terrain() {
       if (z > 191 && z <= 194 && x >= -12 && x <= -5) y = 2.2 + 0.8 * (z - 191) / 3;
       // Bloom Knoll east walk-up (floor already ramps)
       if (z >= 242 && z < 246 && x >= 5 && x <= 8) y = Math.max(y, 3.5 + 0.8 * (z - 242) / 4);
-      // Walkable corridor half-width
-      const hw = (z >= 86 && z <= 136) ? 8.5 : (z < 86 ? 12 : 14);
+      // East lip of the ditch bed (x=-5 -> -2) eased over 3 m so the bed edge is <= 20 deg
+      if (z >= 186 && z <= 194 && x > -5 && x <= -2) {
+        const bedY = z < 189 ? 2.2 + 0.8 * (189 - z) / 3 : z > 191 ? 2.2 + 0.8 * (z - 191) / 3 : 2.2;
+        y = bedY + (floor - bedY) * (x + 5) / 3;
+      }
+      // Walkable corridor half-width (narrows smoothly at Spine Hollow 86..136 and Inked Crossing 158..174)
+      let hw = (z >= 86 && z <= 136) ? 8.5 : (z < 86 ? 12 : 14);
+      if (z >= 150 && z <= 182) {
+        const pinch = ss(150, 158, z) * (1 - ss(174, 182, z));
+        hw = 14 - 5.5 * pinch;
+      }
       // West Escarpment (high in Act 1-2 to block 20-deg Counter-Sun; notched in Act 3 burn windows)
       if (x < -hw) {
         const dx = -hw - x;
@@ -80,7 +89,7 @@ function buildL1Terrain() {
 }
 
 const EVIL_MOTION = (() => {
-  const el = 20 * Math.PI / 180, A = 34 * Math.PI / 180, uo = 0.35;
+  const el = 20 * Math.PI / 180, A = 34 * Math.PI / 180, uo = 0.25;
   const dir = a => [-Math.cos(a) * Math.cos(el), Math.sin(el), Math.sin(a) * Math.cos(el)];
   return {
     type: 'keys', period: 20, unit: 'f', mode: 'pingpong',
@@ -97,7 +106,7 @@ const L1_FIRST_LIGHT = {
   id: 'v7-first-light',
   name: 'First Light',
   goalName: 'First Bloom',
-  intro: 'WASD to move, Space to jump, E to interact and rest at lamps — follow the morning sun north to kindle the First Bloom.',
+  intro: 'Follow the morning sun north and kindle the First Bloom.',
   origin: [21000, 0],
   day: 160,
   night: 40,
@@ -121,27 +130,34 @@ const L1_FIRST_LIGHT = {
   walls: [
     { id: 'cairnEave',      height: 2.4,  thick: 1.6, color: 0x8b8374, segments: [[6.0, 68, 6.0, 74]] },
     { id: 'spineWall',      height: 4.0,  thick: 1.6, color: 0x7a7268, segments: [[3.6, 88, 3.6, 130]] },
-    { id: 'eastRidgeWall',  height: 5.2,  thick: 1.6, color: 0x6c665f, segments: [[7.5, 214, 7.5, 232]] },
+    { id: 'eastRidgeWall',  height: 8.5,  thick: 1.6, color: 0x6c665f, segments: [[7.5, 212, 7.5, 244]] },
     { id: 'leeMonolith',    height: 5.5,  thick: 1.6, color: 0x625d5a, segments: [[-6.5, 226, -6.5, 232]] },
-    { id: 'westEscarpment', height: 12.0, thick: 4.0, color: 0x5c6852, segments: [[-20, 0, -20, 196]] },
+    { id: 'westEscarpment', y: 1.0, height: 12.0, thick: 4.0, color: 0x5c6852, segments: [[-20, 0, -20, 196]] },
+    { id: 'spineStepA', height: 0.2, thick: 1.0, occlude: false, color: 0x9a9284, segments: [[-8.4, 88.5, 8.4, 88.5]] },
+    { id: 'spineStepB', height: 0.4, thick: 1.0, occlude: false, color: 0x9a9284, segments: [[-8.4, 89.5, 8.4, 89.5]] },
+    { id: 'spineStepC', height: 0.2, thick: 1.0, occlude: false, color: 0x9a9284, segments: [[-8.4, 90.5, 8.4, 90.5]] },
     // Non-occluding logs & pasture/sluice fences
-    { id: 'jumpLogs', height: 0.8, thick: 1.2, occlude: false, color: 0x6d4f37, segments: [[-8, 47, 8, 47], [-2.5, 167, 2.5, 167]] },
+    { id: 'jumpLogs', height: 0.8, thick: 1.2, occlude: false, color: 0x6d4f37, segments: [[-10.6, 47, 10.6, 47], [-2.5, 167, 2.5, 167]] },
     { id: 'fences',   height: 2.4, thick: 0.7, occlude: false, color: 0x7b634b, segments: [[-13, 62, -2.1, 62], [2.1, 62, 13, 62], [-14, 198, -2.2, 198], [2.2, 198, 14, 198]] },
   ],
   zones: [
     { id: 'umbralIntro', kind: 'wall', mech: 'static', shape: { type: 'box', x: -2.5, z: 144, w: 7.0,  d: 2.4 } },
-    { id: 'hedgeS',      kind: 'wall', mech: 'static', shape: { type: 'box', x: -4.5, z: 163, w: 13.0, d: 2.4 } },
-    { id: 'hedgeN',      kind: 'wall', mech: 'static', shape: { type: 'box', x:  4.5, z: 171, w: 13.0, d: 2.4 } },
-    { id: 'driftHedgeW', kind: 'wall', mech: 'static', shape: { type: 'box', x: -3.5, z: 191, w: 2.4,  d: 10.0 } },
-    { id: 'act3UmbralS', kind: 'wall', mech: 'static', shape: { type: 'box', x: -1.5, z: 220, w: 7.0,  d: 2.4 } },
-    { id: 'act3UmbralN', kind: 'wall', mech: 'static', shape: { type: 'box', x:  2.5, z: 238, w: 9.0,  d: 2.4 } },
+    { id: 'hedgeS',          kind: 'wall',  mech: 'static', telegraph: { lead: 2.75 }, shape: { type: 'box', x: -7.5, z: 167, w: 9.0,  d: 12.0 } },
+    { id: 'hedgeN',          kind: 'wall',  mech: 'static', telegraph: { lead: 2.75 }, shape: { type: 'box', x:  7.5, z: 167, w: 9.0,  d: 12.0 } },
+    { id: 'driftHedgeW',     kind: 'wall',  mech: 'static', telegraph: { lead: 2.75 }, shape: { type: 'box', x: -3.5, z: 191, w: 3.2,  d: 11.0 } },
+    { id: 'driftCloudFront', kind: 'wall',  audioKind: 'cloud', telegraph: { lead: 2.75 }, mech: { type: 'cloud', axis: 'z', from: 208, dir: -1, speed: 2.0, len: 26, period: 26, phase: 10, count: 1 }, shape: { type: 'band', axis: 'z' }, rect: [-14.5, 179.5, 14.5, 206.5] },
+    { id: 'act3UmbralS',     kind: 'wall',  mech: 'static', telegraph: { lead: 2.75 }, shape: { type: 'box', x: -5.5, z: 220, w: 17.0, d: 2.4 } },
+    { id: 'act3UmbralN',     kind: 'wall',  mech: 'static', telegraph: { lead: 2.75 }, shape: { type: 'box', x:  5.5, z: 238, w: 17.0, d: 2.4 } },
+    { id: 'act3RidgeShade',  kind: 'shade', mech: 'static', windows: [[0, 0.52], [0.62, 1.0]], telegraph: { lead: 2.75 }, shape: { type: 'box', x: 0, z: 230.5, w: 30.0, d: 38.0 } },
   ],
   movers: [
     { id: 'pastureGate', motion: { type: 'keys', period: 1, unit: 'f', mode: 'clamp', trigger: { sw: 0, on: 1, rest: 0 }, keys: [{ at: 0, p: [0, 1.0, 62] }, { at: 1, p: [0, -6, 62] }] }, target: { kind: 'wall', size: [4.2, 2.2, 0.6], occlude: false, color: 0x8d6e52 } },
     { id: 'sluiceGate',  motion: { type: 'keys', period: 1, unit: 'f', mode: 'clamp', trigger: { sw: 1, on: 1, rest: 0 }, keys: [{ at: 0, p: [0, 3.0, 198] }, { at: 1, p: [0, -6, 198] }] }, target: { kind: 'wall', size: [4.4, 2.8, 0.8], occlude: false, color: 0x6f5a74 } },
+    { id: 'hedgeVeil', telegraph: { lead: 2.75 }, motion: { type: 'keys', period: 'cycle', unit: 'f', mode: 'loop', keys: [{ at: 0, p: [0, 2.5, 167] }, { at: 0.246, p: [0, 2.5, 167] }, { at: 0.248, p: [0, -10, 167] }, { at: 0.680, p: [0, -10, 167] }, { at: 0.682, p: [0, 2.5, 167] }, { at: 1, p: [0, 2.5, 167] }] }, target: { kind: 'drainZone', size: [6.4, 1.4, 12.0], rate: 50, drag: 0.5 } },
+    { id: 'driftSunPatch', motion: { type: 'static', p: [-2.0, 3.06, 184] }, target: { kind: 'light', r: 2.2, safe: true, value: 0.85, color: 0xffe69c, pointLight: true, intensity: 4 } },
     { id: 'meadowCloudIntro', audioKind: 'cloud', motion: { type: 'path', points: [[-12, 10.5, 154], [12, 10.5, 154]], period: 20, phase: 0.0,  mode: 'pingpong' }, target: { kind: 'cloud', r: 6.0, sy: 0.35, t: 0.08, puffs: 5 } },
     { id: 'hedgeCloud',       audioKind: 'cloud', motion: { type: 'path', points: [[12, 10.5, 167], [-12, 10.5, 167]], period: 22, phase: 0.0,  mode: 'pingpong' }, target: { kind: 'cloud', r: 6.5, sy: 0.35, t: 0.08, puffs: 5 } },
-    { id: 'driftCloud1',      audioKind: 'cloud', motion: { type: 'path', points: [[-7.5, 11.0, 206], [-7.5, 11.0, 178]], period: 22, phase: 0.0, mode: 'loop' },     target: { kind: 'cloud', r: 6.5, sy: 0.35, t: 0.08, puffs: 5 } },
+    { id: 'driftCloud1',      audioKind: 'cloud', motion: { type: 'path', points: [[-7.5, 11.0, 221], [-7.5, 11.0, 169]], period: 26, phase: 0.385, mode: 'loop' },     target: { kind: 'cloud', r: 6.5, sy: 0.35, t: 0.08, puffs: 5 } },
     { id: 'driftCloud2',      audioKind: 'cloud', motion: { type: 'path', points: [[3.5, 11.0, 206], [3.5, 11.0, 178]],   period: 22, phase: 0.5, mode: 'loop' },     target: { kind: 'cloud', r: 6.5, sy: 0.35, t: 0.08, puffs: 5 } },
     { id: 'act3Cloud',        audioKind: 'cloud', motion: { type: 'path', points: [[12, 11.5, 237], [-12, 11.5, 237]],    period: 20, phase: 0.25, mode: 'pingpong' }, target: { kind: 'cloud', r: 6.5, sy: 0.35, t: 0.08, puffs: 5 } },
   ],
@@ -151,12 +167,12 @@ const L1_FIRST_LIGHT = {
       color: 0xb828ff, intensity: 1, effect: 'drain', rate: 40, threshold: 0.26,
       window: [0.24, 0.96],
       motion: EVIL_MOTION,
-      sector: [{ pivot: [-38, 229], halfAngle: 17, rect: [-16, 206, 16, 256], from: 180 }],
+      sector: [{ pivot: [-38, 229], halfAngle: 20, rect: [-16, 206, 16, 256], from: 180 }],
     },
   },
   marks: [
-    { f: 0.27, label: 'Spine',      color: '#ffd98a' },
-    { f: 0.44, label: 'East Ridge', color: '#ffae6e' },
+    { f: 0.31, label: 'Crossing',      color: '#ffd98a' },
+    { f: 0.52, label: 'East Ridge', color: '#ffae6e' },
   ],
   rooms: [
     { id: 'act1_meadow', rect: [-16,   0, 16,  84], role: 'default', counterSunMode: 'hidden' },
