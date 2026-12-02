@@ -14,6 +14,7 @@ const SAMPLES = {
   jump:               { file: 'jump.mp3',             gain: 0.36, jitter: [0.95, 1.05] },
   land:               { file: 'land.mp3',             gain: 0.26, jitter: [0.92, 1.08] },
   lever:              { file: 'lever.mp3',            gain: 0.48, jitter: [0.96, 1.04] },
+  bell:               { file: 'bell.mp3',             gain: 0.30, jitter: [0.99, 1.01] },   // Sluice Bell toll (audio/sfx/bell.mp3)
   'crystal-turn':     { file: 'crystal-turn.mp3',     gain: 0.85, jitter: [0.97, 1.03] },
   'beam-hit':         { file: 'beam-hit.mp3',         gain: 0.70 },
   'lamp-rest':        { file: 'lamp-rest.mp3',        gain: 0.56 },
@@ -95,6 +96,8 @@ const CUES = {
   use: () => { tone('triangle', 660, 990, 0.18, 0.005, 0.18); tone('sine', 1320, 1320, 0.07, 0.005, 0.25, 0.04); },
   chime: () => { [880, 1108, 1320, 1760].forEach((f, i) => tone('sine', f, f, 0.12, 0.01, 0.9, i * 0.07)); },
   open: () => { tone('sine', 523, 523, 0.1, 0.02, 0.6); tone('sine', 784, 784, 0.1, 0.02, 0.7, 0.12); },
+  // synth toll when bell.mp3 is missing or still loading: hum, prime, tierce, quint, nominal (inharmonic, church-bell-like)
+  bell: () => { [[130.8, 0.03, 2.2], [261.6, 0.12, 2.4], [311.3, 0.09, 1.9], [392.4, 0.04, 1.5], [523.3, 0.07, 1.3], [656.6, 0.03, 0.9], [784.9, 0.025, 0.7]].forEach(([f, g, d]) => tone('sine', f, f, g, 0.004, d)); noise(0.03, 0.05, 4200); },
   warn: () => { tone('square', 740, 740, 0.06, 0.005, 0.12); tone('square', 740, 740, 0.06, 0.005, 0.12, 0.2); tone('square', 554, 554, 0.06, 0.005, 0.2, 0.4); },
   tick: () => tone('sine', 1200, 1200, 0.07, 0.002, 0.07),
   creep: () => { tone('sawtooth', 110, 82, 0.05, 0.25, 0.9); },

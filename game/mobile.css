@@ -588,7 +588,8 @@ html.touch .cardP {
   }
 
   html.touch #dist {
-    max-width: calc(100vw - 320px - env(safe-area-inset-left) - env(safe-area-inset-right));
+    /* v7.1.1: tRest's left edge is ~168px from the right; keep a gap on iPhone 14 landscape */
+    max-width: calc(100vw - 400px - env(safe-area-inset-left) - env(safe-area-inset-right));
   }
 
   html.touch #hudBottom {
@@ -720,10 +721,11 @@ html.touch:has(#trigPrompt:not(.hidden)) #goalCallout {
 }
 @media (orientation: landscape) and (max-height: 500px) {
   html.touch #trigPrompt {
-    left: 146px;
+    /* v7.1.1: sit right of the Luminescence meter (~14–176px) and left of Restart/Gfx/Menu */
+    left: 200px;
     right: auto;
     transform: none;
     box-sizing: border-box;
-    max-width: max(200px, calc(100vw - 146px - 340px));
+    max-width: max(200px, calc(100vw - 200px - 340px));
   }
 }

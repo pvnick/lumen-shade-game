@@ -5961,14 +5961,14 @@ export const L1_SPEC = {
     "name": "Dawn Shrine",
     "face": 0,
     "offset": [
-      0,
-      1.2
+      1.35,
+      0.65
     ]
   },
   "spawn": {
-    "x": 0,
+    "x": 1.35,
     "y": 1,
-    "z": 11.2
+    "z": 10.65
   },
   "lamps": [
     {
@@ -7270,9 +7270,9 @@ export const L1_SPEC = {
         "z": 229,
         "y": 5.5
       },
-      "title": "Red Sun",
-      "desktop": "The red sun burns in the open. Shelter behind the stone, then go.",
-      "touch": "The red sun burns in the open. Shelter behind the stone, then go.",
+      "title": "Violet Sun",
+      "desktop": "The violet sun burns in the open. Shelter behind the stone, then go.",
+      "touch": "The violet sun burns in the open. Shelter behind the stone, then go.",
       "dur": 5.5
     }
   ]

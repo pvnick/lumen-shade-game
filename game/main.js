@@ -478,7 +478,7 @@ function box(x, y0, z, w, h, d, m, yaw = 0, o = {}) {
   if (o.mesh === false) return null;
   return mesh(o.tex ? boxGeo(w, h, d) : BOXG, m, x, y0 + h / 2, z, o.tex ? 1 : w, o.tex ? 1 : h, o.tex ? 1 : d, yaw, o.cast !== false);
 }
-function colCyl(x, z, r, y0, y1, o = {}) { cyls.push({ x, z, r, y0, y1, climb: !!o.climb, climbTop: o.climbTop ?? y1, surface: o.surface || null }); }
+function colCyl(x, z, r, y0, y1, o = {}) { cyls.push({ x, z, r, y0, y1, climb: !!o.climb, climbTop: o.climbTop ?? y1, surface: o.surface || null, noCam: !!o.noCam }); }
 function occSph(x, y, z, r, sy, t) { occ.push({ type: 'sph', x, y, z, r, sy, t }); }
 
 const batches = {};
@@ -929,7 +929,7 @@ function lamp(x, y, z, kind, name) {
       const arm = new THREE.Mesh(BOXG, mat.darkwood); arm.scale.set(0.8, 0.1, 0.1); arm.position.set(0.35, 2.55, 0); g.add(arm);
       const lan = new THREE.Mesh(new THREE.OctahedronGeometry(0.28), mat.lampGlow); lan.position.set(0.7, 2.25, 0); g.add(lan);
     }
-    colCyl(x, z, 0.18, y, y + 2.6);
+    colCyl(x, z, 0.18, y, y + 2.6, { noCam: true, surface: 'wood' });
   } else {
     if (lib?.has('Lamp_Shrine')) {
       const mdl = lib.clone('Lamp_Shrine'); g.add(mdl);
@@ -939,8 +939,10 @@ function lamp(x, y, z, kind, name) {
       const cr = new THREE.Mesh(new THREE.OctahedronGeometry(0.38), mat.lampGlow); cr.position.y = 1.4; cr.name = 'spin'; g.add(cr);
     }
     g.add(new THREE.Mesh(shrineOrbsGeo, mat.lampGlow));
-    colCyl(x, z, 0.85, y, y + 0.5);
+    colCyl(x, z, 0.85, y, y + 0.5, { noCam: true, surface: 'stone' });
   }
+  g.name = kind === 'post' ? 'Lamp_Post' : 'Lamp_Shrine';
+  g.userData.noCam = true;
   const L = new THREE.PointLight(0xffb060, 18, 14, 1.6); L.position.set(kind === 'post' ? 0.7 : 0, kind === 'post' ? 2.2 : 1.4, 0); g.add(L);
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffb060, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending }));
   sp.position.copy(L.position); sp.scale.setScalar(3.5); g.add(sp);
@@ -2102,11 +2104,14 @@ function respawn() {
   // day (def.startOK says so), time moves on to the next dawn instead of rewinding: progress is never lost.
   clearAll(); floorGloomT = 0; lowWarnLatched = false; lampPromptT = 0; lampHoldT = 0; spotSkipCache.wid = -1;
   let c = checkpoint;
-  const hasLevers = !!(W.sw && W.sw.length);   // v7.0.2: only mention levers in levels that have switch state (L1 has none)
-  const keepState = hasLevers ? 'levers and the sun stay as they were' : 'the sun stays as it was';
+  const hasLevers = !!(W.sw && W.sw.length);
+  // v7.1.1: grounded L1's switches are a latch and a bell, not levers — wording must match what the player sees
+  const keepState = !hasLevers ? 'the sun stays as it was'
+    : (W.def && W.def.id === 'v7-first-light') ? 'the gate, the bell and the sun stay as they were'
+    : 'levers and the sun stay as they were';
   if (W !== W0 && !c) {
     const st = W.def.start;
-    if (W.def.startOK && !W.def.startOK(W, K, clockT)) { const t1 = W.startF * DAY; clockT = clockT < t1 ? t1 : t1 + CYCLE - 0; if (clockT >= CYCLE) { clockT -= CYCLE; dayNum++; } flashHint(`Foto rekindles at the entrance at the next dawn${hasLevers ? ' (levers stay as they were)' : ''}.`, 4); }
+    if (W.def.startOK && !W.def.startOK(W, K, clockT)) { const t1 = W.startF * DAY; clockT = clockT < t1 ? t1 : t1 + CYCLE - 0; if (clockT >= CYCLE) { clockT -= CYCLE; dayNum++; } flashHint(`Foto rekindles at the entrance at the next dawn${hasLevers ? ` (${keepState})` : ''}.`, 4); }
     else flashHint(`Foto rekindles at the entrance (${keepState}).`, 3);
     const sy = activeTerrain ? Math.max(st[1] ?? -1e9, activeTerrain.groundAt(st[0], st[2])) : st[1];
     P.pos.set(st[0], sy, st[2]); P.face = st[3];
@@ -3350,7 +3355,7 @@ function captureCamDist(tgt, off, dist) { // capture-only: keep the cinematic ca
     W.group.updateMatrixWorld(true);
     W.group.traverse(o => {
       if (!o.isMesh || o.isInstancedMesh || o === sky || o.isPoints || o.isSprite) return;
-      let p = o; while (p) { if (p === player) return; p = p.parent; }
+      let p = o; while (p) { if (p === player || p.userData?.noCam || p.name === 'Lamp_Post' || p.name === 'Lamp_Shrine') return; p = p.parent; }
       const mat = Array.isArray(o.material) ? o.material[0] : o.material;
       if (!mat || (mat.transparent && !mat.alphaTest) || mat.blending === THREE.AdditiveBlending || mat.depthWrite === false) return;
       if (mat.alphaTest > 0) return;   // v6.4: skip alpha-cutout foliage quads on all qualities
@@ -3367,6 +3372,7 @@ function captureCamDist(tgt, off, dist) { // capture-only: keep the cinematic ca
   let best = dist;
   const dx = off.x, dy = off.y, dz = off.z;
   for (let i = 0; i < cyls.length; i++) {
+    if (cyls[i].noCam) continue;
     const t = rayCyl(cyls[i], tgt.x, tgt.y, tgt.z, dx, dy, dz, far);
     if (t >= 0 && t < best + 0.6) best = Math.min(best, Math.max(1.0, t - 0.6));
   }

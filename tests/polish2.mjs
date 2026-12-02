@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // v7.0.2 polish checks (L1 + global UI):
 //   1. Dying in L1 shows the 'Foto went dark' panel (#dead) within ~1 s, then auto-rekindles; Space rekindles early.
-//   2. The L1 respawn hint is level-aware (no 'levers' in a level without switches).
+//   2. The L1 respawn hint names the gate and the bell (not 'levers' — those are latches).
 //   3. (v7.1) L1 is grounded on the terrain heightfield, so the start cottage no longer floats over a void (the v7.0.2 knoll is obsolete).
 //   4. Foto's own glow eases down inside a lamp pool (no white bloom at the Dawn Shrine).
 import http from 'node:http';
@@ -62,8 +62,7 @@ try {
   check(r.shown, `'Foto went dark' panel (#dead) is visible ~0.8 s after an L1 death (shown=${r.shown}, early@0.3s=${r.early}, text='${r.text}')`);
   check(r.stillDead && r.autoRekindled, `L1 death auto-rekindles after the panel (~3.5 s) (stillDead@1.1s=${r.stillDead}, rekindled=${r.autoRekindled})`);
   check(r.spaceRekindled, `Space on the death panel rekindles early`);
-  // v7.1: grounded L1 has two switches (pasture + sluice latches), so 'levers' is correct there; the hint must track the level's switch state.
-  check((r.sw > 0) === /lever/i.test(r.hint), `Respawn hint is level-aware: mentions levers iff the level has switches (sw=${r.sw}, hint='${r.hint}')`);
+  check(r.sw > 0 && /gate/i.test(r.hint) && /bell/i.test(r.hint) && !/lever/i.test(r.hint), `L1 respawn hint names the gate and the bell, not levers (sw=${r.sw}, hint='${r.hint}')`);
   check(!!r.knoll, `L1 is grounded on terrain (no floating start cottage) (${JSON.stringify(r.knoll)})`);
   const g = await page.evaluate(() => {
     const G = __game; G.enter(1); G.hideCard(); G.step(1 / 60, 120);
