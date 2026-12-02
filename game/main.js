@@ -282,13 +282,13 @@ const skyU = {
   uSun: { value: new V3(0, 1, 0) }, uMoon: { value: new V3(0, 1, 0) }, uTop: { value: new THREE.Color() }, uHor: { value: new THREE.Color() },
   uSunCol: { value: new THREE.Color(1, 0.8, 0.5) }, uNight: { value: 0 }, uTime: windU,
   uPano: { value: null }, uPanoAmt: { value: 0.85 },   // v6.1: painterly pastel cloud panorama (Gemini 4 Neon), drifting slowly
-  uAnti: { value: new V3(-1, 0.3, 0).normalize() }, uAntiK: { value: 0 },   // v7.2 orbit: the bad sun as an inverse light (0 = off)
+  uAnti: { value: new V3(-1, 0.3, 0).normalize() }, uAntiK: { value: 0 }, uAntiCol: { value: new THREE.Color(0xb828ff) },   // v7.2 orbit: the bad sun as an inverse light (0 = off)
 };
 skyU.uPano.value = (() => { const t = texLoader.load(DREAM.sky_pano); t.wrapS = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; return t; })();
 const sky = new THREE.Mesh(new THREE.SphereGeometry(500, 32, 16), new THREE.ShaderMaterial({
   uniforms: skyU, side: THREE.BackSide, depthWrite: false, fog: false,
   vertexShader: `varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
-  fragmentShader: `varying vec3 vDir; uniform vec3 uSun, uMoon, uTop, uHor, uSunCol; uniform float uNight, uTime, uPanoAmt; uniform sampler2D uPano; uniform vec3 uAnti; uniform float uAntiK;
+  fragmentShader: `varying vec3 vDir; uniform vec3 uSun, uMoon, uTop, uHor, uSunCol; uniform float uNight, uTime, uPanoAmt; uniform sampler2D uPano; uniform vec3 uAnti, uAntiCol; uniform float uAntiK;
   void main(){
     vec3 d = normalize(vDir); float h = d.y;
     vec3 col = mix(uHor, uTop, pow(clamp(h, 0.0, 1.0), 0.5));
@@ -320,9 +320,9 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(500, 32, 16), new THREE.Shad
       col = mix(col, vec3(0.045, 0.008, 0.08), clamp(cor * uAntiK, 0.0, 0.92));
       float disc = smoothstep(0.99886, 0.99905, ad);
       float rim = smoothstep(0.99850, 0.99890, ad) * (1.0 - smoothstep(0.99895, 0.99920, ad));
-      // the disc is a hole in the sky even when dormant; only its corona and rim grow with uAntiK
-      col = mix(col, vec3(0.02, 0.0, 0.045), disc * clamp(0.92 + 0.08 * uAntiK, 0.0, 1.0));
-      col = mix(col, vec3(0.36, 0.1, 0.72), rim * clamp(0.35 + 0.55 * uAntiK, 0.0, 0.9));
+      // a hole in the sky: faint at smudge (~0.45), near-black when full; corona and rim grow with uAntiK
+      col = mix(col, vec3(0.02, 0.0, 0.045), disc * clamp(1.8 * uAntiK - 0.1, 0.0, 1.0));
+      col = mix(col, uAntiCol * 0.62, rim * clamp(0.35 + 0.55 * uAntiK, 0.0, 0.9));   // thin purple rim (0xb828ff), no bloom
     }
     vec3 sp = d * 260.0; vec3 cell = floor(sp);
     float r = fract(sin(dot(cell, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
@@ -2216,12 +2216,14 @@ function updateSky() {
       }
       v7fx.applyEclipse(eVis, { sun, hemi, fog: scene.fog, base: { sun: sun.intensity, hemi: hemi.intensity, fogColor: v7BaseFog.copy(scene.fog.color) } });
       v7fx.liftShade(hemi, sun);
+      let csMode = null;
       if (v7CounterSun) {
         const rm = W.v7.fx && W.v7.fx.roomAt ? W.v7.fx.roomAt(P.pos) : null;
         const wid = W.def?.id || '';
         const defaultMode = (ecl || (W.v7.fx && W.v7.fx.evil) || /temple|hourpipe|drifting|rimeglass/.test(wid)) ? 'full'
           : /gloamcap|prism/.test(wid) ? 'smudge' : 'hidden';
         const mode = W.v7.counterSunOverride || (rm && rm.counterSunMode) || defaultMode;
+        csMode = mode;
         if (rm) {
           if (rm.from != null) v7CounterSun.setRoom(rm.id, { dir: v7fx.bearingDir(rm.from) });
           else {
@@ -2232,10 +2234,13 @@ function updateSky() {
         }
         v7CounterSun.update(camera, sunDir, { mode, eclipse: eVis.approach, travel: v7TravelTmp.set(0, 0, 1) });
       }
-      // v7.2 orbit levels: the sky shader draws the bad sun at its orbit position; the fixed Counter-Sun prop is retired
+      // v7.2 inverse bad sun (suns.evil.look.kind 'inverse'): the sky shader draws it at its live direction; the same
+      // room/event ladder as the Counter-Sun decides how much of it shows (hidden 0, smudge 0.45, full 1); the fixed
+      // Counter-Sun prop is retired on these levels
       const anti = W.v7.antiSun && W.v7.antiSun.enabled ? W.v7.antiSun : null;
-      skyU.uAntiK.value = anti ? anti.k : 0;
-      if (anti) skyU.uAnti.value.copy(anti.dir);
+      const ladder = csMode === 'hidden' ? 0 : csMode === 'smudge' ? 0.45 : 1;
+      skyU.uAntiK.value = anti ? anti.k * ladder : 0;
+      if (anti) { anti.shown = skyU.uAntiK.value; anti.mode = csMode; skyU.uAnti.value.copy(anti.dir); skyU.uAntiCol.value.copy(anti.color); }
       if (W._groundedWorld && W._groundedWorld.applySky) {
         W._groundedWorld.applySky({
           skyU,
@@ -3525,7 +3530,7 @@ window.__game.v7 = {
   },
   evalMotion,
   orbitAt: t => (W.v7 && W.v7.orbitAt) ? W.v7.orbitAt(t ?? clockT) : null,
-  get orbit() { return (W.v7 && W.v7.orbit) ? { def: W.v7.orbit.def, anti: { k: +W.v7.antiSun.k.toFixed(3), active: W.v7.antiSun.active, act: W.v7.antiSun.actMul } } : null; },
+  get orbit() { return (W.v7 && W.v7.orbit) ? { def: W.v7.orbit.def, anti: W.v7.antiSun.enabled ? { k: +W.v7.antiSun.k.toFixed(3), shown: +(W.v7.antiSun.shown || 0).toFixed(3), mode: W.v7.antiSun.mode || null, active: W.v7.antiSun.active } : null } : null; },
   lowLightWarnDue,
   hookLog,
   clearHookLog,

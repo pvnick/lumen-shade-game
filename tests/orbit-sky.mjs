@@ -1,7 +1,8 @@
 // v7.2 orbit sky (browser): node tests/orbit-sky.mjs
-//  - L1: both suns in the sky by day (anti-sun strength > 0 at every act), the fixed Counter-Sun prop hidden, the live bad-sun
-//    direction equals orbitAt(t) (one source of truth for sky + rules), anti-light is a negative light while it drains
-//  - L2-L8: no orbit, anti-sun off, legacy Counter-Sun path untouched
+//  - L1 (LD ORBIT-L1.md): the counter-sun is an inverse sky disc following its live direction (== orbitAt(t), one source
+//    of truth for sky + rules); visibility ladder hidden (Act 1) -> smudge (Act 2) -> full (Act 3); the fixed Counter-Sun
+//    prop hidden; its light is subtractive (negative) while it drains, never a purple key light
+//  - L2-L8: inverse look off, legacy Counter-Sun path untouched
 //  - Art hooks: a mover named in def.art.models is skinned by the AssetLib model, its collider unchanged; unknown names fall back
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
@@ -21,11 +22,16 @@ await p.waitForFunction(() => !!(window.__game && __game.step && __game.v7 && __
 const art = await p.evaluate(async () => {
   const G = __game, i = G.LEVELS.findIndex(l => l && l.id === 'v7-first-light'), def = G.LEVELS[i];
   const lib = G.K.lib; const node = lib && lib.has('Fence') ? 'Fence' : null;
+  const saved = JSON.parse(JSON.stringify(def.art));
+  const preWired = { gate: saved.models.pastureGate, cloud: saved.models.cloud, fence: saved.walls.fences && saved.walls.fences.node };
   def.art.models.pastureGate = node || 'Nope'; def.art.models.hedgeCloud = 'Missing_Cloud_Node';
+  def.art.walls.fences = { node: node || 'Nope', section: 2.1, yaw: Math.PI / 2 };
   G.enter(i); G.step(1 / 60, 2);
-  const ms = G.world.v7.movers, gate = ms.find(m => m.id === 'pastureGate'), cloud = ms.find(m => m.id === 'hedgeCloud');
-  def.art.models = {};
-  return { node, gateArt: gate.artModel || null, gateCol: gate.colObj ? [gate.colObj.hw, gate.colObj.hd, gate.colObj.y1 - gate.colObj.y0] : null, cloudArt: cloud.artModel || null }; });
+  const ms = G.world.v7.movers, gate = ms.find(m => m.id === 'pastureGate'), cloud = ms.find(m => m.id === 'hedgeCloud'), cloud2 = ms.find(m => m.id === 'act3Cloud');
+  let fenceSkins = 0; G.world.group.traverse(n => { if (n.name === 'Art_' + node && n.parent === G.world.group) fenceSkins++; });
+  def.art = saved;
+  return { node, preWired, libHas: preWired && ['gate', 'cloud', 'fence'].map(k => !!(lib && lib.has(preWired[k]))), gateArt: gate.artModel || null, gateCol: gate.colObj ? [gate.colObj.hw, gate.colObj.hd, gate.colObj.y1 - gate.colObj.y0] : null,
+    cloudArt: cloud.artModel || null, cloud2Art: cloud2.artModel || null, fenceSkins, boxes: G.world.boxes ? G.world.boxes.length : null }; });
 const r1 = await p.evaluate(() => {
   const G = __game, OX = 21000, out = [];
   G.hideCard(); G.step(1 / 60, 10);
@@ -33,12 +39,15 @@ const r1 = await p.evaluate(() => {
     const gy = G.world.terrain.groundAt(OX, lz); G.teleport(OX, gy + 0.2, lz); G.clockT = f * G.DAY; G.step(1 / 60, 2);
     const o = G.v7.orbitAt(), v7 = G.world.v7, live = v7.antiSun.dir;
     const dev = Math.hypot(live.x - o.evil[0], live.y - o.evil[1], live.z - o.evil[2]);
-    out.push({ f, k: v7.antiSun.k, act: v7.antiSun.actMul, csVisible: G.v7.counterSun ? G.v7.counterSun.object.visible : false, dev, active: v7.antiSun.active, evilI: o.evilI });
+    G.step(1 / 60, 1);
+    out.push({ f, k: v7.antiSun.k, shown: v7.antiSun.shown || 0, mode: v7.antiSun.mode, csVisible: G.v7.counterSun ? G.v7.counterSun.object.visible : false, dev, active: v7.antiSun.active, evilI: o.evilI });
   }
   return out;
 });
+const want = { 0.12: 'hidden', 0.3: 'smudge', 0.55: 'full', 0.86: 'full' };
 for (const s of r1) {
-  check(s.k > 0.2, `L1 f=${s.f}: bad sun visible in the sky (k=${s.k.toFixed(2)}, act x${s.act})`);
+  check(s.mode === want[s.f], `L1 f=${s.f}: ladder ${s.mode} (want ${want[s.f]})`);
+  check(want[s.f] === 'hidden' ? s.shown === 0 : s.shown > 0.15, `L1 f=${s.f}: counter-sun ${want[s.f] === 'hidden' ? 'not drawn in Act 1' : 'in the sky'} (shown=${s.shown.toFixed(2)}, k=${s.k.toFixed(2)})`);
   check(!s.csVisible, `L1 f=${s.f}: fixed Counter-Sun prop hidden`);
   check(s.dev < 2e-3, `L1 f=${s.f}: sky bad-sun direction == orbitAt (dev ${s.dev.toExponential(1)})`);
 }
@@ -52,10 +61,13 @@ const lv = await p.evaluate(() => { const G = __game, res = [];
     res.push({ id: L.id, orbit: !!(G.world.v7 && G.world.v7.orbit && G.world.v7.orbit.spec), anti: G.world.v7 ? G.world.v7.antiSun.enabled : false, k: G.world.v7 ? G.world.v7.antiSun.k : 0 }); }
   return res; });
 check(lv.length === 7, `7 other v7 levels entered (${lv.map(l => l.id).join(', ')})`);
-for (const l of lv) check(!l.orbit && !l.anti && l.k === 0, `${l.id}: no orbit, anti-sun off`);
+for (const l of lv) check(!l.orbit && !l.anti && l.k === 0, `${l.id}: no orbit, inverse look off`);
 if (art.node) check(art.gateArt === 'Art_' + art.node, `art hook: pastureGate skinned by ${art.node} (${art.gateArt})`);
 check(art.gateCol && Math.abs(art.gateCol[0] - 2.1) < 1e-6 && Math.abs(art.gateCol[1] - 0.3) < 1e-6 && Math.abs(art.gateCol[2] - 2.2) < 1e-6, `art hook: gate collider unchanged ${JSON.stringify(art.gateCol)}`);
 check(art.cloudArt === null, 'art hook: unknown cloud node falls back to procedural puffs');
+check(art.cloud2Art === null || art.libHas[1], `art hook: pre-wired '${art.preWired.cloud}' not loaded yet -> procedural clouds`);
+if (art.node) check(art.fenceSkins > 0, `art hook: fence wall segments skinned by ${art.node} sections (${art.fenceSkins} pieces), colliders kept (${art.boxes} boxes)`);
+console.log('INFO: pre-wired LD/Art model names', JSON.stringify(art.preWired), 'loaded:', JSON.stringify(art.libHas));
 check(errs.length === 0, `zero page/console errors (${errs.length}) ${errs.slice(0, 2).join(' | ')}`);
 await b.close(); server.close();
 console.log(fails ? `RESULT: FAIL (${fails})` : 'RESULT: PASS'); process.exit(fails ? 1 : 0);

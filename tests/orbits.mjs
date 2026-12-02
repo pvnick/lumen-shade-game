@@ -1,7 +1,7 @@
 // v7.2 orbit engine unit checks (node only, no browser): node tests/orbits.mjs
-//  - sunorbit math: legacy good-sun arc reproduced; L1 bad-sun orbit matches the v7.1 keyed sweep (bearing within 1.5 deg,
-//    same drain gate); determinism; keyed paths; world precession; conjunction windows; every level without an orbit
-//    def keeps its authored sun motions.
+//  - sunorbit math: the built-in day arc reproduced; the orbit form of LD's L1 Western Gaze matches L1's keyed EVIL_MOTION
+//    (azimuth within 1.5 deg, same drain gate); determinism; keyed paths; world precession; conjunction windows
+//  - L1 data follows LD ORBIT-L1.md (good motion null, evil keys unchanged, look inverse); L2-L8 untouched
 import { evalMotion } from '../game/movers.js';
 import { compileOrbit, LEGACY_GOOD_ORBIT, conjunctionWindows, sepDeg, dirToBearingEl } from '../game/orbits.js';
 import { V7_LEVELS } from '../game/levels-v7.js';
@@ -11,7 +11,8 @@ const check = (ok, msg) => { console.log(`${ok ? 'PASS' : 'FAIL'}: ${msg}`); if 
 const norm = v => { const l = Math.hypot(...v); return v.map(x => x / l); };
 const L1 = V7_LEVELS.find(l => l.id === 'v7-first-light');
 const ctx = { day: L1.day, night: L1.night, cycle: L1.day + L1.night };
-const O = compileOrbit(L1.orbit);
+// orbit form of LD ORBIT-L1.md's Western Gaze (azimuth 180 +/- 34, el 20, 20 s ping-pong, rests for u < 0.24)
+const O = compileOrbit({ evil: { period: 20, mode: 'pingpong', sweep: [-34, 34], node: 180, tilt: 90, lat: 20, on: [[0.24, 1]], ramp: 0.01 }, good: { ...LEGACY_GOOD_ORBIT } });
 
 // 1. legacy good arc (main.js setSunAt) vs compiled LEGACY_GOOD_ORBIT
 let maxG = 0;
@@ -22,11 +23,8 @@ for (let t = 0; t < ctx.day; t += 0.5) {
 }
 check(maxG < 0.1, `legacy good arc reproduced (max dev ${maxG.toFixed(3)} deg)`);
 
-// 2. L1 bad sun vs the v7.1 keyed sweep
-const el = 20 * Math.PI / 180, A = 34 * Math.PI / 180, uo = 0.25;
-const dir = a => [-Math.cos(a) * Math.cos(el), Math.sin(el), Math.sin(a) * Math.cos(el)];
-const OLD = { type: 'keys', period: 20, unit: 'f', mode: 'pingpong', keys: [
-  { at: 0, p: dir(-A), i: 0 }, { at: uo - 0.01, p: dir(-A + 2 * A * (uo - 0.01)), i: 0 }, { at: uo, p: dir(-A + 2 * A * uo), i: 1 }, { at: 1, p: dir(A), i: 1 }] };
+// 2. orbit form vs L1's keyed EVIL_MOTION (the live L1 data)
+const OLD = L1.suns.evil.motion;
 let maxAz = 0, gateMis = 0;
 for (let t = 0; t < ctx.cycle; t += 0.05) {
   const po = evalMotion(OLD, t, [], ctx), pn = evalMotion(O.evil, t, [], ctx);
@@ -34,8 +32,10 @@ for (let t = 0; t < ctx.cycle; t += 0.05) {
   maxAz = Math.max(maxAz, Math.abs(((bo - bn + 540) % 360) - 180));
   if ((po.i > 0) !== (pn.i > 0)) gateMis++;
 }
-check(maxAz < 1.5, `L1 bad-sun bearing matches v7.1 sweep (max dev ${maxAz.toFixed(2)} deg)`);
-check(gateMis <= 2, `L1 bad-sun drain gate matches v7.1 (${gateMis} boundary samples differ)`);
+check(maxAz < 1.5, `orbit form of the Western Gaze matches L1 EVIL_MOTION azimuth (max dev ${maxAz.toFixed(2)} deg)`);
+check(gateMis <= 2, `orbit form of the Western Gaze matches L1 drain gate (${gateMis} boundary samples differ)`);
+const az = [0, 5, 10, 15, 20].map(t => dirToBearingEl(norm(evalMotion(OLD, t, [], ctx).p))[0].toFixed(1));
+check(Math.abs(+az[0] - 214) < 0.2 && Math.abs(+az[1] - 180) < 1 && Math.abs(+az[2] - 146) < 0.2, `azimuth convention = LD/engine (0 E, 90 N, 180 W): gaze at t=0/5/10/15/20 s (20 s = full ping-pong round trip) -> ${az.join(' / ')}`);
 
 // 3. determinism + wrap
 const a1 = evalMotion(O.evil, 37.3, [], ctx).dir, a2 = evalMotion(O.evil, 37.3 + ctx.cycle * 3, [], ctx).dir;
@@ -58,8 +58,10 @@ check(Array.isArray(wins) && wins.every(w => w[0] < w[1]), `conjunction windows 
 
 // 7. other levels: no orbit def -> untouched
 const others = V7_LEVELS.filter(l => l.id !== 'v7-first-light');
-check(others.every(l => !l.orbit), `L2-L8 have no orbit def (legacy suns unchanged): ${others.map(l => l.id).join(', ')}`);
-check(!!(L1.orbit && L1.suns && L1.suns.evil && !L1.suns.evil.motion), 'L1 bad sun is driven by its orbit def only');
+check(others.every(l => !l.orbit && !(l.suns && l.suns.evil && l.suns.evil.look)), `L2-L8: no orbit def, no inverse look (unchanged): ${others.map(l => l.id).join(', ')}`);
+check(!L1.orbit && !(L1.suns.good && L1.suns.good.motion), 'L1 good sun: motion null -> built-in Dawn Hearth arc (LD ORBIT-L1.md)');
+check(L1.suns.evil.motion && L1.suns.evil.motion.type === 'keys' && L1.suns.evil.motion.period === 20 && JSON.stringify(L1.suns.evil.window) === '[0.24,0.96]', 'L1 counter-sun: EVIL_MOTION keys + window [0.24, 0.96] unchanged');
+check(L1.suns.evil.look && L1.suns.evil.look.kind === 'inverse' && L1.suns.evil.look.bloom === false && L1.suns.evil.color === 0xb828ff, 'L1 counter-sun look { kind: inverse, bloom: false }, color 0xb828ff');
 
 console.log(fails ? `RESULT: FAIL (${fails})` : 'RESULT: PASS');
 process.exit(fails ? 1 : 0);

@@ -7270,9 +7270,9 @@ export const L1_SPEC = {
         "z": 229,
         "y": 5.5
       },
-      "title": "Dark Sun",
-      "desktop": "The dark sun drinks your light in the open. Shelter behind the stone, then go.",
-      "touch": "The dark sun drinks your light in the open. Shelter behind the stone, then go.",
+      "title": "Red Sun",
+      "desktop": "The red sun burns in the open. Shelter behind the stone, then go.",
+      "touch": "The red sun burns in the open. Shelter behind the stone, then go.",
       "dur": 5.5
     }
   ]

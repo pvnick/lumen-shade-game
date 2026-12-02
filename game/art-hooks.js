@@ -20,12 +20,16 @@ export function moverModelSpec(def, spec) {
 }
 
 // artModel(K, ms, size, { base }) -> THREE.Group | null
-//   ms.fit: 'box' (default; scale the model's bounds to size [w, h, d]), 'height' (uniform, match h), 'none'
+//   ms.fit: 'box' (default; scale the model's bounds to size [w, h, d] = [x, y, z] of the slot), 'height' (uniform, match h), 'none'
+//   ms.yaw (rad), ms.scale (fit 'none'), ms.cast (default false: models are dress only)
 //   base: 'center' -> the returned group's origin is the box centre (movers place walls by their centre)
 export function artModel(K, ms, size, o = {}) {
   if (!ms || !ms.node || !K.lib || !K.lib.has(ms.node)) return null;
   const THREE = K.THREE;
-  const inner = K.lib.clone(ms.node);
+  // ms.yaw turns the model inside its slot first (e.g. a fence authored along X in a wall slot that runs along Z)
+  const src = K.lib.clone(ms.node);
+  if (ms.yaw) src.rotation.y = ms.yaw;
+  const inner = new THREE.Group(); inner.add(src);
   const box = new THREE.Box3().setFromObject(inner);
   const dim = box.getSize(new THREE.Vector3());
   const fit = ms.fit || 'box';
@@ -33,14 +37,13 @@ export function artModel(K, ms, size, o = {}) {
     if (fit === 'height') inner.scale.setScalar(size[1] / dim.y);
     else inner.scale.set(size[0] / dim.x, size[1] / dim.y, size[2] / dim.z);
   } else if (ms.scale) inner.scale.setScalar(ms.scale);
-  if (ms.yaw) inner.rotation.y = ms.yaw;
   // put the model's footprint centre on the origin and its base at y = 0 (or the box centre for walls)
   inner.updateMatrixWorld(true);
   const b2 = new THREE.Box3().setFromObject(inner), c = b2.getCenter(new THREE.Vector3());
   inner.position.x -= c.x; inner.position.z -= c.z;
   inner.position.y -= o.base === 'center' ? c.y : b2.min.y;
   const g = new THREE.Group(); g.name = 'Art_' + ms.node; g.add(inner);
-  g.traverse(n => { if (n.isMesh) { n.castShadow = o.cast !== false; n.receiveShadow = true; } });
+  g.traverse(n => { if (n.isMesh) { n.castShadow = !!(ms.cast ?? o.cast); n.receiveShadow = true; } });   // dress only: no shadow unless asked
   return g;
 }
 

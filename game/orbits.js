@@ -3,30 +3,31 @@
 // so the sky visuals, the exposure raycasts, the evil-sun drain, the solver (K.setSunAt) and the playtest hooks
 // (?fast / __game.step / ?norender) all read the SAME direction for the same level clock t. See docs/ORBITS.md.
 //
-// Sky convention (compass bearings, degrees): 0 = north (+z, the way Foto travels), 90 = east (+x),
-// 180 = south (-z), 270 = west (-x). Elevation 0 = horizon, 90 = zenith.
+// Sky convention = the engine / Level Designer convention (LD ORBIT-L1.md, v7fx.bearingDir): azimuth in degrees,
+// 0 = east (+X), 90 = north (+Z, the way Foto travels), 180 = west (-X), 270 = south (-Z). Elevation 0 = horizon, 90 = zenith.
 
 const D2R = Math.PI / 180;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 
-// unit vector for a compass bearing + elevation
+// unit vector for an azimuth + elevation
 export function bearingElDir(azDeg, elDeg) {
   const a = azDeg * D2R, e = elDeg * D2R, ce = Math.cos(e);
-  return [Math.sin(a) * ce, Math.sin(e), Math.cos(a) * ce];
+  return [Math.cos(a) * ce, Math.sin(e), Math.sin(a) * ce];
 }
 export function dirToBearingEl(d) {
-  const az = ((Math.atan2(d[0], d[2]) / D2R) % 360 + 360) % 360;
+  const az = ((Math.atan2(d[2], d[0]) / D2R) % 360 + 360) % 360;
   return [az, Math.asin(clamp(d[1], -1, 1)) / D2R];
 }
 
-// Orbit frame for one body. node = bearing where orbit angle a = 0 sits on the horizon; the plane is tilted by `tilt`
-// from vertical toward bearing node+90 (tilt 0: passes through the zenith; 90: lies flat on the horizon); `lat` lifts
-// the body off the plane toward the pole (a small circle, e.g. a sun that circles at constant elevation).
+// Orbit frame for one body. node = azimuth where orbit angle a = 0 sits on the horizon; the plane is tilted by `tilt`
+// from vertical toward azimuth node-90 (tilt 0: passes through the zenith; 90: lies flat on the horizon, and a positive
+// angle then turns the body toward node-90); `lat` lifts the body off the plane toward the pole (a small circle, e.g. a
+// sun that circles at constant elevation).
 export function orbitFrame(body) {
-  const node = body.node ?? 90, tilt = (body.tilt ?? 0) * D2R;
+  const node = body.node ?? 0, tilt = (body.tilt ?? 0) * D2R;
   const N = bearingElDir(node, 0);
-  const S = bearingElDir(node + 90, 0);
+  const S = bearingElDir(node - 90, 0);
   const U = [Math.cos(tilt) * 0 + Math.sin(tilt) * S[0], Math.cos(tilt) + Math.sin(tilt) * S[1], Math.sin(tilt) * S[2]];
   // pole = N x U
   const Pz = [N[1] * U[2] - N[2] * U[1], N[2] * U[0] - N[0] * U[2], N[0] * U[1] - N[1] * U[0]];
@@ -46,7 +47,7 @@ export function orbitDirAt(frame, aDeg, latDeg = 0) {
 }
 
 // Foto's world: the third body. Its wobble (precession) turns the whole sky about the vertical by
-// amp * sin(2 pi (t / period + phase)) degrees, plus a steady drift of `drift` degrees per period.
+// amp * sin(2 pi (t / period + phase)) degrees, plus a steady drift of `drift` degrees per period (+ = azimuth grows).
 export function worldYawDeg(world, t, period) {
   if (!world) return 0;
   const pr = world.precess;
@@ -57,8 +58,8 @@ export function worldYawDeg(world, t, period) {
 }
 export function yawDir(d, yawDeg) {
   if (!yawDeg) return d;
-  // rotate about +y by -yaw so a positive yaw turns bearings clockwise (bearing + yaw)
-  const r = -yawDeg * D2R, c = Math.cos(r), s = Math.sin(r);
+  // azimuth + yaw (azimuth = atan2(z, x))
+  const r = yawDeg * D2R, c = Math.cos(r), s = Math.sin(r);
   return [c * d[0] - s * d[2], d[1], s * d[0] + c * d[2]];
 }
 
@@ -87,9 +88,9 @@ export function keysDirAt(keys, u) {
   return { dir: bearingElDir(k0.az + daz * a, lerp(k0.el, k1.el, a)), i: lerp(i0, i1, a) };
 }
 
-// Default sun path of every level without an `orbit` def (main.js setSunAt): rises due east, apex tilted toward
-// the south by ~29.4 deg, sets due west, over one day. Kept here as data so LD can start from it.
-export const LEGACY_GOOD_ORBIT = Object.freeze({ period: 'day', mode: 'clamp', sweep: [0, 180], node: 90, tilt: 29.39, lat: 0 });
+// The built-in day arc (main.js setSunAt, used whenever suns.good.motion is null, e.g. L1's Dawn Hearth): rises due
+// east, apex tilted ~29.4 deg toward the south, sets due west, over one day. As data so later levels can start from it.
+export const LEGACY_GOOD_ORBIT = Object.freeze({ period: 'day', mode: 'clamp', sweep: [0, 180], node: 0, tilt: 29.39, lat: 0 });
 
 const BODY_KEYS = ['period', 'phase', 'mode', 'ease', 'trigger', 'sweep', 'node', 'tilt', 'lat', 'on', 'ramp', 'keys', 'intensity'];
 function bodyMotion(body, world, role) {
@@ -110,7 +111,7 @@ export function compileOrbit(orbit) {
     good: orbit.good ? bodyMotion(orbit.good, world, 'good') : null,
     evil: orbit.evil ? bodyMotion(orbit.evil, world, 'evil') : null,
     eclipse: orbit.eclipse || null,
-    look: { evil: 'anti', dormant: 0.55, ...(orbit.look || {}) },
+    look: orbit.look || null,
   };
 }
 

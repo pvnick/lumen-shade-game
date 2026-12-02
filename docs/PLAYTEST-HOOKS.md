@@ -27,8 +27,8 @@ window.__game.renderOnce()
 - Absent (`undefined`) unless `?norender` is in the URL query string.
 
 ### Orbit sky (v7.2)
-- `__game.v7.orbitAt(t?)` → `{ f, isDay, good, goodAzEl, evil, evilAzEl, evilI, sepDeg, eclipse }`: both suns at level clock `t` (default: now). See docs/ORBITS.md.
-- `__game.v7.orbit` → `{ def, anti: { k, active, act } }` (null on levels without an orbit def).
+- `__game.v7.orbitAt(t?)` → `{ f, isDay, good, goodAzEl, evil, evilAzEl, evilI, sepDeg, eclipse }`: both suns at level clock `t` (default: now). Azimuths use the engine/LD convention (0 E, 90 N, 180 W). See docs/ORBITS.md.
+- `__game.v7.orbit` → `{ def, anti }`. `anti` is `{ k, shown, mode, active }` on levels whose counter-sun look is `inverse`, else null.
 - With `?norender`, `__game.renderOnce({ look: [x, y, z], lift })` aims the camera along a world direction, raised `lift` m, for one frame. Use it for sky screenshots.
 
 ## Combined Usage

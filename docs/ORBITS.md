@@ -1,150 +1,132 @@
 # Orbits: the three-body sky (v7.2 engine)
 
-Every level can describe its sky as three bodies: the **good sun**, the **bad sun** and **Foto's world**. The orbit def
-is the single source of truth for where both suns are at level-clock time `t`. The same numbers drive:
+Each level has three bodies: the **good sun**, the **counter-sun** (the bad, dark-violet sun) and **Foto's world**. The
+Level Designer specs a unique pattern per level (see `design/levels/v7/grounded/ORBIT-L1.md`, design/levels `de6e298`, and
+`TEMPLATE.md`). The pattern is **data on the level def**, and one direction per body at level-clock `t` drives everything:
 
-- the sky (good-sun disc in the sky shader, the bad sun as an inverse light, also in the sky shader)
-- the good sun's light, shadows and `sunExposure` raycasts (shade lanes)
-- the bad sun's anti-light, its drain rule, `sector` lanes and lee shadows (`suns.evil`: rate, threshold, window, sector)
+- the sky (the good-sun disc and the inverse counter-sun, both in the sky shader)
+- the lights, shadows and `sunExposure` raycasts (shade lanes)
+- the counter-sun's drain (`suns.evil`: rate, threshold, window, sector)
 - the solver (`K.setSunAt(t)` → `W.v7.sunAt`) and the playtest hooks (`?fast`, `__game.step`, `?norender`)
 
-It is pure and deterministic: a pose is a function of `(t, switches)` only, with no frame-rate dependence.
+It is pure and deterministic: a pose is a function of `(t, switches)` only.
 
-Code: `game/orbits.js` (math and compile), `game/movers.js` (motion type `sunorbit`, the sky and anti-light hookup),
-`game/main.js` (sky-shader uniforms `uAnti` and `uAntiK`). Tests: `tests/orbits.mjs` (node) and `tests/orbit-sky.mjs` (browser).
+Code: `game/orbits.js` (math), `game/movers.js` (motion type `sunorbit`, the inverse look, the anti-light),
+`game/main.js` (sky-shader uniforms `uAnti*` and the visibility ladder). Tests: `tests/orbits.mjs` (node) and
+`tests/orbit-sky.mjs` (browser).
 
-## Levels without an `orbit`
+## Azimuth convention
 
-They behave exactly as before. The good sun follows the legacy day arc (`LEGACY_GOOD_ORBIT`), and `suns.evil.motion` (if any)
-and the Counter-Sun prop are unchanged. As of v7.2, only L1 has an orbit def, and L2–L8 are untouched.
+This is the engine and LD convention, the same as `v7fx.bearingDir` and `rooms[].from`:
 
-## Sky convention
+- `0°` = east (+X)
+- `90°` = north (+Z, the way Foto travels)
+- `180°` = west (−X)
+- `270°` = south (−Z)
 
-Directions use **compass bearings in degrees**:
+Elevation is measured in degrees above the horizon.
 
-- 0 = north (+z, the way Foto travels)
-- 90 = east (+x)
-- 180 = south (−z)
-- 270 = west (−x)
+## Where the pattern lives (LD ORBIT-L1.md)
 
-Elevation runs from 0 (horizon) to 90 (zenith).
+| body | data | notes |
+|---|---|---|
+| good sun | `suns.good` `{ intensity, effect: 'charge', motion }` | `motion: null` → the built-in day arc in `setSunAt` (east → south → west; `LEGACY_GOOD_ORBIT`). L1 keeps it null. |
+| counter-sun | `suns.evil` `{ color, intensity, effect: 'drain', rate, threshold, window, motion, sector, telegraph, look }` | `motion` is any mover motion: `keys` (L1's EVIL_MOTION), `arc`, `orbit`, or the new `sunorbit`. |
+| Foto's world | rooms / events / marks / zone `windows` | The visibility ladder (`rooms[].counterSunMode`, `events[].fx.counterSunMode`) and the shutters that the orbit explains. For a spinning or wobbling sky, use `world` in a `sunorbit` motion (below). |
 
-## Def format
+Levels whose `suns.evil.look` is not `inverse` render exactly as in v7.1. As of v7.2 that is L2–L8.
+
+### `suns.evil.look` (LD's optional field, now implemented)
 
 ```js
-orbit: {
-  world: {                       // Foto's world (optional). Turns the WHOLE sky about the vertical.
-    yaw: 0,                      //   constant offset, degrees (bearing + yaw)
-    precess: {                   //   wobble: amp * sin(2π (t/period + phase)) + drift * (t/period) degrees
-      amp: 0, drift: 0,
-      period: 'cycle',           //   'cycle' (day + night) | 'day'
-      phase: 0,
-    },
-  },
-  good: { /* body */ },          // omit to keep the legacy day arc
-  evil: { /* body */ },          // omit to keep suns.evil.motion (or no bad sun)
-  eclipse: {                     // optional. A conjunction (the suns closer than sepDeg) becomes an eclipse window,
-    sepDeg: 8,                   //   fed to the existing eclipse rule (dim, swell, telegraphs). Ignored if def.eclipse is set.
-    swell: 4, dim: 'dapple', lead: 2.75, step: 0.25, minDur: 1,
-  },
-  look: {
-    evil: 'anti',                // 'anti' (default): dark disc and inverse light. Anything else keeps the v7.1 violet sprite.
-    dormant: 0.55,               // sky strength of the bad sun while it is not draining (0..1)
-    antiLight: 1.25,             // strength of the subtractive (negative) directional light while it drains
-  },
+look: {
+  kind: 'inverse',   // a dark-violet hole in the sky with a thin purple rim (rim colour = suns.evil.color, 0xb828ff on L1)
+  bloom: false,      // no additive glow (the v7.1 additive disc and warm core sprites are hidden)
+  rest: 0.55,        // optional: sky strength while the pendulum rests (motion key i = 0) inside the window
+  antiLight: 1.25,   // optional: strength of the subtractive light while it drains
 }
 ```
 
-### Body
+What `inverse` does:
 
-A body is either an **orbit** or a **keyed sky path**.
+- **Sky.** The disc sits at the counter-sun's live direction inside the sky shader. It adds 0 draw calls and needs no
+  billboard. It shows a near-black disc, a dark-violet corona with slow dark rays, and a thin rim in `color`.
+- **Visibility ladder.** The same room/event mode the Counter-Sun used: `hidden` → not drawn, `smudge` → ×0.45 (faint),
+  `full` → ×1. It is drawn only inside `window` and by day; inside the window the resting part of a leg (key `i = 0`) is
+  drawn at `rest`. The fixed v7fx Counter-Sun prop is hidden on these levels (L1 `acts.js` no longer places it).
+- **Light.** The DirectionalLight has **negative** intensity. It subtracts (0.45, 0.95, 0.4), so the lit ground darkens
+  toward violet instead of being filled with purple key light. Its shadow (the lee of a stone) is not darkened.
+  On presets without shadow maps the effect is a mild overall dim.
+- **Unchanged.** Drain, threshold, sector, telegraphs, audio hooks and the violet burn tint (0xb82460) all work as before.
 
-**Timing, shared by both forms:**
+### Motion type `sunorbit` (for later levels)
+
+This is the compact orbit form of a sun path. It is used as `suns.good.motion` or `suns.evil.motion`, or written once
+as a top-level `orbit: { world, good, evil, eclipse }` that the engine copies into `suns.*.motion`.
 
 | field | meaning |
 |---|---|
-| `period` | seconds, `'day'` or `'cycle'` (good default `'day'`, bad default `'cycle'`) |
+| `period` | seconds, `'day'` or `'cycle'` |
 | `phase` | 0..1 offset of the progress `u` |
-| `mode` | `'loop'` (`u` 0→1 and repeat), `'pingpong'` (0→1→0), `'clamp'` (0→1 and hold) |
+| `mode` | `'loop'`, `'pingpong'` (one period = there and back), or `'clamp'` |
 | `ease` | `'smooth'` for smoothstep on `u` |
-| `trigger` | `{ sw, on, rest }`: a switch freezes the body at `u = rest` while inactive (same as mover motions) |
-| `on` | drain windows in `u`, e.g. `[[0.24, 1]]`. Outside them the body is *resting*: visible but no drain. Default: always on. |
-| `ramp` | linear ramp (in `u`) at the inner edges of `on` windows |
-| `intensity` | multiplier on the body's drain intensity |
+| `trigger` | `{ sw, on, rest }`, as for mover motions |
+| `sweep` | `[a0, a1]` degrees of orbit angle covered as `u` goes 0→1 |
+| `node` | azimuth where orbit angle 0 sits on the horizon |
+| `tilt` | tilt of the plane from vertical toward azimuth `node − 90` (0 = through the zenith, 90 = flat, circling the horizon) |
+| `lat` | constant offset toward the pole, which makes a small circle (with `tilt: 90`, the elevation) |
+| `on`, `ramp` | drain windows in `u` (outside = the pendulum rests, `i = 0`), with a linear ramp at inner edges |
+| `keys` | alternative keyed sky path: `[{ at: u, az, el, i? }]`, shortest-arc azimuth |
+| `world` | Foto's world, which turns the whole sky: `{ yaw, precess: { amp, drift, period: 'cycle' or 'day', phase } }` (azimuth + yaw) |
 
-**Orbit form:**
+The top-level `orbit.eclipse: { sepDeg, swell, dim, lead }` turns each conjunction (the suns closer than `sepDeg`, good
+sun up) into a window of the existing eclipse rule.
 
-| field | meaning |
-|---|---|
-| `sweep` | `[a0, a1]` degrees of orbit angle covered as `u` goes 0→1 (default `[0, 360]`) |
-| `node` | bearing of orbit angle 0 on the horizon (where it rises) |
-| `tilt` | the plane's tilt from vertical toward bearing `node + 90`. 0 passes through the zenith, 90 lies flat (circles the horizon). |
-| `lat` | lifts the body off its plane toward the pole, which makes a small circle. With `tilt: 90`, `lat` is the constant elevation. |
+Equivalences, checked by `tests/orbits.mjs`:
 
-**Keyed form:** `keys: [{ at: u, az: bearing, el: elevation, i?: 0..1 }, ...]`. The bearing goes the shorter way round and the
-elevation is linear.
+- The built-in day arc is `LEGACY_GOOD_ORBIT = { period: 'day', mode: 'clamp', sweep: [0, 180], node: 0, tilt: 29.39 }`.
+- L1's Western Gaze (EVIL_MOTION keys) is `{ period: 20, mode: 'pingpong', sweep: [-34, 34], node: 180, tilt: 90, lat: 20,
+  on: [[0.24, 1]], ramp: 0.01 }`, to within 0.7° of azimuth with the same drain gate. L1 keeps LD's keys as written.
 
-### What the engine guarantees
+## L1 (as specified in LD ORBIT-L1.md)
 
-- `__game.v7.orbitAt(t?)` returns a pose:
-  `{ f, isDay, good, goodAzEl, evil, evilAzEl, evilI, sepDeg, eclipse }`.
-  This is what the sky draws and what the rules use, at the same `t`.
-- `__game.v7.orbit` returns `{ def, anti: { k, active, act } }`. `k` is the sky strength of the bad sun right now.
-- By day, the bad sun is always in the sky. It is a smaller, fainter dark disc while resting, and a full dark disc with a
-  dark-violet corona and dark rays while draining. In L1 the act ladder (`acts.js`: hidden → smudge → full) scales it to
-  ×0.6 → ×0.8 → ×1.
-- Anti-light is a **negative** directional light (colour 0.45, 0.95, 0.4, so green is removed most and the ground darkens
-  toward violet). Shadows still work: the lee behind a stone is *not* darkened, which is the same lee the drain rule uses.
-  On presets without shadow maps (mobile, low) the whole view dims a little instead. The ground tint cue for exposed cells
-  is dark violet (0x3a1466).
-- Draw calls: +0. The bad sun is drawn inside the existing sky shader. The fixed Counter-Sun prop is hidden on orbit levels.
+- **Good sun (Dawn Hearth):** `motion` null, so it follows the built-in arc.
+- **Counter-sun (Western Gaze):** `EVIL_MOTION` keys unchanged (elevation 20°, azimuth 180 ± 34), `window [0.24, 0.96]`,
+  sector unchanged, and `look: { kind: 'inverse', bloom: false }`.
+- **Ladder:** Act 1 hidden, Act 2 smudge from `b3_quiet_rise`, Act 3 full from `b5_gaze_opens`.
 
-## L1 (placeholder, waiting on the Level Designer)
+The two suns pass within ~5° around f ≈ 0.85–0.90 (a visual conjunction). No eclipse rule is attached.
 
-`game/levels-v7.js` → `L1_ORBIT` reproduces the v7.1 timing, so every L1 solver plan is unchanged:
+Timing note for LD: with `mode: 'pingpong'`, `period: 20` is the **full** round trip. Each leg is 10 s, and the `i = 0`
+rest is the first 2.4 s of each leg (`u < 0.24` of the period), not 5 s per leg as ORBIT-L1.md says. The behaviour is
+v7.1's, unchanged; only the description differs.
 
-```js
-{
-  world: { yaw: 0, precess: null },
-  good: { ...LEGACY_GOOD_ORBIT },  // period 'day', clamp, sweep [0,180], node 90, tilt 29.39
-  evil: { period: 20, mode: 'pingpong', sweep: [-34, 34], node: 270, tilt: 90, lat: 20, on: [[0.24, 1]], ramp: 0.01 },
-}
-```
+# Art hooks (models for clouds, trees, the gate, fences, logs and props)
 
-The bad sun circles 20° above the western horizon, sweeping bearing 236 → 304 and back every 20 s, and rests for the first
-quarter of each sweep. The two suns pass within ~5° near f ≈ 0.85–0.90 (a visual conjunction). No eclipse rule is attached
-in L1 yet.
-
-## Recipes for the Level Designer
-
-- **A sun that climbs higher on later levels:** lower the good sun's `tilt` (0 = straight overhead).
-- **A sunrise in the north-east:** set the good sun's `node: 45`.
-- **A bad sun that orbits the whole sky once a cycle:** `evil: { period: 'cycle', mode: 'loop', sweep: [0, 360], node: 0, tilt: 70, lat: 0 }`.
-- **A bad sun that chases the good one:** give both the same `node` and `tilt`, offset the bad sun's `phase`, and add
-  `eclipse: { sepDeg: 6 }` to turn each catch-up into an eclipse beat.
-- **A world wobble that re-aims every lee once per cycle:** `world: { precess: { amp: 25, period: 'cycle' } }`.
-  Re-check the solver: every sector `pivot` and lee is fixed in level space, but the suns move.
-- **A hand-drawn path:** `keys` with bearings and elevations (for example, a sun that dips behind a ridge then reappears).
-
-After any change, run `node tests/orbits.mjs`, `node tests/orbit-sky.mjs` and `node tests/levels-v7.mjs <level id>`. The
-solver must still find margin plans, and the rush and naive negatives must still fail.
-
-# Art hooks (models for clouds, trees, the gate and props)
-
-`game/art-hooks.js`. Art drops models into a level as data. A model is only a skin: colliders, occluders and shade rules
-stay exactly as authored. Names that are not loaded fall back to today's visuals, so data can reference a model before it ships.
+`game/art-hooks.js`. A model is only a skin: colliders, occluders and shade rules stay as authored. A name that is not in
+a loaded pack falls back to today's visual. Models are dress only (`cast: false` unless `cast: true` is set).
 
 ```js
 art: {
-  models: {                          // mover id, or a target kind: 'cloud' | 'wall' | 'platform'
-    pastureGate: 'Gate_Pasture',     //   string = AssetLib node name
-    sluiceGate: { node: 'Gate_Sluice', fit: 'box' },   // fit: 'box' (default), 'height', 'none'; plus yaw and scale
-    cloud: 'Cloud_Cumulus_A',        //   every cloud mover; a cloud's box is [2r, 2r*sy, 2r]
+  models: {                                   // mover id, or target kind 'cloud' | 'wall' | 'platform'
+    pastureGate: 'Gate_Pasture',              //   AssetLib node; skins the box, keeps the mover collider and motion
+    sluiceGate: { node: 'Gate_Sluice', fit: 'box' },   // fit: 'box' (default) | 'height' | 'none'; yaw, scale, cast
+    cloud: 'Cloud_Puff',                      //   every cloud mover (slot [2r, 2r*sy, 2r]); the analytic puffs stay the occluders
   },
-  swap: { Tree_Elder_A: 'Tree_Meadow_A' },   // merged L1 set-dressing: rename trees and props
+  walls: {                                    // def.walls by id: tile a section model along each segment
+    fences: { node: 'Fence_Meadow', section: 2.1 },
+    jumpLogs: { node: 'Log_Oak' },            //   no section = one piece stretched over the segment
+  },
+  swap: { Tree_Oak_A: 'Tree_Oak_A2' },        // merged L1 set-dressing: rename trees and props
 }
 ```
 
-A mover can also set `target.model`. New nodes must be in a loaded pack: add the GLB to `game/assets/packs/` and to
-`PACK_NAMES` in `game/main.js`, or put them in `assets/v7/lumen-v7.glb`. L1 ships `art: { models: {}, swap: {} }`, empty
-until Art's new models land.
+L1 is pre-wired to LD's model list: `Gate_Pasture`, `Gate_Sluice`, `Cloud_Puff`, `Fence_Meadow` and `Log_Oak`. None is in
+a pack yet, so L1 renders as v7.1. To ship the models, add the GLB to `game/assets/packs/` and to `PACK_NAMES` in
+`game/main.js` (or put them in `assets/v7/lumen-v7.glb`).
+
+Slot axes: a wall slot is `[thick, height, segment length]`, with the length along the model's Z. Set `yaw: Math.PI / 2`
+for a fence authored along X.
+
+Not hooked yet: `Hedge_Row` (the hedges are zones, not walls) and `Cloud_Bank` (sky dressing; add it through `swap` or
+the skyline).

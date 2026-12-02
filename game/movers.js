@@ -4,7 +4,7 @@ import { createZones, evalZoneHit } from './zones.js';
 import { callAudioHook, VALID_TELEGRAPH_KINDS } from './audio-hooks.js';
 import { createTriggerSystem } from './triggers.js';
 import { moverModelSpec, artModel } from './art-hooks.js';
-import { compileOrbit, evalSunOrbitU, conjunctionWindows, sepDeg, LEGACY_GOOD_ORBIT } from './orbits.js';
+import { compileOrbit, evalSunOrbitU, conjunctionWindows, sepDeg, dirToBearingEl, LEGACY_GOOD_ORBIT } from './orbits.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -299,7 +299,7 @@ export function nearMover(mover, x, z, r, opts) {
 }
 
 // Maze walls helper: oriented colBoxes + merged mesh(es) by castShadow bucket using vertex colors
-export function mazeWalls(K, w, spec, origin = [0, 0]) {
+export function mazeWalls(K, w, spec, origin = [0, 0], art = null) {
   if (!spec) return null;
   const specs = Array.isArray(spec) ? spec : [spec];
   const [OX, OZ] = origin;
@@ -345,9 +345,28 @@ export function mazeWalls(K, w, spec, origin = [0, 0]) {
         segH = (maxY - minY) + H;
       }
       K.colBox(cx, y0, cz, thick, segH, len, yaw, { occlude, t: tr });
+      // Art hook (def.art.walls[id]): skin the segment with a model, tiled every `section` m (or one stretched piece);
+      // the collider above is the rule and stays as authored
+      const wm = art && art.walls && sp.id ? art.walls[sp.id] : null;
+      let skinned = false;
+      if (wm) {
+        const ms = typeof wm === 'string' ? { node: wm } : wm;
+        const n = ms.section ? Math.max(1, Math.round(len / ms.section)) : 1;
+        const pieces = [];
+        for (let k = 0; k < n; k++) {
+          const mdl = artModel(K, ms, [thick, H, len / n]);
+          if (!mdl) break;
+          const u = (k + 0.5) / n - 0.5, px = cx + Math.sin(yaw) * len * u, pz = cz + Math.cos(yaw) * len * u;
+          const gy = w.terrain && !hasExplicitY ? w.terrain.groundAt(px, pz) : baseY;
+          mdl.position.set(px, gy, pz); mdl.rotation.y = yaw;
+          pieces.push(mdl);
+        }
+        if (pieces.length === n) { for (const m of pieces) w.group.add(m); skinned = true; }
+      }
       if (sp.umbral) {
         (w._umbralWalls ||= []).push({ id: sp.id || 'umbral_wall', x: cx, z: cz, y0, y1: y0 + segH, hw: thick * 0.5, hd: len * 0.5, c: Math.cos(yaw), s: Math.sin(yaw) });
       }
+      if (skinned) continue;
       const g = K.boxGeo(thick, segH, len, 2.5);
       if (yaw) g.rotateY(yaw);
       g.translate(cx, y0 + segH * 0.5, cz);
@@ -575,7 +594,7 @@ export function attachV7(K, w) {
 
   // 3. Static maze walls
   if (def.walls) {
-    mazeWalls(K, w, def.walls, origin);
+    mazeWalls(K, w, def.walls, origin, def.art || null);
   }
 
   // 4. Two suns setup
@@ -588,7 +607,9 @@ export function attachV7(K, w) {
   }
   const goodSpec = sunsSpec.good || null;
   const evilSpec = sunsSpec.evil || null;
-  const antiLook = !!(orbitSpec && orbitSpec.evil && orbitSpec.look.evil === 'anti');
+  // Inverse look (LD ORBIT-L1.md): suns.evil.look = { kind: 'inverse', bloom: false } (or orbit.look.evil = 'inverse')
+  const evilLook = (evilSpec && evilSpec.look) || (orbitSpec && orbitSpec.look && orbitSpec.look.evil ? { kind: orbitSpec.look.evil } : null);
+  const antiLook = !!(evilLook && evilLook.kind === 'inverse');
   const goodState = {
     color: goodSpec && goodSpec.color !== undefined ? new THREE.Color(goodSpec.color) : null,
     intensity: goodSpec && goodSpec.intensity !== undefined ? goodSpec.intensity : 1,
@@ -701,13 +722,15 @@ export function attachV7(K, w) {
     return evilState;
   }
   if (evilSpec) ensureEvil(evilSpec);
-  const ANTI_LIGHT = (orbitSpec && orbitSpec.look.antiLight) ?? 1.25;
-  const antiSun = { dir: new V3(-1, 0.3, 0).normalize(), k: 0, active: false, actMul: 1, enabled: antiLook,
-    setAct(mode) { this.actMul = mode === 'hidden' ? 0.6 : mode === 'smudge' ? 0.8 : 1; } };
-  if (antiLook && evilState) {
-    evilState.light.color.setRGB(0.45, 0.95, 0.4);          // subtracted: removes green most -> violet-dark
-    evilState.tintMesh.material.color.setHex(0x3a1466);     // exposed-cell ground cue reads as darkness, not red
-    evilState.tintMesh.material.opacity = 0.4;
+  const ANTI_LIGHT = (evilLook && evilLook.antiLight) ?? 1.25;
+  // antiSun: what the sky shader draws for an inverse bad sun. k = strength before the room/event visibility ladder
+  // (main.js multiplies by hidden 0 / smudge 0.45 / full 1, LD ORBIT-L1.md).
+  const antiSun = { dir: new V3(-1, 0.3, 0).normalize(), k: 0, active: false, enabled: antiLook && !!evilState,
+    color: new THREE.Color(evilState ? evilState.color : 0xb828ff), rest: (evilLook && evilLook.rest) ?? 0.55, bloom: !!(evilLook && evilLook.bloom) };
+  if (antiSun.enabled) {
+    // its light is subtracted (negative intensity, green removed most -> the lit ground darkens toward violet); the
+    // existing violet burn tint (0xb82460) still marks exposed cells
+    evilState.light.color.setRGB(0.45, 0.95, 0.4);
   }
 
   // 5. Movers (including def.clouds shorthand)
@@ -1787,6 +1810,7 @@ export function attachV7(K, w) {
       const trigOk = !evilState.trigger || triggerActive(evilState.trigger, sw);
       const riseTriggered = !!(triggers && triggers.evilRiseState.triggered);
       const inWin = isDay && ((f >= win[0] && f <= win[1]) || (riseTriggered && f <= win[1]));
+      evilState.inWin = trigOk && inWin;
       const pi = pose.i !== undefined ? pose.i : 1;
       evilState.active = trigOk && inWin && pi > 0;
       evilState.curIntensity = evilState.active ? evilState.intensity * pi : 0;
@@ -2145,13 +2169,10 @@ export function attachV7(K, w) {
       evilState.light.target.position.set(P.pos.x, eTgtY, P.pos.z);
       evilState.light.position.set(P.pos.x + d.x * 110, eTgtY + d.y * 110, P.pos.z + d.z * 110);
       if (antiLook) {
-        // the bad sun is always in the sky by day: dormant (outside its drain window / resting part of its orbit) it is a
-        // smaller, fainter dark disc; drawn by the sky shader (main.js uAnti*), 0 extra draw calls. The act ladder
-        // (L1 acts.js) scales it through antiSun.setAct().
+        // inside its window the bad sun is in the sky: a fainter dark disc while its pendulum rests (i = 0), full while it
+        // drains. Drawn by the sky shader (main.js uAnti*), 0 extra draw calls.
         const fade = K.smooth(-0.06, 0.06, d.y);
-        const act = antiSun.actMul;
-        const k = o.isDay ? fade * act * (evilState.active ? 0.55 + 0.45 * Math.min(1, evilState.curIntensity) : orbitSpec.look.dormant) : 0;
-        antiSun.k = k;
+        antiSun.k = (o.isDay && evilState.inWin) ? fade * (evilState.active ? 0.55 + 0.45 * Math.min(1, evilState.curIntensity) : antiSun.rest) : 0;
         antiSun.dir.copy(d);
         antiSun.active = !!(evilState.active && o.isDay);
         evilState.disc.visible = false;
@@ -3079,7 +3100,7 @@ export function attachV7(K, w) {
       e = dirFromPose(pe, evilState.motion); ei = pe.i ?? 1;
     }
     const r4 = v => v.map(x => +x.toFixed(4));
-    const be = v => { const az = ((Math.atan2(v[0], v[2]) * 180 / Math.PI) % 360 + 360) % 360; return [+az.toFixed(2), +(Math.asin(clamp(v[1], -1, 1)) * 180 / Math.PI).toFixed(2)]; };
+    const be = v => dirToBearingEl(v).map(x => +x.toFixed(2));   // azimuth 0 E / 90 N / 180 W / 270 S, elevation
     return { t: tw, f: +(tw / w.day).toFixed(4), isDay: tw < w.day, orbit: !!orbitSpec, good: r4(g), goodAzEl: be(g), evil: e ? r4(e) : null, evilAzEl: e ? be(e) : null,
       evilI: +(+ei).toFixed(3), sepDeg: e ? +sepDeg(g, e).toFixed(2) : null, eclipse: eclipseAt(t) };
   }
