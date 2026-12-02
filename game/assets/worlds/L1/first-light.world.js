@@ -289,7 +289,7 @@ function buildFirstBloomBeacon(THREE, gx, gy, gz, quality) {
   };
 }
 
-// Shallow pastel stream shimmer inside Meadow Brook & Sluice Ditch (visual cue for 2 m jump gap; non-colliding)
+// Shallow pastel stream shimmer inside Meadow Brook & Sluice Ditch (merged into 1 draw call; non-colliding)
 function buildWaterRibbons(THREE, OX, OZ) {
   const mat = new THREE.MeshStandardMaterial({
     color: 0x9cd0d8,
@@ -298,26 +298,36 @@ function buildWaterRibbons(THREE, OX, OZ) {
     transparent: true,
     opacity: 0.72,
   });
-  const grp = new THREE.Group();
-  grp.name = 'L1WaterRibbons';
-
-  // Meadow Brook (z=36..38.2, |x|<=10, bed y=0.2 -> water surface at y=0.38)
-  const brook = new THREE.Mesh(new THREE.PlaneGeometry(20.6, 2.2), mat);
-  brook.rotation.x = -Math.PI / 2;
-  brook.position.set(OX, 0.38, OZ + 37.1);
-  brook.receiveShadow = true;
-  brook.castShadow = false;
-  grp.add(brook);
-
-  // Sluice Ditch (z=189..191, x=-12..-5, bed y=2.2 -> water surface at y=2.36)
-  const ditch = new THREE.Mesh(new THREE.PlaneGeometry(7.4, 2.1), mat);
-  ditch.rotation.x = -Math.PI / 2;
-  ditch.position.set(OX - 8.5, 2.36, OZ + 190.0);
-  ditch.receiveShadow = true;
-  ditch.castShadow = false;
-  grp.add(ditch);
-
-  return grp;
+  const specs = [
+    // Meadow Brook (z=36..38.2, |x|<=10, bed y=0.2 -> water surface at y=0.38)
+    { x: OX, y: 0.38, z: OZ + 37.1, w: 20.6, d: 2.2 },
+    // Sluice Ditch (z=189..191, x=-12..-5, bed y=2.2 -> water surface at y=2.36)
+    { x: OX - 8.5, y: 2.36, z: OZ + 190.0, w: 7.4, d: 2.1 },
+  ];
+  const pos = [], nor = [], uv = [], idx = [];
+  for (const s of specs) {
+    const b = pos.length / 3, hx = s.w * 0.5, hz = s.d * 0.5;
+    pos.push(
+      s.x - hx, s.y, s.z - hz,
+      s.x + hx, s.y, s.z - hz,
+      s.x + hx, s.y, s.z + hz,
+      s.x - hx, s.y, s.z + hz,
+    );
+    nor.push(0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0);
+    uv.push(0, 0, 1, 0, 1, 1, 0, 1);
+    idx.push(b, b + 3, b + 2, b, b + 2, b + 1);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(idx);
+  geo.computeBoundingSphere();
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.name = 'L1WaterRibbons';
+  mesh.receiveShadow = true;
+  mesh.castShadow = false;
+  return mesh;
 }
 
 // Subtle L1 VFX polish (tames blown-out lamp halos on Low/Mobile while keeping warm rings crisp)

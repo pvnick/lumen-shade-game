@@ -897,8 +897,10 @@ export function createZones(K, w, zoneSpecs, origin, ctx, umbralWallBoxes = []) 
       if (fx && z.kind === 'wall') {
         const cx = OX + (s.x ?? 0), cz = OZ + (s.z ?? 0);
         const bw = s.w ?? 2, bd = s.d ?? 2, yaw = s.yaw || 0;
-        if (!z.windows && z.visY === 0 && !z._terrainY) {
-          staticWallRects.push([cx, cz, bw, bd, yaw]);
+        if (!z.windows) {
+          if (z._terrainY) staticWallRects.push([cx, cz, bw, bd, yaw, z.visY - 0.12, 0.5]);
+          else if (z.visY === 0) staticWallRects.push([cx, cz, bw, bd, yaw]);
+          else staticWallRects.push([cx, cz, bw, bd, yaw, z.visY, 0.22]);
         } else {
           const band = fx.umbralBand([[cx, cz, bw, bd, yaw]], { y: z._terrainY ? z.visY - 0.12 : z.visY, h: z._terrainY ? 0.5 : 0.22, veil: 1.5, motes: true });
           w.group.add(band.object);

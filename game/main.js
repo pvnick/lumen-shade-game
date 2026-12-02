@@ -509,6 +509,18 @@ function flushBatches() {
     }
     b.list = [];
   }
+  if (lampWardQueue.length) {
+    if (v7fx && v7fx.lampWards) {
+      root.add(v7fx.lampWards(lampWardQueue).object);
+    } else if (v7fx) {
+      for (const lw of lampWardQueue) {
+        const m = v7fx.lampWard(lw.r).object;
+        m.position.set(lw.x, lw.y + 0.06, lw.z);
+        root.add(m);
+      }
+    }
+    lampWardQueue.length = 0;
+  }
   flushArt();
 }
 
@@ -897,13 +909,21 @@ const shrineOrbsGeo = mergeGeos(Array.from({ length: 5 }, (_, i) => {
   g.translate(Math.cos(a) * 1.2, 0.1, Math.sin(a) * 1.2);
   return g;
 }));
+const lampWardQueue = [];
+let lampPostPatched = false;
 function lamp(x, y, z, kind, name) {
   if (y == null) y = activeTerrain ? activeTerrain.groundAt(x, z) : 0;
   const g = new THREE.Group(); g.position.set(x, y, z); root.add(g);
   if (kind === 'post') {
     if (lib?.has('Lamp_Post')) {
-      const mdl = lib.clone('Lamp_Post'); g.add(mdl);
-      const glow = mdl.getObjectByName('Lamp_Post_Glow'); if (glow) { glow.traverse(o => { if (o.isMesh) o.material = mat.lampGlow; }); }
+      if (!lampPostPatched) {
+        lampPostPatched = true;
+        const tpl = lib.nodes.get('Lamp_Post');
+        const glow = tpl && tpl.getObjectByName('Lamp_Post_Glow');
+        if (glow) glow.traverse(o => { if (o.isMesh) o.material = mat.lampGlow; });
+        if (lib._partCache) lib._partCache.delete('Lamp_Post');
+      }
+      artInst('Lamp_Post', { x, y, z, yaw: 0, s: 1 }, { cast: true });
     } else {
       const p = new THREE.Mesh(CYLG, mat.darkwood); p.scale.set(0.12, 2.6, 0.12); p.position.y = 1.3; p.castShadow = true; g.add(p);
       const arm = new THREE.Mesh(BOXG, mat.darkwood); arm.scale.set(0.8, 0.1, 0.1); arm.position.set(0.35, 2.55, 0); g.add(arm);
@@ -926,7 +946,7 @@ function lamp(x, y, z, kind, name) {
   sp.position.copy(L.position); sp.scale.setScalar(3.5); g.add(sp);
   // V7 ENGINE
   if (v7fx) {
-    g.add(v7fx.lampWard(4.5).object);
+    lampWardQueue.push({ x, y, z, r: 4.5 });
   } else {
     const ring = new THREE.Mesh(new THREE.RingGeometry(4.2, 4.5, 48), new THREE.MeshBasicMaterial({ color: 0xffc070, transparent: true, opacity: 0.35, depthWrite: false }));
     ring.rotation.x = -Math.PI / 2; ring.position.y = 0.05; g.add(ring);

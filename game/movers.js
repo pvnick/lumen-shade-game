@@ -287,21 +287,36 @@ export function nearMover(mover, x, z, r, opts) {
   return true;
 }
 
-// Maze walls helper: oriented colBoxes + ONE merged mesh (one draw call)
+// Maze walls helper: oriented colBoxes + merged mesh(es) by castShadow bucket using vertex colors
 export function mazeWalls(K, w, spec, origin = [0, 0]) {
   if (!spec) return null;
   const specs = Array.isArray(spec) ? spec : [spec];
   const [OX, OZ] = origin;
   const { THREE } = K;
-  const meshes = [];
+  const castGeos = [], noCastGeos = [];
+  const tmpCol = new THREE.Color();
+  const tintGeo = (g, hex) => {
+    tmpCol.setHex(hex);
+    const n = g.attributes.position.count;
+    const cols = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) {
+      cols[i * 3] = tmpCol.r;
+      cols[i * 3 + 1] = tmpCol.g;
+      cols[i * 3 + 2] = tmpCol.b;
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+    return g;
+  };
   for (const sp of specs) {
     const H = sp.height ?? 3.2;
     const thick = sp.thick ?? 0.8;
     const hasExplicitY = sp.y != null;
     const baseY = sp.y ?? 0;
     const occlude = sp.occlude !== false;
+    const cast = sp.castShadow ?? occlude;
     const tr = sp.t ?? 0;
-    const geos = [];
+    const colHex = sp.color ?? 0xb8aea0;
+    const bucket = cast ? castGeos : noCastGeos;
     for (const seg of sp.segments || []) {
       const [x1, z1, x2, z2] = seg;
       const dx = x2 - x1, dz = z2 - z1, len = Math.hypot(dx, dz);
@@ -325,7 +340,7 @@ export function mazeWalls(K, w, spec, origin = [0, 0]) {
       const g = K.boxGeo(thick, segH, len, 2.5);
       if (yaw) g.rotateY(yaw);
       g.translate(cx, y0 + segH * 0.5, cz);
-      geos.push(g);
+      bucket.push(tintGeo(g, colHex));
     }
     for (const rect of sp.rects || []) {
       const [rx, rz, rw, rd, ryaw = 0] = rect;
@@ -350,21 +365,31 @@ export function mazeWalls(K, w, spec, origin = [0, 0]) {
       const g = K.boxGeo(rw, segH, rd, 2.5);
       if (ryaw) g.rotateY(ryaw);
       g.translate(cx, y0 + segH * 0.5, cz);
-      geos.push(g);
+      bucket.push(tintGeo(g, colHex));
     }
-    if (geos.length) {
-      const m = new THREE.MeshStandardMaterial({
-        color: sp.color ?? 0xb8aea0,
-        roughness: 0.92,
-        map: K.tex.stone,
-        normalMap: K.tex.stoneN,
-      });
-      const merged = new THREE.Mesh(K.mergeGeos(geos), m);
-      merged.castShadow = true;
-      merged.receiveShadow = true;
-      w.group.add(merged);
-      meshes.push(merged);
-    }
+  }
+  const meshes = [];
+  const makeMat = () => {
+    const m = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      vertexColors: true,
+      roughness: 0.92,
+      map: K.tex.stone,
+      normalMap: K.tex.stoneN,
+    });
+    if (K.v7EvilTint) K.v7EvilTint.patch(m);
+    return m;
+  };
+  let sharedMat = null;
+  for (const [geos, cast] of [[castGeos, true], [noCastGeos, false]]) {
+    if (!geos.length) continue;
+    if (!sharedMat) sharedMat = makeMat();
+    const merged = new THREE.Mesh(K.mergeGeos(geos), sharedMat);
+    merged.castShadow = cast;
+    merged.receiveShadow = true;
+    merged.name = cast ? 'MazeWalls_Cast' : 'MazeWalls_NoCast';
+    w.group.add(merged);
+    meshes.push(merged);
   }
   return meshes.length === 1 ? meshes[0] : meshes;
 }
@@ -679,6 +704,7 @@ export function attachV7(K, w) {
   let triggeredOccludes = false;
   let sharedDrainMat = null;
   const lightMatCache = new Map();
+  const cloudBatches = new Map(); // key -> { sy, puffs, color, list: [{ m, r, tg }] }
 
   for (let i = 0; i < rawMovers.length; i++) {
     const spec = rawMovers[i];
@@ -753,19 +779,33 @@ export function attachV7(K, w) {
       w.group.add(meshObj);
       m.mesh = meshObj;
     } else if (kind === 'cloud') {
-      const built = buildCloudPuffs(K, tg);
+      const r = tg.r ?? 4;
+      const sy = tg.sy ?? 0.35;
+      const puffs = Math.max(1, tg.puffs ?? 5);
+      const col = tg.color ?? 0xffffff;
+      const defs = [{ ox: 0, oy: 0, oz: 0, pr: r * 0.72 }];
+      const ring = puffs - 1;
+      for (let i = 0; i < ring; i++) {
+        const a = (i / ring) * Math.PI * 2 + 0.35;
+        const dist = r * (0.46 + 0.08 * (i % 2));
+        const pr = r * (0.48 + 0.1 * ((i + 1) % 2));
+        const oy = ((i % 2) ? 0.1 : -0.06) * r * sy;
+        defs.push({ ox: Math.cos(a) * dist, oy, oz: Math.sin(a) * dist, pr });
+      }
       m.footprint = 'sph';
-      m.r = tg.r ?? 4;
-      m.puffDefs = built.defs;
+      m.r = r;
+      m.puffDefs = defs;
       m.occList = [];
       const tr = tg.t ?? 0.15;
-      for (const d of built.defs) {
-        const o = { type: 'sph', x: OX + d.ox, y: d.oy, z: OZ + d.oz, r: d.pr, sy: built.sy, t: tr };
+      for (const d of defs) {
+        const o = { type: 'sph', x: OX + d.ox, y: d.oy, z: OZ + d.oz, r: d.pr, sy, t: tr };
         w.occ.push(o);
         m.occList.push(o);
       }
-      w.group.add(built.mesh);
-      m.mesh = built.mesh;
+      const key = `${puffs}|${sy}|${col}`;
+      let cb = cloudBatches.get(key);
+      if (!cb) cloudBatches.set(key, cb = { sy, puffs, color: col, list: [] });
+      cb.list.push({ m, r, tg });
       if (m.motion.trigger || m.motion.swOffset) triggeredOccludes = true;
     } else if (kind === 'occluder') {
       const shape = tg.shape || 'box';
@@ -887,6 +927,29 @@ export function attachV7(K, w) {
 
     movers.push(m);
     byId.set(id, m);
+  }
+
+  // Finalize cloud visuals: batch >=2 matching clouds into ONE InstancedMesh (1 draw call + 1 shadow pass)
+  const _cPos = new THREE.Vector3(), _cQuat = new THREE.Quaternion(), _cScale = new THREE.Vector3(), _cUp = new THREE.Vector3(0, 1, 0), _cMat = new THREE.Matrix4();
+  for (const cb of cloudBatches.values()) {
+    if (cb.list.length === 1) {
+      const { m, tg } = cb.list[0];
+      const built = buildCloudPuffs(K, tg);
+      w.group.add(built.mesh);
+      m.mesh = built.mesh;
+    } else {
+      const unitBuilt = buildCloudPuffs(K, { r: 1, sy: cb.sy, puffs: cb.puffs, color: cb.color });
+      const im = new THREE.InstancedMesh(unitBuilt.mesh.geometry, unitBuilt.mesh.material, cb.list.length);
+      im.castShadow = true;
+      im.receiveShadow = false;
+      im.frustumCulled = false;
+      im.name = 'Clouds_Inst';
+      w.group.add(im);
+      cb.list.forEach(({ m, r }, idx) => {
+        m.mesh = new THREE.Object3D(); // lightweight pose proxy (0 draw calls) so tests reading m.mesh.position stay compatible
+        m.cloudInst = { im, idx, scale: r };
+      });
+    }
   }
 
   // 5b. Exact-volume zones (umbral walls + moving shade shapes)
@@ -1749,6 +1812,16 @@ export function attachV7(K, w) {
           : ly;
         m.mesh.position.set(wx, my, wz);
         m.mesh.rotation.y = yaw;
+        if (m.cloudInst) {
+          const ci = m.cloudInst;
+          const sc = m.enabled === false ? 0 : ci.scale;
+          _cPos.set(wx, my, wz);
+          _cQuat.setFromAxisAngle(_cUp, yaw);
+          _cScale.set(sc, sc, sc);
+          _cMat.compose(_cPos, _cQuat, _cScale);
+          ci.im.setMatrixAt(ci.idx, _cMat);
+          ci.im.instanceMatrix.needsUpdate = true;
+        }
       }
     }
     if (m.kind === 'sun') {
@@ -1809,6 +1882,16 @@ export function attachV7(K, w) {
       }
       if (updateVisual && m.mesh) {
         m.mesh.visible = on;
+        if (m.cloudInst) {
+          const ci = m.cloudInst;
+          const sc = on ? ci.scale : 0;
+          _cPos.copy(m.mesh.position);
+          _cQuat.setFromAxisAngle(_cUp, m.mesh.rotation.y);
+          _cScale.set(sc, sc, sc);
+          _cMat.compose(_cPos, _cQuat, _cScale);
+          ci.im.setMatrixAt(ci.idx, _cMat);
+          ci.im.instanceMatrix.needsUpdate = true;
+        }
       }
     }
   }
