@@ -56,7 +56,7 @@ function normalizePolygon(raw, oxOff, ozOff) {
   return { pts, edges, bbox: [x0, x1, z0, z1] };
 }
 
-export function createTerrain(spec, worldOrigin = [0, 0]) {
+export function createTerrain(spec, worldOrigin = [0, 0], fallbackBounds = null) {
   if (!spec) return null;
   const [WOX, WOZ] = worldOrigin || [0, 0];
   const rawOrigin = spec.origin || [0, 0];
@@ -142,7 +142,8 @@ export function createTerrain(spec, worldOrigin = [0, 0]) {
   const bShiftZ = spec.boundsWorldSpace ? 0 : shiftZ;
   let walkPoly = null;
   let walkRect = [ox, ox + width, oz, oz + depth];
-  const rawBounds = spec.bounds;
+  let cliffLip = 0;
+  const rawBounds = spec.bounds ?? fallbackBounds;
   if (rawBounds) {
     if (Array.isArray(rawBounds) && rawBounds.length >= 3 && Array.isArray(rawBounds[0])) {
       walkPoly = normalizePolygon(rawBounds, bShiftX, bShiftZ);
@@ -154,10 +155,12 @@ export function createTerrain(spec, worldOrigin = [0, 0]) {
         rawBounds[3] + bShiftZ,
       ];
     } else if (typeof rawBounds === 'object') {
-      if (Array.isArray(rawBounds.polygon)) {
-        walkPoly = normalizePolygon(rawBounds.polygon, bShiftX, bShiftZ);
-      } else if (Array.isArray(rawBounds.points)) {
-        walkPoly = normalizePolygon(rawBounds.points, bShiftX, bShiftZ);
+      const polyArr = rawBounds.walkable || rawBounds.polygon || rawBounds.points;
+      if (Array.isArray(polyArr)) {
+        walkPoly = normalizePolygon(polyArr, bShiftX, bShiftZ);
+      }
+      if (typeof rawBounds.lips === 'number' && rawBounds.lips > 0) {
+        cliffLip = rawBounds.lips;
       }
       if (Array.isArray(rawBounds.rect) && rawBounds.rect.length === 4) {
         walkRect = [
@@ -178,7 +181,7 @@ export function createTerrain(spec, worldOrigin = [0, 0]) {
     ];
   }
 
-  const maxSlopeDeg = spec.maxSlopeDeg ?? spec.maxSlope ?? 35;
+  const maxSlopeDeg = spec.maxSlopeDeg ?? spec.maxSlope ?? 22;
   const minNy = Math.cos(maxSlopeDeg * Math.PI / 180);
   const maxSlopeTan = Math.tan(maxSlopeDeg * Math.PI / 180);
   const stepHeight = spec.stepHeight ?? 0.45;
@@ -670,6 +673,52 @@ export function createTerrain(spec, worldOrigin = [0, 0]) {
       group.add(sMesh);
     }
 
+    // Optional bevelled cliff-lip curb strip along walkable polygon rim (1 draw call, non-occluding visual cue)
+    if (cliffLip > 0 && walkPoly && walkPoly.edges.length >= 3) {
+      const lPos = [], lNor = [], lUv = [], lCol = [], lIdx = [];
+      const lipW = cliffLip;
+      const lipH = 0.24;
+      for (let ei = 0; ei < walkPoly.edges.length; ei++) {
+        const e = walkPoly.edges[ei];
+        const segs = Math.max(1, Math.ceil(e.len / 4));
+        const oxv = -e.inX * lipW, ozv = -e.inZ * lipW;
+        for (let s = 0; s < segs; s++) {
+          const t0 = s / segs, t1 = (s + 1) / segs;
+          const x0 = lerp(e.ax, e.bx, t0), z0 = lerp(e.az, e.bz, t0);
+          const x1 = lerp(e.ax, e.bx, t1), z1 = lerp(e.az, e.bz, t1);
+          const h0 = groundAt(x0, z0), h1 = groundAt(x1, z1);
+          const ho0 = groundAt(x0 + oxv, z0 + ozv), ho1 = groundAt(x1 + oxv, z1 + ozv);
+          const base = lPos.length / 3;
+          lPos.push(
+            x0, h0 + 0.04, z0,
+            x1, h1 + 0.04, z1,
+            x0 + oxv, Math.max(h0 + lipH, ho0 + 0.06), z0 + ozv,
+            x1 + oxv, Math.max(h1 + lipH, ho1 + 0.06), z1 + ozv,
+          );
+          for (let k = 0; k < 4; k++) {
+            lNor.push(e.inX * 0.45, 0.89, e.inZ * 0.45);
+            lCol.push(cCliff.r * 0.92, cCliff.g * 0.90, cCliff.b * 0.86);
+          }
+          lUv.push(0, 0, e.len / (segs * tileSize), 0, 0, 0.25, e.len / (segs * tileSize), 0.25);
+          lIdx.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
+        }
+      }
+      if (lPos.length) {
+        const lGeo = new THREE.BufferGeometry();
+        lGeo.setAttribute('position', new THREE.Float32BufferAttribute(lPos, 3));
+        lGeo.setAttribute('normal', new THREE.Float32BufferAttribute(lNor, 3));
+        lGeo.setAttribute('uv', new THREE.Float32BufferAttribute(lUv, 2));
+        lGeo.setAttribute('color', new THREE.Float32BufferAttribute(lCol, 3));
+        lGeo.setIndex(lIdx);
+        lGeo.computeBoundingSphere();
+        const lMesh = new THREE.Mesh(lGeo, material);
+        lMesh.castShadow = false;
+        lMesh.receiveShadow = true;
+        lMesh.userData.isTerrain = true;
+        group.add(lMesh);
+      }
+    }
+
     return { group, chunks, material, stride };
   }
 
@@ -692,6 +741,7 @@ export function createTerrain(spec, worldOrigin = [0, 0]) {
     minNy,
     maxSlopeTan,
     stepHeight,
+    cliffLip,
     occlude: occludeEnabled,
     bounds: walkRect,
     walkPoly,

@@ -2273,7 +2273,7 @@ function buildWorld(i) {
     day: def.day, night: def.night, startF: def.startF, rules: def.rules, floorY: def.floorY ?? 0, killY: def.killY ?? -1e9 };
   const keep = [root, boxes, cyls, ramps, occ, lamps, activeTerrain];
   if (def.terrain) {
-    w.terrain = createTerrain(def.terrain, def.origin || [0, 0]);
+    w.terrain = createTerrain(def.terrain, def.origin || [0, 0], def.bounds || null);
     w.bounds = w.terrain.bounds.slice();
     w.floorSurface = w.terrain.surface;
   }
