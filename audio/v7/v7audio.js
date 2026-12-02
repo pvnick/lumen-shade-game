@@ -91,12 +91,10 @@ function ramp(param, value, tau = 0.08) {
   if (!param || !ctx) return;
   const t = now();
   const from = param.value;
-  if (param.cancelAndHoldAtTime) {
-    try { param.cancelAndHoldAtTime(t); } catch (e) { param.cancelScheduledValues(t); param.setValueAtTime(from, t); }
-  } else {
-    param.cancelScheduledValues(t);
-    param.setValueAtTime(from, t);
-  }
+  // cancelAndHoldAtTime proved unreliable on some engines (the held value was dropped and the next ramp jumped), so
+  // read the live value and pin it explicitly.
+  param.cancelScheduledValues(t);
+  param.setValueAtTime(from, t);
   param.setTargetAtTime(value, t, Math.max(0.008, tau));
 }
 
@@ -104,12 +102,10 @@ function linearTo(param, value, dur) {
   if (!param || !ctx) return;
   const t = now();
   const from = param.value;
-  if (param.cancelAndHoldAtTime) {
-    try { param.cancelAndHoldAtTime(t); } catch (e) { param.cancelScheduledValues(t); param.setValueAtTime(from, t); }
-  } else {
-    param.cancelScheduledValues(t);
-    param.setValueAtTime(from, t);
-  }
+  // cancelAndHoldAtTime proved unreliable on some engines (the held value was dropped and the next ramp jumped), so
+  // read the live value and pin it explicitly.
+  param.cancelScheduledValues(t);
+  param.setValueAtTime(from, t);
   param.linearRampToValueAtTime(value, t + Math.max(0.01, dur));
 }
 
@@ -249,9 +245,7 @@ function buildBeds() {
   drinkGain = ctx.createGain(); drinkGain.gain.value = 0;
   drinkSynthGain = ctx.createGain(); drinkSynthGain.gain.value = 1;
   const dN = pinkish(drinkSynthGain, true);
-  const dBp1 = ctx.createBiquadFilter(); dBp1.type = 'bandpass'; dBp1.frequency.value = 520; dBp1.Q.value = 8;
-  const dBp2 = ctx.createBiquadFilter(); dBp2.type = 'bandpass'; dBp2.frequency.value = 1380; dBp2.Q.value = 10;
-  // Recreate a slightly richer path: already through pinkish into drinkSynthGain — add beating sines.
+  // Pink noise plus two beating sines (the unused band-pass and LFO nodes were removed).
   const dS1 = ctx.createOscillator(); dS1.type = 'sine'; dS1.frequency.value = 311;
   const dS2 = ctx.createOscillator(); dS2.type = 'sine'; dS2.frequency.value = 316;
   const dSg = ctx.createGain(); dSg.gain.value = 0.08;
@@ -259,9 +253,6 @@ function buildBeds() {
   drinkSynthGain.connect(drinkGain);
   drinkGain.connect(sfxBus);
   dS1.start(); dS2.start(); dN.start();
-  const dLfo = ctx.createOscillator(); dLfo.frequency.value = 0.7;
-  const dLfoG = ctx.createGain(); dLfoG.gain.value = 80;
-  dLfo.connect(dLfoG); dLfoG.connect(dBp1.frequency); dLfo.start();
 
   // Evil-sun burn bed (thin mid-high heat, looped).
   burnGain = ctx.createGain(); burnGain.gain.value = 0;
@@ -382,15 +373,17 @@ function heartbeatPeriod() {
   return 0.85 - 0.50 * (1 - t / HEARTBEAT_AT);
 }
 
+let heartbeatRaf = null;
 function tickHeartbeat() {
+  heartbeatRaf = null;
   if (!ctx || !heartbeatOn) return;
   const t = now();
   if (t >= heartbeatTimer) {
     pulseHeartbeat();
     heartbeatTimer = t + heartbeatPeriod();
   }
-  if (typeof requestAnimationFrame === 'function' && ctx.state !== 'closed') {
-    requestAnimationFrame(tickHeartbeat);
+  if (typeof requestAnimationFrame === 'function' && ctx.state !== 'closed' && heartbeatRaf === null) {
+    heartbeatRaf = requestAnimationFrame(tickHeartbeat);
   }
 }
 
@@ -398,11 +391,13 @@ function startHeartbeat() {
   if (heartbeatOn) return;
   heartbeatOn = true;
   heartbeatTimer = now();
-  tickHeartbeat();
+  if (heartbeatRaf === null) tickHeartbeat(); // one rAF chain only, even after a quick stop/start
 }
 
 function stopHeartbeat() {
   heartbeatOn = false;
+  if (heartbeatRaf !== null && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(heartbeatRaf);
+  heartbeatRaf = null;
 }
 
 // ---- one-shot recipes (synth fallbacks, used when a sample is missing too) ----
@@ -660,19 +655,21 @@ function cueRimeThenResolve() {
   }
 }
 
+let tensionStartAt = 0, tensionRaf = null;
 function pulseTension() {
   tensionGainParam = 1;
   applyMusicShape();
-  // Decay over ~5 s of wall-clock / audio time.
-  const startedAt = now();
+  // Decay over ~5 s of audio time. A repeat pulse restarts the same single loop instead of adding another.
+  tensionStartAt = now();
   const step = () => {
+    tensionRaf = null;
     if (!ctx) return;
-    const u = clamp((now() - startedAt) / 5, 0, 1);
+    const u = clamp((now() - tensionStartAt) / 5, 0, 1);
     tensionGainParam = 1 - u;
     applyMusicShape();
-    if (u < 1 && typeof requestAnimationFrame === 'function') requestAnimationFrame(step);
+    if (u < 1 && typeof requestAnimationFrame === 'function') tensionRaf = requestAnimationFrame(step);
   };
-  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(step);
+  if (typeof requestAnimationFrame === 'function') { if (tensionRaf === null) tensionRaf = requestAnimationFrame(step); }
   else {
     // Offline / no rAF: schedule a simple target halfway.
     tensionGainParam = 0;
@@ -719,7 +716,8 @@ function onMoverTelegraph(type, dir, eta, kind) {
   if (typ === 'cloud') return cueCloud(pan);
   if (typ === 'eclipse') {
     // Approach: held note rises; swell one-shot is driven by setEclipse(t) when possible.
-    ramp(eclipseGain.gain, 0.28, 0.4);
+    // setEclipse(t) owns the held note; only a faint anticipation floor here so the two never fight.
+    if (lastEclipse < 0.01) ramp(eclipseGain.gain, 0.012, 0.6);
     return;
   }
   if (typ === 'evil') return cueEvilApproach(pan);
@@ -820,6 +818,7 @@ function setGaze(near, inLee) {
   if (lee && !gazeLee) {
     // Instant quiet: complete the mute in 60 ms.
     linearTo(gazeGain.gain, 0.0001, LEE_MUTE_S);
+    gazeGain.gain.setValueAtTime(0, now() + LEE_MUTE_S + 0.002); // exact digital zero after the 60 ms fade
   } else if (!lee) {
     const target = 0.30 * Math.pow(n, 1.4);
     ramp(gazeGain.gain, target, 0.05);

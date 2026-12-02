@@ -1,0 +1,8 @@
+import http from 'http'; import fs from 'fs'; import path from 'path'; import { createRequire } from 'module';
+const require = createRequire(import.meta.url);
+let pw; for (const p of [process.env.PLAYWRIGHT_CORE||'/nonexistent','/var/tmp/sand-playwright-runtime/7248f117d7a70dac29a7f13c5f48dd90/node_modules/playwright-core','/usr/local/lib/node_modules/playwright-core','playwright-core']) { try { pw = require(p); break; } catch (e) {} }
+export const { chromium } = pw;
+const MIME = { '.html':'text/html; charset=utf-8','.js':'application/javascript; charset=utf-8','.mjs':'application/javascript; charset=utf-8','.css':'text/css','.mp3':'audio/mpeg','.glb':'model/gltf-binary','.json':'application/json','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml' };
+export function serve(root) { return new Promise(res => { const s = http.createServer((q, r) => { const u = decodeURIComponent((q.url||'/').split('?')[0]); const f = path.resolve(root, u === '/' ? 'index.html' : u.replace(/^\/+/, '')); fs.stat(f, (e, st) => { if (e || !st.isFile()) { r.writeHead(404); r.end('nf'); return; } r.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); }); }); s.listen(0, '127.0.0.1', () => res({ server: s, url: `http://127.0.0.1:${s.address().port}/` })); }); }
+export async function launch(extra = []) { return chromium.launch({ executablePath: '/usr/bin/google-chrome', headless: true, args: ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox', ...extra] }); }
+export const sleep = ms => new Promise(r => setTimeout(r, ms));
