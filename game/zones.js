@@ -1,6 +1,7 @@
 // Lumen v7 exact-volume zones: static umbral walls and moving shade/wall shapes.
 // All coordinates are local XZ metres relative to def.origin; every query is pure in (p, t, sw, eclipse).
 import { VALID_TELEGRAPH_KINDS } from './audio-hooks.js';
+import { artModel } from './art-hooks.js';
 
 const TWO_PI = Math.PI * 2;
 const DEG2RAD = Math.PI / 180;
@@ -606,7 +607,44 @@ function buildSectorGeo(THREE, r0, r1, arms, armW) {
   return geo;
 }
 
-export function createZones(K, w, zoneSpecs, origin, ctx, umbralWallBoxes = []) {
+
+// Art hook (def.art.zones[id]): tile a section model over a zone's box (Hedge_Row on L1 hedges). The umbral
+// visual and the shade/wall rules stay as authored; the model is dress only and is skipped when the node is missing.
+function placeZoneArt(K, w, z, art, OX, OZ) {
+  const zm = art && art.zones && art.zones[z.id];
+  if (!zm) return 0;
+  const s = z.shape || {};
+  const r = z.rect;
+  const wdt = s.w ?? (r ? r[2] - r[0] : 0);
+  const dpt = s.d ?? (r ? r[3] - r[1] : 0);
+  const lx = s.x ?? s.cx ?? (r ? (r[0] + r[2]) * 0.5 : 0);
+  const lz = s.z ?? s.cz ?? (r ? (r[1] + r[3]) * 0.5 : 0);
+  if (wdt < 0.2 || dpt < 0.2) return 0;
+  const alongZ = dpt >= wdt;
+  const len = alongZ ? dpt : wdt;
+  const thick = alongZ ? wdt : dpt;
+  const yaw = alongZ ? 0 : Math.PI / 2;
+  const ms = typeof zm === 'string' ? { node: zm } : zm;
+  const H = ms.height ?? 2.4;
+  const n = ms.section ? Math.max(1, Math.round(len / ms.section)) : 1;
+  const pieces = [];
+  for (let k = 0; k < n; k++) {
+    const mdl = artModel(K, ms, [thick, H, len / n]);
+    if (!mdl) return 0;
+    const u = (k + 0.5) / n - 0.5;
+    const px = OX + lx + (alongZ ? 0 : len * u);
+    const pz = OZ + lz + (alongZ ? len * u : 0);
+    const gy = w.terrain ? w.terrain.groundAt(px, pz) : (z.visY || 0);
+    mdl.position.set(px, gy, pz);
+    mdl.rotation.y = yaw + (ms.yaw || 0);
+    pieces.push(mdl);
+  }
+  for (const m of pieces) w.group.add(m);
+  z.artSkins = pieces.length;
+  return pieces.length;
+}
+
+export function createZones(K, w, zoneSpecs, origin, ctx, umbralWallBoxes = [], art = null) {
   const { THREE } = K;
   const [OX, OZ] = origin;
   const list = [];
@@ -1369,6 +1407,10 @@ export function createZones(K, w, zoneSpecs, origin, ctx, umbralWallBoxes = []) 
       if (z.rect && inRect(lx, lz, z.rect, 0)) return z.role;
     }
     return null;
+  }
+
+  if (art && art.zones) {
+    for (const z of list) placeZoneArt(K, w, z, art, OX, OZ);
   }
 
   return {

@@ -1,7 +1,7 @@
 // Level 1 "First Light" — Three-Act Evil Sun Atmospheric Timeline (wired to ART-L1.md & L1.json).
 //
 // Beats & Triggers (exact match to L1.json def.events + L1-NARRATIVE.md + ART-L1.md):
-//   b1_dawn            (f = 0.08, Dawn Shrine):         warm dawn meadow, Counter-Sun hidden
+//   b1_dawn            (f = 0.08, Dawn Shrine):         warm dawn meadow, Counter-Sun a faint small disc (visual only)
 //   b2_first_shade     (z >= 68, cairnEave):            soft cool ordinary shade; Stile Lamp visible ahead
 //   b3_quiet_rise      (f >= 0.24 OR z >= 84, Stile):   quiet unannounced rise, counterSunMode='smudge',
 //                                                       sky cools to bruised rose-slate (0xd6b0c4 / fog 0xaab0be)

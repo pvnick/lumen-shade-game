@@ -23,15 +23,23 @@ const art = await p.evaluate(async () => {
   const G = __game, i = G.LEVELS.findIndex(l => l && l.id === 'v7-first-light'), def = G.LEVELS[i];
   const lib = G.K.lib; const node = lib && lib.has('Fence') ? 'Fence' : null;
   const saved = JSON.parse(JSON.stringify(def.art));
-  const preWired = { gate: saved.models.pastureGate, cloud: saved.models.cloud, fence: saved.walls.fences && saved.walls.fences.node };
+  const preWired = { gate: saved.models.pastureGate, cloud: saved.models.cloud, fence: saved.walls.fences && saved.walls.fences.node, hedge: saved.zones && saved.zones.hedgeS && saved.zones.hedgeS.node, cloudBank: saved.sky && saved.sky.cloudBank && saved.sky.cloudBank.node };
   def.art.models.pastureGate = node || 'Nope'; def.art.models.hedgeCloud = 'Missing_Cloud_Node';
   def.art.walls.fences = { node: node || 'Nope', section: 2.1, yaw: Math.PI / 2 };
+  def.art.zones = { hedgeS: { node: node || 'Nope', section: 3 } };
+  def.art.sky = { cloudBank: { node: 'Missing_Cloud_Bank', fit: 'none', slots: [[0, 20, 40]] } };
   G.enter(i); G.step(1 / 60, 2);
   const ms = G.world.v7.movers, gate = ms.find(m => m.id === 'pastureGate'), cloud = ms.find(m => m.id === 'hedgeCloud'), cloud2 = ms.find(m => m.id === 'act3Cloud');
-  let fenceSkins = 0; G.world.group.traverse(n => { if (n.name === 'Art_' + node && n.parent === G.world.group) fenceSkins++; });
+  let fenceSkins = 0, hedgeSkins = 0, missingBanks = 0;
+  G.world.group.traverse(n => {
+    if (n.name === 'Art_' + node && n.parent === G.world.group) {
+      if (Math.abs(n.position.z - 167) < 8) hedgeSkins++; else fenceSkins++;
+    }
+    if (n.name === 'Art_Missing_Cloud_Bank') missingBanks++;
+  });
   def.art = saved;
   return { node, preWired, libHas: preWired && ['gate', 'cloud', 'fence'].map(k => !!(lib && lib.has(preWired[k]))), gateArt: gate.artModel || null, gateCol: gate.colObj ? [gate.colObj.hw, gate.colObj.hd, gate.colObj.y1 - gate.colObj.y0] : null,
-    cloudArt: cloud.artModel || null, cloud2Art: cloud2.artModel || null, fenceSkins, boxes: G.world.boxes ? G.world.boxes.length : null }; });
+    cloudArt: cloud.artModel || null, cloud2Art: cloud2.artModel || null, fenceSkins, hedgeSkins, missingBanks, boxes: G.world.boxes ? G.world.boxes.length : null }; });
 const r1 = await p.evaluate(() => {
   const G = __game, OX = 21000, out = [];
   G.hideCard(); G.step(1 / 60, 10);
@@ -47,13 +55,57 @@ const r1 = await p.evaluate(() => {
 const want = { 0.12: 'hidden', 0.3: 'smudge', 0.55: 'full', 0.86: 'full' };
 for (const s of r1) {
   check(s.mode === want[s.f], `L1 f=${s.f}: ladder ${s.mode} (want ${want[s.f]})`);
-  check(want[s.f] === 'hidden' ? s.shown === 0 : s.shown > 0.15, `L1 f=${s.f}: counter-sun ${want[s.f] === 'hidden' ? 'not drawn in Act 1' : 'in the sky'} (shown=${s.shown.toFixed(2)}, k=${s.k.toFixed(2)})`);
+  if (want[s.f] === 'hidden') check(s.shown > 0.05 && s.shown < 0.35, `L1 f=${s.f}: Act 1 faint disc in the sky (shown=${s.shown.toFixed(2)}, k=${s.k.toFixed(2)})`);
+  else check(s.shown > 0.15, `L1 f=${s.f}: counter-sun in the sky (shown=${s.shown.toFixed(2)}, k=${s.k.toFixed(2)})`);
   check(!s.csVisible, `L1 f=${s.f}: fixed Counter-Sun prop hidden`);
   check(s.dev < 2e-3, `L1 f=${s.f}: sky bad-sun direction == orbitAt (dev ${s.dev.toExponential(1)})`);
 }
 // anti-light: negative while draining
 const al = await p.evaluate(() => { const G = __game; G.clockT = 0.55 * G.DAY; G.step(1 / 60, 1); let l = null; G.world.group.traverse(n => { if (n.isDirectionalLight && n.intensity < 0) l = n.intensity; }); return { neg: l, active: G.world.v7.antiSun.active }; });
 check(!al.active || (al.neg !== null && al.neg < 0), `L1 anti-light subtracts while the bad sun drains (intensity ${al.neg})`);
+// Act 1 light samples (gameplay intensity 0): identical to the 7714cb6 / v7.1 baseline. Visual disc only.
+const ACT1_LIGHT = [
+  { f: 0.08, lx: 0, lz: 20, rate: 30, good: 1, evil: 0, extra: 0, expG: 1, expE: 0 },
+  { f: 0.08, lx: 0, lz: 40, rate: 30, good: 1, evil: 0, extra: 0, expG: 1, expE: 0 },
+  { f: 0.08, lx: 8, lz: 30, rate: 30, good: 1, evil: 0, extra: 0, expG: 1, expE: 0 },
+  { f: 0.08, lx: -8, lz: 50, rate: 30, good: 1, evil: 0, extra: 0, expG: 1, expE: 0 },
+  { f: 0.08, lx: 0, lz: 70, rate: -21, good: 0, evil: 0, extra: 0, expG: 0, expE: 0 },
+  { f: 0.08, lx: 6, lz: 16, rate: 30, good: 1, evil: 0, extra: 0, expG: 1, expE: 0 },
+  { f: 0.12, lx: 0, lz: 20, rate: 30, good: 1, evil: 0, extra: 0, expG: 1, expE: 0 },
+  { f: 0.12, lx: 0, lz: 40, rate: 30, good: 1, evil: 0, extra: 0, expG: 1, expE: 0 },
+  { f: 0.12, lx: 8, lz: 30, rate: 30, good: 1, evil: 0, extra: 0, expG: 1, expE: 0 },
+  { f: 0.12, lx: -8, lz: 50, rate: 30, good: 1, evil: 0, extra: 0, expG: 1, expE: 0 },
+  { f: 0.12, lx: 0, lz: 70, rate: -4.5, good: 0.5, evil: 0, extra: 0, expG: 0.16667, expE: 0 },
+  { f: 0.12, lx: 6, lz: 16, rate: 30, good: 1, evil: 0, extra: 0, expG: 1, expE: 0 },
+  { f: 0.20, lx: 0, lz: 20, rate: 30, good: 1, evil: 0, extra: 0, expG: 1, expE: 0 },
+  { f: 0.20, lx: 0, lz: 40, rate: 30, good: 1, evil: 0, extra: 0, expG: 1, expE: 0 },
+  { f: 0.20, lx: 8, lz: 30, rate: 30, good: 1, evil: 0, extra: 0, expG: 1, expE: 0 },
+  { f: 0.20, lx: -8, lz: 50, rate: 30, good: 1, evil: 0, extra: 0, expG: 1, expE: 0 },
+  { f: 0.20, lx: 0, lz: 70, rate: 30, good: 1, evil: 0, extra: 0, expG: 1, expE: 0 },
+  { f: 0.20, lx: 6, lz: 16, rate: 30, good: 1, evil: 0, extra: 0, expG: 1, expE: 0 },
+];
+const lit = await p.evaluate((fix) => {
+  const G = __game, OX = 21000, rows = [];
+  G.enter(G.LEVELS.findIndex(l => l && l.id === 'v7-first-light')); G.hideCard(); G.step(1 / 60, 8);
+  for (const s of fix) {
+    const gy = G.world.terrain.groundAt(OX + s.lx, s.lz);
+    G.teleport(OX + s.lx, gy + 0.2, s.lz); G.clockT = s.f * G.DAY; G.step(1 / 60, 2);
+    const r = G.v7.evalRate(OX + s.lx, gy + 0.2, s.lz, G.clockT);
+    const e = G.v7.expAtTime(OX + s.lx, s.lz, G.clockT);
+    let antiI = 0; G.world.group.traverse(n => { if (n.isDirectionalLight && n.intensity < 0) antiI = n.intensity; });
+    rows.push({ f: s.f, lx: s.lx, lz: s.lz, rate: +r.rate.toFixed(5), good: +r.good.toFixed(5), evil: +r.evil.toFixed(5), extra: +r.evilExtra.toFixed(5), expG: +e.good.toFixed(5), expE: +e.evil.toFixed(5), antiI, evAt: +G.v7.evilAt(OX + s.lx, gy + 0.2, s.lz).toFixed(5) });
+  }
+  return rows;
+}, ACT1_LIGHT);
+let lightFails = 0;
+for (let i = 0; i < ACT1_LIGHT.length; i++) {
+  const a = ACT1_LIGHT[i], b = lit[i];
+  const same = Math.abs(a.rate - b.rate) < 1e-4 && Math.abs(a.good - b.good) < 1e-4 && Math.abs(a.expG - b.expG) < 1e-4
+    && b.evil === 0 && b.extra === 0 && b.expE === 0 && b.antiI === 0 && b.evAt === 0;
+  if (!same) { lightFails++; console.log('LIGHT DIFF', a, b); }
+}
+check(lightFails === 0, `Act 1 light samples identical to v7.1 baseline (${lit.length} points, evil=0, anti-light off, ${lightFails} diffs)`);
+
 // audio wiring (Sound patch 0008): setOrbit follows the ladder the sky shows and the live orbit azimuth; gaze-pulse only
 // in Act 3; onSundialMark fires once per def.marks crossing (East Ridge drives the orrery tick)
 const au = await p.evaluate(() => {
@@ -82,6 +134,25 @@ check(azs.length && Math.min(...azs) >= 145 && Math.max(...azs) <= 215 && Math.m
 check(pulses(au.a3).length >= 1, `audio Act 3: gaze-pulse telegraph(s) before intensity rises (${pulses(au.a3).length})`);
 check(marks.length === marks.filter((m, i) => marks.indexOf(m) === i).length && marks.some(m => /ridge/i.test(m)), `audio: onSundialMark once per mark, East Ridge included (${JSON.stringify(marks)})`);
 console.log('INFO: audio Act 3 last setOrbit', JSON.stringify(au.a3.anti));
+// After the win: inverse sun parks low-west (az 180, el 11), faint and non-draining
+const win = await p.evaluate(() => {
+  const G = __game, OX = 21000, lz = 254;
+  const gy = G.world.terrain.groundAt(OX, lz);
+  G.teleport(OX, gy + 0.2, lz); G.clockT = 0.75 * G.DAY; G.step(1 / 60, 4);
+  G.levelDone(); G.step(1 / 60, 12);
+  const anti = G.world.v7.antiSun;
+  const d = anti.dir;
+  const az = ((Math.atan2(d.z, d.x) * 180 / Math.PI) % 360 + 360) % 360;
+  const el = Math.asin(Math.max(-1, Math.min(1, d.y))) * 180 / Math.PI;
+  let antiI = 0; G.world.group.traverse(n => { if (n.isDirectionalLight && n.intensity < 0) antiI = n.intensity; });
+  const ev = G.v7.evalRate(OX, gy + 0.2, lz, G.clockT);
+  return { state: G.state, parked: !!anti.parked, shown: anti.shown, size: anti.size || 0, mode: anti.mode, az, el, antiI, evil: ev.evil, extra: ev.evilExtra, active: anti.active };
+});
+check(win.state === 'levelwon' && win.parked, `post-win: state ${win.state}, parked=${win.parked}`);
+check(Math.abs(win.az - 180) < 2 && Math.abs(win.el - 11) < 1.5, `post-win: parked at west horizon az=${win.az.toFixed(1)} el=${win.el.toFixed(1)} (want 180, 11)`);
+check(win.shown > 0.05 && win.shown < 0.40, `post-win: faint disc (shown=${win.shown.toFixed(2)}, size=${(win.size||0).toFixed(2)})`);
+check(win.antiI === 0 && win.evil === 0 && win.extra === 0 && !win.active, `post-win: non-draining (antiI=${win.antiI}, evil=${win.evil}, active=${win.active})`);
+
 // other levels
 const lv = await p.evaluate(() => { const G = __game, res = [];
   for (let i = 0; i < G.LEVELS.length; i++) { const L = G.LEVELS[i]; if (!L || !L.id || !/^v7-/.test(L.id) || L.id === 'v7-first-light') continue;
@@ -95,6 +166,9 @@ check(art.gateCol && Math.abs(art.gateCol[0] - 2.1) < 1e-6 && Math.abs(art.gateC
 check(art.cloudArt === null, 'art hook: unknown cloud node falls back to procedural puffs');
 check(art.cloud2Art === null || art.libHas[1], `art hook: pre-wired '${art.preWired.cloud}' not loaded yet -> procedural clouds`);
 if (art.node) check(art.fenceSkins > 0, `art hook: fence wall segments skinned by ${art.node} sections (${art.fenceSkins} pieces), colliders kept (${art.boxes} boxes)`);
+if (art.node) check(art.hedgeSkins > 0, `art hook: hedgeS zone skinned by ${art.node} sections (${art.hedgeSkins} pieces), umbral rules kept`);
+check(art.missingBanks === 0, `art hook: unknown Cloud_Bank node falls back (no extra dressing, ${art.missingBanks} placed)`);
+check(art.preWired.hedge === 'Hedge_Row' && art.preWired.cloudBank === 'Cloud_Bank', `art hook: Hedge_Row and Cloud_Bank pre-wired (${art.preWired.hedge}, ${art.preWired.cloudBank})`);
 console.log('INFO: pre-wired LD/Art model names', JSON.stringify(art.preWired), 'loaded:', JSON.stringify(art.libHas));
 check(errs.length === 0, `zero page/console errors (${errs.length}) ${errs.slice(0, 2).join(' | ')}`);
 await b.close(); server.close();

@@ -13,7 +13,7 @@ import {
 } from '../../terrain/terrain-gen.js';
 import { buildGroundcover } from '../groundcover.js';
 import { buildSkyline } from '../skyline.js';
-import { artSwapName } from '../../../art-hooks.js';
+import { artSwapName, artModel } from '../../../art-hooks.js';
 import { placeCluster, buildMergedDressing } from '../dressing.js';
 import {
   L1_ACT_TRIGGERS,
@@ -526,6 +526,23 @@ export function buildWorld(K, w, B, opts = {}) {
   if (useMerged && placedDressing.length) {
     mergedDressing = buildMergedDressing(THREE, K.lib, placedDressing, { quality });
     w.group.add(mergedDressing.group);
+  }
+
+  // 6b) Art hook: Cloud_Bank sky dressing (def.art.sky.cloudBank). Placed only when the node is in the loaded pack;
+  // until then the sky is unchanged. Slots are [localX, y, localZ, yaw?, scale?].
+  let cloudBanks = 0;
+  if (opts.art && opts.art.sky && opts.art.sky.cloudBank) {
+    const cb = opts.art.sky.cloudBank;
+    const ms = typeof cb === 'string' ? { node: cb, fit: 'none' } : { fit: 'none', ...cb };
+    for (const slot of (ms.slots || [])) {
+      const [lx, ly, lz, yaw, scale] = slot;
+      const mdl = artModel(K, scale != null ? { ...ms, scale, fit: ms.fit || 'none' } : ms, null);
+      if (!mdl) break;
+      mdl.position.set(OX + lx, ly, OZ + lz);
+      if (yaw) mdl.rotation.y = yaw;
+      w.group.add(mdl);
+      cloudBanks++;
+    }
   }
 
   // 7) First Bloom +3.5 m golden spire/beacon on Bloom Knoll (0, 4.5, 254), visible from z=10, z=82, z=210

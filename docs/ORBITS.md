@@ -34,15 +34,18 @@ Elevation is measured in degrees above the horizon.
 | counter-sun | `suns.evil` `{ color, intensity, effect: 'drain', rate, threshold, window, motion, sector, telegraph, look }` | `motion` is any mover motion: `keys` (L1's EVIL_MOTION), `arc`, `orbit`, or the new `sunorbit`. |
 | Foto's world | rooms / events / marks / zone `windows` | The visibility ladder (`rooms[].counterSunMode`, `events[].fx.counterSunMode`) and the shutters that the orbit explains. For a spinning or wobbling sky, use `world` in a `sunorbit` motion (below). |
 
-Levels whose `suns.evil.look` is not `inverse` render exactly as in v7.1. As of v7.2 that is L2–L8.
+Drain suns **default** to the inverse look. The old additive disc is opt-out: `look: { kind: 'legacy' }`. Paul's L1-only
+scope: L2–L8 currently opt out, so they still look like v7.1. The one-line switch is `V72_INVERSE_DRAIN_ON_L2_L8` in
+`game/levels-v7.js` (flip it to `true`, and you can drop the explicit `legacy` look on later levels).
 
-### `suns.evil.look` (LD's optional field, now implemented)
+### `suns.evil.look`
 
 ```js
 look: {
-  kind: 'inverse',   // a dark-violet hole in the sky with a thin purple rim (rim colour = suns.evil.color, 0xb828ff on L1)
+  kind: 'inverse',   // default for effect: 'drain'. Dark-violet hole in the sky, thin purple rim (colour = suns.evil.color, 0xb828ff on L1)
+  // kind: 'legacy', // opt out: keep the v7.1 additive disc + warm core sprites
   bloom: false,      // no additive glow (the v7.1 additive disc and warm core sprites are hidden)
-  rest: 0.55,        // optional: sky strength while the pendulum rests (motion key i = 0) inside the window
+  rest: 0.55,        // optional: sky strength while the pendulum rests (motion key i = 0)
   antiLight: 1.25,   // optional: strength of the subtractive light while it drains
 }
 ```
@@ -51,13 +54,16 @@ What `inverse` does:
 
 - **Sky.** The disc sits at the counter-sun's live direction inside the sky shader. It adds 0 draw calls and needs no
   billboard. It shows a near-black disc, a dark-violet corona with slow dark rays, and a thin rim in `color`.
-- **Visibility ladder.** The same room/event mode the Counter-Sun used: `hidden` → not drawn, `smudge` → ×0.45 (faint),
-  `full` → ×1. It is drawn only inside `window` and by day; inside the window the resting part of a leg (key `i = 0`) is
-  drawn at `rest`. The fixed v7fx Counter-Sun prop is hidden on these levels (L1 `acts.js` no longer places it).
+- **Visibility ladder (visual only).** The same room/event mode the Counter-Sun used, but `hidden` is no longer
+  invisible: `hidden` → a faint, small violet disc (Act 1, low on the west horizon), `smudge` → ×0.45, `full` → ×1.
+  Drawn by day even before the drain window; gameplay intensity stays 0 outside the window (Act 1 light samples match
+  v7.1). Inside the window the resting part of a leg (key `i = 0`) is drawn at `rest`. After the win (`keepCounterSunHorizon`),
+  the disc is parked at azimuth 180° / elevation 11°, faint and non-draining, like the old Counter-Sun. The fixed v7fx
+  Counter-Sun prop is hidden on these levels (L1 `acts.js` no longer places it).
 - **Light.** The DirectionalLight has **negative** intensity. It subtracts (0.45, 0.95, 0.4), so the lit ground darkens
   toward violet instead of being filled with purple key light. Its shadow (the lee of a stone) is not darkened.
-  On presets without shadow maps the effect is a mild overall dim.
-- **Unchanged.** Drain, threshold, sector, telegraphs, audio hooks and the violet burn tint (0xb82460) all work as before.
+  On presets without shadow maps the effect is a mild overall dim. The light is off in Act 1 and after the win.
+- **Unchanged.** Drain windows, threshold, sector, telegraphs, audio hooks and the violet burn tint (0xb82460) all work as before.
 
 ### Motion type `sunorbit` (for later levels)
 
@@ -93,13 +99,14 @@ Equivalences, checked by `tests/orbits.mjs`:
 - **Good sun (Dawn Hearth):** `motion` null, so it follows the built-in arc.
 - **Counter-sun (Western Gaze):** `EVIL_MOTION` keys unchanged (elevation 20°, azimuth 180 ± 34), `window [0.24, 0.96]`,
   sector unchanged, and `look: { kind: 'inverse', bloom: false }`.
-- **Ladder:** Act 1 hidden, Act 2 smudge from `b3_quiet_rise`, Act 3 full from `b5_gaze_opens`.
+- **Ladder:** Act 1 `hidden` is a faint, small violet disc (visual only, intensity 0). It grows to smudge at
+  `b3_quiet_rise` and full at `b5_gaze_opens`. After `b6_relight_resolve`, it parks low-west (el 11°), faint and
+  non-draining.
 
 The two suns pass within ~5° around f ≈ 0.85–0.90 (a visual conjunction). No eclipse rule is attached.
 
-Timing note for LD: with `mode: 'pingpong'`, `period: 20` is the **full** round trip. Each leg is 10 s, and the `i = 0`
-rest is the first 2.4 s of each leg (`u < 0.24` of the period), not 5 s per leg as ORBIT-L1.md says. The behaviour is
-v7.1's, unchanged; only the description differs.
+The motion keys are canonical: `period: 20` is the full ping-pong round trip (~10 s per leg, including ~2.4 s of rest
+at the start of each leg, `u < 0.24`). LD is correcting the '5 s per swing' line in ORBIT-L1.md.
 
 # Art hooks (models for clouds, trees, the gate, fences, logs and props)
 
@@ -117,19 +124,25 @@ art: {
     fences: { node: 'Fence_Meadow', section: 2.1 },
     jumpLogs: { node: 'Log_Oak' },            //   no section = one piece stretched over the segment
   },
+  zones: {                                    // def.zones by id: tile a section model over the zone box (rules + umbral stay)
+    hedgeS: { node: 'Hedge_Row', section: 3 },
+    hedgeN: { node: 'Hedge_Row', section: 3 },
+    driftHedgeW: { node: 'Hedge_Row', section: 3 },
+  },
+  sky: {                                      // sky dressing, placed only when the node is in a loaded pack
+    cloudBank: { node: 'Cloud_Bank', fit: 'none', slots: [[lx, y, lz, yaw?, scale?], ...] },
+  },
   swap: { Tree_Oak_A: 'Tree_Oak_A2' },        // merged L1 set-dressing: rename trees and props
 }
 ```
 
-L1 is pre-wired to LD's model list: `Gate_Pasture`, `Gate_Sluice`, `Cloud_Puff`, `Fence_Meadow` and `Log_Oak`. None is in
-a pack yet, so L1 renders as v7.1. To ship the models, add the GLB to `game/assets/packs/` and to `PACK_NAMES` in
-`game/main.js` (or put them in `assets/v7/lumen-v7.glb`).
+L1 is pre-wired to LD's model list: `Gate_Pasture`, `Gate_Sluice`, `Cloud_Puff`, `Fence_Meadow`, `Log_Oak`, `Hedge_Row`
+and `Cloud_Bank`. None is in a pack yet, so L1 renders as v7.1 (procedural fallback). Art will deliver GLBs on the `art`
+branch later, with pack/file names, axes/yaw and scale. To ship them, add the GLB to `game/assets/packs/` and to
+`PACK_NAMES` in `game/main.js` (or put them in `assets/v7/lumen-v7.glb`).
 
 Slot axes: a wall slot is `[thick, height, segment length]`, with the length along the model's Z. Set `yaw: Math.PI / 2`
-for a fence authored along X.
-
-Not hooked yet: `Hedge_Row` (the hedges are zones, not walls) and `Cloud_Bank` (sky dressing; add it through `swap` or
-the skyline).
+for a fence authored along X. A zone slot uses the box's shorter side as width and tiles along the longer side.
 
 ## Audio (Sound patches 0007 + 0008, audio branch a940330)
 
