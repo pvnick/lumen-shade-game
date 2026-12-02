@@ -228,8 +228,22 @@ async function main() {
         const T = __game.terrain;
         __game.setTime(T ? 0.08 : 0.10);
         __game.step(1 / 60, 30);
+        const camActual = () => {
+          const c = __game.cam.pos, q = __game.P.pos;
+          return +Math.hypot(c.x - q.x, c.y - (q.y + 1.0), c.z - q.z).toFixed(2);
+        };
         const startCam = __game.cam.pos;
-        const startCamDist = +Math.hypot(startCam.x - __game.P.pos.x, startCam.y - (__game.P.pos.y + 1.0), startCam.z - __game.P.pos.z).toFixed(2);
+        const startCamDist = camActual();
+        __game.respawn();
+        __game.hideCard();
+        __game.step(1 / 60, 90);
+        const respawnCamDist = camActual();
+        const crestZ = (__game.world.def.origin[1] || 0) + 212;
+        const gy = __game.findGround(21000, crestZ, 80);
+        __game.teleport(21000, gy + 0.1, crestZ);
+        __game.yaw = Math.PI;
+        for (let i = 0; i < 60; i++) { __game.teleport(21000, gy + 0.1, crestZ); __game.P.vel.set(0, 0, 0); __game.step(1 / 60, 1); }
+        const crestCamDist = camActual();
         const ox = __game.world.def.origin[0], oz = __game.world.def.origin[1];
         const gAt = (lx, lz) => T ? T.groundAt(ox + lx, oz + lz) : 0;
         const openExp = [10, 18, 28, 38, 48, 52].map(z => +__game.v7.expAt(ox, gAt(0, z), oz + z).toFixed(3));
@@ -310,7 +324,7 @@ async function main() {
         const dist30 = runMove(1 / 30, 30);
         const dist20 = runMove(1 / 20, 20);
 
-        return { hasStep, hasRenderOnce, ctxBefore, d1, drift, d2, startCamDist, maxSlabTop: +maxSlabTop.toFixed(3), openExp, holdWEnd, midCorridorPrompt, midCorridorArrow, dist60, dist30, dist20 };
+        return { hasStep, hasRenderOnce, ctxBefore, d1, drift, d2, startCamDist, respawnCamDist, crestCamDist, maxSlabTop: +maxSlabTop.toFixed(3), openExp, holdWEnd, midCorridorPrompt, midCorridorArrow, dist60, dist30, dist20 };
       });
 
       check(fastRes.hasStep && !fastRes.hasRenderOnce, `?fast exposes __game.step and keeps renderOnce absent`);
@@ -322,8 +336,10 @@ async function main() {
         `Held-key movement speed is framerate-independent (60Hz=${fastRes.dist60}m, 30Hz=${fastRes.dist30}m, 20Hz=${fastRes.dist20}m, spread=${spread.toFixed(3)}m)`
       );
       check(
-        fastRes.startCamDist >= 5.5 && fastRes.startCamDist <= 8.0,
-        `L1 start camera sits at intended ~7m distance instead of pulling in (dist=${fastRes.startCamDist}m)`
+        fastRes.startCamDist >= 5.5 && fastRes.startCamDist <= 8.0
+          && fastRes.respawnCamDist >= 5.5 && fastRes.respawnCamDist <= 8.0
+          && fastRes.crestCamDist >= 5.5 && fastRes.crestCamDist <= 8.0,
+        `L1 camera stays near the 7m follow distance at spawn/respawn/Crestwatch (spawn=${fastRes.startCamDist}m, respawn=${fastRes.respawnCamDist}m, crest=${fastRes.crestCamDist}m)`
       );
       check(
         fastRes.maxSlabTop > 0 && fastRes.maxSlabTop <= 0.15,
@@ -393,6 +409,33 @@ async function main() {
         return { dClock, callsBefore, onceCalls: once.calls };
       });
       check(Math.abs(both.dClock - 0.5) < 1e-6 && both.callsBefore === 0 && both.onceCalls > 0, `?fast&norender advances deterministically with 0 draw calls until renderOnce (${JSON.stringify(both)})`);
+      await page.close();
+    }
+
+    // B1: ?capture uses a mesh/cyl camera ray; lamp/shrine props must not pull the camera in
+    {
+      console.log('\n--- 5b. ?capture L1 camera clearance at shrine and Crestwatch ---');
+      const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+      attachListeners(page, 'capture-cam');
+      await page.goto(`${srv.url}?capture&autoplay&q=high&level=v7-first-light`, { waitUntil: 'load', timeout: 90000 });
+      await page.waitForFunction(() => !!(window.__game && __game.frame), { timeout: 60000 });
+      const cap = await page.evaluate(() => {
+        const G = __game;
+        const actual = () => { const c = G.cam.pos, q = G.P.pos; return +Math.hypot(c.x - q.x, c.y - (q.y + 1.0), c.z - q.z).toFixed(2); };
+        G.hideCard(); G.frame(45, true);
+        const spawn = actual();
+        G.respawn(); G.hideCard(); G.frame(45, true);
+        const respawn = actual();
+        const oz = G.world.def.origin[1] || 0;
+        const gy = G.findGround(21000, oz + 212, 80);
+        G.teleport(21000, gy + 0.1, oz + 212); G.yaw = Math.PI;
+        for (let i = 0; i < 40; i++) { G.teleport(21000, gy + 0.1, oz + 212); G.P.vel.set(0, 0, 0); G.frame(1, true); }
+        return { spawn, respawn, crest: actual() };
+      });
+      check(
+        cap.spawn >= 5.5 && cap.respawn >= 5.5 && cap.crest >= 5.5,
+        `?capture L1 camera stays near follow distance (spawn=${cap.spawn}m, respawn=${cap.respawn}m, crest=${cap.crest}m)`
+      );
       await page.close();
     }
 

@@ -762,9 +762,13 @@ async function main() {
       __game.frame(2, false);
       const plankSurface = __game.surface;
 
-      // Vale stepping stones (z in [-84..-24]) & sandstone ruin props (z in [64..124])
-      const stoneCyls = __game.world.cyls.filter(c => c.surface === 'stone');
-      const stoneBoxes = __game.world.boxes.filter(b => b.surface === 'stone');
+      // Vale stepping stones (z in [-84..-24]) & sandstone ruin props (z in [64..124]).
+      // Those are zero-height surface tags (y0===y1). Skip noCam lamp/shrine cyls, which
+      // v7.1.1 also tags surface:'stone' so the Heart of the Ruins shrine at z=92 would
+      // otherwise be picked first and push Foto onto grass.
+      const isSurfTag = c => c.surface === 'stone' && !c.noCam && (c.y0 === c.y1 || c.thin);
+      const stoneCyls = __game.world.cyls.filter(c => isSurfTag(c));
+      const stoneBoxes = __game.world.boxes.filter(b => isSurfTag(b));
       const stepStone = stoneCyls.find(c => c.z >= -84 && c.z <= -24);
       const ruinProp = stoneCyls.find(c => c.z >= 64 && c.z <= 124) || stoneBoxes.find(b => b.z >= 64 && b.z <= 124);
 

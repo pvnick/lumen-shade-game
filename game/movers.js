@@ -555,7 +555,7 @@ export function resolveLevelParam(param, levels, sandboxLevels) {
 export function attachV7(K, w) {
   const def = w.def;
   if (!def) return null;
-  const hasV7 = !!(def.movers || def.suns || def.walls || def.startLamp || (def.drainMul != null) || def.clouds || def.zones || def.eclipse || def.braziers || def.rooms || def.orbit || def.moonpetals || def.moonpetalPools || def.triggers || def.terrain);
+  const hasV7 = !!(def.movers || def.suns || def.walls || def.colBoxes || def.startLamp || (def.drainMul != null) || def.clouds || def.zones || def.eclipse || def.braziers || def.rooms || def.orbit || def.moonpetals || def.moonpetalPools || def.triggers || def.terrain);
   if (!hasV7) return null;
 
   const { THREE, V3 } = K;
@@ -633,6 +633,15 @@ export function attachV7(K, w) {
       startCheck = { ok, dist: +dist.toFixed(3), maxDist: 1.5, lamp: lampEntry.name, inRing, warned };
     } else {
       startCheck = { ok: false, dist: Infinity, maxDist: 1.5, lamp: null, inRing: false, warned: true };
+    }
+  }
+
+  // 2b. Collision-only volumes (L1 brook/sluice water, etc.): no mesh, no occluder
+  if (def.colBoxes) {
+    for (const b of def.colBoxes) {
+      K.colBox(OX + b.x, b.y, OZ + b.z, b.w, b.h, b.d, b.yaw || 0, {
+        occlude: !!b.occlude, noCam: !!b.noCam, surface: b.surface,
+      });
     }
   }
 

@@ -646,7 +646,11 @@ const L1_FIRST_LIGHT = {
   swInit: () => [0, 0],
   terrain: buildL1Terrain(),
   bounds: { walkable: L1_WALKABLE_POLY, lips: 0.5 },
-  startLamp: { x: 0, z: 10, kind: 'shrine', name: 'Dawn Shrine', face: 0, offset: [0, 1.2] },
+  startLamp: { x: 0, z: 10, kind: 'shrine', name: 'Dawn Shrine', face: 0, offset: [1.4, 0.4] },  // v7.1.1: east of the shrine (LD de6e298); off the default camera axis
+  colBoxes: [
+    { id: 'brookWater',  x: 0,    y: 0.2, z: 37,  w: 20.0, h: 1.45, d: 2.2, yaw: 0, occlude: false, noCam: true, surface: 'stone' },
+    { id: 'sluiceWater', x: -8.5, y: 2.2, z: 190, w:  7.0, h: 1.45, d: 2.2, yaw: 0, occlude: false, noCam: true, surface: 'stone' },
+  ],
   walls: [
     {"id": "cairnEave", "height": 2.4, "thick": 1.6, "color": 9143156, "segments": [[6, 68, 6, 74]]},
     {"id": "spineWall", "height": 4, "thick": 1.6, "color": 8024680, "segments": [[3.6, 88, 3.6, 130]]},
@@ -709,7 +713,7 @@ const L1_FIRST_LIGHT = {
   },
   marks: [
     {"f": 0.31, "label": "Crossing", "color": "#ffd98a"},
-    {"f": 0.52, "label": "East Ridge", "color": "#ffae6e"},
+    {"f": 0.47, "label": "East Ridge", "color": "#ffae6e"},
   ],
   rooms: [
     { id: 'act1_meadow', rect: [-16,   0, 16,  84], role: 'default', counterSunMode: 'faint' },
@@ -736,9 +740,9 @@ const L1_FIRST_LIGHT = {
     {"id": "tut_clouds", "area": {"type": "box", "x": 0, "z": 150, "w": 28, "d": 4}, "title": "Clouds", "desktop": "Cloud shadows move. Step out after one passes.", "touch": "Cloud shadows move. Step out after one passes.", "dur": 5},
     {"id": "tut_log2", "area": {"type": "box", "x": 0, "z": 167, "w": 8, "d": 4}, "marker": {"x": 0, "z": 167, "y": 4.2}, "title": "Jump", "desktop": "Space to jump the log.", "touch": "Tap Jump to clear the log.", "dur": 4},
     {"id": "tut_drift", "area": {"type": "circle", "x": 0, "z": 178, "r": 5.5}, "marker": {"x": 0, "z": 178, "y": 5.4}, "title": "Drift", "desktop": "A dark front sweeps the drift. Rest in the lit patch ahead, then follow behind it to ring the bell.", "touch": "A dark front sweeps the drift. Rest in the lit patch ahead, then follow behind it to ring the bell.", "dur": 6.5},
-    {"id": "tut_sunpatch", "area": {"type": "circle", "x": -2, "z": 184, "r": 4.5}, "marker": {"x": -2, "z": 184, "y": 5.2}, "title": "Safe Light", "desktop": "Rest in this light until the front passes, then go ring the bell.", "touch": "Hold Rest in this light until the front passes, then go ring the bell.", "dur": 6},
-    {"id": "tut_two_suns", "area": {"type": "circle", "x": 0, "z": 210, "r": 5.5}, "marker": {"x": 0, "z": 210, "y": 5.9}, "title": "Ridge", "desktop": "The ridge shades the basin until the East Ridge mark. Rest here until then.", "touch": "The ridge shades the basin until the East Ridge mark. Rest here until then.", "dur": 6},
-    {"id": "tut_red_sun", "area": {"type": "box", "x": 0, "z": 216, "w": 28, "d": 4}, "marker": {"x": 0, "z": 229, "y": 5.5}, "title": "Red Sun", "desktop": "The red sun burns in the open. Shelter behind the stone, then go.", "touch": "The red sun burns in the open. Shelter behind the stone, then go.", "dur": 5.5},
+    {"id": "tut_sunpatch", "area": {"type": "circle", "x": -2, "z": 184, "r": 4.5}, "marker": {"x": -2, "z": 184, "y": 5.2}, "title": "Safe Light", "desktop": "Stay in this light until the front passes, then go ring the bell.", "touch": "Stay in this light until the front passes, then go ring the bell.", "dur": 6},
+    {"id": "tut_two_suns", "area": {"type": "circle", "x": 0, "z": 210, "r": 5.5}, "marker": {"x": 0, "z": 210, "y": 5.9}, "title": "Ridge", "desktop": "Rest here until the East Ridge mark, then take the lee of the standing stone.", "touch": "Rest here until the East Ridge mark, then take the lee of the standing stone.", "dur": 6},
+    {"id": "tut_red_sun", "area": {"type": "box", "x": 0, "z": 216, "w": 28, "d": 4}, "marker": {"x": 0, "z": 229, "y": 5.5}, "title": "Violet Sun", "desktop": "The violet sun drinks the open ground. Shelter behind the stone, then go.", "touch": "The violet sun drinks the open ground. Shelter behind the stone, then go.", "dur": 5.5},
   ],
   build(K, w) {
     const { THREE } = K;
