@@ -550,8 +550,17 @@ function buildL1Terrain() {
       if (z > 191 && z <= 194 && x >= -12 && x <= -5) y = 2.2 + 0.8 * (z - 191) / 3;
       // Bloom Knoll east walk-up (floor already ramps)
       if (z >= 242 && z < 246 && x >= 5 && x <= 8) y = Math.max(y, 3.5 + 0.8 * (z - 242) / 4);
-      // Walkable corridor half-width
-      const hw = (z >= 86 && z <= 136) ? 8.5 : (z < 86 ? 12 : 14);
+      // East lip of the ditch bed (x=-5 -> -2) eased over 3 m so the bed edge is <= 20 deg (LD patch 2)
+      if (z >= 186 && z <= 194 && x > -5 && x <= -2) {
+        const bedY = z < 189 ? 2.2 + 0.8 * (189 - z) / 3 : z > 191 ? 2.2 + 0.8 * (z - 191) / 3 : 2.2;
+        y = bedY + (floor - bedY) * (x + 5) / 3;
+      }
+      // Walkable corridor half-width (narrows smoothly at Spine Hollow 86..136 and Inked Crossing 158..174, LD patch 2)
+      let hw = (z >= 86 && z <= 136) ? 8.5 : (z < 86 ? 12 : 14);
+      if (z >= 150 && z <= 182) {
+        const pinch = ss(150, 158, z) * (1 - ss(174, 182, z));
+        hw = 14 - 5.5 * pinch;
+      }
       // West Escarpment (high in Act 1-2 to block 20-deg Counter-Sun; notched in Act 3 burn windows)
       if (x < -hw) {
         const dx = -hw - x;
@@ -588,7 +597,7 @@ function buildL1Terrain() {
 }
 
 const L1_EVIL_MOTION = (() => {
-  const el = 20 * Math.PI / 180, A = 34 * Math.PI / 180, uo = 0.35;
+  const el = 20 * Math.PI / 180, A = 34 * Math.PI / 180, uo = 0.25;
   const dir = a => [-Math.cos(a) * Math.cos(el), Math.sin(el), Math.sin(a) * Math.cos(el)];
   return {
     type: 'keys', period: 20, unit: 'f', mode: 'pingpong',
@@ -601,11 +610,7 @@ const L1_EVIL_MOTION = (() => {
   };
 })();
 
-const L1_WALKABLE_POLY = [
-  [-12, 0], [12, 0], [12, 34], [10, 34], [10, 56], [12, 56], [12, 86],
-  [8, 86], [8, 138], [14, 138], [14, 246], [10, 246], [10, 264],
-  [-10, 264], [-10, 246], [-14, 246], [-14, 138], [-8, 138], [-8, 86],
-  [-12, 86], [-12, 56], [-10, 56], [-10, 34], [-12, 34],
+const L1_WALKABLE_POLY = [[-12, 0], [12, 0], [12, 34], [10, 34], [10, 56], [12, 56], [12, 86], [8, 86], [8, 138], [14, 138], [14, 154], [8, 158], [8, 174], [14, 178], [14, 246], [10, 246], [10, 264], [-10, 264], [-10, 246], [-14, 246], [-14, 178], [-8, 174], [-8, 158], [-14, 154], [-14, 138], [-8, 138], [-8, 86], [-12, 86], [-12, 56], [-10, 56], [-10, 34], [-12, 34]
 ];
 
 const L1_FIRST_LIGHT = {
@@ -613,7 +618,7 @@ const L1_FIRST_LIGHT = {
   name: 'First Light',
   sub: 'Dawn meadow valley — tutorial & two-sun basin',
   goalName: 'First Bloom',
-  intro: 'WASD to move, Space to jump, E to interact and rest at lamps — follow the morning sun north to kindle the First Bloom.',
+  intro: "Follow the morning sun north and kindle the First Bloom.",
   outro: 'Foto kindled the First Bloom — yet the red-violet sun still hangs on the western ridge.',
   origin: [21000, 0],
   day: 160,
@@ -629,31 +634,37 @@ const L1_FIRST_LIGHT = {
   bounds: { walkable: L1_WALKABLE_POLY, lips: 0.5 },
   startLamp: { x: 0, z: 10, kind: 'shrine', name: 'Dawn Shrine', face: 0, offset: [0, 1.2] },
   walls: [
-    { id: 'cairnEave',      height: 2.4,  thick: 1.6, color: 0x8b8374, segments: [[6.0, 68, 6.0, 74]] },
-    { id: 'spineWall',      height: 7.2,  thick: 1.6, color: 0x7a7268, segments: [[3.6, 86, 3.6, 134]] },
-    { id: 'eastRidgeWall',  height: 5.2,  thick: 1.6, color: 0x6c665f, segments: [[7.5, 214, 7.5, 232]] },
-    { id: 'leeMonolith',    height: 5.5,  thick: 1.6, color: 0x625d5a, segments: [[-6.5, 226, -6.5, 232]] },
-    { id: 'westEscarpment', y: 1.0, height: 12.0, thick: 4.0, color: 0x5c6852, segments: [[-20, 0, -20, 196]] },
-    // Non-occluding logs & pasture/sluice fences
-    { id: 'jumpLogs', height: 0.8, thick: 1.2, occlude: false, color: 0x6d4f37, segments: [[-8, 47, 8, 47], [-2.5, 167, 2.5, 167]] },
-    { id: 'fences',   height: 2.4, thick: 0.7, occlude: false, color: 0x7b634b, segments: [[-13, 62, -2.1, 62], [2.1, 62, 13, 62], [-14, 198, -2.2, 198], [2.2, 198, 14, 198]] },
+    {"id": "cairnEave", "height": 2.4, "thick": 1.6, "color": 9143156, "segments": [[6, 68, 6, 74]]},
+    {"id": "spineWall", "height": 4, "thick": 1.6, "color": 8024680, "segments": [[3.6, 88, 3.6, 130]]},
+    {"id": "eastRidgeWall", "height": 8.5, "thick": 1.6, "color": 7104095, "segments": [[7.5, 212, 7.5, 244]]},
+    {"id": "leeMonolith", "height": 5.5, "thick": 1.6, "color": 6446426, "segments": [[-6.5, 226, -6.5, 232]]},
+    {"id": "westEscarpment", "height": 12, "thick": 4, "color": 6056018, "segments": [[-20, 0, -20, 196]], "y": 1.0},
+    {"id": "spineStepA", "height": 0.2, "thick": 1.0, "occlude": false, "color": 10130052, "segments": [[-8.4, 88.5, 8.4, 88.5]]},
+    {"id": "spineStepB", "height": 0.4, "thick": 1.0, "occlude": false, "color": 10130052, "segments": [[-8.4, 89.5, 8.4, 89.5]]},
+    {"id": "spineStepC", "height": 0.2, "thick": 1.0, "occlude": false, "color": 10130052, "segments": [[-8.4, 90.5, 8.4, 90.5]]},
+    {"id": "jumpLogs", "height": 0.8, "thick": 1.2, "occlude": false, "color": 7163703, "segments": [[-10.6, 47, 10.6, 47], [-2.5, 167, 2.5, 167]]},
+    {"id": "fences", "height": 2.4, "thick": 0.7, "occlude": false, "color": 8086347, "segments": [[-13, 62, -2.1, 62], [2.1, 62, 13, 62], [-14, 198, -2.2, 198], [2.2, 198, 14, 198]]},
   ],
   zones: [
-    { id: 'umbralIntro', kind: 'wall', mech: 'static', telegraph: { lead: 2.75 }, shape: { type: 'box', x: -2.5, z: 144, w: 7.0,  d: 2.4 } },
-    { id: 'hedgeS',      kind: 'wall', mech: 'static', telegraph: { lead: 2.75 }, shape: { type: 'box', x: -4.5, z: 163, w: 13.0, d: 2.4 } },
-    { id: 'hedgeN',      kind: 'wall', mech: 'static', telegraph: { lead: 2.75 }, shape: { type: 'box', x:  4.5, z: 171, w: 13.0, d: 2.4 } },
-    { id: 'driftHedgeW', kind: 'wall', mech: 'static', telegraph: { lead: 2.75 }, shape: { type: 'box', x: -3.5, z: 191, w: 2.4,  d: 10.0 } },
-    { id: 'act3UmbralS', kind: 'wall', mech: 'static', telegraph: { lead: 2.75 }, shape: { type: 'box', x: -1.5, z: 220, w: 7.0,  d: 2.4 } },
-    { id: 'act3UmbralN', kind: 'wall', mech: 'static', telegraph: { lead: 2.75 }, shape: { type: 'box', x:  2.5, z: 238, w: 9.0,  d: 2.4 } },
+    {"id": "umbralIntro", "kind": "wall", "mech": "static", "telegraph": {"lead": 2.75}, "shape": {"type": "box", "x": -2.5, "z": 144, "w": 7, "d": 2.4}},
+    {"id": "hedgeS", "kind": "wall", "mech": "static", "telegraph": {"lead": 2.75}, "shape": {"type": "box", "x": -7.5, "z": 167, "w": 9.0, "d": 12.0}},
+    {"id": "hedgeN", "kind": "wall", "mech": "static", "telegraph": {"lead": 2.75}, "shape": {"type": "box", "x": 7.5, "z": 167, "w": 9.0, "d": 12.0}},
+    {"id": "driftHedgeW", "kind": "wall", "mech": "static", "telegraph": {"lead": 2.75}, "shape": {"type": "box", "x": -3.5, "z": 191, "w": 3.2, "d": 11.0}},
+    {"id": "driftCloudFront", "kind": "wall", "audioKind": "cloud", "telegraph": {"lead": 2.75}, "mech": {"type": "cloud", "axis": "z", "from": 208, "dir": -1, "speed": 2.0, "len": 26, "period": 26, "phase": 10, "count": 1}, "shape": {"type": "band", "axis": "z"}, "rect": [-14.5, 179.5, 14.5, 206.5]},
+    {"id": "act3UmbralS", "kind": "wall", "mech": "static", "telegraph": {"lead": 2.75}, "shape": {"type": "box", "x": -5.5, "z": 220, "w": 17.0, "d": 2.4}},
+    {"id": "act3UmbralN", "kind": "wall", "mech": "static", "telegraph": {"lead": 2.75}, "shape": {"type": "box", "x": 5.5, "z": 238, "w": 17.0, "d": 2.4}},
+    {"id": "act3RidgeShade", "kind": "shade", "mech": "static", "windows": [[0, 0.52], [0.62, 1.0]], "telegraph": {"lead": 2.75}, "shape": {"type": "box", "x": 0, "z": 230.5, "w": 30.0, "d": 38.0}},
   ],
   movers: [
-    { id: 'pastureGate', motion: { type: 'keys', period: 1, unit: 'f', mode: 'clamp', trigger: { sw: 0, on: 1, rest: 0 }, keys: [{ at: 0, p: [0, 1.0, 62] }, { at: 1, p: [0, -6, 62] }] }, target: { kind: 'wall', size: [4.2, 2.2, 0.6], occlude: false, color: 0x8d6e52 } },
-    { id: 'sluiceGate',  motion: { type: 'keys', period: 1, unit: 'f', mode: 'clamp', trigger: { sw: 1, on: 1, rest: 0 }, keys: [{ at: 0, p: [0, 3.0, 198] }, { at: 1, p: [0, -6, 198] }] }, target: { kind: 'wall', size: [4.4, 2.8, 0.8], occlude: false, color: 0x6f5a74 } },
-    { id: 'meadowCloudIntro', audioKind: 'cloud', telegraph: { lead: 2.75 }, motion: { type: 'path', points: [[-12, 10.5, 154], [12, 10.5, 154]], period: 20, phase: 0.0,  mode: 'pingpong' }, target: { kind: 'cloud', r: 6.0, sy: 0.35, t: 0.08, puffs: 5 } },
-    { id: 'hedgeCloud',       audioKind: 'cloud', telegraph: { lead: 2.75 }, motion: { type: 'path', points: [[12, 10.5, 167], [-12, 10.5, 167]], period: 22, phase: 0.0,  mode: 'pingpong' }, target: { kind: 'cloud', r: 6.5, sy: 0.35, t: 0.08, puffs: 5 } },
-    { id: 'driftCloud1',      audioKind: 'cloud', telegraph: { lead: 2.75 }, motion: { type: 'path', points: [[-7.5, 11.0, 206], [-7.5, 11.0, 178]], period: 22, phase: 0.0, mode: 'loop' },     target: { kind: 'cloud', r: 6.5, sy: 0.35, t: 0.08, puffs: 5 } },
-    { id: 'driftCloud2',      audioKind: 'cloud', telegraph: { lead: 2.75 }, motion: { type: 'path', points: [[3.5, 11.0, 206], [3.5, 11.0, 178]],   period: 22, phase: 0.5, mode: 'loop' },     target: { kind: 'cloud', r: 6.5, sy: 0.35, t: 0.08, puffs: 5 } },
-    { id: 'act3Cloud',        audioKind: 'cloud', telegraph: { lead: 2.75 }, motion: { type: 'path', points: [[12, 11.5, 237], [-12, 11.5, 237]],    period: 20, phase: 0.25, mode: 'pingpong' }, target: { kind: 'cloud', r: 6.5, sy: 0.35, t: 0.08, puffs: 5 } },
+    {"id": "pastureGate", "motion": {"type": "keys", "period": 1, "unit": "f", "mode": "clamp", "trigger": {"sw": 0, "on": 1, "rest": 0}, "keys": [{"at": 0, "p": [0, 1, 62]}, {"at": 1, "p": [0, -6, 62]}]}, "target": {"kind": "wall", "size": [4.2, 2.2, 0.6], "occlude": false, "color": 9268818}},
+    {"id": "sluiceGate", "motion": {"type": "keys", "period": 1, "unit": "f", "mode": "clamp", "trigger": {"sw": 1, "on": 1, "rest": 0}, "keys": [{"at": 0, "p": [0, 3, 198]}, {"at": 1, "p": [0, -6, 198]}]}, "target": {"kind": "wall", "size": [4.4, 2.8, 0.8], "occlude": false, "color": 7297652}},
+    {"id": "hedgeVeil", "telegraph": {"lead": 2.75}, "motion": {"type": "keys", "period": "cycle", "unit": "f", "mode": "loop", "keys": [{"at": 0, "p": [0, 2.5, 167]}, {"at": 0.246, "p": [0, 2.5, 167]}, {"at": 0.248, "p": [0, -10, 167]}, {"at": 0.68, "p": [0, -10, 167]}, {"at": 0.682, "p": [0, 2.5, 167]}, {"at": 1, "p": [0, 2.5, 167]}]}, "target": {"kind": "drainZone", "size": [6.4, 1.4, 12.0], "rate": 50, "drag": 0.5}},
+    {"id": "driftSunPatch", "motion": {"type": "static", "p": [-2.0, 3.06, 184]}, "target": {"kind": "light", "r": 2.2, "safe": true, "value": 0.85, "color": 16770716, "pointLight": true, "intensity": 4}},
+    {"id": "meadowCloudIntro", "audioKind": "cloud", "telegraph": {"lead": 2.75}, "motion": {"type": "path", "points": [[-12, 10.5, 154], [12, 10.5, 154]], "period": 20, "phase": 0, "mode": "pingpong"}, "target": {"kind": "cloud", "r": 6, "sy": 0.35, "t": 0.08, "puffs": 5}},
+    {"id": "hedgeCloud", "audioKind": "cloud", "telegraph": {"lead": 2.75}, "motion": {"type": "path", "points": [[12, 10.5, 167], [-12, 10.5, 167]], "period": 22, "phase": 0, "mode": "pingpong"}, "target": {"kind": "cloud", "r": 6.5, "sy": 0.35, "t": 0.08, "puffs": 5}},
+    {"id": "driftCloud1", "audioKind": "cloud", "telegraph": {"lead": 2.75}, "motion": {"type": "path", "points": [[-7.5, 11.0, 221], [-7.5, 11.0, 169]], "period": 26, "phase": 0.385, "mode": "loop"}, "target": {"kind": "cloud", "r": 6.5, "sy": 0.35, "t": 0.08, "puffs": 5}},
+    {"id": "driftCloud2", "audioKind": "cloud", "telegraph": {"lead": 2.75}, "motion": {"type": "path", "points": [[3.5, 11.0, 221], [3.5, 11.0, 169]], "period": 26, "phase": 0.385, "mode": "loop"}, "target": {"kind": "cloud", "r": 6.5, "sy": 0.35, "t": 0.08, "puffs": 5}},
+    {"id": "act3Cloud", "audioKind": "cloud", "telegraph": {"lead": 2.75}, "motion": {"type": "path", "points": [[12, 11.5, 237], [-12, 11.5, 237]], "period": 20, "phase": 0.25, "mode": "pingpong"}, "target": {"kind": "cloud", "r": 6.5, "sy": 0.35, "t": 0.08, "puffs": 5}},
   ],
   suns: {
     good: { intensity: 1, effect: 'charge' },
@@ -665,12 +676,13 @@ const L1_FIRST_LIGHT = {
       threshold: 0.26,
       window: [0.24, 0.96],
       motion: L1_EVIL_MOTION,
-      sector: [{ pivot: [-38, 229], halfAngle: 17, rect: [-16, 206, 16, 256], from: 180 }],
+      telegraph: { lead: 2.75 },
+      sector: [{ pivot: [-38, 229], halfAngle: 20, rect: [-16, 206, 16, 256], from: 180 }],
     },
   },
   marks: [
-    { f: 0.27, label: 'Spine',      color: '#ffd98a' },
-    { f: 0.44, label: 'East Ridge', color: '#ffae6e' },
+    {"f": 0.31, "label": "Crossing", "color": "#ffd98a"},
+    {"f": 0.52, "label": "East Ridge", "color": "#ffae6e"},
   ],
   rooms: [
     { id: 'act1_meadow', rect: [-16,   0, 16,  84], role: 'default', counterSunMode: 'hidden' },
@@ -687,74 +699,19 @@ const L1_FIRST_LIGHT = {
     { id: 'b6_relight_resolve', once: true, when: { goal: 'First Bloom' },             fx: { bloomPulse: true, umbralDim: 0.45, birds: 0.35, dread: 0.20, skyHor: 0xf0cfa8, keepCounterSunHorizon: true, audio: 'onRelightResolve' } },
   ],
   triggers: [
-    {
-      id: 'tut_move',
-      area: { type: 'circle', x: 0, z: 16, r: 7 },
-      marker: { x: 0, z: 18 },
-      title: 'Move & Look',
-      desktop: 'Use WASD to walk, Shift to sprint, and move the mouse to look toward the golden First Bloom ahead.',
-      touch: 'Use the left Stick to move, hold Sprint to run faster, and drag anywhere to look toward the golden First Bloom.',
-      dur: 7.5,
-    },
-    {
-      id: 'tut_jump',
-      area: { type: 'box', x: 0, z: 32, w: 18, d: 6 },
-      marker: { x: 0, z: 34.5 },
-      title: 'Jump',
-      desktop: 'Press Space to leap across the Meadow Brook and over the fallen oak log ahead (press Space again mid-air to double jump).',
-      touch: 'Tap Jump to leap across the Meadow Brook and over the fallen oak log ahead (tap Jump again mid-air to double jump).',
-      dur: 7.5,
-    },
-    {
-      id: 'tut_interact',
-      area: { type: 'circle', x: 1.8, z: 57, r: 6 },
-      marker: { x: 2.4, z: 59.5 },
-      title: 'Interact',
-      desktop: 'Approach the Pasture Latch and press F (or E) to open the wooden gate.',
-      touch: 'Approach the Pasture Latch and tap Use to open the wooden gate.',
-      dur: 7.0,
-    },
-    {
-      id: 'tut_shade_hud',
-      area: { type: 'box', x: 0, z: 71, w: 18, d: 7 },
-      title: 'Light & Shade',
-      desktop: 'Watch your Luminescence bar at top-left: shade drains Foto, while sunlight refills him quickly.',
-      touch: 'Watch your Luminescence bar at top-left: shade drains Foto, while sunlight refills him quickly.',
-      dur: 7.0,
-    },
-    {
-      id: 'tut_lamp',
-      area: { type: 'circle', x: 0, z: 82, r: 5.5 },
-      marker: { x: 0, z: 82 },
-      title: 'Lamps & Waiting',
-      desktop: 'Lamps recharge Foto and save his rekindle point. Press or hold E here to wait for the Spine mark on the sundial.',
-      touch: 'Lamps recharge Foto and save his rekindle point. Tap or hold Rest here to wait for the Spine mark on the sundial.',
-      dur: 8.5,
-    },
-    {
-      id: 'tut_umbral',
-      area: { type: 'box', x: 0, z: 140, w: 22, d: 6 },
-      title: 'Umbral Walls',
-      desktop: 'Ink-black umbral walls slow Foto and drink his light fast — weave around them through the sunlit grass.',
-      touch: 'Ink-black umbral walls slow Foto and drink his light fast — weave around them through the sunlit grass.',
-      dur: 7.5,
-    },
-    {
-      id: 'tut_clouds',
-      area: { type: 'box', x: 0, z: 150, w: 22, d: 6 },
-      title: 'Moving Shade',
-      desktop: 'Drifting clouds cast moving shadows. Wait in the sun for a clear gap, then cross before the next shadow arrives.',
-      touch: 'Drifting clouds cast moving shadows. Wait in the sun for a clear gap, then cross before the next shadow arrives.',
-      dur: 7.5,
-    },
-    {
-      id: 'tut_two_suns',
-      area: { type: 'circle', x: 0, z: 210, r: 6 },
-      title: 'Two Suns',
-      desktop: 'Wait for the East Ridge mark so morning light clears the ridge, then shelter behind the western stone monolith when the red-violet sun sweeps.',
-      touch: 'Wait for the East Ridge mark so morning light clears the ridge, then shelter behind the western stone monolith when the red-violet sun sweeps.',
-      dur: 9.0,
-    },
+    {"id": "tut_move", "area": {"type": "circle", "x": 0, "z": 16, "r": 7}, "marker": {"x": 0, "z": 18}, "title": "Walk", "desktop": "WASD to walk. Move the mouse to look.", "touch": "Left stick to walk. Drag to look.", "dur": 5},
+    {"id": "tut_jump", "area": {"type": "box", "x": 0, "z": 32, "w": 22, "d": 6}, "marker": {"x": 0, "z": 34.5}, "title": "Jump", "desktop": "Space to jump. Clear the brook and the log.", "touch": "Tap Jump. Clear the brook and the log.", "dur": 5},
+    {"id": "tut_interact", "area": {"type": "circle", "x": 1.8, "z": 57, "r": 6}, "marker": {"x": 2.4, "z": 59.5}, "title": "Use", "desktop": "Press F at the latch to open the gate.", "touch": "Tap Use at the latch to open the gate.", "dur": 5},
+    {"id": "tut_shade_hud", "area": {"type": "box", "x": 0, "z": 71, "w": 24, "d": 7}, "title": "Light", "desktop": "Shade drains your light. Sunlight refills it.", "touch": "Shade drains your light. Sunlight refills it.", "dur": 5},
+    {"id": "tut_lamp", "area": {"type": "circle", "x": 0, "z": 82, "r": 5.5}, "marker": {"x": 0, "z": 82, "y": 4.4}, "title": "Lamps", "desktop": "Lamps refill your light and save your place. Hold E to rest.", "touch": "Lamps refill your light and save your place. Hold Rest to wait.", "dur": 5},
+    {"id": "tut_rest", "area": {"type": "circle", "x": 0, "z": 135, "r": 5.5}, "marker": {"x": 0, "z": 135, "y": 4.4}, "title": "Rest", "desktop": "The hedge lane is ink until the Crossing mark. Hold E at this lamp until it clears.", "touch": "The hedge lane is ink until the Crossing mark. Hold Rest at this lamp until it clears.", "dur": 6.5},
+    {"id": "tut_umbral", "area": {"type": "box", "x": 0, "z": 142, "w": 28, "d": 3}, "title": "Ink", "desktop": "Ink drinks your light and slows you. Go around it.", "touch": "Ink drinks your light and slows you. Go around it.", "dur": 5},
+    {"id": "tut_clouds", "area": {"type": "box", "x": 0, "z": 150, "w": 28, "d": 4}, "title": "Clouds", "desktop": "Cloud shadows move. Step out after one passes.", "touch": "Cloud shadows move. Step out after one passes.", "dur": 5},
+    {"id": "tut_log2", "area": {"type": "box", "x": 0, "z": 167, "w": 8, "d": 4}, "marker": {"x": 0, "z": 167, "y": 4.2}, "title": "Jump", "desktop": "Space to jump the log.", "touch": "Tap Jump to clear the log.", "dur": 4},
+    {"id": "tut_drift", "area": {"type": "circle", "x": 0, "z": 178, "r": 5.5}, "marker": {"x": 0, "z": 178, "y": 5.4}, "title": "Drift", "desktop": "A dark front sweeps the drift. Rest in the lit patch ahead, then follow behind it to ring the bell.", "touch": "A dark front sweeps the drift. Rest in the lit patch ahead, then follow behind it to ring the bell.", "dur": 6.5},
+    {"id": "tut_sunpatch", "area": {"type": "circle", "x": -2, "z": 184, "r": 4.5}, "marker": {"x": -2, "z": 184, "y": 5.2}, "title": "Safe Light", "desktop": "Rest in this light until the front passes, then go ring the bell.", "touch": "Hold Rest in this light until the front passes, then go ring the bell.", "dur": 6},
+    {"id": "tut_two_suns", "area": {"type": "circle", "x": 0, "z": 210, "r": 5.5}, "marker": {"x": 0, "z": 210, "y": 5.9}, "title": "Ridge", "desktop": "The ridge shades the basin until the East Ridge mark. Rest here until then.", "touch": "The ridge shades the basin until the East Ridge mark. Rest here until then.", "dur": 6},
+    {"id": "tut_red_sun", "area": {"type": "box", "x": 0, "z": 216, "w": 28, "d": 4}, "marker": {"x": 0, "z": 229, "y": 5.5}, "title": "Red Sun", "desktop": "The red sun burns in the open. Shelter behind the stone, then go.", "touch": "The red sun burns in the open. Shelter behind the stone, then go.", "dur": 5.5},
   ],
   build(K, w) {
     const { THREE } = K;
