@@ -62,7 +62,7 @@ function startServer(rootDir) {
 const AMBIENCE_WORLDS = ['vale', 'first-light', 'elder-canopy', 'prism-hollow', 'sundial-temple', 'drifting-isles'];
 const SFX_FILES = [
   'footstep-grass.mp3', 'footstep-stone.mp3', 'footstep-wood.mp3', 'footstep-crystal.mp3', 'footstep-cloud.mp3',
-  'jump.mp3', 'land.mp3', 'lever.mp3', 'crystal-turn.mp3', 'beam-hit.mp3', 'lamp-rest.mp3',
+  'jump.mp3', 'land.mp3', 'lever.mp3', 'bell.mp3', 'crystal-turn.mp3', 'beam-hit.mp3', 'lamp-rest.mp3',
   'warn.mp3', 'death.mp3', 'level-solved.mp3',
   'rekindle.mp3', 'open.mp3', 'creep.mp3', 'tick.mp3',
 ];
@@ -120,7 +120,7 @@ async function main() {
     // Start music explicitly (capture mode skips music.start inside startGame)
     await page.evaluate(() => __game.music.start());
     await page.waitForFunction(() => window.__game.music.ready, { timeout: 60000 });
-    await page.waitForFunction(() => window.__game.sfx.loaded.length === 18, { timeout: 60000 });
+    await page.waitForFunction(() => window.__game.sfx.loaded.length === 19, null, { timeout: 60000 });
 
     const ctxState = await page.evaluate(() => __game.music.ctxState);
     check(ctxState === 'running', `AudioContext running (${ctxState})`);
@@ -152,7 +152,7 @@ async function main() {
     if (badFiles.length) console.error('Bad files:', badFiles);
 
     const sfxLoaded = await page.evaluate(() => __game.sfx.loaded);
-    check(sfxLoaded.length === 18, `Game sfx loader decoded all 18 samples (${sfxLoaded.join(', ')})`);
+    check(sfxLoaded.length === 19 && sfxLoaded.includes('bell'), `Game sfx loader decoded all 19 samples including bell (${sfxLoaded.join(', ')})`);
 
     // 2) Live gameplay session across worlds
     // Start in Vale (world 0): verify grass footsteps, jump + double jump + land, lamp-rest
