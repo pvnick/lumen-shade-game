@@ -1,0 +1,46 @@
+diff --git a/game/sfx.js b/game/sfx.js
+index b1942fc..756d548 100644
+--- a/game/sfx.js
++++ b/game/sfx.js
+@@ -6,24 +6,24 @@ import { music } from './audio.js';
+ export const sfxLog = [];   // tests read this to confirm cues fire even when audio is not running
+ 
+ const SAMPLES = {
+-  'footstep-grass':   { file: 'footstep-grass.mp3',   gain: 0.18, jitter: [0.90, 1.12] },
+-  'footstep-stone':   { file: 'footstep-stone.mp3',   gain: 0.20, jitter: [0.90, 1.12] },
+-  'footstep-wood':    { file: 'footstep-wood.mp3',    gain: 0.22, jitter: [0.90, 1.10] },
+-  'footstep-crystal': { file: 'footstep-crystal.mp3', gain: 0.18, jitter: [0.92, 1.08] },
+-  'footstep-cloud':   { file: 'footstep-cloud.mp3',   gain: 0.15, jitter: [0.92, 1.10] },
+-  jump:               { file: 'jump.mp3',             gain: 0.28, jitter: [0.95, 1.05] },
+-  land:               { file: 'land.mp3',             gain: 0.32, jitter: [0.92, 1.08] },
+-  lever:              { file: 'lever.mp3',            gain: 0.36, jitter: [0.96, 1.04] },
+-  'crystal-turn':     { file: 'crystal-turn.mp3',     gain: 0.36, jitter: [0.97, 1.03] },
+-  'beam-hit':         { file: 'beam-hit.mp3',         gain: 0.46 },
+-  'lamp-rest':        { file: 'lamp-rest.mp3',        gain: 0.34 },
+-  warn:               { file: 'warn.mp3',             gain: 0.55 },
++  'footstep-grass':   { file: 'footstep-grass.mp3',   gain: 0.17, jitter: [0.90, 1.12] },
++  'footstep-stone':   { file: 'footstep-stone.mp3',   gain: 0.24, jitter: [0.90, 1.12] },
++  'footstep-wood':    { file: 'footstep-wood.mp3',    gain: 0.15, jitter: [0.90, 1.10] },
++  'footstep-crystal': { file: 'footstep-crystal.mp3', gain: 0.25, jitter: [0.92, 1.08] },
++  'footstep-cloud':   { file: 'footstep-cloud.mp3',   gain: 0.28, jitter: [0.92, 1.10] },
++  jump:               { file: 'jump.mp3',             gain: 0.36, jitter: [0.95, 1.05] },
++  land:               { file: 'land.mp3',             gain: 0.26, jitter: [0.92, 1.08] },
++  lever:              { file: 'lever.mp3',            gain: 0.48, jitter: [0.96, 1.04] },
++  'crystal-turn':     { file: 'crystal-turn.mp3',     gain: 0.85, jitter: [0.97, 1.03] },
++  'beam-hit':         { file: 'beam-hit.mp3',         gain: 0.70 },
++  'lamp-rest':        { file: 'lamp-rest.mp3',        gain: 0.56 },
++  warn:               { file: 'warn.mp3',             gain: 0.52 },
+   die:                { file: 'death.mp3',            gain: 0.50 },
+-  chime:              { file: 'level-solved.mp3',     gain: 0.48 },
+-  rekindle:           { file: 'rekindle.mp3',         gain: 0.40 },
+-  open:               { file: 'open.mp3',             gain: 0.44 },
+-  creep:              { file: 'creep.mp3',            gain: 0.42 },
+-  tick:               { file: 'tick.mp3',             gain: 0.34 },
++  chime:              { file: 'level-solved.mp3',     gain: 0.58 },
++  rekindle:           { file: 'rekindle.mp3',         gain: 0.58 },
++  open:               { file: 'open.mp3',             gain: 0.39 },
++  creep:              { file: 'creep.mp3',            gain: 0.52 },
++  tick:               { file: 'tick.mp3',             gain: 0.44 },
+ };
+ const SURFACES = new Set(['grass', 'stone', 'wood', 'crystal', 'cloud']);
+ 
