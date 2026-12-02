@@ -123,3 +123,41 @@ Finale arrival-f sweep (start at Crestwatch, sw1 on, high):
 Playtester 0.74 / 0.78 / 0.82 west-lane hole is closed. Peak front 2.4 m/s, all telegraphs 2.75 s, maxSlopeDeg 20, drainMul 1.5, evil 40, slopes at brook 14.9°.
 
 `L1.json` / `L1.md` / `CODER-L1.md` in this folder (and `/workspace/lumen-worlds-specs`) match this patch.
+
+
+## 2026-12-02 (America/New_York, ~5:20 AM) — Patch 2 polish (prompts / signposts) + open item
+
+Implementation-only. No puzzle-window or geometry retune.
+
+### What changed
+
+- Staged `def.triggers` (already lamp-by-lamp) tightened and signposted:
+  - `tut_lamp`: hold E / Rest to wait (prepares the rest-at-lamp solve).
+  - `tut_log2`: short Jump cue at the Inked Crossing log `(0, 167)` (marker).
+  - `tut_drift`: points to the lit patch ahead, not only the Hedgewatch lamp.
+  - **new** `tut_sunpatch` at `p2_wait` / `driftSunPatch` `(-2, 184)` with a diegetic marker: rest in this light until the front passes, then ring the bell.
+  - `tut_red_sun`: marker at `lee_sanctuary` `(0, 229)`; text cues shelter behind the stone.
+- `suns.evil.telegraph.lead = 2.75` (engine already defaulted to 2.75; now explicit in the data, all presets).
+
+### Crestwatch evening wait (measured, high, margin 31, start at `crestwatch_lamp`, sw1 on)
+
+`act3RidgeShade` windows stay `[[0, 0.52], [0.62, 1.0]]`. The next open after 0.62 is f≈0.50 of the next day (day 160 + night 40). Waiting at the lamp is safe. Seconds at Crestwatch:
+
+| arrive f | wait at Crestwatch | total to goal | minM |
+|---|---|---|---|
+| 0.62 | **178 s** | 189.9 s | 51 |
+| 0.66 | **170 s** | 184.1 s | 50 |
+| 0.70 | **166 s** | 177.0 s | 37 |
+| 0.74 | **160 s** | 170.6 s | 45 |
+| 0.78 | **154 s** | 164.6 s | 52 |
+| 0.82 | **146 s** | 157.8 s | 52 |
+| 0.86 | **140 s** | 152.1 s | 50 |
+| 0.90 | **134 s** | 145.0 s | 37 |
+
+All of these are 134–178 s (well over 100 s). The start-to-goal careful path is unchanged (~8 s at Crestwatch, 76.6 s total).
+
+### Open item — late-arrival Two Suns wait is tedious
+
+A 100+ s lamp wait at the finale is safe but slow. Paul's rule: Neon does design thinking; do **not** redesign the windows without a Neon call. One Neon follow-up was tried at 5:19 AM ET (`agy --model=gemini-4-neon-high`, prompt in `lumen-design-notes/v7/grounded/neon-evening-wait-prompt.txt`) and returned **429 Individual quota reached, resets in ~140 h 28 m**. Left as an open item: consider a second short later window so arrivals in 0.62–0.90 wait tens of seconds, not 2–3 minutes, while keeping the 0.52–0.62 careful window and the evening west-lane closure. No window change in this commit.
+
+Post-polish harness (high / mobile / low, 5:20–5:33 AM ET): identical to Patch 2 — careful **76.6 s**, minM **39**, 3 waits, rush fail, sprint fail, teach no-wait PASS, **56 runs, 0 soft-locks, worst 190 s**, ERRORS []. Telegraphs now list `evil` lead 2.75 as well.

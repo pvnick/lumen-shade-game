@@ -7076,8 +7076,8 @@
         "y": 4.4
       },
       "title": "Lamps",
-      "desktop": "Lamps refill your light and save your place.",
-      "touch": "Lamps refill your light and save your place.",
+      "desktop": "Lamps refill your light and save your place. Hold E to rest.",
+      "touch": "Lamps refill your light and save your place. Hold Rest to wait.",
       "dur": 5
     },
     {
@@ -7127,6 +7127,25 @@
       "dur": 5
     },
     {
+      "id": "tut_log2",
+      "area": {
+        "type": "box",
+        "x": 0,
+        "z": 167,
+        "w": 8,
+        "d": 4
+      },
+      "marker": {
+        "x": 0,
+        "z": 167,
+        "y": 4.2
+      },
+      "title": "Jump",
+      "desktop": "Space to jump the log.",
+      "touch": "Tap Jump to clear the log.",
+      "dur": 4
+    },
+    {
       "id": "tut_drift",
       "area": {
         "type": "circle",
@@ -7140,9 +7159,27 @@
         "y": 5.4
       },
       "title": "Drift",
-      "desktop": "A dark front sweeps the drift. Rest here, then follow behind it to ring the bell.",
-      "touch": "A dark front sweeps the drift. Rest here, then follow behind it to ring the bell.",
+      "desktop": "A dark front sweeps the drift. Rest in the lit patch ahead, then follow behind it to ring the bell.",
+      "touch": "A dark front sweeps the drift. Rest in the lit patch ahead, then follow behind it to ring the bell.",
       "dur": 6.5
+    },
+    {
+      "id": "tut_sunpatch",
+      "area": {
+        "type": "circle",
+        "x": -2,
+        "z": 184,
+        "r": 4.5
+      },
+      "marker": {
+        "x": -2,
+        "z": 184,
+        "y": 5.2
+      },
+      "title": "Safe Light",
+      "desktop": "Rest in this light until the front passes, then go ring the bell.",
+      "touch": "Hold Rest in this light until the front passes, then go ring the bell.",
+      "dur": 6
     },
     {
       "id": "tut_two_suns",
@@ -7171,9 +7208,14 @@
         "w": 28,
         "d": 4
       },
+      "marker": {
+        "x": 0,
+        "z": 229,
+        "y": 5.5
+      },
       "title": "Red Sun",
-      "desktop": "The red sun burns in the open. Keep stone between you and it.",
-      "touch": "The red sun burns in the open. Keep stone between you and it.",
+      "desktop": "The red sun burns in the open. Shelter behind the stone, then go.",
+      "touch": "The red sun burns in the open. Shelter behind the stone, then go.",
       "dur": 5.5
     }
   ]
