@@ -3,7 +3,7 @@
 import { createZones, evalZoneHit } from './zones.js';
 import { callAudioHook, VALID_TELEGRAPH_KINDS } from './audio-hooks.js';
 import { createTriggerSystem } from './triggers.js';
-import { moverModelSpec, artModel } from './art-hooks.js';
+import { moverModelSpec, artModel, artBatchPart, artFitGeo } from './art-hooks.js';
 import { compileOrbit, evalSunOrbitU, conjunctionWindows, sepDeg, dirToBearingEl, LEGACY_GOOD_ORBIT } from './orbits.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -305,6 +305,7 @@ export function mazeWalls(K, w, spec, origin = [0, 0], art = null) {
   const [OX, OZ] = origin;
   const { THREE } = K;
   const castGeos = [], noCastGeos = [];
+  const artWallBatches = new Map();   // node -> { part, cast, list: [{ x, y, z, yaw, sx, sy, sz }] }
   const tmpCol = new THREE.Color();
   const tintGeo = (g, hex) => {
     tmpCol.setHex(hex);
@@ -352,16 +353,30 @@ export function mazeWalls(K, w, spec, origin = [0, 0], art = null) {
       if (wm) {
         const ms = typeof wm === 'string' ? { node: wm } : wm;
         const n = ms.section ? Math.max(1, Math.round(len / ms.section)) : 1;
-        const pieces = [];
-        for (let k = 0; k < n; k++) {
-          const mdl = artModel(K, ms, [thick, H, len / n]);
-          if (!mdl) break;
-          const u = (k + 0.5) / n - 0.5, px = cx + Math.sin(yaw) * len * u, pz = cz + Math.cos(yaw) * len * u;
-          const gy = w.terrain && !hasExplicitY ? w.terrain.groundAt(px, pz) : baseY;
-          mdl.position.set(px, gy, pz); mdl.rotation.y = yaw;
-          pieces.push(mdl);
+        const part = !ms.yaw && (ms.fit || 'box') === 'box' ? artBatchPart(K, ms.node, ['low', 'mobile']) : null;
+        if (part) {
+          // batched: every piece of every segment using this node -> ONE InstancedMesh per node (1 draw call, not 1 per piece)
+          let ab = artWallBatches.get(ms.node);
+          if (!ab) artWallBatches.set(ms.node, ab = { part, cast: !!ms.cast, list: [] });
+          const d = part.box.getSize(new THREE.Vector3());
+          for (let k = 0; k < n; k++) {
+            const u = (k + 0.5) / n - 0.5, px = cx + Math.sin(yaw) * len * u, pz = cz + Math.cos(yaw) * len * u;
+            const gy = w.terrain && !hasExplicitY ? w.terrain.groundAt(px, pz) : baseY;
+            ab.list.push({ x: px, y: gy, z: pz, yaw, sx: thick / d.x, sy: H / d.y, sz: (len / n) / d.z });
+          }
+          skinned = true;
+        } else {
+          const pieces = [];
+          for (let k = 0; k < n; k++) {
+            const mdl = artModel(K, ms, [thick, H, len / n]);
+            if (!mdl) break;
+            const u = (k + 0.5) / n - 0.5, px = cx + Math.sin(yaw) * len * u, pz = cz + Math.cos(yaw) * len * u;
+            const gy = w.terrain && !hasExplicitY ? w.terrain.groundAt(px, pz) : baseY;
+            mdl.position.set(px, gy, pz); mdl.rotation.y = yaw;
+            pieces.push(mdl);
+          }
+          if (pieces.length === n) { for (const m of pieces) w.group.add(m); skinned = true; }
         }
-        if (pieces.length === n) { for (const m of pieces) w.group.add(m); skinned = true; }
       }
       if (sp.umbral) {
         (w._umbralWalls ||= []).push({ id: sp.id || 'umbral_wall', x: cx, z: cz, y0, y1: y0 + segH, hw: thick * 0.5, hd: len * 0.5, c: Math.cos(yaw), s: Math.sin(yaw) });
@@ -399,6 +414,30 @@ export function mazeWalls(K, w, spec, origin = [0, 0], art = null) {
     }
   }
   const meshes = [];
+  if (artWallBatches.size) {
+    // static walls: a model carrying vertex colours + UVs is baked into the walls' own merged mesh (0 extra draw calls;
+    // it takes the walls' material, so author wood with collapsed UVs). Anything else gets ONE InstancedMesh per node.
+    const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
+    for (const [node, ab] of artWallBatches) {
+      const b = ab.part.box, c = b.getCenter(new THREE.Vector3());
+      const geo = ab.part.geo.clone().translate(-c.x, -b.min.y, -c.z);   // footprint centre on the origin, base at y = 0
+      const A = geo.attributes;
+      if (A.normal && A.uv && A.color && A.color.itemSize === 3) {
+        const into = ab.cast ? castGeos : noCastGeos;
+        for (const t of ab.list) {
+          P.set(t.x, t.y, t.z); Q.setFromAxisAngle(Y, t.yaw); S.set(t.sx, t.sy, t.sz);
+          into.push(geo.clone().applyMatrix4(M.compose(P, Q, S)));
+        }
+        continue;
+      }
+      const im = new THREE.InstancedMesh(geo, ab.part.mat, ab.list.length);
+      ab.list.forEach((t, i) => { P.set(t.x, t.y, t.z); Q.setFromAxisAngle(Y, t.yaw); S.set(t.sx, t.sy, t.sz); im.setMatrixAt(i, M.compose(P, Q, S)); });
+      im.castShadow = ab.cast; im.receiveShadow = true; im.name = 'Art_' + node + '_inst';
+      im.computeBoundingSphere();
+      w.group.add(im);
+      meshes.push(im);
+    }
+  }
   const makeMat = () => {
     const m = new THREE.MeshStandardMaterial({
       color: 0xffffff,
@@ -860,8 +899,18 @@ export function attachV7(K, w) {
         m.occList.push(o);
       }
       // Art hook: a named cloud model replaces the procedural puffs (the occluding puff spheres stay the rule)
-      const cloudMdl = artModel(K, moverModelSpec(def, spec), [r * 2, r * sy * 2, r * 2], { base: 'center' });
-      if (cloudMdl) {
+      const cloudMs = moverModelSpec(def, spec);
+      const cloudPart = cloudMs && !cloudMs.yaw && (cloudMs.fit || 'box') === 'box' ? artBatchPart(K, cloudMs.node) : null;
+      const cloudMdl = cloudPart ? null : artModel(K, cloudMs, [r * 2, r * sy * 2, r * 2], { base: 'center' });
+      if (cloudPart) {
+        // batched like the procedural puffs: ONE InstancedMesh per model (+1 shadow pass); casts by default, since the
+        // visible cloud shadow is what tells the player where the (unchanged) occluding puffs are
+        const key = `art|${cloudMs.node}|${sy}|${cloudMs.cast ?? true}`;
+        let cb = cloudBatches.get(key);
+        if (!cb) cloudBatches.set(key, cb = { sy, puffs, color: col, list: [], art: { part: cloudPart, node: cloudMs.node, cast: cloudMs.cast ?? true } });
+        cb.list.push({ m, r, tg });
+        m.artModel = 'Art_' + cloudMs.node;
+      } else if (cloudMdl) {
         w.group.add(cloudMdl);
         m.mesh = cloudMdl;
         m.artModel = cloudMdl.name;
@@ -997,7 +1046,19 @@ export function attachV7(K, w) {
   // Finalize cloud visuals: batch >=2 matching clouds into ONE InstancedMesh (1 draw call + 1 shadow pass)
   const _cPos = new THREE.Vector3(), _cQuat = new THREE.Quaternion(), _cScale = new THREE.Vector3(), _cUp = new THREE.Vector3(0, 1, 0), _cMat = new THREE.Matrix4();
   for (const cb of cloudBatches.values()) {
-    if (cb.list.length === 1) {
+    if (cb.art) {
+      const im = new THREE.InstancedMesh(artFitGeo(K, cb.art.part, [2, cb.sy * 2, 2], 'center'), cb.art.part.mat, cb.list.length);
+      im.castShadow = cb.art.cast;
+      im.receiveShadow = false;
+      im.frustumCulled = false;
+      im.name = 'Clouds_Art_' + cb.art.node;
+      im.userData.artNode = cb.art.node;
+      w.group.add(im);
+      cb.list.forEach(({ m, r }, idx) => {
+        m.mesh = new THREE.Object3D();
+        m.cloudInst = { im, idx, scale: r };
+      });
+    } else if (cb.list.length === 1) {
       const { m, tg } = cb.list[0];
       const built = buildCloudPuffs(K, tg);
       w.group.add(built.mesh);

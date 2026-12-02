@@ -51,3 +51,29 @@ export function artSwapName(K, art, node) {
   const to = art && art.swap && art.swap[node];
   return to && K.lib && K.lib.has(to) ? to : node;
 }
+
+// artBatchPart(K, node) -> { geo, mat, box } | null: the model as ONE geometry + ONE material in node space (AssetLib
+// _parts already merges same-material sub-meshes), for InstancedMesh batching (walls tiled per section, clouds).
+// Returns null for multi-material models (callers fall back to per-piece clones).
+export function artBatchPart(K, node, lodTiers = ['low']) {
+  if (!node || !K.lib || !K.lib.has(node) || !K.lib._parts) return null;
+  // listed tiers use the model's <node>_LOD1 when the pack ships one (walls: Low + Mobile; clouds: Low only, they read
+  // faceted overhead on Mobile)
+  if (lodTiers.includes(K.rawQuality || K.quality) && K.lib.has(node + '_LOD1')) node = node + '_LOD1';
+  const parts = K.lib._parts(node);
+  if (parts.length !== 1 || Array.isArray(parts[0].mat)) return null;
+  const geo = parts[0].geo.clone().applyMatrix4(parts[0].local);
+  geo.computeBoundingBox();
+  return { geo, mat: parts[0].mat, box: geo.boundingBox.clone() };
+}
+
+// artFitGeo(K, part, size, base) -> geometry fitted to size [x, y, z] (fit 'box'), footprint centred, base at y = 0
+// (base 'center': the box centre at the origin). Same placement rule as artModel, baked into the vertices.
+export function artFitGeo(K, part, size, base) {
+  const b = part.box, d = b.getSize(new K.THREE.Vector3()), c = b.getCenter(new K.THREE.Vector3());
+  const g = part.geo.clone();
+  g.translate(-c.x, base === 'center' ? -c.y : -b.min.y, -c.z);
+  g.scale(size[0] / Math.max(d.x, 1e-4), size[1] / Math.max(d.y, 1e-4), size[2] / Math.max(d.z, 1e-4));
+  g.computeBoundingSphere();
+  return g;
+}
