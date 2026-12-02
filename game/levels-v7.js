@@ -445,6 +445,11 @@ function makeLevel(spec) {
           if (a) {
             n.act = { sw: a.sw, kind: a.kind || 'set', v: a.v ?? 1, label: a.label };
           }
+          const ch = at(cx, cz);
+          if (pit(ch) && gates[ch]) {
+            const gt = gates[ch];
+            n.waitGate = (w2, sw) => gt.open(w2, sw, K);
+          }
           nodes.push(n);
         }
       }
@@ -1036,6 +1041,170 @@ const L6_HOURPIPE = makeLevel({
   },
 });
 
+// ================================================================ L7 The Drifting Isles
+function islesRows() {
+  const base = [
+    '##########################################################################',
+    '##########################################################################',
+    '#######.###################################.##############################',
+    '#S......=====.....L...112233........L.......++++++....L####.####.###.####G',
+    '######################################################.####.####.###.####.',
+    '######################################################....................',
+    '##########################################################################',
+  ].map(r => r.split(''));
+  for (const x of [59, 64, 68]) { base[3][x] = '.'; base[4][x] = '.'; }
+  for (let x = 55; x <= 72; x++) {
+    base[3][x] = base[3][x] === '.' ? '.' : '#';
+    base[4][x] = base[4][x] === '.' ? '.' : '#';
+  }
+  base[4][54] = '.'; base[4][73] = '.'; base[3][73] = 'G';
+  return base.map(r => r.join(''));
+}
+
+const L7_DRIFTING_ISLES = makeLevel({
+  id: 'v7-drifting-isles',
+  name: 'The Drifting Isles',
+  sub: 'Sun-lit light-bridges, bobbing islets, and the Black Twin mirror storm',
+  goalName: 'Storm Bloom',
+  intro: 'A light-bridge lives while its anchor is in sun. Step onto each islet as it drifts in. Read the white cloud to know where its black twin will be, and duck into a cliff pocket.',
+  outro: 'Foto crossed the storm.',
+  origin: [27000, 0],
+  day: 160,
+  night: 40,
+  startF: 0.12,
+  rules: R(16),
+  drainMul: 1.5,
+  floorSurface: 'grass',
+  floorColor: 0x9ab898,
+  theme: { skyTop: 0x3b7ac4, skyHor: 0xe8f2ff, skyMix: 0.45, fog: 0xc4ddf4, fogMix: 0.48, fogNear: 75, fogFar: 280, hemi: 1.05, sun: 1.15 },
+  rows: islesRows(),
+  pitChars: '=+123',
+  roofMode: 'zone',
+  lampNames: ['Skyhearth', 'Drift Lamp', 'Fin Lee Lamp', 'Storm Lamp'],
+  rooms: [
+    { id: 'r1_skyhearth', cellRect: [1, 1, 18, 5], role: 'default' },
+    { id: 'r2_drift', cellRect: [19, 1, 36, 5], role: 'default' },
+    { id: 'r3_finlee', cellRect: [37, 1, 53, 5], role: 'combine' },
+    { id: 'r4_mirrorstorm', cellRect: [54, 1, 73, 5], role: 'combine' },
+  ],
+  gates: {
+    '=': { name: 'Skyhearth light-bridge', open: w => w.v7.enabled('skyBridge') },
+    '+': { name: 'Fin Lee light-bridge', open: w => w.v7.enabled('finBridge') },
+    '1': { name: 'islet 1', open: w => w.v7.near('islet1', 0, 22.5 * CELL, 2, { y: [-1.5, 1] }) },
+    '2': { name: 'islet 2', open: w => w.v7.near('islet2', 0, 24.5 * CELL, 2, { y: [-1.5, 1] }) },
+    '3': { name: 'islet 3', open: w => w.v7.near('islet3', 0, 26.5 * CELL, 2, { y: [-1.5, 1] }) },
+  },
+  mech: H => {
+    // Cloud lanes shading the light-bridge anchors (exact-volume 'cloud' zones + visual puffs)
+    H.zone({
+      id: 'skyCloud',
+      kind: 'shade',
+      audioKind: 'cloud',
+      mech: { type: 'cloud', axis: 'z', from: H.lz(-9), dir: 1, speed: 3, len: 8 * CELL, period: 30, count: 1 },
+      shape: { type: 'band', axis: 'z' },
+      rect: H.localRect([0, 2, 20, 2]),
+    });
+    H.mover({
+      id: 'skyCloudPuff',
+      telegraph: false,
+      motion: { type: 'path', points: [[H.lx(2) - 2, 9, H.lz(-13)], [H.lx(2) - 2, 9, H.lz(9.5)]], period: 30, mode: 'loop' },
+      target: { kind: 'mesh', shape: 'sph', r: 9.6, color: 0xf4f4f8, cast: false, receive: false },
+    });
+    H.zone({
+      id: 'finCloud',
+      kind: 'shade',
+      audioKind: 'train',
+      mech: { type: 'cloud', axis: 'z', from: H.lz(30), dir: 1, speed: 3, len: 7 * CELL, period: 40, count: 2, gap: 14 * CELL },
+      shape: { type: 'band', axis: 'z' },
+      rect: H.localRect([20, 2, 55, 2]),
+    });
+    for (let k = 0; k < 2; k++) {
+      const c0 = 30 - k * 14 - 3.5;
+      H.mover({
+        id: `finCloudPuff${k}`,
+        telegraph: false,
+        motion: { type: 'path', points: [[H.lx(2) - 2, 9, H.lz(c0)], [H.lx(2) - 2, 9, H.lz(c0 + 30)]], period: 40, mode: 'loop' },
+        target: { kind: 'mesh', shape: 'sph', r: 8.4, color: 0xf4f4f8, cast: false, receive: false },
+      });
+    }
+    // Gap 6: Real enabledBy light-bridges (no manual colBox/tick shims)
+    {
+      const b = H.rectBox([8, 3, 12, 3]);
+      H.mover({
+        id: 'skyBridge',
+        audioKind: 'bridge',
+        motion: { type: 'static', p: [b.x, -0.5, b.z] },
+        target: { kind: 'platform', size: [CELL, 0.5, b.d], color: 0xe8d898, enabledBy: { exposureAt: [H.lx(2), H.lz(7)], min: 0.62 } },
+      });
+    }
+    {
+      const b = H.rectBox([44, 3, 49, 3]);
+      H.mover({
+        id: 'finBridge',
+        audioKind: 'bridge',
+        motion: { type: 'static', p: [b.x, -0.5, b.z] },
+        target: { kind: 'platform', size: [CELL, 0.5, b.d], color: 0xe8d898, enabledBy: { exposureAt: [H.lx(2), H.lz(43)], min: 0.62 } },
+      });
+    }
+    // Gap 8: Drifting islets bobbing in y (height-checked via near(..., { y: [-1.5, 1] }))
+    for (const [i, ph] of [[1, 0], [2, -2 / 12], [3, -4 / 12]]) {
+      const z = H.lz(20.5 + 2 * i);
+      const on = [0, -0.5, z], off = [0, -7, z];
+      H.mover({
+        id: `islet${i}`,
+        audioKind: 'islet',
+        motion: pulseKeys(12, -0.0485, 0.5485, on, off, ph, 0.03),
+        target: { kind: 'platform', size: [CELL, 0.5, 2 * CELL], color: 0x8a9a7a },
+      });
+    }
+    // Black-stone isle overhead: 2-cell 50/s wall drainZone sliding west over Drift landing (cells 28-35)
+    {
+      const zB = H.lz(30), uIn = (41 - 36.5) / 11, zin = H.lz(36.5);
+      H.mover({
+        id: 'blackIsle',
+        audioKind: 'cloud',
+        motion: {
+          type: 'keys', period: 22, unit: 'f', mode: 'loop',
+          keys: [{ at: 0, p: [0, OFF, zin] }, { at: uIn - 0.001, p: [0, OFF, zin] }, { at: uIn, p: [0, 0, zin] }, { at: 1, p: [0, 0, zB] }],
+        },
+        target: { kind: 'drainZone', shape: 'box', size: [CELL, ZONE_H, 2 * CELL], rate: 50, drag: 1 },
+      });
+    }
+    // Mirror Storm: white cloud zone + visual puff + exact-volume 'mirror' black twin wall (50/s)
+    H.zone({
+      id: 'whiteCloudZone',
+      kind: 'shade',
+      audioKind: 'cloud',
+      visual: false,
+      telegraph: false,
+      mech: { type: 'cloud', axis: 'z', from: H.lz(46), dir: 1, speed: 3, len: 8 * CELL, period: 30, count: 1 },
+      shape: { type: 'band', axis: 'z' },
+      rect: H.localRect([40, 1, 74, 1]),
+    });
+    H.mover({
+      id: 'whiteCloud',
+      telegraph: false,
+      motion: { type: 'path', points: [[H.lx(1), 7, H.lz(42)], [H.lx(1), 7, H.lz(64.5)]], period: 30, mode: 'loop' },
+      target: { kind: 'mesh', shape: 'sph', r: 5, color: 0xffffff, cast: false, receive: false },
+    });
+    H.zone({
+      id: 'blackTwin',
+      kind: 'wall',
+      audioKind: 'blacktwin',
+      mech: { type: 'mirror', of: 'whiteCloudZone', axis: 'z', about: H.lz(63.5) },
+      shape: { type: 'band', axis: 'z' },
+      rect: H.localRect([54, 5, 73, 5]),
+      telegraph: { lead: 2.75, text: 'Black twin approaching' },
+    });
+  },
+  extraBuild: (K, w, B) => {
+    for (const cx of [7, 43]) {
+      B.placeArt(K, w, 'Anchor_Base', B.OX + B.lx(2), 0, B.OZ + B.lz(cx), { s: 1.0, cast: false });
+      B.placeArt(K, w, 'Anchor_Crystal', B.OX + B.lx(2), 1.0, B.OZ + B.lz(cx), { s: 1.0, cast: false });
+    }
+  },
+});
+
 export const V7_LEVELS = [
   L1_FIRST_LIGHT,
   L2_ELDER_CANOPY,
@@ -1043,4 +1212,5 @@ export const V7_LEVELS = [
   L4_PRISM_HOLLOW,
   L5_TEMPLE_SUNDIAL,
   L6_HOURPIPE,
+  L7_DRIFTING_ISLES,
 ];
