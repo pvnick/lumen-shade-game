@@ -34,16 +34,17 @@ Elevation is measured in degrees above the horizon.
 | counter-sun | `suns.evil` `{ color, intensity, effect: 'drain', rate, threshold, window, motion, sector, telegraph, look }` | `motion` is any mover motion: `keys` (L1's EVIL_MOTION), `arc`, `orbit`, or the new `sunorbit`. |
 | Foto's world | rooms / events / marks / zone `windows` | The visibility ladder (`rooms[].counterSunMode`, `events[].fx.counterSunMode`) and the shutters that the orbit explains. For a spinning or wobbling sky, use `world` in a `sunorbit` motion (below). |
 
-Drain suns **default** to the inverse look. The old additive disc is opt-out: `look: { kind: 'legacy' }`. Paul's L1-only
-scope: L2–L8 currently opt out, so they still look like v7.1. The one-line switch is `V72_INVERSE_DRAIN_ON_L2_L8` in
-`game/levels-v7.js` (flip it to `true`, and you can drop the explicit `legacy` look on later levels).
+Drain suns **default** to the inverse look (LD ORBIT-L1.md, design/levels `431aace`). L1 does not set `suns.evil.look`.
+The old additive disc is opt-out: `look: { kind: 'legacy' }` (also `'additive'`). Paul's L1-only scope: L2–L8 currently
+opt out, so they still look like v7.1. The one-line switch is `V72_INVERSE_DRAIN_ON_L2_L8` in `game/levels-v7.js`
+(flip it to `true`, and you can drop the explicit `legacy` look on later levels).
 
 ### `suns.evil.look`
 
 ```js
 look: {
   kind: 'inverse',   // default for effect: 'drain'. Dark-violet hole in the sky, thin purple rim (colour = suns.evil.color, 0xb828ff on L1)
-  // kind: 'legacy', // opt out: keep the v7.1 additive disc + warm core sprites
+  // kind: 'legacy', // opt out: keep the v7.1 additive disc + warm core sprites (also 'additive')
   bloom: false,      // no additive glow (the v7.1 additive disc and warm core sprites are hidden)
   rest: 0.55,        // optional: sky strength while the pendulum rests (motion key i = 0)
   antiLight: 1.25,   // optional: strength of the subtractive light while it drains
@@ -54,15 +55,15 @@ What `inverse` does:
 
 - **Sky.** The disc sits at the counter-sun's live direction inside the sky shader. It adds 0 draw calls and needs no
   billboard. It shows a near-black disc, a dark-violet corona with slow dark rays, and a thin rim in `color`.
-- **Visibility ladder (visual only).** The same room/event mode the Counter-Sun used, but `hidden` is no longer
-  invisible: `hidden` → a faint, small violet disc (Act 1, low on the west horizon), `smudge` → ×0.45, `full` → ×1.
-  Drawn by day even before the drain window; gameplay intensity stays 0 outside the window (Act 1 light samples match
-  v7.1). Inside the window the resting part of a leg (key `i = 0`) is drawn at `rest`. After the win (`keepCounterSunHorizon`),
-  the disc is parked at azimuth 180° / elevation 11°, faint and non-draining, like the old Counter-Sun. The fixed v7fx
-  Counter-Sun prop is hidden on these levels (L1 `acts.js` no longer places it).
+- **Visibility ladder (visual only).** `hidden` → not drawn, `faint` → about ×0.2 with a smaller disc (Act 1 from t0,
+  and the post-win park), `smudge` → ×0.45, `full` → ×1. `faint` is drawn by day even **outside** the drain window;
+  gameplay intensity stays 0 (Act 1 light samples match v7.1). Inside the window the resting part of a leg (key `i = 0`)
+  is drawn at `rest`. After the win (`keepCounterSunHorizon` + `counterSunMode: 'faint'`), the disc parks at azimuth
+  180° / elevation 20°, faint, and drain + anti-light stay off even if the clock is still inside `[0.24, 0.96]`.
+  `setOrbit` sends `faint`, not `hidden`. The fixed v7fx Counter-Sun prop is hidden on these levels.
 - **Light.** The DirectionalLight has **negative** intensity. It subtracts (0.45, 0.95, 0.4), so the lit ground darkens
   toward violet instead of being filled with purple key light. Its shadow (the lee of a stone) is not darkened.
-  On presets without shadow maps the effect is a mild overall dim. The light is off in Act 1 and after the win.
+  On presets without shadow maps the effect is a mild overall dim. The light is off in `faint` / `hidden` and after the win.
 - **Unchanged.** Drain windows, threshold, sector, telegraphs, audio hooks and the violet burn tint (0xb82460) all work as before.
 
 ### Motion type `sunorbit` (for later levels)
@@ -98,10 +99,10 @@ Equivalences, checked by `tests/orbits.mjs`:
 
 - **Good sun (Dawn Hearth):** `motion` null, so it follows the built-in arc.
 - **Counter-sun (Western Gaze):** `EVIL_MOTION` keys unchanged (elevation 20°, azimuth 180 ± 34), `window [0.24, 0.96]`,
-  sector unchanged, and `look: { kind: 'inverse', bloom: false }`.
-- **Ladder:** Act 1 `hidden` is a faint, small violet disc (visual only, intensity 0). It grows to smudge at
-  `b3_quiet_rise` and full at `b5_gaze_opens`. After `b6_relight_resolve`, it parks low-west (el 11°), faint and
-  non-draining.
+  sector unchanged. L1 does not set `suns.evil.look` (inverse is the drain default).
+- **Ladder:** Act 1 `faint` (visual only, intensity 0, `setOrbit` sends `faint`). It grows to smudge at
+  `b3_quiet_rise` and full at `b5_gaze_opens`. After `b6_relight_resolve` (`keepCounterSunHorizon` + `faint`), it
+  parks low-west at el 20°, faint, with drain and anti-light forced off inside the window.
 
 The two suns pass within ~5° around f ≈ 0.85–0.90 (a visual conjunction). No eclipse rule is attached.
 
@@ -156,7 +157,7 @@ The orbit drives Sound's L1 orbit-phase cues through two hooks in `game/audio-ho
 | `onSundialMark(label, f)` | Once per crossing of each `def.marks[].f` | v7audio ticks (orrery-tick) only for `/ridge/i`. On L1 today that is East Ridge at f 0.52; it moves with LD's f 0.47 once v7.1.1 lands that data |
 
 The last values sent are on `__game.v7.orbit.anti.audio`. `tests/orbit-sky.mjs` checks the following:
-- Act 1 sends only `hidden`.
+- Act 1 sends only `faint`.
 - Act 2 sends only `smudge` and no gaze-pulse.
 - Act 3 sends `full`, with az inside 146–214 and at least one gaze-pulse.
 - East Ridge fires exactly once.

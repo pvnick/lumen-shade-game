@@ -1014,8 +1014,11 @@ function applyOrbit(tau) {
     drain = i > 0.05 ? ORBIT_DRAIN * Math.pow(i, 0.8) : 0.015 * i;
     if (res) drain = Math.max(drain, ORBIT_TRACE);
     warm = (lee || i < 0.25) ? ORBIT_WARM : 0.018;
+  } else if (mode === 'faint' && res) {
+    // post-win park: a faint west trace, drain off
+    drain = ORBIT_TRACE;
   }
-  // Act 2 (smudge): no drain bed and no pulse — the b3 dread motif is the western-gaze sound
+  // Act 1 (faint) and Act 2 (smudge): no drain bed and no pulse — the b3 dread motif is the western-gaze sound
   const drainT = (mode === 'full' && lee && !res) ? 0.0001 : drain;
   const t = (tau != null && tau >= 0) ? tau : ((mode === 'full' && lee && !res) ? 0.06 : 0.35);
   ramp(n.master.gain, drainT, t);
@@ -1033,7 +1036,7 @@ function applyOrbit(tau) {
 function setOrbit(mode, intensity, az, u) {
   let m = mode;
   if (m == null || m === '' || m === 'default') m = 'hidden';
-  if (m !== 'hidden' && m !== 'smudge' && m !== 'full') m = 'hidden';
+  if (m !== 'hidden' && m !== 'faint' && m !== 'smudge' && m !== 'full') m = 'hidden';
   ORBIT.mode = m;
   ORBIT.intensity = clamp(+intensity || 0, 0, 1);
   const a = +az; ORBIT.az = Number.isFinite(a) ? ((a % 360) + 360) % 360 : 180;
@@ -1795,7 +1798,7 @@ export const hooks = {
   setDreadMotif,     // (level 0..1, fadeSec): b3 0.35/3 s, b4 0.65/2 s, b5 0.9/1.5 s, b6 0.2
   onRelightResolve,  // (): First Bloom, partial resolve
   l1Reset,           // (fadeSec?): leaving L1 (also done automatically when the level card changes)
-  setOrbit,          // (mode, intensity, az, u): L1 orbit-phase bed (hidden|smudge|full)
+  setOrbit,          // (mode, intensity, az, u): L1 orbit-phase bed (hidden|faint|smudge|full)
   onSundialMark,     // (label, f): East Ridge sundial tick (orrery-tick)
 };
 

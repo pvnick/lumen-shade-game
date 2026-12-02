@@ -323,7 +323,7 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(500, 32, 16), new THREE.Shad
       col = mix(col, vec3(0.045, 0.008, 0.08), clamp(cor * uAntiK, 0.0, 0.92));
       float disc = smoothstep(cos(theta * 1.10), cos(theta * 0.90), ad);
       float rim = smoothstep(cos(theta * 1.40), cos(theta * 1.15), ad) * (1.0 - smoothstep(cos(theta * 1.05), cos(theta * 0.70), ad));
-      // a hole in the sky: faint + small in Act 1 (hidden), mid at smudge, near-black when full; corona and rim grow with uAntiK
+      // a hole in the sky: faint + small at 'faint', mid at smudge, near-black when full; corona and rim grow with uAntiK
       col = mix(col, vec3(0.02, 0.0, 0.045), disc * clamp(1.8 * uAntiK - 0.1, 0.0, 1.0));
       col = mix(col, uAntiCol * 0.62, rim * clamp(0.35 + 0.55 * uAntiK, 0.0, 0.9));   // thin purple rim (0xb828ff), no bloom
     }
@@ -2237,13 +2237,13 @@ function updateSky() {
         }
         v7CounterSun.update(camera, sunDir, { mode, eclipse: eVis.approach, travel: v7TravelTmp.set(0, 0, 1) });
       }
-      // v7.2 inverse bad sun: the sky shader draws it at its live (or parked) direction. Ladder is visual-only:
-      // hidden = faint small disc (Act 1), smudge ×0.45, full ×1; after the win, parked faint on the west horizon.
-      // Gameplay intensity is independent and stays 0 in Act 1 / after the win.
+      // v7.2 inverse bad sun: sky shader at the live (or parked) direction. Visual ladder only:
+      // hidden 0, faint ~×0.2 + smaller disc (Act 1 and the post-win park), smudge ×0.45, full ×1.
+      // Gameplay intensity is independent and stays 0 in faint/hidden and after the win.
       const anti = W.v7.antiSun && W.v7.antiSun.enabled ? W.v7.antiSun : null;
-      const parked = !!(anti && anti.parked);
-      const ladder = parked ? 0.32 : csMode === 'hidden' ? 0.24 : csMode === 'smudge' ? 0.45 : 1;
-      const size = parked ? 0.48 : csMode === 'hidden' ? 0.40 : csMode === 'smudge' ? 0.78 : 1;
+      if (anti && anti.parked) csMode = 'faint';
+      const ladder = csMode === 'hidden' ? 0 : csMode === 'faint' ? 0.20 : csMode === 'smudge' ? 0.45 : 1;
+      const size = csMode === 'faint' ? 0.40 : csMode === 'smudge' ? 0.78 : 1;
       skyU.uAntiK.value = anti ? anti.k * ladder : 0;
       skyU.uAntiSize.value = (anti && skyU.uAntiK.value > 0.001) ? size : 0;
       if (anti) { anti.shown = skyU.uAntiK.value; anti.mode = csMode; anti.size = skyU.uAntiSize.value; skyU.uAnti.value.copy(anti.dir); skyU.uAntiCol.value.copy(anti.color); }
