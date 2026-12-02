@@ -1818,22 +1818,13 @@ export function attachV7(K, w) {
       evilState.active = trigOk && inWin && pi > 0;
       evilState.curIntensity = evilState.active ? evilState.intensity * pi : 0;
       // keepCounterSunHorizon + faint: park low-west (az 180, el 20) and force drain/anti-light OFF even inside the window.
-      const ov = triggers ? triggers.counterSunOverride : null;
-      let csMode = (ov === 'hidden' || ov === 'faint' || ov === 'smudge' || ov === 'full') ? ov : null;
-      if (!csMode && K.P && K.P.pos) {
-        const rm = roomAt(K.P.pos);
-        const m = rm && rm.counterSunMode;
-        if (m === 'hidden' || m === 'faint' || m === 'smudge' || m === 'full') csMode = m;
-      }
-      const keep = !!(antiLook && triggers && triggers.evilRiseState.keepHorizon);
-      if (keep) {
+      // Do not zero intensity from the live room/event mode — that is visual-only (and the solver queries
+      // future points while Foto / the event latch may still be in Act 1 'faint'). Act 1 already has
+      // intensity 0 from window [0.24, 0.96]; windows stay unchanged.
+      if (antiLook && triggers && triggers.evilRiseState.keepHorizon) {
         const park = bearingElDir(180, 20);
         evilState.dir.set(park[0], park[1], park[2]);
         evilState.inWin = false;
-        evilState.active = false;
-        evilState.curIntensity = 0;
-      } else if (antiLook && (csMode === 'faint' || csMode === 'hidden')) {
-        // faint (Act 1, and the post-win park) and hidden are visual-only: gameplay intensity 0, windows otherwise unchanged
         evilState.active = false;
         evilState.curIntensity = 0;
       }
