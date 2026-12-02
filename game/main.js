@@ -468,7 +468,7 @@ function mesh(geo, m, x, y, z, sx = 1, sy = 1, sz = 1, yaw = 0, cast = true) {
   o.castShadow = cast; o.receiveShadow = true; root.add(o); return o;
 }
 function colBox(x, y0, z, w, h, d, yaw = 0, o = {}) {
-  const b = { x, z, y0, y1: y0 + h, hw: w / 2, hd: d / 2, c: Math.cos(yaw), s: Math.sin(yaw), thin: !!o.thin, lip: !!o.lip, noCam: !!o.noCam, surface: o.surface || null };
+  const b = { x, z, y0, y1: y0 + h, hw: w / 2, hd: d / 2, c: Math.cos(yaw), s: Math.sin(yaw), thin: !!o.thin, lip: !!o.lip, noCam: !!o.noCam, surface: o.surface || null, water: !!o.water, bankY: o.bankY, id: o.id || null };
   if (o.collide !== false) boxes.push(b);
   if (o.occlude !== false) occ.push({ type: 'box', ...b, t: o.t ?? 0 });
   return b;
@@ -1668,10 +1668,37 @@ function playerSurface() {
   if (id === 'elder-canopy') return (Math.max(P.pos.y, y) > 2 ? 'wood' : 'grass');
   return 'grass';
 }
+// v7.1.2: water volumes are non-standable kill/respawn triggers. Grounded in the deep
+// bed (inside the rim, below the bank) respawns Foto; a bank-to-bank jump stays above
+// the bed and is not killed. Deep-rim margin keeps the official takeoff window dry.
+let waterSoaked = false;
+function resolveWaterHazard() {
+  if (state !== 'play') return;
+  const p = P.pos;
+  let inside = null, deep = false;
+  for (const b of boxes) {
+    if (!b.water) continue;
+    const px = p.x - b.x, pz = p.z - b.z;
+    const lx = b.c * px - b.s * pz, lz = b.s * px + b.c * pz;
+    if (Math.abs(lx) > b.hw || Math.abs(lz) > b.hd) continue;
+    inside = b;
+    if (Math.abs(lx) <= Math.max(0, b.hw - 0.15) && Math.abs(lz) <= Math.max(0, b.hd - 0.45)) deep = true;
+    break;
+  }
+  if (!inside || !P.ground) return;
+  const bankY = inside.bankY ?? (inside.y0 + 0.8);
+  if (deep && p.y < bankY - 0.25) {
+    waterSoaked = true;
+    die('fell');
+  }
+}
+
 function resolveWalls() {
   const p = P.pos; P.touchClimb = null;
+
   const stepH = activeTerrain ? activeTerrain.stepHeight : STEP;
   for (const b of boxes) {
+    if (b.water) continue;   // v7.1.2: water is a kill/respawn trigger, not a wall (lip still skips findGround)
     if (b.lip) {
       if (P.climbing || b.y1 <= p.y || b.y0 >= p.y + P.h) continue;
     } else if (b.thin || b.y1 <= p.y + stepH || b.y0 >= p.y + P.h) continue;
@@ -1714,17 +1741,25 @@ function fmtTime(sec) {
   const s = Math.max(0, Math.round(sec));
   return `${Math.floor(s / 60)}:${(s % 60).toString().padStart(2, '0')}`;
 }
+function eventFrac(e) {
+  if (!e) return null;
+  if (typeof e.f === 'number') return e.f;
+  if (e.when && typeof e.when.f === 'number') return e.when.f;
+  return null;
+}
 function sundialEvents(w = W) {
   const raw = w && (w.events || (w.def && w.def.events)) || [];
-  return raw.filter(e => e && typeof e.f === 'number' && typeof e.text === 'string');
+  return raw.filter(e => e && eventFrac(e) != null);
 }
 function nextGoGap() {
   if (!W.def) return 1e9;
   let gGo = 1e9;
-  for (const e of sundialEvents(W)) {
-    const g = (((e.f * DAY - clockT) % CYCLE) + CYCLE) % CYCLE;
-    if (isGo(e) && g > 0 && g < gGo) gGo = g;
-  }
+  const consider = f => {
+    if (typeof f !== 'number') return;
+    const g = (((f * DAY - clockT) % CYCLE) + CYCLE) % CYCLE;
+    if (g > 0 && g < gGo) gGo = g;
+  };
+  for (const e of sundialEvents(W)) if (isGo(e)) consider(eventFrac(e));
   return gGo;
 }
 addEventListener('keydown', e => {
@@ -2106,7 +2141,7 @@ function respawn() {
   // v6.1: a mistake never forces a restart. Levers, crystals and the clock stay as they are; Foto rekindles at the last lamp
   // he touched, or at the maze entrance if he has touched none. If the entrance cannot lead to the goal from this time of
   // day (def.startOK says so), time moves on to the next dawn instead of rewinding: progress is never lost.
-  clearAll(); floorGloomT = 0; lowWarnLatched = false; lampPromptT = 0; lampHoldT = 0; spotSkipCache.wid = -1;
+  clearAll(); floorGloomT = 0; lowWarnLatched = false; lampPromptT = 0; lampHoldT = 0; spotSkipCache.wid = -1; waterSoaked = false;
   let c = checkpoint;
   const hasLevers = !!(W.sw && W.sw.length);
   // v7.1.1: grounded L1's switches are a latch and a bell, not levers — wording must match what the player sees
@@ -2261,7 +2296,7 @@ const CREEP_N = 64;
 const creepGeo = new THREE.BufferGeometry(); creepGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(CREEP_N * 3).fill(-1e4), 3));
 const creepMat = new THREE.PointsMaterial({ color: 0xb478ff, size: 0.9, map: glowTex, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
 const creepMesh = new THREE.Points(creepGeo, creepMat); creepMesh.frustumCulled = false; scene.add(creepMesh);
-const isGo = e => e.go ?? !/\b(close|closes|fall|falls|fade|fades|leave|leaves)\b/i.test(e.text);   // review #8: explicit flag, regex fallback
+const isGo = e => e.go ?? (typeof e.text === 'string' ? !/\b(close|closes|fall|falls|fade|fades|leave|leaves)\b/i.test(e.text) : true);   // review #8: explicit flag, regex fallback; L1 when: events have no text
 let teleInfo = { warn: null, next: null, inSec: null, creep: 0, own: false };
 function updateTelegraphs(dt, sky) {
   const ts = resting ? 45 : waiting ? 12 : 1, f = clockT / DAY;
@@ -2274,8 +2309,8 @@ function updateTelegraphs(dt, sky) {
   let next = null, gBest = 1e9, nextGo = null, gGo = 1e9;
   for (const e of evs) {
     // v6.1: the day cycles, so every window comes back: time to the event wraps through the night to the next day
-    const g = (((e.f * DAY - clockT) % CYCLE) + CYCLE) % CYCLE;
-    if (state === 'play' && !isIntroHold() && e._last !== undefined && e._last < 30 && g > e._last + 1) { if (!(e.v7Audio && v7AudioReady)) sfx(isGo(e) ? 'open' : 'tick'); flashHint(e.text + '.', 3); if (waiting && isGo(e)) { waiting = false; sunSkip = false; sunSkipInfo = { active: false, until: null, reason: 'window', atLamp: false, _rem: 0 }; flashHint(e.text + '. Foto stops waiting.', 3.5); } }
+    const g = (((eventFrac(e) * DAY - clockT) % CYCLE) + CYCLE) % CYCLE;
+    if (state === 'play' && !isIntroHold() && e._last !== undefined && e._last < 30 && g > e._last + 1 && e.text) { if (!(e.v7Audio && v7AudioReady)) sfx(isGo(e) ? 'open' : 'tick'); flashHint(e.text + '.', 3); if (waiting && isGo(e)) { waiting = false; sunSkip = false; sunSkipInfo = { active: false, until: null, reason: 'window', atLamp: false, _rem: 0 }; flashHint(e.text + '. Foto stops waiting.', 3.5); } }
     e._last = g;
     if (g > 0 && g < gBest) { gBest = g; next = e; }
     if (isGo(e) && g > 0 && g < gGo) { gGo = g; nextGo = e; }
@@ -2286,16 +2321,16 @@ function updateTelegraphs(dt, sky) {
   const cardUp = isIntroHold() || cardVisible();
   if (cardUp) { el.textContent = ''; el.className = ''; }
   else if (ws.length) { el.textContent = '⚠ ' + ws[0].text; el.className = 'urgent'; }
-  else if (next && inSec < 15) { el.textContent = `${next.text} in ${Math.ceil(inSec)} s`; el.className = inSec < 4 ? 'soon' : ''; }
+  else if (next && next.text && inSec < 15) { el.textContent = `${next.text} in ${Math.ceil(inSec)} s`; el.className = inSec < 4 ? 'soon' : ''; }
   else if (nextGo && W.def && state === 'play') {
     // v6.2: always show the next opening window in mazes, including dusk/night
     const L = ctl();
     const gs = gGo / (waiting ? 12 : 1), lampTxt = waiting ? (sunSkip ? 'skipping ⏩' : 'waiting ⏩') : nearLamp(P.pos) ? `${L.actL} ${L.rest} to wait` : canNonLampSunSkip(false) ? `hold ${L.rest} to skip` : 'rest at the lamp to skip';
-    el.textContent = `Next: ${nextGo.text.toLowerCase()} in ${gs >= 90 ? Math.round(gs / 60) + ' min' : Math.ceil(gs) + ' s'} · ${lampTxt}`; el.className = '';
+    el.textContent = `Next: ${(nextGo.text || nextGo.label || 'window').toLowerCase()} in ${gs >= 90 ? Math.round(gs / 60) + ' min' : Math.ceil(gs) + ' s'} · ${lampTxt}`; el.className = '';
   }
   else el.textContent = '';
   respawnT -= dt;
-  for (const g of $('dialMarks').children) { const mf = +g.dataset.f; g.classList.toggle('pulse', Math.abs(mf - f) < 0.02 || (next && Math.abs(next.f - mf) < 0.03 && inSec < 5)); }
+  for (const g of $('dialMarks').children) { const mf = +g.dataset.f; g.classList.toggle('pulse', Math.abs(mf - f) < 0.02 || (next && Math.abs(eventFrac(next) - mf) < 0.03 && inSec < 5)); }
   // (3) shade creep (throttled and coarsened on mobile/low)
   creepHintT -= dt; creepT -= dt;
   if (creepT <= 0) {
@@ -2436,7 +2471,7 @@ function enterWorld(i, opts = {}) {
   const lt = params.get('lt');
   clockT = DAY * (w === W0 ? (params.has('t') ? parseFloat(params.get('t')) : 0.13) : (lt !== null ? parseFloat(lt) : w.startF));
   dayNum = 1; meter = 100; resting = false; waiting = false; sunSkip = false; shadeTime = 0; deaths = 0; playTime = 0; expSmooth = 1; shadeAmt = 0;
-  deathCause = null; floorGloomT = 0; refillSfxT = 0; celT = 0; nudgeT = 0; nudgeSlowT = 0; lowWarnLatched = false; lastWarnLead = null;
+  deathCause = null; floorGloomT = 0; refillSfxT = 0; celT = 0; nudgeT = 0; nudgeSlowT = 0; lowWarnLatched = false; lastWarnLead = null; waterSoaked = false;
   sunSkipInfo = { active: false, until: null, reason: null, atLamp: false, _rem: 0 }; sunSkipHintLatched = false; skipDoneLatch = false; lampBeaconT = 0; lampBeacon.visible = false; lampPromptT = 0; lampHoldT = 0; spotSkipCache.wid = -1;
   queuedCues.clear(); queuedHint = null; hintTimer = 0; hintOverride = '';
   if (bloom) { const b = quality === 'mobile' ? MOBILE_PRESET.bloom : { strength: BLOOM_STR, threshold: BLOOM_THR }; bloom.strength = b.strength; bloom.threshold = b.threshold; }
@@ -2756,8 +2791,9 @@ function update(dt) {
   const doInteract = state === 'play' && !introHold && (consume('interact') || (nearInterNow && !nearLamp(P.pos) && consume('rest')));
   if (doInteract && nearInterNow) { const it = nearInterNow; it.use(); if (it.say) flashHint(it.say(), 2.5); if (it.sfx !== 'none') sfx(it.sfx || 'use'); cameraNudge(it.nudgePos || it.pos, 0.85, 0.25); for (let i = 0; i < 26; i++) { const a = rand() * 6.28, sp = rr(0.8, 2.6); embers.emit(it.pos.x, it.pos.y + 1.2, it.pos.z, Math.cos(a) * sp, rr(1, 3), Math.sin(a) * sp, rr(0.4, 0.9), 0.08, 0.02, 1, C(3, 2.4, 1), C(2.6, 1.6, 0.6)); } }
   promptCtrl.tick(dt, state !== 'play' || introHold || isMenuOpen());
-  if (W.def) W.def.tick(W, K, introHold ? 0 : simDt, clockT);
+  if (W.def) W.def.tick(W, K, introHold ? 0 : simDt, clockT, introHold ? 0 : dt);
   if (state === 'play' && !introHold && !resting && !waiting) updatePlayer(simDt);
+  if (state === 'play' && !introHold) resolveWaterHazard();
 
   const lampNear = nearLamp(P.pos);
   // V7 ENGINE

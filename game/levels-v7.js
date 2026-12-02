@@ -634,9 +634,12 @@ const L1_FIRST_LIGHT = {
   bounds: { walkable: L1_WALKABLE_POLY, lips: 0.5 },
   startLamp: { x: 0, z: 10, kind: 'shrine', name: 'Dawn Shrine', face: 0, offset: [1.4, 0.4] },  // v7.1.1: east of the shrine (LD de6e298); off the default camera axis
   colBoxes: [
-    // v7.1.2: lip (not standable) and top 0.35 m above the bank plateau (h=1.15), still blocks wading
-    { id: 'brookWater',  x: 0,    y: 0.2, z: 37,  w: 20.0, h: 1.15, d: 2.2, yaw: 0, occlude: false, noCam: true, lip: true, surface: 'stone' },
-    { id: 'sluiceWater', x: -8.5, y: 2.2, z: 190, w:  7.0, h: 1.15, d: 2.2, yaw: 0, occlude: false, noCam: true, lip: true, surface: 'stone' },
+    // v7.1.2: lip (not standable) + water kill/respawn in the bed so hop-spam cannot cross.
+    // sluiceWater extends west to close x=-12.5; sluiceEastClose is a tall lip on the dry
+    // plateau so (0,184)->(-3,191) cannot walk around the ditch to the bell.
+    { id: 'brookWater',      x:  0,    y: 0.2, z: 37,  w: 20.0, h: 1.15, d: 2.2, yaw: 0, occlude: false, noCam: true, lip: true, water: true, bankY: 1.0, surface: 'stone' },
+    { id: 'sluiceWater',     x: -8.5,  y: 2.2, z: 190, w: 10.0, h: 1.15, d: 2.2, yaw: 0, occlude: false, noCam: true, lip: true, water: true, bankY: 3.0, surface: 'stone' },
+    { id: 'sluiceEastClose', x:  5.0,  y: 3.0, z: 190, w: 18.0, h: 3.0,  d: 2.2, yaw: 0, occlude: false, noCam: true, lip: true },
   ],
   walls: [
     {"id": "cairnEave", "height": 2.4, "thick": 1.6, "color": 9143156, "segments": [[6, 68, 6, 74]]},
@@ -749,7 +752,7 @@ const L1_FIRST_LIGHT = {
     // Interactables: Pasture Latch (sw 0) and Sluice Bell (sw 1)
     w.inter = w.inter || [];
     w._bells = [];
-    w._gateCues = [];   // seconds until each gate-open cue (sfx 'open' = open.mp3); counted down in tick(), cleared by reset()
+    w._gateCues = [];   // seconds until each gate-open cue (sfx 'open' = open.mp3); counted down in wall time, cleared by reset()
     {
       const lx1 = 2.4, lz1 = 59.5, ly1 = gAt(lx1, lz1);
       const post = new THREE.Group();
@@ -834,7 +837,7 @@ const L1_FIRST_LIGHT = {
       [-15, 198.0, 15, 198.0, 0.9],
       // Meadow brook (z=36..38), Sluice ditch (z=189..191, x=-12..-5), Bloom knoll step (z=246, x=-10..5)
       [-11, 37.0, 11, 37.0, 1.1],
-      [-12.5, 190.0, -4.5, 190.0, 1.1],
+      [-14, 190.0, 14, 190.0, 1.1],
       [-10.5, 246.0, 5.0, 246.0, 0.85],
     ];
     const segDist2 = (px, pz, ax, az, bx, bz) => {
@@ -945,11 +948,13 @@ const L1_FIRST_LIGHT = {
     if (w._pastureHandle) w._pastureHandle.rotation.z = -0.4;
   },
   apply() {},
-  tick(w, K, dt, t) {
+  tick(w, K, dt, t, wallDt) {
     if (w._groundedWorld) w._groundedWorld.tick(dt, t);
-    if (w._gateCues && w._gateCues.length && dt > 0) {
+    // B12: count gate-open cues in wall time so interact hit-stop (simDt = 0.45 dt) does not land them late
+    const cueDt = (wallDt != null && wallDt > 0) ? wallDt : dt;
+    if (w._gateCues && w._gateCues.length && cueDt > 0) {
       for (let i = w._gateCues.length - 1; i >= 0; i--) {
-        w._gateCues[i] -= dt;
+        w._gateCues[i] -= cueDt;
         if (w._gateCues[i] <= 0) { w._gateCues.splice(i, 1); if (K.sfx) K.sfx('open'); }
       }
     }
