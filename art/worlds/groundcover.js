@@ -1,11 +1,13 @@
-// Lumen instanced groundcover scatter (grass tufts, wildflowers, pebbles, clover).
+// Lumen instanced groundcover scatter (grass tufts, Grass_Short, Grass_Tall, wildflowers, pebbles, clover).
 // Reusable ES module (pass THREE as parameter, zero external npm dependencies).
 //
-// Rules enforced:
+// Rules enforced (ART-L1.md + CODER-L1.md):
 //   - castShadow = false ALWAYS (never casts misleading shade on puzzles)
 //   - receiveShadow = true ONLY on 'high'
-//   - NEVER on walkable path / flagstone cells, NEVER on 'W' hazard cells or within 1.2 m, NEVER inside lamp rings (4.5 m)
-//   - Deterministic seeded placement snapped to heightfield via sampleHeight/sampleNormal
+//   - NEVER on walkable PATH / FLAGSTONE cells, NEVER on 'W' hazard cells or within 1.6 m,
+//     NEVER inside lamp rings (4.5 m), NEVER colliding with gameplay walls or interactables
+//   - Act-aware density for L1: lush meadow & brook in Act 1, thinning near umbral hedges in Act 2, sparse in Act 3
+//   - Deterministic seeded placement snapped to exact heightfield via sampleHeight/sampleNormal
 
 import { SURFACE, sampleHeight, sampleNormal, sampleSurface } from '../terrain/terrain-gen.js';
 
@@ -15,15 +17,15 @@ export const GROUNDCOVER_BUDGETS = Object.freeze({
     wind: false,
     receiveShadow: false,
     layers: [
-      { id: 'tuft', packNode: null, cap: 150, minScale: 0.85, maxScale: 1.35, maxSlope: 0.42 },
+      { id: 'tuft', packNode: null, cap: 160, minScale: 0.85, maxScale: 1.35, maxSlope: 0.38 },
     ],
   },
   mobile: {
-    cutoff: 76,
+    cutoff: 78,
     wind: false,
     receiveShadow: false,
     layers: [
-      { id: 'tuft', packNode: null, cap: 320, minScale: 0.85, maxScale: 1.38, maxSlope: 0.44 },
+      { id: 'tuft', packNode: null, cap: 340, minScale: 0.85, maxScale: 1.40, maxSlope: 0.40 },
       { id: 'pebble', packNode: 'Pebble_A', cap: 56, minScale: 0.9, maxScale: 1.5, maxSlope: 0.55, edgeBias: true },
     ],
   },
@@ -32,11 +34,11 @@ export const GROUNDCOVER_BUDGETS = Object.freeze({
     wind: true,
     receiveShadow: true,
     layers: [
-      { id: 'tuft', packNode: null, cap: 620, minScale: 0.85, maxScale: 1.45, maxSlope: 0.45 },
-      { id: 'grass_short', packNode: 'Grass_Short', cap: 90, minScale: 0.75, maxScale: 1.15, maxSlope: 0.36 },
-      { id: 'clover', packNode: 'Clover', cap: 70, minScale: 0.8, maxScale: 1.25, maxSlope: 0.34, mossBias: true },
-      { id: 'flowers', packNode: 'Flowers_A', cap: 55, minScale: 0.65, maxScale: 1.0, maxSlope: 0.30 },
-      { id: 'pebble', packNode: 'Pebble_A', cap: 70, minScale: 0.85, maxScale: 1.5, maxSlope: 0.55, edgeBias: true },
+      { id: 'tuft', packNode: null, cap: 580, minScale: 0.85, maxScale: 1.45, maxSlope: 0.42 },
+      { id: 'grass_short', packNode: 'Grass_Short', cap: 110, minScale: 0.72, maxScale: 1.12, maxSlope: 0.34 },
+      { id: 'grass_tall', packNode: 'Grass_Tall', cap: 65, minScale: 0.65, maxScale: 0.98, maxSlope: 0.32, act1Bias: true },
+      { id: 'clover', packNode: 'Clover', cap: 60, minScale: 0.78, maxScale: 1.20, maxSlope: 0.34, mossBias: true },
+      { id: 'pebble', packNode: 'Pebble_A', cap: 68, minScale: 0.85, maxScale: 1.5, maxSlope: 0.55, edgeBias: true },
     ],
   },
 });
@@ -51,6 +53,15 @@ function mulberry32(seed) {
   };
 }
 
+function distToSegSq(px, pz, ax, az, bx, bz) {
+  const dx = bx - ax, dz = bz - az;
+  const l2 = dx * dx + dz * dz;
+  if (l2 < 1e-6) return (px - ax) * (px - ax) + (pz - az) * (pz - az);
+  const t = Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / l2));
+  const cx = ax + dx * t, cz = az + dz * t;
+  return (px - cx) * (px - cx) + (pz - cz) * (pz - cz);
+}
+
 // Cheap crossed-quad grass tuft (4 tris total, vertex-colored pastel spring meadow blades)
 function makeCrossedTuftGeometry(THREE) {
   const pos = [];
@@ -58,15 +69,13 @@ function makeCrossedTuftGeometry(THREE) {
   const col = [];
   const uvs = [];
   const idx = [];
-  const w = 0.42, h = 0.56;
-  // Base darker warm sage, tip bright sunlit meadow green
-  const cBot = [0.46, 0.60, 0.36];
-  const cTop = [0.76, 0.88, 0.56];
+  const w = 0.44, h = 0.54;
+  const cBot = [0.48, 0.62, 0.38];
+  const cTop = [0.78, 0.90, 0.58];
 
-  const angles = [0, Math.PI / 3, (2 * Math.PI) / 3];
-  // 2 crossed quads (4 tris) keeps mobile/low ultra lean
+  const angles = [0, Math.PI / 2.2];
   for (let k = 0; k < 2; k++) {
-    const a = angles[k] + (k === 1 ? Math.PI / 6 : 0);
+    const a = angles[k];
     const dx = Math.cos(a) * w * 0.5;
     const dz = Math.sin(a) * w * 0.5;
     const b = pos.length / 3;
@@ -76,7 +85,7 @@ function makeCrossedTuftGeometry(THREE) {
       dx * 1.18, h, dz * 1.18,
       -dx * 1.18, h, -dz * 1.18
     );
-    // Upward-biased normals so grass tufts stay in the sunlit tier without dark backfaces
+    // Upward-biased normals so grass tufts stay cleanly in the sunlit greyscale tier
     for (let i = 0; i < 4; i++) nor.push(0, 1, 0);
     col.push(...cBot, ...cBot, ...cTop, ...cTop);
     uvs.push(0, 0, 1, 0, 1, 1, 0, 1);
@@ -109,23 +118,22 @@ function makeTuftMaterial(THREE, wind, windUniform, cutoff) {
           vec3 instP = vec3(instanceMatrix[3][0], instanceMatrix[3][1], instanceMatrix[3][2]);
           ${wind ? `
           float ph = instP.x * 0.37 + instP.z * 0.29;
-          float sway = sin(uGcWind * 1.85 + ph) * 0.09 * smoothstep(0.05, 0.55, position.y);
+          float sway = sin(uGcWind * 1.85 + ph) * 0.085 * smoothstep(0.05, 0.55, position.y);
           transformed.x += sway;
           transformed.z += sway * 0.55;` : ''}
-          // Soft distance scale-down near cutoff so tufts never pop
           float dCam = length((modelMatrix * vec4(instP, 1.0)).xyz - cameraPosition);
           float vis = 1.0 - smoothstep(uGcCut * 0.78, uGcCut, dCam);
           transformed *= vis;
         #endif`
       );
     };
-    mat.customProgramCacheKey = () => `lumenGcTuft_${wind ? 'w' : 's'}_${Math.round(cutoff)}`;
+    mat.customProgramCacheKey = () => `lumenGcTuft2_${wind ? 'w' : 's'}_${Math.round(cutoff)}`;
   }
   return { mat, uWind };
 }
 
 function makePebbleFallback(THREE) {
-  const g = new THREE.DodecahedronGeometry(0.24, 0);
+  const g = new THREE.DodecahedronGeometry(0.22, 0);
   g.scale(1.2, 0.42, 0.95);
   g.computeVertexNormals();
   const mat = new THREE.MeshLambertMaterial({ color: 0xc2bcb0 });
@@ -138,7 +146,6 @@ export function extractPackGeometry(THREE, lib, nodeName) {
   try {
     const parts = typeof lib._parts === 'function' ? lib._parts(nodeName) : null;
     if (parts && parts.length > 0) {
-      // Pick primary part (keeps instanced scatter to 1 draw call per pack node)
       const p = parts[0];
       return { geometry: p.geo, material: p.mat, local: p.local };
     }
@@ -170,36 +177,76 @@ export function buildGroundcover(THREE, terrain, meta, opts = {}) {
   const [nx, nz] = terrain.size;
   const x1 = x0 + nx * terrain.res;
   const z1 = z0 + nz * terrain.res;
-  const playRect = meta?.playableRect || [x0 + 20, z0 + 20, x1 - 20, z1 - 20];
+  const [OX, OZ] = terrain.levelOrigin || [(x0 + x1) * 0.5, z0 + 10];
+  const playRect = meta?.playableRect || [x0 + 16, z0 + 10, x1 - 16, z1 - 10];
   const lamps = meta?.lamps || [];
   const wZones = meta?.wZones || [];
+  const wallSegs = meta?.wallSegs || [];
+  const acts = meta?.acts || [];
   const edgeMarkers = meta?.edgeMarkers || [];
+  const isLdSpec = meta?.source === 'ld-json';
 
-  // Safety filter: never on path/flagstone, never on/near W hazard zones, never in lamp rings
-  const isSafe = (x, z, maxSlope) => {
+  // Safety filter: never on path/flagstone, never on/near W hazard zones, never in lamp rings,
+  // never inside gameplay wall footprints, never blocking First Bloom central sight axis with tall grass.
+  const isSafe = (x, z, layer) => {
+    const maxSlope = layer.maxSlope ?? 0.40;
     if (x < x0 + 2 || x > x1 - 2 || z < z0 + 2 || z > z1 - 2) return false;
     const surf = sampleSurface(terrain, x, z);
     if (surf === SURFACE.PATH || surf === SURFACE.FLAGSTONE) return false;
-    // Also reject any point right at y=0 inside the playable envelope (protects wide meadow corridors)
-    const y = sampleHeight(terrain, x, z);
-    if (
-      y <= 0.04 &&
-      x >= playRect[0] - 0.5 && x <= playRect[2] + 0.5 &&
-      z >= playRect[1] - 0.5 && z <= playRect[3] + 0.5
-    ) {
-      return false;
+
+    // Legacy grid fallback: protect flat y=0 corridors when not using ld-json
+    if (!isLdSpec) {
+      const y = sampleHeight(terrain, x, z);
+      if (
+        y <= 0.04 &&
+        x >= playRect[0] - 0.5 && x <= playRect[2] + 0.5 &&
+        z >= playRect[1] - 0.5 && z <= playRect[3] + 0.5
+      ) {
+        return false;
+      }
     }
+
     const n = sampleNormal(terrain, x, z);
     if (1 - n[1] > maxSlope) return false;
 
+    // Keep tall grass off the central First Bloom sight-line corridor (|lx| < 4.5)
+    const lx = x - OX, lz = z - OZ;
+    if (layer.id === 'grass_tall' && Math.abs(lx) < 4.8) return false;
+
+    // Keep strict margin around umbral W zones (and thin grass smoothly nearby in Act 2-3)
     for (let i = 0; i < wZones.length; i++) {
       const r = wZones[i];
-      if (x >= r[0] - 1.3 && x <= r[2] + 1.3 && z >= r[1] - 1.3 && z <= r[3] + 1.3) return false;
+      if (x >= r[0] - 1.7 && x <= r[2] + 1.7 && z >= r[1] - 1.7 && z <= r[3] + 1.7) return false;
+      if (layer.id !== 'pebble' && x >= r[0] - 4.2 && x <= r[2] + 4.2 && z >= r[1] - 4.2 && z <= r[3] + 4.2) {
+        if (rng() < 0.72) return false; // grass thins near umbral hedges (ART-L1.md)
+      }
     }
+    // Keep lamp wards clean
     for (let i = 0; i < lamps.length; i++) {
       const l = lamps[i];
       const dx = x - l.x, dz = z - l.z;
-      if (dx * dx + dz * dz < (l.r + 0.35) * (l.r + 0.35)) return false;
+      const rad = (l.r ?? 4.5) + 0.35;
+      if (dx * dx + dz * dz < rad * rad) return false;
+    }
+    // Keep interactable pads clean
+    for (let i = 0; i < acts.length; i++) {
+      const a = acts[i];
+      if (Math.hypot(x - a.wx, z - a.wz) < 2.2) return false;
+    }
+    // Keep gameplay wall segments clear
+    for (let i = 0; i < wallSegs.length; i++) {
+      const ws = wallSegs[i];
+      if (ws.id === 'westEscarpment') continue;
+      const pad = (ws.thick ?? 1.6) * 0.5 + 1.1;
+      if (distToSegSq(x, z, ws.ax, ws.az, ws.bx, ws.bz) < pad * pad) return false;
+    }
+
+    // Act-based density shaping for L1 (ART-L1.md):
+    // Act 1 (z=0..86): dense meadow & brook; Act 2 (86..206): medium/thinning; Act 3 (206..264): sparse rocky
+    if (isLdSpec && layer.id !== 'pebble') {
+      if (layer.act1Bias && lz > 95 && rng() < 0.78) return false;
+      if (lz > 206 && rng() < 0.58) return false;
+      else if (lz > 136 && rng() < 0.34) return false;
     }
     return true;
   };
@@ -236,7 +283,6 @@ export function buildGroundcover(THREE, terrain, meta, opts = {}) {
         geo = fb.geometry;
         mat = fb.material;
       } else {
-        // Fallback to crossed tuft if pack node not loaded
         geo = tuftGeo;
         mat = tuftMat;
       }
@@ -246,40 +292,41 @@ export function buildGroundcover(THREE, terrain, meta, opts = {}) {
     }
 
     const placements = [];
-    const maxAttempts = targetCap * 10;
+    const maxAttempts = targetCap * 14;
 
-    // Focus scatter inside the scenic corridor-visible valley (within 32 m of playable rect)
-    const minX = Math.max(x0 + 3, playRect[0] - 28);
-    const maxX = Math.min(x1 - 3, playRect[2] + 28);
-    const minZ = Math.max(z0 + 3, playRect[1] - 16);
-    const maxZ = Math.min(z1 - 3, playRect[3] + 24);
+    // Focus scatter inside the scenic corridor-visible valley (within 24 m of playable rect)
+    const minX = Math.max(x0 + 3, playRect[0] - 24);
+    const maxX = Math.min(x1 - 3, playRect[2] + 24);
+    const minZ = Math.max(z0 + 3, playRect[1] - 8);
+    const maxZ = Math.min(z1 - 3, playRect[3] + 10);
 
     for (let a = 0; a < maxAttempts && placements.length < targetCap; a++) {
       let x, z;
       if (layer.edgeBias && edgeMarkers.length > 0 && rng() < 0.72) {
         const em = edgeMarkers[Math.floor(rng() * edgeMarkers.length)];
         const jitter = (rng() - 0.5) * 3.2;
-        const push = 0.6 + rng() * 2.4;
+        const push = (rng() - 0.25) * 2.2;
         x = em.x + em.nx * push - em.nz * jitter;
         z = em.z + em.nz * push + em.nx * jitter;
+      } else if (layer.act1Bias && rng() < 0.65) {
+        // Dense meadow & brook margins in Act 1
+        x = OX + (rng() * 2 - 1) * 22;
+        z = OZ + 2 + rng() * 82;
+      } else if (edgeMarkers.length > 0 && rng() < 0.52) {
+        const em = edgeMarkers[Math.floor(rng() * edgeMarkers.length)];
+        const spread = -3.0 + rng() * 16.0;
+        const along = (rng() - 0.5) * 8.0;
+        x = em.x + em.nx * spread - em.nz * along;
+        z = em.z + em.nz * spread + em.nx * along;
       } else {
-        // Slightly denser near the visible bank lips (first 16 m from corridor)
-        if (edgeMarkers.length > 0 && rng() < 0.55) {
-          const em = edgeMarkers[Math.floor(rng() * edgeMarkers.length)];
-          const spread = 1.2 + rng() * 15.0;
-          const along = (rng() - 0.5) * 8.0;
-          x = em.x + em.nx * spread - em.nz * along;
-          z = em.z + em.nz * spread + em.nx * along;
-        } else {
-          x = minX + rng() * (maxX - minX);
-          z = minZ + rng() * (maxZ - minZ);
-        }
+        x = minX + rng() * (maxX - minX);
+        z = minZ + rng() * (maxZ - minZ);
       }
 
-      if (!isSafe(x, z, layer.maxSlope ?? 0.42)) continue;
+      if (!isSafe(x, z, layer)) continue;
       const surf = sampleSurface(terrain, x, z);
-      if (layer.mossBias && surf !== SURFACE.MOSS && rng() < 0.65) continue;
-      if (layer.id === 'flowers' && surf === SURFACE.BANK) continue;
+      if (layer.mossBias && surf !== SURFACE.MOSS && rng() < 0.62) continue;
+      if (layer.id === 'grass_tall' && surf === SURFACE.BANK) continue;
 
       const y = sampleHeight(terrain, x, z);
       const n = sampleNormal(terrain, x, z);
@@ -292,14 +339,13 @@ export function buildGroundcover(THREE, terrain, meta, opts = {}) {
 
     const im = new THREE.InstancedMesh(geo, mat, placements.length);
     im.name = `GC_${layer.id}`;
-    im.castShadow = false; // ALWAYS false
+    im.castShadow = false; // ALWAYS false (no misleading puzzle shade)
     im.receiveShadow = budget.receiveShadow;
 
     for (let i = 0; i < placements.length; i++) {
       const p = placements[i];
-      const sink = layer.id === 'pebble' ? 0.03 : 0.05;
+      const sink = layer.id === 'pebble' ? 0.04 : 0.06;
       P.set(p.x, p.y - sink, p.z);
-      // Gentle tilt toward terrain slope (35%) so tufts stay mostly upright like real grass
       N.set(p.n[0] * 0.35, 1, p.n[2] * 0.35).normalize();
       QTilt.setFromUnitVectors(UP, N);
       QYaw.setFromAxisAngle(UP, p.yaw);
@@ -309,7 +355,6 @@ export function buildGroundcover(THREE, terrain, meta, opts = {}) {
       if (localMat) M.multiply(localMat);
       im.setMatrixAt(i, M);
 
-      // Subtle pastel color tinting on crossed tufts (no instance colors on textured GLBs unless needed)
       if (!layer.packNode) {
         if (p.surf === SURFACE.MOSS) C.setHSL(0.35 + rng() * 0.04, 0.28, 0.72 + rng() * 0.08);
         else C.setHSL(0.24 + rng() * 0.05, 0.34, 0.78 + rng() * 0.10);

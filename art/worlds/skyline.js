@@ -8,14 +8,14 @@ export const SKYLINE_PRESETS = {
     rings: [
       {
         // Mid rolling hills with gentle treeline scallops + distant village gable silhouettes
-        radius: 285,
+        radius: 295,
         segments: 96,
         baseY: -12,
-        minH: 18,
-        maxH: 46,
+        minH: 15,
+        maxH: 38,
         freqA: 4,
         freqB: 11,
-        treeBumps: 3.4,
+        treeBumps: 3.0,
         villageCount: 3,
         botColor: 0x9cb8a6,
         topColor: 0x86a69c,
@@ -23,14 +23,14 @@ export const SKYLINE_PRESETS = {
       },
       {
         // Far misty meadow ridge
-        radius: 390,
+        radius: 405,
         segments: 84,
         baseY: -16,
-        minH: 36,
-        maxH: 78,
+        minH: 26,
+        maxH: 56,
         freqA: 3,
         freqB: 7,
-        treeBumps: 1.8,
+        treeBumps: 1.5,
         villageCount: 0,
         botColor: 0xaab8c8,
         topColor: 0x94a8c4,
@@ -38,11 +38,12 @@ export const SKYLINE_PRESETS = {
       },
       {
         // Distant lavender-rose dawn mountain silhouette fading into horizon haze
-        radius: 510,
+        // Kept <= 80 m at R=525 m (~8.6 deg) so low-west Counter-Sun (11-20 deg) always sits clearly above horizon
+        radius: 525,
         segments: 72,
         baseY: -22,
-        minH: 52,
-        maxH: 115,
+        minH: 36,
+        maxH: 78,
         freqA: 2,
         freqB: 5,
         treeBumps: 0.0,
