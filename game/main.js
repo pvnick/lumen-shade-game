@@ -3283,7 +3283,7 @@ window.__game = {
   nearestInter: () => { const it = nearestInter(); return it ? it.label() : null; },
   get tele() { return teleInfo; }, sfxLog, get checkpoint() { return checkpoint ? checkpoint.name : null; }, get deaths() { return deaths; },
   // MOBILE v6.2 / v6.4
-  touch, get quality() { return quality; }, get cam() { return { yaw: camYaw, pitch: camPitch, dist: camDist }; },
+  touch, get quality() { return quality; }, get cam() { return { yaw: camYaw, pitch: camPitch, dist: camDist, pos: camera.position }; },
   get touchHiddenReason() { return touchHiddenReason; },
   get cardShownFull() { return cardFullCount; },
   get lastCardKind() { return lastCardKind; },

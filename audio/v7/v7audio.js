@@ -925,7 +925,7 @@ function isSuspendedBrowserCtx(c) {
 }
 
 function ensureReady() {
-  return !!(ctx && sfxBus && started && bedsBuilt && !isSuspendedBrowserCtx(ctx));
+  return !!(ctx && sfxBus && started && bedsBuilt);
 }
 
 // ---- lifecycle: mobile unlock, iOS silent switch, tab hidden/shown, level-menu pause ----
