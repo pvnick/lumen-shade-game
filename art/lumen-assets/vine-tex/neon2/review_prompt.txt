@@ -1,0 +1,8 @@
+You are an art reviewer for Lumen, a dreamy pastel three.js game. It must be fully playable on mobile. Use only what you see in the images. Do NOT edit, create or delete any files, and do not run commands other than viewing these images.
+Compare the CURRENT FALLBACK vine textures against NEW candidates for three textures: vine_leaves (2x2 alpha leaf atlas, alphaTest 0.45), vine_flowers (2x2 alpha flower atlas with an emissive map, alphaTest 0.4) and vine_moss (tiling moss overlay that gets blended onto walls). The style target is vine_bark: soft pastel, painterly, low contrast.
+Images:
+- /workspace/lumen-polish/vn/vine_raw_cmp.jpg: rows are leaves, flowers, moss. Left column = fallback (already keyed, so its background is black), right column = new candidate (raw, magenta background before keying).
+- /workspace/lumen-polish/vn/atlas_cmp.jpg: top row, keyed over grey: fallback leaves, NEW leaves, fallback flowers, NEW flowers. Bottom: in-game close-up, NEW (left) vs fallback (right).
+- /workspace/lumen-polish/vn/wide_cmp.jpg: in-game wide shot. Top = fallback, bottom = NEW (moss is on the wall).
+- /workspace/lumen-polish/vn/close_cmp.jpg: in-game close-up. Top = fallback, bottom = NEW.
+For each texture, decide KEEP_FALLBACK or USE_NEW. Judge style match with the bark, readability at phone size, keying artifacts (magenta fringes), tiling, and visual noise. Reply in at most 180 words: one line per texture of the form `name: VERDICT - reason`, then one line of overall notes.

@@ -254,6 +254,21 @@ def place(src, loc=(0, 0, 0), rot=0, d=QV):
     bpy.context.view_layer.update()
     return objs
 
+def merge_material_slots(o):
+    """2026-12-01 mobile pass: every kit piece imports its own copy of each material (MI_Plaster.003, ...), so a joined
+    cottage had 42-66 slots -> 42-66 glTF primitives / draw calls even though post.mjs dedups them to 8 materials.
+    Remap every face to one slot per base material name and drop the duplicate slots."""
+    me = o.data; mats = list(me.materials); base = {}; order = []
+    for m in mats:
+        k = m.name.split('.')[0] if m else ''
+        if k not in base: base[k] = m; order.append(k)
+    idx = [order.index(m.name.split('.')[0] if m else '') for m in mats]
+    mi = [0] * len(me.polygons); me.polygons.foreach_get('material_index', mi)
+    me.materials.clear()
+    for k in order: me.materials.append(base[k])
+    me.polygons.foreach_set('material_index', [idx[i] for i in mi])   # after clear(): clearing slots resets the indices
+    me.update()
+
 def cottage(name, W, D, ys=1.0):
     """W x D metres (multiples of 2), single storey, round-tile roof, gables, door, windows, chimney, vines."""
     parts = []; H = 3.12
@@ -305,7 +320,7 @@ def cottage(name, W, D, ys=1.0):
             if t in chim: t.matrix_world = Matrix.Translation((0, t.matrix_world.translation.y * (ys - 1), 0)) @ t.matrix_world
             else: t.matrix_world = Matrix.Diagonal((1.0, ys, 1.0, 1.0)) @ t.matrix_world
         bpy.context.view_layer.update()
-    o = join(parts, name); cleanup_empties()
+    o = join(parts, name); cleanup_empties(); merge_material_slots(o)
     xs = [v.co for v in o.data.vertices]
     print('COTTAGE', name, 'walls', W, D, 'aabb_centre_offset', [round((max(v[i] for v in xs) + min(v[i] for v in xs)) / 2, 3) for i in range(2)])
     ground_origin(o)
@@ -567,7 +582,7 @@ def pack_mystic():
     bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=False, segments=10, radius1=0.085, radius2=0.085, depth=0.07); bmesh.ops.translate(bm, verts=bm.verts, vec=(0, 0, 0.85))
     wrap = bm_to_obj(bm, 'wrap', M_rope, smooth=True); uv_project(wrap, 'cyl'); po = join([po, wrap], 'Bridge_Post'); roots.append(po)
     cu = bpy.data.curves.new('rope', 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = 0.028; cu.bevel_resolution = 1; cu.resolution_u = 6
-    sp = cu.splines.new('POLY'); sp.points.add(1); sp.points[0].co = (0, 0, 0, 1); sp.points[1].co = (0, 1, 0, 1)
+    sp = cu.splines.new('POLY'); sp.points.add(1); sp.points[0].co = (0, -0.5, 0, 1); sp.points[1].co = (0, 0.5, 0, 1)   # centred: z -0.5..0.5 in glTF (was 0..-1)
     ob = bpy.data.objects.new('Bridge_Rope', cu); bpy.context.scene.collection.objects.link(ob)
     for x in bpy.data.objects: x.select_set(False)
     ob.select_set(True); bpy.context.view_layer.objects.active = ob; bpy.ops.object.convert(target='MESH'); ob.data.materials.append(M_rope); uv_project(ob, 'cyl'); roots.append(ob)
@@ -663,15 +678,16 @@ def pack_temple():
     ob = bm_to_obj(bm, 'Obelisk', M_stone); bmesh.ops.rotate if False else None; uv_project(ob, 'cube', 0.7)
     ob.data.polygons.foreach_set('material_index', [0] * len(ob.data.polygons)); roots.append(ob)
     # sundial disc with hour stones + gnomon (game: gnomon 1x8x1 box at the dial centre, dial plane r~6)
-    bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, segments=48, radius1=6.2, radius2=6.0, depth=0.25); bmesh.ops.translate(bm, verts=bm.verts, vec=(0, 0, 0.125))
+    bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, segments=48, radius1=6.2, radius2=6.0, depth=0.06); bmesh.ops.translate(bm, verts=bm.verts, vec=(0, 0, 0.03))   # was 0.25 m thick
     d = bm_to_obj(bm, 'Sundial', M_sand); uv_project(d, 'cube', 0.2)
-    bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=False, segments=48, radius1=5.2, radius2=5.2, depth=0.06); bmesh.ops.translate(bm, verts=bm.verts, vec=(0, 0, 0.27))
+    bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=False, segments=48, radius1=5.2, radius2=5.2, depth=0.06); bmesh.ops.translate(bm, verts=bm.verts, vec=(0, 0, 0.08))
     rg = bm_to_obj(bm, 'ring', M_gold, smooth=True); mod_apply(rg, 'SOLIDIFY', thickness=0.12)
     parts = [d, rg]
     for i in range(12):
         a = i / 12 * math.tau
-        bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1); bmesh.ops.scale(bm, verts=bm.verts, vec=(0.5, 0.28, 0.35 if i % 3 else 0.6))
-        bmesh.ops.translate(bm, verts=bm.verts, vec=(0, 0, 0.3)); bmesh.ops.rotate(bm, verts=bm.verts, cent=(0, 0, 0), matrix=Matrix.Rotation(a, 3, 'Z'))
+        th = 0.285 if i % 3 else 0.41   # same visible height above the (now 0.06 m) disc as before, bottoms resting on the ground
+        bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1); bmesh.ops.scale(bm, verts=bm.verts, vec=(0.5, 0.28, th))
+        bmesh.ops.translate(bm, verts=bm.verts, vec=(0, 0, th / 2)); bmesh.ops.rotate(bm, verts=bm.verts, cent=(0, 0, 0), matrix=Matrix.Rotation(a, 3, 'Z'))
         bmesh.ops.translate(bm, verts=bm.verts, vec=(math.sin(a) * 5.7, math.cos(a) * 5.7, 0))
         hs = bm_to_obj(bm, 'hs', M_stone); mod_apply(hs, 'BEVEL', width=0.04, segments=1); uv_project(hs, 'cube'); parts.append(hs)
     roots.append(join(parts, 'Sundial'))

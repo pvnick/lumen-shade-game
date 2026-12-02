@@ -1,0 +1,31 @@
+# Generates the Cloudflare MCP `execute` payload for a NEW 4th asset Worker, lumen-asset-v7 (same pattern as
+# art/lumen-assets/deploy/build-asset-workers.py). NOTHING IS DEPLOYED by this script.
+#   python3 build-asset-v7-worker.py   ->  deploy-asset-v7.js (gitignored)
+# Why a new split: lumen-asset-world is already at ~2.9 MB of the 3 MB limit, so v7 art does not go into the existing three.
+# Routes: /assets/v7/*  ->  service binding ASSET_V7 -> lumen-asset-v7  (see docs/V7_ART_INTEGRATION.md §Deploy).
+# v7fx.js is NOT served from here: copy it into game/assets/v7/ so esbuild bundles it with the game.
+import json, base64, os
+HERE = os.path.dirname(os.path.abspath(__file__)); W = os.path.join(HERE, '..', 'web') + '/'
+FILES = ['lumen-v7.glb', 'umbral_ink.webp', 'counter_sun_corona.webp', 'sun_flame.webp']
+MIME = {'.glb': 'model/gltf-binary', '.webp': 'image/webp'}
+name = 'lumen-asset-v7'
+table = {('/assets/v7/' + f): [MIME[os.path.splitext(f)[1]], base64.b64encode(open(W + f, 'rb').read()).decode()] for f in FILES}
+worker = 'const FILES = ' + json.dumps(table) + """;
+const CACHE = new Map();
+export default { async fetch(request) {
+  const p = new URL(request.url).pathname, f = FILES[p];
+  if (!f) return new Response('not found', { status: 404 });
+  let b = CACHE.get(p); if (!b) { const s = atob(f[1]); b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); CACHE.set(p, b); }
+  return new Response(b, { headers: { 'content-type': f[0], 'cache-control': 'public, max-age=604800, immutable', 'access-control-allow-origin': '*' } }); } };
+"""
+payload = "async () => { const code = " + json.dumps(worker) + """;
+const form = new FormData();
+form.append('metadata', new Blob([JSON.stringify({ main_module: 'worker.js', compatibility_date: '2026-11-01' })], { type: 'application/json' }));
+form.append('worker.js', new Blob([code], { type: 'application/javascript+module' }), 'worker.js');
+const r = await cloudflare.request({ method: 'PUT', path: `/accounts/${accountId}/workers/scripts/""" + name + """`, body: form });
+return { script: '""" + name + """', success: r.success, errors: r.errors };
+}"""
+out = os.path.join(HERE, 'deploy-asset-v7.js'); open(out, 'w').write(payload)
+raw = sum(os.path.getsize(W + f) for f in FILES)
+print(f'{os.path.basename(out)}  files={len(FILES)}  raw={raw/1e6:.3f} MB  payload={len(payload)/1e6:.3f} MB  (limit 3 MB)')
+assert len(payload) < 3e6

@@ -26,6 +26,7 @@ match, so the temple pieces were modelled in Blender instead.
 | Painterly textures used across packs (bark, grass, stone, temple_tile, cloud_rock) | Gemini Neon in Antigravity (`/workspace/dream-tex/`, earlier session) |
 | `vine_bark` (seamless vine bark) | Gemini Neon in Antigravity (`vine-tex/agy-out.txt`) |
 | `vine_leaves`, `vine_flowers` (alpha atlases), `vine_moss` (seamless overlay) | Grok Bot's built-in image generator, used because Neon hit its image quota (HTTP 429, resets after about 4.5 h); keyed, made seamless and given normal maps by `tools/vine_tex.py` |
+| `vine-tex/neon2/web/*` (rejected candidates, not shipped) | Neon (Gemini via Antigravity) regenerations of leaves, flowers and moss, from 2026-12-01. A Neon text review and an in-game comparison both preferred the current versions, so `web/vines/` is unchanged (see INTEGRATION.md §9). | Our own work; same terms as the rest of the pack |
 | Dreamy recolours (Leaves_Oak/Elder_Dream, Roof/Plaster/WoodTrim_Dream, Leaves/Leaves_Bright/Grass/Flowers_Dream) | Derived from the CC0 Quaternius textures by `tools/restyle_tex.py` (CC0 lets us modify them) |
 | `code/vines.js`, `code/assets.js`, the preview viewer and the tools/ scripts | Written for Lumen |
 

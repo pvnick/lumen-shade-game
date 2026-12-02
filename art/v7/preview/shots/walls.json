@@ -1,0 +1,226 @@
+{
+ "../preview/shots/walls_before.png": {
+  "err": null,
+  "probes": {
+   "wall_near": [
+    316,
+    175
+   ],
+   "wall_near2": [
+    446,
+    175
+   ],
+   "wall_far": [
+    518,
+    142
+   ],
+   "shade_tree": [
+    2,
+    233
+   ],
+   "shade_rock": [
+    470,
+    221
+   ],
+   "sun": [
+    393,
+    241
+   ],
+   "sun_far": [
+    600,
+    172
+   ]
+  },
+  "stats": {
+   "calls": 30,
+   "tris": 55651,
+   "casters": 25,
+   "smap": true,
+   "scl": [
+    -34,
+    34
+   ],
+   "sunpos": [
+    34,
+    30,
+    10
+   ],
+   "progs": 21
+  }
+ },
+ "../preview/shots/walls_after.png": {
+  "err": null,
+  "probes": {
+   "wall_near": [
+    316,
+    175
+   ],
+   "wall_near2": [
+    446,
+    175
+   ],
+   "wall_far": [
+    518,
+    142
+   ],
+   "shade_tree": [
+    2,
+    233
+   ],
+   "shade_rock": [
+    470,
+    221
+   ],
+   "sun": [
+    393,
+    241
+   ],
+   "sun_far": [
+    600,
+    172
+   ]
+  },
+  "stats": {
+   "calls": 33,
+   "tris": 55655,
+   "casters": 25,
+   "smap": true,
+   "scl": [
+    -34,
+    34
+   ],
+   "sunpos": [
+    34,
+    30,
+    10
+   ],
+   "progs": 23,
+   "fit": [
+    [
+     0.528,
+     -0.054
+    ],
+    [
+     0.55,
+     -0.054
+    ],
+    [
+     0.42,
+     -0.056
+    ]
+   ]
+  }
+ },
+ "../preview/shots/walls_high_before.png": {
+  "err": null,
+  "probes": {
+   "wall_near": [
+    332,
+    180
+   ],
+   "wall_near2": [
+    442,
+    180
+   ],
+   "wall_far": [
+    509,
+    130
+   ],
+   "shade_tree": [
+    98,
+    249
+   ],
+   "shade_rock": [
+    460,
+    234
+   ],
+   "sun": [
+    400,
+    257
+   ],
+   "sun_far": [
+    577,
+    170
+   ]
+  },
+  "stats": {
+   "calls": 30,
+   "tris": 55651,
+   "casters": 25,
+   "smap": true,
+   "scl": [
+    -34,
+    34
+   ],
+   "sunpos": [
+    34,
+    30,
+    10
+   ],
+   "progs": 21
+  }
+ },
+ "../preview/shots/walls_high_after.png": {
+  "err": null,
+  "probes": {
+   "wall_near": [
+    332,
+    180
+   ],
+   "wall_near2": [
+    442,
+    180
+   ],
+   "wall_far": [
+    509,
+    130
+   ],
+   "shade_tree": [
+    98,
+    249
+   ],
+   "shade_rock": [
+    460,
+    234
+   ],
+   "sun": [
+    400,
+    257
+   ],
+   "sun_far": [
+    577,
+    170
+   ]
+  },
+  "stats": {
+   "calls": 33,
+   "tris": 55655,
+   "casters": 25,
+   "smap": true,
+   "scl": [
+    -34,
+    34
+   ],
+   "sunpos": [
+    34,
+    30,
+    10
+   ],
+   "progs": 23,
+   "fit": [
+    [
+     0.528,
+     -0.054
+    ],
+    [
+     0.55,
+     -0.054
+    ],
+    [
+     0.42,
+     -0.056
+    ]
+   ]
+  }
+ }
+}

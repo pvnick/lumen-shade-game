@@ -1,0 +1,4 @@
+blender/out/
+tools/node_modules
+deploy/deploy-*.js
+preview/shots/tmp/

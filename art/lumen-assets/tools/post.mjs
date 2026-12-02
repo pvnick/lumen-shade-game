@@ -7,7 +7,7 @@ import sharp from 'sharp';
 import fs from 'fs';
 await MeshoptEncoder.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder });
-const [,, inp, out, maxBase = '1024', maxOther = '512'] = process.argv;
+const [,, inp, out, maxBase = '1024', maxOther = '512', level = 'medium'] = process.argv;   // level 'high' adds meshopt's lossy attribute filters (used for the village pack to stay inside the world Worker budget)
 const doc = await io.read(inp);
 const R = doc.getRoot();
 for (const m of R.listMaterials()) {
@@ -31,7 +31,7 @@ await doc.transform(
   textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [+maxOther, +maxOther], quality: 80, slots: /^(normal|metallicRoughness|occlusion)/ }),
   prune(),
   reorder({ encoder: MeshoptEncoder }),
-  meshopt({ encoder: MeshoptEncoder, level: 'medium' }),
+  meshopt({ encoder: MeshoptEncoder, level }),
 );
 await io.write(out, doc);
 const sz = fs.statSync(out).size;
