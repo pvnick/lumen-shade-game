@@ -13,7 +13,7 @@ import {
 } from '../../terrain/terrain-gen.js';
 import { buildGroundcover } from '../groundcover.js';
 import { buildSkyline } from '../skyline.js';
-import { placeCluster } from '../dressing.js';
+import { placeCluster, buildMergedDressing } from '../dressing.js';
 import {
   L1_ACT_TRIGGERS,
   L1_ACTS_SPEC,
@@ -111,6 +111,14 @@ export const L1_BEATS = [
       { preset: 'spine-rocks', lx: 5.5, lz: 92.0, yaw: 0.1, scale: 0.88, seed: 401, allowInside: true },
       { preset: 'spine-rocks', lx: 5.6, lz: 108.0, yaw: -0.15, scale: 0.92, seed: 402, allowInside: true },
       { preset: 'spine-rocks', lx: 5.5, lz: 124.0, yaw: 0.2, scale: 0.88, seed: 403, allowInside: true },
+      // Embedded low rock plinths along spineWall base (both flanks + north/south ends, cast:false, 0 extra draw calls)
+      { preset: 'wall-base-rocks', lx: 2.3, lz: 90.0, yaw: 0.0, scale: 0.95, seed: 410, allowInside: true },
+      { preset: 'wall-base-rocks', lx: 2.3, lz: 101.0, yaw: 0.05, scale: 0.95, seed: 411, allowInside: true },
+      { preset: 'wall-base-rocks', lx: 2.3, lz: 112.0, yaw: -0.05, scale: 0.95, seed: 412, allowInside: true },
+      { preset: 'wall-base-rocks', lx: 2.3, lz: 123.0, yaw: 0.04, scale: 0.95, seed: 413, allowInside: true },
+      { preset: 'wall-base-rocks', lx: 2.3, lz: 132.0, yaw: -0.04, scale: 0.92, seed: 414, allowInside: true },
+      { preset: 'wall-base-rocks', lx: 4.8, lz: 98.0, yaw: 0.0, scale: 0.95, seed: 415, allowInside: true },
+      { preset: 'wall-base-rocks', lx: 4.8, lz: 116.0, yaw: 0.0, scale: 0.95, seed: 416, allowInside: true },
       { preset: 'spine-rocks', lx: -14.0, lz: 102.0, yaw: 0.3, scale: 1.15, seed: 404 },
       { preset: 'spine-rocks', lx: -15.5, lz: 124.0, yaw: -0.25, scale: 1.2, seed: 405 },
       { preset: 'oak-silhouette-b', lx: -24.5, lz: 106.0, yaw: 0.3, scale: 1.15, seed: 406 },
@@ -163,11 +171,14 @@ export const L1_BEATS = [
     lookAtLocal: [0, 254.0],
     goalSightline: 'From Crestwatch Lamp (z=210), First Bloom beacon shines directly ahead; Rock_C clusters frame eastRidgeWall, leeMonolith, and the western burn notch jaws without blocking the Counter-Sun gaze.',
     clusters: [
-      // eastRidgeWall east-side & end framing
+      // eastRidgeWall east-side & embedded base framing (cast:false, keeps corridor & shade untouched)
       { preset: 'monolith-rocks', lx: 10.2, lz: 215.5, yaw: 0.25, scale: 0.95, seed: 701, allowInside: true },
       { preset: 'monolith-rocks', lx: 10.4, lz: 231.5, yaw: -0.35, scale: 0.95, seed: 702, allowInside: true },
-      // leeMonolith west-side monolith framing (keeps east sanctuary pad (0,229) wide open)
+      { preset: 'wall-base-rocks', lx: 6.2, lz: 218.0, yaw: 0.0, scale: 0.90, seed: 710, allowInside: true },
+      { preset: 'wall-base-rocks', lx: 6.2, lz: 228.0, yaw: 0.0, scale: 0.90, seed: 711, allowInside: true },
+      // leeMonolith west-side monolith & base framing (keeps east sanctuary pad (0,229) wide open)
       { preset: 'monolith-rocks', lx: -9.2, lz: 229.0, yaw: 0.4, scale: 0.90, seed: 703, allowInside: true },
+      { preset: 'wall-base-rocks', lx: -5.2, lz: 229.0, yaw: 0.0, scale: 0.85, seed: 712, allowInside: true },
       // Western burn notch pillars framing z=215..225 and z=233..245 gaps (notches themselves stay wide open!)
       { preset: 'monolith-rocks', lx: -20.5, lz: 211.5, yaw: 0.2, scale: 1.15, seed: 704 },
       { preset: 'monolith-rocks', lx: -20.5, lz: 229.0, yaw: -0.2, scale: 1.15, seed: 705 },
@@ -196,48 +207,60 @@ export const L1_BEATS = [
   },
 ];
 
-// Build First Bloom +3.5 m golden spire/beacon (visible from z=10, z=82, z=210) + Relight Resolve gold pulse ring
+// Build First Bloom +3.5 m golden spire/beacon (visible from z=10, z=82, z=210) + Relight Resolve gold pulse ring.
+// Optimized to 2 draw calls (1 merged Spire+Crown + 1 additive dawn ray; resolve pulse attached only on resolve).
 function buildFirstBloomBeacon(THREE, gx, gy, gz, quality) {
   const grp = new THREE.Group();
   grp.name = 'FirstBloomBeacon';
   grp.position.set(gx, gy, gz);
 
-  // 1) Sculpted warm sunlit stone-gold spire rising +3.6 m above Bloom Knoll (top at y = gy + 3.6 = 8.1 m)
-  const spireGeo = new THREE.CylinderGeometry(0.18, 0.58, 3.5, 6, 1);
-  spireGeo.translate(0, 1.75, 0);
-  const spireMat = new THREE.MeshStandardMaterial({
-    color: 0xffe6a8,
-    emissive: 0xffc055,
-    emissiveIntensity: 0.85,
-    roughness: 0.5,
-    metalness: 0.1,
-    fog: false, // readable beacon silhouette from z=10 (244 m away!)
+  // 1) Single merged vertex-colored golden spire + radiant crown (1 draw call, fog:false for z=10 visibility)
+  const spireG = new THREE.CylinderGeometry(0.22, 0.68, 4.2, 6, 1).toNonIndexed();
+  spireG.translate(0, 2.1, 0);
+  const crownG = new THREE.OctahedronGeometry(1.05, 0).toNonIndexed();
+  crownG.scale(0.88, 1.65, 0.88);
+  crownG.translate(0, 5.15, 0);
+
+  const p1 = spireG.attributes.position, p2 = crownG.attributes.position;
+  const totalV = p1.count + p2.count;
+  const pos = new Float32Array(totalV * 3);
+  const col = new Float32Array(totalV * 3);
+  for (let i = 0; i < p1.count; i++) {
+    const x = p1.getX(i), y = p1.getY(i), z = p1.getZ(i);
+    pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z;
+    const t = Math.max(0, Math.min(1, y / 4.2));
+    col[i * 3] = 0.96 + 0.04 * t;
+    col[i * 3 + 1] = 0.78 + 0.17 * t;
+    col[i * 3 + 2] = 0.42 + 0.28 * t;
+  }
+  for (let i = 0; i < p2.count; i++) {
+    const o = p1.count + i;
+    pos[o * 3] = p2.getX(i); pos[o * 3 + 1] = p2.getY(i); pos[o * 3 + 2] = p2.getZ(i);
+    col[o * 3] = 1.0; col[o * 3 + 1] = 0.96; col[o * 3 + 2] = 0.74;
+  }
+  const mergedGeo = new THREE.BufferGeometry();
+  mergedGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  mergedGeo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  mergedGeo.computeBoundingSphere();
+
+  const spireMat = new THREE.MeshBasicMaterial({
+    color: 0xffffff,
+    vertexColors: true,
+    fog: false,
   });
-  const spire = new THREE.Mesh(spireGeo, spireMat);
+  const spire = new THREE.Mesh(mergedGeo, spireMat);
   spire.name = 'FirstBloomSpire';
   spire.castShadow = false;
   spire.receiveShadow = false;
   grp.add(spire);
 
-  // 2) Radiant golden crown crystal at +3.9 m + soft skyward golden light-beam so it gleams clearly at z=10 & z=82
-  const crownGeo = new THREE.OctahedronGeometry(0.85, 0);
-  crownGeo.scale(0.85, 1.55, 0.85);
-  const crownMat = new THREE.MeshBasicMaterial({
-    color: 0xfff3b8,
-    fog: false,
-  });
-  const crown = new THREE.Mesh(crownGeo, crownMat);
-  crown.name = 'FirstBloomCrown';
-  crown.position.y = 4.05;
-  grp.add(crown);
-
-  // Tapered translucent golden beacon ray rising gently into the dawn sky (unmistakable north star from z=10, 82, 210)
-  const haloGeo = new THREE.CylinderGeometry(0.55, 1.85, 13.5, 10, 1, true);
-  haloGeo.translate(0, 6.75, 0);
+  // 2) Tall tapered golden beacon ray rising cleanly into the dawn sky (unmistakable north landmark from z=10, 82, 210)
+  const haloGeo = new THREE.CylinderGeometry(0.65, 2.15, 19.5, 10, 1, true);
+  haloGeo.translate(0, 9.75, 0);
   const haloMat = new THREE.MeshBasicMaterial({
-    color: 0xffd978,
+    color: 0xffdc7a,
     transparent: true,
-    opacity: quality === 'low' ? 0.22 : 0.28,
+    opacity: quality === 'low' ? 0.26 : 0.34,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
     side: THREE.DoubleSide,
@@ -248,8 +271,8 @@ function buildFirstBloomBeacon(THREE, gx, gy, gz, quality) {
   halo.renderOrder = 4;
   grp.add(halo);
 
-  // 3) Expanding gold pulse ring for b6_relight_resolve (hidden during Act 1-2 -> 0 draw calls until resolve)
-  const pulseGeo = new THREE.RingGeometry(0.8, 1.8, 32);
+  // 3) Expanding gold pulse ring for b6_relight_resolve (detached until resolve -> 0 draw calls during play)
+  const pulseGeo = new THREE.RingGeometry(0.8, 1.8, 24);
   pulseGeo.rotateX(-Math.PI / 2);
   const pulseMat = new THREE.MeshBasicMaterial({
     color: 0xffe48a,
@@ -263,31 +286,32 @@ function buildFirstBloomBeacon(THREE, gx, gy, gz, quality) {
   pulse.name = 'FirstBloomPulse';
   pulse.position.y = 0.14;
   pulse.renderOrder = 5;
-  pulse.visible = false;
-  grp.add(pulse);
+  let pulseAttached = false;
 
   let pulseT = -1;
   return {
     group: grp,
-    crown,
+    crown: spire,
     haloMat,
     spireMat,
-    triggerPulse() { pulseT = 0; pulse.visible = true; },
+    triggerPulse() {
+      pulseT = 0;
+      if (!pulseAttached) { grp.add(pulse); pulseAttached = true; }
+    },
     update(dt, t, resolveK = 0) {
-      crown.rotation.y = t * 0.9;
-      crown.position.y = 4.05 + Math.sin(t * 2.0) * 0.18;
-      spireMat.emissiveIntensity = 0.85 + 0.65 * resolveK + 0.12 * Math.sin(t * 2.4);
-      haloMat.opacity = (quality === 'low' ? 0.22 : 0.28) + 0.18 * resolveK;
+      spire.rotation.y = t * 0.45;
+      haloMat.opacity = (quality === 'low' ? 0.26 : 0.34) + 0.18 * resolveK + 0.03 * Math.sin(t * 2.2);
       if (resolveK > 0.5 && pulseT < 0) pulseT = 0;
       if (pulseT >= 0 && resolveK > 0.05) {
-        pulse.visible = true;
+        if (!pulseAttached) { grp.add(pulse); pulseAttached = true; }
         pulseT += dt;
         const u = (pulseT % 3.2) / 3.2;
         const sc = 1.0 + u * 18.0;
         pulse.scale.set(sc, 1, sc);
         pulseMat.opacity = Math.sin(u * Math.PI) * (0.45 * resolveK);
-      } else {
-        pulse.visible = false;
+      } else if (pulseAttached) {
+        grp.remove(pulse);
+        pulseAttached = false;
       }
     },
   };
@@ -454,12 +478,15 @@ export function buildWorld(K, w, B, opts = {}) {
 
   const sampleH = (x, z) => sampleHeight(terrain, x, z);
   const beats = opts.beats || L1_BEATS;
+  const useMerged = !!(K.lib && typeof K.lib._parts === 'function');
+  const placedDressing = [];
+  const collector = useMerged ? (nodeName, tr) => { placedDressing.push({ node: nodeName, ...tr }); } : K;
   let dressingPlaced = 0;
   for (const beat of beats) {
     for (const cl of (beat.clusters || [])) {
       const wx = OX + cl.lx;
       const wz = OZ + cl.lz;
-      const res = placeCluster(K, cl.preset, wx, wz, cl.seed ?? 1, sampleH, {
+      const res = placeCluster(collector, cl.preset, wx, wz, cl.seed ?? 1, sampleH, {
         quality,
         yaw: cl.yaw ?? 0,
         scale: cl.scale ?? 1.0,
@@ -468,6 +495,11 @@ export function buildWorld(K, w, B, opts = {}) {
       });
       dressingPlaced += res.length;
     }
+  }
+  let mergedDressing = null;
+  if (useMerged && placedDressing.length) {
+    mergedDressing = buildMergedDressing(THREE, K.lib, placedDressing, { quality });
+    w.group.add(mergedDressing.group);
   }
 
   // 7) First Bloom +3.5 m golden spire/beacon on Bloom Knoll (0, 4.5, 254), visible from z=10, z=82, z=210
@@ -497,6 +529,7 @@ export function buildWorld(K, w, B, opts = {}) {
     groundMat,
     skyline,
     groundcover,
+    dressing: mergedDressing,
     bloomBeacon,
     actsSpec: L1_ACTS_SPEC,
     get actState() { return actCtx.lastState; },
@@ -548,6 +581,7 @@ export function buildWorld(K, w, B, opts = {}) {
       terrain: builtTerrain.stats,
       skyline: skyline.stats,
       groundcover: groundcover.stats,
+      dressing: mergedDressing ? mergedDressing.stats : null,
       dressingPlaced,
     },
   };

@@ -1,1 +1,12 @@
 root agent idle; waiting for 1 background task(s) to finish
+I've completed P1 (re-synced `L1-data.js` to LD's `82a81fb` bank-ease heights with `0.000 m` visual-vs-`groundAt` agreement over 99,072 walkable samples, created `v7t-bank-ease.patch`, and logged milestone `P1`). Now running the first P2 greyscale tier probe pass across all 3 acts on Low and Mobile against `v7t-run` on port 8823.
+Synced the updated `acts.js` and `first-light.world.js` (with quality-aware post-grade shadow compensation and extended fog range) plus clean unobstructed probe positions, and re-running the fast tier probe on `v7t-run`.
+Fine-tuned Act 2/3 `hemiMul` and Mobile post-grade compensation in `acts.js` and updated the Act 2/3 probe coordinates to avoid lamp-post/veil overlap; running the verification probe now.
+Adjusted Act 2/3 sun/hemi multipliers in `acts.js` and updated the Act 2/3 umbral slab probes to sample cleanly inside the dark slab face; running the final P2 calibration verification now.
+All three acts' ordinary shade tiers are now in 50–60 on both Low and Mobile; running one quick probe pass to verify the exact umbral slab top-face luminance and Act 3 evil-tint delta.
+P2 is complete and logged (Mobile ordinary shade `68.5 -> 54.3–56.0`, umbral walls `22–40 -> 1–2`, sunlit `165–186`, all 3 acts verified). Moving to P3: running a live visibility-toggle draw-call and triangle audit across every scene child on `v7t-run` for Low, Mobile, and High.
+Implemented static material-bucket dressing merging in `dressing.js` (merging all rocks to 1 call, all oaks to 2 calls, and both cottages to 1 warm vertex-colored call on Low/Mobile with the `metalness=1` dark-cottage fix), merged `FirstBloomBeacon` spire+crown, and added embedded rock plinths along Act 2/3 wall bases; re-running the per-module draw-call audit now.
+Trimmed triangle overhead on distant ridge oaks (always LOD1) and rock plinths (`Rock_B`) while keeping the 4-call merged dressing layout; re-running the draw-call/tri audit to confirm zero regressions across Low, Mobile, and High.
+terminating 1 daemon task(s) on exit
+error: Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 140h52m36s. (response may be truncated)
+AGY_ERROR: {"short_error":"RESOURCE_EXHAUSTED (code 429): Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 140h52m36s.","status":"RESOURCE_EXHAUSTED","error_code":429,"code_kind":"http","retryable":true,"error_id":"e1f4d4cb-816f-493a-9175-79120645aec3-180"}
