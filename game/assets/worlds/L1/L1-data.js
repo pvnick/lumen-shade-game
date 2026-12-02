@@ -1,4 +1,5 @@
-// Bundled machine-readable Level 1 spec from origin/design/levels:design/levels/v7/grounded/L1.json (de6e298, playtester v7.1 fixes; orbit/suns data unchanged from ee5b991)
+// Bundled machine-readable Level 1 spec from origin/design/levels:design/levels/v7/grounded/L1.json (729c9c4, v7.1.2 sluice lane, lee/go ticks, water/gap flags).
+// Lee / Go marks include optional labelR (24 / 15) so their labels sit under East Ridge.
 export const L1_SPEC = {
   "id": "v7-first-light",
   "name": "First Light",
@@ -4107,25 +4108,25 @@ export const L1_SPEC = {
       11.819,
       9.671,
       7.329,
-      5.181,
-      3.609,
-      3.0,
+      4.647,
+      3.076,
       2.467,
       2.467,
       2.467,
       2.467,
-      2.644,
-      3.0,
-      3.0,
-      3.0,
-      3.0,
-      3.0,
-      3.0,
-      3.0,
-      3.0,
-      3.0,
-      3.279,
-      4.016,
+      2.467,
+      2.467,
+      2.467,
+      2.467,
+      2.467,
+      2.467,
+      2.467,
+      2.467,
+      2.467,
+      2.467,
+      2.467,
+      2.746,
+      3.482,
       5.057,
       6.25,
       7.443,
@@ -4148,25 +4149,25 @@ export const L1_SPEC = {
       11.819,
       9.671,
       7.329,
-      5.181,
-      3.609,
-      3.0,
+      4.381,
+      2.809,
       2.2,
       2.2,
       2.2,
       2.2,
-      2.467,
-      3.0,
-      3.0,
-      3.0,
-      3.0,
-      3.0,
-      3.0,
-      3.0,
-      3.0,
-      3.0,
-      3.279,
-      4.016,
+      2.2,
+      2.2,
+      2.2,
+      2.2,
+      2.2,
+      2.2,
+      2.2,
+      2.2,
+      2.2,
+      2.2,
+      2.2,
+      2.479,
+      3.216,
       5.057,
       6.25,
       7.443,
@@ -4189,25 +4190,25 @@ export const L1_SPEC = {
       11.819,
       9.671,
       7.329,
-      5.181,
-      3.609,
-      3.0,
+      4.647,
+      3.076,
       2.467,
       2.467,
       2.467,
       2.467,
-      2.644,
-      3.0,
-      3.0,
-      3.0,
-      3.0,
-      3.0,
-      3.0,
-      3.0,
-      3.0,
-      3.0,
-      3.279,
-      4.016,
+      2.467,
+      2.467,
+      2.467,
+      2.467,
+      2.467,
+      2.467,
+      2.467,
+      2.467,
+      2.467,
+      2.467,
+      2.467,
+      2.746,
+      3.482,
       5.057,
       6.25,
       7.443,
@@ -4416,7 +4417,7 @@ export const L1_SPEC = {
       5.135,
       6.328,
       7.521,
-      8.562,
+      8.563,
       9.299,
       9.578,
       9.578,
@@ -6831,6 +6832,18 @@ export const L1_SPEC = {
       "f": 0.47,
       "label": "East Ridge",
       "color": "#ffae6e"
+    },
+    {
+      "f": 0.49,
+      "label": "Lee",
+      "color": "#c4a6ff",
+      "labelR": 24
+    },
+    {
+      "f": 0.52,
+      "label": "Go",
+      "color": "#9be8a6",
+      "labelR": 15
     }
   ],
   "rooms": [
@@ -6843,7 +6856,7 @@ export const L1_SPEC = {
         84
       ],
       "role": "default",
-      "counterSunMode": "hidden"
+      "counterSunMode": "faint"
     },
     {
       "id": "act2_spine",
@@ -6974,7 +6987,7 @@ export const L1_SPEC = {
         "birds": 1,
         "dread": 0,
         "skyHor": 16769216,
-        "counterSunMode": "hidden"
+        "counterSunMode": "faint"
       }
     },
     {
@@ -7049,7 +7062,8 @@ export const L1_SPEC = {
         "dread": 0.2,
         "skyHor": 15781800,
         "keepCounterSunHorizon": true,
-        "audio": "onRelightResolve"
+        "audio": "onRelightResolve",
+        "counterSunMode": "faint"
       }
     }
   ],
@@ -7085,8 +7099,8 @@ export const L1_SPEC = {
         "z": 34.5
       },
       "title": "Jump",
-      "desktop": "Space to jump. Clear the brook and the log.",
-      "touch": "Tap Jump. Clear the brook and the log.",
+      "desktop": "Too deep to wade. Space to jump the brook, then the log.",
+      "touch": "Too deep to wade. Tap Jump to clear the brook, then the log.",
       "dur": 5
     },
     {
@@ -7240,6 +7254,20 @@ export const L1_SPEC = {
       "dur": 6
     },
     {
+      "id": "tut_ditch",
+      "area": {
+        "type": "box",
+        "x": 0,
+        "z": 187.4,
+        "w": 29,
+        "d": 1.6
+      },
+      "title": "Ditch",
+      "desktop": "Too deep to wade. Jump the ditch, then ring the bell.",
+      "touch": "Too deep to wade. Tap Jump to clear the ditch, then ring the bell.",
+      "dur": 4
+    },
+    {
       "id": "tut_two_suns",
       "area": {
         "type": "circle",
@@ -7253,9 +7281,9 @@ export const L1_SPEC = {
         "y": 5.9
       },
       "title": "Ridge",
-      "desktop": "Rest here until the East Ridge mark, then take the lee of the standing stone.",
-      "touch": "Rest here until the East Ridge mark, then take the lee of the standing stone.",
-      "dur": 6
+      "desktop": "Rest here until the East Ridge mark, take the lee of the standing stone, then go on the green tick.",
+      "touch": "Rest here until the East Ridge mark, take the lee of the standing stone, then go on the green tick.",
+      "dur": 6.5
     },
     {
       "id": "tut_red_sun",
@@ -7272,9 +7300,22 @@ export const L1_SPEC = {
         "y": 5.5
       },
       "title": "Violet Sun",
-      "desktop": "The violet sun drinks the open ground. Shelter behind the stone, then go.",
-      "touch": "The violet sun drinks the open ground. Shelter behind the stone, then go.",
+      "desktop": "The violet sun drinks the open ground. Shelter behind the stone, then go on the green tick.",
+      "touch": "The violet sun drinks the open ground. Shelter behind the stone, then go on the green tick.",
       "dur": 5.5
+    },
+    {
+      "id": "tut_lee",
+      "area": {
+        "type": "circle",
+        "x": 0,
+        "z": 229,
+        "r": 3.5
+      },
+      "title": "Lee",
+      "desktop": "Safe here. Wait for the green tick on the dial, then go.",
+      "touch": "Safe here. Wait for the green tick on the dial, then go.",
+      "dur": 5
     }
   ],
   "colBoxes": [
@@ -7284,44 +7325,159 @@ export const L1_SPEC = {
       "y": 0.2,
       "z": 37,
       "w": 20.0,
-      "h": 1.15,
+      "h": 1.45,
       "d": 2.2,
       "yaw": 0,
       "occlude": false,
       "noCam": true,
-      "lip": true,
+      "surface": "stone",
       "water": true,
-      "bankY": 1.0,
-      "surface": "stone"
+      "gap": true
     },
     {
       "id": "sluiceWater",
-      "x": -8.5,
+      "x": 0,
       "y": 2.2,
       "z": 190,
-      "w": 10.0,
-      "h": 1.15,
+      "w": 29.0,
+      "h": 1.45,
       "d": 2.2,
       "yaw": 0,
       "occlude": false,
       "noCam": true,
-      "lip": true,
+      "surface": "stone",
       "water": true,
-      "bankY": 3.0,
-      "surface": "stone"
+      "gap": true
+    }
+  ],
+  "waterEdges": [
+    {
+      "id": "brookEdge",
+      "colBox": "brookWater",
+      "note": "Art-only spec (no collision). Reads as deep, hard-edged water so the wall at the face is not a surprise.",
+      "surfaceY": 0.38,
+      "deepWater": {
+        "color": "#2f7d93",
+        "opacity": 0.9,
+        "edgeColor": "#c8f0f0"
+      },
+      "foamBand": [
+        {
+          "x0": -10,
+          "x1": 10,
+          "z": 35.95,
+          "width": 0.45
+        },
+        {
+          "x0": -10,
+          "x1": 10,
+          "z": 38.05,
+          "width": 0.45
+        }
+      ],
+      "stones": {
+        "kit": [
+          "Rock_A",
+          "Rock_B"
+        ],
+        "rows": [
+          {
+            "z": 35.35
+          },
+          {
+            "z": 38.75
+          }
+        ],
+        "x0": -9.4,
+        "x1": 9.4,
+        "step": 2.4,
+        "jitter": 0.35,
+        "scale": [
+          0.45,
+          0.7
+        ],
+        "keepClear": [
+          -1.6,
+          1.6
+        ]
+      },
+      "reeds": {
+        "kit": "Grass_Tall",
+        "z": [
+          35.5,
+          38.5
+        ],
+        "count": 14
+      },
+      "flags": {
+        "snap": "groundAt",
+        "cast": false,
+        "occlude": false
+      }
     },
     {
-      "id": "sluiceEastClose",
-      "x": 5.0,
-      "y": 3.0,
-      "z": 190,
-      "w": 18.0,
-      "h": 3.0,
-      "d": 2.2,
-      "yaw": 0,
-      "occlude": false,
-      "noCam": true,
-      "lip": true
+      "id": "ditchEdge",
+      "colBox": "sluiceWater",
+      "note": "Same language as the brook, full lane width (the ditch now spans the whole lane).",
+      "surfaceY": 2.36,
+      "deepWater": {
+        "color": "#2f7d93",
+        "opacity": 0.9,
+        "edgeColor": "#c8f0f0"
+      },
+      "foamBand": [
+        {
+          "x0": -14.5,
+          "x1": 14.5,
+          "z": 188.95,
+          "width": 0.45
+        },
+        {
+          "x0": -14.5,
+          "x1": 14.5,
+          "z": 191.05,
+          "width": 0.45
+        }
+      ],
+      "stones": {
+        "kit": [
+          "Rock_A",
+          "Rock_B"
+        ],
+        "rows": [
+          {
+            "z": 188.3
+          },
+          {
+            "z": 191.7
+          }
+        ],
+        "x0": -13.6,
+        "x1": 13.6,
+        "step": 2.7,
+        "jitter": 0.35,
+        "scale": [
+          0.45,
+          0.7
+        ],
+        "keepClear": [
+          -8.9,
+          -6.1
+        ]
+      },
+      "reeds": {
+        "kit": "Grass_Tall",
+        "z": [
+          188.4,
+          191.6
+        ],
+        "count": 18
+      },
+      "flags": {
+        "snap": "groundAt",
+        "cast": false,
+        "occlude": false
+      }
     }
   ]
 };
