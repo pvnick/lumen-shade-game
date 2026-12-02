@@ -1,0 +1,212 @@
+{
+  "L1-act1-probe-low.png": {
+    "sunFlat": {
+      "grey": 133.9,
+      "rgb": [
+        156,
+        130,
+        94
+      ]
+    },
+    "sunSlope": null,
+    "shadeCairn": {
+      "grey": 126.0,
+      "rgb": [
+        99,
+        139,
+        129
+      ]
+    }
+  },
+  "L1-act2-probe-low.png": {
+    "sunFlat": {
+      "grey": 167.3,
+      "rgb": [
+        187,
+        167,
+        117
+      ]
+    },
+    "sunSlope": {
+      "grey": 167.4,
+      "rgb": [
+        194,
+        161,
+        128
+      ]
+    },
+    "shadeSpine": {
+      "grey": 59.9,
+      "rgb": [
+        54,
+        66,
+        44
+      ]
+    }
+  },
+  "L1-act2-umbral-low.png": {
+    "sunFlat": {
+      "grey": 182.0,
+      "rgb": [
+        211,
+        174,
+        148
+      ]
+    },
+    "sunSlope": {
+      "grey": 173.7,
+      "rgb": [
+        183,
+        174,
+        147
+      ]
+    },
+    "wWall": {
+      "grey": 29.5,
+      "rgb": [
+        36,
+        24,
+        41
+      ]
+    }
+  },
+  "L1-act3-probe-low.png": {
+    "sunFlat": {
+      "grey": 25.3,
+      "rgb": [
+        41,
+        16,
+        33
+      ]
+    },
+    "sunSlope": {
+      "grey": 177.3,
+      "rgb": [
+        191,
+        174,
+        156
+      ]
+    },
+    "evilGround": {
+      "grey": 60.7,
+      "rgb": [
+        98,
+        39,
+        77
+      ]
+    },
+    "wWall": {
+      "grey": 2.1,
+      "rgb": [
+        2,
+        2,
+        4
+      ]
+    }
+  },
+  "L1-act1-probe-mobile.png": {
+    "sunFlat": {
+      "grey": 137.7,
+      "rgb": [
+        151,
+        138,
+        102
+      ]
+    },
+    "sunSlope": null,
+    "shadeCairn": {
+      "grey": 139.1,
+      "rgb": [
+        104,
+        156,
+        147
+      ]
+    }
+  },
+  "L1-act2-probe-mobile.png": {
+    "sunFlat": {
+      "grey": 168.8,
+      "rgb": [
+        183,
+        172,
+        115
+      ]
+    },
+    "sunSlope": {
+      "grey": 168.3,
+      "rgb": [
+        191,
+        165,
+        126
+      ]
+    },
+    "shadeSpine": {
+      "grey": 68.5,
+      "rgb": [
+        61,
+        73,
+        63
+      ]
+    }
+  },
+  "L1-act2-umbral-mobile.png": {
+    "sunFlat": {
+      "grey": 185.6,
+      "rgb": [
+        212,
+        180,
+        148
+      ]
+    },
+    "sunSlope": {
+      "grey": 174.6,
+      "rgb": [
+        179,
+        178,
+        145
+      ]
+    },
+    "wWall": {
+      "grey": 40.0,
+      "rgb": [
+        50,
+        29,
+        71
+      ]
+    }
+  },
+  "L1-act3-probe-mobile.png": {
+    "sunFlat": {
+      "grey": 57.4,
+      "rgb": [
+        82,
+        40,
+        81
+      ]
+    },
+    "sunSlope": {
+      "grey": 157.5,
+      "rgb": [
+        166,
+        157,
+        137
+      ]
+    },
+    "evilGround": {
+      "grey": 91.4,
+      "rgb": [
+        149,
+        58,
+        113
+      ]
+    },
+    "wWall": {
+      "grey": 22.4,
+      "rgb": [
+        25,
+        15,
+        54
+      ]
+    }
+  }
+}

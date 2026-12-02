@@ -1,0 +1,361 @@
+{
+  "perf": {
+    "low": {
+      "objects": 15,
+      "occluders": 30,
+      "boxes": 12,
+      "calls": 128,
+      "tris": 126720
+    },
+    "mobile": {
+      "objects": 15,
+      "occluders": 30,
+      "boxes": 12,
+      "calls": 144,
+      "tris": 135791
+    },
+    "high": {
+      "objects": 15,
+      "occluders": 30,
+      "boxes": 12,
+      "calls": 157,
+      "tris": 258768
+    }
+  },
+  "worldStats": {
+    "low": {
+      "quality": "low",
+      "terrain": {
+        "terrainTris": 11200,
+        "skirtTris": 2880,
+        "drawCalls": 2
+      },
+      "skyline": {
+        "calls": 1,
+        "tris": 531,
+        "rings": 3
+      },
+      "groundcover": {
+        "quality": "low",
+        "calls": 1,
+        "tris": 1280,
+        "instances": 160,
+        "cutoff": 52,
+        "byType": {
+          "tuft": {
+            "packNode": "crossed-quad",
+            "instances": 160,
+            "tris": 1280,
+            "calls": 1
+          }
+        }
+      },
+      "dressingPlaced": 113
+    },
+    "mobile": {
+      "quality": "mobile",
+      "terrain": {
+        "terrainTris": 11200,
+        "skirtTris": 2880,
+        "drawCalls": 2
+      },
+      "skyline": {
+        "calls": 1,
+        "tris": 531,
+        "rings": 3
+      },
+      "groundcover": {
+        "quality": "mobile",
+        "calls": 2,
+        "tris": 10336,
+        "instances": 396,
+        "cutoff": 78,
+        "byType": {
+          "tuft": {
+            "packNode": "crossed-quad",
+            "instances": 340,
+            "tris": 2720,
+            "calls": 1
+          },
+          "pebble": {
+            "packNode": "Pebble_A",
+            "instances": 56,
+            "tris": 7616,
+            "calls": 1
+          }
+        }
+      },
+      "dressingPlaced": 113
+    },
+    "high": {
+      "quality": "high",
+      "terrain": {
+        "terrainTris": 11200,
+        "skirtTris": 2880,
+        "drawCalls": 2
+      },
+      "skyline": {
+        "calls": 1,
+        "tris": 531,
+        "rings": 3
+      },
+      "groundcover": {
+        "quality": "high",
+        "calls": 5,
+        "tris": 94108,
+        "instances": 883,
+        "cutoff": 115,
+        "byType": {
+          "tuft": {
+            "packNode": "crossed-quad",
+            "instances": 580,
+            "tris": 4640,
+            "calls": 1
+          },
+          "grass_short": {
+            "packNode": "Grass_Short",
+            "instances": 110,
+            "tris": 17050,
+            "calls": 1
+          },
+          "grass_tall": {
+            "packNode": "Grass_Tall",
+            "instances": 65,
+            "tris": 40430,
+            "calls": 1
+          },
+          "clover": {
+            "packNode": "Clover",
+            "instances": 60,
+            "tris": 22740,
+            "calls": 1
+          },
+          "pebble": {
+            "packNode": "Pebble_A",
+            "instances": 68,
+            "tris": 9248,
+            "calls": 1
+          }
+        }
+      },
+      "dressingPlaced": 128
+    }
+  },
+  "probes": {
+    "L1-act1-probe-low.png": {
+      "sunFlat": {
+        "x": 503,
+        "y": 121,
+        "ndcZ": 0.984,
+        "wy": 1.1
+      },
+      "sunSlope": {
+        "x": 931,
+        "y": 102,
+        "ndcZ": 0.983,
+        "wy": 1.84
+      },
+      "shadeCairn": {
+        "x": 370,
+        "y": 148,
+        "ndcZ": 0.976,
+        "wy": 1
+      }
+    },
+    "L1-act2-probe-low.png": {
+      "sunFlat": {
+        "x": 415,
+        "y": 160,
+        "ndcZ": 0.99,
+        "wy": 2
+      },
+      "sunSlope": {
+        "x": 542,
+        "y": 127,
+        "ndcZ": 0.991,
+        "wy": 3.72
+      },
+      "shadeSpine": {
+        "x": 339,
+        "y": 167,
+        "ndcZ": 0.989,
+        "wy": 2
+      }
+    },
+    "L1-act2-umbral-low.png": {
+      "sunFlat": {
+        "x": 395,
+        "y": 158,
+        "ndcZ": 0.989,
+        "wy": 2
+      },
+      "sunSlope": {
+        "x": 224,
+        "y": 134,
+        "ndcZ": 0.991,
+        "wy": 2.46
+      },
+      "wWall": {
+        "x": 546,
+        "y": 165,
+        "ndcZ": 0.987,
+        "wy": 2.25
+      }
+    },
+    "L1-act3-probe-low.png": {
+      "sunFlat": {
+        "x": 575,
+        "y": 161,
+        "ndcZ": 0.984,
+        "wy": 3.5
+      },
+      "sunSlope": {
+        "x": 804,
+        "y": 143,
+        "ndcZ": 0.987,
+        "wy": 3.83
+      },
+      "evilGround": {
+        "x": 387,
+        "y": 159,
+        "ndcZ": 0.985,
+        "wy": 3.5
+      },
+      "wWall": {
+        "x": 507,
+        "y": 168,
+        "ndcZ": 0.98,
+        "wy": 3.75
+      }
+    },
+    "L1-act1-probe-mobile.png": {
+      "sunFlat": {
+        "x": 500,
+        "y": 133,
+        "ndcZ": 0.985,
+        "wy": 1.1
+      },
+      "sunSlope": {
+        "x": 911,
+        "y": 115,
+        "ndcZ": 0.983,
+        "wy": 1.84
+      },
+      "shadeCairn": {
+        "x": 372,
+        "y": 159,
+        "ndcZ": 0.977,
+        "wy": 1
+      }
+    },
+    "L1-act2-probe-mobile.png": {
+      "sunFlat": {
+        "x": 415,
+        "y": 160,
+        "ndcZ": 0.99,
+        "wy": 2
+      },
+      "sunSlope": {
+        "x": 542,
+        "y": 127,
+        "ndcZ": 0.991,
+        "wy": 3.72
+      },
+      "shadeSpine": {
+        "x": 339,
+        "y": 167,
+        "ndcZ": 0.989,
+        "wy": 2
+      }
+    },
+    "L1-act2-umbral-mobile.png": {
+      "sunFlat": {
+        "x": 395,
+        "y": 158,
+        "ndcZ": 0.989,
+        "wy": 2
+      },
+      "sunSlope": {
+        "x": 224,
+        "y": 134,
+        "ndcZ": 0.991,
+        "wy": 2.46
+      },
+      "wWall": {
+        "x": 546,
+        "y": 165,
+        "ndcZ": 0.987,
+        "wy": 2.25
+      }
+    },
+    "L1-act3-probe-mobile.png": {
+      "sunFlat": {
+        "x": 575,
+        "y": 161,
+        "ndcZ": 0.984,
+        "wy": 3.5
+      },
+      "sunSlope": {
+        "x": 804,
+        "y": 143,
+        "ndcZ": 0.987,
+        "wy": 3.83
+      },
+      "evilGround": {
+        "x": 387,
+        "y": 159,
+        "ndcZ": 0.985,
+        "wy": 3.5
+      },
+      "wWall": {
+        "x": 507,
+        "y": 168,
+        "ndcZ": 0.98,
+        "wy": 3.75
+      }
+    }
+  },
+  "errors": [],
+  "shots": [
+    "L1-start-low.png",
+    "L1-mid-low.png",
+    "L1-goal-low.png",
+    "L1-act1-probe-low.png",
+    "L1-act2-probe-low.png",
+    "L1-act2-umbral-low.png",
+    "L1-act3-probe-low.png",
+    "L1-start-mobile.png",
+    "L1-mid-mobile.png",
+    "L1-goal-mobile.png",
+    "L1-wide-mobile.png",
+    "L1-act1-probe-mobile.png",
+    "L1-act2-probe-mobile.png",
+    "L1-act2-umbral-mobile.png",
+    "L1-act3-probe-mobile.png",
+    "L1-act3-resolve-mobile.png",
+    "L1-countersun-west-mobile.png",
+    "L1-sightline-z10-mobile.png",
+    "L1-sightline-z82-mobile.png",
+    "L1-sightline-z210-mobile.png",
+    "L1-beat1-move-mobile.png",
+    "L1-beat2-jump-mobile.png",
+    "L1-beat3-interact-mobile.png",
+    "L1-beat4-lamps-mobile.png",
+    "L1-beat5-shade-mobile.png",
+    "L1-beat6-umbral-mobile.png",
+    "L1-beat7-clouds-mobile.png",
+    "L1-puzzle2-sluice-mobile.png",
+    "L1-puzzle3-twosuns-mobile.png",
+    "L1-start-high.png",
+    "L1-mid-high.png",
+    "L1-goal-high.png",
+    "L1-wide-high.png",
+    "L1-portrait-start-low.png",
+    "L1-portrait-mid-low.png",
+    "L1-portrait-goal-low.png",
+    "L1-portrait-start-mobile.png",
+    "L1-portrait-mid-mobile.png",
+    "L1-portrait-goal-mobile.png",
+    "L1-portrait-start-high.png"
+  ]
+}

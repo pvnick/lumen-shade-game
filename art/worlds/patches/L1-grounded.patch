@@ -1,14 +1,16 @@
 --- a/game/levels-v7.js
 +++ b/game/levels-v7.js
-@@ -1,6 +1,7 @@
+@@ -1,6 +1,9 @@
  // Lumen v7 redesigned levels (L1 First Light .. L8 The Rimeglass Crevasse).
  // Built on the real v7 engine (game/movers.js, game/zones.js, game/audio-hooks.js) with no stubs/shims.
  // Map convention: 1 cell = 4 m; harness x (along level) -> local +z (north), harness row z -> local x (middle row = 0).
 +import { buildWorld as buildFirstLightWorld, L1_THEME } from './assets/worlds/L1/first-light.world.js';
++import { L1_SPEC } from './assets/worlds/L1/L1-data.js';
++import { normalizeTerrain } from './assets/terrain/terrain-gen.js';
  
  const CELL = 4;
  const OFF = -60;
-@@ -298,9 +299,11 @@
+@@ -298,9 +301,11 @@
              const zm = OZ + (lz(x0) + lz(cx - 1)) / 2;
              const len = (cx - x0) * CELL;
              K.colBox(OX + lx(cz), -2, zm, CELL, 2, len, 0, { occlude: false, surface: w.floorSurface });
@@ -23,48 +25,256 @@
              x0 = -1;
            }
          }
-@@ -545,6 +548,8 @@
-   drainMul: 1.5,
-   floorSurface: 'grass',
-   floorColor: 0xb8c89a,
-+  hideFloorMesh: true,
-+  theme: L1_THEME,
-   rows: L1_ROWS,
-   roofMode: 'slab',
-   tunnelOpenWest: true,
-@@ -568,10 +573,15 @@
-     H.mover({ id: 'bloomEast', audioKind: 'cloud', motion: { type: 'path', points: [[7, 9, 316], [7, 9, 236]], period: 27, phase: 0.5, mode: 'loop' }, target: { kind: 'cloud', r: 6, sy: 0.35, t: 0.08, puffs: 5 } });
-   },
-   extraBuild: (K, w, B) => {
+@@ -519,61 +524,166 @@
+   return def;
+ }
+ 
+-// ================================================================ L1 First Light (expanded tutorial, absorbs Vale)
+-const L1_ROWS = [
+-  '##############################################################################',
+-  '###############...WW..........###############################................#',
+-  '###############...WW...WW.....#.................#############................#',
+-  '#S............L...WW...WW.....L.................Lrrrr^^^....L.WWWWWW..WWWWWW.G',
+-  '###############...WW...WW.....#.................#############................#',
+-  '###############........WW.....###############################................#',
+-  '##############################################################################',
+-];
+-
+-const L1_FIRST_LIGHT = makeLevel({
+-  id: 'v7-first-light',
+-  name: 'First Light',
+-  sub: 'Tutorial — Dawn Shrine, umbral hedges, drifting clouds, evening tunnel',
+-  goalName: 'First Bloom',
+-  intro: 'Wait at the <b>Dawn Shrine</b> (press <b>E</b> at any lamp) until the sun clears the Spine, walk around the umbral hedges, let the cloud pass, wait for the evening sun into the tunnel, and read the two cloud lanes.',
+-  outro: 'Foto reached the First Bloom.',
+-  origin: [21000, 0],
+-  day: 160,
+-  night: 40,
+-  startF: 0.10,
+-  rules: R(14),
+-  drainMul: 1.5,
+-  floorSurface: 'grass',
+-  floorColor: 0xb8c89a,
+-  rows: L1_ROWS,
+-  roofMode: 'slab',
+-  tunnelOpenWest: true,
+-  lampNames: ['Dawn Shrine', 'Hedgegate Lamp', 'Meadow Stone', 'Ledge Lamp', 'Bloom Lamp'],
+-  marks: [
+-    { f: 0.27, label: 'Spine', color: '#ffd98a' },
+-    { f: 0.72, label: 'Ledge', color: '#ffae6e' },
+-  ],
+-  rooms: [
+-    { id: 'r1_spine', cellRect: [1, 1, 14, 5], role: 'default' },
+-    { id: 'r2_hedges', cellRect: [15, 1, 30, 5], role: 'default' },
+-    { id: 'r3_meadow', cellRect: [31, 1, 48, 5], role: 'default' },
+-    { id: 'r4_ledge', cellRect: [49, 1, 60, 5], role: 'default' },
+-    { id: 'r5_bloom', cellRect: [61, 1, 77, 5], role: 'combine' },
+-  ],
+-  extraWalls: [{ height: 3, thick: 2, color: 0x8a8070, segments: [[3.2, 6, 3.2, 54]] }],
+-  mech: H => {
+-    H.mover({ id: 'meadowCloudA', audioKind: 'cloud', motion: { type: 'path', points: [[0, 9, 196], [0, 9, 96]], period: 33, phase: 0.0, mode: 'loop' }, target: { kind: 'cloud', r: 7, sy: 0.35, t: 0.08, puffs: 5 } });
+-    H.mover({ id: 'meadowCloudB', audioKind: 'cloud', motion: { type: 'path', points: [[0, 9, 210], [0, 9, 110]], period: 33, phase: 0.0, mode: 'loop' }, target: { kind: 'cloud', r: 7, sy: 0.35, t: 0.08, puffs: 5 } });
+-    H.mover({ id: 'bloomWest', audioKind: 'cloud', motion: { type: 'path', points: [[-7, 9, 316], [-7, 9, 236]], period: 27, phase: 0.0, mode: 'loop' }, target: { kind: 'cloud', r: 6, sy: 0.35, t: 0.08, puffs: 5 } });
+-    H.mover({ id: 'bloomEast', audioKind: 'cloud', motion: { type: 'path', points: [[7, 9, 316], [7, 9, 236]], period: 27, phase: 0.5, mode: 'loop' }, target: { kind: 'cloud', r: 6, sy: 0.35, t: 0.08, puffs: 5 } });
+-  },
+-  extraBuild: (K, w, B) => {
 -    // Meadow props from Vale pack (placed outside corridors so they never block nav or sun)
 -    B.placeArt(K, w, 'Tree_Oak_A', B.OX - 12, 0, B.OZ + 16, { s: 1.2, cast: false });
 -    B.placeArt(K, w, 'Tree_Oak_B', B.OX + 14, 0, B.OZ + 150, { s: 1.2, cast: false });
 -    B.placeArt(K, w, 'Cottage_Small', B.OX - 14, 0, B.OZ + 4, { yaw: 0.4, s: 1.1, cast: false });
-+    buildFirstLightWorld(K, w, B, {
-+      rows: L1_ROWS,
-+      extraWalls: [{ height: 3, thick: 2, color: 0x8a8070, segments: [[3.2, 6, 3.2, 54]] }],
-+      tunnelOpenWest: true,
-+      texBase: 'assets/worlds/tex/',
-+    });
-+  },
-+  tick: (w, K, dt, t) => {
-+    if (w._groundedWorld) w._groundedWorld.tick(dt, t);
-   },
- });
+-  },
+-});
++// ================================================================ L1 First Light (built directly from LD's final L1.json)
++function makeGroundedL1(spec) {
++  const [OX, OZ] = spec.origin || [21000, 0];
++  const refTerrain = normalizeTerrain(spec.terrain, [OX, OZ]);
++  const gAt = (lx, lz) => refTerrain.groundAt(OX + lx, OZ + lz);
++
++  // Snap walls to groundAt grouped by identical (id, y) so fence pairs share 1 draw call
++  // (keep westEscarpment as embedded invisible ridge occluder per L1.md)
++  const snappedWalls = [];
++  const wallBuckets = new Map();
++  for (const wl of (spec.walls || [])) {
++    if (wl.id === 'westEscarpment') continue;
++    for (const seg of (wl.segments || [])) {
++      const mx = 0.5 * (seg[0] + seg[2]);
++      const mz = 0.5 * (seg[1] + seg[3]);
++      const wy = +gAt(mx, mz).toFixed(2);
++      const key = `${wl.id}_${wy}`;
++      let bucket = wallBuckets.get(key);
++      if (!bucket) {
++        bucket = { ...wl, y: wy, segments: [] };
++        wallBuckets.set(key, bucket);
++        snappedWalls.push(bucket);
++      }
++      bucket.segments.push(seg);
++    }
++  }
++
++  // Drape umbral zone decals at groundAt(x, z) + 0.08 (CODER-L1.md)
++  const snappedZones = (spec.zones || []).map(zn => {
++    const sh = zn.shape || {};
++    const gy = gAt(sh.x ?? 0, sh.z ?? 0);
++    return {
++      ...zn,
++      y0: +(gy - 0.5).toFixed(3),
++      visY: +(gy + 0.08).toFixed(3),
++    };
++  });
++
++  const sl = spec.startLamp;
++  const startY = gAt(spec.spawn?.x ?? sl.x, spec.spawn?.z ?? sl.z);
++  const goalLamp = (spec.lamps || []).find(l => l.goal) || { x: 0, z: 254, name: 'First Bloom' };
++  const goalY = gAt(goalLamp.x, goalLamp.z);
++
++  return {
++    id: spec.id,
++    name: spec.name,
++    sub: 'Dawn meadow valley — tutorial & three-act First Light',
++    goalName: spec.goalName || 'First Bloom',
++    intro: spec.intro,
++    outro: 'Foto kindled the First Bloom.',
++    origin: [OX, OZ],
++    day: spec.day ?? 160,
++    night: spec.night ?? 40,
++    startF: spec.startF ?? 0.08,
++    floorY: -12,
++    killY: -6,
++    rules: spec.rules,
++    drainMul: spec.drainMul ?? 1.5,
++    theme: L1_THEME,
++    startLamp: { ...sl, y: +gAt(sl.x, sl.z).toFixed(3) },
++    start: [OX + (spec.spawn?.x ?? 0), +startY.toFixed(3), OZ + (spec.spawn?.z ?? 11.2), 0],
++    walls: snappedWalls,
++    movers: spec.movers || [],
++    zones: snappedZones,
++    suns: spec.suns,
++    marks: spec.marks || [],
++    rooms: spec.rooms || [],
++    swInit: () => (spec.swInit || [0, 0]).slice(),
++    build(K, w) {
++      const { THREE } = K;
++      w.bounds = [OX - 40, OX + 40, OZ - 10, OZ + 270];
++      w.floorSurface = 'grass';
++
++      // Build grounded world (exact L1.json heightfield, 5-surface splat + evilTint, skyline, groundcover, ART-L1 dressing, First Bloom spire)
++      buildFirstLightWorld(K, w, { OX, OZ, placeArt }, {
++        l1Spec: spec,
++        texBase: 'assets/worlds/tex/',
++      });
++
++      // Embedded West Escarpment occluder (y=1..13 inside west ridge, no box mesh poking out)
++      K.colBox(OX - 20, 1.0, OZ + 98, 4.0, 12.0, 196, 0, { collide: false, occlude: true });
++
++      // Lamps snapped to exact terrain.groundAt
++      for (const lp of (spec.lamps || [])) {
++        const ly = w.terrain.groundAt(OX + lp.x, OZ + lp.z);
++        K.lamp(OX + lp.x, ly, OZ + lp.z, lp.kind || 'post', lp.name);
++      }
++
++      // Goal bloom atop Bloom Knoll (paired with First Bloom +3.5 m spire from first-light.world.js)
++      const gx = OX + goalLamp.x, gz = OZ + goalLamp.z;
++      const g = new THREE.Group();
++      g.position.set(gx, goalY, gz);
++      w.group.add(g);
++      const pm = new THREE.MeshStandardMaterial({ color: 0xfff2c0, emissive: 0xffc860, emissiveIntensity: 1.6 });
++      const bloom = new THREE.Group();
++      bloom.position.y = 1.6;
++      g.add(bloom);
++      for (let i = 0; i < 6; i++) {
++        const p = new THREE.Mesh(new THREE.SphereGeometry(0.48, 10, 8), pm);
++        p.scale.set(0.5, 0.16, 1.1);
++        const a = (i / 6) * Math.PI * 2;
++        p.position.set(Math.sin(a) * 0.52, 0, Math.cos(a) * 0.52);
++        p.rotation.y = a;
++        bloom.add(p);
++      }
++      w.bloom = bloom;
++      w.goal = { x: gx, y: goalY, z: gz, r: 3.5 };
++
++      // Interactables snapped to groundAt
++      w.inter = w.inter || [];
++      w._bells = [];
++      for (const a of (spec.acts || [])) {
++        const ix = OX + a.x, iz = OZ + a.z;
++        const iy = w.terrain.groundAt(ix, iz);
++        let bellNode = null;
++        const propName = a.prop || (a.sfx === 'lever' ? 'Lever_Base' : null);
++        if (propName === 'Bell_Root') {
++          const bm = placeArt(K, w, propName, ix, iy, iz, { s: 1.0, clone: true, cast: false });
++          bellNode = bm ? bm.getObjectByName('Bell_Root_Bell') : null;
++        } else if (propName) {
++          placeArt(K, w, propName, ix, iy, iz, { s: 1.0, cast: false });
++        }
++        const bellRec = bellNode ? { node: bellNode, t: -1 } : null;
++        if (bellRec) w._bells.push(bellRec);
++        w.inter.push({
++          pos: new K.V3(ix, iy, iz),
++          r: a.r ?? 2.5,
++          sfx: a.sfx || 'lever',
++          label: () => a.label,
++          use: () => {
++            w.sw[a.sw] = a.kind === 'toggle' ? 1 - w.sw[a.sw] : (a.v ?? 1);
++            if (bellRec) bellRec.t = 0;
++          },
++          say: () => a.say || '',
++        });
++      }
++    },
++    reset(w) {
++      w.sw = (spec.swInit || [0, 0]).slice();
++      w._goalReached = false;
++      for (const b of (w._bells || [])) {
++        b.t = -1;
++        if (b.node) b.node.rotation.z = 0;
++      }
++    },
++    tick(w, K, dt, t) {
++      if (w.bloom) w.bloom.rotation.y += dt * 0.8;
++      for (const b of (w._bells || [])) {
++        if (b.t >= 0 && b.node) {
++          b.t += dt;
++          if (b.t > 2.2) { b.t = -1; b.node.rotation.z = 0; }
++          else b.node.rotation.z = Math.sin(b.t * 14) * Math.exp(-b.t * 1.8) * 0.32;
++        }
++      }
++      if (w._groundedWorld) w._groundedWorld.tick(dt, t);
++    },
++  };
++}
++
++const L1_FIRST_LIGHT = makeGroundedL1(L1_SPEC);
  
+ // ================================================================ L2 The Elder Canopy
+ const L2_ROWS = [
 --- a/game/main.js
 +++ b/game/main.js
-@@ -2090,6 +2090,9 @@
+@@ -1515,6 +1515,14 @@
+ const STEP = 0.5;
+ function findGround(x, z, maxY) {
+   let g = W.floorY, surf = null;
++  if (W.terrain && W.terrain.groundAt) {
++    const th = W.terrain.groundAt(x, z);
++    if (th <= maxY + 0.35 && th > g) {
++      g = th;
++      const sid = W.terrain.surfaceAt ? W.terrain.surfaceAt(x, z) : 0;
++      surf = sid === 2 ? 'stone' : sid === 1 ? 'dirt' : 'grass';
++    }
++  }
+   for (const b of boxes) {
+     if (b.lip || b.y1 > maxY || b.y1 < g || (b.y1 === g && (!b.surface || surf))) continue;
+     const px = x - b.x, pz = z - b.z, lx = b.c * px - b.s * pz, lz = b.s * px + b.c * pz;
+@@ -2090,6 +2098,9 @@
          v7CounterSun.update(camera, sunDir, { mode, eclipse: eVis.approach, travel: v7TravelTmp.set(0, 0, 1) });
        }
      }
 +    if (W._groundedWorld && W._groundedWorld.applySky) {
-+      W._groundedWorld.applySky({ skyU, fog: scene.fog, hemi, sun, counterSun: v7CounterSun, checkpoint });
++      W._groundedWorld.applySky({ skyU, fog: scene.fog, hemi, sun, counterSun: v7CounterSun, checkpoint, dayFrac: f, goalReached: !!W._goalReached });
 +    }
    } else if (v7fx) {
      v7fx.umbral.uSwell.value = 0;
      v7fx.umbral.uPulse.value = 0;
-@@ -2203,7 +2206,7 @@
+@@ -2203,7 +2214,7 @@
    dTints, lTints, PLAT, BOXG, CYLG, shaftGeo, shaftMat, fogMat, sunDir, sunExposure, transmit, rayBox, raySph, setSunAt, embers, smoke, C,
    get root() { return root; }, get boxes() { return boxes; }, get occ() { return occ; }, get cyls() { return cyls; }, get lamps() { return lamps; },
    // MOBILE v6.2: levels.js branches on 'high' | 'low' only, so mobile uses the low-detail art path
@@ -73,7 +283,7 @@
    // /MOBILE v6.2
    flashHint: (t, s) => flashHint(t, s), nearLamp: p => nearLamp(p), sfx, nudge: (pos, dur, slow) => cameraNudge(pos, dur, slow),
    get ctl() { return ctl(); },
-@@ -2978,7 +2981,7 @@
+@@ -2978,7 +2989,7 @@
      // /V7 ENGINE
    }
    beaconCrystal.rotation.y += dt; beaconCrystal.position.y = 3 + Math.sin(animT * 1.5) * 0.25;

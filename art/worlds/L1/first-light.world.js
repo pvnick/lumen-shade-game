@@ -203,13 +203,13 @@ function buildFirstBloomBeacon(THREE, gx, gy, gz, quality) {
   grp.position.set(gx, gy, gz);
 
   // 1) Sculpted warm sunlit stone-gold spire rising +3.6 m above Bloom Knoll (top at y = gy + 3.6 = 8.1 m)
-  const spireGeo = new THREE.CylinderGeometry(0.14, 0.52, 3.3, 6, 1);
-  spireGeo.translate(0, 1.65, 0);
+  const spireGeo = new THREE.CylinderGeometry(0.18, 0.58, 3.5, 6, 1);
+  spireGeo.translate(0, 1.75, 0);
   const spireMat = new THREE.MeshStandardMaterial({
     color: 0xffe6a8,
-    emissive: 0xffb84d,
-    emissiveIntensity: 0.65,
-    roughness: 0.55,
+    emissive: 0xffc055,
+    emissiveIntensity: 0.85,
+    roughness: 0.5,
     metalness: 0.1,
     fog: false, // readable beacon silhouette from z=10 (244 m away!)
   });
@@ -219,25 +219,25 @@ function buildFirstBloomBeacon(THREE, gx, gy, gz, quality) {
   spire.receiveShadow = false;
   grp.add(spire);
 
-  // 2) Radiant golden crown crystal at +3.7 m (unmistakable landmark against both dawn sky & bruised violet Act 3 sky)
-  const crownGeo = new THREE.OctahedronGeometry(0.68, 0);
-  crownGeo.scale(0.85, 1.45, 0.85);
+  // 2) Radiant golden crown crystal at +3.9 m + soft skyward golden light-beam so it gleams clearly at z=10 & z=82
+  const crownGeo = new THREE.OctahedronGeometry(0.85, 0);
+  crownGeo.scale(0.85, 1.55, 0.85);
   const crownMat = new THREE.MeshBasicMaterial({
-    color: 0xfff0b0,
+    color: 0xfff3b8,
     fog: false,
   });
   const crown = new THREE.Mesh(crownGeo, crownMat);
   crown.name = 'FirstBloomCrown';
-  crown.position.y = 3.85;
+  crown.position.y = 4.05;
   grp.add(crown);
 
-  // 3) Soft additive skyward glow column/halo (reads clearly at 244 m distance without blowing out close-up)
-  const haloGeo = new THREE.CylinderGeometry(0.95, 1.65, 6.2, 12, 1, true);
-  haloGeo.translate(0, 3.1, 0);
+  // Tapered translucent golden beacon ray rising gently into the dawn sky (unmistakable north star from z=10, 82, 210)
+  const haloGeo = new THREE.CylinderGeometry(0.55, 1.85, 13.5, 10, 1, true);
+  haloGeo.translate(0, 6.75, 0);
   const haloMat = new THREE.MeshBasicMaterial({
-    color: 0xffda7a,
+    color: 0xffd978,
     transparent: true,
-    opacity: quality === 'low' ? 0.16 : 0.22,
+    opacity: quality === 'low' ? 0.22 : 0.28,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
     side: THREE.DoubleSide,
@@ -248,8 +248,8 @@ function buildFirstBloomBeacon(THREE, gx, gy, gz, quality) {
   halo.renderOrder = 4;
   grp.add(halo);
 
-  // 4) Ground sanctuary aura + expanding gold pulse ring for b6_relight_resolve
-  const pulseGeo = new THREE.RingGeometry(0.8, 1.6, 36);
+  // 3) Expanding gold pulse ring for b6_relight_resolve (hidden during Act 1-2 -> 0 draw calls until resolve)
+  const pulseGeo = new THREE.RingGeometry(0.8, 1.8, 32);
   pulseGeo.rotateX(-Math.PI / 2);
   const pulseMat = new THREE.MeshBasicMaterial({
     color: 0xffe48a,
@@ -263,6 +263,7 @@ function buildFirstBloomBeacon(THREE, gx, gy, gz, quality) {
   pulse.name = 'FirstBloomPulse';
   pulse.position.y = 0.14;
   pulse.renderOrder = 5;
+  pulse.visible = false;
   grp.add(pulse);
 
   let pulseT = -1;
@@ -271,25 +272,28 @@ function buildFirstBloomBeacon(THREE, gx, gy, gz, quality) {
     crown,
     haloMat,
     spireMat,
-    triggerPulse() { pulseT = 0; },
+    triggerPulse() { pulseT = 0; pulse.visible = true; },
     update(dt, t, resolveK = 0) {
       crown.rotation.y = t * 0.9;
-      crown.position.y = 3.85 + Math.sin(t * 2.0) * 0.18;
-      spireMat.emissiveIntensity = 0.65 + 0.55 * resolveK + 0.12 * Math.sin(t * 2.4);
-      haloMat.opacity = (quality === 'low' ? 0.16 : 0.22) + 0.16 * resolveK;
+      crown.position.y = 4.05 + Math.sin(t * 2.0) * 0.18;
+      spireMat.emissiveIntensity = 0.85 + 0.65 * resolveK + 0.12 * Math.sin(t * 2.4);
+      haloMat.opacity = (quality === 'low' ? 0.22 : 0.28) + 0.18 * resolveK;
       if (resolveK > 0.5 && pulseT < 0) pulseT = 0;
-      if (pulseT >= 0) {
+      if (pulseT >= 0 && resolveK > 0.05) {
+        pulse.visible = true;
         pulseT += dt;
         const u = (pulseT % 3.2) / 3.2;
         const sc = 1.0 + u * 18.0;
         pulse.scale.set(sc, 1, sc);
-        pulseMat.opacity = Math.sin(u * Math.PI) * (0.42 * Math.max(0.25, resolveK));
+        pulseMat.opacity = Math.sin(u * Math.PI) * (0.45 * resolveK);
+      } else {
+        pulse.visible = false;
       }
     },
   };
 }
 
-// Shallow pastel stream shimmer inside Meadow Brook & Sluice Ditch (visual cue for 2 m jump gap; non-colliding)
+// Shallow pastel stream shimmer inside Meadow Brook & Sluice Ditch (merged into 1 draw call; non-colliding)
 function buildWaterRibbons(THREE, OX, OZ) {
   const mat = new THREE.MeshStandardMaterial({
     color: 0x9cd0d8,
@@ -298,26 +302,34 @@ function buildWaterRibbons(THREE, OX, OZ) {
     transparent: true,
     opacity: 0.72,
   });
-  const grp = new THREE.Group();
-  grp.name = 'L1WaterRibbons';
-
-  // Meadow Brook (z=36..38.2, |x|<=10, bed y=0.2 -> water surface at y=0.38)
-  const brook = new THREE.Mesh(new THREE.PlaneGeometry(20.6, 2.2), mat);
-  brook.rotation.x = -Math.PI / 2;
-  brook.position.set(OX, 0.38, OZ + 37.1);
-  brook.receiveShadow = true;
-  brook.castShadow = false;
-  grp.add(brook);
-
-  // Sluice Ditch (z=189..191, x=-12..-5, bed y=2.2 -> water surface at y=2.36)
-  const ditch = new THREE.Mesh(new THREE.PlaneGeometry(7.4, 2.1), mat);
-  ditch.rotation.x = -Math.PI / 2;
-  ditch.position.set(OX - 8.5, 2.36, OZ + 190.0);
-  ditch.receiveShadow = true;
-  ditch.castShadow = false;
-  grp.add(ditch);
-
-  return grp;
+  // Two horizontal quads merged into 1 BufferGeometry (1 draw call)
+  const pos = new Float32Array([
+    // Meadow Brook (z=36..38.2, |x|<=10.3, y=0.38)
+    OX - 10.3, 0.38, OZ + 36.0,
+    OX + 10.3, 0.38, OZ + 36.0,
+    OX + 10.3, 0.38, OZ + 38.2,
+    OX - 10.3, 0.38, OZ + 38.2,
+    // Sluice Ditch (z=188.95..191.05, x=-12.2..-4.8, y=2.36)
+    OX - 12.2, 2.36, OZ + 188.95,
+    OX - 4.8,  2.36, OZ + 188.95,
+    OX - 4.8,  2.36, OZ + 191.05,
+    OX - 12.2, 2.36, OZ + 191.05,
+  ]);
+  const nor = new Float32Array([
+    0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0,
+    0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0,
+  ]);
+  const idx = [0, 2, 1, 0, 3, 2, 4, 6, 5, 4, 7, 6];
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  g.setIndex(idx);
+  g.computeBoundingSphere();
+  const mesh = new THREE.Mesh(g, mat);
+  mesh.name = 'L1WaterRibbons';
+  mesh.receiveShadow = true;
+  mesh.castShadow = false;
+  return mesh;
 }
 
 // Subtle L1 VFX polish (tames blown-out lamp halos on Low/Mobile while keeping warm rings crisp)

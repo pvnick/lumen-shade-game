@@ -1,4 +1,5 @@
-// Capture AFTER verification shots, perf numbers, per-beat shots, and Act 1-3 greyscale/evilTint probes for L1.
+// Capture AFTER verification shots, perf numbers, sight-line checks, per-beat shots,
+// and Act 1-3 + Resolve greyscale/evilTint probes for L1 (against LD's final L1.json).
 // Usage: node art/worlds/tools/shoot_l1.mjs [port]
 import { createRequire } from 'module';
 import fs from 'fs';
@@ -58,25 +59,32 @@ async function placeAndShoot(page, filename, cfg) {
     const G = window.__game;
     const W = G.world;
     const OX = W.def.origin[0], OZ = W.def.origin[1];
+    const gAt = (lx, lz) => (W.terrain && W.terrain.groundAt) ? W.terrain.groundAt(OX + lx, OZ + lz) : 0;
+
     window.__l1ActOverride = c.actOverride !== undefined ? c.actOverride : null;
     if (c.f != null) G.setTime(c.f);
-    if (c.pos) G.teleport(OX + c.pos[0], c.pos[1], OZ + c.pos[2]);
+    if (c.pos) {
+      const py = c.pos[1] === 'ground' ? gAt(c.pos[0], c.pos[2]) : c.pos[1];
+      G.teleport(OX + c.pos[0], py, OZ + c.pos[2]);
+    }
     if (c.yaw != null) G.yaw = c.yaw;
     if (c.pitch != null) G.pitch = c.pitch;
     if (c.dist != null) G.dist = c.dist;
-    G.frame(c.steps ?? 16, false);
+    G.frame(c.steps ?? 14, false);
 
-    // Optional manual free-camera override (for high wide establishing view)
+    // Optional manual free-camera override (for wide establishing or west-horizon Counter-Sun check)
     if (c.camPos && c.camLook) {
-      G.K.camera.position.set(OX + c.camPos[0], c.camPos[1], OZ + c.camPos[2]);
-      G.K.camera.lookAt(OX + c.camLook[0], c.camLook[1], OZ + c.camLook[2]);
+      const cy = c.camPos[1] === 'ground+eye' ? gAt(c.camPos[0], c.camPos[2]) + 1.8 : c.camPos[1];
+      const ly = c.camLook[1] === 'ground+1' ? gAt(c.camLook[0], c.camLook[2]) + 1.0 : c.camLook[1];
+      G.K.camera.position.set(OX + c.camPos[0], cy, OZ + c.camPos[2]);
+      G.K.camera.lookAt(OX + c.camLook[0], ly, OZ + c.camLook[2]);
       G.K.camera.updateMatrixWorld(true);
     }
 
-    // Optional live evilTint verification patch on grounded terrain (proves K.v7EvilTint.patch(groundMat) works)
+    // Live evilTint verification on grounded terrain (proves K.v7EvilTint.patch(groundMat) works on Mobile/Low)
     if (c.evilProbe && G.v7 && G.v7.evilTint) {
       const px = G.P.pos.x, pz = G.P.pos.z;
-      const ex = OX + c.evilProbe.lx, ez = OZ + c.evilProbe.lz, er = c.evilProbe.r ?? 4.5;
+      const ex = OX + c.evilProbe.lx, ez = OZ + c.evilProbe.lz, er = c.evilProbe.r ?? 4.2;
       G.v7.evilTint.update(
         px, pz,
         (x, z, dtOff) => {
@@ -84,14 +92,13 @@ async function placeAndShoot(page, filename, cfg) {
           if (dtOff === 0) return d < er ? 0.92 : 0;
           return d < er + 2.4 ? 0.85 : 0;
         },
-        { rows: 24, threshold: 0.5, lead: 2.75 }
+        { rows: 24, threshold: 0.26, lead: 2.75 }
       );
       G.v7.evilTint.uniforms.uEvilRect.value.w = 1;
-    } else if (G.v7 && G.v7.evilTint) {
+    } else if (G.v7 && G.v7.evilTint && !c.keepLiveEvil) {
       G.v7.evilTint.uniforms.uEvilRect.value.w = 0;
     }
 
-    // Render without ticking update() again if custom cam or evilProbe is active
     if (c.camPos || c.evilProbe) {
       G.frame(0, true);
     } else {
@@ -105,20 +112,11 @@ async function placeAndShoot(page, filename, cfg) {
       const T = G.K.THREE;
       const vw = window.innerWidth, vh = window.innerHeight;
       const v = new T.Vector3();
-      const th = W.terrain;
       for (const [name, p] of Object.entries(c.probes)) {
         const wx = OX + p[0], wz = OZ + p[2];
         let wy = p[1];
-        if (wy === 'ground' && th) {
-          // Sample height from terrain
-          const gx = Math.max(0, Math.min(th.size[0], (wx - th.origin[0]) / th.res));
-          const gz = Math.max(0, Math.min(th.size[1], (wz - th.origin[1]) / th.res));
-          const ix = Math.min(Math.floor(gx), th.size[0] - 1);
-          const iz = Math.min(Math.floor(gz), th.size[1] - 1);
-          const fx = gx - ix, fz = gz - iz, st = th.size[0] + 1, h = th.heights;
-          const h00 = h[iz * st + ix], h10 = h[iz * st + ix + 1], h01 = h[(iz + 1) * st + ix], h11 = h[(iz + 1) * st + ix + 1];
-          wy = fz >= fx ? h00 + (h11 - h01) * fx + (h01 - h00) * fz : h00 + (h10 - h00) * fx + (h11 - h10) * fz;
-        }
+        if (wy === 'ground') wy = gAt(p[0], p[2]);
+        else if (typeof wy === 'string' && wy.startsWith('ground+')) wy = gAt(p[0], p[2]) + parseFloat(wy.slice(7));
         v.set(wx, wy, wz).project(cam);
         proj[name] = {
           x: Math.round((v.x * 0.5 + 0.5) * vw),
@@ -131,15 +129,22 @@ async function placeAndShoot(page, filename, cfg) {
 
     const info = G.info();
     const wStats = W._groundedWorld ? W._groundedWorld.stats : null;
-    const act = W._groundedWorld ? W._groundedWorld.actState?.act : null;
-    return { info, wStats, act, proj };
+    const actSt = W._groundedWorld ? W._groundedWorld.actState : null;
+    return {
+      info,
+      wStats,
+      act: actSt?.act ?? null,
+      beat: actSt?.beatId ?? null,
+      csMode: actSt?.counterSunMode ?? null,
+      proj,
+    };
   }, cfg);
 
   const outPath = path.join(OUT_DIR, filename);
   await page.screenshot({ path: outPath });
   report.shots.push(filename);
   if (cfg.probes) report.probes[filename] = res.proj;
-  console.log(`shot ${filename} | calls=${res.info.calls} tris=${res.info.tris} act=${res.act}`);
+  console.log(`shot ${filename.padEnd(32)} | calls=${String(res.info.calls).padStart(3)} tris=${String(res.info.tris).padStart(6)} act=${res.act} beat=${res.beat} cs=${res.csMode}`);
   return res;
 }
 
@@ -147,87 +152,109 @@ async function placeAndShoot(page, filename, cfg) {
 for (const q of ['low', 'mobile', 'high']) {
   const { page, errs } = await openGame(q, { width: 844, height: 390 });
 
-  // Exact start view (matching BEFORE baseline at startF = 0.10, pos = Dawn Shrine)
+  // Start view: Dawn Shrine meadow vista (slightly forward of shrine pillar so camera never clips pillar)
   const startRes = await placeAndShoot(page, `L1-start-${q}.png`, {
-    pos: [0, 0, 4], yaw: Math.PI, pitch: 0.36, dist: 7.5, f: 0.10, steps: 20, actOverride: { progress: 0, pushback: 0 },
+    pos: [1.4, 'ground', 12.6], yaw: Math.PI - 0.14, pitch: 0.24, dist: 7.4, f: 0.08, steps: 18,
+    actOverride: 'b1_dawn',
   });
   report.perf[q] = startRes.info;
   report.worldStats[q] = startRes.wStats;
 
-  // Mid-level: Meadow Stone / Hedges vista
+  // Mid-level: Bramble Meadow / Umbral hedges + moving clouds (Act 2)
   await placeAndShoot(page, `L1-mid-${q}.png`, {
-    pos: [0, 0, 118], yaw: Math.PI, pitch: 0.34, dist: 8.0, f: 0.38, steps: 14, actOverride: { progress: 0.5, pushback: 0 },
+    pos: [1.5, 'ground', 140], yaw: Math.PI - 0.08, pitch: 0.28, dist: 8.2, f: 0.34, steps: 14,
+    actOverride: 'b4_creeping_dark',
   });
 
-  // Goal approach: Bloom sanctuary & First Bloom
+  // Goal approach: Two-Sun Basin -> Bloom Knoll & First Bloom (Act 3)
   await placeAndShoot(page, `L1-goal-${q}.png`, {
-    pos: [0, 0, 286], yaw: Math.PI, pitch: 0.32, dist: 8.5, f: 0.52, steps: 14, actOverride: { progress: 1.0, pushback: 0.4 },
+    pos: [0, 'ground', 238], yaw: Math.PI, pitch: 0.22, dist: 8.5, f: 0.48, steps: 14,
+    actOverride: 'b5_gaze_opens',
   });
 
-  // High wide establishing shot (mobile & high) showing grounded valley & zero voids to horizon
+  // High wide establishing shot (mobile & high) showing full grounded valley & zero voids to horizon
   if (q !== 'low') {
     await placeAndShoot(page, `L1-wide-${q}.png`, {
-      pos: [0, 0, 80], f: 0.34, steps: 8, actOverride: { progress: 0, pushback: 0 },
-      camPos: [-34, 28, -10], camLook: [4, 2, 130],
+      pos: [0, 'ground', 82], f: 0.16, steps: 8, actOverride: 'b1_dawn',
+      camPos: [-32, 34, -8], camLook: [2, 2, 130],
     });
   }
 
-  // On Mobile & Low: Three-Act + Greyscale + EvilTint probe shots
+  // On Mobile & Low: Three-Act + Resolve + Greyscale + EvilTint probe shots
   if (q === 'mobile' || q === 'low') {
-    // Act 1 probe: facing +Z from z=52 (flat sunlit path, sunlit west bank slope, spine shade, W hedge ahead)
+    // Act 1 probe: Stile Yard — sunlit flat path, sunlit west bank slope (~18 deg), cairnEave ordinary shade
     await placeAndShoot(page, `L1-act1-probe-${q}.png`, {
-      pos: [0, 0, 56], yaw: Math.PI, pitch: 0.38, dist: 8.5, f: 0.14, steps: 14,
-      actOverride: { progress: 0.0, pushback: 0 },
+      pos: [1.5, 'ground', 65], yaw: Math.PI + 0.12, pitch: 0.30, dist: 8.2, f: 0.12, steps: 14,
+      actOverride: 'b1_dawn',
       probes: {
-        sunFlat: [0, 0, 65],
-        sunSlope: [-4.0, 'ground', 62],
-        shadeSpine: [0.5, 0, 52],
-        wWall: [-1.0, 0.22, 74],
+        sunFlat: [0.0, 'ground', 76],
+        sunSlope: [-14.0, 'ground', 77],
+        shadeCairn: [3.6, 'ground', 71],
       },
     });
-    // Act 2 probe: quiet red-violet Counter-Sun on horizon + meadow cloud shadow + bank slope
+    // Act 2 probe: Stile Lamp -> Spine Hollow (quiet rise smudge, spineWall shade, sunlit west lane, west slope)
     await placeAndShoot(page, `L1-act2-probe-${q}.png`, {
-      pos: [0, 0, 126], yaw: Math.PI, pitch: 0.24, dist: 8.0, f: 0.35, steps: 14,
-      actOverride: { progress: 0.5, pushback: 0 },
+      pos: [-2.2, 'ground', 86], yaw: Math.PI - 0.12, pitch: 0.26, dist: 8.2, f: 0.25, steps: 14,
+      actOverride: 'b3_quiet_rise',
       probes: {
-        sunFlat: [-3.0, 0, 136],
-        sunSlope: [-8.0, 'ground', 138],
-        shadeCloud: [0.0, 0, 152],
+        sunFlat: [-3.2, 'ground', 98],
+        sunSlope: [-12.0, 'ground', 100],
+        shadeSpine: [1.0, 'ground', 96],
       },
     });
-    // Act 3 probe: opposing Counter-Sun + W wall + sunlit slope + LIVE evilTint patch on grounded terrain!
+    // Act 2b probe: Bramble Meadow (sunlit path + sunlit slope + umbralIntro W wall)
+    await placeAndShoot(page, `L1-act2-umbral-${q}.png`, {
+      pos: [2.2, 'ground', 137], yaw: Math.PI + 0.10, pitch: 0.32, dist: 8.2, f: 0.34, steps: 14,
+      actOverride: 'b4_creeping_dark',
+      probes: {
+        sunFlat: [4.5, 'ground', 146],
+        sunSlope: [16.5, 'ground', 150],
+        wWall: [-2.5, 'ground+0.25', 144],
+      },
+    });
+    // Act 3 probe: Two-Sun Basin (past Crestwatch Lamp post!) — full Counter-Sun + live evilTint + W wall + sunlit slope
     await placeAndShoot(page, `L1-act3-probe-${q}.png`, {
-      pos: [-5.5, 0, 246], yaw: Math.PI - 0.12, pitch: 0.30, dist: 8.2, f: 0.48, steps: 14,
-      actOverride: { progress: 1.0, pushback: 0 },
-      evilProbe: { lx: -4.5, lz: 257, r: 3.4 },
+      pos: [0.5, 'ground', 214], yaw: Math.PI + 0.08, pitch: 0.28, dist: 7.8, f: 0.46, steps: 14,
+      actOverride: 'b5_gaze_opens',
+      evilProbe: { lx: 2.5, lz: 223, r: 3.4 },
       probes: {
-        sunFlat: [-7.5, 0, 253],
-        sunSlope: [-12.0, 'ground', 256],
-        evilGround: [-4.5, 0, 257],
-        wWall: [0.0, 0.22, 258],
+        sunFlat: [-4.5, 'ground', 223],
+        sunSlope: [-16.0, 'ground', 227],
+        evilGround: [2.5, 'ground', 223],
+        wWall: [-1.5, 'ground+0.25', 220],
       },
     });
-    // Act 3 Relieved (after lighting Bloom Lamp)
+    // Act 3 Relight Resolve: First Bloom golden pulse + 30% cleared fog + Counter-Sun parked low-west
     if (q === 'mobile') {
-      await placeAndShoot(page, `L1-act3-relieved-${q}.png`, {
-        pos: [-5.5, 0, 246], yaw: Math.PI - 0.12, pitch: 0.24, dist: 8.2, f: 0.48, steps: 10,
-        actOverride: { progress: 1.0, pushback: 1.0 },
+      await placeAndShoot(page, `L1-act3-resolve-${q}.png`, {
+        pos: [0, 'ground', 244], yaw: Math.PI - 0.35, pitch: 0.16, dist: 8.5, f: 0.54, steps: 14,
+        actOverride: 'b6_relight_resolve',
+      });
+      // Explicit Counter-Sun low-west horizon shot from Two-Sun Basin looking WNW
+      await placeAndShoot(page, `L1-countersun-west-${q}.png`, {
+        pos: [0, 'ground', 226], yaw: Math.PI * 0.5 + 0.15, pitch: 0.06, dist: 7.5, f: 0.46, steps: 12,
+        actOverride: 'b5_gaze_opens',
       });
     }
   }
 
-  // Per-beat Mobile screenshots (all 8 beats)
+  // Per-beat & sight-line Mobile screenshots (all tutorial beats + 3 sight-line verifications)
   if (q === 'mobile') {
     const beats = [
-      ['beat1-move', [0, 0, 8], Math.PI, 0.34, 0.28, { progress: 0 }],
-      ['beat2-jump', [0, 0, 28], Math.PI, 0.34, 0.28, { progress: 0 }],
-      ['beat3-interact', [0, 0, 44], Math.PI, 0.32, 0.28, { progress: 0 }],
-      ['beat4-lamps', [0, 0, 56], Math.PI, 0.34, 0.30, { progress: 0 }],
-      ['beat5-shade', [0, 0, 64], Math.PI, 0.36, 0.14, { progress: 0 }],
-      ['beat6-umbral', [4, 0, 74], Math.PI + 0.25, 0.36, 0.34, { progress: 0.15 }],
-      ['beat7-clouds', [0, 0, 134], Math.PI, 0.30, 0.38, { progress: 0.5 }],
-      ['beat7-tunnel', [0, 0, 192], Math.PI, 0.28, 0.74, { progress: 0.55 }],
-      ['beat8-combine', [-5, 0, 244], Math.PI - 0.08, 0.30, 0.50, { progress: 1.0 }],
+      // Sight lines to First Bloom from z=10, z=82, z=210 (offset slightly off lamp post so horizon + golden beacon clearly in frame)
+      ['sightline-z10',    [1.6, 'ground', 10.5], Math.PI - 0.08, 0.12, 0.08, 'b1_dawn'],
+      ['sightline-z82',    [1.4, 'ground', 83.0], Math.PI - 0.06, 0.12, 0.25, 'b3_quiet_rise'],
+      ['sightline-z210',   [1.4, 'ground', 211.5], Math.PI - 0.05, 0.12, 0.46, 'b5_gaze_opens'],
+      // Tutorial beats 1..7 + Combination puzzles 1..3
+      ['beat1-move',       [1.4, 'ground', 12.6], Math.PI - 0.14, 0.24, 0.08, 'b1_dawn'],
+      ['beat2-jump',       [0, 'ground', 31],   Math.PI, 0.30, 0.12, 'b1_dawn'],
+      ['beat3-interact',   [0, 'ground', 54],   Math.PI, 0.28, 0.14, 'b1_dawn'],
+      ['beat4-lamps',      [1.2, 'ground', 79], Math.PI - 0.08, 0.26, 0.25, 'b3_quiet_rise'],
+      ['beat5-shade',      [-2, 'ground', 96],  Math.PI, 0.30, 0.28, 'b3_quiet_rise'],
+      ['beat6-umbral',     [2, 'ground', 138],  Math.PI, 0.32, 0.34, 'b4_creeping_dark'],
+      ['beat7-clouds',     [0, 'ground', 156],  Math.PI, 0.30, 0.36, 'b4_creeping_dark'],
+      ['puzzle2-sluice',   [-2, 'ground', 184], Math.PI + 0.18, 0.30, 0.40, 'b4_creeping_dark'],
+      ['puzzle3-twosuns',  [0.5, 'ground', 214], Math.PI, 0.26, 0.46, 'b5_gaze_opens'],
     ];
     for (const [id, pos, yaw, pitch, f, actOv] of beats) {
       await placeAndShoot(page, `L1-${id}-mobile.png`, {
@@ -244,14 +271,14 @@ for (const q of ['low', 'mobile', 'high']) {
 for (const q of ['low', 'mobile', 'high']) {
   const { page, errs } = await openGame(q, { width: 412, height: 915, isMobile: true, hasTouch: true });
   await placeAndShoot(page, `L1-portrait-start-${q}.png`, {
-    pos: [0, 0, 4], yaw: Math.PI, pitch: 0.36, dist: 8.0, f: 0.10, steps: 16, actOverride: { progress: 0, pushback: 0 },
+    pos: [1.4, 'ground', 12.6], yaw: Math.PI - 0.14, pitch: 0.24, dist: 7.8, f: 0.08, steps: 14, actOverride: 'b1_dawn',
   });
   if (q !== 'high') {
     await placeAndShoot(page, `L1-portrait-mid-${q}.png`, {
-      pos: [0, 0, 118], yaw: Math.PI, pitch: 0.34, dist: 8.0, f: 0.38, steps: 12, actOverride: { progress: 0.5, pushback: 0 },
+      pos: [0, 'ground', 138], yaw: Math.PI, pitch: 0.28, dist: 8.2, f: 0.34, steps: 12, actOverride: 'b4_creeping_dark',
     });
     await placeAndShoot(page, `L1-portrait-goal-${q}.png`, {
-      pos: [0, 0, 286], yaw: Math.PI, pitch: 0.32, dist: 8.5, f: 0.52, steps: 12, actOverride: { progress: 1.0, pushback: 0.4 },
+      pos: [0, 'ground', 238], yaw: Math.PI, pitch: 0.24, dist: 8.5, f: 0.48, steps: 12, actOverride: 'b5_gaze_opens',
     });
   }
   if (errs.length) report.errors.push({ q, viewport: '412x915', errs: errs.slice(0, 8) });

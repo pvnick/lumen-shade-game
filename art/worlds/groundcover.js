@@ -62,34 +62,41 @@ function distToSegSq(px, pz, ax, az, bx, bz) {
   return (px - cx) * (px - cx) + (pz - cz) * (pz - cz);
 }
 
-// Cheap crossed-quad grass tuft (4 tris total, vertex-colored pastel spring meadow blades)
+// Graceful 4-blade tapered spring-meadow grass tuft (8 tiny tris total, double-faced FrontSide with UP normals
+// so directional light NEVER turns backfaces black like Three.js DoubleSide MeshLambertMaterial does).
 function makeCrossedTuftGeometry(THREE) {
   const pos = [];
   const nor = [];
   const col = [];
   const uvs = [];
   const idx = [];
-  const w = 0.44, h = 0.54;
-  const cBot = [0.48, 0.62, 0.38];
-  const cTop = [0.78, 0.90, 0.58];
+  // Warm spring meadow base -> bright sunlit pastel tip (matches meadow_grass.webp)
+  const cBot = [0.46, 0.59, 0.34];
+  const cTip = [0.76, 0.87, 0.54];
 
-  const angles = [0, Math.PI / 2.2];
-  for (let k = 0; k < 2; k++) {
-    const a = angles[k];
-    const dx = Math.cos(a) * w * 0.5;
-    const dz = Math.sin(a) * w * 0.5;
+  const blades = [
+    { ang: 0.15, w: 0.11, h: 0.44, lean: 0.12, ox: -0.04, oz: 0.02 },
+    { ang: 1.72, w: 0.10, h: 0.38, lean: 0.10, ox: 0.05, oz: -0.03 },
+    { ang: 3.25, w: 0.11, h: 0.48, lean: 0.14, ox: 0.02, oz: 0.05 },
+    { ang: 4.82, w: 0.09, h: 0.33, lean: 0.09, ox: -0.05, oz: -0.04 },
+  ];
+
+  for (const bl of blades) {
+    const ca = Math.cos(bl.ang), sa = Math.sin(bl.ang);
+    const dx = -sa * bl.w * 0.5, dz = ca * bl.w * 0.5;
+    const tipX = bl.ox + ca * bl.lean;
+    const tipZ = bl.oz + sa * bl.lean;
+    // Front face & back face both get normal (0, 1, 0) so grass stays softly lit from every viewing angle
     const b = pos.length / 3;
     pos.push(
-      -dx, 0, -dz,
-      dx, 0, dz,
-      dx * 1.18, h, dz * 1.18,
-      -dx * 1.18, h, -dz * 1.18
+      bl.ox - dx, 0, bl.oz - dz,
+      bl.ox + dx, 0, bl.oz + dz,
+      tipX, bl.h, tipZ
     );
-    // Upward-biased normals so grass tufts stay cleanly in the sunlit greyscale tier
-    for (let i = 0; i < 4; i++) nor.push(0, 1, 0);
-    col.push(...cBot, ...cBot, ...cTop, ...cTop);
-    uvs.push(0, 0, 1, 0, 1, 1, 0, 1);
-    idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
+    nor.push(0, 1, 0, 0, 1, 0, 0, 1, 0);
+    col.push(...cBot, ...cBot, ...cTip);
+    uvs.push(0, 0, 1, 0, 0.5, 1);
+    idx.push(b, b + 1, b + 2, b, b + 2, b + 1);
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -105,7 +112,7 @@ function makeTuftMaterial(THREE, wind, windUniform, cutoff) {
   const uWind = windUniform || { value: 0 };
   const mat = new THREE.MeshLambertMaterial({
     vertexColors: true,
-    side: THREE.DoubleSide,
+    side: THREE.FrontSide,
   });
   if (wind || cutoff > 0) {
     mat.onBeforeCompile = sh => {
