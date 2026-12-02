@@ -523,9 +523,9 @@ function makeLevel(spec) {
 const L1_ROWS = [
   '##############################################################################',
   '###############...WW..........###############################................#',
-  '###############...WW...WW.....#.................#############................#',
-  '#S............L...WW...WW.....L.................Lrrrr^^^....L.WWWWWW..WWWWWW.G',
-  '###############...WW...WW.....#.................#############................#',
+  '###############...WW...WW.....#...............###############................#',
+  '#S............L...WW...WW.....L...............Lrrrrrrrrrr^^^L.WWWWWW..WWWWWW.G',
+  '###############...WW...WW.....#...............###############................#',
   '###############........WW.....###############################................#',
   '##############################################################################',
 ];
@@ -556,11 +556,11 @@ const L1_FIRST_LIGHT = makeLevel({
   rooms: [
     { id: 'r1_spine', cellRect: [1, 1, 14, 5], role: 'default' },
     { id: 'r2_hedges', cellRect: [15, 1, 30, 5], role: 'default' },
-    { id: 'r3_meadow', cellRect: [31, 1, 48, 5], role: 'default' },
-    { id: 'r4_ledge', cellRect: [49, 1, 60, 5], role: 'default' },
+    { id: 'r3_meadow', cellRect: [31, 1, 46, 5], role: 'default' },
+    { id: 'r4_ledge', cellRect: [47, 1, 60, 5], role: 'default' },
     { id: 'r5_bloom', cellRect: [61, 1, 77, 5], role: 'combine' },
   ],
-  extraWalls: [{ height: 3, thick: 2, color: 0x8a8070, segments: [[3.2, 6, 3.2, 54]] }],
+  extraWalls: [{ height: 3, thick: 2, color: 0x8a8070, segments: [[3.2, 20, 3.2, 54]] }],
   mech: H => {
     H.mover({ id: 'meadowCloudA', audioKind: 'cloud', motion: { type: 'path', points: [[0, 9, 196], [0, 9, 96]], period: 33, phase: 0.0, mode: 'loop' }, target: { kind: 'cloud', r: 7, sy: 0.35, t: 0.08, puffs: 5 } });
     H.mover({ id: 'meadowCloudB', audioKind: 'cloud', motion: { type: 'path', points: [[0, 9, 210], [0, 9, 110]], period: 33, phase: 0.0, mode: 'loop' }, target: { kind: 'cloud', r: 7, sy: 0.35, t: 0.08, puffs: 5 } });
