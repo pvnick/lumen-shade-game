@@ -921,6 +921,89 @@ export function createZones(K, w, zoneSpecs, origin, ctx, umbralWallBoxes = []) 
     }
   }
 
+  // Visual-only: don't paint static umbral slabs/veils through water or gap volumes
+  // or down the banks of a later terrain cut (e.g. L1 driftHedgeW, laid out east of
+  // the pre-729c9c4 narrow ditch, now crossing the full-lane sluice bed). Gameplay
+  // zone volumes are unchanged. After subtracting water/gap footprints, keep only
+  // the parts of each rect that still sit near the original plateau.
+  const waterAabbs = [];
+  for (const b of (w.def && w.def.colBoxes) || []) {
+    if (!(b.water || b.gap)) continue;
+    const pad = 0.05;
+    waterAabbs.push([
+      OX + b.x - b.w * 0.5 - pad, OZ + (b.z ?? 0) - b.d * 0.5 - pad,
+      OX + b.x + b.w * 0.5 + pad, OZ + (b.z ?? 0) + b.d * 0.5 + pad,
+    ]);
+  }
+  const aabbCut = (ax0, az0, ax1, az1, bx0, bz0, bx1, bz1) => {
+    const ix0 = Math.max(ax0, bx0), iz0 = Math.max(az0, bz0);
+    const ix1 = Math.min(ax1, bx1), iz1 = Math.min(az1, bz1);
+    if (ix1 <= ix0 || iz1 <= iz0) return [[ax0, az0, ax1, az1]];
+    const out = [];
+    if (az0 < iz0) out.push([ax0, az0, ax1, iz0]);
+    if (iz1 < az1) out.push([ax0, iz1, ax1, az1]);
+    if (ax0 < ix0) out.push([ax0, iz0, ix0, iz1]);
+    if (ix1 < ax1) out.push([ix1, iz0, ax1, iz1]);
+    return out;
+  };
+  const keepPlateauRuns = (x0, z0, x1, z1) => {
+    if (!w.terrain) return [[x0, z0, x1, z1]];
+    const step = 0.25, drop = 0.25;
+    const zs = [];
+    for (let z = z0; z < z1 - 1e-6; z += step) zs.push(z);
+    zs.push(z1);
+    const gyAt = (x, z) => w.terrain.groundAt(x, z);
+    let plateau = -Infinity;
+    const gys = zs.map(z => {
+      let g = Math.max(gyAt(x0, z), gyAt((x0 + x1) * 0.5, z), gyAt(x1, z));
+      if (g > plateau) plateau = g;
+      return g;
+    });
+    // include the original corners so a rect already down in a bed doesn't keep itself
+    plateau = Math.max(plateau, gyAt(x0, z0), gyAt(x1, z0), gyAt(x0, z1), gyAt(x1, z1));
+    const floor = plateau - drop;
+    const runs = [];
+    let run0 = null;
+    for (let i = 0; i < zs.length; i++) {
+      if (gys[i] >= floor) {
+        if (run0 == null) run0 = (i === 0) ? z0 : (zs[i - 1] + zs[i]) * 0.5;
+      } else if (run0 != null) {
+        const run1 = (zs[i - 1] + zs[i]) * 0.5;
+        if (run1 - run0 >= 0.2) runs.push([x0, run0, x1, run1]);
+        run0 = null;
+      }
+    }
+    if (run0 != null && z1 - run0 >= 0.2) runs.push([x0, run0, x1, z1]);
+    return runs;
+  };
+  if ((waterAabbs.length || w.terrain) && staticWallRects.length) {
+    const split = [];
+    for (const r of staticWallRects) {
+      const [cx, cz, bw, bd, yaw = 0, ...rest] = r;
+      if (yaw) { split.push(r); continue; }
+      const x0 = cx - bw * 0.5, z0 = cz - bd * 0.5, x1 = cx + bw * 0.5, z1 = cz + bd * 0.5;
+      const overlapsWater = waterAabbs.some(wtr => x0 < wtr[2] && x1 > wtr[0] && z0 < wtr[3] && z1 > wtr[1]);
+      if (!overlapsWater) { split.push(r); continue; }
+      let pieces = [[x0, z0, x1, z1]];
+      for (const water of waterAabbs) {
+        const next = [];
+        for (const p of pieces) next.push(...aabbCut(p[0], p[1], p[2], p[3], water[0], water[1], water[2], water[3]));
+        pieces = next;
+      }
+      const kept = [];
+      for (const p of pieces) kept.push(...keepPlateauRuns(p[0], p[1], p[2], p[3]));
+      for (const [x0, z0, x1, z1] of kept) {
+        const ww = x1 - x0, dd = z1 - z0;
+        // Drop skinny leftover slivers: a 1.5 m veil on a pad shallower than 1.5 m
+        // reads as a black rectangle hanging over the new ditch (L1 driftHedgeW south lip).
+        if (ww < 1.5 || dd < 1.5) continue;
+        split.push([(x0 + x1) * 0.5, (z0 + z1) * 0.5, ww, dd, 0, ...rest]);
+      }
+    }
+    staticWallRects.length = 0;
+    staticWallRects.push(...split);
+  }
+
   // Merge all static ground-level umbral wall rects into ONE V7FX umbralBand (3 draw calls total per level)
   let staticWallBand = null;
   if (fx && staticWallRects.length) {
