@@ -1788,7 +1788,7 @@ addEventListener('keydown', e => {
     else if (state === 'play') press('jump');
   }
   if (e.code === 'Enter') {
-    if (state === 'start' && !isMenuOpen()) { e.preventDefault(); startGame(V7_LEVEL ?? firstUnsolved()); return; }
+    if (state === 'start' && !isMenuOpen()) { e.preventDefault(); startGame(V7_LEVEL ?? firstUnsolved(), { defer: true }); return; }
     if (state === 'levelwon') press('confirm');
     else if (state === 'dead' && deadT > deadUiT() && !isMenuOpen()) press('confirm');
   }
@@ -2106,11 +2106,16 @@ function startGame(level, opts = {}) {
   // Interactive Play must return from the click/key handler immediately: building L1 (and the first
   // 3D frame, plus requestPointerLock) on the same turn blocked Playwright for >8s under 4x/20x throttle
   // once the L1 pack and modelled walls were in the boot path. Tests / autoplay stay synchronous.
-  if (FAST || CAPTURE || opts.gesture === false) { finish(); return; }
-  setTimeout(() => { Promise.resolve(loadL1PacksIfNeeded()).catch(() => {}).then(finish); }, 0);
+  // Default is synchronous (__game.startGame, autoplay, ?fast). Defer only from the title Play/Enter
+  // DOM handlers so Playwright's click can finish before L1 decode/build/pointer-lock.
+  if (opts.defer && !FAST && !CAPTURE && opts.gesture !== false) {
+    setTimeout(() => { Promise.resolve(loadL1PacksIfNeeded()).catch(() => {}).then(finish); }, 0);
+    return;
+  }
+  finish();
 }
 // V7 ENGINE
-$('playBtn').addEventListener('click', () => startGame(V7_LEVEL ?? firstUnsolved()));
+$('playBtn').addEventListener('click', () => startGame(V7_LEVEL ?? firstUnsolved(), { defer: true }));
 // /V7 ENGINE
 { const btn = $('muteBtn'), vol = $('vol'), lbl = $('musicLbl');
   music.onChange(s => { btn.classList.toggle('off', s.muted); vol.value = Math.round(s.volume * 100); lbl.textContent = s.muted ? 'Music off' : `Music ${Math.round(s.volume * 100)}%`; });
@@ -3477,7 +3482,7 @@ document.getElementById('levelsBtn')?.removeEventListener('click', earlyLevelsCl
 removeEventListener('keydown', earlyKeyDown);
 // V7 ENGINE
 if (params.has('autoplay')) startGame(V7_LEVEL ?? undefined, { gesture: false });
-else if (pendingStartAction === 'play') startGame(V7_LEVEL ?? firstUnsolved());
+else if (pendingStartAction === 'play') startGame(V7_LEVEL ?? firstUnsolved(), { defer: true });
 else if (pendingStartAction === 'levels') toggleLevelMenu();
 pendingStartAction = null;
 // /V7 ENGINE
