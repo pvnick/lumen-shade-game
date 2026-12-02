@@ -6,16 +6,15 @@ All modules are dependency-free ES modules that take `THREE` as a parameter (com
 
 ---
 
-## Quick start for Coder (v7-terrain 0a1ab7b)
+## Quick start for Coder (v7-terrain dda750f)
 
 ```
 cd <repo>   # on v7-terrain
-cp art/terrain/terrain-gen.js game/assets/terrain/terrain-gen.js
-cp art/worlds/{dressing,groundcover,skyline}.js game/assets/worlds/
-cp art/worlds/L1/{acts,first-light.world}.js game/assets/worlds/L1/
-git apply art/worlds/patches/v7t-grade-blackfloor.patch
+cp art/worlds/dressing.js art/worlds/groundcover.js art/worlds/skyline.js game/assets/worlds/
+cp art/worlds/L1/first-light.world.js game/assets/worlds/L1/
+git apply art/worlds/patches/v7t-hud.patch      # CSS only, appends to game/mobile.css
 ```
-Do NOT copy `art/worlds/L1/L1-data.js` (identical heights to Coder's resync; art copy is only a mirror) and do not apply anything in `patches/obsolete/`. The art modules are a three-way merge of our pass 3 with Coder's edits (water ribbons, maxSlopeDeg=20, v00-v11 groundAt). Test: load `?level=1` on q=low/mobile/high, console clean, call counts as in section 4.
+Changes vs art 7b23580 (what you integrated): `dressing.js` (cottage palette converted sRGB->linear: Low/Mobile roofs are terracotta, walls 164-174 grey instead of 195-207), `first-light.world.js` (First Bloom ray scales with camera distance so the beacon reads from spawn; no extra draw calls), `patches/v7t-hud.patch`. `terrain-gen.js`, `acts.js`, `groundcover.js`, `skyline.js`, `L1-data.js` are unchanged. Nothing in `patches/obsolete/` should be applied.
 
 ## 1. File Copy Locations (into `game/`)
 

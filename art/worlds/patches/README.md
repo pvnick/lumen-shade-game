@@ -1,6 +1,3 @@
-# Patches (verified `git apply --check` against v7-terrain 0a1ab7b, 2026-12-02 06:3x ET)
-- `v7t-grade-blackfloor.patch` — applies cleanly to v7-terrain 0a1ab7b (1-line GradeShader hunk in game/main.js). The only live patch.
-- `obsolete/` (do NOT apply; kept for history):
-  - `L1-grounded.patch` — against release-v7 bf20d31; Coder integrated this at 2436086.
-  - `v7t-bank-ease.patch` — Coder applied the bank eases and maxSlopeDeg=20 in 767692f.
-  - `L1-hud.patch` — against release-v7; Coder's polish-1b (fe69675) fixed the mobile HUD/toast overlaps, so a v7t-hud.patch is not needed now.
+# Patches (checked with `git apply --check` against v7-terrain dda750f, 2026-12-02)
+- `v7t-hud.patch` — applies cleanly to dda750f. CSS only (appends to game/mobile.css): on touch, hides the goal pill while a tutorial toast is showing (they overlapped in portrait, same top offset, and in landscape) and keeps the landscape toast clear of the top-right Restart/Gfx/Menu buttons (toast now 146..504 px at 844 wide, buttons start at 514).
+- `obsolete/` (do NOT apply): `L1-grounded.patch`, `v7t-bank-ease.patch`, `L1-hud.patch` (superseded by Coder's own commits) and `v7t-grade-blackfloor.patch` (already in dda750f).
