@@ -24,12 +24,24 @@ import {
   counterSunDir,
 } from './acts.js';
 import { createSunDiscs, registerSunSpec, sunPositions, evilDiscState } from '../suns.js';
-import { makeWallHook, makeWallExtras, upgradeL1Props, buildWater } from '../props.js';
+import { makeWallHook, makeWallExtras, upgradeL1Props, buildWater, waterEdgeStones } from '../props.js';
 
 // Brook + Sluice ditch (local). Water surfaces sit on the terrain beds; collision is LD's water colBoxes (Coder), never a mesh.
+// v7.1.2 (design/levels 729c9c4, ART-L1.md "Water"): the brook ribbon is centred on its box (z 37.0), the ditch spans the whole lane.
 export const L1_WATERS = [
-  { id: 'brook', x: 0, y: 0.38, z: 37.1, w: 20.6, d: 2.2 },
-  { id: 'sluice', x: -8.5, y: 2.36, z: 190.0, w: 7.4, d: 2.1 },
+  { id: 'brook', x: 0, y: 0.38, z: 37.0, w: 20.0, d: 2.2 },
+  { id: 'sluice', x: 0, y: 2.36, z: 190.0, w: 29.6, d: 2.1 },
+];
+// Mirror of L1.json `waterEdges` (729c9c4). `def.waterEdges` / spec.waterEdges wins when the level data carries it.
+export const L1_WATER_EDGES = [
+  { id: 'brookEdge', colBox: 'brookWater', surfaceY: 0.38, deepWater: { color: '#2f7d93', opacity: 0.9, edgeColor: '#c8f0f0' },
+    foamBand: [{ x0: -10, x1: 10, z: 35.95, width: 0.45 }, { x0: -10, x1: 10, z: 38.05, width: 0.45 }],
+    stones: { kit: ['Rock_A', 'Rock_B'], rows: [{ z: 35.35 }, { z: 38.75 }], x0: -9.4, x1: 9.4, step: 2.4, jitter: 0.35, scale: [0.45, 0.7], keepClear: [-1.6, 1.6] },
+    reeds: { kit: 'Grass_Tall', z: [35.5, 38.5], count: 14 } },
+  { id: 'ditchEdge', colBox: 'sluiceWater', surfaceY: 2.36, deepWater: { color: '#2f7d93', opacity: 0.9, edgeColor: '#c8f0f0' },
+    foamBand: [{ x0: -14.5, x1: 14.5, z: 188.95, width: 0.45 }, { x0: -14.5, x1: 14.5, z: 191.05, width: 0.45 }],
+    stones: { kit: ['Rock_A', 'Rock_B'], rows: [{ z: 188.3 }, { z: 191.7 }], x0: -13.6, x1: 13.6, step: 2.7, jitter: 0.35, scale: [0.45, 0.7], keepClear: [-8.9, -6.1] },
+    reeds: { kit: 'Grass_Tall', z: [188.4, 191.6], count: 18 } },
 ];
 import { L1_SPEC } from './L1-data.js';
 
@@ -452,9 +464,10 @@ export function buildWorld(K, w, B, opts = {}) {
   w.group.add(builtTerrain.skirtMesh);
 
   // Meadow Brook & Sluice Ditch water (animated surface, foam edges; 1 draw call — replaces the flat ribbons)
+  const waterEdges = (spec && spec.waterEdges) || L1_WATER_EDGES;
   let water = null;
   if (spec && spec.terrain) {
-    water = buildWater(K, L1_WATERS, [OX, OZ], quality);
+    water = buildWater(K, L1_WATERS, [OX, OZ], quality, waterEdges);
     w.group.add(water.mesh);
   }
 
@@ -522,6 +535,8 @@ export function buildWorld(K, w, B, opts = {}) {
       dressingPlaced += res.length;
     }
   }
+  // Water-edge Rock_A/B stones (L1.json waterEdges): same merged Rocks bucket as the rest of the dressing = 0 extra draw calls
+  if (useMerged) for (const st of waterEdgeStones(waterEdges, [OX, OZ], sampleH, quality)) placedDressing.push(st);
   let mergedDressing = null;
   if (useMerged && placedDressing.length) {
     mergedDressing = buildMergedDressing(THREE, K.lib, placedDressing, { quality });
@@ -541,7 +556,7 @@ export function buildWorld(K, w, B, opts = {}) {
   //     gates / clouds / latch are swapped once attachV7 has built them (first tick). Colliders are untouched.
   const wallHook = makeWallHook(K, w, quality);
   w.artWallGeo = wallHook;
-  const wallExtras = makeWallExtras(K, w, quality, { zones: spec?.zones || [], waters: L1_WATERS, origin: [OX, OZ] });
+  const wallExtras = makeWallExtras(K, w, quality, { zones: spec?.zones || [], waters: L1_WATERS, edges: waterEdges, origin: [OX, OZ] });
   w.artWallExtra = wallExtras;
   let propsUpgraded = null;
 

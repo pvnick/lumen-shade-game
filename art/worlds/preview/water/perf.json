@@ -1,0 +1,151 @@
+{
+ "note": "calls/tris from G.info() at 12 camera placements; before = 7714cb6+0001..0004 with L1.json 729c9c4 data, after = +0005",
+ "before": {
+  "brook-approach-high": {
+   "calls": 105,
+   "tris": 253154,
+   "fog": null,
+   "errs": []
+  },
+  "brook-approach-mobile": {
+   "calls": 88,
+   "tris": 123564,
+   "fog": null,
+   "errs": []
+  },
+  "brook-approach-low": {
+   "calls": 72,
+   "tris": 110519,
+   "fog": null,
+   "errs": []
+  },
+  "brook-high-high": {
+   "calls": 105,
+   "tris": 253154,
+   "fog": null,
+   "errs": []
+  },
+  "brook-high-mobile": {
+   "calls": 88,
+   "tris": 123564,
+   "fog": null,
+   "errs": []
+  },
+  "brook-high-low": {
+   "calls": 72,
+   "tris": 110519,
+   "fog": null,
+   "errs": []
+  },
+  "ditch-high-high": {
+   "calls": 82,
+   "tris": 238524,
+   "fog": null,
+   "errs": []
+  },
+  "ditch-high-mobile": {
+   "calls": 73,
+   "tris": 109670,
+   "fog": null,
+   "errs": []
+  },
+  "ditch-high-low": {
+   "calls": 57,
+   "tris": 96625,
+   "fog": null,
+   "errs": []
+  },
+  "ditch-side-high": {
+   "calls": 83,
+   "tris": 238526,
+   "fog": null,
+   "errs": []
+  },
+  "ditch-side-mobile": {
+   "calls": 74,
+   "tris": 109672,
+   "fog": null,
+   "errs": []
+  },
+  "ditch-side-low": {
+   "calls": 58,
+   "tris": 96627,
+   "fog": null,
+   "errs": []
+  }
+ },
+ "after": {
+  "brook-approach-high": {
+   "calls": 105,
+   "tris": 281726,
+   "fog": null,
+   "errs": []
+  },
+  "brook-approach-mobile": {
+   "calls": 88,
+   "tris": 143006,
+   "fog": null,
+   "errs": []
+  },
+  "brook-approach-low": {
+   "calls": 72,
+   "tris": 126557,
+   "fog": null,
+   "errs": []
+  },
+  "brook-high-high": {
+   "calls": 105,
+   "tris": 281726,
+   "fog": null,
+   "errs": []
+  },
+  "brook-high-mobile": {
+   "calls": 88,
+   "tris": 143006,
+   "fog": null,
+   "errs": []
+  },
+  "brook-high-low": {
+   "calls": 72,
+   "tris": 126557,
+   "fog": null,
+   "errs": []
+  },
+  "ditch-high-high": {
+   "calls": 82,
+   "tris": 267096,
+   "fog": null,
+   "errs": []
+  },
+  "ditch-high-mobile": {
+   "calls": 73,
+   "tris": 129112,
+   "fog": null,
+   "errs": []
+  },
+  "ditch-high-low": {
+   "calls": 57,
+   "tris": 112663,
+   "fog": null,
+   "errs": []
+  },
+  "ditch-side-high": {
+   "calls": 83,
+   "tris": 267098,
+   "fog": null,
+   "errs": []
+  },
+  "ditch-side-mobile": {
+   "calls": 74,
+   "tris": 129114,
+   "fog": null,
+   "errs": []
+  },
+  "ditch-side-low": {
+   "calls": 58,
+   "tris": 112665,
+   "fog": null,
+   "errs": []
+  }
+ }
+}

@@ -27,3 +27,7 @@ Scope (Paul, 10:17 PM ET Dec 1): L1 First Light is tonight's vertical slice (daw
   - The Act 3 "flat magenta grid" turned out to be the v7fx evilTint cell texture. Patch 0004 adds an opt-in soft look (`def.art.organicTint`): ragged edges and a violet darkening. The tint-mesh wash is now dark violet.
   - Mobile walls now use the Low cut and LOD1. That brought the Mobile tri delta down from +17% to +11%.
   - Results: draw calls are equal or lower in every view and tier; tris +8–9% Low, +11–12% Mobile, +14–15% High; 0 page errors. Patches 0001–0004 pass `git apply --check` on 7714cb6, and `tests/orbit-sky.mjs` and `tests/movers.mjs` PASS. `v7t-hud.patch` moved to obsolete because it is already in main (ac7c52b).
+
+
+## 2026-12-02 evening - L1 water readability (LD 729c9c4) -> patch 0005
+Full-lane ditch ribbon, deep teal 0.9, foam bands on both faces (same mesh), Rock_A/B edge stones (merged Rocks bucket) + Grass_Tall reeds (walls mesh), 0 extra draw calls on Low/Mobile/High; tris +16k/+19k/+29k. Stones low-profile (<=0.7 m) for hazard visibility. Shots and perf in preview/water/. See patches/l1-orbit-7714cb6/README.md.
