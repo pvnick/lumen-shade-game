@@ -1,0 +1,55 @@
+{
+ "blindWalk": {
+  "endState": "dead",
+  "z": 47.9,
+  "minMeter": 0,
+  "cause": "shade",
+  "t": 24
+ },
+ "blindSprint": {
+  "endState": "play",
+  "z": 66.1,
+  "minMeter": 30,
+  "cause": null,
+  "t": 23
+ },
+ "afterDeath": {
+  "state": "dead",
+  "cause": "shade",
+  "deaths": 1,
+  "hint": "Foto went dark\n    The shade drank the last of his light. Foto will rekindle at the Dawn Shrine.\n   ",
+  "deadShown": false
+ },
+ "afterRespawn": {
+  "state": "play",
+  "z": 4,
+  "meter": 100,
+  "status": "lamp",
+  "f": 0.151,
+  "hint": "Foto rekindles at the Dawn Shrine (levers and the sun stay as they were). Press E to wait for the next window.",
+  "prompt": "Press E: wait here (hold E to skip)"
+ },
+ "restIntent": {
+  "waiting": true,
+  "resting": false,
+  "status": "lamp"
+ },
+ "restClear": {
+  "steps": 135,
+  "realSecWaiting": 2.3,
+  "f": 0.269
+ },
+ "afterWaitWalk": {
+  "z": 56,
+  "state": "play",
+  "minMeter": 92,
+  "status": "lamp"
+ },
+ "sunSkipInfo": {
+  "active": false,
+  "until": null,
+  "reason": null,
+  "atLamp": false
+ },
+ "canSkip": false
+}

@@ -1,0 +1,3243 @@
+{
+ "early_click": {
+  "early": {
+   "t": 1825,
+   "game": false,
+   "stamp": [
+    "v7.0.1 · a48ffc5",
+    "v7.0.1 · a48ffc5",
+    "v7.0.1 · a48ffc5",
+    "v7.0.1 · a48ffc5"
+   ],
+   "art": "Loading art…",
+   "ac": 0
+  },
+  "e2": {
+   "t": 1885,
+   "game": false,
+   "state": null
+  },
+  "tReady": 5250,
+  "acBeforeGesture": 1,
+  "after": {
+   "state": "play",
+   "startHidden": true,
+   "card": true,
+   "level": 1,
+   "ac": 1,
+   "acStates": [
+    [
+     2209,
+     "running"
+    ]
+   ],
+   "art": null
+  },
+  "audioWarnings": 0,
+  "errors": []
+ },
+ "early_enter": {
+  "early": {
+   "t": 597,
+   "game": false,
+   "stamp": [
+    "v7.0.1 · a48ffc5",
+    "v7.0.1 · a48ffc5",
+    "v7.0.1 · a48ffc5",
+    "v7.0.1 · a48ffc5"
+   ],
+   "art": "Loading art…",
+   "ac": 0
+  },
+  "e2": {
+   "t": 625,
+   "game": false,
+   "state": null
+  },
+  "tReady": 4243,
+  "acBeforeGesture": 1,
+  "after": {
+   "state": "play",
+   "startHidden": true,
+   "card": true,
+   "level": 1,
+   "ac": 1,
+   "acStates": [
+    [
+     879,
+     "running"
+    ]
+   ],
+   "art": null
+  },
+  "audioWarnings": 0,
+  "errors": []
+ },
+ "titleIdle": {
+  "beforePlay": {
+   "ac": 0,
+   "state": "start",
+   "info": {
+    "objects": 14,
+    "occluders": 563,
+    "boxes": 165,
+    "calls": 0,
+    "tris": 0
+   },
+   "art": null,
+   "canvasPix": "1280x720"
+  },
+  "afterPlay": {
+   "ac": 1,
+   "states": [
+    [
+     6420,
+     "running"
+    ]
+   ],
+   "state": "play",
+   "level": 1,
+   "card": true
+  }
+ },
+ "l1_desktop": {
+  "cardOn": {
+   "goalCallout": {
+    "text": "",
+    "vis": false,
+    "rect": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "bg": "rgba(8, 12, 28, 0.82)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 1px 4px",
+    "color": "rgb(255, 244, 210)",
+    "fs": "15px"
+   },
+   "hint": {
+    "text": "",
+    "vis": false,
+    "rect": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "bg": "rgba(8, 12, 26, 0.58)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 1px 4px, rgb(0, 0, 0) 0px 0px 6px",
+    "color": "rgb(255, 255, 255)",
+    "fs": "16px"
+   },
+   "prompt": {
+    "text": "",
+    "vis": false,
+    "rect": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "bg": "rgba(10, 14, 28, 0.68)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 1px 4px, rgb(0, 0, 0) 0px 0px 6px",
+    "color": "rgb(255, 233, 168)",
+    "fs": "18px"
+   },
+   "dist": {
+    "text": "First Light · First Bloom: 304 m · R: restart · L: levels",
+    "vis": true,
+    "rect": [
+     927,
+     672,
+     329,
+     24
+    ],
+    "bg": "rgba(8, 12, 26, 0.58)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 1px 4px, rgb(0, 0, 0) 0px 0px 6px",
+    "color": "rgb(255, 255, 255)",
+    "fs": "13px"
+   },
+   "musicLbl": {
+    "text": "Music 60%",
+    "vis": true,
+    "rect": [
+     170,
+     109,
+     60,
+     17
+    ],
+    "bg": "rgba(0, 0, 0, 0)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 1px 4px, rgb(0, 0, 0) 0px 0px 6px",
+    "color": "rgb(255, 255, 255)",
+    "fs": "12px"
+   },
+   "music": {
+    "text": "♫Music 60%",
+    "vis": true,
+    "rect": [
+     24,
+     98,
+     216,
+     38
+    ],
+    "bg": "rgba(8, 12, 26, 0.55)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 1px 4px, rgb(0, 0, 0) 0px 0px 6px",
+    "color": "rgb(255, 255, 255)",
+    "fs": "12px"
+   },
+   "qual": {
+    "text": "Graphics: High (Q to switch)",
+    "vis": true,
+    "rect": [
+     1084,
+     647,
+     172,
+     21
+    ],
+    "bg": "rgba(8, 12, 26, 0.48)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 1px 4px, rgb(0, 0, 0) 0px 0px 6px",
+    "color": "rgb(255, 255, 255)",
+    "fs": "12px"
+   },
+   "lampArrowWrap": {
+    "text": "",
+    "vis": false,
+    "rect": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "bg": "rgba(12, 14, 26, 0.65)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 0px 6px",
+    "color": "rgb(255, 233, 168)",
+    "fs": "14px"
+   },
+   "hudBottom": {
+    "text": "",
+    "vis": false,
+    "rect": [
+     640,
+     694,
+     0,
+     0
+    ],
+    "bg": "rgba(0, 0, 0, 0)",
+    "bdf": "none",
+    "shadow": "none",
+    "color": "rgb(255, 255, 255)",
+    "fs": "16px"
+   },
+   "lvlCard": {
+    "text": "Level 1 · Tutorial\n  First Light\n  Tutorial — Dawn Shrine, umbral hedges, drifting clouds,",
+    "vis": true,
+    "rect": [
+     252,
+     115,
+     776,
+     273
+    ],
+    "bg": "rgba(0, 0, 0, 0)",
+    "bdf": "none",
+    "shadow": "none",
+    "color": "rgb(255, 255, 255)",
+    "fs": "16px"
+   },
+   "lvlCardG": {
+    "text": "✦ Goal: Reach the First Bloom (304 m)",
+    "vis": true,
+    "rect": [
+     489,
+     254,
+     301,
+     29
+    ],
+    "bg": "rgba(255, 211, 77, 0.14)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 1px 4px",
+    "color": "rgb(255, 230, 156)",
+    "fs": "14px"
+   },
+   "lvlToast": {
+    "text": "",
+    "vis": false,
+    "rect": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "bg": "rgba(8, 12, 28, 0.8)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 0px 8px",
+    "color": "rgb(255, 246, 216)",
+    "fs": "15px"
+   },
+   "status": {
+    "text": "✦ LAMPLIGHT",
+    "vis": true,
+    "rect": [
+     24,
+     62,
+     174,
+     30
+    ],
+    "bg": "rgba(0, 0, 0, 0)",
+    "bdf": "none",
+    "shadow": "rgba(0, 0, 0, 0.8) 0px 0px 8px",
+    "color": "rgb(255, 179, 92)",
+    "fs": "22px"
+   },
+   "meterWrap": {
+    "text": "LUMINESCENCE",
+    "vis": true,
+    "rect": [
+     24,
+     22,
+     242,
+     37
+    ],
+    "bg": "rgba(0, 0, 0, 0)",
+    "bdf": "none",
+    "shadow": "none",
+    "color": "rgb(255, 255, 255)",
+    "fs": "16px"
+   }
+  },
+  "cardText": {
+   "N": "Level 1 · Tutorial",
+   "T": "First Light",
+   "G": "✦ Goal: Reach the First Bloom (304 m)",
+   "I": "Wait at the Dawn Shrine (press E at any lamp) until the sun clears the Spine, walk around the umbral hedges, let the cloud pass, wait for the evening sun into the tunnel, and read the two cloud lanes.",
+   "P": "Press any key to begin"
+  },
+  "hudStart": {
+   "goalCallout": {
+    "text": "✦ Goal: Reach the First Bloom (304 m)",
+    "vis": true,
+    "rect": [
+     480,
+     18,
+     320,
+     34
+    ],
+    "bg": "rgba(8, 12, 28, 0.82)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 1px 4px",
+    "color": "rgb(255, 244, 210)",
+    "fs": "15px"
+   },
+   "hint": {
+    "text": "",
+    "vis": false,
+    "rect": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "bg": "rgba(8, 12, 26, 0.58)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 1px 4px, rgb(0, 0, 0) 0px 0px 6px",
+    "color": "rgb(255, 255, 255)",
+    "fs": "16px"
+   },
+   "prompt": {
+    "text": "Press E: wait here (hold E to skip)",
+    "vis": true,
+    "rect": [
+     487,
+     658,
+     307,
+     36
+    ],
+    "bg": "rgba(10, 14, 28, 0.68)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 1px 4px, rgb(0, 0, 0) 0px 0px 6px",
+    "color": "rgb(255, 233, 168)",
+    "fs": "18px"
+   },
+   "dist": {
+    "text": "First Light · First Bloom: 304 m · R: restart · L: levels",
+    "vis": true,
+    "rect": [
+     927,
+     672,
+     329,
+     24
+    ],
+    "bg": "rgba(8, 12, 26, 0.58)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 1px 4px, rgb(0, 0, 0) 0px 0px 6px",
+    "color": "rgb(255, 255, 255)",
+    "fs": "13px"
+   },
+   "musicLbl": {
+    "text": "Music 60%",
+    "vis": true,
+    "rect": [
+     170,
+     109,
+     60,
+     17
+    ],
+    "bg": "rgba(0, 0, 0, 0)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 1px 4px, rgb(0, 0, 0) 0px 0px 6px",
+    "color": "rgb(255, 255, 255)",
+    "fs": "12px"
+   },
+   "music": {
+    "text": "♫Music 60%",
+    "vis": true,
+    "rect": [
+     24,
+     98,
+     216,
+     38
+    ],
+    "bg": "rgba(8, 12, 26, 0.55)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 1px 4px, rgb(0, 0, 0) 0px 0px 6px",
+    "color": "rgb(255, 255, 255)",
+    "fs": "12px"
+   },
+   "qual": {
+    "text": "Graphics: High (Q to switch)",
+    "vis": true,
+    "rect": [
+     1084,
+     647,
+     172,
+     21
+    ],
+    "bg": "rgba(8, 12, 26, 0.48)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 1px 4px, rgb(0, 0, 0) 0px 0px 6px",
+    "color": "rgb(255, 255, 255)",
+    "fs": "12px"
+   },
+   "lampArrowWrap": {
+    "text": "",
+    "vis": false,
+    "rect": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "bg": "rgba(12, 14, 26, 0.65)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 0px 6px",
+    "color": "rgb(255, 233, 168)",
+    "fs": "14px"
+   },
+   "hudBottom": {
+    "text": "Press E: wait here (hold E to skip)",
+    "vis": true,
+    "rect": [
+     487,
+     658,
+     307,
+     36
+    ],
+    "bg": "rgba(0, 0, 0, 0)",
+    "bdf": "none",
+    "shadow": "none",
+    "color": "rgb(255, 255, 255)",
+    "fs": "16px"
+   },
+   "lvlCard": {
+    "text": "Level 1 · Tutorial\n  First Light\n  Tutorial — Dawn Shrine, umbral hedges, drifting clouds,",
+    "vis": false,
+    "rect": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "bg": "rgba(0, 0, 0, 0)",
+    "bdf": "none",
+    "shadow": "none",
+    "color": "rgb(255, 255, 255)",
+    "fs": "16px"
+   },
+   "lvlCardG": {
+    "text": "✦ Goal: Reach the First Bloom (304 m)",
+    "vis": false,
+    "rect": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "bg": "rgba(255, 211, 77, 0.14)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 1px 4px",
+    "color": "rgb(255, 230, 156)",
+    "fs": "14px"
+   },
+   "lvlToast": {
+    "text": "",
+    "vis": false,
+    "rect": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "bg": "rgba(8, 12, 28, 0.8)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 0px 8px",
+    "color": "rgb(255, 246, 216)",
+    "fs": "15px"
+   },
+   "status": {
+    "text": "✦ LAMPLIGHT",
+    "vis": true,
+    "rect": [
+     24,
+     62,
+     174,
+     30
+    ],
+    "bg": "rgba(0, 0, 0, 0)",
+    "bdf": "none",
+    "shadow": "rgba(0, 0, 0, 0.8) 0px 0px 8px",
+    "color": "rgb(255, 179, 92)",
+    "fs": "22px"
+   },
+   "meterWrap": {
+    "text": "LUMINESCENCE",
+    "vis": true,
+    "rect": [
+     24,
+     22,
+     242,
+     37
+    ],
+    "bg": "rgba(0, 0, 0, 0)",
+    "bdf": "none",
+    "shadow": "none",
+    "color": "rgb(255, 255, 255)",
+    "fs": "16px"
+   }
+  },
+  "start": {
+   "status": "lamp",
+   "meter": 100,
+   "state": "play",
+   "nearLamp": null
+  },
+  "walk": [
+   [
+    0.25,
+    1.1,
+    "lamp",
+    100,
+    1
+   ],
+   [
+    0.5,
+    2.4,
+    "lamp",
+    100,
+    1
+   ],
+   [
+    0.75,
+    3.8,
+    "lamp",
+    100,
+    1
+   ],
+   [
+    1,
+    5.2,
+    "sun",
+    100,
+    1
+   ],
+   [
+    1.25,
+    6.6,
+    "sun",
+    100,
+    1
+   ],
+   [
+    1.5,
+    8,
+    "sun",
+    100,
+    1
+   ],
+   [
+    1.75,
+    9.4,
+    "sun",
+    100,
+    1
+   ],
+   [
+    2,
+    10.8,
+    "sun",
+    100,
+    1
+   ],
+   [
+    2.25,
+    12.2,
+    "sun",
+    100,
+    1
+   ],
+   [
+    2.5,
+    13.6,
+    "sun",
+    100,
+    1
+   ],
+   [
+    2.75,
+    15,
+    "sun",
+    100,
+    1
+   ],
+   [
+    3,
+    16.4,
+    "sun",
+    100,
+    0.86
+   ],
+   [
+    3.25,
+    17.8,
+    "shade",
+    97,
+    0.11
+   ],
+   [
+    3.5,
+    19.2,
+    "shade",
+    92,
+    0.01
+   ],
+   [
+    3.75,
+    20.6,
+    "shade",
+    87,
+    0
+   ],
+   [
+    4,
+    22,
+    "shade",
+    82,
+    0
+   ],
+   [
+    4.25,
+    23.4,
+    "shade",
+    76,
+    0
+   ],
+   [
+    4.5,
+    24.8,
+    "shade",
+    71,
+    0
+   ],
+   [
+    4.75,
+    26.2,
+    "shade",
+    66,
+    0
+   ],
+   [
+    5,
+    27.6,
+    "shade",
+    61,
+    0
+   ],
+   [
+    5.25,
+    29,
+    "shade",
+    55,
+    0
+   ],
+   [
+    5.5,
+    30.4,
+    "shade",
+    50,
+    0
+   ],
+   [
+    5.75,
+    31.8,
+    "shade",
+    45,
+    0
+   ],
+   [
+    6,
+    33.2,
+    "shade",
+    40,
+    0
+   ],
+   [
+    6.25,
+    34.6,
+    "shade",
+    34,
+    0
+   ],
+   [
+    6.5,
+    36,
+    "shade",
+    29,
+    0
+   ],
+   [
+    6.75,
+    37.4,
+    "shade",
+    24,
+    0
+   ],
+   [
+    7,
+    38.8,
+    "shade",
+    19,
+    0
+   ],
+   [
+    7.25,
+    40.2,
+    "shade",
+    13,
+    0
+   ],
+   [
+    7.5,
+    41.6,
+    "shade",
+    8,
+    0
+   ],
+   [
+    7.75,
+    43,
+    "shade",
+    3,
+    0
+   ],
+   [
+    8,
+    43.9,
+    "shade",
+    0,
+    0
+   ],
+   [
+    8.25,
+    43.9,
+    "shade",
+    0,
+    0
+   ],
+   [
+    8.5,
+    43.9,
+    "shade",
+    0,
+    0
+   ],
+   [
+    8.75,
+    43.9,
+    "shade",
+    0,
+    0
+   ],
+   [
+    9,
+    0,
+    "lamp",
+    100,
+    1
+   ],
+   [
+    9.25,
+    1.1,
+    "lamp",
+    100,
+    1
+   ],
+   [
+    9.5,
+    2.4,
+    "lamp",
+    100,
+    1
+   ],
+   [
+    9.75,
+    3.8,
+    "lamp",
+    100,
+    1
+   ],
+   [
+    10,
+    5.2,
+    "sun",
+    100,
+    1
+   ],
+   [
+    10.25,
+    6.6,
+    "sun",
+    100,
+    1
+   ],
+   [
+    10.5,
+    8,
+    "sun",
+    100,
+    1
+   ],
+   [
+    10.75,
+    9.4,
+    "sun",
+    100,
+    1
+   ],
+   [
+    11,
+    10.8,
+    "sun",
+    100,
+    1
+   ],
+   [
+    11.25,
+    12.2,
+    "sun",
+    100,
+    1
+   ],
+   [
+    11.5,
+    13.6,
+    "sun",
+    100,
+    1
+   ],
+   [
+    11.75,
+    15,
+    "sun",
+    100,
+    1
+   ],
+   [
+    12,
+    16.4,
+    "sun",
+    100,
+    0.98
+   ]
+  ],
+  "walkSpeed": {
+   "m_per_s_at_1_60": 5.25
+  },
+  "fi": {
+   "dt0.0333": 5.29,
+   "dt0.0167": 5.24,
+   "dt0.0083": 5.22
+  }
+ },
+ "l1_pixel7p": {
+  "cardOn": {
+   "goalCallout": {
+    "text": "",
+    "vis": false,
+    "rect": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "bg": "rgba(8, 12, 28, 0.82)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 1px 4px",
+    "color": "rgb(255, 244, 210)",
+    "fs": "14px"
+   },
+   "hint": {
+    "text": "",
+    "vis": false,
+    "rect": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "bg": "rgba(8, 12, 26, 0.58)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 1px 4px, rgb(0, 0, 0) 0px 0px 6px",
+    "color": "rgb(255, 255, 255)",
+    "fs": "14px"
+   },
+   "prompt": {
+    "text": "",
+    "vis": false,
+    "rect": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "bg": "rgba(10, 14, 28, 0.68)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 1px 4px, rgb(0, 0, 0) 0px 0px 6px",
+    "color": "rgb(255, 233, 168)",
+    "fs": "16px"
+   },
+   "dist": {
+    "text": "First Light · First Bloom: 304 m · Menu for levels",
+    "vis": true,
+    "rect": [
+     44,
+     886,
+     323,
+     23
+    ],
+    "bg": "rgba(8, 12, 26, 0.58)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 1px 4px, rgb(0, 0, 0) 0px 0px 6px",
+    "color": "rgb(255, 255, 255)",
+    "fs": "14px"
+   },
+   "musicLbl": {
+    "text": "Music 60%",
+    "vis": false,
+    "rect": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "bg": "rgba(0, 0, 0, 0)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 1px 4px, rgb(0, 0, 0) 0px 0px 6px",
+    "color": "rgb(255, 255, 255)",
+    "fs": "14px"
+   },
+   "music": {
+    "text": "♫Music 60%",
+    "vis": true,
+    "rect": [
+     14,
+     74,
+     118,
+     32
+    ],
+    "bg": "rgba(8, 12, 26, 0.55)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 1px 4px, rgb(0, 0, 0) 0px 0px 6px",
+    "color": "rgb(255, 255, 255)",
+    "fs": "14px"
+   },
+   "qual": {
+    "text": "Graphics: Mobile (tap Gfx to switch)",
+    "vis": true,
+    "rect": [
+     14,
+     132,
+     168,
+     36
+    ],
+    "bg": "rgba(8, 12, 26, 0.48)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 1px 4px, rgb(0, 0, 0) 0px 0px 6px",
+    "color": "rgb(255, 255, 255)",
+    "fs": "14px"
+   },
+   "lampArrowWrap": {
+    "text": "",
+    "vis": false,
+    "rect": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "bg": "rgba(12, 14, 26, 0.65)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 0px 6px",
+    "color": "rgb(255, 233, 168)",
+    "fs": "14px"
+   },
+   "hudBottom": {
+    "text": "",
+    "vis": false,
+    "rect": [
+     206,
+     711,
+     0,
+     0
+    ],
+    "bg": "rgba(0, 0, 0, 0)",
+    "bdf": "none",
+    "shadow": "none",
+    "color": "rgb(255, 255, 255)",
+    "fs": "16px"
+   },
+   "lvlCard": {
+    "text": "Level 1 · Tutorial\n  First Light\n  Tutorial — Dawn Shrine, umbral hedges, drifting clouds,",
+    "vis": true,
+    "rect": [
+     25,
+     128,
+     363,
+     332
+    ],
+    "bg": "rgba(8, 12, 28, 0.86)",
+    "bdf": "none",
+    "shadow": "none",
+    "color": "rgb(255, 255, 255)",
+    "fs": "16px"
+   },
+   "lvlCardG": {
+    "text": "✦ Goal: Reach the First Bloom (304 m)",
+    "vis": true,
+    "rect": [
+     77,
+     263,
+     258,
+     25
+    ],
+    "bg": "rgba(255, 211, 77, 0.14)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 1px 4px",
+    "color": "rgb(255, 230, 156)",
+    "fs": "12px"
+   },
+   "lvlToast": {
+    "text": "",
+    "vis": false,
+    "rect": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "bg": "rgba(8, 12, 28, 0.8)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 0px 8px",
+    "color": "rgb(255, 246, 216)",
+    "fs": "15px"
+   },
+   "status": {
+    "text": "✦ LAMPLIGHT",
+    "vis": true,
+    "rect": [
+     14,
+     48,
+     124,
+     22
+    ],
+    "bg": "rgba(0, 0, 0, 0)",
+    "bdf": "none",
+    "shadow": "rgba(0, 0, 0, 0.8) 0px 0px 8px",
+    "color": "rgb(255, 179, 92)",
+    "fs": "16px"
+   },
+   "meterWrap": {
+    "text": "LUMINESCENCE",
+    "vis": true,
+    "rect": [
+     14,
+     12,
+     162,
+     36
+    ],
+    "bg": "rgba(0, 0, 0, 0)",
+    "bdf": "none",
+    "shadow": "none",
+    "color": "rgb(255, 255, 255)",
+    "fs": "16px"
+   }
+  },
+  "cardText": {
+   "N": "Level 1 · Tutorial",
+   "T": "First Light",
+   "G": "✦ Goal: Reach the First Bloom (304 m)",
+   "I": "Wait at the Dawn Shrine (tap Rest at any lamp) until the sun clears the Spine, walk around the umbral hedges, let the cloud pass, wait for the evening sun into the tunnel, and read the two cloud lanes.",
+   "P": "Tap anywhere to begin"
+  },
+  "hudStart": {
+   "goalCallout": {
+    "text": "✦ Goal: Reach the First Bloom (304 m)",
+    "vis": true,
+    "rect": [
+     55,
+     214,
+     302,
+     33
+    ],
+    "bg": "rgba(8, 12, 28, 0.82)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 1px 4px",
+    "color": "rgb(255, 244, 210)",
+    "fs": "14px"
+   },
+   "hint": {
+    "text": "",
+    "vis": false,
+    "rect": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "bg": "rgba(8, 12, 26, 0.58)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 1px 4px, rgb(0, 0, 0) 0px 0px 6px",
+    "color": "rgb(255, 255, 255)",
+    "fs": "14px"
+   },
+   "prompt": {
+    "text": "Tap Rest: wait here (hold Rest to skip)",
+    "vis": true,
+    "rect": [
+     103,
+     657,
+     206,
+     54
+    ],
+    "bg": "rgba(10, 14, 28, 0.68)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 1px 4px, rgb(0, 0, 0) 0px 0px 6px",
+    "color": "rgb(255, 233, 168)",
+    "fs": "16px"
+   },
+   "dist": {
+    "text": "First Light · First Bloom: 304 m · Menu for levels",
+    "vis": true,
+    "rect": [
+     44,
+     886,
+     323,
+     23
+    ],
+    "bg": "rgba(8, 12, 26, 0.58)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 1px 4px, rgb(0, 0, 0) 0px 0px 6px",
+    "color": "rgb(255, 255, 255)",
+    "fs": "14px"
+   },
+   "musicLbl": {
+    "text": "Music 60%",
+    "vis": false,
+    "rect": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "bg": "rgba(0, 0, 0, 0)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 1px 4px, rgb(0, 0, 0) 0px 0px 6px",
+    "color": "rgb(255, 255, 255)",
+    "fs": "14px"
+   },
+   "music": {
+    "text": "♫Music 60%",
+    "vis": true,
+    "rect": [
+     14,
+     74,
+     118,
+     32
+    ],
+    "bg": "rgba(8, 12, 26, 0.55)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 1px 4px, rgb(0, 0, 0) 0px 0px 6px",
+    "color": "rgb(255, 255, 255)",
+    "fs": "14px"
+   },
+   "qual": {
+    "text": "Graphics: Mobile (tap Gfx to switch)",
+    "vis": true,
+    "rect": [
+     14,
+     132,
+     168,
+     36
+    ],
+    "bg": "rgba(8, 12, 26, 0.48)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 1px 4px, rgb(0, 0, 0) 0px 0px 6px",
+    "color": "rgb(255, 255, 255)",
+    "fs": "14px"
+   },
+   "lampArrowWrap": {
+    "text": "",
+    "vis": false,
+    "rect": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "bg": "rgba(12, 14, 26, 0.65)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 0px 6px",
+    "color": "rgb(255, 233, 168)",
+    "fs": "14px"
+   },
+   "hudBottom": {
+    "text": "Tap Rest: wait here (hold Rest to skip)",
+    "vis": true,
+    "rect": [
+     103,
+     657,
+     206,
+     54
+    ],
+    "bg": "rgba(0, 0, 0, 0)",
+    "bdf": "none",
+    "shadow": "none",
+    "color": "rgb(255, 255, 255)",
+    "fs": "16px"
+   },
+   "lvlCard": {
+    "text": "Level 1 · Tutorial\n  First Light\n  Tutorial — Dawn Shrine, umbral hedges, drifting clouds,",
+    "vis": false,
+    "rect": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "bg": "rgba(8, 12, 28, 0.86)",
+    "bdf": "none",
+    "shadow": "none",
+    "color": "rgb(255, 255, 255)",
+    "fs": "16px"
+   },
+   "lvlCardG": {
+    "text": "✦ Goal: Reach the First Bloom (304 m)",
+    "vis": false,
+    "rect": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "bg": "rgba(255, 211, 77, 0.14)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 1px 4px",
+    "color": "rgb(255, 230, 156)",
+    "fs": "12px"
+   },
+   "lvlToast": {
+    "text": "",
+    "vis": false,
+    "rect": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "bg": "rgba(8, 12, 28, 0.8)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 0px 8px",
+    "color": "rgb(255, 246, 216)",
+    "fs": "15px"
+   },
+   "status": {
+    "text": "✦ LAMPLIGHT",
+    "vis": true,
+    "rect": [
+     14,
+     48,
+     124,
+     22
+    ],
+    "bg": "rgba(0, 0, 0, 0)",
+    "bdf": "none",
+    "shadow": "rgba(0, 0, 0, 0.8) 0px 0px 8px",
+    "color": "rgb(255, 179, 92)",
+    "fs": "16px"
+   },
+   "meterWrap": {
+    "text": "LUMINESCENCE",
+    "vis": true,
+    "rect": [
+     14,
+     12,
+     162,
+     36
+    ],
+    "bg": "rgba(0, 0, 0, 0)",
+    "bdf": "none",
+    "shadow": "none",
+    "color": "rgb(255, 255, 255)",
+    "fs": "16px"
+   }
+  },
+  "start": {
+   "status": "lamp",
+   "meter": 100,
+   "state": "play",
+   "nearLamp": null
+  },
+  "walk": [
+   [
+    0.25,
+    1.1,
+    "lamp",
+    100,
+    1
+   ],
+   [
+    0.5,
+    2.4,
+    "lamp",
+    100,
+    1
+   ],
+   [
+    0.75,
+    3.8,
+    "lamp",
+    100,
+    1
+   ],
+   [
+    1,
+    5.2,
+    "sun",
+    100,
+    1
+   ],
+   [
+    1.25,
+    6.6,
+    "sun",
+    100,
+    1
+   ],
+   [
+    1.5,
+    8,
+    "sun",
+    100,
+    1
+   ],
+   [
+    1.75,
+    9.4,
+    "sun",
+    100,
+    1
+   ],
+   [
+    2,
+    10.8,
+    "sun",
+    100,
+    1
+   ],
+   [
+    2.25,
+    12.2,
+    "sun",
+    100,
+    1
+   ],
+   [
+    2.5,
+    13.6,
+    "sun",
+    100,
+    1
+   ],
+   [
+    2.75,
+    15,
+    "sun",
+    100,
+    1
+   ],
+   [
+    3,
+    16.4,
+    "sun",
+    100,
+    0.86
+   ],
+   [
+    3.25,
+    17.8,
+    "shade",
+    97,
+    0.11
+   ],
+   [
+    3.5,
+    19.2,
+    "shade",
+    92,
+    0.01
+   ],
+   [
+    3.75,
+    20.6,
+    "shade",
+    87,
+    0
+   ],
+   [
+    4,
+    22,
+    "shade",
+    82,
+    0
+   ],
+   [
+    4.25,
+    23.4,
+    "shade",
+    76,
+    0
+   ],
+   [
+    4.5,
+    24.8,
+    "shade",
+    71,
+    0
+   ],
+   [
+    4.75,
+    26.2,
+    "shade",
+    66,
+    0
+   ],
+   [
+    5,
+    27.6,
+    "shade",
+    61,
+    0
+   ],
+   [
+    5.25,
+    29,
+    "shade",
+    55,
+    0
+   ],
+   [
+    5.5,
+    30.4,
+    "shade",
+    50,
+    0
+   ],
+   [
+    5.75,
+    31.8,
+    "shade",
+    45,
+    0
+   ],
+   [
+    6,
+    33.2,
+    "shade",
+    40,
+    0
+   ],
+   [
+    6.25,
+    34.6,
+    "shade",
+    34,
+    0
+   ],
+   [
+    6.5,
+    36,
+    "shade",
+    29,
+    0
+   ],
+   [
+    6.75,
+    37.4,
+    "shade",
+    24,
+    0
+   ],
+   [
+    7,
+    38.8,
+    "shade",
+    19,
+    0
+   ],
+   [
+    7.25,
+    40.2,
+    "shade",
+    13,
+    0
+   ],
+   [
+    7.5,
+    41.6,
+    "shade",
+    8,
+    0
+   ],
+   [
+    7.75,
+    43,
+    "shade",
+    3,
+    0
+   ],
+   [
+    8,
+    43.9,
+    "shade",
+    0,
+    0
+   ],
+   [
+    8.25,
+    43.9,
+    "shade",
+    0,
+    0
+   ],
+   [
+    8.5,
+    43.9,
+    "shade",
+    0,
+    0
+   ],
+   [
+    8.75,
+    43.9,
+    "shade",
+    0,
+    0
+   ],
+   [
+    9,
+    0,
+    "lamp",
+    100,
+    1
+   ],
+   [
+    9.25,
+    1.1,
+    "lamp",
+    100,
+    1
+   ],
+   [
+    9.5,
+    2.4,
+    "lamp",
+    100,
+    1
+   ],
+   [
+    9.75,
+    3.8,
+    "lamp",
+    100,
+    1
+   ],
+   [
+    10,
+    5.2,
+    "sun",
+    100,
+    1
+   ],
+   [
+    10.25,
+    6.6,
+    "sun",
+    100,
+    1
+   ],
+   [
+    10.5,
+    8,
+    "sun",
+    100,
+    1
+   ],
+   [
+    10.75,
+    9.4,
+    "sun",
+    100,
+    1
+   ],
+   [
+    11,
+    10.8,
+    "sun",
+    100,
+    1
+   ],
+   [
+    11.25,
+    12.2,
+    "sun",
+    100,
+    1
+   ],
+   [
+    11.5,
+    13.6,
+    "sun",
+    100,
+    1
+   ],
+   [
+    11.75,
+    15,
+    "sun",
+    100,
+    1
+   ],
+   [
+    12,
+    16.4,
+    "sun",
+    100,
+    0.98
+   ]
+  ],
+  "walkSpeed": {
+   "m_per_s_at_1_60": 5.25
+  },
+  "fi": {
+   "dt0.0333": 5.29,
+   "dt0.0167": 5.24,
+   "dt0.0083": 5.22
+  }
+ },
+ "l1_pixel7l": {
+  "cardOn": {
+   "goalCallout": {
+    "text": "",
+    "vis": false,
+    "rect": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "bg": "rgba(8, 12, 28, 0.82)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 1px 4px",
+    "color": "rgb(255, 244, 210)",
+    "fs": "14px"
+   },
+   "hint": {
+    "text": "",
+    "vis": false,
+    "rect": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "bg": "rgba(8, 12, 26, 0.58)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 1px 4px, rgb(0, 0, 0) 0px 0px 6px",
+    "color": "rgb(255, 255, 255)",
+    "fs": "14px"
+   },
+   "prompt": {
+    "text": "",
+    "vis": false,
+    "rect": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "bg": "rgba(10, 14, 28, 0.68)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 1px 4px, rgb(0, 0, 0) 0px 0px 6px",
+    "color": "rgb(255, 233, 168)",
+    "fs": "15px"
+   },
+   "dist": {
+    "text": "First Light · First Bloom: 304 m · Menu for levels",
+    "vis": true,
+    "rect": [
+     292,
+     381,
+     331,
+     25
+    ],
+    "bg": "rgba(8, 12, 26, 0.58)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 1px 4px, rgb(0, 0, 0) 0px 0px 6px",
+    "color": "rgb(255, 255, 255)",
+    "fs": "14px"
+   },
+   "musicLbl": {
+    "text": "Music 60%",
+    "vis": false,
+    "rect": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "bg": "rgba(0, 0, 0, 0)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 1px 4px, rgb(0, 0, 0) 0px 0px 6px",
+    "color": "rgb(255, 255, 255)",
+    "fs": "14px"
+   },
+   "music": {
+    "text": "♫Music 60%",
+    "vis": true,
+    "rect": [
+     16,
+     64,
+     124,
+     38
+    ],
+    "bg": "rgba(8, 12, 26, 0.55)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 1px 4px, rgb(0, 0, 0) 0px 0px 6px",
+    "color": "rgb(255, 255, 255)",
+    "fs": "14px"
+   },
+   "qual": {
+    "text": "Graphics: Mobile (tap Gfx to switch)",
+    "vis": true,
+    "rect": [
+     16,
+     118,
+     248,
+     21
+    ],
+    "bg": "rgba(8, 12, 26, 0.48)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 1px 4px, rgb(0, 0, 0) 0px 0px 6px",
+    "color": "rgb(255, 255, 255)",
+    "fs": "14px"
+   },
+   "lampArrowWrap": {
+    "text": "",
+    "vis": false,
+    "rect": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "bg": "rgba(12, 14, 26, 0.65)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 0px 6px",
+    "color": "rgb(255, 233, 168)",
+    "fs": "14px"
+   },
+   "hudBottom": {
+    "text": "",
+    "vis": false,
+    "rect": [
+     458,
+     378,
+     0,
+     0
+    ],
+    "bg": "rgba(0, 0, 0, 0)",
+    "bdf": "none",
+    "shadow": "none",
+    "color": "rgb(255, 255, 255)",
+    "fs": "16px"
+   },
+   "lvlCard": {
+    "text": "Level 1 · Tutorial\n  First Light\n  Tutorial — Dawn Shrine, umbral hedges, drifting clouds,",
+    "vis": true,
+    "rect": [
+     178,
+     14,
+     560,
+     254
+    ],
+    "bg": "rgba(8, 12, 28, 0.86)",
+    "bdf": "none",
+    "shadow": "none",
+    "color": "rgb(255, 255, 255)",
+    "fs": "16px"
+   },
+   "lvlCardG": {
+    "text": "✦ Goal: Reach the First Bloom (304 m)",
+    "vis": true,
+    "rect": [
+     307,
+     118,
+     301,
+     29
+    ],
+    "bg": "rgba(255, 211, 77, 0.14)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 1px 4px",
+    "color": "rgb(255, 230, 156)",
+    "fs": "14px"
+   },
+   "lvlToast": {
+    "text": "",
+    "vis": false,
+    "rect": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "bg": "rgba(8, 12, 28, 0.8)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 0px 8px",
+    "color": "rgb(255, 246, 216)",
+    "fs": "15px"
+   },
+   "status": {
+    "text": "✦ LAMPLIGHT",
+    "vis": true,
+    "rect": [
+     16,
+     42,
+     117,
+     20
+    ],
+    "bg": "rgba(0, 0, 0, 0)",
+    "bdf": "none",
+    "shadow": "rgba(0, 0, 0, 0.8) 0px 0px 8px",
+    "color": "rgb(255, 179, 92)",
+    "fs": "15px"
+   },
+   "meterWrap": {
+    "text": "LUMINESCENCE",
+    "vis": true,
+    "rect": [
+     16,
+     8,
+     158,
+     35
+    ],
+    "bg": "rgba(0, 0, 0, 0)",
+    "bdf": "none",
+    "shadow": "none",
+    "color": "rgb(255, 255, 255)",
+    "fs": "16px"
+   }
+  },
+  "cardText": {
+   "N": "Level 1 · Tutorial",
+   "T": "First Light",
+   "G": "✦ Goal: Reach the First Bloom (304 m)",
+   "I": "Wait at the Dawn Shrine (tap Rest at any lamp) until the sun clears the Spine, walk around the umbral hedges, let the cloud pass, wait for the evening sun into the tunnel, and read the two cloud lanes.",
+   "P": "Tap anywhere to begin"
+  },
+  "hudStart": {
+   "goalCallout": {
+    "text": "✦ Goal: Reach the First Bloom (304 m)",
+    "vis": true,
+    "rect": [
+     307,
+     56,
+     302,
+     33
+    ],
+    "bg": "rgba(8, 12, 28, 0.82)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 1px 4px",
+    "color": "rgb(255, 244, 210)",
+    "fs": "14px"
+   },
+   "hint": {
+    "text": "",
+    "vis": false,
+    "rect": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "bg": "rgba(8, 12, 26, 0.58)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 1px 4px, rgb(0, 0, 0) 0px 0px 6px",
+    "color": "rgb(255, 255, 255)",
+    "fs": "14px"
+   },
+   "prompt": {
+    "text": "Tap Rest: wait here (hold Rest to skip)",
+    "vis": true,
+    "rect": [
+     312,
+     346,
+     292,
+     32
+    ],
+    "bg": "rgba(10, 14, 28, 0.68)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 1px 4px, rgb(0, 0, 0) 0px 0px 6px",
+    "color": "rgb(255, 233, 168)",
+    "fs": "15px"
+   },
+   "dist": {
+    "text": "First Light · First Bloom: 304 m · Menu for levels",
+    "vis": true,
+    "rect": [
+     292,
+     381,
+     331,
+     25
+    ],
+    "bg": "rgba(8, 12, 26, 0.58)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 1px 4px, rgb(0, 0, 0) 0px 0px 6px",
+    "color": "rgb(255, 255, 255)",
+    "fs": "14px"
+   },
+   "musicLbl": {
+    "text": "Music 60%",
+    "vis": false,
+    "rect": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "bg": "rgba(0, 0, 0, 0)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 1px 4px, rgb(0, 0, 0) 0px 0px 6px",
+    "color": "rgb(255, 255, 255)",
+    "fs": "14px"
+   },
+   "music": {
+    "text": "♫Music 60%",
+    "vis": true,
+    "rect": [
+     16,
+     64,
+     124,
+     38
+    ],
+    "bg": "rgba(8, 12, 26, 0.55)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 1px 4px, rgb(0, 0, 0) 0px 0px 6px",
+    "color": "rgb(255, 255, 255)",
+    "fs": "14px"
+   },
+   "qual": {
+    "text": "Graphics: Mobile (tap Gfx to switch)",
+    "vis": true,
+    "rect": [
+     16,
+     118,
+     248,
+     21
+    ],
+    "bg": "rgba(8, 12, 26, 0.48)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 1px 4px, rgb(0, 0, 0) 0px 0px 6px",
+    "color": "rgb(255, 255, 255)",
+    "fs": "14px"
+   },
+   "lampArrowWrap": {
+    "text": "",
+    "vis": false,
+    "rect": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "bg": "rgba(12, 14, 26, 0.65)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 0px 6px",
+    "color": "rgb(255, 233, 168)",
+    "fs": "14px"
+   },
+   "hudBottom": {
+    "text": "Tap Rest: wait here (hold Rest to skip)",
+    "vis": true,
+    "rect": [
+     312,
+     346,
+     292,
+     32
+    ],
+    "bg": "rgba(0, 0, 0, 0)",
+    "bdf": "none",
+    "shadow": "none",
+    "color": "rgb(255, 255, 255)",
+    "fs": "16px"
+   },
+   "lvlCard": {
+    "text": "Level 1 · Tutorial\n  First Light\n  Tutorial — Dawn Shrine, umbral hedges, drifting clouds,",
+    "vis": false,
+    "rect": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "bg": "rgba(8, 12, 28, 0.86)",
+    "bdf": "none",
+    "shadow": "none",
+    "color": "rgb(255, 255, 255)",
+    "fs": "16px"
+   },
+   "lvlCardG": {
+    "text": "✦ Goal: Reach the First Bloom (304 m)",
+    "vis": false,
+    "rect": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "bg": "rgba(255, 211, 77, 0.14)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 1px 4px",
+    "color": "rgb(255, 230, 156)",
+    "fs": "14px"
+   },
+   "lvlToast": {
+    "text": "",
+    "vis": false,
+    "rect": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "bg": "rgba(8, 12, 28, 0.8)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 0px 8px",
+    "color": "rgb(255, 246, 216)",
+    "fs": "15px"
+   },
+   "status": {
+    "text": "✦ LAMPLIGHT",
+    "vis": true,
+    "rect": [
+     16,
+     42,
+     117,
+     20
+    ],
+    "bg": "rgba(0, 0, 0, 0)",
+    "bdf": "none",
+    "shadow": "rgba(0, 0, 0, 0.8) 0px 0px 8px",
+    "color": "rgb(255, 179, 92)",
+    "fs": "15px"
+   },
+   "meterWrap": {
+    "text": "LUMINESCENCE",
+    "vis": true,
+    "rect": [
+     16,
+     8,
+     158,
+     35
+    ],
+    "bg": "rgba(0, 0, 0, 0)",
+    "bdf": "none",
+    "shadow": "none",
+    "color": "rgb(255, 255, 255)",
+    "fs": "16px"
+   }
+  },
+  "start": {
+   "status": "lamp",
+   "meter": 100,
+   "state": "play",
+   "nearLamp": null
+  },
+  "walk": [
+   [
+    0.25,
+    1.1,
+    "lamp",
+    100,
+    1
+   ],
+   [
+    0.5,
+    2.4,
+    "lamp",
+    100,
+    1
+   ],
+   [
+    0.75,
+    3.8,
+    "lamp",
+    100,
+    1
+   ],
+   [
+    1,
+    5.2,
+    "sun",
+    100,
+    1
+   ],
+   [
+    1.25,
+    6.6,
+    "sun",
+    100,
+    1
+   ],
+   [
+    1.5,
+    8,
+    "sun",
+    100,
+    1
+   ],
+   [
+    1.75,
+    9.4,
+    "sun",
+    100,
+    1
+   ],
+   [
+    2,
+    10.8,
+    "sun",
+    100,
+    1
+   ],
+   [
+    2.25,
+    12.2,
+    "sun",
+    100,
+    1
+   ],
+   [
+    2.5,
+    13.6,
+    "sun",
+    100,
+    1
+   ],
+   [
+    2.75,
+    15,
+    "sun",
+    100,
+    1
+   ],
+   [
+    3,
+    16.4,
+    "sun",
+    100,
+    0.86
+   ],
+   [
+    3.25,
+    17.8,
+    "shade",
+    97,
+    0.11
+   ],
+   [
+    3.5,
+    19.2,
+    "shade",
+    92,
+    0.01
+   ],
+   [
+    3.75,
+    20.6,
+    "shade",
+    87,
+    0
+   ],
+   [
+    4,
+    22,
+    "shade",
+    82,
+    0
+   ],
+   [
+    4.25,
+    23.4,
+    "shade",
+    76,
+    0
+   ],
+   [
+    4.5,
+    24.8,
+    "shade",
+    71,
+    0
+   ],
+   [
+    4.75,
+    26.2,
+    "shade",
+    66,
+    0
+   ],
+   [
+    5,
+    27.6,
+    "shade",
+    61,
+    0
+   ],
+   [
+    5.25,
+    29,
+    "shade",
+    55,
+    0
+   ],
+   [
+    5.5,
+    30.4,
+    "shade",
+    50,
+    0
+   ],
+   [
+    5.75,
+    31.8,
+    "shade",
+    45,
+    0
+   ],
+   [
+    6,
+    33.2,
+    "shade",
+    40,
+    0
+   ],
+   [
+    6.25,
+    34.6,
+    "shade",
+    34,
+    0
+   ],
+   [
+    6.5,
+    36,
+    "shade",
+    29,
+    0
+   ],
+   [
+    6.75,
+    37.4,
+    "shade",
+    24,
+    0
+   ],
+   [
+    7,
+    38.8,
+    "shade",
+    19,
+    0
+   ],
+   [
+    7.25,
+    40.2,
+    "shade",
+    13,
+    0
+   ],
+   [
+    7.5,
+    41.6,
+    "shade",
+    8,
+    0
+   ],
+   [
+    7.75,
+    43,
+    "shade",
+    3,
+    0
+   ],
+   [
+    8,
+    43.9,
+    "shade",
+    0,
+    0
+   ],
+   [
+    8.25,
+    43.9,
+    "shade",
+    0,
+    0
+   ],
+   [
+    8.5,
+    43.9,
+    "shade",
+    0,
+    0
+   ],
+   [
+    8.75,
+    43.9,
+    "shade",
+    0,
+    0
+   ],
+   [
+    9,
+    0,
+    "lamp",
+    100,
+    1
+   ],
+   [
+    9.25,
+    1.1,
+    "lamp",
+    100,
+    1
+   ],
+   [
+    9.5,
+    2.4,
+    "lamp",
+    100,
+    1
+   ],
+   [
+    9.75,
+    3.8,
+    "lamp",
+    100,
+    1
+   ],
+   [
+    10,
+    5.2,
+    "sun",
+    100,
+    1
+   ],
+   [
+    10.25,
+    6.6,
+    "sun",
+    100,
+    1
+   ],
+   [
+    10.5,
+    8,
+    "sun",
+    100,
+    1
+   ],
+   [
+    10.75,
+    9.4,
+    "sun",
+    100,
+    1
+   ],
+   [
+    11,
+    10.8,
+    "sun",
+    100,
+    1
+   ],
+   [
+    11.25,
+    12.2,
+    "sun",
+    100,
+    1
+   ],
+   [
+    11.5,
+    13.6,
+    "sun",
+    100,
+    1
+   ],
+   [
+    11.75,
+    15,
+    "sun",
+    100,
+    1
+   ],
+   [
+    12,
+    16.4,
+    "sun",
+    100,
+    0.98
+   ]
+  ],
+  "walkSpeed": {
+   "m_per_s_at_1_60": 5.25
+  },
+  "fi": {
+   "dt0.0333": 5.29,
+   "dt0.0167": 5.24,
+   "dt0.0083": 5.22
+  }
+ },
+ "l1_iphone14p": {
+  "cardOn": {
+   "goalCallout": {
+    "text": "",
+    "vis": false,
+    "rect": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "bg": "rgba(8, 12, 28, 0.82)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 1px 4px",
+    "color": "rgb(255, 244, 210)",
+    "fs": "14px"
+   },
+   "hint": {
+    "text": "",
+    "vis": false,
+    "rect": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "bg": "rgba(8, 12, 26, 0.58)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 1px 4px, rgb(0, 0, 0) 0px 0px 6px",
+    "color": "rgb(255, 255, 255)",
+    "fs": "14px"
+   },
+   "prompt": {
+    "text": "",
+    "vis": false,
+    "rect": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "bg": "rgba(10, 14, 28, 0.68)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 1px 4px, rgb(0, 0, 0) 0px 0px 6px",
+    "color": "rgb(255, 233, 168)",
+    "fs": "16px"
+   },
+   "dist": {
+    "text": "First Light · First Bloom: 304 m · Menu for levels",
+    "vis": true,
+    "rect": [
+     33,
+     815,
+     323,
+     23
+    ],
+    "bg": "rgba(8, 12, 26, 0.58)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 1px 4px, rgb(0, 0, 0) 0px 0px 6px",
+    "color": "rgb(255, 255, 255)",
+    "fs": "14px"
+   },
+   "musicLbl": {
+    "text": "Music 60%",
+    "vis": false,
+    "rect": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "bg": "rgba(0, 0, 0, 0)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 1px 4px, rgb(0, 0, 0) 0px 0px 6px",
+    "color": "rgb(255, 255, 255)",
+    "fs": "14px"
+   },
+   "music": {
+    "text": "♫Music 60%",
+    "vis": true,
+    "rect": [
+     14,
+     74,
+     118,
+     32
+    ],
+    "bg": "rgba(8, 12, 26, 0.55)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 1px 4px, rgb(0, 0, 0) 0px 0px 6px",
+    "color": "rgb(255, 255, 255)",
+    "fs": "14px"
+   },
+   "qual": {
+    "text": "Graphics: Mobile (tap Gfx to switch)",
+    "vis": true,
+    "rect": [
+     14,
+     132,
+     168,
+     36
+    ],
+    "bg": "rgba(8, 12, 26, 0.48)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 1px 4px, rgb(0, 0, 0) 0px 0px 6px",
+    "color": "rgb(255, 255, 255)",
+    "fs": "14px"
+   },
+   "lampArrowWrap": {
+    "text": "",
+    "vis": false,
+    "rect": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "bg": "rgba(12, 14, 26, 0.65)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 0px 6px",
+    "color": "rgb(255, 233, 168)",
+    "fs": "14px"
+   },
+   "hudBottom": {
+    "text": "",
+    "vis": false,
+    "rect": [
+     195,
+     640,
+     0,
+     0
+    ],
+    "bg": "rgba(0, 0, 0, 0)",
+    "bdf": "none",
+    "shadow": "none",
+    "color": "rgb(255, 255, 255)",
+    "fs": "16px"
+   },
+   "lvlCard": {
+    "text": "Level 1 · Tutorial\n  First Light\n  Tutorial — Dawn Shrine, umbral hedges, drifting clouds,",
+    "vis": true,
+    "rect": [
+     23,
+     118,
+     343,
+     329
+    ],
+    "bg": "rgba(8, 12, 28, 0.86)",
+    "bdf": "none",
+    "shadow": "none",
+    "color": "rgb(255, 255, 255)",
+    "fs": "16px"
+   },
+   "lvlCardG": {
+    "text": "✦ Goal: Reach the First Bloom (304 m)",
+    "vis": true,
+    "rect": [
+     66,
+     250,
+     258,
+     25
+    ],
+    "bg": "rgba(255, 211, 77, 0.14)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 1px 4px",
+    "color": "rgb(255, 230, 156)",
+    "fs": "12px"
+   },
+   "lvlToast": {
+    "text": "",
+    "vis": false,
+    "rect": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "bg": "rgba(8, 12, 28, 0.8)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 0px 8px",
+    "color": "rgb(255, 246, 216)",
+    "fs": "15px"
+   },
+   "status": {
+    "text": "✦ LAMPLIGHT",
+    "vis": true,
+    "rect": [
+     14,
+     48,
+     124,
+     22
+    ],
+    "bg": "rgba(0, 0, 0, 0)",
+    "bdf": "none",
+    "shadow": "rgba(0, 0, 0, 0.8) 0px 0px 8px",
+    "color": "rgb(255, 179, 92)",
+    "fs": "16px"
+   },
+   "meterWrap": {
+    "text": "LUMINESCENCE",
+    "vis": true,
+    "rect": [
+     14,
+     12,
+     162,
+     36
+    ],
+    "bg": "rgba(0, 0, 0, 0)",
+    "bdf": "none",
+    "shadow": "none",
+    "color": "rgb(255, 255, 255)",
+    "fs": "16px"
+   }
+  },
+  "cardText": {
+   "N": "Level 1 · Tutorial",
+   "T": "First Light",
+   "G": "✦ Goal: Reach the First Bloom (304 m)",
+   "I": "Wait at the Dawn Shrine (tap Rest at any lamp) until the sun clears the Spine, walk around the umbral hedges, let the cloud pass, wait for the evening sun into the tunnel, and read the two cloud lanes.",
+   "P": "Tap anywhere to begin"
+  },
+  "hudStart": {
+   "goalCallout": {
+    "text": "✦ Goal: Reach the First Bloom (304 m)",
+    "vis": true,
+    "rect": [
+     44,
+     214,
+     302,
+     33
+    ],
+    "bg": "rgba(8, 12, 28, 0.82)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 1px 4px",
+    "color": "rgb(255, 244, 210)",
+    "fs": "14px"
+   },
+   "hint": {
+    "text": "",
+    "vis": false,
+    "rect": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "bg": "rgba(8, 12, 26, 0.58)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 1px 4px, rgb(0, 0, 0) 0px 0px 6px",
+    "color": "rgb(255, 255, 255)",
+    "fs": "14px"
+   },
+   "prompt": {
+    "text": "Tap Rest: wait here (hold Rest to skip)",
+    "vis": true,
+    "rect": [
+     98,
+     586,
+     195,
+     54
+    ],
+    "bg": "rgba(10, 14, 28, 0.68)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 1px 4px, rgb(0, 0, 0) 0px 0px 6px",
+    "color": "rgb(255, 233, 168)",
+    "fs": "16px"
+   },
+   "dist": {
+    "text": "First Light · First Bloom: 304 m · Menu for levels",
+    "vis": true,
+    "rect": [
+     33,
+     815,
+     323,
+     23
+    ],
+    "bg": "rgba(8, 12, 26, 0.58)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 1px 4px, rgb(0, 0, 0) 0px 0px 6px",
+    "color": "rgb(255, 255, 255)",
+    "fs": "14px"
+   },
+   "musicLbl": {
+    "text": "Music 60%",
+    "vis": false,
+    "rect": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "bg": "rgba(0, 0, 0, 0)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 1px 4px, rgb(0, 0, 0) 0px 0px 6px",
+    "color": "rgb(255, 255, 255)",
+    "fs": "14px"
+   },
+   "music": {
+    "text": "♫Music 60%",
+    "vis": true,
+    "rect": [
+     14,
+     74,
+     118,
+     32
+    ],
+    "bg": "rgba(8, 12, 26, 0.55)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 1px 4px, rgb(0, 0, 0) 0px 0px 6px",
+    "color": "rgb(255, 255, 255)",
+    "fs": "14px"
+   },
+   "qual": {
+    "text": "Graphics: Mobile (tap Gfx to switch)",
+    "vis": true,
+    "rect": [
+     14,
+     132,
+     168,
+     36
+    ],
+    "bg": "rgba(8, 12, 26, 0.48)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 1px 4px, rgb(0, 0, 0) 0px 0px 6px",
+    "color": "rgb(255, 255, 255)",
+    "fs": "14px"
+   },
+   "lampArrowWrap": {
+    "text": "",
+    "vis": false,
+    "rect": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "bg": "rgba(12, 14, 26, 0.65)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 0px 6px",
+    "color": "rgb(255, 233, 168)",
+    "fs": "14px"
+   },
+   "hudBottom": {
+    "text": "Tap Rest: wait here (hold Rest to skip)",
+    "vis": true,
+    "rect": [
+     98,
+     586,
+     195,
+     54
+    ],
+    "bg": "rgba(0, 0, 0, 0)",
+    "bdf": "none",
+    "shadow": "none",
+    "color": "rgb(255, 255, 255)",
+    "fs": "16px"
+   },
+   "lvlCard": {
+    "text": "Level 1 · Tutorial\n  First Light\n  Tutorial — Dawn Shrine, umbral hedges, drifting clouds,",
+    "vis": false,
+    "rect": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "bg": "rgba(8, 12, 28, 0.86)",
+    "bdf": "none",
+    "shadow": "none",
+    "color": "rgb(255, 255, 255)",
+    "fs": "16px"
+   },
+   "lvlCardG": {
+    "text": "✦ Goal: Reach the First Bloom (304 m)",
+    "vis": false,
+    "rect": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "bg": "rgba(255, 211, 77, 0.14)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 1px 4px",
+    "color": "rgb(255, 230, 156)",
+    "fs": "12px"
+   },
+   "lvlToast": {
+    "text": "",
+    "vis": false,
+    "rect": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "bg": "rgba(8, 12, 28, 0.8)",
+    "bdf": "none",
+    "shadow": "rgb(0, 0, 0) 0px 0px 8px",
+    "color": "rgb(255, 246, 216)",
+    "fs": "15px"
+   },
+   "status": {
+    "text": "✦ LAMPLIGHT",
+    "vis": true,
+    "rect": [
+     14,
+     48,
+     124,
+     22
+    ],
+    "bg": "rgba(0, 0, 0, 0)",
+    "bdf": "none",
+    "shadow": "rgba(0, 0, 0, 0.8) 0px 0px 8px",
+    "color": "rgb(255, 179, 92)",
+    "fs": "16px"
+   },
+   "meterWrap": {
+    "text": "LUMINESCENCE",
+    "vis": true,
+    "rect": [
+     14,
+     12,
+     162,
+     36
+    ],
+    "bg": "rgba(0, 0, 0, 0)",
+    "bdf": "none",
+    "shadow": "none",
+    "color": "rgb(255, 255, 255)",
+    "fs": "16px"
+   }
+  },
+  "start": {
+   "status": "lamp",
+   "meter": 100,
+   "state": "play",
+   "nearLamp": null
+  },
+  "walk": [
+   [
+    0.25,
+    1.1,
+    "lamp",
+    100,
+    1
+   ],
+   [
+    0.5,
+    2.4,
+    "lamp",
+    100,
+    1
+   ],
+   [
+    0.75,
+    3.8,
+    "lamp",
+    100,
+    1
+   ],
+   [
+    1,
+    5.2,
+    "sun",
+    100,
+    1
+   ],
+   [
+    1.25,
+    6.6,
+    "sun",
+    100,
+    1
+   ],
+   [
+    1.5,
+    8,
+    "sun",
+    100,
+    1
+   ],
+   [
+    1.75,
+    9.4,
+    "sun",
+    100,
+    1
+   ],
+   [
+    2,
+    10.8,
+    "sun",
+    100,
+    1
+   ],
+   [
+    2.25,
+    12.2,
+    "sun",
+    100,
+    1
+   ],
+   [
+    2.5,
+    13.6,
+    "sun",
+    100,
+    1
+   ],
+   [
+    2.75,
+    15,
+    "sun",
+    100,
+    1
+   ],
+   [
+    3,
+    16.4,
+    "sun",
+    100,
+    0.86
+   ],
+   [
+    3.25,
+    17.8,
+    "shade",
+    97,
+    0.11
+   ],
+   [
+    3.5,
+    19.2,
+    "shade",
+    92,
+    0.01
+   ],
+   [
+    3.75,
+    20.6,
+    "shade",
+    87,
+    0
+   ],
+   [
+    4,
+    22,
+    "shade",
+    82,
+    0
+   ],
+   [
+    4.25,
+    23.4,
+    "shade",
+    76,
+    0
+   ],
+   [
+    4.5,
+    24.8,
+    "shade",
+    71,
+    0
+   ],
+   [
+    4.75,
+    26.2,
+    "shade",
+    66,
+    0
+   ],
+   [
+    5,
+    27.6,
+    "shade",
+    61,
+    0
+   ],
+   [
+    5.25,
+    29,
+    "shade",
+    55,
+    0
+   ],
+   [
+    5.5,
+    30.4,
+    "shade",
+    50,
+    0
+   ],
+   [
+    5.75,
+    31.8,
+    "shade",
+    45,
+    0
+   ],
+   [
+    6,
+    33.2,
+    "shade",
+    40,
+    0
+   ],
+   [
+    6.25,
+    34.6,
+    "shade",
+    34,
+    0
+   ],
+   [
+    6.5,
+    36,
+    "shade",
+    29,
+    0
+   ],
+   [
+    6.75,
+    37.4,
+    "shade",
+    24,
+    0
+   ],
+   [
+    7,
+    38.8,
+    "shade",
+    19,
+    0
+   ],
+   [
+    7.25,
+    40.2,
+    "shade",
+    13,
+    0
+   ],
+   [
+    7.5,
+    41.6,
+    "shade",
+    8,
+    0
+   ],
+   [
+    7.75,
+    43,
+    "shade",
+    3,
+    0
+   ],
+   [
+    8,
+    43.9,
+    "shade",
+    0,
+    0
+   ],
+   [
+    8.25,
+    43.9,
+    "shade",
+    0,
+    0
+   ],
+   [
+    8.5,
+    43.9,
+    "shade",
+    0,
+    0
+   ],
+   [
+    8.75,
+    43.9,
+    "shade",
+    0,
+    0
+   ],
+   [
+    9,
+    0,
+    "lamp",
+    100,
+    1
+   ],
+   [
+    9.25,
+    1.1,
+    "lamp",
+    100,
+    1
+   ],
+   [
+    9.5,
+    2.4,
+    "lamp",
+    100,
+    1
+   ],
+   [
+    9.75,
+    3.8,
+    "lamp",
+    100,
+    1
+   ],
+   [
+    10,
+    5.2,
+    "sun",
+    100,
+    1
+   ],
+   [
+    10.25,
+    6.6,
+    "sun",
+    100,
+    1
+   ],
+   [
+    10.5,
+    8,
+    "sun",
+    100,
+    1
+   ],
+   [
+    10.75,
+    9.4,
+    "sun",
+    100,
+    1
+   ],
+   [
+    11,
+    10.8,
+    "sun",
+    100,
+    1
+   ],
+   [
+    11.25,
+    12.2,
+    "sun",
+    100,
+    1
+   ],
+   [
+    11.5,
+    13.6,
+    "sun",
+    100,
+    1
+   ],
+   [
+    11.75,
+    15,
+    "sun",
+    100,
+    1
+   ],
+   [
+    12,
+    16.4,
+    "sun",
+    100,
+    0.98
+   ]
+  ],
+  "walkSpeed": {
+   "m_per_s_at_1_60": 5.25
+  },
+  "fi": {
+   "dt0.0333": 5.29,
+   "dt0.0167": 5.24,
+   "dt0.0083": 5.22
+  }
+ }
+}
