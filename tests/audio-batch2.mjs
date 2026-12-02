@@ -129,7 +129,7 @@ async function main() {
 
     await page.evaluate(() => __game.music.start());
     await page.waitForFunction(() => window.__game.music.ready, { timeout: 60000 });
-    await page.waitForFunction(() => window.__game.sfx.loaded.length === 18, { timeout: 60000 });
+    await page.waitForFunction(() => window.__game.sfx.loaded.length === 19, { timeout: 60000 });
 
     const ctxState = await page.evaluate(() => __game.music.ctxState);
     check(ctxState === 'running', `AudioContext running (${ctxState})`);
@@ -162,7 +162,7 @@ async function main() {
 
     // 2) All 18 SFX loaded by game's own loader (14 from 1B + 4 from 1C)
     const sfxLoaded = await page.evaluate(() => __game.sfx.loaded);
-    check(sfxLoaded.length === 18, `Game sfx loader decoded all 18 samples (${sfxLoaded.length})`);
+    check(sfxLoaded.length === 19, `Game sfx loader decoded all 19 samples (18 + bell, Sound patch 0007) (${sfxLoaded.length})`);
     for (const c of BATCH_1C_SFX) {
       check(sfxLoaded.includes(c), `1C cue '${c}' is in sfx.loaded`);
     }

@@ -120,7 +120,7 @@ async function main() {
     // Start music explicitly (capture mode skips music.start inside startGame)
     await page.evaluate(() => __game.music.start());
     await page.waitForFunction(() => window.__game.music.ready, { timeout: 60000 });
-    await page.waitForFunction(() => window.__game.sfx.loaded.length === 18, { timeout: 60000 });
+    await page.waitForFunction(() => window.__game.sfx.loaded.length === 19, { timeout: 60000 });
 
     const ctxState = await page.evaluate(() => __game.music.ctxState);
     check(ctxState === 'running', `AudioContext running (${ctxState})`);
@@ -152,7 +152,7 @@ async function main() {
     if (badFiles.length) console.error('Bad files:', badFiles);
 
     const sfxLoaded = await page.evaluate(() => __game.sfx.loaded);
-    check(sfxLoaded.length === 18, `Game sfx loader decoded all 18 samples (${sfxLoaded.join(', ')})`);
+    check(sfxLoaded.length === 19, `Game sfx loader decoded all 19 samples (18 + bell, Sound patch 0007) (${sfxLoaded.join(', ')})`);
 
     // 2) Live gameplay session across worlds
     // Start in Vale (world 0): verify grass footsteps, jump + double jump + land, lamp-rest
