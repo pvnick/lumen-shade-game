@@ -1,0 +1,70 @@
+From 14d2808a9df025ee6938280bd4629e575269956e Mon Sep 17 00:00:00 2001
+From: Lumen-Art-Bot <art-bot@lumen.local>
+Date: Wed, 2 Dec 2026 16:18:48 -0500
+Subject: [PATCH 2/4] art hooks: w.artWallGeo / w.artWallExtra dressing hooks
+ (0 draw calls) + v7 evilSun/goodSun getters
+
+---
+ game/movers.js | 13 +++++++++----
+ 1 file changed, 9 insertions(+), 4 deletions(-)
+
+diff --git a/game/movers.js b/game/movers.js
+index 23682f8..5860c5a 100644
+--- a/game/movers.js
++++ b/game/movers.js
+@@ -308,6 +308,7 @@ export function mazeWalls(K, w, spec, origin = [0, 0], art = null) {
+   const artWallBatches = new Map();   // node -> { part, cast, list: [{ x, y, z, yaw, sx, sy, sz }] }
+   const tmpCol = new THREE.Color();
+   const tintGeo = (g, hex) => {
++    if (g.userData && g.userData.artAbsolute) return g;   // Art wall model (w.artWallGeo) carries its own vertex colours
+     tmpCol.setHex(hex);
+     const n = g.attributes.position.count;
+     const cols = new Float32Array(n * 3);
+@@ -329,6 +330,7 @@ export function mazeWalls(K, w, spec, origin = [0, 0], art = null) {
+     const tr = sp.t ?? 0;
+     const colHex = sp.color ?? 0xb8aea0;
+     const bucket = cast ? castGeos : noCastGeos;
++    let segI = 0;
+     for (const seg of sp.segments || []) {
+       const [x1, z1, x2, z2] = seg;
+       const dx = x2 - x1, dz = z2 - z1, len = Math.hypot(dx, dz);
+@@ -381,8 +383,9 @@ export function mazeWalls(K, w, spec, origin = [0, 0], art = null) {
+       if (sp.umbral) {
+         (w._umbralWalls ||= []).push({ id: sp.id || 'umbral_wall', x: cx, z: cz, y0, y1: y0 + segH, hw: thick * 0.5, hd: len * 0.5, c: Math.cos(yaw), s: Math.sin(yaw) });
+       }
+-      if (skinned) continue;
+-      const g = K.boxGeo(thick, segH, len, 2.5);
++      if (skinned) { segI++; continue; }
++      // Art hook: a modelled wall that stays inside this exact box (collider/occluder above are unchanged)
++      const g = (w.artWallGeo && w.artWallGeo({ spec: sp, segIndex: segI++, w: thick, h: segH, d: len, y0, cx, cz, yaw })) || K.boxGeo(thick, segH, len, 2.5);
+       if (yaw) g.rotateY(yaw);
+       g.translate(cx, y0 + segH * 0.5, cz);
+       bucket.push(tintGeo(g, colHex));
+@@ -407,12 +410,14 @@ export function mazeWalls(K, w, spec, origin = [0, 0], art = null) {
+       if (sp.umbral) {
+         (w._umbralWalls ||= []).push({ id: sp.id || 'umbral_wall', x: cx, z: cz, y0, y1: y0 + segH, hw: rw * 0.5, hd: rd * 0.5, c: Math.cos(ryaw), s: Math.sin(ryaw) });
+       }
+-      const g = K.boxGeo(rw, segH, rd, 2.5);
++      const g = (w.artWallGeo && w.artWallGeo({ spec: sp, segIndex: segI++, w: rw, h: segH, d: rd, y0, cx, cz, yaw: ryaw })) || K.boxGeo(rw, segH, rd, 2.5);
+       if (ryaw) g.rotateY(ryaw);
+       g.translate(cx, y0 + segH * 0.5, cz);
+       bucket.push(tintGeo(g, colHex));
+     }
+   }
++  // Art dressing that shares the no-cast walls mesh (hedges, ink-pit reeds, bank stones): cast:false, no collider, 0 extra calls
++  if (w.artWallExtra) for (const g of (w.artWallExtra() || [])) noCastGeos.push(g);
+   const meshes = [];
+   if (artWallBatches.size) {
+     // static walls: a model carrying vertex colours + UVs is baked into the walls' own merged mesh (0 extra draw calls;
+@@ -3254,7 +3259,7 @@ export function attachV7(K, w) {
+       evilI: +(+ei).toFixed(3), sepDeg: e ? +sepDeg(g, e).toFixed(2) : null, eclipse: eclipseAt(t) };
+   }
+   const orbit = { spec: orbitSpec, def: def.orbit || null, at: orbitAt, antiSun };
+-  w.v7 = { movers, zones, orbit, orbitAt, antiSun, braziers, brazier, moonpetals, moonpetal, petalAt, lightAt, lightInfoAt, enabled, light, apply, tick, sunAt, sky, at, clear, near, zoneAt, speedMul, evalRate, expAt, fx, eclipseAt, eclipseProgress, eclipseCap, onTelegraph, emitTelegraph, emitMoverTelegraph, syncWarns, noteEvilCreep, clearEvilCreep, postHUD, updateAudio, relightRimeLantern, onLevelDone, setSurgeTension, triggers, evalTriggersForSolver: triggers ? triggers.evalForSolver : null, get counterSunOverride() { return triggers ? triggers.counterSunOverride : null; }, lastDeathKind: null, startCheck, debug };
++  w.v7 = { movers, zones, orbit, orbitAt, antiSun, braziers, brazier, moonpetals, moonpetal, petalAt, lightAt, lightInfoAt, enabled, light, apply, tick, sunAt, sky, at, clear, near, zoneAt, speedMul, evalRate, expAt, fx, eclipseAt, eclipseProgress, eclipseCap, onTelegraph, emitTelegraph, emitMoverTelegraph, syncWarns, noteEvilCreep, clearEvilCreep, postHUD, updateAudio, relightRimeLantern, onLevelDone, setSurgeTension, triggers, evalTriggersForSolver: triggers ? triggers.evalForSolver : null, get counterSunOverride() { return triggers ? triggers.counterSunOverride : null; }, get evilSun() { return evilState; }, get goodSun() { return goodState; }, lastDeathKind: null, startCheck, debug };
+ 
+   // Wrap def lifecycle methods ONCE per def (and supply defaults for pure-data levels)
+   if (!def._v7Wrapped) {
+-- 
+2.47.3
+

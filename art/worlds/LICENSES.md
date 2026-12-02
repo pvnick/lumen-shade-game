@@ -15,3 +15,6 @@ All set-dressing and instanced groundcover reuse existing pack nodes listed in `
 ## Shaders, Procedural Geometry & Code
 - `terrain-gen.js`, `groundcover.js`, `skyline.js`, `dressing.js`, `acts.js`, `first-light.world.js`, and verification tools are original project code (no third-party runtime dependencies beyond bundled Three.js r170).
 - Zero ElevenLabs assets. Zero non-CC0 third-party sources.
+
+## L1 props pack (`packs/L1/*.glb`, 2026-12-02)
+`Gate_Pasture`, `Gate_Sluice`, `Cloud_Puff`, `Cloud_Bank`, `Fence_Meadow`, `Log_Oak` and `Hedge_Row` are generated in code by `props.js` and exported by `tools/export_l1_props.mjs`. They use vertex colours only, no textures and no third-party sources, and are project-owned. The sun discs (`suns.js`), water (`buildWater`), and burn-tint wash and shader tweak are original code too.

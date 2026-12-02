@@ -13,6 +13,7 @@ import {
 } from '../../terrain/terrain-gen.js';
 import { buildGroundcover } from '../groundcover.js';
 import { buildSkyline } from '../skyline.js';
+import { artSwapName } from '../../../art-hooks.js';
 import { placeCluster, buildMergedDressing } from '../dressing.js';
 import {
   L1_ACT_TRIGGERS,
@@ -20,7 +21,16 @@ import {
   computeL1Progress,
   evalL1Acts,
   applyL1Acts,
+  counterSunDir,
 } from './acts.js';
+import { createSunDiscs, registerSunSpec, sunPositions, evilDiscState } from '../suns.js';
+import { makeWallHook, makeWallExtras, upgradeL1Props, buildWater } from '../props.js';
+
+// Brook + Sluice ditch (local). Water surfaces sit on the terrain beds; collision is LD's water colBoxes (Coder), never a mesh.
+export const L1_WATERS = [
+  { id: 'brook', x: 0, y: 0.38, z: 37.1, w: 20.6, d: 2.2 },
+  { id: 'sluice', x: -8.5, y: 2.36, z: 190.0, w: 7.4, d: 2.1 },
+];
 import { L1_SPEC } from './L1-data.js';
 
 // Dawn Meadow lighting theme for L1 (Act 1 baseline, graded dynamically by acts.js)
@@ -441,9 +451,11 @@ export function buildWorld(K, w, B, opts = {}) {
   w.group.add(builtTerrain.terrainMesh);
   w.group.add(builtTerrain.skirtMesh);
 
-  // Subtle stream shimmer ribbons in Meadow Brook & Sluice Ditch
+  // Meadow Brook & Sluice Ditch water (animated surface, foam edges; 1 draw call — replaces the flat ribbons)
+  let water = null;
   if (spec && spec.terrain) {
-    w.group.add(buildWaterRibbons(THREE, OX, OZ));
+    water = buildWater(K, L1_WATERS, [OX, OZ], quality);
+    w.group.add(water.mesh);
   }
 
   // 4) Per-biome dawn meadow skyline (3 concentric pastel rings, 1 draw call, < 1.6k tris)
@@ -490,7 +502,11 @@ export function buildWorld(K, w, B, opts = {}) {
   const beats = opts.beats || L1_BEATS;
   const useMerged = !!(K.lib && typeof K.lib._parts === 'function');
   const placedDressing = [];
-  const collector = useMerged ? (nodeName, tr) => { placedDressing.push({ node: nodeName, ...tr }); } : K;
+  // Art hook (game/art-hooks.js): opts.art.swap renames dressing nodes (trees / props) to Art's new models when loaded
+  const swapArt = opts.art && opts.art.swap ? (n) => artSwapName(K, opts.art, n) : (n) => n;
+  const collector = useMerged
+    ? (nodeName, tr) => { placedDressing.push({ node: swapArt(nodeName), ...tr }); }
+    : (opts.art && opts.art.swap ? { ...K, artInst: (n, tr, o) => K.artInst(swapArt(n), tr, o) } : K);
   let dressingPlaced = 0;
   for (const beat of beats) {
     for (const cl of (beat.clusters || [])) {
@@ -521,12 +537,58 @@ export function buildWorld(K, w, B, opts = {}) {
     w.group.add(bloomBeacon.group);
   }
 
+  // 7b) Modelled props: movers.js mazeWalls calls w.artWallGeo per wall segment (fences, logs, steps, shade walls);
+  //     gates / clouds / latch are swapped once attachV7 has built them (first tick). Colliders are untouched.
+  const wallHook = makeWallHook(K, w, quality);
+  w.artWallGeo = wallHook;
+  const wallExtras = makeWallExtras(K, w, quality, { zones: spec?.zones || [], waters: L1_WATERS, origin: [OX, OZ] });
+  w.artWallExtra = wallExtras;
+  let propsUpgraded = null;
+
+  // 7c) Both suns as sky discs (1 draw call). Positions: engine sun states when exposed, else the level's sun spec.
+  registerSunSpec('L1', { day: spec?.day ?? w.day ?? 160, night: spec?.night ?? 40, suns: spec?.suns || {} });
+  const sunDiscs = createSunDiscs(THREE, { quality, dist: 420 });
+  w.group.add(sunDiscs.object);
+  const sunCtx = { evil: { vis: 0, burn: 0, smudge: 1 }, lastT: null, evilDir: new THREE.Vector3(), parkDir: new THREE.Vector3() };
+
   // 8) Three-act Evil Sun runtime controller wired to ART-L1.md / L1.json triggers
   const actCtx = {
     _csDir: new THREE.Vector3(),
     lastState: evalL1Acts(THREE, 0, 0),
     triggers: { ...L1_ACT_TRIGGERS, ...(opts.actTriggers || {}) },
   };
+
+  // Both suns: good = the engine's sunDir; bad = the engine's live evil sun (exact drain source) or the spec evaluator.
+  // Replaces the v7fx Counter-Sun visual on L1 (its 3 draw calls), keeping the act ladder: hidden -> smudge -> full -> parked.
+  function updateSunDiscs(skyCtx, st) {
+    const clamp = THREE.MathUtils.clamp;
+    if (!propsUpgraded && w.v7 && w.v7.movers) propsUpgraded = upgradeL1Props(K, w, quality);
+    if (skyCtx.counterSun) skyCtx.counterSun.object.visible = false;
+    // l1-orbit (7714cb6+): the engine draws the inverse bad sun in the sky shader with a negative light (antiSun); Art's
+    // disc + light taming are then off and sunPositions() stays the data API (shots, tests, telegraph timing).
+    if (w.v7 && w.v7.antiSun && w.v7.antiSun.enabled) { sunDiscs.object.visible = false; return; }
+    const es = w.v7 && w.v7.evilSun;
+    if (es) {
+      // ORBIT-L1 inverse light: no additive engine disc/core sprites, and no purple key light flooding the basin.
+      if (es.disc) es.disc.visible = false;
+      if (es.core) es.core.visible = false;
+      if (es.light) { es.light.intensity *= 0.4; if (!es._artTamed) { es.light.color.setHex(0x9e94c4); es._artTamed = true; } }
+    }
+    const now = K.animT || 0, dt = sunCtx.lastT == null ? 0.016 : clamp(now - sunCtx.lastT, 0, 0.25); sunCtx.lastT = now;
+    const day = spec?.day ?? 160, t = (skyCtx.dayFrac ?? 0) * day;
+    const pos = sunPositions('L1', t);
+    const eng = w.v7 && w.v7.evilSun;
+    if (pos.evil && eng) { pos.evil.active = !!eng.active; pos.evil.soon = pos.evil.soon || !!eng.active; }
+    const ev = evilDiscState(st, pos, sunCtx.evil, dt); sunCtx.evil = ev;
+    if (eng && eng.dir) sunCtx.evilDir.copy(eng.dir); else if (pos.evil) sunCtx.evilDir.set(...pos.evil.dir);
+    if (st && st.pushback > 0) {   // relight: it slides to its parked low-west seat and goes quiet
+      counterSunDir(THREE, st.counterSunAzDeg, st.counterSunElDeg, sunCtx.parkDir);
+      sunCtx.evilDir.lerp(sunCtx.parkDir, clamp(st.pushback, 0, 1)).normalize();
+    }
+    const sd = K.sunDir, isDay = (skyCtx.dayFrac ?? 0) < 1;
+    const goodVis = 0;   // ORBIT-L1: the sky dome's own disc is L1's good sun (no second disc); createSunDiscs keeps the option
+    sunDiscs.update(K.camera, { time: now, good: { dir: sd, vis: goodVis }, evil: { dir: sunCtx.evilDir, vis: isDay ? ev.vis : 0, burn: ev.burn, smudge: ev.smudge } });
+  }
 
   const worldHandle = {
     terrain,
@@ -543,9 +605,12 @@ export function buildWorld(K, w, B, opts = {}) {
     bloomBeacon,
     actsSpec: L1_ACTS_SPEC,
     get actState() { return actCtx.lastState; },
+    sunDiscs,
+    get props() { return { walls: wallHook.stats, extras: wallExtras.stats, water: water ? water.tris : 0, upgraded: propsUpgraded }; },
 
     // Called per frame from levels-v7 tick(w, K, dt, t)
     tick(dt, t) {
+      if (!propsUpgraded && w.v7 && w.v7.movers) propsUpgraded = upgradeL1Props(K, w, quality);
       polishL1Lamps(K, w, quality);
       for (const l of (w.lamps || [])) {
         if (l.light && l._l1BaseIntensity != null) {
@@ -553,6 +618,7 @@ export function buildWorld(K, w, B, opts = {}) {
         }
       }
       groundcover.update(dt);
+      if (water) water.update(K.animT || t || 0);
       if (bloomBeacon) {
         bloomBeacon.update(dt, K.animT || t || 0, actCtx.lastState?.pushback ?? 0);
       }
@@ -579,10 +645,12 @@ export function buildWorld(K, w, B, opts = {}) {
         sun: skyCtx.sun,
         skyline,
         counterSun: skyCtx.counterSun,
+        antiSun: w.v7 ? w.v7.antiSun : null,
         camera: K.camera,
         sunDir: K.sunDir,
         _csDir: actCtx._csDir,
       }, st);
+      updateSunDiscs(skyCtx, st);
       return st;
     },
 

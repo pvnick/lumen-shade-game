@@ -231,6 +231,7 @@ export const WALL_STYLES = {
   // westEscarpment: kept as the plain box (buried in the west ridge; never worth 30k tris)
 };
 export function makeWallHook(K, w, quality) {
+  quality = quality === 'high' ? 'high' : 'low';   // Mobile walls use the Low cut (static, seen at walking distance)
   const stats = { pieces: 0, tris: 0, byId: {} };
   const hook = (a) => {
     const id = a.spec && a.spec.id; const st = WALL_STYLES[id]; if (!st) return null;
@@ -270,6 +271,7 @@ export function upgradeL1Props(K, w, quality) {
   }
   const ims = new Set(movers.filter(m => m.cloudInst).map(m => m.cloudInst.im));
   for (const im of ims) {
+    if (im.userData && im.userData.artNode) continue;   // a Cloud_Puff GLB is batched by the engine hook
     const g = cloudGeo(K, { sy: 0.35, puffs: 5, quality });
     const old = im.material;
     im.geometry.dispose(); im.geometry = g;
@@ -416,7 +418,8 @@ export function softenEvilTint(K, tintMesh) {
   const geo = new THREE.PlaneGeometry(3.6, 3.6); geo.rotateX(-Math.PI / 2);      // overlaps the 2 m cell pitch -> continuous wash
   const old = tintMesh.material;
   tintMesh.geometry.dispose(); tintMesh.geometry = geo;
-  tintMesh.material = new THREE.MeshBasicMaterial({ color: old.color ? old.color.getHex() : 0xb82460, alphaMap: tex, transparent: true, opacity: 0.46,
+  // a dark violet wash (the ground darkens where it burns: 'wrong', not a pink carpet); the hatch telegraph stays in the shader
+  tintMesh.material = new THREE.MeshBasicMaterial({ color: 0x3e0f5c, alphaMap: tex, transparent: true, opacity: 0.5,
     depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   tintMesh.userData.artSoft = true; return true;
 }

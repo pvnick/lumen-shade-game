@@ -138,3 +138,29 @@ Our modules alone (Neon's visibility-toggle audit at aa412ae): Low 12 calls / 90
 
 - `art/worlds/patches/L1-grounded.patch`: Unified diff against `release-v7` `game/levels-v7.js` and `game/main.js` wiring `L1.json` grounded terrain, `groundAt`, `first-light.world.js`, and `acts.js`.
 - `art/worlds/patches/L1-hud.patch`: CSS-only mobile/desktop readability patch against `game/style.css` and `game/mobile.css` (zero game-logic changes).
+
+## 7. L1 props + suns on `l1-orbit` 7714cb6 (2026-12-02)
+Source of truth: LD `ORBIT-L1.md` @ `design/levels` de6e298, Art section. Coder steps, in order:
+1. Apply `patches/l1-orbit-7714cb6/0001..0004` with `git am`. Each passes `git apply --check` on 7714cb6, and together they PASS `tests/orbit-sky.mjs` and `tests/movers.mjs`. Patch 0003 already copies the pack into `game/assets/packs/`, adds the 7 names to `PACK_NAMES`, and places `suns.js` / `props.js` in `game/assets/worlds/`.
+2. If you integrate by hand instead, copy:
+   - `packs/L1/*.glb` → `game/assets/packs/`, and add `'Gate_Pasture', 'Gate_Sluice', 'Cloud_Puff', 'Fence_Meadow', 'Log_Oak', 'Hedge_Row', 'Cloud_Bank'` to `PACK_NAMES`.
+   - `suns.js`, `props.js` → `game/assets/worlds/`.
+   - `L1/first-light.world.js` → `game/assets/worlds/L1/`. This is a 3-way merge of Coder's 7714cb6 version: `artSwapName` and `antiSun` are kept.
+3. To regenerate the pack, run `node art/worlds/tools/export_l1_props.mjs game/vendor/three.module.js art/worlds/packs/L1`. It writes the GLBs and `models.json` (tris and bounds).
+
+Model axes: +Y up, in metres, origin at the ground contact (the footprint centre at y = 0; clouds are centred). Walls, fences, logs and hedges run along +Z; gates span X. Yaw 0 = the hooks' slot frame. The full table is in `patches/l1-orbit-7714cb6/README.md`.
+
+Measured with headless swiftshader at 844×390. Calls are before → after; tris are 7714cb6 → 7714cb6 + 0001–0004.
+
+| View | Low calls | Low tris | Mobile calls | Mobile tris | High calls | High tris |
+|---|---|---|---|---|---|---|
+| start | 87 → 87 | 104,259 → 112,897 (+8.3%) | 103 → 103 | 113,330 → 125,942 (+11.1%) | 120 → 120 | 223,350 → 255,532 (+14.4%) |
+| gate | 71 → 71 | 101,873 → 110,511 (+8.5%) | 87 → 87 | 110,944 → 123,556 (+11.4%) | 104 → 104 | 220,964 → 253,146 (+14.6%) |
+| sky act 1 | 28 → 27 | 95,241 → 103,343 | 44 → 43 | 104,312 → 116,388 | 62 → 60 | 214,344 → 245,978 |
+| sky act 2 | 48 → 47 | 90,217 → 98,179 | 64 → 63 | 99,288 → 111,224 | 81 → 79 | 212,114 → 243,472 |
+| sky act 3 | 53 → 52 | 90,683 → 98,785 | 69 → 68 | 99,754 → 111,830 | 88 → 86 | 212,958 → 244,592 |
+
+- No view gains a draw call; the 16 close-ups are equal or −1.
+- Pack payload is 545 KB over 7 files; the largest is Cloud_Bank at 210 KB.
+- Water surfaces on the brook and sluice are dressing only: 1 call, no walls.
+- Shots are in `preview/props-suns/{before,after}/` (start, gate, sky act 1/2/3 × Low/Mobile/High) and `.../close/` (brook, sluice gate, Act 3 floor, fence, log, hedges, ink pit, spine, sluice, latch). The contact sheet is `preview/props-suns/contact_before_after.jpg` and the numbers are in `perf.json`.

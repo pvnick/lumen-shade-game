@@ -1,3 +1,3 @@
-# Patches (checked with `git apply --check` against v7-terrain dda750f, 2026-12-02)
-- `v7t-hud.patch` — applies cleanly to dda750f. CSS only (appends to game/mobile.css): on touch, hides the goal pill while a tutorial toast is showing (they overlapped in portrait, same top offset, and in landscape) and keeps the landscape toast clear of the top-right Restart/Gfx/Menu buttons (toast now 146..504 px at 844 wide, buttons start at 514).
-- `obsolete/` (do NOT apply): `L1-grounded.patch`, `v7t-bank-ease.patch`, `L1-hud.patch` (superseded by Coder's own commits) and `v7t-grade-blackfloor.patch` (already in dda750f).
+# Patches
+- `l1-orbit-7714cb6/` (current): L1 props/suns stack, 0001-0004. Each patch passes `git apply --check` on `l1-orbit` 7714cb6 and the four apply in order. See its README.
+- `obsolete/` (do NOT apply): `L1-grounded.patch`, `v7t-bank-ease.patch`, `L1-hud.patch`, `v7t-grade-blackfloor.patch`, and `v7t-hud.patch`. The last one has been in main since Coder's ac7c52b; on 7714cb6 it reverse-applies cleanly.

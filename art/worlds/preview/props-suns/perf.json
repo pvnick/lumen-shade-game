@@ -1,0 +1,1190 @@
+{
+ "base": "l1-orbit 7714cb6",
+ "after": {
+  "start-low": {
+   "calls": 87,
+   "tris": 112897,
+   "sun": [
+    0.964,
+    0.231,
+    -0.13
+   ],
+   "evil": {
+    "dir": [
+     -0.916,
+     0.374,
+     0.147
+    ],
+    "active": false
+   },
+   "cs": null,
+   "errs": []
+  },
+  "start-mobile": {
+   "calls": 103,
+   "tris": 125942,
+   "sun": [
+    0.964,
+    0.231,
+    -0.13
+   ],
+   "evil": {
+    "dir": [
+     -0.916,
+     0.374,
+     0.147
+    ],
+    "active": false
+   },
+   "cs": null,
+   "errs": []
+  },
+  "start-high": {
+   "calls": 120,
+   "tris": 255532,
+   "sun": [
+    0.964,
+    0.231,
+    -0.13
+   ],
+   "evil": {
+    "dir": [
+     -0.916,
+     0.374,
+     0.147
+    ],
+    "active": false
+   },
+   "cs": null,
+   "errs": []
+  },
+  "gate-low": {
+   "calls": 71,
+   "tris": 110511,
+   "sun": [
+    0.965,
+    0.23,
+    -0.129
+   ],
+   "evil": {
+    "dir": [
+     -0.914,
+     0.374,
+     0.155
+    ],
+    "active": false
+   },
+   "cs": null,
+   "errs": []
+  },
+  "gate-mobile": {
+   "calls": 87,
+   "tris": 123556,
+   "sun": [
+    0.965,
+    0.23,
+    -0.129
+   ],
+   "evil": {
+    "dir": [
+     -0.914,
+     0.374,
+     0.155
+    ],
+    "active": false
+   },
+   "cs": null,
+   "errs": []
+  },
+  "gate-high": {
+   "calls": 104,
+   "tris": 253146,
+   "sun": [
+    0.965,
+    0.23,
+    -0.129
+   ],
+   "evil": {
+    "dir": [
+     -0.914,
+     0.374,
+     0.155
+    ],
+    "active": false
+   },
+   "cs": null,
+   "errs": []
+  },
+  "sky-act1-low": {
+   "calls": 27,
+   "tris": 103343,
+   "sun": [
+    0.948,
+    0.276,
+    -0.156
+   ],
+   "evil": {
+    "dir": [
+     -0.919,
+     0.356,
+     -0.171
+    ],
+    "active": false
+   },
+   "cs": null,
+   "errs": []
+  },
+  "sky-act1-mobile": {
+   "calls": 43,
+   "tris": 116388,
+   "sun": [
+    0.948,
+    0.276,
+    -0.156
+   ],
+   "evil": {
+    "dir": [
+     -0.919,
+     0.356,
+     -0.171
+    ],
+    "active": false
+   },
+   "cs": null,
+   "errs": []
+  },
+  "sky-act1-high": {
+   "calls": 60,
+   "tris": 245978,
+   "sun": [
+    0.948,
+    0.276,
+    -0.156
+   ],
+   "evil": {
+    "dir": [
+     -0.919,
+     0.356,
+     -0.171
+    ],
+    "active": false
+   },
+   "cs": null,
+   "errs": []
+  },
+  "sky-act2-low": {
+   "calls": 47,
+   "tris": 98179,
+   "sun": [
+    0.581,
+    0.709,
+    -0.399
+   ],
+   "evil": {
+    "dir": [
+     -0.85,
+     0.362,
+     0.383
+    ],
+    "active": true
+   },
+   "cs": null,
+   "errs": []
+  },
+  "sky-act2-mobile": {
+   "calls": 63,
+   "tris": 111224,
+   "sun": [
+    0.581,
+    0.709,
+    -0.399
+   ],
+   "evil": {
+    "dir": [
+     -0.85,
+     0.362,
+     0.383
+    ],
+    "active": true
+   },
+   "cs": null,
+   "errs": []
+  },
+  "sky-act2-high": {
+   "calls": 79,
+   "tris": 243472,
+   "sun": [
+    0.581,
+    0.709,
+    -0.399
+   ],
+   "evil": {
+    "dir": [
+     -0.85,
+     0.362,
+     0.383
+    ],
+    "active": true
+   },
+   "cs": null,
+   "errs": []
+  },
+  "sky-act3-low": {
+   "calls": 52,
+   "tris": 98785,
+   "sun": [
+    -0.815,
+    0.505,
+    -0.285
+   ],
+   "evil": {
+    "dir": [
+     -0.85,
+     0.362,
+     0.383
+    ],
+    "active": true
+   },
+   "cs": null,
+   "errs": []
+  },
+  "sky-act3-mobile": {
+   "calls": 68,
+   "tris": 111830,
+   "sun": [
+    -0.815,
+    0.505,
+    -0.285
+   ],
+   "evil": {
+    "dir": [
+     -0.85,
+     0.362,
+     0.383
+    ],
+    "active": true
+   },
+   "cs": null,
+   "errs": []
+  },
+  "sky-act3-high": {
+   "calls": 86,
+   "tris": 244592,
+   "sun": [
+    -0.815,
+    0.505,
+    -0.285
+   ],
+   "evil": {
+    "dir": [
+     -0.85,
+     0.362,
+     0.383
+    ],
+    "active": true
+   },
+   "cs": null,
+   "errs": []
+  }
+ },
+ "viewport": "844x390 swiftshader",
+ "before": {
+  "start-low": {
+   "calls": 87,
+   "tris": 104259,
+   "sun": [
+    0.964,
+    0.231,
+    -0.13
+   ],
+   "evil": {
+    "dir": [
+     -0.916,
+     0.374,
+     0.147
+    ],
+    "active": false
+   },
+   "cs": null,
+   "errs": []
+  },
+  "start-mobile": {
+   "calls": 103,
+   "tris": 113330,
+   "sun": [
+    0.964,
+    0.231,
+    -0.13
+   ],
+   "evil": {
+    "dir": [
+     -0.916,
+     0.374,
+     0.147
+    ],
+    "active": false
+   },
+   "cs": null,
+   "errs": []
+  },
+  "start-high": {
+   "calls": 120,
+   "tris": 223350,
+   "sun": [
+    0.964,
+    0.231,
+    -0.13
+   ],
+   "evil": {
+    "dir": [
+     -0.916,
+     0.374,
+     0.147
+    ],
+    "active": false
+   },
+   "cs": null,
+   "errs": []
+  },
+  "gate-low": {
+   "calls": 71,
+   "tris": 101873,
+   "sun": [
+    0.965,
+    0.23,
+    -0.129
+   ],
+   "evil": {
+    "dir": [
+     -0.914,
+     0.374,
+     0.155
+    ],
+    "active": false
+   },
+   "cs": null,
+   "errs": []
+  },
+  "gate-mobile": {
+   "calls": 87,
+   "tris": 110944,
+   "sun": [
+    0.965,
+    0.23,
+    -0.129
+   ],
+   "evil": {
+    "dir": [
+     -0.914,
+     0.374,
+     0.155
+    ],
+    "active": false
+   },
+   "cs": null,
+   "errs": []
+  },
+  "gate-high": {
+   "calls": 104,
+   "tris": 220964,
+   "sun": [
+    0.965,
+    0.23,
+    -0.129
+   ],
+   "evil": {
+    "dir": [
+     -0.914,
+     0.374,
+     0.155
+    ],
+    "active": false
+   },
+   "cs": null,
+   "errs": []
+  },
+  "sky-act1-low": {
+   "calls": 28,
+   "tris": 95241,
+   "sun": [
+    0.948,
+    0.276,
+    -0.156
+   ],
+   "evil": {
+    "dir": [
+     -0.919,
+     0.356,
+     -0.171
+    ],
+    "active": false
+   },
+   "cs": null,
+   "errs": []
+  },
+  "sky-act1-mobile": {
+   "calls": 44,
+   "tris": 104312,
+   "sun": [
+    0.948,
+    0.276,
+    -0.156
+   ],
+   "evil": {
+    "dir": [
+     -0.919,
+     0.356,
+     -0.171
+    ],
+    "active": false
+   },
+   "cs": null,
+   "errs": []
+  },
+  "sky-act1-high": {
+   "calls": 62,
+   "tris": 214344,
+   "sun": [
+    0.948,
+    0.276,
+    -0.156
+   ],
+   "evil": {
+    "dir": [
+     -0.919,
+     0.356,
+     -0.171
+    ],
+    "active": false
+   },
+   "cs": null,
+   "errs": []
+  },
+  "sky-act2-low": {
+   "calls": 48,
+   "tris": 90217,
+   "sun": [
+    0.581,
+    0.709,
+    -0.399
+   ],
+   "evil": {
+    "dir": [
+     -0.85,
+     0.362,
+     0.383
+    ],
+    "active": true
+   },
+   "cs": null,
+   "errs": []
+  },
+  "sky-act2-mobile": {
+   "calls": 64,
+   "tris": 99288,
+   "sun": [
+    0.581,
+    0.709,
+    -0.399
+   ],
+   "evil": {
+    "dir": [
+     -0.85,
+     0.362,
+     0.383
+    ],
+    "active": true
+   },
+   "cs": null,
+   "errs": []
+  },
+  "sky-act2-high": {
+   "calls": 81,
+   "tris": 212114,
+   "sun": [
+    0.581,
+    0.709,
+    -0.399
+   ],
+   "evil": {
+    "dir": [
+     -0.85,
+     0.362,
+     0.383
+    ],
+    "active": true
+   },
+   "cs": null,
+   "errs": []
+  },
+  "sky-act3-low": {
+   "calls": 53,
+   "tris": 90683,
+   "sun": [
+    -0.815,
+    0.505,
+    -0.285
+   ],
+   "evil": {
+    "dir": [
+     -0.85,
+     0.362,
+     0.383
+    ],
+    "active": true
+   },
+   "cs": null,
+   "errs": []
+  },
+  "sky-act3-mobile": {
+   "calls": 69,
+   "tris": 99754,
+   "sun": [
+    -0.815,
+    0.505,
+    -0.285
+   ],
+   "evil": {
+    "dir": [
+     -0.85,
+     0.362,
+     0.383
+    ],
+    "active": true
+   },
+   "cs": null,
+   "errs": []
+  },
+  "sky-act3-high": {
+   "calls": 88,
+   "tris": 212958,
+   "sun": [
+    -0.815,
+    0.505,
+    -0.285
+   ],
+   "evil": {
+    "dir": [
+     -0.85,
+     0.362,
+     0.383
+    ],
+    "active": true
+   },
+   "cs": null,
+   "errs": []
+  }
+ },
+ "before_close": {
+  "brook-high": {
+   "calls": 105,
+   "tris": 220972,
+   "sun": [
+    0.965,
+    0.23,
+    -0.129
+   ],
+   "evil": {
+    "dir": [
+     -0.914,
+     0.374,
+     0.155
+    ],
+    "active": false
+   },
+   "cs": null,
+   "errs": []
+  },
+  "brook-low": {
+   "calls": 72,
+   "tris": 101881,
+   "sun": [
+    0.965,
+    0.23,
+    -0.129
+   ],
+   "evil": {
+    "dir": [
+     -0.914,
+     0.374,
+     0.155
+    ],
+    "active": false
+   },
+   "cs": null,
+   "errs": []
+  },
+  "sluicegate-high": {
+   "calls": 75,
+   "tris": 205798,
+   "sun": [
+    0.581,
+    0.709,
+    -0.399
+   ],
+   "evil": {
+    "dir": [
+     -0.85,
+     0.362,
+     0.383
+    ],
+    "active": true
+   },
+   "cs": null,
+   "errs": []
+  },
+  "sluicegate-mobile": {
+   "calls": 66,
+   "tris": 96514,
+   "sun": [
+    0.581,
+    0.709,
+    -0.399
+   ],
+   "evil": {
+    "dir": [
+     -0.85,
+     0.362,
+     0.383
+    ],
+    "active": true
+   },
+   "cs": null,
+   "errs": []
+  },
+  "act3floor-high": {
+   "calls": 111,
+   "tris": 216848,
+   "sun": [
+    -0.815,
+    0.505,
+    -0.285
+   ],
+   "evil": {
+    "dir": [
+     -0.85,
+     0.362,
+     0.383
+    ],
+    "active": true
+   },
+   "cs": null,
+   "errs": []
+  },
+  "act3floor-mobile": {
+   "calls": 92,
+   "tris": 103644,
+   "sun": [
+    -0.815,
+    0.505,
+    -0.285
+   ],
+   "evil": {
+    "dir": [
+     -0.85,
+     0.362,
+     0.383
+    ],
+    "active": true
+   },
+   "cs": null,
+   "errs": []
+  },
+  "act3floor-low": {
+   "calls": 76,
+   "tris": 94573,
+   "sun": [
+    -0.815,
+    0.505,
+    -0.285
+   ],
+   "evil": {
+    "dir": [
+     -0.85,
+     0.362,
+     0.383
+    ],
+    "active": true
+   },
+   "cs": null,
+   "errs": []
+  },
+  "fence-low": {
+   "calls": 68,
+   "tris": 101821,
+   "sun": [
+    0.965,
+    0.23,
+    -0.129
+   ],
+   "evil": {
+    "dir": [
+     -0.914,
+     0.374,
+     0.155
+    ],
+    "active": false
+   },
+   "cs": null,
+   "errs": []
+  },
+  "hedges-low": {
+   "calls": 63,
+   "tris": 88281,
+   "sun": [
+    0.581,
+    0.709,
+    -0.399
+   ],
+   "evil": {
+    "dir": [
+     -0.85,
+     0.362,
+     0.383
+    ],
+    "active": true
+   },
+   "cs": null,
+   "errs": []
+  },
+  "fence-high": {
+   "calls": 101,
+   "tris": 220912,
+   "sun": [
+    0.965,
+    0.23,
+    -0.129
+   ],
+   "evil": {
+    "dir": [
+     -0.914,
+     0.374,
+     0.155
+    ],
+    "active": false
+   },
+   "cs": null,
+   "errs": []
+  },
+  "log-high": {
+   "calls": 104,
+   "tris": 220964,
+   "sun": [
+    0.965,
+    0.23,
+    -0.129
+   ],
+   "evil": {
+    "dir": [
+     -0.914,
+     0.374,
+     0.155
+    ],
+    "active": false
+   },
+   "cs": null,
+   "errs": []
+  },
+  "spine-high": {
+   "calls": 89,
+   "tris": 206634,
+   "sun": [
+    0.965,
+    0.23,
+    -0.129
+   ],
+   "evil": {
+    "dir": [
+     -0.914,
+     0.374,
+     0.155
+    ],
+    "active": false
+   },
+   "cs": null,
+   "errs": []
+  },
+  "sluice-high": {
+   "calls": 81,
+   "tris": 206594,
+   "sun": [
+    0.965,
+    0.23,
+    -0.129
+   ],
+   "evil": {
+    "dir": [
+     -0.914,
+     0.374,
+     0.155
+    ],
+    "active": false
+   },
+   "cs": null,
+   "errs": []
+  },
+  "latch-high": {
+   "calls": 104,
+   "tris": 220964,
+   "sun": [
+    0.965,
+    0.23,
+    -0.129
+   ],
+   "evil": {
+    "dir": [
+     -0.914,
+     0.374,
+     0.155
+    ],
+    "active": false
+   },
+   "cs": null,
+   "errs": []
+  },
+  "hedges-high": {
+   "calls": 88,
+   "tris": 206636,
+   "sun": [
+    0.581,
+    0.709,
+    -0.399
+   ],
+   "evil": {
+    "dir": [
+     -0.85,
+     0.362,
+     0.383
+    ],
+    "active": true
+   },
+   "cs": null,
+   "errs": []
+  },
+  "inkpit-high": {
+   "calls": 88,
+   "tris": 206636,
+   "sun": [
+    0.581,
+    0.709,
+    -0.399
+   ],
+   "evil": {
+    "dir": [
+     -0.85,
+     0.362,
+     0.383
+    ],
+    "active": true
+   },
+   "cs": null,
+   "errs": []
+  }
+ },
+ "after_close": {
+  "brook-high": {
+   "calls": 105,
+   "tris": 253154,
+   "sun": [
+    0.965,
+    0.23,
+    -0.129
+   ],
+   "evil": {
+    "dir": [
+     -0.914,
+     0.374,
+     0.155
+    ],
+    "active": false
+   },
+   "cs": null,
+   "errs": []
+  },
+  "brook-low": {
+   "calls": 72,
+   "tris": 110519,
+   "sun": [
+    0.965,
+    0.23,
+    -0.129
+   ],
+   "evil": {
+    "dir": [
+     -0.914,
+     0.374,
+     0.155
+    ],
+    "active": false
+   },
+   "cs": null,
+   "errs": []
+  },
+  "sluicegate-high": {
+   "calls": 74,
+   "tris": 237708,
+   "sun": [
+    0.581,
+    0.709,
+    -0.399
+   ],
+   "evil": {
+    "dir": [
+     -0.85,
+     0.362,
+     0.383
+    ],
+    "active": true
+   },
+   "cs": null,
+   "errs": []
+  },
+  "sluicegate-mobile": {
+   "calls": 65,
+   "tris": 108854,
+   "sun": [
+    0.581,
+    0.709,
+    -0.399
+   ],
+   "evil": {
+    "dir": [
+     -0.85,
+     0.362,
+     0.383
+    ],
+    "active": true
+   },
+   "cs": null,
+   "errs": []
+  },
+  "act3floor-high": {
+   "calls": 110,
+   "tris": 248314,
+   "sun": [
+    -0.815,
+    0.505,
+    -0.285
+   ],
+   "evil": {
+    "dir": [
+     -0.85,
+     0.362,
+     0.383
+    ],
+    "active": true
+   },
+   "cs": null,
+   "errs": []
+  },
+  "act3floor-mobile": {
+   "calls": 92,
+   "tris": 115688,
+   "sun": [
+    -0.815,
+    0.505,
+    -0.285
+   ],
+   "evil": {
+    "dir": [
+     -0.85,
+     0.362,
+     0.383
+    ],
+    "active": true
+   },
+   "cs": null,
+   "errs": []
+  },
+  "act3floor-low": {
+   "calls": 76,
+   "tris": 102643,
+   "sun": [
+    -0.815,
+    0.505,
+    -0.285
+   ],
+   "evil": {
+    "dir": [
+     -0.85,
+     0.362,
+     0.383
+    ],
+    "active": true
+   },
+   "cs": null,
+   "errs": []
+  },
+  "fence-low": {
+   "calls": 68,
+   "tris": 110355,
+   "sun": [
+    0.965,
+    0.23,
+    -0.129
+   ],
+   "evil": {
+    "dir": [
+     -0.914,
+     0.374,
+     0.155
+    ],
+    "active": false
+   },
+   "cs": null,
+   "errs": []
+  },
+  "hedges-low": {
+   "calls": 62,
+   "tris": 96647,
+   "sun": [
+    0.581,
+    0.709,
+    -0.399
+   ],
+   "evil": {
+    "dir": [
+     -0.85,
+     0.362,
+     0.383
+    ],
+    "active": true
+   },
+   "cs": null,
+   "errs": []
+  },
+  "fence-high": {
+   "calls": 101,
+   "tris": 252990,
+   "sun": [
+    0.965,
+    0.23,
+    -0.129
+   ],
+   "evil": {
+    "dir": [
+     -0.914,
+     0.374,
+     0.155
+    ],
+    "active": false
+   },
+   "cs": null,
+   "errs": []
+  },
+  "log-high": {
+   "calls": 104,
+   "tris": 253146,
+   "sun": [
+    0.965,
+    0.23,
+    -0.129
+   ],
+   "evil": {
+    "dir": [
+     -0.914,
+     0.374,
+     0.155
+    ],
+    "active": false
+   },
+   "cs": null,
+   "errs": []
+  },
+  "spine-high": {
+   "calls": 89,
+   "tris": 238556,
+   "sun": [
+    0.965,
+    0.23,
+    -0.129
+   ],
+   "evil": {
+    "dir": [
+     -0.914,
+     0.374,
+     0.155
+    ],
+    "active": false
+   },
+   "cs": null,
+   "errs": []
+  },
+  "sluice-high": {
+   "calls": 81,
+   "tris": 238516,
+   "sun": [
+    0.965,
+    0.23,
+    -0.129
+   ],
+   "evil": {
+    "dir": [
+     -0.914,
+     0.374,
+     0.155
+    ],
+    "active": false
+   },
+   "cs": null,
+   "errs": []
+  },
+  "latch-high": {
+   "calls": 104,
+   "tris": 253146,
+   "sun": [
+    0.965,
+    0.23,
+    -0.129
+   ],
+   "evil": {
+    "dir": [
+     -0.914,
+     0.374,
+     0.155
+    ],
+    "active": false
+   },
+   "cs": null,
+   "errs": []
+  },
+  "hedges-high": {
+   "calls": 87,
+   "tris": 238546,
+   "sun": [
+    0.581,
+    0.709,
+    -0.399
+   ],
+   "evil": {
+    "dir": [
+     -0.85,
+     0.362,
+     0.383
+    ],
+    "active": true
+   },
+   "cs": null,
+   "errs": []
+  },
+  "inkpit-high": {
+   "calls": 87,
+   "tris": 238546,
+   "sun": [
+    0.581,
+    0.709,
+    -0.399
+   ],
+   "evil": {
+    "dir": [
+     -0.85,
+     0.362,
+     0.383
+    ],
+    "active": true
+   },
+   "cs": null,
+   "errs": []
+  }
+ }
+}
