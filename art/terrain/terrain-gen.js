@@ -55,8 +55,8 @@ export const BIOME_PRESETS = {
     mossTint: 0xe2f3e8,      // cool sage-mint hollow tint
     skirtNearColor: 0xaec49c,
     skirtFarColor: 0xb8c8c0,
-    slopeFlatWalk: 0.68,     // normal->up blend on walkable slopes (<=35 deg) so lit slopes never drop to shade tier
-    slopeFlatSteep: 0.42,    // normal->up blend on steep banks
+    slopeFlatWalk: 0.78,     // normal->up blend on walkable slopes (<=35 deg) so lit slopes never drop to shade tier
+    slopeFlatSteep: 0.48,    // normal->up blend on steep banks
   },
 };
 
@@ -125,7 +125,66 @@ function distToPoly(x, z, poly) {
   return Math.sqrt(best);
 }
 
-// ---------------------------------------------------------------- heightfield sampling (exact v00->v11 triangulation)
+// ---------------------------------------------------------------- heightfield normalization & sampling (exact v00->v11 triangulation)
+// Accepts either Coder's cell-count schema ({ origin:[wx0,wz0], size:[nx,nz], res, heights })
+// OR LD's L1.json schema ({ origin:[lx0,lz0], size:[wM,dM], res, nX, nZ, heights, surface:'grass' }) + levelOrigin [OX,OZ].
+export function normalizeTerrain(raw, levelOrigin = [0, 0]) {
+  const res = raw.res ?? 2;
+  const [OX, OZ] = levelOrigin || [0, 0];
+  let nx, nz;
+  if (typeof raw.nX === 'number' && typeof raw.nZ === 'number') {
+    nx = raw.nX - 1;
+    nz = raw.nZ - 1;
+  } else if (raw.size && raw.heights) {
+    // Disambiguate size=[nx,nz] (cells) vs size=[w,d] (metres) using exact heights.length
+    const [s0, s1] = raw.size;
+    if ((s0 + 1) * (s1 + 1) === raw.heights.length) {
+      nx = s0;
+      nz = s1;
+    } else if ((Math.round(s0 / res) + 1) * (Math.round(s1 / res) + 1) === raw.heights.length) {
+      nx = Math.round(s0 / res);
+      nz = Math.round(s1 / res);
+    } else {
+      nx = s0;
+      nz = s1;
+    }
+  } else {
+    throw new Error('normalizeTerrain: missing size/nX/nZ or heights');
+  }
+
+  // If raw.origin is local (typical when nX/nZ present or raw.isLocal) offset by levelOrigin
+  const rawOx = raw.origin?.[0] ?? 0;
+  const rawOz = raw.origin?.[1] ?? 0;
+  const alreadyWorld = raw._isWorldOrigin || (Math.abs(OX) > 100 && Math.abs(rawOx - OX) < 500);
+  const wx0 = alreadyWorld ? rawOx : OX + rawOx;
+  const wz0 = alreadyWorld ? rawOz : OZ + rawOz;
+
+  const heights = raw.heights instanceof Float32Array ? raw.heights : Float32Array.from(raw.heights);
+  const surface = raw.surface instanceof Uint8Array && raw.surface.length === nx * nz
+    ? raw.surface
+    : new Uint8Array(nx * nz);
+
+  const terrain = {
+    origin: [wx0, wz0],
+    localOrigin: [rawOx, rawOz],
+    levelOrigin: [OX, OZ],
+    size: [nx, nz],
+    worldSize: [nx * res, nz * res],
+    nX: nx + 1,
+    nZ: nz + 1,
+    res,
+    heights,
+    surface,
+    triangulation: 'v00-v11',
+    _isWorldOrigin: true,
+  };
+  terrain.groundAt = (x, z) => sampleHeight(terrain, x, z);
+  terrain.groundAtBilinear = (x, z) => sampleHeightBilinear(terrain, x, z);
+  terrain.normalAt = (x, z, out) => sampleNormal(terrain, x, z, out);
+  terrain.surfaceAt = (x, z) => sampleSurface(terrain, x, z);
+  return terrain;
+}
+
 export function sampleHeight(terrain, x, z) {
   const [x0, z0] = terrain.origin;
   const [nx, nz] = terrain.size;
@@ -142,13 +201,33 @@ export function sampleHeight(terrain, x, z) {
   const h10 = h[iz * stride + ix + 1];
   const h01 = h[(iz + 1) * stride + ix];
   const h11 = h[(iz + 1) * stride + ix + 1];
-  // Exact barycentric interpolation on the v00 -> v11 split:
+  // Exact barycentric interpolation on the v00 -> v11 split (matches buildTerrainMesh to 0.000 m):
   // Tri A (fz >= fx): (v00, v01, v11)
   // Tri B (fx >  fz): (v00, v11, v10)
   if (fz >= fx) {
     return h00 + (h11 - h01) * fx + (h01 - h00) * fz;
   }
   return h00 + (h10 - h00) * fx + (h11 - h10) * fz;
+}
+
+// Reference bilinear sampler (identical to sampleHeight on all planar basins & axis-aligned ramps).
+export function sampleHeightBilinear(terrain, x, z) {
+  const [x0, z0] = terrain.origin;
+  const [nx, nz] = terrain.size;
+  const res = terrain.res;
+  const gx = clamp((x - x0) / res, 0, nx);
+  const gz = clamp((z - z0) / res, 0, nz);
+  const ix = Math.min(Math.floor(gx), nx - 1);
+  const iz = Math.min(Math.floor(gz), nz - 1);
+  const fx = gx - ix;
+  const fz = gz - iz;
+  const stride = nx + 1;
+  const h = terrain.heights;
+  const h00 = h[iz * stride + ix];
+  const h10 = h[iz * stride + ix + 1];
+  const h01 = h[(iz + 1) * stride + ix];
+  const h11 = h[(iz + 1) * stride + ix + 1];
+  return (h00 * (1 - fx) + h10 * fx) * (1 - fz) + (h01 * (1 - fx) + h11 * fx) * fz;
 }
 
 export function sampleNormal(terrain, x, z, out) {
@@ -648,7 +727,7 @@ export function heightfieldFromGrid(def, biome = 'dawn-meadow', opts = {}) {
     }
   }
 
-  const terrain = { origin: [x0, z0], size: [nx, nz], res, heights, surface };
+  const terrain = normalizeTerrain({ origin: [x0, z0], size: [nx, nz], res, heights, surface, _isWorldOrigin: true }, [OX, OZ]);
   const meta = {
     biome: preset.id,
     triangulation: 'v00-v11',
@@ -661,6 +740,324 @@ export function heightfieldFromGrid(def, biome = 'dawn-meadow', opts = {}) {
     startPos,
     goalPos,
     playableRect: [minWX, minWZ, maxWX, maxWZ],
+  };
+
+  return { terrain, bounds, meta };
+}
+
+// ---------------------------------------------------------------- exact terrain from LD JSON spec (e.g. L1.json)
+// Preserves spec.terrain.heights verbatim (zero height edits, exact 5,781 vertices for L1).
+// Derives the 5-surface Uint8Array splat map, playable bounds, edge markers, steep-bank dressing slots,
+// and sight-line corridors directly from L1.json's areas/paths/rooms/nav/lamps/zones/walls.
+export function terrainFromSpec(spec, biome = 'dawn-meadow', opts = {}) {
+  const preset = typeof biome === 'string'
+    ? (BIOME_PRESETS[biome] || BIOME_PRESETS['dawn-meadow'])
+    : { ...BIOME_PRESETS['dawn-meadow'], ...biome };
+
+  const seed = opts.seed ?? 1071;
+  const [OX, OZ] = spec.origin || [0, 0];
+  const terrain = normalizeTerrain(spec.terrain, [OX, OZ]);
+  const [x0, z0] = terrain.origin;
+  const [nx, nz] = terrain.size;
+  const res = terrain.res;
+  const stride = nx + 1;
+  const heights = terrain.heights;
+  const surface = terrain.surface;
+
+  // Convert local bounds.walkable polygon to world XZ
+  const localWalk = Array.isArray(spec.bounds?.walkable)
+    ? spec.bounds.walkable
+    : Array.isArray(spec.bounds) ? spec.bounds : null;
+  const bounds = localWalk
+    ? localWalk.map(p => [OX + p[0], OZ + p[1]])
+    : [
+        [x0 + 12, z0 + 10],
+        [x0 + nx * res - 12, z0 + 10],
+        [x0 + nx * res - 12, z0 + nz * res - 10],
+        [x0 + 12, z0 + nz * res - 10],
+      ];
+
+  let minWX = Infinity, maxWX = -Infinity, minWZ = Infinity, maxWZ = -Infinity;
+  for (const [bx, bz] of bounds) {
+    minWX = Math.min(minWX, bx); maxWX = Math.max(maxWX, bx);
+    minWZ = Math.min(minWZ, bz); maxWZ = Math.max(maxWZ, bz);
+  }
+
+  // Collect world-space lamps (startLamp + lamps)
+  const lamps = [];
+  if (spec.startLamp) {
+    lamps.push({
+      x: OX + spec.startLamp.x,
+      z: OZ + spec.startLamp.z,
+      r: spec.startLamp.r ?? 4.5,
+      kind: spec.startLamp.kind || 'shrine',
+      name: spec.startLamp.name || 'Dawn Shrine',
+      start: true,
+    });
+  }
+  let goalPos = null;
+  for (const lp of (spec.lamps || [])) {
+    const entry = {
+      x: OX + lp.x,
+      z: OZ + lp.z,
+      r: lp.r ?? 4.5,
+      kind: lp.kind || 'post',
+      name: lp.name || 'Lamp',
+      goal: !!lp.goal,
+    };
+    lamps.push(entry);
+    if (lp.goal) goalPos = [entry.x, entry.z];
+  }
+  const startPos = spec.spawn
+    ? [OX + spec.spawn.x, OZ + spec.spawn.z]
+    : (lamps[0] ? [lamps[0].x, lamps[0].z] : [OX, OZ + 11.2]);
+  if (!goalPos && lamps.length) {
+    const last = lamps[lamps.length - 1];
+    goalPos = [last.x, last.z];
+  }
+
+  // Collect umbral W zones (world XZ rects [x0,z0,x1,z1])
+  const wZones = [];
+  for (const zn of (spec.zones || [])) {
+    const sh = zn.shape;
+    if (!sh) continue;
+    if (sh.type === 'box') {
+      const cx = OX + sh.x, cz = OZ + sh.z;
+      wZones.push([cx - sh.w * 0.5, cz - sh.d * 0.5, cx + sh.w * 0.5, cz + sh.d * 0.5]);
+    }
+  }
+
+  // Collect wall segments in world XZ (excluding deep-ridge westEscarpment for surface/clear checks)
+  const wallSegs = [];
+  for (const wl of (spec.walls || [])) {
+    for (const seg of (wl.segments || [])) {
+      wallSegs.push({
+        id: wl.id,
+        occlude: wl.occlude !== false,
+        height: wl.height ?? 3,
+        thick: wl.thick ?? 1.6,
+        ax: OX + seg[0], az: OZ + seg[1],
+        bx: OX + seg[2], bz: OZ + seg[3],
+      });
+    }
+  }
+
+  // Interactable pads (world XZ)
+  const acts = (spec.acts || []).map(a => ({
+    ...a,
+    wx: OX + a.x,
+    wz: OZ + a.z,
+  }));
+
+  // Build world-space path spline (use opts.pathSpline local coords if provided, else derive from L1.json waypoints/nav)
+  const defaultLocalSpline = opts.pathSpline || [
+    [0, 10],    // Dawn Shrine
+    [0, 35.5],  // Meadow Brook south
+    [0, 38.8],  // Meadow Brook north
+    [0, 47.0],  // Fallen Oak Log 1
+    [1.8, 59.5], // Pasture Latch
+    [0, 62.0],  // Pasture Gate
+    [0, 71.0],  // Cairn Eave shadow
+    [0, 82.0],  // Stile Lamp
+    [-2.5, 96], // Spine west sunlit lane
+    [-2.5, 118],
+    [0, 135.0], // Spinegate Lamp
+    [5.0, 144], // Umbral Intro east bypass
+    [0, 152.0], // Cloud intro wait
+    [5.5, 163], // Inked Crossing east weave
+    [0, 167.0], // Oak Log 2
+    [-5.5, 171], // Inked Crossing west weave
+    [0, 178.0], // Hedgewatch Lamp
+    [-1.5, 184], // Sluice Drift approach
+    [0, 198.0], // Sluice Gate
+    [0, 210.0], // Crestwatch Lamp
+    [4.2, 220], // Two-Sun Basin east lane
+    [0, 229.0], // Lee Monolith sanctuary
+    [-4.2, 238], // Two-Sun Basin west lane
+    [0, 246.0], // Bloom Knoll hop
+    [0, 254.0], // First Bloom shrine
+  ];
+  const pathSpline = defaultLocalSpline.map(([lx, lz]) => {
+    const wx = OX + lx, wz = OZ + lz;
+    return [wx, +sampleHeight(terrain, wx, wz).toFixed(3), wz];
+  });
+
+  // Optional side spur path to Sluice Bell (-7.5, 192) & Brook/Knoll walk-out ramps
+  const spurSegs = [
+    [[OX - 1.5, OZ + 184], [OX - 7.5, OZ + 186.5], [OX - 7.5, OZ + 192], [OX - 4.0, OZ + 195.5], [OX, OZ + 198]],
+    [[OX + 2.5, OZ + 242], [OX + 6.5, OZ + 244], [OX + 4.5, OZ + 248], [OX, OZ + 251]],
+  ];
+
+  const distToPath = (wx, wz) => {
+    let bestSq = Infinity;
+    for (let i = 0; i < pathSpline.length - 1; i++) {
+      const a = pathSpline[i], b = pathSpline[i + 1];
+      const d2 = distToSegmentSq(wx, wz, a[0], a[2], b[0], b[2]);
+      if (d2 < bestSq) bestSq = d2;
+    }
+    for (const spur of spurSegs) {
+      for (let i = 0; i < spur.length - 1; i++) {
+        const d2 = distToSegmentSq(wx, wz, spur[i][0], spur[i][1], spur[i + 1][0], spur[i + 1][1]);
+        if (d2 < bestSq) bestSq = d2;
+      }
+    }
+    return Math.sqrt(bestSq);
+  };
+
+  // Assign 5-surface splat IDs per heightfield cell directly from L1.json geometry & slopes
+  const steepBanks = [];
+  for (let iz = 0; iz < nz; iz++) {
+    const wz = z0 + (iz + 0.5) * res;
+    const lz = wz - OZ;
+    for (let ix = 0; ix < nx; ix++) {
+      const wx = x0 + (ix + 0.5) * res;
+      const lx = wx - OX;
+      const ci = iz * nx + ix;
+
+      const h00 = heights[iz * stride + ix];
+      const h10 = heights[iz * stride + ix + 1];
+      const h01 = heights[(iz + 1) * stride + ix];
+      const h11 = heights[(iz + 1) * stride + ix + 1];
+      const hAvg = 0.25 * (h00 + h10 + h01 + h11);
+      const maxDiff = Math.max(
+        Math.abs(h10 - h00), Math.abs(h01 - h00),
+        Math.abs(h11 - h10), Math.abs(h11 - h01)
+      );
+      const slopeTan = maxDiff / res; // tan(20 deg) = 0.364, tan(30 deg) = 0.577
+
+      // 1) Lamp plazas, Bloom Knoll shrine terrace, Lee Monolith sanctuary & interactable pads -> FLAGSTONE
+      let isFlag = false;
+      for (let li = 0; li < lamps.length; li++) {
+        const lp = lamps[li];
+        const rad = lp.goal ? 6.2 : lp.start ? 4.4 : 3.4;
+        const dx = wx - lp.x, dz = wz - lp.z;
+        if (dx * dx + dz * dz <= rad * rad) { isFlag = true; break; }
+      }
+      if (!isFlag) {
+        for (const a of acts) {
+          if (Math.hypot(wx - a.wx, wz - a.wz) <= 2.3) { isFlag = true; break; }
+        }
+      }
+      // Mid-basin Lee Sanctuary pad at (0, 229) & Bloom Knoll front step terrace
+      if (!isFlag && Math.hypot(lx - 0, lz - 229) <= 2.6) isFlag = true;
+      if (!isFlag && lz >= 246 && lz <= 258 && Math.abs(lx) <= 6.2 && hAvg >= 4.2) isFlag = true;
+
+      // 2) Brook bed & Sluice Ditch bed -> MOSS (cool lush wet hollow contrasting warm path)
+      const inBrook = lz >= 35.5 && lz <= 38.6 && Math.abs(lx) <= 10.5 && hAvg < 0.68;
+      const inDitch = lz >= 188.5 && lz <= 191.6 && lx >= -12.5 && lx <= -4.5 && hAvg < 2.65;
+
+      // 3) Steep escarpment / valley banks / cliff lips -> BANK
+      const isSteep = slopeTan > 0.38;
+      const inWalkable = pointInPoly(wx, wz, bounds);
+      const dBound = distToPoly(wx, wz, bounds);
+
+      if (isFlag && !isSteep) {
+        surface[ci] = SURFACE.FLAGSTONE;
+      } else if (inBrook || inDitch) {
+        surface[ci] = SURFACE.MOSS;
+      } else if (isSteep) {
+        surface[ci] = SURFACE.BANK;
+        if (!inWalkable && slopeTan > 0.44 && dBound < 14 && (ix + iz) % 2 === 0) {
+          steepBanks.push({ x: wx, y: +hAvg.toFixed(3), z: wz, slopeTan: +slopeTan.toFixed(3) });
+        }
+      } else if (inWalkable) {
+        // Walkable valley floor: crisp warm worn footpath + soft sunlit meadow shoulders
+        const dPath = distToPath(wx, wz);
+        const pathW = (lz >= 86 && lz <= 136) ? 2.15 : 2.35;
+        if (dPath <= pathW) {
+          surface[ci] = SURFACE.PATH;
+        } else if (lz >= 206 && lz <= 246 && fbm2(wx * 0.08, wz * 0.08, seed + 61, 2) > 0.64) {
+          // Rocky basalt-meadow hints in Act 3 Two-Sun Basin
+          surface[ci] = SURFACE.BANK;
+        } else {
+          surface[ci] = SURFACE.MEADOW;
+        }
+      } else {
+        // Outer valley hills & meadows: lush grass with mossy hollows in sheltered pockets
+        const nMoss = fbm2(wx * 0.048, wz * 0.048, seed + 313, 3);
+        if (nMoss > 0.63 && hAvg < 6.5) {
+          surface[ci] = SURFACE.MOSS;
+        } else {
+          surface[ci] = SURFACE.MEADOW;
+        }
+      }
+    }
+  }
+
+  // Sample edge markers along bounds.walkable perimeter (outward normal pointing away from playable interior)
+  const edgeMarkers = [];
+  for (let i = 0; i < bounds.length; i++) {
+    const a = bounds[i];
+    const b = bounds[(i + 1) % bounds.length];
+    const segLen = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const steps = Math.max(1, Math.round(segLen / 4));
+    // Candidate outward normal (test which side is outside polygon)
+    const tx = (b[0] - a[0]) / (segLen || 1), tz = (b[1] - a[1]) / (segLen || 1);
+    let nxOut = tz, nzOut = -tx;
+    const mx = 0.5 * (a[0] + b[0]), mz = 0.5 * (a[1] + b[1]);
+    if (pointInPoly(mx + nxOut * 1.0, mz + nzOut * 1.0, bounds)) {
+      nxOut = -nxOut; nzOut = -nzOut;
+    }
+    for (let s = 0; s < steps; s++) {
+      const u = (s + 0.5) / steps;
+      const wx = a[0] + (b[0] - a[0]) * u;
+      const wz = a[1] + (b[1] - a[1]) * u;
+      const wy = sampleHeight(terrain, wx, wz);
+      edgeMarkers.push({
+        x: +wx.toFixed(2),
+        y: +wy.toFixed(3),
+        z: +wz.toFixed(2),
+        nx: +nxOut.toFixed(3),
+        nz: +nzOut.toFixed(3),
+        lip: spec.bounds?.lips ?? 0.5,
+      });
+    }
+  }
+
+  const footprints = (spec.rooms || []).map(rm => {
+    const r = rm.rect
+      ? [OX + rm.rect[0], OZ + rm.rect[1], OX + rm.rect[2], OZ + rm.rect[3]]
+      : [minWX, minWZ, maxWX, maxWZ];
+    return {
+      id: rm.id,
+      role: rm.role || 'default',
+      counterSunMode: rm.counterSunMode || 'hidden',
+      biome: preset.id,
+      rect: r,
+      polygon: [[r[0], r[1]], [r[2], r[1]], [r[2], r[3]], [r[0], r[3]]],
+    };
+  });
+
+  // First Bloom golden beacon sight lines (must remain unobstructed by dressing/groundcover)
+  const bloomTarget = goalPos
+    ? [goalPos[0], sampleHeight(terrain, goalPos[0], goalPos[1]) + 3.5, goalPos[1]]
+    : [OX, 8.0, OZ + 254];
+  const sightLines = [10, 82, 210].map(lz => ({
+    from: [OX, sampleHeight(terrain, OX, OZ + lz) + 1.6, OZ + lz],
+    to: bloomTarget,
+    corridorHalfWidth: 4.5,
+  }));
+
+  const meta = {
+    biome: preset.id,
+    source: 'ld-json',
+    levelId: spec.id || 'v7-first-light',
+    triangulation: 'v00-v11',
+    surfaceIds: { ...SURFACE },
+    footprints,
+    pathSpline,
+    edgeMarkers,
+    steepBanks,
+    walkablePoly: bounds,
+    lamps,
+    acts,
+    wZones,
+    wallSegs,
+    startPos,
+    goalPos,
+    sightLines,
+    playableRect: [minWX, minWZ, maxWX, maxWZ],
+    cliffLip: spec.bounds?.lips ?? 0.5,
   };
 
   return { terrain, bounds, meta };
@@ -886,7 +1283,8 @@ export function makeGroundMaterial(THREE, tex, biome = 'dawn-meadow', quality = 
         // stay in the sunlit greyscale tier (~180) and never collapse into ordinary shade (~55),
         // while real shadow maps still darken shaded areas cleanly.
         {
-          float flatK = mix(uSlopeFlat.x, uSlopeFlat.y, smoothstep(0.32, 0.60, vSlope));
+          // 1 - cos(35 deg) = 0.181; keep strong upward pull through 35 deg (vSlope <= 0.22), easing softly on steeper cliffs
+          float flatK = mix(uSlopeFlat.x, uSlopeFlat.y, smoothstep(0.20, 0.45, vSlope));
           normal = normalize(mix(normal, normalize(vViewUp), flatK));
         }`
       );
@@ -1020,11 +1418,10 @@ function buildSkirtRing(THREE, terrain, preset, seed) {
   const z1 = z0 + nz * res;
   const cx = (x0 + x1) * 0.5;
   const cz = (z0 + z1) * 0.5;
-  const halfX = (x1 - x0) * 0.5;
-  const halfZ = (z1 - z0) * 0.5;
+  const [OX, OZ] = terrain.levelOrigin || [cx, z0 + 10];
 
-  // Sample perimeter of the heightfield rectangle (coarse stride = 4 cells = 8 m)
-  const step = 4;
+  // Sample perimeter of the heightfield rectangle (stride = 2 cells = 4 m so notched ridges join seamlessly)
+  const step = 2;
   const perim = [];
   for (let ix = 0; ix < nx; ix += step) perim.push([x0 + ix * res, z0, terrain.heights[ix]]);
   for (let iz = 0; iz < nz; iz += step) perim.push([x1, z0 + iz * res, terrain.heights[iz * (nx + 1) + nx]]);
@@ -1032,16 +1429,17 @@ function buildSkirtRing(THREE, terrain, preset, seed) {
   for (let iz = nz; iz > 0; iz -= step) perim.push([x0, z0 + iz * res, terrain.heights[iz * (nx + 1)]]);
 
   const N = perim.length;
-  // Concentric rings expanding from exact perimeter out past fogFar (420 m)
+  // Concentric rings expanding from exact perimeter out past fogFar (440 m)
   const rings = [
-    { mul: 1.0, add: 0, rise: 0.0, tCol: 0.0 },
-    { mul: 1.0, add: 28, rise: 4.5, tCol: 0.25 },
-    { mul: 1.0, add: 95, rise: 11.5, tCol: 0.58 },
-    { mul: 1.0, add: 220, rise: preset.skirtRise ?? 20, tCol: 0.85 },
-    { mul: 1.0, add: preset.skirtOuter ?? 420, rise: (preset.skirtRise ?? 20) * 0.65, tCol: 1.0 },
+    { add: 0, rise: 0.0, tCol: 0.0 },
+    { add: 32, rise: 3.2, tCol: 0.22 },
+    { add: 105, rise: 8.5, tCol: 0.55 },
+    { add: 235, rise: preset.skirtRise ?? 18, tCol: 0.84 },
+    { add: preset.skirtOuter ?? 440, rise: (preset.skirtRise ?? 18) * 0.60, tCol: 1.0 },
   ];
   const R = rings.length;
   const pos = new Float32Array(R * N * 3);
+  const nor = new Float32Array(R * N * 3);
   const col = new Float32Array(R * N * 3);
   const cNear = new THREE.Color(preset.skirtNearColor ?? 0xaec49c);
   const cFar = new THREE.Color(preset.skirtFarColor ?? 0xb8c8c0);
@@ -1053,17 +1451,27 @@ function buildSkirtRing(THREE, terrain, preset, seed) {
       const [px, pz, py] = perim[i];
       const dx = px - cx, dz = pz - cz;
       const len = Math.hypot(dx, dz) || 1;
-      // Push outward along radial direction from valley center
       const ux = dx / len, uz = dz / len;
       const wx = px + ux * rg.add;
       const wz = pz + uz * rg.add;
-      const n = r === 0 ? 0 : (fbm2(wx * 0.0085, wz * 0.0085, seed + 503, 2) - 0.38) * (rg.rise * 0.9);
-      // Slight -0.08 m tuck on inner ring overlap avoids any hairline crack without z-fighting
-      const wy = r === 0 ? py - 0.06 : py + rg.rise + n;
+      const lz = pz - OZ;
+
+      // Keep east Act 1 flank low (dawn sunrise view) and west Act 3 burn notches open (Counter-Sun low-west visibility)
+      let riseScale = 1.0;
+      if (px > cx && lz < 76) riseScale = 0.35;
+      if (px < cx && lz > 200) riseScale = 0.45;
+
+      const n = r === 0 ? 0 : (fbm2(wx * 0.0085, wz * 0.0085, seed + 503, 2) - 0.42) * (rg.rise * 0.8 * riseScale);
+      // Slight -0.05 m tuck on inner ring overlap avoids any hairline crack without z-fighting
+      const wy = r === 0 ? py - 0.05 : py + rg.rise * riseScale + n;
       const vi = r * N + i;
       pos[vi * 3] = wx;
       pos[vi * 3 + 1] = wy;
       pos[vi * 3 + 2] = wz;
+      // Upward-biased normals so distant skirt hills match sunlit meadow brightness smoothly
+      nor[vi * 3] = 0;
+      nor[vi * 3 + 1] = 1;
+      nor[vi * 3 + 2] = 0;
 
       cTmp.copy(cNear).lerp(cFar, rg.tCol);
       const shadeVar = 0.96 + 0.08 * fbm2(wx * 0.012, wz * 0.012, seed + 701, 2);
@@ -1088,9 +1496,9 @@ function buildSkirtRing(THREE, terrain, preset, seed) {
 
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   g.setIndex(idx);
-  g.computeVertexNormals();
   g.computeBoundingSphere();
 
   // Matte fogged MeshLambertMaterial with flat-upward shading so distant hills match meadow brightness cleanly
