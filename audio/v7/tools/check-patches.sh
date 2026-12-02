@@ -9,9 +9,9 @@ for base in origin/release-v7 origin/main origin/v7-terrain; do
   done
   rm -rf $T
 done
-# 0007 (L1 bell + gate cues) is for the grounded-L1 builds that already carry 0001-0006
+# 0007 and 0008 (L1 bell + orbit hooks) are for the grounded-L1 builds that already carry 0001-0006
 for base in origin/main origin/v7-terrain; do
   T=$(mktemp -d); git archive $base game | tar -x -C $T
-  (cd $T && git apply --check /workspace/lumen-audio-repo/audio/v7/patches/v7-terrain/0007-*.patch 2>&1 | head -3 | sed "s|^|[$base] 0007: |")
+  (cd $T && git apply --check /workspace/lumen-audio-repo/audio/v7/patches/v7-terrain/0007-*.patch 2>&1 | head -3 | sed "s|^|[$base] 0007+0008: |")
   rm -rf $T
 done; echo checked

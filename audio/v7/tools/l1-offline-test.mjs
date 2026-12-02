@@ -9,10 +9,12 @@ const out = await p.evaluate(async ({ base }) => {
   const m = await import(base + 'audio/v7/v7audio.js'); const SR = 48000, r = [];
   const chk = (c, msg) => r.push([!!c, msg]);
   m.hooks.setAmbienceGain(1, 1); m.hooks.setDreadMotif(0.65, 2); m.hooks.onRelightResolve();     // all before init
+  m.hooks.setOrbit('full', 0.8, 200, 0.4);
   chk(m.default.l1.resolved && m.default.l1.dread === 0.65, 'pre-init hooks keep state');
+  chk(m.default.l1.orbit.mode === 'full' && m.default.l1.orbit.intensity === 0.8, 'pre-init setOrbit keeps state');
   m.hooks.setDreadMotif(0, 0); m.hooks.setAmbienceGain(0, 0); m.hooks.l1Reset();
   m.hooks.setAmbienceGain(1, 1); m.hooks.setDreadMotif(0.65, 2);
-  const ctx = new OfflineAudioContext(1, SR * 24, SR); const bus = ctx.createGain(); bus.connect(ctx.destination);
+  const ctx = new OfflineAudioContext(1, SR * 36, SR); let pan146 = 0, played0 = 0; const bus = ctx.createGain(); bus.connect(ctx.destination);
   m.init(ctx, bus); await m.loadSamples(base + 'audio/v7/'); await m.loadL1Samples();
   const at = (t, f) => ctx.suspend(t).then(() => { f(); ctx.resume(); });
   at(0.5, () => { const s = m.default.l1; chk(s.built && s.stages[1] && s.stages[2], 'init rebuilds from pre-init state, all three stages at dread 0.65'); });
@@ -25,9 +27,56 @@ const out = await p.evaluate(async ({ base }) => {
   at(16, () => { m.hooks.setAmbienceGain(1, 0.2); m.hooks.setDreadMotif(0, 0); m.hooks.setRoomRole('default'); });
   at(17, () => { chk(Math.abs(m.default.l1.gains.atmos - 1) < 0.02, 'atmos gain 1 in the default room role: ' + m.default.l1.gains.atmos); m.hooks.setRoomRole('rest'); });
   at(19, () => { chk(Math.abs(m.default.l1.gains.atmos - 0.78) < 0.02, 'atmos gain 0.78 in the rest role: ' + m.default.l1.gains.atmos); m.hooks.setRoomRole('default'); });
-  at(21, () => { chk(Math.abs(m.default.l1.gains.atmos - 1) < 0.02, 'atmos gain back to 1 after rest: ' + m.default.l1.gains.atmos); });
-  at(21.5, () => { m.hooks.l1Reset(0.3); });
-  at(23, () => { chk(m.default.l1.gains.birds === 0 && m.default.l1.gains.dread === 0, 'silent after l1Reset (teardown timer is wall-clock, covered by the live test)'); });
+  at(21, () => { chk(Math.abs(m.default.l1.gains.atmos - 1) < 0.02, 'atmos gain back to 1 after rest: ' + m.default.l1.gains.atmos);
+    played0 = m.default.stats.played;
+    m.hooks.setOrbit('smudge', 0, 180, 0);
+    m.hooks.setOrbit('smudge', 1, 180, 0.25);
+  });
+  at(21.4, () => {
+    const s = m.default.l1.orbit;
+    chk(s.mode === 'smudge' && s.drain === 0, 'Act 2 smudge: no drain bed ' + JSON.stringify(s));
+    chk(m.default.stats.played === played0, 'Act 2 intensity flip is not a stinger (setOrbit alone)');
+    m.hooks.setOrbit('full', 1, 180, 0.4);
+  });
+  at(22.2, () => {
+    const s = m.default.l1.orbit;
+    chk(s.built && s.drain > 0.07 && s.drain < 0.16, 'Act 3 drain bed is up at intensity 1: ' + s.drain);
+    chk(s.pan < -0.5 && s.pan > -0.95, 'drain is panned west: ' + s.pan);
+    m.hooks.setGaze(0.8, true);
+  });
+  at(22.5, () => {
+    const s = m.default.l1.orbit;
+    chk(s.drain < 0.005 && s.warm > 0.04, 'lee ducks the drain and lets warm air through: drain=' + s.drain + ' warm=' + s.warm);
+    m.hooks.setGaze(0.8, false);
+  });
+  at(23.2, () => {
+    const s = m.default.l1.orbit;
+    chk(s.drain > 0.07, 'leaving the lee brings the drain back: ' + s.drain);
+    m.hooks.setOrbit('full', 1, 146, 1);
+  });
+  at(23.8, () => { pan146 = m.default.l1.orbit.pan; m.hooks.setOrbit('full', 1, 214, 1); });
+  at(24.4, () => {
+    const p214 = m.default.l1.orbit.pan;
+    chk(pan146 < -0.4 && p214 < 0 && pan146 < p214, 'pendulum extremes shift the bed, still west: 146=' + pan146 + ' 214=' + p214);
+    played0 = m.default.stats.played;
+    m.hooks.onMoverTelegraph('evil', [-0.9, 0.3, -0.2], 2.75, 'gaze-pulse');
+  });
+  at(24.5, () => {
+    chk(m.default.stats.played > played0, 'Act 3 gaze-pulse telegraph plays');
+    const before = m.default.stats.played;
+    m.hooks.onSundialMark('Crossing', 0.31);
+    chk(m.default.stats.played === before, 'Crossing mark is silent');
+    m.hooks.onSundialMark('East Ridge', 0.47);
+    chk(m.default.stats.played > before, 'East Ridge mark ticks (orrery-tick)');
+    m.hooks.onRelightResolve();
+    m.hooks.setOrbit('full', 0, 180, 0);
+  });
+  at(25.5, () => {
+    const s = m.default.l1.orbit;
+    chk(s.drain > 0.03 && s.drain < 0.07, 'after relight the drain stays faintly parked west: ' + s.drain);
+    m.hooks.l1Reset(0.3);
+  });
+  at(27, () => { chk(m.default.l1.gains.birds === 0 && m.default.l1.orbit.drain < 0.01, 'silent after l1Reset (beds and drain; teardown timer is wall-clock, covered by the live test)'); });
   const buf = await ctx.startRendering(); const a = buf.getChannelData(0); let nan = 0, pk = 0; for (const v of a) { if (!isFinite(v)) nan++; pk = Math.max(pk, Math.abs(v)); }
   chk(nan === 0 && pk < 0.6, 'render NaN-free, peak ' + pk.toFixed(3));
   return r;

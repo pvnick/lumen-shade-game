@@ -93,6 +93,7 @@ The five `type` values are not enough for the 13 mover cues (plus pool and sun-s
 | `pool-leave`, or `pool` with `eta >= 2.2` | `platform` | 2.5–3 s before the pool leaves Foto | Soft falling tone, also quiet |
 | `sunswing` | `wall` or `evil` | As the great shadow starts to swing | Slow, low swell, quiet |
 | `evil` (type, no kind) | `evil` | 2.5–3 s before evil exposure reaches Foto | Thin approaching heat (also extend existing `sfx('creep')` lookahead if you still use it; do not double-fire) |
+| `gaze-pulse` | `evil` | **2.75 s** before an L1 Western Gaze intensity rise (`i` 0→1) in Act 3 (`full` only) | Soft west whoosh (reused `cloud-wind`, then `umbral-drink`, then synth). Do not also fire this in Act 2 (`smudge`) |
 
 Prefer an explicit kind (`hourgate-close`, `bridge-fade`, `pool-leave`, `bough-hiss`) over relying on `eta` heuristics.
 
@@ -106,6 +107,8 @@ Prefer an explicit kind (`hourgate-close`, `bridge-fade`, `pool-leave`, `bough-h
 | `onLevelResolved()` | Call from `levelDone()` **alongside** `sfx('chime')` on levels that are not the L8 relight. L8 should call `onRimeLanternRelight()` only; that hook already sequences the shared resolve. |
 | `setSurgeTension(0..1)` | Manual L6-style tension on the music insert. `kind: 'front'` already pulses this. |
 | `setGazePan(pan)` | If you have a pan value separate from `setGaze`. `onMoverTelegraph` already pans one-shots from `dir`. |
+| `setOrbit(mode, intensity, az, u)` | L1 orbit-phase bed, ~10 Hz. `mode` is `'hidden'`, `'smudge'` or `'full'`; `intensity` 0..1; `az` degrees (0=east, 90=north, 180=west); `u` 0..1 along the current motion leg. No-op on every other level (until First Light hooks have run). Patch `0008`. |
+| `onSundialMark(label, f)` | Once when the clock crosses a `def.marks` `f`. v7audio ticks only when `label` matches `/ridge/i` (East Ridge), using `orrery-tick`. Patch `0008`. |
 
 ## Files in this folder
 
@@ -158,7 +161,7 @@ Nothing here needs game code except the patches listed under "Game patches". Cop
 | `0004-ios-unlock-latch.patch` | `touch.js` | The one-shot unlock no longer latches before the context really runs (iOS needs `touchend` or `click`). |
 | `0005-footstep-surfaces-no-repeat.patch` | `sfx.js` | `sfx.footstep(surface)` takes any terrain name (`meadow, flowers, dirt, path, sand, moss, gravel, cobble, bridge, log, puddle, ...`), maps it onto the five footstep files with its own pitch, level and tone, and never repeats the previous variation. `sfxLog` still records `footstep-<file>`. Unknown names play grass. |
 
-`audio/v7/patches/v7-terrain/` holds the same five rebased on `origin/v7-terrain`, where `main.js` and `audio-hooks.js` have moved, plus `0007-l1-sluice-bell-toll-and-gate-open-cues.patch` (v7-terrain/main only, see below) and `0006-l1-reset-on-trigger-reset.patch` (v7-terrain only): `triggers.js` `reset()` calls `callAudioHook('l1Reset')` and `audio-hooks.js` gets the `l1Reset` no-op default, so a level restart (`reset()` clears `fired`) ends the First Light beds before `b1_dawn` fires again. Verified live on origin/v7-terrain 2436086 with 0001-0006: entering L1 logs `l1Reset() setAmbienceGain(1,1.5) setDreadMotif(0,2)`, and the triggers at z=90, 140, 210 fire `(0,1.5)+(0.35,3)`, `(0.65,2)`, `(0.9,1.5)` as specified. `tools/check-patches.sh` applies every set in order to pristine `origin/release-v7`, `origin/main` and `origin/v7-terrain` and prints any failure (none at the time of writing).
+`audio/v7/patches/v7-terrain/` holds the same five rebased on `origin/v7-terrain`, where `main.js` and `audio-hooks.js` have moved, plus `0008-l1-orbit-phase-hooks.patch` and `0007-l1-sluice-bell-toll-and-gate-open-cues.patch` (v7-terrain/main only, see below) and `0006-l1-reset-on-trigger-reset.patch` (v7-terrain only): `triggers.js` `reset()` calls `callAudioHook('l1Reset')` and `audio-hooks.js` gets the `l1Reset` no-op default, so a level restart (`reset()` clears `fired`) ends the First Light beds before `b1_dawn` fires again. Verified live on origin/v7-terrain 2436086 with 0001-0006: entering L1 logs `l1Reset() setAmbienceGain(1,1.5) setDreadMotif(0,2)`, and the triggers at z=90, 140, 210 fire `(0,1.5)+(0.35,3)`, `(0.65,2)`, `(0.9,1.5)` as specified. `tools/check-patches.sh` applies every set in order to pristine `origin/release-v7`, `origin/main` and `origin/v7-terrain` and prints any failure (none at the time of writing).
 
 
 ---
@@ -185,6 +188,36 @@ Also copy **`audio/sfx/bell.mp3`** (27 KB, 3.3 s, 0 credits) next to the other `
 Measured on `playtest/v71/audio/mix.wav` (see `tools/mix-v71/README.md`): in the sun the three L1 beds (meadow ambience, vale air, birds) sit about 4.7 LU under the music, but while the room role is `rest` the music drops by 0.62/0.85 (-2.7 dB) and the beds did not, so they were within 2 LU of the music at the Dawn Shrine. `v7audio.js` now ducks the L1 atmosphere bus by 0.78 (-2.2 dB) while `setRoomRole('rest')` is active (`L1_REST_DUCK`, same 0.35 s ramp; `__v7audio.l1.gains.atmos`). It covers the birds and air only; the built-in `ambience/first-light.mp3` is in `audio.js` (`AMB_GAINS['first-light']` 0.30). Recommendation, to be judged by ear first: 0.24 (-1.9 dB) if the opening still feels busy.
 
 ---
+
+## L1 orbit-phase cues (ORBIT-L1.md / SOUND-L1.md): patch `0008`
+
+Read-only source: `design/levels` @ de6e298, Sound section of `ORBIT-L1.md`. No new ElevenLabs spend: pulses and beds are existing assets (`cloud-wind`, `umbral-drink`, `orrery-tick`, `l1-dread-bed`) then synth. No voicelines. Level 1 only.
+
+### Cue mapping
+
+| Phase / beat | Hook(s) | What you hear | Notes |
+|---|---|---|---|
+| `b1_dawn` / good sun already up | Existing `setAmbienceGain(1)` + day theme | Dawn birds, warm meadow air | No sunrise stinger. |
+| Ordinary good-sun charge | none | — | Light refill stays silent except lamp arrives. |
+| `b3_quiet_rise` (smudge) | Existing `setAmbienceGain(0, 1.5)`, `setDreadMotif(0.35, 3)` | Birds cut; dread fades in | First western-gaze sound. No voiceline, no announcement (`announce: false` is already in the event). |
+| Evil intensity flip in Act 2 (`smudge`) | `setOrbit('smudge', i, az, u)` only | No stinger, no drain bed | Keep the flips quiet so they do not nag during Inked Crossing / Bell. |
+| Evil intensity flip in Act 3 (`full`) | `onMoverTelegraph('evil', dir, 2.75, 'gaze-pulse')` plus `setOrbit` | Soft west whoosh, 2.75 s lead (`def.suns.evil.telegraph.lead`) | Clearer than Act 2. One pulse per rise, 8 s cooldown, suppressed during lamp 12× wait. |
+| Pendulum extremes (az 146° and 214°) in Act 3 | `setOrbit(..., az, u)` | Slight pan / brightness shift of the drain bed, still west | No extra one-shot. |
+| East Ridge mark | `onSundialMark('East Ridge', f)` | Existing sundial colour: `orrery-tick` (then a soft glass tick; synth fallback) | Fires when the clock crosses `def.marks` with a Ridge label. Data should be `f = 0.47` (still 0.52 on current `origin/main` until the LD data lands); the hook keys off the label, not a hardcoded f. Crossing is silent. |
+| Two Suns open floor vs lee | `setOrbit('full', i, az, u)` + existing `setGaze(near, inLee)` | Violet drain bed from the west (180 Hz high-pass, mid band-pass, reused dread-bed / umbral-drink / synth). Lee of the stone ducks the drain in 60 ms and lets a quiet warm air through. | Drain is off while intensity is dark, up while the counter-sun watches. |
+| `b5_gaze_opens` | Existing `setDreadMotif(0.9, 1.5)` + `setGaze` / `setBurning`; `setOrbit` mode becomes `full` | Dread tightens; drain bed and pulses become available | Both suns are now readable. |
+| `b6_relight_resolve` | Existing `onRelightResolve`; birds 0.35; dread 0.20 | Warm chord, faint dread trace; the drain bed stays faintly parked west | `l1Reset` ends it. |
+
+### Patch
+
+| Patch | Files | What |
+|---|---|---|
+| `v7-terrain/0008-l1-orbit-phase-hooks.patch` (applies to `origin/main` and `origin/v7-terrain`, including after 0007) | `audio-hooks.js`, `movers.js` | Adds no-op `setOrbit` / `onSundialMark` and kind `gaze-pulse`. `updateAudio` (~10 Hz) resolves `counterSunOverride` ?? room `counterSunMode`, live intensity, azimuth (`atan2(dir.z, dir.x)`) and motion `u`, and calls `setOrbit`. In `full` only, one `gaze-pulse` telegraph 2.75 s before an intensity 0→1. `onSundialMark` fires once when the clock crosses each `def.marks` `f`. `silenceAudioBeds` / reset clear the state. |
+
+Apply at the repo root after 0001–0007: `git apply audio/v7/patches/v7-terrain/0008-l1-orbit-phase-hooks.patch`. No new audio files. `setAudioHooks(hooks)` already picks up the new impl from `v7audio.js`.
+
+Debug: `__v7audio.l1.orbit` (`mode`, `intensity`, `az`, `u`, `drain`, `warm`, `pan`, `bp`). Tests: `tools/l1-offline-test.mjs` covers pre-init `setOrbit`, Act 2 quiet flips, Act 3 drain / lee duck / pendulum shift / gaze-pulse / East Ridge tick / faint post-resolve park, and silence after `l1Reset`.
+
 
 ## Level 1 (First Light): `setAmbienceGain`, `setDreadMotif`, `onRelightResolve`
 
