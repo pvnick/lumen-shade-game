@@ -289,7 +289,7 @@ function normalizeTriggerSpec(raw, idx) {
     if (fx.audio) {
       actions.push({ type: 'audio', hook: fx.audio, args: fx.audioArgs || [] });
     }
-    if (fx.bloomPulse || fx.umbralDim != null) {
+    if (fx.bloomPulse || fx.umbralDim != null || fx.keepCounterSunHorizon) {
       actions.push({ type: 'worldFx', bloomPulse: !!fx.bloomPulse, umbralDim: fx.umbralDim, keepCounterSunHorizon: !!fx.keepCounterSunHorizon });
     }
   }
@@ -339,7 +339,7 @@ export function createTriggerSystem(K, w, origin, promptCtrl) {
     fog: null,
     rate: 1.0,
   };
-  let counterSunOverride = null; // null | 'hidden' | 'smudge' | 'full'
+  let counterSunOverride = null; // null | 'hidden' | 'faint' | 'smudge' | 'full'
   let evilRiseState = {
     triggered: false,
     triggerT: null,

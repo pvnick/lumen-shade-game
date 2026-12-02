@@ -607,7 +607,7 @@ export function attachV7(K, w) {
   }
   const goodSpec = sunsSpec.good || null;
   const evilSpec = sunsSpec.evil || null;
-  // Drain suns default to the inverse look; the old additive disc is opt-out (`look: { kind: 'legacy' }`).
+  // Drain suns default to the inverse look; the old additive disc is opt-out (`look: { kind: 'legacy' }` or `'additive'`).
   // L2–L8 currently opt out (V72_INVERSE_DRAIN_ON_L2_L8 in levels-v7.js) so they still look like v7.1.
   const evilLook = (evilSpec && evilSpec.look) || (orbitSpec && orbitSpec.look && orbitSpec.look.evil ? { kind: orbitSpec.look.evil } : null);
   const lookKind = (evilLook && evilLook.kind)
@@ -727,7 +727,7 @@ export function attachV7(K, w) {
   if (evilSpec) ensureEvil(evilSpec);
   const ANTI_LIGHT = (evilLook && evilLook.antiLight) ?? 1.25;
   // antiSun: what the sky shader draws for an inverse bad sun. k = strength before the room/event visibility ladder
-  // (main.js multiplies by hidden 0 / smudge 0.45 / full 1, LD ORBIT-L1.md).
+  // (main.js multiplies by hidden 0 / faint ~0.2 / smudge 0.45 / full 1, LD ORBIT-L1.md).
   const antiSun = { dir: new V3(-1, 0.3, 0).normalize(), k: 0, active: false, parked: false, enabled: antiLook && !!evilState,
     color: new THREE.Color(evilState ? evilState.color : 0xb828ff), rest: (evilLook && evilLook.rest) ?? 0.55, bloom: !!(evilLook && evilLook.bloom) };
   if (antiSun.enabled) {
@@ -1817,24 +1817,25 @@ export function attachV7(K, w) {
       const pi = pose.i !== undefined ? pose.i : 1;
       evilState.active = trigOk && inWin && pi > 0;
       evilState.curIntensity = evilState.active ? evilState.intensity * pi : 0;
-      // After the win, park the inverse sun low-west (az 180, el 11), faint and non-draining, like the old Counter-Sun.
-      if (antiLook && triggers && triggers.evilRiseState.keepHorizon) {
-        const park = bearingElDir(180, 11);
+      // keepCounterSunHorizon + faint: park low-west (az 180, el 20) and force drain/anti-light OFF even inside the window.
+      const ov = triggers ? triggers.counterSunOverride : null;
+      let csMode = (ov === 'hidden' || ov === 'faint' || ov === 'smudge' || ov === 'full') ? ov : null;
+      if (!csMode && K.P && K.P.pos) {
+        const rm = roomAt(K.P.pos);
+        const m = rm && rm.counterSunMode;
+        if (m === 'hidden' || m === 'faint' || m === 'smudge' || m === 'full') csMode = m;
+      }
+      const keep = !!(antiLook && triggers && triggers.evilRiseState.keepHorizon);
+      if (keep) {
+        const park = bearingElDir(180, 20);
         evilState.dir.set(park[0], park[1], park[2]);
         evilState.inWin = false;
         evilState.active = false;
         evilState.curIntensity = 0;
-      } else if (antiLook) {
-        // Act 1 (mode 'hidden') is visual only: gameplay intensity stays 0. Drain still follows the existing
-        // windows once the ladder grows to smudge / full.
-        const ov = triggers ? triggers.counterSunOverride : null;
-        let mode = (ov === 'hidden' || ov === 'smudge' || ov === 'full') ? ov : null;
-        if (!mode && K.P && K.P.pos) {
-          const rm = roomAt(K.P.pos);
-          const m = rm && rm.counterSunMode;
-          if (m === 'hidden' || m === 'smudge' || m === 'full') mode = m;
-        }
-        if (mode === 'hidden') { evilState.active = false; evilState.curIntensity = 0; }
+      } else if (antiLook && (csMode === 'faint' || csMode === 'hidden')) {
+        // faint (Act 1, and the post-win park) and hidden are visual-only: gameplay intensity 0, windows otherwise unchanged
+        evilState.active = false;
+        evilState.curIntensity = 0;
       }
     }
   }
@@ -2191,9 +2192,9 @@ export function attachV7(K, w) {
       evilState.light.target.position.set(P.pos.x, eTgtY, P.pos.z);
       evilState.light.position.set(P.pos.x + d.x * 110, eTgtY + d.y * 110, P.pos.z + d.z * 110);
       if (antiLook) {
-        // Visual all day (including Act 1, before the drain window): the room/event ladder in main.js scales it
-        // (hidden = faint small disc, smudge, full). Gameplay intensity stays 0 outside the window.
-        // After keepHorizon, the disc is already parked low-west and non-draining (evalSunsAt).
+        // Visual all day, including outside the drain window (Act 1 'faint'). The room/event ladder in main.js
+        // scales it (hidden 0, faint ~0.2, smudge 0.45, full 1). Gameplay intensity stays 0 in faint/hidden
+        // and after keepHorizon (evalSunsAt already parked the dir and zeroed drain).
         const fade = K.smooth(-0.06, 0.06, d.y);
         const keep = !!(triggers && triggers.evilRiseState.keepHorizon);
         antiSun.parked = keep;
@@ -2201,7 +2202,7 @@ export function attachV7(K, w) {
         const vis = evilState.active ? 0.55 + 0.45 * Math.min(1, evilState.curIntensity) : antiSun.rest;
         antiSun.k = o.isDay ? fade * vis : 0;
         antiSun.active = !!(evilState.active && o.isDay);
-        if (keep) { antiSun.active = false; evilState.light.intensity = 0; }
+        if (keep || !evilState.active) { antiSun.active = false; evilState.light.intensity = 0; }
         evilState.disc.visible = false;
         evilState.core.visible = false;
       }
@@ -3076,14 +3077,14 @@ export function attachV7(K, w) {
       let mode = 'hidden', intensity = 0, az = 180, u = 0;
       if (activePlay) {
         const ov = triggers ? triggers.counterSunOverride : null;
-        if (ov === 'hidden' || ov === 'smudge' || ov === 'full') mode = ov;
+        if (ov === 'hidden' || ov === 'faint' || ov === 'smudge' || ov === 'full') mode = ov;
         else {
           const rm = roomAt(P.pos);
           const m = rm && rm.counterSunMode;
-          mode = (m === 'hidden' || m === 'smudge' || m === 'full') ? m : (evilState && evilState.active ? 'full' : 'hidden');
+          mode = (m === 'hidden' || m === 'faint' || m === 'smudge' || m === 'full') ? m : (evilState && evilState.active ? 'full' : 'hidden');
         }
         // v7.2 orbit: on inverse-look levels follow the ladder the sky is actually showing (main.js updateSky)
-        if (antiSun.enabled && (antiSun.mode === 'hidden' || antiSun.mode === 'smudge' || antiSun.mode === 'full')) mode = antiSun.mode;
+        if (antiSun.enabled && (antiSun.mode === 'hidden' || antiSun.mode === 'faint' || antiSun.mode === 'smudge' || antiSun.mode === 'full')) mode = antiSun.mode;
         if (evilState) {
           intensity = +clamp(evilState.curIntensity, 0, 1).toFixed(3);
           const d = evilState.dir;

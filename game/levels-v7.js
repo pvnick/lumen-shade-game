@@ -702,7 +702,6 @@ const L1_FIRST_LIGHT = {
       threshold: 0.26,
       window: [0.24, 0.96],
       motion: L1_EVIL_MOTION,
-      look: { kind: 'inverse', bloom: false },   // LD ORBIT-L1.md: a dark-violet hole in the sky, no purple key light
       telegraph: { lead: 2.75 },
       sector: [{ pivot: [-38, 229], halfAngle: 20, rect: [-16, 206, 16, 256], from: 180 }],
     },
@@ -712,18 +711,18 @@ const L1_FIRST_LIGHT = {
     {"f": 0.52, "label": "East Ridge", "color": "#ffae6e"},
   ],
   rooms: [
-    { id: 'act1_meadow', rect: [-16,   0, 16,  84], role: 'default', counterSunMode: 'hidden' },
+    { id: 'act1_meadow', rect: [-16,   0, 16,  84], role: 'default', counterSunMode: 'faint' },
     { id: 'act2_spine',  rect: [-16,  84, 16, 138], role: 'default', counterSunMode: 'smudge', from: 180 },
     { id: 'act2_hedges', rect: [-16, 138, 16, 206], role: 'default', counterSunMode: 'smudge', from: 180 },
     { id: 'act3_basin',  rect: [-16, 206, 16, 266], role: 'combine', counterSunMode: 'full',   from: 180 },
   ],
   events: [
-    { id: 'b1_dawn',            once: true, when: { f: 0.08 },                         fx: { birds: 1.0, dread: 0.0, skyHor: 0xffe0c0, counterSunMode: 'hidden' } },
+    { id: 'b1_dawn',            once: true, when: { f: 0.08 },                         fx: { birds: 1.0, dread: 0.0, skyHor: 0xffe0c0, counterSunMode: 'faint' } },
     { id: 'b2_first_shade',     once: true, when: { zMin: 68 },                        fx: { lampHint: 'Stile Lamp' } },
     { id: 'b3_quiet_rise',      once: true, when: { or: [{ f: 0.24 }, { zMin: 84 }] }, fx: { birds: 0.0, birdsFade: 1.5, dread: 0.35, dreadFade: 3.0, skyHor: 0xd6b0c4, fog: 0xaab0be, counterSunMode: 'smudge', announce: false } },
     { id: 'b4_creeping_dark',   once: true, when: { zMin: 135 },                       fx: { dread: 0.65, dreadFade: 2.0, skyHor: 0xc298b8 } },
     { id: 'b5_gaze_opens',      once: true, when: { zMin: 206 },                       fx: { dread: 0.90, dreadFade: 1.5, skyHor: 0xb682b0, counterSunMode: 'full' } },
-    { id: 'b6_relight_resolve', once: true, when: { goal: 'First Bloom' },             fx: { bloomPulse: true, umbralDim: 0.45, birds: 0.35, dread: 0.20, skyHor: 0xf0cfa8, keepCounterSunHorizon: true, audio: 'onRelightResolve' } },
+    { id: 'b6_relight_resolve', once: true, when: { goal: 'First Bloom' },             fx: { bloomPulse: true, umbralDim: 0.45, birds: 0.35, dread: 0.20, skyHor: 0xf0cfa8, keepCounterSunHorizon: true, counterSunMode: 'faint', audio: 'onRelightResolve' } },
   ],
   triggers: [
     {"id": "tut_move", "area": {"type": "circle", "x": 0, "z": 16, "r": 7}, "marker": {"x": 0, "z": 18}, "title": "Walk", "desktop": "WASD to walk. Move the mouse to look.", "touch": "Left stick to walk. Drag to look.", "dur": 5},

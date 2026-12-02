@@ -1,7 +1,7 @@
 // Level 1 "First Light" — Three-Act Evil Sun Atmospheric Timeline (wired to ART-L1.md & L1.json).
 //
 // Beats & Triggers (exact match to L1.json def.events + L1-NARRATIVE.md + ART-L1.md):
-//   b1_dawn            (f = 0.08, Dawn Shrine):         warm dawn meadow, Counter-Sun a faint small disc (visual only)
+//   b1_dawn            (f = 0.08, Dawn Shrine):         warm dawn meadow, Counter-Sun faint (visual only, no drain)
 //   b2_first_shade     (z >= 68, cairnEave):            soft cool ordinary shade; Stile Lamp visible ahead
 //   b3_quiet_rise      (f >= 0.24 OR z >= 84, Stile):   quiet unannounced rise, counterSunMode='smudge',
 //                                                       sky cools to bruised rose-slate (0xd6b0c4 / fog 0xaab0be)
@@ -9,7 +9,7 @@
 //   b5_gaze_opens      (z >= 206, Crestwatch Lamp):     counterSunMode='full' low-west (el 20 deg), skyHor 0xb682b0,
 //                                                       red-violet burn tint on grass via v7fx.evilTint
 //   b6_relight_resolve (First Bloom reached / z >= 250): golden pulse wave, umbral veils recede, fog clears ~30%,
-//                                                       sky warms halfway (0xf0cfa8), disc stays parked low-west (el 11 deg).
+//                                                       sky warms halfway (0xf0cfa8), disc parks low-west (el 20 deg), faint and non-draining.
 //
 // Greyscale contract (Mobile & Low, every beat/act):
 //   Sunlit ground ~180 · Ordinary shade 50-60 · Umbral W walls very dark (~3-10) · Evil-tint ground distinct red-violet.
@@ -52,7 +52,7 @@ export const L1_ACTS_SPEC = Object.freeze({
     sunMul: 1.24,          // keeps low-angle dawn sunlit meadow/path ~175-184
     skylineTint: 0x9cb8a6,
     skylineMix: 0.0,
-    counterSunMode: 'hidden',
+    counterSunMode: 'faint',
     counterSunAzDeg: 176,  // West = 180 deg (-X)
     counterSunElDeg: 10,
     gradeTint: 0xffffff,
@@ -150,7 +150,7 @@ export const L1_ACTS_SPEC = Object.freeze({
     skylineMix: 0.26,
     counterSunMode: 'full',
     counterSunAzDeg: 180,  // Counter-Sun stays parked silently on the low west horizon
-    counterSunElDeg: 11,
+    counterSunElDeg: 20,
     gradeTint: 0xf0d2cc,
     gradeStrength: 0.06,
     umbralDim: 0.45,       // umbral veils recede / dim
@@ -257,8 +257,8 @@ export function evalL1Acts(THREE, progress = 0, pushback = 0) {
   const skylineTint = lerpHex(THREE, a.skylineTint, b.skylineTint, u);
   const gradeTint = lerpHex(THREE, a.gradeTint, b.gradeTint, u);
 
-  // Exact ART-L1.md counterSunMode ladder: hidden (Act 1) -> smudge (Act 2) -> full (Act 3)
-  const counterSunMode = p < 0.20 ? 'hidden' : p < 0.85 ? 'smudge' : 'full';
+  // ORBIT-L1.md ladder: faint (Act 1, visual only) -> smudge (Act 2) -> full (Act 3)
+  const counterSunMode = p < 0.20 ? 'faint' : p < 0.85 ? 'smudge' : 'full';
 
   const state = {
     beatId: pb > 0.45 ? 'b6_relight_resolve' : beatId,
@@ -308,7 +308,7 @@ export function evalL1Acts(THREE, progress = 0, pushback = 0) {
     state.counterSunElDeg = lerp(state.counterSunElDeg, r.counterSunElDeg, k);
     state.gradeStrength = lerp(state.gradeStrength, r.gradeStrength, k);
     state.umbralDim = lerp(state.umbralDim, r.umbralDim, k);
-    state.counterSunMode = 'full'; // stays parked low-west on the horizon
+    state.counterSunMode = 'faint'; // parks low-west, faint and non-draining
   }
 
   return state;

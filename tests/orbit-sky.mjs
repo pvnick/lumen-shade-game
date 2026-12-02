@@ -1,6 +1,6 @@
 // v7.2 orbit sky (browser): node tests/orbit-sky.mjs
 //  - L1 (LD ORBIT-L1.md): the counter-sun is an inverse sky disc following its live direction (== orbitAt(t), one source
-//    of truth for sky + rules); visibility ladder hidden (Act 1) -> smudge (Act 2) -> full (Act 3); the fixed Counter-Sun
+//    of truth for sky + rules); visibility ladder faint (Act 1) -> smudge (Act 2) -> full (Act 3); the fixed Counter-Sun
 //    prop hidden; its light is subtractive (negative) while it drains, never a purple key light
 //  - L2-L8: inverse look off, legacy Counter-Sun path untouched
 //  - Art hooks: a mover named in def.art.models is skinned by the AssetLib model, its collider unchanged; unknown names fall back
@@ -52,10 +52,10 @@ const r1 = await p.evaluate(() => {
   }
   return out;
 });
-const want = { 0.12: 'hidden', 0.3: 'smudge', 0.55: 'full', 0.86: 'full' };
+const want = { 0.12: 'faint', 0.3: 'smudge', 0.55: 'full', 0.86: 'full' };
 for (const s of r1) {
   check(s.mode === want[s.f], `L1 f=${s.f}: ladder ${s.mode} (want ${want[s.f]})`);
-  if (want[s.f] === 'hidden') check(s.shown > 0.05 && s.shown < 0.35, `L1 f=${s.f}: Act 1 faint disc in the sky (shown=${s.shown.toFixed(2)}, k=${s.k.toFixed(2)})`);
+  if (want[s.f] === 'faint') check(s.shown > 0.05 && s.shown < 0.30, `L1 f=${s.f}: Act 1 faint disc in the sky (shown=${s.shown.toFixed(2)}, k=${s.k.toFixed(2)}, mode=${s.mode})`);
   else check(s.shown > 0.15, `L1 f=${s.f}: counter-sun in the sky (shown=${s.shown.toFixed(2)}, k=${s.k.toFixed(2)})`);
   check(!s.csVisible, `L1 f=${s.f}: fixed Counter-Sun prop hidden`);
   check(s.dev < 2e-3, `L1 f=${s.f}: sky bad-sun direction == orbitAt (dev ${s.dev.toExponential(1)})`);
@@ -124,7 +124,7 @@ const au = await p.evaluate(() => {
 check(au.ov0 !== "full", `restart clears the Act 3 counter-sun event latch (${au.ov0})`);
 const orbitCalls = s => s.log.filter(h => h.n === 'setOrbit'), pulses = s => s.log.filter(h => h.n === 'onMoverTelegraph' && h.a[3] === 'gaze-pulse');
 const marks = au.a3.log.filter(h => h.n === 'onSundialMark').map(h => h.a[0]);
-check(orbitCalls(au.a1).every(h => h.a[0] === 'hidden'), `audio Act 1: setOrbit hidden only (${orbitCalls(au.a1).length} calls)`);
+check(orbitCalls(au.a1).length > 0 && orbitCalls(au.a1).every(h => h.a[0] === 'faint' && h.a[1] === 0), `audio Act 1: setOrbit faint, intensity 0 (${orbitCalls(au.a1).length} calls)`);
 check(orbitCalls(au.a2).length > 0 && orbitCalls(au.a2).every(h => h.a[0] === 'smudge'), `audio Act 2: setOrbit smudge (${orbitCalls(au.a2).length} calls)`);
 check(pulses(au.a2).length === 0, 'audio Act 2: no gaze-pulse telegraph');
 const a3o = orbitCalls(au.a3);
@@ -134,7 +134,7 @@ check(azs.length && Math.min(...azs) >= 145 && Math.max(...azs) <= 215 && Math.m
 check(pulses(au.a3).length >= 1, `audio Act 3: gaze-pulse telegraph(s) before intensity rises (${pulses(au.a3).length})`);
 check(marks.length === marks.filter((m, i) => marks.indexOf(m) === i).length && marks.some(m => /ridge/i.test(m)), `audio: onSundialMark once per mark, East Ridge included (${JSON.stringify(marks)})`);
 console.log('INFO: audio Act 3 last setOrbit', JSON.stringify(au.a3.anti));
-// After the win: inverse sun parks low-west (az 180, el 11), faint and non-draining
+// After the win: inverse sun parks low-west (az 180, el 20), faint and non-draining, even inside the window
 const win = await p.evaluate(() => {
   const G = __game, OX = 21000, lz = 254;
   const gy = G.world.terrain.groundAt(OX, lz);
@@ -149,7 +149,8 @@ const win = await p.evaluate(() => {
   return { state: G.state, parked: !!anti.parked, shown: anti.shown, size: anti.size || 0, mode: anti.mode, az, el, antiI, evil: ev.evil, extra: ev.evilExtra, active: anti.active };
 });
 check(win.state === 'levelwon' && win.parked, `post-win: state ${win.state}, parked=${win.parked}`);
-check(Math.abs(win.az - 180) < 2 && Math.abs(win.el - 11) < 1.5, `post-win: parked at west horizon az=${win.az.toFixed(1)} el=${win.el.toFixed(1)} (want 180, 11)`);
+check(win.mode === 'faint', `post-win: setOrbit/ladder mode faint (got ${win.mode})`);
+check(Math.abs(win.az - 180) < 2 && Math.abs(win.el - 20) < 1.5, `post-win: parked at west horizon az=${win.az.toFixed(1)} el=${win.el.toFixed(1)} (want 180, 20)`);
 check(win.shown > 0.05 && win.shown < 0.40, `post-win: faint disc (shown=${win.shown.toFixed(2)}, size=${(win.size||0).toFixed(2)})`);
 check(win.antiI === 0 && win.evil === 0 && win.extra === 0 && !win.active, `post-win: non-draining (antiI=${win.antiI}, evil=${win.evil}, active=${win.active})`);
 

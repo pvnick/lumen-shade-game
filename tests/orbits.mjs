@@ -63,7 +63,10 @@ check(!L1.orbit && !(L1.suns.good && L1.suns.good.motion), 'L1 good sun: motion 
 check(L1.suns.evil.motion && L1.suns.evil.motion.type === 'keys' && L1.suns.evil.motion.period === 20 && JSON.stringify(L1.suns.evil.window) === '[0.24,0.96]', 'L1 counter-sun: EVIL_MOTION keys + window [0.24, 0.96] unchanged');
 const L8 = V7_LEVELS.find(l => l && l.id === 'v7-rimeglass-crevasse');
 check(L8 && L8.suns && L8.suns.evil && L8.suns.evil.look && L8.suns.evil.look.kind === 'legacy', 'L8 drain sun explicitly opts out of the inverse default (look: legacy)');
-check(L1.suns.evil.look && L1.suns.evil.look.kind === 'inverse' && L1.suns.evil.look.bloom === false && L1.suns.evil.color === 0xb828ff, 'L1 counter-sun look { kind: inverse, bloom: false }, color 0xb828ff');
+check(!L1.suns.evil.look && L1.suns.evil.effect === 'drain' && L1.suns.evil.color === 0xb828ff, 'L1 does not set suns.evil.look (inverse is the drain default), color 0xb828ff');
+check(L1.rooms[0].counterSunMode === 'faint' && L1.events.find(e => e.id === 'b1_dawn').fx.counterSunMode === 'faint', 'L1 Act 1 room/event counterSunMode is faint');
+const b6 = L1.events.find(e => e.id === 'b6_relight_resolve');
+check(b6 && b6.fx.keepCounterSunHorizon && b6.fx.counterSunMode === 'faint', 'L1 b6 keepCounterSunHorizon + faint');
 
 console.log(fails ? `RESULT: FAIL (${fails})` : 'RESULT: PASS');
 process.exit(fails ? 1 : 0);
