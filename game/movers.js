@@ -3160,6 +3160,11 @@ export function attachV7(K, w) {
             u = +(pose.u || 0).toFixed(3);
           }
         }
+      } else if (antiSun.enabled && (antiSun.parked || (triggers && triggers.evilRiseState.keepHorizon))) {
+        // levelwon: still tell audio the disc is faint, parked, and non-draining (do not leave the Act 3 drain bed running)
+        mode = 'faint';
+        intensity = 0;
+        if (evilState) az = +dirToBearingEl([evilState.dir.x, evilState.dir.y, evilState.dir.z])[0].toFixed(1);
       }
       const modeFlipped = mode !== audioState.orbitMode;
       const intChanged = Math.abs(intensity - audioState.orbitInt) >= 0.02

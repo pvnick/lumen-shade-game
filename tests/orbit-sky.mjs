@@ -139,20 +139,22 @@ const win = await p.evaluate(() => {
   const G = __game, OX = 21000, lz = 254;
   const gy = G.world.terrain.groundAt(OX, lz);
   G.teleport(OX, gy + 0.2, lz); G.clockT = 0.75 * G.DAY; G.step(1 / 60, 4);
-  G.levelDone(); G.step(1 / 60, 12);
+  G.levelDone(); G.v7.hookLog.length = 0; G.step(1 / 20, 8);
   const anti = G.world.v7.antiSun;
+  const orbitHooks = G.v7.hookLog.filter(h => h.name === 'setOrbit').map(h => h.args);
   const d = anti.dir;
   const az = ((Math.atan2(d.z, d.x) * 180 / Math.PI) % 360 + 360) % 360;
   const el = Math.asin(Math.max(-1, Math.min(1, d.y))) * 180 / Math.PI;
   let antiI = 0; G.world.group.traverse(n => { if (n.isDirectionalLight && n.intensity < 0) antiI = n.intensity; });
   const ev = G.v7.evalRate(OX, gy + 0.2, lz, G.clockT);
-  return { state: G.state, parked: !!anti.parked, shown: anti.shown, size: anti.size || 0, mode: anti.mode, az, el, antiI, evil: ev.evil, extra: ev.evilExtra, active: anti.active };
+  return { state: G.state, parked: !!anti.parked, shown: anti.shown, size: anti.size || 0, mode: anti.mode, az, el, antiI, evil: ev.evil, extra: ev.evilExtra, active: anti.active, audio: anti.audio || null, orbitHooks };
 });
 check(win.state === 'levelwon' && win.parked, `post-win: state ${win.state}, parked=${win.parked}`);
 check(win.mode === 'faint', `post-win: setOrbit/ladder mode faint (got ${win.mode})`);
 check(Math.abs(win.az - 180) < 2 && Math.abs(win.el - 20) < 1.5, `post-win: parked at west horizon az=${win.az.toFixed(1)} el=${win.el.toFixed(1)} (want 180, 20)`);
 check(win.shown > 0.05 && win.shown < 0.40, `post-win: faint disc (shown=${win.shown.toFixed(2)}, size=${(win.size||0).toFixed(2)})`);
 check(win.antiI === 0 && win.evil === 0 && win.extra === 0 && !win.active, `post-win: non-draining (antiI=${win.antiI}, evil=${win.evil}, active=${win.active})`);
+check((win.audio && win.audio.mode === 'faint' && win.audio.intensity === 0) || (win.orbitHooks && win.orbitHooks.some(a => a[0] === 'faint' && a[1] === 0)), `post-win: setOrbit faint intensity 0 (audio=${JSON.stringify(win.audio)}, hooks=${JSON.stringify(win.orbitHooks && win.orbitHooks.slice(-2))})`);
 
 // other levels
 const lv = await p.evaluate(() => { const G = __game, res = [];
