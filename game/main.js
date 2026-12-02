@@ -658,7 +658,7 @@ function birch(x, z) {
 
 
 // ---------------------------------------------------------------- art packs (visuals only; colliders and occluders stay procedural)
-const PACK_NAMES = ['lumen-trees', 'lumen-trees-elder', 'lumen-foliage', 'lumen-village', 'lumen-mystic', 'lumen-temple'];
+const PACK_NAMES = ['lumen-trees', 'lumen-trees-elder', 'lumen-foliage', 'lumen-village', 'lumen-mystic', 'lumen-temple', 'Gate_Pasture', 'Gate_Sluice', 'Cloud_Puff', 'Fence_Meadow', 'Log_Oak', 'Hedge_Row', 'Cloud_Bank'];
 const STANDALONE = typeof window !== 'undefined' && typeof window.LUMEN_FOTO === 'string' && window.LUMEN_FOTO.startsWith('data:');
 let lib = null, vines = null;
 const lodGroups = [];
