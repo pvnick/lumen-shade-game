@@ -373,6 +373,7 @@ const SAMPLES_LOW = [[0, 0.55, 0], [0, 0.9, 0]];
 
 function transmitAlong(K, ox, oy, oz, dx, dy, dz) {
   let T = 1;
+  if (K.terrain && K.terrain.occlude && K.terrain.raycastSun(ox, oy, oz, dx, dy, dz)) return 0;
   const occList = K.occ;
   for (let i = 0; i < occList.length; i++) {
     const o = occList[i];
@@ -1815,6 +1816,8 @@ export function attachV7(K, w) {
 
   const tintDummy = new THREE.Object3D();
   const tintTmpPt = new V3();
+  const tintUp = new V3(0, 1, 0);
+  const tintNorm = new V3(0, 1, 0);
   function updateEvilTint(dt) {
     if (!evilState || !evilState.tintMesh) return;
     const tm = evilState.tintMesh;
@@ -1836,14 +1839,27 @@ export function attachV7(K, w) {
         if (ix * ix + iz * iz > 49) continue; // ~14 m radius
         if (count >= evilState.tintMax) break;
         const wx = gx0 + ix * 2, wz = gz0 + iz * 2;
-        const gy = K.findGround ? K.findGround(wx, wz, P.pos.y + 2) : P.pos.y;
-        if (gy < P.pos.y - 4) continue;
+        let gy;
+        if (w.terrain) {
+          const th = w.terrain.groundAt(wx, wz);
+          gy = K.findGround ? Math.max(th, K.findGround(wx, wz, th + 2.5)) : th;
+          if (Math.abs(gy - P.pos.y) > 7) continue;
+        } else {
+          gy = K.findGround ? K.findGround(wx, wz, P.pos.y + 2) : P.pos.y;
+          if (gy < P.pos.y - 4) continue;
+        }
         tintTmpPt.set(wx, gy, wz);
         if (K.nearLamp(tintTmpPt)) continue;
         const ev = evilAt(tintTmpPt, true); // cheap 2-point visual sample on mobile/low
         if (ev > evilState.threshold) {
-          tintDummy.position.set(wx, gy + 0.07, wz);
-          tintDummy.rotation.set(0, 0, 0);
+          tintDummy.position.set(wx, gy + (w.terrain ? 0.11 : 0.07), wz);
+          if (w.terrain) {
+            const tn = w.terrain.normalAt(wx, wz);
+            tintNorm.set(tn.x, tn.y, tn.z);
+            tintDummy.quaternion.setFromUnitVectors(tintUp, tintNorm);
+          } else {
+            tintDummy.rotation.set(0, 0, 0);
+          }
           tintDummy.scale.set(1, 1, 1);
           tintDummy.updateMatrix();
           tm.setMatrixAt(count++, tintDummy.matrix);
@@ -1969,8 +1985,9 @@ export function attachV7(K, w) {
       const up = K.smooth(0.02, 0.15, d.y);
       const on = evilState.active && o.isDay && up > 0;
       evilState.light.intensity = on ? 2.6 * up * evilState.curIntensity : 0;
-      evilState.light.target.position.set(P.pos.x, 0, P.pos.z);
-      evilState.light.position.set(P.pos.x + d.x * 110, d.y * 110, P.pos.z + d.z * 110);
+      const eTgtY = w.terrain ? P.pos.y : 0;
+      evilState.light.target.position.set(P.pos.x, eTgtY, P.pos.z);
+      evilState.light.position.set(P.pos.x + d.x * 110, eTgtY + d.y * 110, P.pos.z + d.z * 110);
       const showDisc = evilState.active && o.isDay && d.y > -0.04;
       evilState.disc.visible = showDisc;
       evilState.core.visible = showDisc;
@@ -2407,8 +2424,14 @@ export function attachV7(K, w) {
       evalEnabledBy(tw, useSw, false);
       if (callOrig) origApply(w, K, tw, true, useSw);
 
-      const maxY = (K.P ? K.P.pos.y : 0) + 2;
-      const gy = K.findGround ? K.findGround(x, z, maxY) : (w.floorY ?? 0);
+      let gy;
+      if (w.terrain) {
+        const th = w.terrain.groundAt(x, z);
+        gy = K.findGround ? Math.max(th, K.findGround(x, z, th + 2.5)) : th;
+      } else {
+        const maxY = (K.P ? K.P.pos.y : 0) + 2;
+        gy = K.findGround ? K.findGround(x, z, maxY) : (w.floorY ?? 0);
+      }
       expTmpPt.set(x, gy, z);
 
       if (K.nearLamp(expTmpPt)) {

@@ -615,6 +615,14 @@ export function createZones(K, w, zoneSpecs, origin, ctx, umbralWallBoxes = []) 
 
   for (let i = 0; i < (zoneSpecs || []).length; i++) {
     const z = normalizeZone(zoneSpecs[i], i);
+    if (w.terrain && zoneSpecs[i] && zoneSpecs[i].visY == null) {
+      const s = z.shape || {};
+      const r = z.rect;
+      const lx = s.x ?? s.cx ?? (r ? (r[0] + r[2]) * 0.5 : 0);
+      const lz = s.z ?? s.cz ?? (r ? (r[1] + r[3]) * 0.5 : 0);
+      z.visY = w.terrain.groundAt(OX + lx, OZ + lz);
+      z._terrainY = true;
+    }
     list.push(z);
     byId.set(z.id, z);
     if (z.mechType === 'front' && ((Array.isArray(z.mech.braziers) && z.mech.braziers.length > 0) || (Array.isArray(z.mech.sw) && z.mech.sw.length > 0) || typeof z.mech.base === 'function')) {
@@ -889,10 +897,10 @@ export function createZones(K, w, zoneSpecs, origin, ctx, umbralWallBoxes = []) 
       if (fx && z.kind === 'wall') {
         const cx = OX + (s.x ?? 0), cz = OZ + (s.z ?? 0);
         const bw = s.w ?? 2, bd = s.d ?? 2, yaw = s.yaw || 0;
-        if (!z.windows && z.visY === 0) {
+        if (!z.windows && z.visY === 0 && !z._terrainY) {
           staticWallRects.push([cx, cz, bw, bd, yaw]);
         } else {
-          const band = fx.umbralBand([[cx, cz, bw, bd, yaw]], { y: z.visY, h: 0.22, veil: 1.5, motes: true });
+          const band = fx.umbralBand([[cx, cz, bw, bd, yaw]], { y: z._terrainY ? z.visY - 0.12 : z.visY, h: z._terrainY ? 0.5 : 0.22, veil: 1.5, motes: true });
           w.group.add(band.object);
           z.mesh = band.object;
           z.fxObj = band;

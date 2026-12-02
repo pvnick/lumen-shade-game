@@ -1253,6 +1253,7 @@ function raySph(o, ox, oy, oz, dx, dy, dz) {
 const sunDir = new V3(0, 1, 0);
 function transmit(ox, oy, oz) {
   let T = 1; const dx = sunDir.x, dy = sunDir.y, dz = sunDir.z;
+  if (activeTerrain && activeTerrain.occlude && activeTerrain.raycastSun(ox, oy, oz, dx, dy, dz)) return 0;
   for (let i = 0; i < occ.length; i++) {
     const o = occ[i];
     const hit = o.type === 'box' ? rayBox(o, ox, oy, oz, dx, dy, dz) >= 0 : raySph(o, ox, oy, oz, dx, dy, dz);
@@ -1302,6 +1303,7 @@ function collectRayOcc(cx, cy, cz, dx, dy, dz, pad, out) {
 }
 function transmitList(ox, oy, oz, list) {
   let T = 1; const dx = sunDir.x, dy = sunDir.y, dz = sunDir.z;
+  if (activeTerrain && activeTerrain.occlude && activeTerrain.raycastSun(ox, oy, oz, dx, dy, dz)) return 0;
   for (let i = 0; i < list.length; i++) {
     const o = list[i];
     const hit = o.type === 'box' ? rayBox(o, ox, oy, oz, dx, dy, dz) >= 0 : raySph(o, ox, oy, oz, dx, dy, dz);
@@ -2086,8 +2088,9 @@ function updateSky() {
   skyU.uMoon.value.copy(md); skyU.uNight.value = 1 - dayAmt;
   moonLight.intensity = (1 - dayAmt) * 0.35; moonLight.position.copy(md).multiplyScalar(100);
   const tgt = P.pos;
-  sun.target.position.set(tgt.x, 0, tgt.z);
-  sun.position.set(tgt.x + sunDir.x * 110, sunDir.y * 110, tgt.z + sunDir.z * 110);
+  const sunTgtY = activeTerrain ? tgt.y : 0;
+  sun.target.position.set(tgt.x, sunTgtY, tgt.z);
+  sun.position.set(tgt.x + sunDir.x * 110, sunTgtY + sunDir.y * 110, tgt.z + sunDir.z * 110);
   // fog colors
   for (const fp of fogPlanes) { fp.material.uniforms.uColor.value.setRGB(0.55, 0.78, 0.82).lerp(tmpC.set(0.32, 0.26, 0.55), 1 - dayAmt); fp.material.uniforms.uOpacity.value = (0.15 + 0.2 * (1 - dayAmt)) * fp.userData.s; }
   const df = isDay ? f : nf;
@@ -2198,8 +2201,17 @@ function updateTelegraphs(dt, sky) {
       creepPts.length = 0;
       const rings = isHigh ? [[1.3, 6], [2.5, 9], [3.8, 11], [5.2, 12], [7, 13], [9, 13]] : [[1.6, 5], [3.5, 6], [6.0, 7]];
       for (const [r, n] of rings) for (let i = 0; i < n; i++) {
-        const a = i / n * Math.PI * 2 + r, x = P.pos.x + Math.cos(a) * r, z = P.pos.z + Math.sin(a) * r, gy = findGround(x, z, P.pos.y + 1.5);
-        creepPts.push({ x, z, y: gy, ok: gy > P.pos.y - 3 });
+        const a = i / n * Math.PI * 2 + r, x = P.pos.x + Math.cos(a) * r, z = P.pos.z + Math.sin(a) * r;
+        let gy, ok;
+        if (activeTerrain) {
+          const th = activeTerrain.groundAt(x, z);
+          gy = Math.max(th, findGround(x, z, th + 2.0));
+          ok = Math.abs(gy - P.pos.y) < 5.5;
+        } else {
+          gy = findGround(x, z, P.pos.y + 1.5);
+          ok = gy > P.pos.y - 3;
+        }
+        creepPts.push({ x, z, y: gy, ok });
       }
       const up0 = smooth(0.04, 0.14, sunDir.y), lt = (p) => W.def && W.def.light ? W.def.light(W, K, p) : 0;
       collectRayOcc(P.pos.x, P.pos.y + 0.5, P.pos.z, sunDir.x, sunDir.y, sunDir.z, 10.5, _creepOcc);
@@ -2241,7 +2253,7 @@ const K = {
   THREE, V3, rr, rand, clamp, lerp, smooth, mesh, box, colBox, colCyl, occSph, lamp, giant, bridge, ramp, oakTree, birch, inst, shrooms,
   boxGeo, mergeGeos, withColor, leafCluster, fillCanopy, taperTube, grow, roots, canvasTex, noiseFill, M, mat, tex, leafD, leafL, glowTex,
   dTints, lTints, PLAT, BOXG, CYLG, shaftGeo, shaftMat, fogMat, sunDir, sunExposure, transmit, rayBox, raySph, setSunAt, embers, smoke, C,
-  get root() { return root; }, get boxes() { return boxes; }, get occ() { return occ; }, get cyls() { return cyls; }, get lamps() { return lamps; },
+  get root() { return root; }, get boxes() { return boxes; }, get occ() { return occ; }, get cyls() { return cyls; }, get lamps() { return lamps; }, get terrain() { return activeTerrain; },
   // MOBILE v6.2: levels.js branches on 'high' | 'low' only, so mobile uses the low-detail art path
   get P() { return P; }, get animT() { return animT; }, get DAY() { return DAY; }, get quality() { return quality === 'high' ? 'high' : 'low'; }, get camera() { return camera; },
   // /MOBILE v6.2
