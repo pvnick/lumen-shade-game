@@ -36,3 +36,8 @@ Findings so far: B1 B3? B4 B5 B6 fixed (flows.log); card holds clock 9 s; warn a
 - Neon quota exhausted (429, resets ~04:11 ET Dec 2). Rule: wait, never switch models. Captures/tests proceed meanwhile.
 - Done w/o Neon: scripts7 replay7/mobile7/collision7 (Neon-written earlier) run on live L1: PASS on all; verify701.mjs (#1-#7 spot-checks), l1probe2/l1spot/l1caps/camcheck spot-checks. Outputs v701/{logs,shots,mobile,collision,shots-annotated,review}.
 - Pending after reset: Neon writes traverse701.mjs (review/neon-in/SPEC_A.md) -> run -> Neon review + REPORT_v7.0.1.md draft -> spot-check -> push.
+
+## v7.0.1 L1 pass resumed 04:26 ET Dec 2 (Neon quota reset)
+- 04:27-04:34 Neon (gemini-4-neon-high) wrote scripts7/traverse701.mjs from SPEC_A (review/neon-out/jobA.*). Run: all 7 scenarios OK, 0 errors, logs/traverse701.{json,log}. Soft-lock hunt: 0/5.
+- Spot-checks by me: spot701b.mjs (bloom exposure map, #dead overlay rendered, jump@goal), spot701c.mjs (west bloom lane walk) -> logs/spot701{b,c}.json, shots/spot_dead_*.png.
+- 04:41-04:44 Neon review + REPORT draft (review/neon-out/jobB.*); spot-checked/edited -> REPORT_v7.0.1.md. Pushed to playtest branch.

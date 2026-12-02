@@ -1,0 +1,341 @@
+You are writing a Node.js script. Reply with ONLY the complete file traverse701.mjs inside a single ```js code block, no other prose. Do not run anything; do not edit files.
+
+===== FILE: SPEC_A.md =====
+# Task A: write traverse701.mjs — a scripted L1 (First Light) traversal using the step hooks, for the LIVE v7.0.1 site
+Run with: node traverse701.mjs   (env BASE default https://lumen-shade-game.pvnick.workers.dev/, OUT default /workspace/lumen-playtest/v701). puppeteer-core is available (`import puppeteer from 'puppeteer-core'`), Chrome at /usr/bin/google-chrome, launch args: ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox'], headless:'new', protocolTimeout:0.
+Load L1 with  BASE + '?fast&norender&autoplay&level=v7-first-light'  then wait for window.__game && __game.step. Read PLAYTEST-HOOKS.md, game_api_v701.js, L1_definition.js, l1spot.mjs (works, use as style) and l1probe2.json/l1spot.json (verified facts about L1).
+L1 facts (verified): flat corridor, origin x=21000, z from 4 (start lamp "Dawn Shrine") to goal z=308 (r=3). Lamps at z=4, 56 (Hedgegate), 120 (Meadow Stone), 184 (Ledge Lamp), 240 (Bloom Lamp). Day length G.DAY=160 s game time, start f=0.10. Static shade: z 24..52 shaded until f≈0.26 (Spine), z 188..~232 (roofed evening tunnel, shaded until f≈0.8), z 188-ish second shade at the Ledge. Umbral wall bands (instant 50%/s drain, status text 'Swallowed by an umbral wall') in the hedge room (z≈60-120) and the bloom room lanes (z≈244-308); moving cloud shade (meadowCloudA/B on x=0 lane z 96..196, bloomWest/bloomEast z 236..316). Walking speed 5.25 m/s, sprint ×1.61, jump via G.jump(), rest/wait via G.wait(true)/G.press('rest'), G.keys.KeyW etc, G.yaw = Math.atan2(-dx,-dz) to face a target (z+ is yaw=Math.PI), G.state ('play','dead','levelwon'), G.respawn(), G.meter, G.status ('sun','dapple','shade','lamp'), G.deathCause, G.f, G.clockT, G.lamps, G.expAt(x,y,z), G.v7.zoneAt(x,y,z), G.v7.eclipseAt, G.v7.info, G.sunSkipInfo, G.waiting, G.resting, G.nearestInter(), G.world.goal, DOM #hint #prompt #goalCallout #evLine #dead #lvlDone.
+Write ONE script that runs these scenarios on a fresh level each (G.enter(1); G.hideCard();), records results to OUT/logs/traverse701.json and prints a compact summary table. Never abort on one scenario's failure (try/catch). Keep total runtime under ~3 minutes.
+S1 Teaching beats (first 60 s of game time): log each distinct #prompt / #hint / #goalCallout / #evLine text with the game time it first appears, while the bot (a) does nothing for 10 s, (b) holds W straight, (c) presses rest at the lamp. Report which beats appear BEFORE the first death.
+S2 Naive walker: hold W only from the start; record death z, time, cause, hint text at death, the #dead panel text, then G.respawn() and record the respawn hint, f advanced, position, and whether a second naive attempt behaves identically; repeat up to 3 deaths and report whether the player is eventually taught to wait (hint contains rest wording).
+S3 Sprint bypass: hold W+ShiftLeft from start; record whether the Spine shade is crossed alive and min meter; same at the hedges room.
+S4 Guided honest run: wait at lamp 1 until the Spine clears (use G.wait(true) and step until min of expAt at z=24,40,48 > 0.62), then walk to each lamp in turn (z=56,120,184,240) pressing rest only when needed for the plan; at each lamp record meter, f, and the status. Use G.solve(1,{margin:25}) steps for routing in the hedge room, meadow clouds and bloom lanes if you cannot hand-route them (steps have type walk/wait/act with .p [x,y,z] and .t wait-until clockT); honour waits. Report goal reached or the first failure with positions.
+S5 Jump/interact audit: for every z in the corridor, check whether G.jump() ever changes the outcome (is there any height change, pit, or lever in L1?). Use G.nearestInter() along the route and report all interactables (expect lamps only). State clearly whether jump or the Use button/interact are ever required in L1.
+S6 Soft-lock hunt (each on a fresh level): (a) rest at a lamp through the night (hold rest until clockT wraps past dusk and dawn) then continue; (b) die inside the umbral hedge band, respawn, repeat 5 times, check state each time; (c) wait at the Ledge Lamp too long (past the evening window, f>1.0) then try the tunnel; (d) stand in a moving cloud lane and respawn; (e) try to leave the corridor sideways (hold A / D for 5 s at several z, record x range) and into walls; report any state where the level can no longer be completed (state stuck, meter 0 without death, unreachable goal).
+S7 Moving shade: sample G.expAt along z=96..196 at x=21000 over one 33 s cloud period (period of meadowCloudA) every 2 s and print an ASCII strip of sun/shade so the cloud's path and the safe windows are visible; same for z=236..316 (27 s period).
+Output also a short human-readable findings list (JSON field `findings`: array of strings) with only things the data proves.
+
+===== FILE: PLAYTEST-HOOKS.md =====
+# Lumen Playtest Hooks (`?fast`, `?norender`)
+
+Test-only URL flags for deterministic simulation stepping and zero-render headless testing. Both flags are **OFF by default** and have zero behavior or performance impact for normal players.
+
+## Flags
+
+### `?fast`
+Disables the automatic `requestAnimationFrame` simulation loop and exposes:
+
+```js
+window.__game.step(dt = 1 / 60, n = 1)
+```
+
+- Advances the simulation `n` fixed steps of `dt` seconds synchronously without waiting for rendering.
+- Returns `{ steps, dt, clockT, f, state }`.
+- Absent (`undefined`) unless `?fast` is in the URL query string.
+
+### `?norender`
+Runs physics and game logic without issuing any WebGL draw calls (`composer.render` / `renderer.render` are skipped) and exposes:
+
+```js
+window.__game.renderOnce()
+```
+
+- Renders exactly one frame (useful for taking on-demand screenshots in headless runs).
+- Returns `{ calls, tris }`.
+- Absent (`undefined`) unless `?norender` is in the URL query string.
+
+## Combined Usage
+
+Combine both flags for fast, deterministic headless playtests with zero GPU cost until a screenshot is needed:
+
+```
+http://127.0.0.1:8765/?fast&norender&autoplay&level=v7-first-light
+```
+
+```js
+__game.hideCard();
+__game.keys.KeyW = true;
+__game.step(1 / 60, 60);      // 1.0 s of deterministic sim, 0 draw calls
+__game.keys.KeyW = false;
+__game.renderOnce();          // renders 1 frame for screenshot
+```
+
+## Verification
+
+```bash
+node tests/playtest-hooks.mjs
+```
+
+===== FILE: game_api_v701.js =====
+window.__game = {
+  music, sfx,
+  get surface() { return playerSurface(); },
+  get state() { return state; }, get meter() { return meter; }, get status() { return status; }, get exposure() { return expSmooth; }, get fps() { return fps; },
+  get shade() { return shadeAmt; }, get audioShade() { return audioShade; }, get foto() { return foto; }, get clip() { return foto ? foto.current : null; }, MAZE, P, lamps, setTime: f => { clockT = DAY * f; }, teleport: (x, y, z) => P.pos.set(x, y, z),
+  jump: () => press('jump'), set yaw(v) { camYaw = v; }, set pitch(v) { camPitch = v; }, set dist(v) { camDist = v; }, keys, respawn, setQuality, input, press, release, consume, held,
+  expAt: (x, y, z) => { if (nearLamp(new V3(x, y, z))) return 2; return sunExposure(new V3(x, y, z)); },
+  sky: () => updateSky(),
+  sim: sec => { for (let i = 0; i < sec * 30; i++) update(1 / 30); },
+  info: () => ({ objects: scene.children.length, occluders: occ.length, boxes: boxes.length, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }),
+  // v5 levels
+  LEVELS, enter: i => { enterWorld(i, { noCard: true }); hideCard(); state = 'play'; updateTouchVisibility(); }, get world() { return W; }, get level() { return W.id; }, interact: () => press('interact'), die: cause => die(cause), get checkpointName() { return checkpoint ? checkpoint.name : null; },
+  get introHold() { return isIntroHold(); }, get cardVisible() { return cardVisible(); }, get deathCause() { return deathCause; }, get menuOpen() { return isMenuOpen(); },
+  hideCard: () => hideCard(), showCard: () => { if (W.def) showCard(W); },
+  get waiting() { return waiting; }, wait: on => { waiting = !!on; if (!waiting) { sunSkip = false; sunSkipInfo = { active: false, until: null, reason: null, atLamp: false, _rem: 0 }; } else { P.vel.x = 0; P.vel.z = 0; } }, get sunSkip() { return sunSkip; },
+  get sunSkipInfo() { return { active: sunSkipInfo.active, until: sunSkipInfo.until, reason: sunSkipInfo.reason, atLamp: !!sunSkipInfo.atLamp }; },
+  get floorGloomT() { return floorGloomT; },
+  get lastWarnLead() { return lastWarnLead; },
+  lowLightWarn, currentDrainRate, canNonLampSunSkip: () => canNonLampSunSkip(true),
+  get lampBeaconActive() { return lampBeaconT > 0 && lampBeacon.visible; },
+  get clockT() { return clockT; }, set clockT(v) { clockT = v; }, get DAY() { return DAY; }, get nextGoGap() { return nextGoGap(); },
+  get f() { return clockT / DAY; }, solve: (i, opts) => { if (W.id !== i) enterWorld(i, { noCard: true }); hideCard(); return solveLevel(K, W, opts || {}); }, K,
+  levelMenu: () => toggleLevelMenu(), startGame: i => startGame(i), get resting() { return resting; }, findGround: (x, z, y) => findGround(x, z, y), isGo: e => isGo(e), get levelDoneShown() { return !document.getElementById('lvlDone').classList.contains('hidden'); }, levelDone: () => levelDone(), get W0lamps() { return W0.lamps; },
+  naive: i => { if (W.id !== i) enterWorld(i, { noCard: true }); hideCard(); return naiveCheck(K, W); },
+  nearestInter: () => { const it = nearestInter(); return it ? it.label() : null; },
+  get tele() { return teleInfo; }, sfxLog, get checkpoint() { return checkpoint ? checkpoint.name : null; }, get deaths() { return deaths; },
+  // MOBILE v6.2 / v6.4
+  touch, get quality() { return quality; }, get cam() { return { yaw: camYaw, pitch: camPitch, dist: camDist }; },
+  get touchHiddenReason() { return touchHiddenReason; },
+  get cardShownFull() { return cardFullCount; },
+  get lastCardKind() { return lastCardKind; },
+  get toastVisible() { return !$('lvlToast').classList.contains('hidden'); },
+  toggleFps: on => toggleFps(on),
+  get fpsStats() { return { ...fpsStats }; },
+  // /MOBILE v6.2 / v6.4
+};
+if (CAPTURE) Object.defineProperties(window.__game, Object.getOwnPropertyDescriptors({ frame: captureFrame, set driveYaw(v) { driveYaw = v; }, get cam() { return { yaw: camYaw, pitch: camPitch, dist: camDist, pos: camera.position }; }, get meter() { return meter; }, set meter(v) { meter = v; }, setHint: (t, s) => flashHint(t, s), rest: () => press('rest'), get sunF() { return updateSky().f; } }));
+if (FAST) {
+  window.__game.step = (dt = 1 / 60, n = 1) => {
+    const stepDt = (typeof dt === 'number' && isFinite(dt) && dt > 0) ? dt : (1 / 60);
+    const count = Math.max(0, Math.floor(Number(n) || 0));
+    for (let i = 0; i < count; i++) update(stepDt);
+    return { steps: count, dt: stepDt, clockT, f: clockT / DAY, state };
+  };
+}
+if (NORENDER) {
+  window.__game.renderOnce = () => {
+    renderScene();
+    return { calls: renderer.info.render.calls, tris: renderer.info.render.triangles };
+  };
+}
+// V7 ENGINE
+window.__game.v7 = {
+  get info() { return W.v7 ? W.v7.debug() : null; },
+  evilAt: (x, y, z) => (W.v7 && W.v7.light) ? W.v7.light.evilAt(new V3(x, y, z)) : 0,
+  expAt: (x, y, z) => { const p = new V3(x, y, z); if (nearLamp(p)) return 2; return Math.max(sunExposure(p) * (W.v7 && W.v7.light ? W.v7.light.goodIntensity : 1), W.v7 && W.v7.lightAt ? W.v7.lightAt(p, clockT) : 0, W.def && W.def.light ? W.def.light(W, K, p) : 0); },
+  evalAt: (x, y, z) => { const p = new V3(x, y, z); return (W.v7 && W.v7.light) ? W.v7.light.evalAt(p) : { good: sunExposure(p), evil: 0 }; },
+  lightAt: (x, y, z, t) => (W.v7 && W.v7.lightAt) ? W.v7.lightAt(new V3(x, y, z), t ?? clockT) : 0,
+  enabled: id => (W.v7 && W.v7.enabled) ? W.v7.enabled(id) : false,
+  near: (id, x, z, r, opts) => (W.v7 && W.v7.near) ? W.v7.near(id, x, z, r, opts) : false,
+  expAtTime: (x, z, t, sw) => (W.v7 && W.v7.expAt) ? W.v7.expAt(x, z, t ?? clockT, sw ?? W.sw) : null,
+  makeExpAt: (w = W) => makeExpAt(w),
+  get fx() { return W.v7 ? W.v7.fx : null; },
+  get v7fx() { return v7fx; },
+  get counterSun() { return v7CounterSun; },
+  get evilTint() { return v7EvilTint; },
+  get audioReady() { return v7AudioReady; },
+  petalAt: (x, y, z, t) => (W.v7 && W.v7.petalAt) ? W.v7.petalAt(new V3(x, y, z), t ?? clockT) : null,
+  zoneAt: (x, y, z, t, sw) => (W.v7 && W.v7.zoneAt) ? W.v7.zoneAt(new V3(x, y, z), t ?? clockT, sw ?? W.sw) : null,
+  evalRate: (x, y, z, t, sw) => (W.v7 && W.v7.evalRate) ? W.v7.evalRate(new V3(x, y, z), t ?? clockT, sw ?? W.sw) : null,
+  eclipseAt: t => (W.v7 && W.v7.eclipseAt) ? W.v7.eclipseAt(t ?? clockT) : false,
+  pose: id => W.v7 ? W.v7.at(id) : null,
+  get evil() { return evilSmooth; },
+  get status() { return W.v7 ? v7Status : status; },
+  get startCheck() {
+    if (W.v7 && W.v7.startCheck) return W.v7.startCheck;
+    const st = W.def ? W.def.start : [0, 0, -77, 0];
+    let best = null, bd = Infinity;
+    for (const l of W.lamps || []) {
+      const d = Math.hypot(st[0] - l.pos.x, (st[1] ?? l.pos.y) - l.pos.y, st[2] - l.pos.z);
+      if (d < bd) { bd = d; best = l; }
+    }
+    return { ok: bd <= 1.5 + 1e-6, dist: isFinite(bd) ? +bd.toFixed(3) : Infinity, maxDist: 1.5, lamp: best ? best.name : null, inRing: !!(best && bd < best.r), warned: false };
+  },
+  evalMotion,
+  lowLightWarnDue,
+  hookLog,
+  clearHookLog,
+  setAudioHooks,
+  audioHooks,
+  relightRimeLantern: () => (W.v7 && W.v7.relightRimeLantern) ? W.v7.relightRimeLantern() : callAudioHook('onRimeLanternRelight'),
+};
+// /V7 ENGINE
+
+===== FILE: L1_definition.js =====
+const L1_ROWS = [
+  '##############################################################################',
+  '###############...WW..........###############################................#',
+  '###############...WW...WW.....#...............###############................#',
+  '#S............L...WW...WW.....L...............Lrrrrrrrrrr^^^L.WWWWWW..WWWWWW.G',
+  '###############...WW...WW.....#...............###############................#',
+  '###############........WW.....###############################................#',
+  '##############################################################################',
+];
+
+const L1_FIRST_LIGHT = makeLevel({
+  id: 'v7-first-light',
+  name: 'First Light',
+  sub: 'Tutorial — Dawn Shrine, umbral hedges, drifting clouds, evening tunnel',
+  goalName: 'First Bloom',
+  intro: 'Wait at the <b>Dawn Shrine</b> (press <b>E</b> at any lamp) until the sun clears the Spine, walk around the umbral hedges, let the cloud pass, wait for the evening sun into the tunnel, and read the two cloud lanes.',
+  outro: 'Foto reached the First Bloom.',
+  origin: [21000, 0],
+  day: 160,
+  night: 40,
+  startF: 0.10,
+  rules: R(14),
+  drainMul: 1.5,
+  floorSurface: 'grass',
+  floorColor: 0xb8c89a,
+  rows: L1_ROWS,
+  roofMode: 'slab',
+  tunnelOpenWest: true,
+  lampNames: ['Dawn Shrine', 'Hedgegate Lamp', 'Meadow Stone', 'Ledge Lamp', 'Bloom Lamp'],
+  marks: [
+    { f: 0.27, label: 'Spine', color: '#ffd98a' },
+    { f: 0.72, label: 'Ledge', color: '#ffae6e' },
+  ],
+  rooms: [
+    { id: 'r1_spine', cellRect: [1, 1, 14, 5], role: 'default' },
+    { id: 'r2_hedges', cellRect: [15, 1, 30, 5], role: 'default' },
+    { id: 'r3_meadow', cellRect: [31, 1, 46, 5], role: 'default' },
+    { id: 'r4_ledge', cellRect: [47, 1, 60, 5], role: 'default' },
+    { id: 'r5_bloom', cellRect: [61, 1, 77, 5], role: 'combine' },
+  ],
+  extraWalls: [{ height: 3, thick: 2, color: 0x8a8070, segments: [[3.2, 20, 3.2, 54]] }],
+  mech: H => {
+    H.mover({ id: 'meadowCloudA', audioKind: 'cloud', motion: { type: 'path', points: [[0, 9, 196], [0, 9, 96]], period: 33, phase: 0.0, mode: 'loop' }, target: { kind: 'cloud', r: 7, sy: 0.35, t: 0.08, puffs: 5 } });
+    H.mover({ id: 'meadowCloudB', audioKind: 'cloud', motion: { type: 'path', points: [[0, 9, 210], [0, 9, 110]], period: 33, phase: 0.0, mode: 'loop' }, target: { kind: 'cloud', r: 7, sy: 0.35, t: 0.08, puffs: 5 } });
+    H.mover({ id: 'bloomWest', audioKind: 'cloud', motion: { type: 'path', points: [[-7, 9, 316], [-7, 9, 236]], period: 27, phase: 0.0, mode: 'loop' }, target: { kind: 'cloud', r: 6, sy: 0.35, t: 0.08, puffs: 5 } });
+    H.mover({ id: 'bloomEast', audioKind: 'cloud', motion: { type: 'path', points: [[7, 9, 316], [7, 9, 236]], period: 27, phase: 0.5, mode: 'loop' }, target: { kind: 'cloud', r: 6, sy: 0.35, t: 0.08, puffs: 5 } });
+  },
+  extraBuild: (K, w, B) => {
+    // Meadow props from Vale pack (placed outside corridors so they never block nav or sun)
+    B.placeArt(K, w, 'Tree_Oak_A', B.OX - 12, 0, B.OZ + 16, { s: 1.2, cast: false });
+    B.placeArt(K, w, 'Tree_Oak_B', B.OX + 14, 0, B.OZ + 150, { s: 1.2, cast: false });
+    B.placeArt(K, w, 'Cottage_Small', B.OX - 14, 0, B.OZ + 4, { yaw: 0.4, s: 1.1, cast: false });
+  },
+});
+
+
+===== FILE: l1spot.mjs =====
+// Spot-checks (not the full traversal): blind walk vs sprint across the Spine shade, death/respawn, time to clear Spine by resting, hold-E sunskip.
+import puppeteer from 'puppeteer-core'; import fs from 'fs';
+const BASE = process.env.BASE || 'https://lumen-shade-game.pvnick.workers.dev/';
+const b = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', protocolTimeout: 0, args: ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox'] });
+const p = await b.newPage(); await p.setViewport({ width: 1280, height: 720 });
+await p.goto(BASE + '?fast&norender&autoplay&level=v7-first-light', { waitUntil: 'load', timeout: 180000 }); await p.waitForFunction('window.__game && __game.step');
+const r = await p.evaluate(() => { const G = __game, P = G.P, o = {}; const fresh = () => { G.enter(1); G.hideCard(); G.step(1 / 60, 5); };
+  const walk = (sprint, sec) => { fresh(); G.yaw = Math.PI; G.keys.KeyW = true; G.keys.ShiftLeft = !!sprint; let min = 100, dz = null; for (let i = 0; i < sec * 60; i++) { G.step(1 / 60, 1); min = Math.min(min, G.meter); if (G.state !== 'play') { dz = +P.pos.z.toFixed(1); break; } if (P.pos.z > 66) break; } G.keys.KeyW = false; G.keys.ShiftLeft = false; return { endState: G.state, z: +P.pos.z.toFixed(1), minMeter: +min.toFixed(0), cause: G.deathCause, t: +(G.clockT).toFixed(1) }; };
+  o.blindWalk = walk(false, 20); o.blindSprint = walk(true, 20);
+  // death -> respawn flow
+  fresh(); G.yaw = Math.PI; G.keys.KeyW = true; for (let i = 0; i < 900 && G.state === 'play'; i++) G.step(1 / 60, 1); G.keys.KeyW = false; o.afterDeath = { state: G.state, cause: G.deathCause, deaths: G.deaths, hint: document.getElementById('dead')?.textContent.trim().slice(0, 100), deadShown: !document.getElementById('dead').classList.contains('hidden') };
+  G.respawn(); G.step(1 / 60, 10); o.afterRespawn = { state: G.state, z: +P.pos.z.toFixed(1), meter: G.meter, status: G.status, f: +G.f.toFixed(3), hint: document.getElementById('hint').textContent, prompt: document.getElementById('prompt').textContent };
+  // rest at start lamp: how long (real step seconds at 12x/45x?) until the Spine clears; and whether pressing rest via the intent API works
+  fresh(); G.press('rest'); G.step(1 / 60, 2); G.release('rest'); o.restIntent = { waiting: G.waiting, resting: G.resting, status: G.status }; G.wait(false);
+  fresh(); G.wait(true); let n = 0, clear = null; while (n++ < 3000) { G.step(1 / 60, 1); const e = Math.min(G.expAt(21000, .5, 24), G.expAt(21000, .5, 40), G.expAt(21000, .5, 48)); if (e > .62) { clear = { steps: n, realSecWaiting: +(n / 60).toFixed(1), f: +G.f.toFixed(3) }; break; } } o.restClear = clear; G.wait(false);
+  // after clear, walk to Hedgegate lamp
+  G.keys.KeyW = true; G.yaw = Math.PI; let m = 100; for (let i = 0; i < 1200 && P.pos.z < 56 && G.state === 'play'; i++) { G.step(1 / 60, 1); m = Math.min(m, G.meter); } G.keys.KeyW = false; o.afterWaitWalk = { z: +P.pos.z.toFixed(1), state: G.state, minMeter: +m.toFixed(0), status: G.status };
+  // hold-E sunskip at start lamp via 'interact' held? use API
+  fresh(); o.sunSkipInfo = G.sunSkipInfo; o.canSkip = G.canNonLampSunSkip(); return o; });
+fs.writeFileSync('/workspace/lumen-playtest/v701/logs/l1spot.json', JSON.stringify(r, null, 1)); console.log(JSON.stringify(r, null, 1)); await b.close();
+
+===== FILE: l1spot.json =====
+{
+ "blindWalk": {
+  "endState": "dead",
+  "z": 47.9,
+  "minMeter": 0,
+  "cause": "shade",
+  "t": 24
+ },
+ "blindSprint": {
+  "endState": "play",
+  "z": 66.1,
+  "minMeter": 30,
+  "cause": null,
+  "t": 23
+ },
+ "afterDeath": {
+  "state": "dead",
+  "cause": "shade",
+  "deaths": 1,
+  "hint": "Foto went dark\n    The shade drank the last of his light. Foto will rekindle at the Dawn Shrine.\n   ",
+  "deadShown": false
+ },
+ "afterRespawn": {
+  "state": "play",
+  "z": 4,
+  "meter": 100,
+  "status": "lamp",
+  "f": 0.151,
+  "hint": "Foto rekindles at the Dawn Shrine (levers and the sun stay as they were). Press E to wait for the next window.",
+  "prompt": "Press E: wait here (hold E to skip)"
+ },
+ "restIntent": {
+  "waiting": true,
+  "resting": false,
+  "status": "lamp"
+ },
+ "restClear": {
+  "steps": 135,
+  "realSecWaiting": 2.3,
+  "f": 0.269
+ },
+ "afterWaitWalk": {
+  "z": 56,
+  "state": "play",
+  "minMeter": 92,
+  "status": "lamp"
+ },
+ "sunSkipInfo": {
+  "active": false,
+  "until": null,
+  "reason": null,
+  "atLamp": false
+ },
+ "canSkip": false
+}
+===== FILE: l1probe2.mjs =====
+import puppeteer from 'puppeteer-core'; import fs from 'fs';
+const BASE = process.env.BASE || 'https://lumen-shade-game.pvnick.workers.dev/';
+const b = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', protocolTimeout: 0, args: ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox'] });
+const p = await b.newPage(); await p.setViewport({ width: 1280, height: 720 });
+await p.goto(BASE + '?fast&norender&autoplay&level=v7-first-light', { waitUntil: 'load', timeout: 180000 }); await p.waitForFunction('window.__game && __game.step');
+const r = await p.evaluate(() => { const G = __game; G.hideCard(); const o = { map: {} }; const zs = []; for (let z = 4; z <= 316; z += 4) zs.push(z);
+  for (const f of [0.10, 0.15, 0.2, 0.25, 0.27, 0.28, 0.3, 0.35, 0.4, 0.5, 0.6, 0.7, 0.72, 0.75, 0.8, 0.9]) { G.setTime(f); G.step(1 / 60, 3); o.map[f] = zs.map(z => { const e = G.expAt(21000, 0.5, z); return e >= 1.5 ? 'L' : e >= 0.62 ? 'S' : e > 0.26 ? 'd' : '.'; }).join(''); }
+  // time to wait at start lamp (press rest) until first stretch (z 24..48) is lit
+  G.enter(1); G.hideCard(); G.step(1 / 60, 5); const t0 = G.clockT; let n = 0; G.wait(true); let lit = null; for (let i = 0; i < 6000; i++) { G.step(1 / 60, 6); const e = Math.min(...[24, 32, 40, 48].map(z => G.expAt(21000, 0.5, z))); if (e > 0.62) { lit = { f: +G.f.toFixed(3), simSeconds: +((G.clockT - t0)).toFixed(1), wallSimSec: +(i * 6 / 60).toFixed(1), waiting: G.waiting, meter: G.meter, status: G.status }; break; } }
+  o.waitToClear = lit; return o; });
+fs.writeFileSync('/workspace/lumen-playtest/v701/logs/l1probe2.json', JSON.stringify(r, null, 1));
+console.log('z: 4 -> 316 step 4 (L lamp, S sun, d dapple, . shade)'); for (const [f, s] of Object.entries(r.map)) console.log(f.padEnd(5), s); console.log(JSON.stringify(r.waitToClear)); await b.close();
+
+===== FILE: l1probe2.json =====
+{
+ "map": {
+  "0.1": "LLSSS.......LLLSSSSSSSSSSSSSLLLSSSSSSSSSSSSSLLL...........LLLSSSSSSSSSSSSSSSSSS",
+  "0.15": "LLSSS.......LLLSSSSSSSSSSSSSLLLSSSSSSSSSSSSSLLL...........LLLSSSSSSSSSSSSSSSSSS",
+  "0.2": "LLSSS.......LLLSSSSSSSSSSSSSLLLSSSSSSSSSSSSSLLL...........LLLSSSSd.SSSSSSSSSSSS",
+  "0.25": "LLSSSdddddddLLLSSSSSSSSSSSSSLLLSSSSSSSSSSSSSLLL...........LLLSSSSSSSSSSSSSSSSSS",
+  "0.27": "LLSSSSSSSSSSLLLSSSSSSSSSSSSSLLLSSSSSSSSSSSSSLLL...........LLLSSSSSSSSSSSSSSS...",
+  "0.28": "LLSSSSSSSSSSLLLSSSSSSSSSSSSSLLLSSSSSSSSSSSSSLLL...........LLLSSSSSSSSSSSSSS...S",
+  "0.3": "LLSSSSSSSSSSLLLSSSSSSSSSSSSSLLLSSSSSSS.SSddSLLL...........LLLSSSSSSSSSSSS..dSSS",
+  "0.35": "LLSSSSSSSSSSLLLSSSSSSSSSSSSSLLLd.SS..SSSSSSSLLL...........LLLSSSSSS...SSSSSSSSS",
+  "0.4": "LLSSSSSSSSSSLLLSSSSSSSSSd..SLLLSSSSSSSSSSSSSLLL...........LLL..SSSSSSSSSSSSSSSS",
+  "0.5": "LLSSSSSSSSSSLLLSSSSSSSSSSSSSLLLSSSSSS.......LLL...........LLLSSSSSSSSSSSSSSSSSS",
+  "0.6": "LLSSSSSSSSSSLLLSSSSSSSSSSS..LLL.SSSSSSSSSSSSLLL...........LLLSSSSSSS.dSSSSSSSSS",
+  "0.7": "LLSSSSSSSSSSLLLSSSSSSSSSSSSSLLLSSSSSSSS.SS.dLLL...........LLLSSSSSSSSSSSSSS...S",
+  "0.72": "LLSSSSSSSSSSLLLSSSSSSSSSSSSSLLLSSSSSSSSSSSSSLLL...........LLLSSSSSSSSSSSS...SSS",
+  "0.75": "LLSSSSSSSSSSLLLSSSSSSSSSSSSSLLLSSSSSSSSSSSSSLLL...........LLLSSSSSSSSS..SSSSSSS",
+  "0.8": "LLSSSSSSSSSSLLLSSSSSSSSSSSSSLLLSSSSSSSSSSSSSLLLSSSSSSSSSSSLLLSSS.SSSSSSSSSSSSSS",
+  "0.9": "LLSSSSSSSSSSLLLSSSSSSSSSSSSSLLLSSSSSSSSSSSSSLLLSSSSSSSSSSSLLLSSSSSSSSSSSSSSSSSS"
+ },
+ "waitToClear": {
+  "f": 0.273,
+  "simSeconds": 27.6,
+  "wallSimSec": 2.2,
+  "waiting": true,
+  "meter": 100,
+  "status": "lamp"
+ }
+}

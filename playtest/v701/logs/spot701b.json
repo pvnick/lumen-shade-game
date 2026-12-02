@@ -1,0 +1,314 @@
+{
+ "bloom": {
+  "rows": [
+   {
+    "t": 0,
+    "f": 0.72,
+    "line": [
+     "20990:SSSSSSSSSSSSSSSS",
+     "20992:SSSSSSSSSSSSSSSS",
+     "20994:SSSSSSSSSSSSSSSS",
+     "20996:SSSSSSSSSSSSSSSS",
+     "20998:SSSSSSSSSSSSSSSS",
+     "21000:SSSSSSSSSSSSSSSS",
+     "21002:SSSSSSSSSSSSSSSS",
+     "21004:SSSSSSSSSSSSSSSS",
+     "21006:SSSSSSSSSSSSSSSS",
+     "21008:SSSSSSSSSSSSSSSS",
+     "21010:SSSSSSSSSSSSSSSS",
+     "21012:SSSSSSSSSSSSSSSS"
+    ]
+   },
+   {
+    "t": 3,
+    "f": 0.739,
+    "line": [
+     "20990:SSSSSSSSSSSSSSSS",
+     "20992:SSSSSSSSSSSSSSSS",
+     "20994:SSSSSSSSSSSSSSSS",
+     "20996:SSSSSSSSSSS.SSSS",
+     "20998:SSSSSSSSSSS..SSS",
+     "21000:SSSSSSSSSSS..dSS",
+     "21002:SSSSSSSSSSS..SSS",
+     "21004:SSSSSSSSSSS..SSS",
+     "21006:SSSSSSSSSSSS.SSS",
+     "21008:SSSSSSSSSSSSSSSS",
+     "21010:S.SSSSSSSSSSSSSS",
+     "21012:S..SSSSSSSSSSSSS"
+    ]
+   },
+   {
+    "t": 6,
+    "f": 0.757,
+    "line": [
+     "20990:SSSSSSSSSSSSSSSS",
+     "20992:SSSSSSSSSSSSSSSS",
+     "20994:SSSSSSSSSSSSSSSS",
+     "20996:SSSSSSSSS.SSSSSS",
+     "20998:SSSSSSSSS.dSSSSS",
+     "21000:SSSSSSSSS..SSSSS",
+     "21002:SSSSSSSS...SSSSS",
+     "21004:SSSSSSSS...SSSSS",
+     "21006:SSSSSSSSS..SSSSS",
+     "21008:SSSSSSSSSSSSSSSS",
+     "21010:SSSSSSSSSSSSSSSS",
+     "21012:dSSSSSSSSSSSSSSS"
+    ]
+   },
+   {
+    "t": 9,
+    "f": 0.776,
+    "line": [
+     "20990:SSSSSSSSSSSSSSSS",
+     "20992:SSSSSSSSSSSSSSSS",
+     "20994:SSSSSSSSSSSSSSSS",
+     "20996:SSSSSSSSSSSSSSSS",
+     "20998:SSSSSSS.SSSSSSSS",
+     "21000:SSSSSS...SSSSSSS",
+     "21002:SSSSSS...SSSSSSS",
+     "21004:SSSSSS...SSSSSSS",
+     "21006:SSSSSS...SSSSSSS",
+     "21008:SSSSSSS.dSSSSSSS",
+     "21010:SSSSSSSSSSSSSSSS",
+     "21012:SSSSSSSSSSSSSSSS"
+    ]
+   },
+   {
+    "t": 12,
+    "f": 0.795,
+    "line": [
+     "20990:SSSSSSSSSSSSSSSS",
+     "20992:SSSSSSSSSSSSSSSS",
+     "20994:SSSSSSSSSSSSSSSS",
+     "20996:SSSSSSSSSSSSSSSS",
+     "20998:SSSSSSSSSSSSSSSS",
+     "21000:SSSS..SSSSSSSSSS",
+     "21002:SSSS...SSSSSSSSS",
+     "21004:SSSS...SSSSSSSSS",
+     "21006:SSSS...SSSSSSSSS",
+     "21008:SSSS..SSSSSSSSSS",
+     "21010:SSSSS.SSSSSSSSSS",
+     "21012:SSSSSSSSSSSSSSSS"
+    ]
+   },
+   {
+    "t": 15,
+    "f": 0.814,
+    "line": [
+     "20990:SSSSSSSSSSSSSSSS",
+     "20992:SSSSSSSSSSSSSSSS",
+     "20994:SSSSSSSSSSSSSSSS",
+     "20996:SSSSSSSSSSSSSSSS",
+     "20998:SSSSSSSSSSSSSSSS",
+     "21000:SS.SSSSSSSSSSSSS",
+     "21002:SS..SSSSSSSSSSSS",
+     "21004:SS..dSSSSSSSSSSS",
+     "21006:SS...SSSSSSSSSSS",
+     "21008:SS..SSSSSSSSSSSS",
+     "21010:SS..SSSSSSSSSSSS",
+     "21012:SSS.SSSSSSSSSSSS"
+    ]
+   },
+   {
+    "t": 18,
+    "f": 0.833,
+    "line": [
+     "20990:SSSSSSSSSSSSSSSS",
+     "20992:SSSSSSSSSSSSSSSS",
+     "20994:SSSSSSSSSSSSSSSS",
+     "20996:SSSSSSSSSSSSSSSS",
+     "20998:SSSSSSSSSSSSSSSS",
+     "21000:SSSSSSSSSSSSSSSS",
+     "21002:SSSSSSSSSSSSSSSS",
+     "21004:..SSSSSSSSSSSSSS",
+     "21006:..SSSSSSSSSSSSSS",
+     "21008:..SSSSSSSSSSSSSS",
+     "21010:..SSSSSSSSSSSSSS",
+     "21012:..SSSSSSSSSSSSSS"
+    ]
+   },
+   {
+    "t": 21,
+    "f": 0.851,
+    "line": [
+     "20990:SSSSSSSSSSSSSSSS",
+     "20992:SSSSSSSSSSSSSSSS",
+     "20994:SSSSSSSSSSSSSSSS",
+     "20996:SSSSSSSSSSSSSSSS",
+     "20998:SSSSSSSSSSSSSSSS",
+     "21000:SSSSSSSSSSSSSSSS",
+     "21002:SSSSSSSSSSSSSSSS",
+     "21004:SSSSSSSSSSSSSSSS",
+     "21006:SSSSSSSSSSSSSSSS",
+     "21008:SSSSSSSSSSSSSSSS",
+     "21010:SSSSSSSSSSSSSSSS",
+     "21012:SSSSSSSSSSSSSSSS"
+    ]
+   },
+   {
+    "t": 24,
+    "f": 0.87,
+    "line": [
+     "20990:SSSSSSSSSSSSSSSS",
+     "20992:SSSSSSSSSSSSSSSS",
+     "20994:SSSSSSSSSSSSSSSS",
+     "20996:SSSSSSSSSSSSSSSS",
+     "20998:SSSSSSSSSSSSSSSS",
+     "21000:SSSSSSSSSSSSSSSS",
+     "21002:SSSSSSSSSSSSSSSS",
+     "21004:SSSSSSSSSSSSSSSS",
+     "21006:SSSSSSSSSSSSSSSS",
+     "21008:SSSSSSSSSSSSSSS.",
+     "21010:SSSSSSSSSSSSSSS.",
+     "21012:SSSSSSSSSSSSSSS."
+    ]
+   },
+   {
+    "t": 27,
+    "f": 0.889,
+    "line": [
+     "20990:SSSSSSSSSSSSSSSS",
+     "20992:SSSSSSSSSSSSSSSS",
+     "20994:SSSSSSSSSSSSSSSS",
+     "20996:SSSSSSSSSSSSSSSS",
+     "20998:SSSSSSSSSSSSSSSS",
+     "21000:SSSSSSSSSSSSSSSS",
+     "21002:SSSSSSSSSSSSSSSS",
+     "21004:SSSSSSSSSSSSSSSS",
+     "21006:SSSSSSSSSSSSSSSS",
+     "21008:SSSSSSSSSSSSSSSS",
+     "21010:SSSSSSSSSSSSS.SS",
+     "21012:SSSSSSSSSSSSS..S"
+    ]
+   }
+  ],
+  "bloomPts": [
+   [
+    21004,
+    248
+   ],
+   [
+    21004,
+    252
+   ],
+   [
+    21004,
+    256
+   ],
+   [
+    21004,
+    260
+   ],
+   [
+    21004,
+    264
+   ],
+   [
+    21004,
+    268
+   ],
+   [
+    21004,
+    272
+   ],
+   [
+    21004,
+    276
+   ],
+   [
+    21004,
+    280
+   ],
+   [
+    21004,
+    284
+   ],
+   [
+    21004,
+    288
+   ],
+   [
+    21004,
+    292
+   ],
+   [
+    21004,
+    296
+   ],
+   [
+    21004,
+    300
+   ],
+   [
+    21004,
+    304
+   ],
+   [
+    21000,
+    304
+   ]
+  ]
+ },
+ "jumpGoal": [
+  1,
+  1,
+  1,
+  1
+ ],
+ "dead": {
+  "atDeath": {
+   "state": "dead",
+   "cls": "overlay hidden",
+   "display": "none",
+   "opacity": "1",
+   "vis": "visible",
+   "rect": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "hint": "The shade drank the last of his light."
+  },
+  "after1s": {
+   "state": "dead",
+   "cls": "overlay hidden",
+   "display": "none",
+   "opacity": "1",
+   "vis": "visible",
+   "rect": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "hint": "The shade drank the last of his light."
+  },
+  "after3s": {
+   "state": "dead",
+   "cls": "overlay hidden",
+   "display": "none",
+   "opacity": "1",
+   "vis": "visible",
+   "rect": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "hint": "The shade drank the last of his light."
+  }
+ }
+}

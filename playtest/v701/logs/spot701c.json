@@ -1,0 +1,74 @@
+{
+ "0.74_20993": {
+  "zones": [],
+  "state": "levelwon",
+  "pos": [
+   20998.2,
+   305.7
+  ],
+  "minMeter": 100,
+  "nonSun": [],
+  "nonSunCount": 0,
+  "cause": null
+ },
+ "0.74_20995": {
+  "zones": [],
+  "state": "levelwon",
+  "pos": [
+   20998.2,
+   305.7
+  ],
+  "minMeter": 100,
+  "nonSun": [],
+  "nonSunCount": 0,
+  "cause": null
+ },
+ "0.78_20993": {
+  "zones": [],
+  "state": "levelwon",
+  "pos": [
+   20998.2,
+   305.7
+  ],
+  "minMeter": 100,
+  "nonSun": [],
+  "nonSunCount": 0,
+  "cause": null
+ },
+ "0.78_20995": {
+  "zones": [],
+  "state": "levelwon",
+  "pos": [
+   20998.2,
+   305.7
+  ],
+  "minMeter": 100,
+  "nonSun": [],
+  "nonSunCount": 0,
+  "cause": null
+ },
+ "0.82_20993": {
+  "zones": [],
+  "state": "levelwon",
+  "pos": [
+   20998.2,
+   305.7
+  ],
+  "minMeter": 100,
+  "nonSun": [],
+  "nonSunCount": 0,
+  "cause": null
+ },
+ "0.82_20995": {
+  "zones": [],
+  "state": "levelwon",
+  "pos": [
+   20998.2,
+   305.7
+  ],
+  "minMeter": 100,
+  "nonSun": [],
+  "nonSunCount": 0,
+  "cause": null
+ }
+}
