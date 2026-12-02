@@ -1,0 +1,8 @@
+You are helping make ground textures for "Lumen", a dreamy, mystical, pastel low-poly three.js browser game about Foto, a small glowing creature who must stay in sunlight. Level 1 "First Light" is a soft, welcoming DAWN MEADOW VALLEY. Style: soft, painterly, slightly magical, pastel; never gritty-photoreal.
+Please GENERATE IMAGES with your image generation tool and save them as PNG files in the current directory (the directory you were started in). No text, no watermark, no frame, no baked shadows or highlights, no directional lighting. Every one must be a SEAMLESS TILEABLE square texture, viewed straight top-down, LOW CONTRAST, light-to-mid brightness (overall 55-70% brightness; the game darkens shade itself and must keep sunlit ground ~180/255 grey and shade ~55/255, so avoid very dark or very bright patches):
+1) meadow_grass.png - soft dreamy dawn meadow turf: short fine grass in fresh spring green with faint warm gold tips, a few tiny clover leaves, very sparse tiny cream petals.
+2) meadow_path.png - a worn soft earth footpath: packed warm beige-tan soil with fine sand, a few tiny pebbles, faint grass wisps. Even, calm, readable.
+3) path_flagstone.png - pale weathered irregular flagstones (warm cream-grey) with thin mossy-green seams, for a shrine path. Gentle, not busy.
+4) bank_earth.png - grassy earthen bank/rock face for steep slopes: mixed soft mauve-grey stone and tan earth with root-like streaks and small moss patches. Should read as "steep side, not walkable", but stay pastel.
+5) moss_clover.png - lush soft moss and clover patch, slightly cooler blue-green than the meadow grass, for hollows and under trees.
+If you cannot generate images, say so explicitly and do not substitute code-drawn images. When done, list the saved file paths.
