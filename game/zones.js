@@ -1,7 +1,7 @@
 // Lumen v7 exact-volume zones: static umbral walls and moving shade/wall shapes.
 // All coordinates are local XZ metres relative to def.origin; every query is pure in (p, t, sw, eclipse).
 import { VALID_TELEGRAPH_KINDS } from './audio-hooks.js';
-import { artModel } from './art-hooks.js';
+import { artModel, artBatchPart, artFitGeo } from './art-hooks.js';
 
 const TWO_PI = Math.PI * 2;
 const DEG2RAD = Math.PI / 180;
@@ -627,9 +627,34 @@ function placeZoneArt(K, w, z, art, OX, OZ) {
   const ms = typeof zm === 'string' ? { node: zm } : zm;
   const H = ms.height ?? 2.4;
   const n = ms.section ? Math.max(1, Math.round(len / ms.section)) : 1;
+  const pieceLen = len / n;
+  // One InstancedMesh per zone node (0 extra draws vs one mesh per section clone).
+  const part = !ms.yaw && (ms.fit || 'box') === 'box' ? artBatchPart(K, ms.node, ['low', 'mobile']) : null;
+  if (part) {
+    const im = new K.THREE.InstancedMesh(artFitGeo(K, part, [thick, H, pieceLen]), part.mat, n);
+    im.castShadow = !!ms.cast;
+    im.receiveShadow = true;
+    im.frustumCulled = false;
+    im.name = 'Art_' + ms.node;
+    const dummy = new K.THREE.Object3D();
+    for (let k = 0; k < n; k++) {
+      const u = (k + 0.5) / n - 0.5;
+      const px = OX + lx + (alongZ ? 0 : len * u);
+      const pz = OZ + lz + (alongZ ? len * u : 0);
+      const gy = w.terrain ? w.terrain.groundAt(px, pz) : (z.visY || 0);
+      dummy.position.set(px, gy, pz);
+      dummy.rotation.set(0, yaw + (ms.yaw || 0), 0);
+      dummy.updateMatrix();
+      im.setMatrixAt(k, dummy.matrix);
+    }
+    im.instanceMatrix.needsUpdate = true;
+    w.group.add(im);
+    z.artSkins = n;
+    return n;
+  }
   const pieces = [];
   for (let k = 0; k < n; k++) {
-    const mdl = artModel(K, ms, [thick, H, len / n]);
+    const mdl = artModel(K, ms, [thick, H, pieceLen]);
     if (!mdl) return 0;
     const u = (k + 0.5) / n - 0.5;
     const px = OX + lx + (alongZ ? 0 : len * u);

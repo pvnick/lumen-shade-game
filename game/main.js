@@ -661,7 +661,21 @@ function birch(x, z) {
 
 
 // ---------------------------------------------------------------- art packs (visuals only; colliders and occluders stay procedural)
-const PACK_NAMES = ['lumen-trees', 'lumen-trees-elder', 'lumen-foliage', 'lumen-village', 'lumen-mystic', 'lumen-temple', 'Gate_Pasture', 'Gate_Sluice', 'Cloud_Puff', 'Fence_Meadow', 'Log_Oak', 'Hedge_Row', 'Cloud_Bank'];
+const SHARED_PACK_NAMES = ['lumen-trees', 'lumen-trees-elder', 'lumen-foliage', 'lumen-village', 'lumen-mystic', 'lumen-temple'];
+const L1_PACK_NAMES = ['Gate_Pasture', 'Gate_Sluice', 'Cloud_Puff', 'Fence_Meadow', 'Log_Oak', 'Hedge_Row', 'Cloud_Bank'];
+const PACK_NAMES = [...SHARED_PACK_NAMES, ...L1_PACK_NAMES];
+// L1 packs are fetched after the title is up and decoded after Play, so the menu stays as responsive as v7.1.1
+// (the 7 L1 GLBs in the blocking loadArt list made mid-load and 4x/20x Play clicks hang in Playwright).
+let l1PacksPromise = null;
+function prefetchL1Packs() {
+  for (const n of L1_PACK_NAMES) fetch(new URL('assets/packs/' + n + '.glb', location.href)).catch(() => {});
+}
+function loadL1PacksIfNeeded() {
+  if (l1PacksPromise) return l1PacksPromise;
+  if (!lib || typeof lib.load !== 'function') return Promise.resolve();
+  l1PacksPromise = lib.load(L1_PACK_NAMES).catch(e => { console.warn('L1 art packs unavailable', e); });
+  return l1PacksPromise;
+}
 const STANDALONE = typeof window !== 'undefined' && typeof window.LUMEN_FOTO === 'string' && window.LUMEN_FOTO.startsWith('data:');
 let lib = null, vines = null;
 const lodGroups = [];
@@ -821,7 +835,7 @@ async function loadArt() {
     const timeout = new Promise((_, rej) => { timer = setTimeout(() => rej(new Error('art pack load timeout')), 15000); });
     await Promise.race([
       Promise.all([
-        L.load(PACK_NAMES),
+        L.load(SHARED_PACK_NAMES),
         L7.load(['lumen-v7']).catch(e => { console.warn('Lumen v7 pack unavailable', e); return null; }),
         v7fx.load().catch(() => null),
       ]),
@@ -829,6 +843,12 @@ async function loadArt() {
     ]);
     for (const [k, v] of L7.nodes) L.nodes.set(k, v);
     lib = L; vines = V;
+    // Normal title: don't decode L1 packs on the boot path (Play loads them after the click yields).
+    // autoplay / ?fast / ?capture need them before the first synchronous startGame / enterWorld.
+    if (params.has('autoplay') || FAST || CAPTURE) {
+      await L.load(L1_PACK_NAMES).catch(e => { console.warn('L1 art packs unavailable', e); });
+      l1PacksPromise = Promise.resolve();
+    }
   } catch (e) {
     console.warn('Lumen art packs unavailable, using procedural visuals', e);
     lib = null; vines = null;
@@ -2073,14 +2093,21 @@ function startGame(level, opts = {}) {
     if (opts.gesture === false) armGestureAudioUnlock();
     else { music.start(); ensureV7Audio(); }
   }
-  if (typeof level === 'number' && level !== W.id) enterWorld(level);
-  else if (typeof level === 'number' && level > 0) enterWorld(level);
-  state = 'play'; if (W === W0 && !checkpoint) checkpoint = lamps[0];   // review #1: mazes keep enterWorld's checkpoint (none until a lamp is touched)
-  if (W === W0) { flashHint('Guide Foto north to the Sun Beacon. Stay in the light: the shade drinks his luminescence.', 6); showGoalCallout(W); }
-  // MOBILE v6.4: update touch layer after state & card visibility are settled
-  if (touch.isTouch || isTouch) touch.show();
-  updateTouchVisibility();
-  lockPointer();
+  const finish = () => {
+    if (typeof level === 'number' && level !== W.id) enterWorld(level);
+    else if (typeof level === 'number' && level > 0) enterWorld(level);
+    state = 'play'; if (W === W0 && !checkpoint) checkpoint = lamps[0];   // review #1: mazes keep enterWorld's checkpoint (none until a lamp is touched)
+    if (W === W0) { flashHint('Guide Foto north to the Sun Beacon. Stay in the light: the shade drinks his luminescence.', 6); showGoalCallout(W); }
+    // MOBILE v6.4: update touch layer after state & card visibility are settled
+    if (touch.isTouch || isTouch) touch.show();
+    updateTouchVisibility();
+    lockPointer();
+  };
+  // Interactive Play must return from the click/key handler immediately: building L1 (and the first
+  // 3D frame, plus requestPointerLock) on the same turn blocked Playwright for >8s under 4x/20x throttle
+  // once the L1 pack and modelled walls were in the boot path. Tests / autoplay stay synchronous.
+  if (FAST || CAPTURE || opts.gesture === false) { finish(); return; }
+  setTimeout(() => { Promise.resolve(loadL1PacksIfNeeded()).catch(() => {}).then(finish); }, 0);
 }
 // V7 ENGINE
 $('playBtn').addEventListener('click', () => startGame(V7_LEVEL ?? firstUnsolved()));
@@ -3457,6 +3484,7 @@ pendingStartAction = null;
 // Start the render loop: synchronous for ?capture / ?fast, deferred to next rAF for normal boot so the cleared title paints first.
 if (CAPTURE || FAST) loop();
 else requestAnimationFrame(loop);
+if (!STANDALONE) setTimeout(prefetchL1Packs, 0);
 
 window.__game = {
   music, sfx,
