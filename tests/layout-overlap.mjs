@@ -71,7 +71,7 @@ try {
       const title = document.getElementById('trigPromptTitle');
       const text = document.getElementById('trigPromptText');
       if (title) title.textContent = 'Violet Sun';
-      if (text) text.textContent = 'The violet sun burns in the open. Shelter behind the stone, then go.';
+      if (text) text.textContent = 'The violet sun drinks the open ground. Shelter behind the stone, then go.';
       if (tp) tp.classList.remove('hidden');
       const dist = document.getElementById('dist');
       if (dist) {

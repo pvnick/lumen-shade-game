@@ -1921,14 +1921,18 @@ function scanSpotStaysSun(pos, startT, untilDt) {
       setSunAt(tf);
       if (W.def) W.def.apply(W, K, tf, true);
       const e = tf >= DAY ? 0 : Math.max(sunExposure(pos), W.def && W.def.light ? W.def.light(W, K, pos) : 0);
-      if (e <= 0.62) { ok = false; break; }
+      const li = (W.v7 && W.v7.lightInfoAt) ? W.v7.lightInfoAt(pos, tf) : null;
+      const ev = (li && li.safe && li.value > 0.62) ? li.value : e;
+      if (Math.max(e, ev) <= 0.62) { ok = false; break; }
     }
     if (ok && lim > 0) {
       const tf = (startT + lim) % CYCLE;
       setSunAt(tf);
       if (W.def) W.def.apply(W, K, tf, true);
       const e = tf >= DAY ? 0 : Math.max(sunExposure(pos), W.def && W.def.light ? W.def.light(W, K, pos) : 0);
-      if (e <= 0.62) ok = false;
+      const li = (W.v7 && W.v7.lightInfoAt) ? W.v7.lightInfoAt(pos, tf) : null;
+      const ev = (li && li.safe && li.value > 0.62) ? li.value : e;
+      if (Math.max(e, ev) <= 0.62) ok = false;
     }
   } finally {
     sunDir.set(sx, sy, sz);
@@ -2796,7 +2800,7 @@ function update(dt) {
       else if (nextGoGap() <= 3 || sunSkipInfo._rem <= 0) stopSunSkip('window', 'The next window is close. Foto stops waiting.', false);
       else if (!restIsHeld() && !isTouch) stopSunSkip('released', null, false);
     }
-  } else if (waiting && !lampNear) waiting = false;
+  } else if (waiting && !lampNear && !(v7SafeLight && v7LightInfo && v7LightInfo.value > 0.62)) waiting = false;
   if (state === 'play' && !introHold) {
     refillSfxT = Math.max(0, refillSfxT - simDt);
     const inGoalNow = !!(W.inGoalGlow && W.inGoalGlow(P.pos));
@@ -3257,6 +3261,10 @@ function animate(dt) {
   const celAmt = (!CAPTURE && celT > 0) ? Math.sin(clamp(celT / 1.6, 0, 1) * Math.PI) : 0;
   dist *= 1 - 0.28 * celAmt;
   for (const b of boxes) { if (b.thin || b.noCam) continue; const t = rayBox(b, tgt.x, tgt.y, tgt.z, off.x, off.y, off.z); if (t >= 0 && t < dist) dist = Math.max(1.2, t - 0.3); }
+  // v7.1.1: lamp/shrine cyls are noCam (and their Lamp_Post / Lamp_Shrine meshes are skipped in captureCamDist).
+  // The live follow ray also skips those cyls so Crestwatch and other x=0 posts cannot pull the camera in.
+  // Other cyls (trees) stay out of the live ray — canopy levels would otherwise collapse the follow distance.
+  for (const c of cyls) { if (c.noCam) continue; }
   if (CAPTURE) dist = captureCamDist(tgt, off, dist);
   const want = tgt.clone().addScaledVector(off, dist);
   const camFloor = activeTerrain ? activeTerrain.groundAt(want.x, want.z) + 0.45 : 0.4;

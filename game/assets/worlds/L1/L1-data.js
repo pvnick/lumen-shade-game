@@ -1,4 +1,4 @@
-// Bundled machine-readable Level 1 spec from origin/design/levels:design/levels/v7/grounded/L1.json (ee5b991, LD patch 2 + Crestwatch late-arrival fix)
+// Bundled machine-readable Level 1 spec from origin/design/levels:design/levels/v7/grounded/L1.json (de6e298, playtester v7.1 fixes; orbit/suns data unchanged from ee5b991)
 export const L1_SPEC = {
   "id": "v7-first-light",
   "name": "First Light",
@@ -5961,14 +5961,15 @@ export const L1_SPEC = {
     "name": "Dawn Shrine",
     "face": 0,
     "offset": [
-      1.35,
-      0.65
+      1.4,
+      0.4
     ]
   },
   "spawn": {
-    "x": 1.35,
+    "x": 1.4,
     "y": 1,
-    "z": 10.65
+    "z": 10.4,
+    "face": 0
   },
   "lamps": [
     {
@@ -6827,7 +6828,7 @@ export const L1_SPEC = {
       "color": "#ffd98a"
     },
     {
-      "f": 0.52,
+      "f": 0.47,
       "label": "East Ridge",
       "color": "#ffae6e"
     }
@@ -7234,8 +7235,8 @@ export const L1_SPEC = {
         "y": 5.2
       },
       "title": "Safe Light",
-      "desktop": "Rest in this light until the front passes, then go ring the bell.",
-      "touch": "Hold Rest in this light until the front passes, then go ring the bell.",
+      "desktop": "Stay in this light until the front passes, then go ring the bell.",
+      "touch": "Stay in this light until the front passes, then go ring the bell.",
       "dur": 6
     },
     {
@@ -7252,8 +7253,8 @@ export const L1_SPEC = {
         "y": 5.9
       },
       "title": "Ridge",
-      "desktop": "The ridge shades the basin until the East Ridge mark. Rest here until then.",
-      "touch": "The ridge shades the basin until the East Ridge mark. Rest here until then.",
+      "desktop": "Rest here until the East Ridge mark, then take the lee of the standing stone.",
+      "touch": "Rest here until the East Ridge mark, then take the lee of the standing stone.",
       "dur": 6
     },
     {
@@ -7271,9 +7272,37 @@ export const L1_SPEC = {
         "y": 5.5
       },
       "title": "Violet Sun",
-      "desktop": "The violet sun burns in the open. Shelter behind the stone, then go.",
-      "touch": "The violet sun burns in the open. Shelter behind the stone, then go.",
+      "desktop": "The violet sun drinks the open ground. Shelter behind the stone, then go.",
+      "touch": "The violet sun drinks the open ground. Shelter behind the stone, then go.",
       "dur": 5.5
+    }
+  ],
+  "colBoxes": [
+    {
+      "id": "brookWater",
+      "x": 0,
+      "y": 0.2,
+      "z": 37,
+      "w": 20.0,
+      "h": 1.45,
+      "d": 2.2,
+      "yaw": 0,
+      "occlude": false,
+      "noCam": true,
+      "surface": "stone"
+    },
+    {
+      "id": "sluiceWater",
+      "x": -8.5,
+      "y": 2.2,
+      "z": 190,
+      "w": 7.0,
+      "h": 1.45,
+      "d": 2.2,
+      "yaw": 0,
+      "occlude": false,
+      "noCam": true,
+      "surface": "stone"
     }
   ]
 };
