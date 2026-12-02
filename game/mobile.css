@@ -307,7 +307,8 @@ html.touch #lampArrowWrap {
 }
 
 html.touch #lvlToast {
-  top: calc(184px + env(safe-area-inset-top));
+  /* v7.0.2: below the Restart/Gfx/Menu row (168..206px) in portrait */
+  top: calc(216px + env(safe-area-inset-top));
   font-size: 14px;
   padding: 6px 14px;
   max-width: 90vw;
@@ -316,7 +317,7 @@ html.touch #lvlToast {
 }
 
 html.touch #goalCallout {
-  top: calc(214px + env(safe-area-inset-top));
+  top: calc(252px + env(safe-area-inset-top));
   font-size: 14px;
   max-width: 90vw;
 }

@@ -571,6 +571,22 @@ const L1_FIRST_LIGHT = makeLevel({
     B.placeArt(K, w, 'Tree_Oak_A', B.OX - 12, 0, B.OZ + 16, { s: 1.2, cast: false });
     B.placeArt(K, w, 'Tree_Oak_B', B.OX + 14, 0, B.OZ + 150, { s: 1.2, cast: false });
     B.placeArt(K, w, 'Cottage_Small', B.OX - 14, 0, B.OZ + 4, { yaw: 0.4, s: 1.1, cast: false });
+    // v7.0.2: the cottage sat over the y=-12 void beside the start walkway; give it a grassy earth knoll to stand on
+    // (visual only: outside the walkable corridor, no collider, no occluder).
+    {
+      const { THREE } = K;
+      const knoll = new THREE.Group();
+      const earth = new THREE.Mesh(new THREE.CylinderGeometry(5.6, 7.4, 12.2, 10, 1), new THREE.MeshStandardMaterial({ color: 0x5f4b38, roughness: 1, flatShading: true }));
+      earth.position.y = -6.15;
+      const turf = new THREE.Mesh(new THREE.CylinderGeometry(5.9, 5.6, 0.5, 10, 1), new THREE.MeshStandardMaterial({ color: 0x6f8f46, roughness: 1, flatShading: true }));
+      turf.position.y = -0.22;
+      earth.receiveShadow = true; turf.receiveShadow = true;
+      knoll.add(earth, turf);
+      knoll.name = 'L1_CottageKnoll';
+      knoll.position.set(B.OX - 14, 0, B.OZ + 4);
+      knoll.rotation.y = 0.4;
+      w.group.add(knoll);
+    }
   },
 });
 

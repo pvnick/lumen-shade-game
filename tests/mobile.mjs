@@ -479,6 +479,7 @@ async function main() {
       const sp = rect(document.getElementById('tSprint')), st = rect(document.getElementById('stick'));
       const mw = rect(document.getElementById('meterWrap')), su = rect(document.getElementById('status')), sd = rect(document.getElementById('sunDial'));
       const mu = rect(document.getElementById('music')), ve = rect(document.getElementById('ver')), qu = rect(document.getElementById('qual'));
+      const tbR = rect(document.getElementById('tRestart')), tbQ = rect(document.getElementById('tQual')), tbM = rect(document.getElementById('tMenu'));
       hintEl.textContent = prevHint;
       promptEl.textContent = prevPrompt;
       if (prevArrowHidden) arrowEl.classList.add('hidden');
@@ -498,13 +499,14 @@ async function main() {
         toastOverMusic: overlap(tr, mu),
         toastOverVer: overlap(tr, ve),
         toastOverQual: overlap(tr, qu),
+        toastOverTopButtons: overlap(tr, tbR) || overlap(tr, tbQ) || overlap(tr, tbM),
         hintRect: hr,
         promptRect: pr,
       };
     });
     check(
-      !portraitStack.hintOverPrompt && !portraitStack.promptOverArrow && !portraitStack.hintOverArrow && !portraitStack.hintOverSprint && !portraitStack.hintOverStick && !portraitStack.musicOverVer && !portraitStack.verOverQual && !portraitStack.toastOverMeter && !portraitStack.toastOverStatus && !portraitStack.toastOverDial && !portraitStack.toastOverMusic && !portraitStack.toastOverVer && !portraitStack.toastOverQual,
-      `Pixel7-portrait HUD (#hint/#prompt/#lampArrowWrap/#music/#ver/#lvlToast) zero overlap (${JSON.stringify({ hop: portraitStack.hintOverPrompt, poa: portraitStack.promptOverArrow, mv: portraitStack.musicOverVer, tm: portraitStack.toastOverMeter, ts: portraitStack.toastOverStatus, td: portraitStack.toastOverDial, tq: portraitStack.toastOverQual })})`
+      !portraitStack.hintOverPrompt && !portraitStack.promptOverArrow && !portraitStack.hintOverArrow && !portraitStack.hintOverSprint && !portraitStack.hintOverStick && !portraitStack.musicOverVer && !portraitStack.verOverQual && !portraitStack.toastOverMeter && !portraitStack.toastOverStatus && !portraitStack.toastOverDial && !portraitStack.toastOverMusic && !portraitStack.toastOverVer && !portraitStack.toastOverQual && !portraitStack.toastOverTopButtons,
+      `Pixel7-portrait HUD (#hint/#prompt/#lampArrowWrap/#music/#ver/#lvlToast) zero overlap (${JSON.stringify({ hop: portraitStack.hintOverPrompt, poa: portraitStack.promptOverArrow, mv: portraitStack.musicOverVer, tm: portraitStack.toastOverMeter, ts: portraitStack.toastOverStatus, td: portraitStack.toastOverDial, tq: portraitStack.toastOverQual, tb: portraitStack.toastOverTopButtons })})`
     );
 
     // 3b. v6.3 Sprint & Restart buttons visible in touch HUD
@@ -939,6 +941,9 @@ async function main() {
         toastOverMusic: overlap(tr, mu),
         toastOverVer: overlap(tr, ve),
         toastOverQual: overlap(tr, qu),
+        toastOverRestart: overlap(tr, rs),
+        toastOverGfx: overlap(tr, q),
+        toastOverMenu: overlap(tr, mn),
       };
     });
     check(Object.values(iphLayout).every(v => !v), `iPhone 14 Portrait HUD/controls/#music-#ver/#lvlToast have zero overlap (${JSON.stringify(iphLayout)})`);

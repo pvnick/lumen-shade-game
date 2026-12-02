@@ -1559,8 +1559,9 @@ loadFoto(FOTO_SRC, { scale: 1.15, glow: 0.5 }).then(f => { foto = f; player.add(
   .catch(err => console.warn('Lumen: Foto model failed to load, using the simple Foto', err && err.message));
 const fxPos = new V3();
 function fotoCore() { if (foto && foto.bones.fx_core) return foto.bones.fx_core.getWorldPosition(fxPos); return fxPos.set(P.pos.x, P.pos.y + 0.55, P.pos.z); }
-const deadUiT = () => (foto ? 1.7 : 1.2);
-const MAZE_DEATH_T = 1.1;   // v6: in mazes, a short death beat and straight back to the last lamp
+const deadUiT = () => (W !== W0 ? 0.6 : (foto ? 1.7 : 1.2));
+const MAZE_DEATH_T = 3.5;   // v7.0.2: levels show the 'Foto went dark' panel at 0.6 s (Space/Enter/tap Rekindle), auto-rekindle at 3.5 s
+let lampGlowDim = 1;
 const fotoBright = new THREE.Color(0x7ff6ff), fotoDim = new THREE.Color(0x3a2a48), fotoBodyBright = new THREE.Color(0xeaffff), fotoBodyDim = new THREE.Color(0x3c3640);
 
 const P = { pos: new V3(0, 0, -77), vel: new V3(), r: 0.36, h: 1.0, ground: true, jumps: 0, coyote: 0, climbing: false, touchClimb: null, face: 0 };
@@ -1676,7 +1677,7 @@ addEventListener('keydown', e => {
   if (e.code === 'Space') {
     e.preventDefault();
     // B4: Space on the death / solved screens is confirm, never a jump
-    if (state === 'dead' && W === W0 && deadT > deadUiT() && !isMenuOpen()) press('confirm');
+    if (state === 'dead' && deadT > deadUiT() && !isMenuOpen()) press('confirm');
     else if (state === 'levelwon') press('confirm');
     else if (state === 'play') press('jump');
   }
@@ -2010,16 +2011,18 @@ function die(cause) {
   state = 'dead'; deadT = 0; deaths++; meter = 0; sfx('die');
   for (let i = 0; i < 90; i++) { const a = rand() * 6.28, s = rr(0.3, 1.4); smoke.emit(P.pos.x + rr(-0.3, 0.3), P.pos.y + rr(0.2, 0.9), P.pos.z + rr(-0.3, 0.3), Math.cos(a) * s, rr(0.6, 2), Math.sin(a) * s, rr(1.5, 3), 0.25, 1.4, 0.55, smokeA, smokeB); }
   for (let i = 0; i < 70; i++) { const a = rand() * 6.28, s = rr(0.5, 2.5); embers.emit(P.pos.x, P.pos.y + 0.5, P.pos.z, Math.cos(a) * s, rr(1, 3.5), Math.sin(a) * s, rr(0.6, 1.6), 0.09, 0.02, 1, emberA, emberB); }
-  if (W === W0) document.exitPointerLock?.();   // review #7: mazes respawn without an overlay, keep mouse-look
+  $('dead').classList.add('hidden');
+  if (W === W0) document.exitPointerLock?.();   // review #7: levels keep mouse-look; Space/Enter rekindles
   const fellTxt = W.def?.id === 'elder-canopy' ? 'Foto fell into the gloom.' : 'Foto fell from the isles into the cloud sea.';
   const reason = c === 'fell' ? fellTxt : c === 'night' ? 'Night swallowed the last of his light.' : 'The shade drank the last of his light.';
-  $('deadText').textContent = `${reason} Foto will rekindle at the ${checkpoint ? checkpoint.name : 'Village Gate'}.`;
+  const cpLabel = checkpoint ? checkpoint.name : (W === W0 ? 'Village Gate' : 'entrance');
+  $('deadText').textContent = `${reason} Foto will rekindle at the ${cpLabel}.`;
   if (W !== W0) flashHint(reason, 2.5);
   // V7 ENGINE
   if (W.v7 && c === 'shade' && (v7Status === 'burning' || v7Status === 'umbral')) {
     const v7Reason = v7Status === 'burning' ? "The Counter-Sun burned away Foto's light." : "The umbral wall swallowed Foto's light.";
     W.v7.lastDeathKind = v7Status;
-    $('deadText').textContent = `${v7Reason} Foto will rekindle at the ${checkpoint ? checkpoint.name : 'Village Gate'}.`;
+    $('deadText').textContent = `${v7Reason} Foto will rekindle at the ${cpLabel}.`;
     if (W !== W0) flashHint(v7Reason, 2.5);
   } else if (W.v7) {
     W.v7.lastDeathKind = null;
@@ -2033,17 +2036,19 @@ function respawn() {
   // day (def.startOK says so), time moves on to the next dawn instead of rewinding: progress is never lost.
   clearAll(); floorGloomT = 0; lowWarnLatched = false; lampPromptT = 0; lampHoldT = 0; spotSkipCache.wid = -1;
   let c = checkpoint;
+  const hasLevers = !!(W.sw && W.sw.length);   // v7.0.2: only mention levers in levels that have switch state (L1 has none)
+  const keepState = hasLevers ? 'levers and the sun stay as they were' : 'the sun stays as it was';
   if (W !== W0 && !c) {
     const st = W.def.start;
-    if (W.def.startOK && !W.def.startOK(W, K, clockT)) { const t1 = W.startF * DAY; clockT = clockT < t1 ? t1 : t1 + CYCLE - 0; if (clockT >= CYCLE) { clockT -= CYCLE; dayNum++; } flashHint('Foto rekindles at the entrance at the next dawn (levers stay as they were).', 4); }
-    else flashHint('Foto rekindles at the entrance (levers and the sun stay as they were).', 3);
+    if (W.def.startOK && !W.def.startOK(W, K, clockT)) { const t1 = W.startF * DAY; clockT = clockT < t1 ? t1 : t1 + CYCLE - 0; if (clockT >= CYCLE) { clockT -= CYCLE; dayNum++; } flashHint(`Foto rekindles at the entrance at the next dawn${hasLevers ? ' (levers stay as they were)' : ''}.`, 4); }
+    else flashHint(`Foto rekindles at the entrance (${keepState}).`, 3);
     P.pos.set(st[0], st[1], st[2]); P.face = st[3];
   } else {
     c = c || lamps[0];
     const ro = c.respawn || [1.6, 1.6];
     P.pos.set(c.pos.x + ro[0], c.pos.y + 0.05, c.pos.z + ro[1]);
     const L = ctl();
-    flashHint(`Foto rekindles at the ${c.name}${W === W0 ? '' : ` (levers and the sun stay as they were). ${L.act} ${L.rest} to wait for the next window.`}`, 3.5);
+    flashHint(`Foto rekindles at the ${c.name}${W === W0 ? '' : ` (${keepState}). ${L.act} ${L.rest} to wait for the next window.`}`, 3.5);
   }
   P.vel.set(0, 0, 0); P.climbing = false;
   const menuOpen = isMenuOpen();
@@ -2789,7 +2794,15 @@ function update(dt) {
     if (W === W0 && !seenFallen && P.pos.z > 19 && P.pos.z < 24 && P.pos.y > 6 && P.pos.x > 9) { seenFallen = true; flashHint('The bridge ahead has fallen. Drop down, cross quickly, and climb the next glowing trunk.', 6); }
     playTime += simDt;
   }
-  if (state === 'dead' && !isMenuOpen()) { deadT += dt; if (W !== W0) { if (deadT > MAZE_DEATH_T) respawn(); } else { if (deadT > deadUiT()) $('dead').classList.remove('hidden'); if (deadT > 7) respawn(); } }
+  if (state === 'dead' && !isMenuOpen()) {
+    deadT += dt;
+    if (deadT > deadUiT() && $('dead').classList.contains('hidden')) {
+      $('dead').classList.remove('hidden');
+      if (W === W0) document.exitPointerLock?.();
+      updateTouchVisibility();
+    }
+    if (deadT > (W !== W0 ? MAZE_DEATH_T : 7)) respawn();
+  }
   endFrame();
   // MOBILE v6.2
   touch.consume();
@@ -3034,14 +3047,18 @@ function animate(dt) {
   tail.forEach((t, i) => { t.rotation.y = Math.sin(animT * 3 - i * 0.6) * 0.25; t.rotation.x = i === 0 ? -0.5 : 0.1 + (P.ground ? 0 : 0.15); });
   // Foto's luminescence: glow tracks the meter and flickers when smoldering
   const m = clamp(meter / 100, 0, 1) * (1 - 0.5 * shadeAmt), flick = shadeAmt > 0.2 ? 0.85 + 0.15 * Math.sin(animT * 23) * Math.sin(animT * 7.3) : 1;
-  if (foto) { foto.setLuminescence(m, flick); animateFoto(dt, spd); }
+  // v7.0.2: inside a lamp's pool the lamp already lights Foto; ease his own glow down so he doesn't bloom out white
+  // (most visible at the Dawn Shrine and on portrait phones). Purely cosmetic: meter / exposure are untouched.
+  lampGlowDim += ((status === 'lamp' && state === 'play' ? 0.5 : 1) - lampGlowDim) * Math.min(1, (dt || 0) * 3);
+  const mg = m * lampGlowDim;
+  if (foto) { foto.setLuminescence(mg, flick); animateFoto(dt, spd); }
   else {
     fotoMat.emissive.copy(fotoDim).lerp(fotoBright, Math.pow(m, 0.8));
     fotoMat.emissiveIntensity = (0.04 + 1.4 * m) * flick;
     fotoMat.color.copy(fotoBodyDim).lerp(fotoBodyBright, m);
   }
-  pLight.intensity = (0.15 + 5 * m) * flick;
-  halo.material.opacity = (0.03 + 0.45 * m) * flick * (foto ? 0.55 : 1); halo.scale.setScalar(1.2 + 1.4 * m);
+  pLight.intensity = (0.15 + 5 * mg) * flick;
+  halo.material.opacity = (0.03 + 0.45 * mg) * flick * (foto ? 0.55 : 1); halo.scale.setScalar(1.2 + 1.4 * mg);
   if (foto && state === 'dead' && deadT > (W === W0 ? 1.5 : 0.75) && !deathPuff) { deathPuff = true; const c = fotoCore(); for (let i = 0; i < 60; i++) { const a = rand() * 6.28, s2 = rr(0.2, 1.0); smoke.emit(c.x + rr(-0.4, 0.4), c.y + rr(-0.2, 0.3), c.z + rr(-0.4, 0.4), Math.cos(a) * s2, rr(0.4, 1.4), Math.sin(a) * s2, rr(1.5, 3), 0.25, 1.3, 0.55, smokeA, smokeB); } }
   if (state !== 'dead') deathPuff = false;
   player.visible = state !== 'dead' || deadT < (W !== W0 ? 0.8 : foto ? 1.55 : 0.25);   // let the death clip play before he fades into ash
