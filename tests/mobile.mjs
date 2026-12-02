@@ -238,12 +238,18 @@ async function main() {
     check(initState.keysHidden && initState.touchShown, `Start screen shows #controlsTouch and hides #controlsKeys`);
     check(initState.qualText.includes('Mobile') && initState.qualText.includes('Gfx'), `Quality label rewritten for touch (${initState.qualText})`);
 
-    // 2. Tap Play -> AudioContext unlocked & intro card visible
+    // 2. Tap Play -> AudioContext unlocked & intro card visible (v7 First Light = Level 1)
     await tapEl(page, cdp, '#playBtn');
     await page.waitForFunction(() => __game.state === 'play', { timeout: 15000 });
     await page.waitForFunction(() => __game.music.ctxState === 'running', { timeout: 15000 });
-    const ctxState = await page.evaluate(() => __game.music.ctxState);
-    check(ctxState === 'running', `AudioContext running after first tap (${ctxState})`);
+    const entryInfo = await page.evaluate(() => ({
+      ctxState: __game.music.ctxState,
+      level: __game.level,
+      id: __game.world.def && __game.world.def.id,
+      cardN: document.getElementById('lvlCardN')?.textContent || '',
+    }));
+    check(entryInfo.ctxState === 'running', `AudioContext running after first tap (${entryInfo.ctxState})`);
+    check(entryInfo.level === 1 && entryInfo.id === 'v7-first-light', `Play enters v7 First Light as Level 1 (${JSON.stringify(entryInfo)})`);
 
     // 3. Intro card visible, rewritten for touch, screenshot, then dismiss by tap
     const cardBefore = await page.evaluate(() => ({
@@ -317,12 +323,11 @@ async function main() {
 
     // 5b. Hold-E vs Tap-E semantics on #tRest
     const restC = await boxCenter(page, '#tRest');
-    // Waiting at a lamp is a maze-level mechanic (W0 / First Light uses E for dusk-to-dawn rest instead).
-    const mazeIdx = await page.evaluate(() => __game.LEVELS.findIndex(l => l.id === 'prism-hollow'));
+    const mazeIdx = await page.evaluate(() => __game.LEVELS.findIndex(l => l.id === 'v7-prism-hollow'));
     await page.evaluate(idx => {
       __game.enter(idx);
-      const L = __game.world.lamps[0];
-      __game.teleport(L.pos.x + 1.0, L.pos.y, L.pos.z);
+      const L = __game.world.startLamp || __game.world.lamps[0];
+      __game.teleport(L.pos.x - 1.0, L.pos.y, L.pos.z);
       __game.P.vel.set(0, 0, 0);
       if (window.__touch && typeof __touch.clear === 'function') __touch.clear();
       __game.wait(false);
@@ -366,7 +371,7 @@ async function main() {
     await nextFrames(page, 2);
 
     // 6. Interact via #tUse in Prism Hollow
-    const prismIdx = await page.evaluate(() => __game.LEVELS.findIndex(l => l.id === 'prism-hollow'));
+    const prismIdx = await page.evaluate(() => __game.LEVELS.findIndex(l => l.id === 'v7-prism-hollow'));
     await page.evaluate(idx => {
       __game.enter(idx);
       const eye = __game.world.inter[0];
@@ -408,14 +413,26 @@ async function main() {
     const distAfterPinch = await page.evaluate(() => __game.cam.dist);
     check(distAfterPinch > distBeforePinch + 0.3, `Two-finger pinch zoomed camera (${distBeforePinch.toFixed(2)} -> ${distAfterPinch.toFixed(2)})`);
 
-    // 8. Open and close pause/level menu via #tMenu, and cycle quality via #tQual
+    // 8. Open and close pause/level menu via #tMenu (and verify v7 menu hides Vale), cycle quality via #tQual
     await tapEl(page, cdp, '#tMenu');
     await sleep(150);
     const menuOpen = await page.evaluate(() => ({
       state: __game.state,
       shown: !document.getElementById('levels').classList.contains('hidden'),
+      items: Array.from(document.querySelectorAll('#levelList .lvlBtn')).map(b => ({
+        name: b.querySelector('span')?.textContent?.trim() || '',
+        sub: b.querySelector('small')?.textContent?.trim() || '',
+      })),
     }));
     check(menuOpen.shown && menuOpen.state === 'paused', `#tMenu opened pause/level menu (state=${menuOpen.state})`);
+    check(
+      menuOpen.items.length === 8
+        && menuOpen.items[0].name === '1. First Light'
+        && /Tutorial/i.test(menuOpen.items[0].sub)
+        && menuOpen.items[1].name === '2. The Elder Canopy'
+        && !menuOpen.items.some(it => /Vale|Prologue/i.test(it.name)),
+      `Level menu lists 8 v7 levels without Vale (${menuOpen.items.map(i => i.name).join(', ')})`
+    );
 
     await tapEl(page, cdp, '#tMenu');
     await sleep(150);
@@ -452,10 +469,10 @@ async function main() {
     console.log(`FPS mobile preset (swiftshader): ${fpsInfo.rafFps} (rAF=${fpsInfo.frames} frames/2s, __game.fps=${fpsInfo.gameFps})`);
     check(fpsInfo.frames > 0, `Rendering loop active under mobile preset (${fpsInfo.rafFps} fps)`);
 
-    // 10. Finish Level 1 (First Light) via the touch input layer
+    // 10. Finish Level 1 (v7 First Light) via the touch input layer
     const solveRes = await page.evaluate(() => {
-      const flIdx = __game.LEVELS.findIndex(l => l.id === 'first-light');
-      const plan = __game.solve(flIdx);
+      const flIdx = __game.LEVELS.findIndex(l => l.id === 'v7-first-light');
+      const plan = __game.solve(flIdx, { margin: 25 });
       if (!plan || !plan.ok) return { ok: false, reason: 'solver failed' };
       __game.enter(flIdx);
       __touch.clear();
@@ -465,20 +482,21 @@ async function main() {
         if (step.type === 'start') continue;
         if (step.type === 'wait') {
           let guard = 0;
-          while (__game.clockT < step.t && __game.state === 'play' && guard++ < 400) {
-            if (!__game.waiting) { __touch.restQueued = true; __game.sim(0.1); }
-            else __game.sim(0.25);
+          while (__game.clockT < step.t - 0.05 && __game.state === 'play' && guard++ < 1200) {
+            if (!__game.waiting && __game.clockT < step.t - 0.6) { __touch.restQueued = true; __game.sim(0.05); }
+            else if (__game.waiting && __game.clockT >= step.t - 0.45) { __touch.restQueued = true; __game.sim(0.05); }
+            else __game.sim(0.05);
           }
-          if (__game.waiting && __game.state === 'play') { __touch.restQueued = true; __game.sim(0.1); }
+          if (__game.waiting && __game.state === 'play') { __touch.restQueued = true; __game.sim(0.05); }
           continue;
         }
         const [tx, , tz] = step.p;
         let guard = 0;
-        while (__game.state === 'play' && guard++ < 350) {
+        while (__game.state === 'play' && guard++ < 600) {
           const dx = tx - __game.P.pos.x;
           const dz = tz - __game.P.pos.z;
           const d = Math.hypot(dx, dz);
-          if (d < 0.75) break;
+          if (d < 0.7) break;
           const yaw = __game.cam.yaw;
           const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
           const rx = Math.cos(yaw), rz = -Math.sin(yaw);
@@ -486,7 +504,7 @@ async function main() {
           const right = (dx * rx + dz * rz) / d;
           __touch.move.x = right;
           __touch.move.y = -fwd;
-          __game.sim(0.1);
+          __game.sim(0.05);
         }
         __touch.move.x = 0;
         __touch.move.y = 0;
@@ -494,14 +512,14 @@ async function main() {
       // Final nudge toward goal if just shy of radius
       if (__game.state === 'play' && __game.world.goal) {
         const g = __game.world.goal;
-        for (let i = 0; i < 60 && __game.state === 'play'; i++) {
+        for (let i = 0; i < 80 && __game.state === 'play'; i++) {
           const dx = g.x - __game.P.pos.x, dz = g.z - __game.P.pos.z, d = Math.hypot(dx, dz);
           if (d < 0.2) break;
           const yaw = __game.cam.yaw;
           const fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
           __touch.move.x = (dx * rx + dz * rz) / d;
           __touch.move.y = -(dx * fx + dz * fz) / d;
-          __game.sim(0.1);
+          __game.sim(0.05);
         }
         __touch.move.x = 0; __touch.move.y = 0;
       }
@@ -509,7 +527,9 @@ async function main() {
     });
     check(solveRes.state === 'levelwon' || solveRes.levelDoneShown, `Completed First Light via touch input layer (${JSON.stringify(solveRes)})`);
 
-    // 11. Elder Canopy B10 floor check on mobile preset
+    // 11. Legacy Elder Canopy B10 moss floor check on mobile preset (via ?legacy)
+    await page.goto(`${baseUrl}?legacy`, { waitUntil: 'load', timeout: 90000 });
+    await waitForReady(page);
     const canopyInfo = await page.evaluate(() => {
       const idx = __game.LEVELS.findIndex(l => l.id === 'elder-canopy');
       __game.enter(idx);

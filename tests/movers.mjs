@@ -99,21 +99,135 @@ async function main() {
 
   try {
     // =========================================================================
-    // 1. Normal URL must NOT include sandbox level (LEVELS.length === 6)
+    // 1. Normal URL: v7 level list (LEVELS[0] hidden Vale + LEVELS[1..8] V7_LEVELS),
+    //    no sandbox, Prologue hidden from menu, Play enters L1, 'v7-' save isolation
     // =========================================================================
     const normPage = await browser.newPage({ viewport: { width: 960, height: 600 } });
     normPage.on('pageerror', e => pageErrors.push(`norm: ${e.message}`));
     normPage.on('console', m => { if (m.type() === 'error') consoleErrors.push(`norm: ${m.text()}`); });
-    await normPage.goto(`${srv.url}?capture&autoplay&q=low`, { waitUntil: 'load', timeout: 90000 });
+    await normPage.addInitScript(() => {
+      // Seed legacy save progress: must NOT mark redesigned v7-* levels solved
+      try {
+        localStorage.setItem('lumenSolved2', JSON.stringify({ 'first-light': 42, 'elder-canopy': 60 }));
+        localStorage.removeItem('lumenBadges2');
+      } catch (e) {}
+    });
+    await normPage.goto(`${srv.url}?capture&q=low`, { waitUntil: 'load', timeout: 90000 });
     await normPage.waitForFunction(() => !!(window.__game && window.__game.v7), { timeout: 60000 });
-    const normInfo = await normPage.evaluate(() => ({
-      len: __game.LEVELS.length,
-      ids: __game.LEVELS.map(d => d.id),
-      w0v7: __game.world.v7,
-    }));
-    check(normInfo.len === 6 && !normInfo.ids.includes('sandbox-movers'), `Normal URL hides sandbox (LEVELS.length=${normInfo.len}, ids=${normInfo.ids.join(',')})`);
-    check(normInfo.w0v7 === undefined, `W0 has W.v7 === undefined`);
+    const normInfo = await normPage.evaluate(() => {
+      const len = __game.LEVELS.length;
+      const ids = __game.LEVELS.map(d => d.id);
+      const w0v7 = __game.world.v7;
+      // Open level menu on start screen
+      document.getElementById('levelsBtn')?.click();
+      const menuItems = Array.from(document.querySelectorAll('#levelList .lvlBtn')).map(b => ({
+        name: b.querySelector('span')?.textContent?.trim() || '',
+        sub: b.querySelector('small')?.textContent?.trim() || '',
+      }));
+      document.getElementById('levelsClose')?.click();
+      // Click Play: must enter Level 1 (v7-first-light) despite legacy 'first-light' save key
+      document.getElementById('playBtn')?.click();
+      return {
+        len,
+        ids,
+        w0v7,
+        menuItems,
+        afterPlayLevel: __game.level,
+        afterPlayId: __game.world.def && __game.world.def.id,
+        cardN: document.getElementById('lvlCardN')?.textContent || '',
+      };
+    });
+    check(
+      normInfo.len === 9 && normInfo.ids[0] === 'vale' && normInfo.ids.slice(1).every(id => id.startsWith('v7-')) && !normInfo.ids.includes('sandbox-movers'),
+      `Normal URL exposes hidden Vale + 8 v7-* levels and hides sandbox (len=${normInfo.len}, ids=${normInfo.ids.join(',')})`
+    );
+    check(normInfo.w0v7 === undefined, `W0 backdrop has W.v7 === undefined`);
+    check(
+      normInfo.menuItems.length === 8
+        && normInfo.menuItems[0].name === '1. First Light'
+        && /Tutorial/i.test(normInfo.menuItems[0].sub)
+        && normInfo.menuItems[1].name === '2. The Elder Canopy'
+        && normInfo.menuItems[7].name === '8. The Rimeglass Crevasse'
+        && !normInfo.menuItems.some(it => /Vale|Prologue/i.test(it.name))
+        && !normInfo.menuItems[0].name.includes('✓'),
+      `Level menu hides Vale, numbers 1..8, and ignores legacy save keys (${normInfo.menuItems.map(i => i.name).join(', ')})`
+    );
+    check(
+      normInfo.afterPlayLevel === 1 && normInfo.afterPlayId === 'v7-first-light' && normInfo.cardN === 'Level 1 · Tutorial',
+      `Play enters v7 First Light as Level 1 (${JSON.stringify({ lvl: normInfo.afterPlayLevel, id: normInfo.afterPlayId, cardN: normInfo.cardN })})`
+    );
+
     await normPage.close();
+
+    // Numeric ?level=N opens v7 level N, and v7 Isles cloud warning dedupe (one warn per approach)
+    const islesPage = await browser.newPage({ viewport: { width: 960, height: 600 } });
+    islesPage.on('pageerror', e => pageErrors.push(`isles: ${e.message}`));
+    islesPage.on('console', m => { if (m.type() === 'error') consoleErrors.push(`isles: ${m.text()}`); });
+    await islesPage.goto(`${srv.url}?capture&autoplay&q=low&level=7`, { waitUntil: 'load', timeout: 90000 });
+    await islesPage.waitForFunction(() => !!(window.__game && window.__game.v7 && window.__game.frame), { timeout: 60000 });
+    const islesDedupe = await islesPage.evaluate(() => {
+      const G = __game;
+      const w = G.world;
+      const OX = w.def.origin[0], OZ = w.def.origin[1];
+      const probe = (x, z, frames = 2100) => {
+        G.enter(G.level);
+        G.hideCard();
+        G.v7.clearHookLog();
+        G.P.pos.set(x, 0, z);
+        G.P.vel.set(0, 0, 0);
+        const hooks = [], teles = [], warnEdges = [];
+        const unsub = G.world.v7.onTelegraph(ev => teles.push({ t: +G.clockT.toFixed(2), id: ev.id }));
+        let prevN = 0, prevKeys = '';
+        for (let f = 0; f < frames; f++) {
+          G.meter = 100;
+          G.frame(1, false);
+          const log = G.v7.hookLog;
+          while (prevN < log.length) {
+            const h = log[prevN++];
+            if (h.name === 'onMoverTelegraph') hooks.push({ t: +G.clockT.toFixed(2), type: h.args[0], kind: h.args[3] });
+          }
+          const curKeys = (G.world.warns || []).map(x2 => x2.key).join(',');
+          if (curKeys !== prevKeys) {
+            if (curKeys) warnEdges.push({ t: +G.clockT.toFixed(2), keys: curKeys, count: (G.world.warns || []).length });
+            prevKeys = curKeys;
+          }
+        }
+        unsub();
+        return { hooks, teles, warnEdges };
+      };
+      const minGap = arr => {
+        let g = Infinity;
+        for (let i = 1; i < arr.length; i++) g = Math.min(g, +(arr[i].t - arr[i - 1].t).toFixed(2));
+        return g;
+      };
+      const sky = probe(OX + 0, OZ + 56);
+      const fin = probe(OX - 4, OZ + 172);
+      const twin = probe(OX + 8, OZ + 228);
+      return {
+        level: G.level,
+        id: w.def.id,
+        skyCount: sky.hooks.length,
+        skyMinGap: minGap(sky.hooks),
+        finCount: fin.hooks.length,
+        finMinGap: minGap(fin.hooks),
+        twinHooks: twin.hooks.length,
+        twinHooksMinGap: minGap(twin.hooks),
+        twinTeles: twin.teles.length,
+        twinWarnEdges: twin.warnEdges.length,
+        twinMaxSimultaneous: Math.max(0, ...twin.warnEdges.map(e => e.count)),
+      };
+    });
+    check(islesDedupe.level === 7 && islesDedupe.id === 'v7-drifting-isles', `?level=7 opens v7-drifting-isles (${JSON.stringify({ level: islesDedupe.level, id: islesDedupe.id })})`);
+    check(
+      islesDedupe.skyCount >= 2 && islesDedupe.skyMinGap >= 25
+        && islesDedupe.finCount >= 3 && islesDedupe.finMinGap >= 10
+        && islesDedupe.twinHooks >= 2 && islesDedupe.twinHooksMinGap >= 25
+        && islesDedupe.twinTeles === islesDedupe.twinHooks
+        && islesDedupe.twinWarnEdges === islesDedupe.twinHooks
+        && islesDedupe.twinMaxSimultaneous === 1,
+      `Isles cloud warning deduped to one warn per approach (${JSON.stringify(islesDedupe)})`
+    );
+    await islesPage.close();
 
     // =========================================================================
     // 2. Sandbox URL (?level=sandbox-movers&autoplay&capture&q=high)
@@ -148,9 +262,9 @@ async function main() {
         calls,
       };
     });
-    check(bootInfo.sbIdx === 6 && bootInfo.curLevel === 6 && bootInfo.hasV7, `Sandbox loaded via ?level=sandbox-movers&autoplay (idx=${bootInfo.sbIdx}, cur=${bootInfo.curLevel})`);
+    check(bootInfo.sbIdx === 9 && bootInfo.curLevel === 9 && bootInfo.hasV7, `Sandbox loaded via ?level=sandbox-movers&autoplay (idx=${bootInfo.sbIdx}, cur=${bootInfo.curLevel})`);
     check(bootInfo.nearStartLamp && bootInfo.checkpointName === 'Dawn Bastion' && bootInfo.startLampName === 'Dawn Bastion', `Foto starts at startLamp (${JSON.stringify({ near: bootInfo.nearStartLamp, cp: bootInfo.checkpointName })})`);
-    check(bootInfo.rulesShade === 14 * 1.5 && bootInfo.defRulesShade === 14 && bootInfo.l1RulesShade === 24, `drainMul applied to w.rules copy (shade=${bootInfo.rulesShade}, def=${bootInfo.defRulesShade}, L1=${bootInfo.l1RulesShade})`);
+    check(bootInfo.rulesShade === 14 * 1.5 && bootInfo.defRulesShade === 14 && bootInfo.l1RulesShade === 14, `drainMul applied to w.rules copy (shade=${bootInfo.rulesShade}, def=${bootInfo.defRulesShade}, L1=${bootInfo.l1RulesShade})`);
     check(bootInfo.calls < 150, `Sandbox draw calls on high < 150 (got ${bootInfo.calls})`);
 
     // =========================================================================
@@ -384,10 +498,19 @@ async function main() {
     await page.screenshot({ path: path.join(SHOTS_DIR, 'v7engine-bridge-suns.png') });
 
     // =========================================================================
-    // 10. Legacy levels 0..5: W.v7 undefined + solver passes on 1..5
+    // 10. ?legacy restores [vale, LT, L1..L4] (W.v7 undefined + solver passes on 1..5)
     // =========================================================================
-    const legacyRes = await page.evaluate(() => {
+    const legacyPage = await browser.newPage({ viewport: { width: 960, height: 600 } });
+    legacyPage.on('pageerror', e => pageErrors.push(`legacy: ${e.message}`));
+    legacyPage.on('console', m => { if (m.type() === 'error') consoleErrors.push(`legacy: ${m.text()}`); });
+    await legacyPage.goto(`${srv.url}?capture&autoplay&q=low&legacy`, { waitUntil: 'load', timeout: 90000 });
+    await legacyPage.waitForFunction(() => !!(window.__game && window.__game.v7 && window.__game.frame), { timeout: 60000 });
+    const legacyRes = await legacyPage.evaluate(() => {
       const out = [];
+      const ids = __game.LEVELS.map(d => d.id);
+      __game.levelMenu();
+      const menuNames = Array.from(document.querySelectorAll('#levelList .lvlBtn span')).map(s => s.textContent.trim());
+      __game.levelMenu();
       __game.enter(0);
       const w0v7 = __game.world.v7;
       for (let i = 1; i <= 5; i++) {
@@ -397,8 +520,14 @@ async function main() {
         const r2 = __game.solve(i, { margin: 25 });
         out.push({ i, id: __game.LEVELS[i].id, hasV7, ok: r1.ok, tEnd: r1.tEnd, ok25: r2.ok, tEnd25: r2.tEnd });
       }
-      return { w0v7, levels: out };
+      return { ids, menuNames, w0v7, levels: out };
     });
+    await legacyPage.close();
+    check(
+      legacyRes.ids.join(',') === 'vale,first-light,elder-canopy,prism-hollow,sundial-temple,drifting-isles'
+        && legacyRes.menuNames.some(n => /Prologue: The Sunlit Vale/.test(n)),
+      `?legacy restores [vale, LT, L1..L4] and Prologue in menu (ids=${legacyRes.ids.join(',')})`
+    );
     check(legacyRes.w0v7 === undefined, `Legacy W0 has W.v7 === undefined`);
     for (const r of legacyRes.levels) {
       check(!r.hasV7 && r.ok && r.ok25, `Legacy L${r.i} (${r.id}): W.v7=undefined, solve ok (tEnd=${r.tEnd}s), margin:25 ok (tEnd=${r.tEnd25}s)`);

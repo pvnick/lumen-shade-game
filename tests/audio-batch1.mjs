@@ -114,7 +114,7 @@ async function main() {
 
   try {
     const sep = baseUrl.includes('?') ? '&' : '?';
-    await page.goto(`${baseUrl}${sep}capture&autoplay&q=low`, { waitUntil: 'load', timeout: 90000 });
+    await page.goto(`${baseUrl}${sep}capture&autoplay&q=low&legacy`, { waitUntil: 'load', timeout: 90000 });
     await page.waitForFunction(() => !!(window.__game && window.__game.frame), { timeout: 60000 });
 
     // Start music explicitly (capture mode skips music.start inside startGame)

@@ -333,3 +333,12 @@ const { good, evil } = w.v7.expAt(x, z, clockT + 2.75);
 - Every mover and zone state is a pure function of `(t, sw)`.
 - Each zone renders in at most 1 draw call; the evil ground tint grid is 1 `InstancedMesh` draw call; each wall spec is 1 merged mesh.
 - Both sandboxes (`sandbox-movers` and `sandbox-zones`) stay well under 100 draw calls and well under 16 ms/frame at 4× CPU throttle on mobile/low.
+
+## Level List, Prologue Removal, Save Keys, and `?legacy`
+
+- **Default v7 list**: `LEVELS[0]` stays the hidden Sunlit Vale (`W0`, used as the start-screen backdrop so world indexing is unchanged). `LEVELS[1..8]` are `V7_LEVELS` (`v7-first-light` through `v7-rimeglass-crevasse`).
+- **Prologue removal**: the level-select menu (`MENU_ORDER`) and Play entry point (`firstUnsolved()`) hide `LEVELS[0]` and start at `1. First Light` (with a `Tutorial` subtitle) through `8. The Rimeglass Crevasse`.
+- **Save keys (`'v7-'` prefix)**: every redesigned level id is prefixed `'v7-'` (e.g. `'v7-first-light'`), stored in `lumenSolved2` / `lumenBadges2`, so legacy v6 progress (`'first-light'`, `'elder-canopy'`, etc.) never marks redesigned v7 levels solved.
+- **URL params**:
+  - `?level=N` (`1..8`) or `?level=v7-<slug>` opens v7 level `N` directly (and `?level=sandbox-movers` / `?level=sandbox-zones` loads the URL-only sandboxes without adding them to the level menu).
+  - `?legacy` restores the original v6 level list `[vale, first-light, elder-canopy, prism-hollow, sundial-temple, drifting-isles]` and legacy menu ordering so legacy regression tests can run with `&legacy`.

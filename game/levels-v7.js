@@ -500,7 +500,7 @@ const L1_FIRST_LIGHT = makeLevel({
   name: 'First Light',
   sub: 'Tutorial — Dawn Shrine, umbral hedges, drifting clouds, evening tunnel',
   goalName: 'First Bloom',
-  intro: 'Wait at the <b>Dawn Shrine</b> until the sun clears the Spine, walk around the umbral hedges, let the cloud pass, wait for the evening sun into the tunnel, and read the two cloud lanes.',
+  intro: 'Wait at the <b>Dawn Shrine</b> (press <b>E</b> at any lamp) until the sun clears the Spine, walk around the umbral hedges, let the cloud pass, wait for the evening sun into the tunnel, and read the two cloud lanes.',
   outro: 'Foto reached the First Bloom.',
   origin: [21000, 0],
   day: 160,

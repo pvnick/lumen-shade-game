@@ -41,7 +41,10 @@ const params = new URLSearchParams(location.search);
 const CAPTURE = params.has('capture');
 let driveYaw = null;
 // V7 ENGINE
-const V7_LEVEL = resolveLevelParam(params.get('level'), LEVELS, [...SANDBOX_LEVELS, ...V7_LEVELS]);
+const LEGACY_MODE = params.has('legacy');
+if (!LEGACY_MODE) LEVELS.splice(1, LEVELS.length - 1, ...V7_LEVELS);
+const BASE_LEVEL_COUNT = LEVELS.length;
+const V7_LEVEL = resolveLevelParam(params.get('level'), LEVELS, LEGACY_MODE ? [...SANDBOX_LEVELS, ...V7_LEVELS] : SANDBOX_LEVELS);
 let evilSmooth = 0, v7Status = 'sun', v7PrevStatus = 'sun', v7DrainPerSec = 0, v7LampRestPressed = false;
 // /V7 ENGINE
 // MOBILE v6.2
@@ -1381,7 +1384,14 @@ function findGround(x, z, maxY) {
 findGround.surface = null;
 // Surface heuristic: prefer an explicit collider surface (wood bridges/ramps, grass island tops),
 // then world region hook (W.surfaceAt) / world floor default (W.floorSurface), then fallback.
-const worldAudioId = (w = W) => (LEVELS[w.id] && LEVELS[w.id].id) || 'vale';
+const worldAudioId = (w = W) => {
+  const id = (LEVELS[w.id] && LEVELS[w.id].id) || 'vale';
+  // V7 ENGINE
+  if (id === 'v7-temple-sundial') return 'sundial-temple';
+  if (id.startsWith('v7-')) return id.slice(3);
+  // /V7 ENGINE
+  return id;
+};
 function playerSurface() {
   const y = findGround(P.pos.x, P.pos.z, P.pos.y + STEP);
   if (findGround.surface) return findGround.surface;
@@ -1424,7 +1434,9 @@ const cardVisible = () => !$('lvlCard').classList.contains('hidden');
 const isIntroHold = () => state === 'play' && cardVisible();
 function goNextLevel() {
   if (state !== 'levelwon') return;
-  const nx = W.id + 1 < LEVELS.length ? W.id + 1 : 0;
+  // V7 ENGINE
+  const nx = W.id + 1 < BASE_LEVEL_COUNT ? W.id + 1 : (LEGACY_MODE ? 0 : 1);
+  // /V7 ENGINE
   $('lvlDone').classList.add('hidden');
   startGame(nx);
 }
@@ -1869,13 +1881,21 @@ function buildWorld(i) {
     fogNear: th.fogNear ?? 40, fogFar: th.fogFar ?? 200, hemi: th.hemi ?? 1, sun: th.sun ?? 1 };
   return w;
 }
-const levelNames = LEVELS.map((d, i) => i === 0 ? { name: 'Prologue: The Sunlit Vale', sub: 'The original journey to the Sun Beacon' } : i === 1 ? { name: `Tutorial: ${d.name}`, sub: d.sub } : { name: `${i - 1}. ${d.name}`, sub: d.sub });
+// V7 ENGINE
+const levelNames = LEGACY_MODE
+  ? LEVELS.map((d, i) => i === 0 ? { name: 'Prologue: The Sunlit Vale', sub: 'The original journey to the Sun Beacon' } : i === 1 ? { name: `Tutorial: ${d.name}`, sub: d.sub } : { name: `${i - 1}. ${d.name}`, sub: d.sub })
+  : LEVELS.map((d, i) => i === 0 ? { name: d.name, sub: d.sub } : i === 1 ? { name: `1. ${d.name}`, sub: /^Tutorial\b/i.test(d.sub) ? d.sub : `Tutorial · ${d.sub}` } : { name: `${i}. ${d.name}`, sub: d.sub });
+// /V7 ENGINE
 let solved = {}; try { solved = JSON.parse(localStorage.getItem('lumenSolved2') || '{}') || {}; } catch (e) {}   // v6: keyed by level id
 let badges = {}; try { badges = JSON.parse(localStorage.getItem('lumenBadges2') || '{}') || {}; } catch (e) {}
 const isSolved = i => !!solved[LEVELS[i].id];
 const saveBadges = () => { try { localStorage.setItem('lumenBadges2', JSON.stringify(badges)); } catch (e) {} };
-const firstUnsolved = () => { for (let i = 1; i < LEVELS.length; i++) if (!isSolved(i)) return i; return 1; };
-const MENU_ORDER = [1, 0, ...LEVELS.map((d, i) => i).slice(2)];   // the tutorial first, then the Vale prologue, then the mazes
+// V7 ENGINE
+const firstUnsolved = () => { for (let i = 1; i < BASE_LEVEL_COUNT; i++) if (!isSolved(i)) return i; return 1; };
+const MENU_ORDER = LEGACY_MODE
+  ? [1, 0, ...LEVELS.map((d, i) => i).slice(2, BASE_LEVEL_COUNT)]   // the tutorial first, then the Vale prologue, then the mazes
+  : LEVELS.map((d, i) => i).slice(1, BASE_LEVEL_COUNT);             // v7: 1. First Light .. 8. Rimeglass (Vale hidden)
+// /V7 ENGINE
 function enterWorld(i) {
   let w = worlds[i]; if (!w) w = worlds[i] = buildWorld(i);
   W.group.visible = false; W = w; useArrays(w); w.group.visible = true;
@@ -1910,6 +1930,9 @@ function enterWorld(i) {
   if (state === 'levelwon' || state === 'won' || state === 'dead') state = 'play';
   if (w.def) showCard(w);
   else hideCard();
+  // V7 ENGINE
+  if (w.def && !LEGACY_MODE) $('lvlCardN').textContent = w.id === 1 ? 'Level 1 · Tutorial' : `Level ${w.id}`;
+  // /V7 ENGINE
   music.setWorld(worldAudioId(w));
   updateSky();
 }
@@ -1945,8 +1968,12 @@ function levelDone() {
     bits.push('Press Enter for the next level');
     bEl.textContent = bits.join(' · ');
   }
-  const nx = W.id + 1 < LEVELS.length ? W.id + 1 : 0;
-  $('nextBtn').textContent = nx ? `Next: ${LEVELS[nx].name}` : 'Back to the Sunlit Vale';
+  // V7 ENGINE
+  const nx = W.id + 1 < BASE_LEVEL_COUNT ? W.id + 1 : (LEGACY_MODE ? 0 : 1);
+  $('nextBtn').textContent = (LEGACY_MODE && nx === 0)
+    ? 'Back to the Sunlit Vale'
+    : (nx === 1 && W.id >= BASE_LEVEL_COUNT - 1 ? `Replay: ${LEVELS[1].name}` : `Next: ${LEVELS[nx].name}`);
+  // /V7 ENGINE
   $('nextBtn').onclick = () => { $('lvlDone').classList.add('hidden'); startGame(nx); };
   $('lvlDone').classList.remove('hidden');
   emitCelebration(P.pos.x, P.pos.y, P.pos.z);

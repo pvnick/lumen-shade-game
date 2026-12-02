@@ -124,7 +124,7 @@ async function main() {
       else if (m.type() === 'warning') consoleWarnings.push('main: ' + m.text());
     });
 
-    await page.goto(`${baseUrl}${sep}capture&autoplay&q=low`, { waitUntil: 'load', timeout: 90000 });
+    await page.goto(`${baseUrl}${sep}capture&autoplay&q=low&legacy`, { waitUntil: 'load', timeout: 90000 });
     await page.waitForFunction(() => !!(window.__game && window.__game.frame), { timeout: 60000 });
 
     await page.evaluate(() => __game.music.start());
@@ -424,7 +424,7 @@ async function main() {
       route.fulfill({ status: 404, contentType: 'text/plain', body: 'not found' })
     );
 
-    await fbPage.goto(`${baseUrl}${sep}capture&autoplay&q=low`, { waitUntil: 'load', timeout: 90000 });
+    await fbPage.goto(`${baseUrl}${sep}capture&autoplay&q=low&legacy`, { waitUntil: 'load', timeout: 90000 });
     await fbPage.waitForFunction(() => !!(window.__game && window.__game.frame), { timeout: 60000 });
     await fbPage.evaluate(() => __game.music.start());
     await fbPage.waitForFunction(

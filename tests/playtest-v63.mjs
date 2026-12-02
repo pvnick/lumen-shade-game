@@ -97,7 +97,7 @@ async function main() {
   });
 
   try {
-    await page.goto(`${srv.url}?capture&autoplay&q=mobile`, { waitUntil: 'load', timeout: 90000 });
+    await page.goto(`${srv.url}?capture&autoplay&q=mobile&legacy`, { waitUntil: 'load', timeout: 90000 });
     await page.waitForFunction(() => !!(window.__game && window.__game.frame), { timeout: 60000 });
 
     // =========================================================================

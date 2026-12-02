@@ -915,13 +915,19 @@ export function attachV7(K, w) {
   const eclipseTeleFired = new Set();
   const activeTeleKeys = new Set();
   const audioTeleKeys = new Set();
+  const activeTeleLast = new Map();
+  const audioTeleLast = new Map();
+  let prevV7WarnKeys = new Set();
   const shutterRattled = new Map();
   const swayPrevU = new Map();
   const tidePrevU = new Map();
   const v7Warns = [];
   let teleAcc = 0;
+  let teleSimT = 0;
+  let teleLastClockT = null;
   let evilCreepActive = false;
   const teleTmpPt = new V3();
+  const TELE_FRACS = [0.2, 0.4, 0.6, 0.8, 1.0];
 
   function unitDirFromFoto(tx, ty, tz) {
     const P = K.P;
@@ -1118,11 +1124,27 @@ export function attachV7(K, w) {
     const hasDynZones = !!(zones && zones.list.some(z => !z.isStatic && z.telegraph !== false));
     const hasDynMovers = movers.some(m => m.telegraph !== false && m.motion.type !== 'static' && (m.kind === 'wall' || m.kind === 'cloud' || m.kind === 'platform' || m.kind === 'occluder'));
     if (!hasDynZones && !hasDynMovers) return;
+    teleSimT += dt;
     teleAcc -= dt;
     if (teleAcc > 0) return;
     teleAcc = 0.22; // ~4.5 Hz
 
+    // Reset per-approach cooldowns on manual clock jumps (not normal cycle wrap)
+    if (teleLastClockT !== null) {
+      const dClock = Math.abs(t - teleLastClockT);
+      const wrapDelta = Math.min(dClock, Math.abs(dClock - ctx.cycle));
+      if (wrapDelta > 8) {
+        activeTeleKeys.clear();
+        audioTeleKeys.clear();
+        activeTeleLast.clear();
+        audioTeleLast.clear();
+        prevV7WarnKeys.clear();
+      }
+    }
+    teleLastClockT = t;
+
     v7Warns.length = 0;
+    const curV7WarnKeys = new Set();
     const seenNow = new Set();
     const audioSeenNow = new Set();
     const pts = buildTeleSamples();
@@ -1172,21 +1194,34 @@ export function attachV7(K, w) {
 
         const lead = (typeof z.telegraph === 'object' && z.telegraph && z.telegraph.lead)
           || (z.mechType === 'tide' ? 3.0 : 2.75);
-        const tMid = t + lead * 0.5;
-        const tFut = t + lead;
-        const eclMid = eclipseAt(tMid), swlMid = eclMid ? eclipseSwell : 0;
-        const eclFut = eclipseAt(tFut), swlFut = eclFut ? eclipseSwell : 0;
-        let hitPt = null, inSec = lead;
+        const holdWindow = lead + 1.5;
+        let anyNow = false;
+        const uncovered = [];
         for (let pi = 0; pi < pts.length; pi++) {
           const pp = pts[pi];
           teleTmpPt.set(pp[0], pp[1], pp[2]);
           if (K.nearLamp(teleTmpPt)) continue;
-          if (zones.evalZoneHit(z.id, teleTmpPt, t, w.sw, eclNow, swlNow)) continue;
-          if (zones.evalZoneHit(z.id, teleTmpPt, tMid, w.sw, eclMid, swlMid)) {
-            hitPt = pp; inSec = +(lead * 0.5).toFixed(2); break;
+          if (zones.evalZoneHit(z.id, teleTmpPt, t, w.sw, eclNow, swlNow)) {
+            anyNow = true;
+          } else {
+            uncovered.push(pp);
           }
-          if (zones.evalZoneHit(z.id, teleTmpPt, tFut, w.sw, eclFut, swlFut)) {
-            hitPt = pp; inSec = +lead.toFixed(2); break;
+        }
+        let hitPt = null, inSec = lead;
+        if (uncovered.length) {
+          for (let fi = 0; fi < TELE_FRACS.length && !hitPt; fi++) {
+            const frac = TELE_FRACS[fi];
+            const tF = t + lead * frac;
+            const eclF = eclipseAt(tF), swlF = eclF ? eclipseSwell : 0;
+            for (let pi = 0; pi < uncovered.length; pi++) {
+              const pp = uncovered[pi];
+              teleTmpPt.set(pp[0], pp[1], pp[2]);
+              if (zones.evalZoneHit(z.id, teleTmpPt, tF, w.sw, eclF, swlF)) {
+                hitPt = pp;
+                inSec = +(lead * frac).toFixed(2);
+                break;
+              }
+            }
           }
         }
         if (hitPt) {
@@ -1195,23 +1230,40 @@ export function attachV7(K, w) {
             const tKind = z.kind === 'wall' ? 'wall' : 'shade';
             const text = (typeof z.telegraph === 'object' && z.telegraph.text)
               || (tKind === 'wall' ? 'Umbral wall approaching' : 'Moving shade approaching');
-            v7Warns.push({ key: `v7_tele_${z.id}`, text });
-            if (!activeTeleKeys.has(z.id)) {
+            const warnKey = `v7_tele_${z.id}`;
+            const lastT = activeTeleLast.get(z.id) ?? -1e9;
+            const canFire = !activeTeleKeys.has(z.id) && (teleSimT - lastT >= holdWindow);
+            if (canFire) {
               activeTeleKeys.add(z.id);
+              activeTeleLast.set(z.id, teleSimT);
               emitTelegraph({ kind: tKind, id: z.id, inSec, text, pos: hitPt.slice() });
+            } else {
+              activeTeleKeys.add(z.id);
+            }
+            if ((canFire || prevV7WarnKeys.has(warnKey)) && !curV7WarnKeys.has(warnKey)) {
+              curV7WarnKeys.add(warnKey);
+              v7Warns.push({ key: warnKey, text });
             }
           }
           if (z.mechType !== 'shutter') {
             audioSeenNow.add(z.id);
-            if (!audioTeleKeys.has(z.id)) {
+            const lastAudioT = audioTeleLast.get(z.id) ?? -1e9;
+            if (!audioTeleKeys.has(z.id) && (teleSimT - lastAudioT >= holdWindow)) {
               audioTeleKeys.add(z.id);
+              audioTeleLast.set(z.id, teleSimT);
               const type = z.mechType === 'cloud' ? 'cloud' : 'wall';
               const aKind = z.audioKind || defaultZoneAudioKind(z);
               const ctr = zones.zoneCenter(z, t, w.sw, eclNow, swlNow);
               const dir = unitDirFromFoto(hitPt[0], hitPt[1], hitPt[2]) || unitDirFromFoto(ctr[0], ctr[1], ctr[2]);
               emitMoverTelegraph(type, dir, inSec, aKind);
+            } else {
+              audioTeleKeys.add(z.id);
             }
           }
+        } else if (anyNow) {
+          // Zone is still covering nearby space: keep existing latches armed until it clears
+          if (activeTeleKeys.has(z.id)) seenNow.add(z.id);
+          if (audioTeleKeys.has(z.id)) audioSeenNow.add(z.id);
         }
       }
     }
@@ -1268,19 +1320,33 @@ export function attachV7(K, w) {
 
         if (m.kind !== 'wall' && m.kind !== 'cloud' && m.kind !== 'occluder') continue;
         const lead = (typeof m.telegraph === 'object' && m.telegraph && m.telegraph.lead) || 2.75;
-        const tMid = t + lead * 0.5;
-        const tFut = t + lead;
-        let hitPt = null, inSec = lead;
+        const holdWindow = lead + 1.5;
+        let anyNow = false;
+        const uncovered = [];
         for (let pi = 0; pi < pts.length; pi++) {
           const pp = pts[pi];
           teleTmpPt.set(pp[0], pp[1], pp[2]);
           if (K.nearLamp(teleTmpPt)) continue;
-          if (moverCoversPoint(m, teleTmpPt, t, w.sw)) continue;
-          if (moverCoversPoint(m, teleTmpPt, tMid, w.sw)) {
-            hitPt = pp; inSec = +(lead * 0.5).toFixed(2); break;
+          if (moverCoversPoint(m, teleTmpPt, t, w.sw)) {
+            anyNow = true;
+          } else {
+            uncovered.push(pp);
           }
-          if (moverCoversPoint(m, teleTmpPt, tFut, w.sw)) {
-            hitPt = pp; inSec = +lead.toFixed(2); break;
+        }
+        let hitPt = null, inSec = lead;
+        if (uncovered.length) {
+          for (let fi = 0; fi < TELE_FRACS.length && !hitPt; fi++) {
+            const frac = TELE_FRACS[fi];
+            const tF = t + lead * frac;
+            for (let pi = 0; pi < uncovered.length; pi++) {
+              const pp = uncovered[pi];
+              teleTmpPt.set(pp[0], pp[1], pp[2]);
+              if (moverCoversPoint(m, teleTmpPt, tF, w.sw)) {
+                hitPt = pp;
+                inSec = +(lead * frac).toFixed(2);
+                break;
+              }
+            }
           }
         }
         if (hitPt) {
@@ -1289,24 +1355,41 @@ export function attachV7(K, w) {
             const tKind = m.kind === 'wall' ? 'wall' : 'shade';
             const text = (typeof m.telegraph === 'object' && m.telegraph.text)
               || (tKind === 'wall' ? 'Moving wall approaching' : 'Moving shade approaching');
-            v7Warns.push({ key: `v7_tele_${m.id}`, text });
-            if (!activeTeleKeys.has(m.id)) {
+            const warnKey = `v7_tele_${m.id}`;
+            const lastT = activeTeleLast.get(m.id) ?? -1e9;
+            const canFire = !activeTeleKeys.has(m.id) && (teleSimT - lastT >= holdWindow);
+            if (canFire) {
               activeTeleKeys.add(m.id);
+              activeTeleLast.set(m.id, teleSimT);
               emitTelegraph({ kind: tKind, id: m.id, inSec, text, pos: hitPt.slice() });
+            } else {
+              activeTeleKeys.add(m.id);
+            }
+            if ((canFire || prevV7WarnKeys.has(warnKey)) && !curV7WarnKeys.has(warnKey)) {
+              curV7WarnKeys.add(warnKey);
+              v7Warns.push({ key: warnKey, text });
             }
           }
           audioSeenNow.add(m.id);
-          if (!audioTeleKeys.has(m.id)) {
+          const lastAudioT = audioTeleLast.get(m.id) ?? -1e9;
+          if (!audioTeleKeys.has(m.id) && (teleSimT - lastAudioT >= holdWindow)) {
             audioTeleKeys.add(m.id);
+            audioTeleLast.set(m.id, teleSimT);
             const type = m.kind === 'cloud' ? 'cloud' : 'wall';
             const aKind = m.audioKind || (m.kind === 'cloud' ? 'cloud' : undefined);
             const dir = unitDirFromFoto(hitPt[0], hitPt[1], hitPt[2]) || unitDirFromFoto(m.world[0], m.world[1], m.world[2]);
             emitMoverTelegraph(type, dir, inSec, aKind);
+          } else {
+            audioTeleKeys.add(m.id);
           }
+        } else if (anyNow) {
+          if (activeTeleKeys.has(m.id)) seenNow.add(m.id);
+          if (audioTeleKeys.has(m.id)) audioSeenNow.add(m.id);
         }
       }
     }
 
+    prevV7WarnKeys = curV7WarnKeys;
     for (const k of [...activeTeleKeys]) {
       if (!seenNow.has(k)) activeTeleKeys.delete(k);
     }
@@ -1318,7 +1401,13 @@ export function attachV7(K, w) {
   function syncWarns() {
     if (!v7Warns.length && (!w.warns || !w.warns.length)) return;
     const base = Array.isArray(w.warns) ? w.warns.filter(x => !x.key || !x.key.startsWith('v7_tele_')) : [];
-    for (let i = 0; i < v7Warns.length; i++) base.push(v7Warns[i]);
+    const seenKeys = new Set(base.map(x => x.key).filter(Boolean));
+    for (let i = 0; i < v7Warns.length; i++) {
+      const vw = v7Warns[i];
+      if (vw.key && seenKeys.has(vw.key)) continue;
+      if (vw.key) seenKeys.add(vw.key);
+      base.push(vw);
+    }
     w.warns = base;
   }
 
@@ -2761,11 +2850,16 @@ export function attachV7(K, w) {
     eclipseTeleFired.clear();
     activeTeleKeys.clear();
     audioTeleKeys.clear();
+    activeTeleLast.clear();
+    audioTeleLast.clear();
+    prevV7WarnKeys.clear();
     shutterRattled.clear();
     swayPrevU.clear();
     tidePrevU.clear();
     v7Warns.length = 0;
     teleAcc = 0;
+    teleSimT = 0;
+    teleLastClockT = null;
     evilCreepActive = false;
     silenceAudioBeds();
     if (audioState.braziers > 0) { audioState.braziers = 0; callAudioHook('setBrazierChord', 0); }
