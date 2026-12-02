@@ -31,9 +31,15 @@ const art = await p.evaluate(async () => {
   G.enter(i); G.step(1 / 60, 2);
   const ms = G.world.v7.movers, gate = ms.find(m => m.id === 'pastureGate'), cloud = ms.find(m => m.id === 'hedgeCloud'), cloud2 = ms.find(m => m.id === 'act3Cloud');
   let fenceSkins = 0, hedgeSkins = 0, missingBanks = 0;
+  const THREE = G.K.THREE, _m = new THREE.Matrix4(), _p = new THREE.Vector3();
   G.world.group.traverse(n => {
     if (n.name === 'Art_' + node && n.parent === G.world.group) {
-      if (Math.abs(n.position.z - 167) < 8) hedgeSkins++; else fenceSkins++;
+      const zs = [];
+      if (n.isInstancedMesh) {
+        // Hedge_Row (and any batched zone skin) lives at the origin; instance matrices carry world Z.
+        for (let i = 0; i < n.count; i++) { n.getMatrixAt(i, _m); _p.setFromMatrixPosition(_m); zs.push(_p.z); }
+      } else zs.push(n.position.z);
+      for (const z of zs) { if (Math.abs(z - 167) < 8) hedgeSkins++; else fenceSkins++; }
     }
     if (n.name === 'Art_Missing_Cloud_Bank') missingBanks++;
   });
