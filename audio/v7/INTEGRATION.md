@@ -114,7 +114,9 @@ Prefer an explicit kind (`hourgate-close`, `bridge-fade`, `pool-leave`, `bough-h
 | `v7audio.js` | Hook impl, synth fallbacks, sample playback |
 | `demo.html` | One button per cue |
 | `check-spectrum.mjs` | Phone-band energy check |
-| `sfx/*.mp3` | 19 generated character SFX (prefer these when loaded) |
+| `sfx/*.mp3` | 19 generated character SFX (prefer these when loaded), plus `l1-dawn-birds`, `l1-dread-bed`, `l1-shadow-sweep` for Level 1 |
+| `patches/*.patch`, `patches/v7-terrain/` | game patches for Coder (see below) |
+| `tools/` | live Chrome tests, offline mixers, patch check |
 | `cloud-wind.mp3` | 0-credit fallback wind swell |
 | `blacktwin-wind.mp3` | 0-credit fallback black-twin (used only if the generated cloud-wind is not loaded) |
 | `lamp-settle.mp3` | Quieter, slightly quicker `lamp-rest` (no generated replacement) |
@@ -129,3 +131,64 @@ All delivery files are mono MP3, 48 kHz, 96 kbps, well under 3 MB. If a file fai
 `sfx('chime')`, `sfx('lamp-rest')`, `sfx('rekindle')`, `sfx('die')`, `sfx('open')` / `sfx('tick')` for sundial events that are not hour-gates, `sfx('creep')` as a generic shade-creep fallback, jump / land / footsteps / lever / crystal-turn / beam-hit. Low-light should move from `meter < 40` `sfx('warn')` to `setTimeToDark`.
 
 On `origin/v7-engine` @ 5d7b619, `w.v7.onTelegraph(fn)` already exists but currently emits only eclipse events as `{ kind, id, inSec, f0, f1, text }`. Please adapt that to `hooks.onMoverTelegraph(type, dir, eta, kind)` when you wire `setAudioHooks`.
+
+---
+
+## Polish pass (what changed in `v7audio.js` since the first hand-off)
+
+Nothing here needs game code except the patches listed under "Game patches". Copy `audio/v7/v7audio.js` into `game/audio/v7/` and you have all of it.
+
+| Area | What it does |
+|---|---|
+| Mix | Beds and cues re-levelled against the music at default volume (eclipse and brazier beds were 7–10 dB hot; tide-swell, louvre and evil-approach were buried). Measure with `tools/` + ebur128 momentary max. |
+| Gaze lee | `setGaze(near, inLee)` mutes the gaze bed with a linear 60 ms fade ending in an exact zero (inside the 45–80 ms window). `tools/lee-test.mjs` renders it offline. |
+| Guards | Per-cue wall-clock cooldowns (per left/centre/right side), no one-shots while the context is suspended or the tab is hidden, periodic telegraphs stay silent during the 12x lamp wait (`setFastForward`). `window.__v7audio.stats` counts `played / droppedCooldown / droppedSuspended / droppedFastForward`. |
+| Mobile and tab lifecycle | Resume on the first `touchend / pointerup / click / keydown`, `navigator.audioSession.type = 'playback'` (iOS silent switch), a silent looping `<audio>` fallback for older iOS, one silent unlock tick, re-resume after `statechange`, fade-and-suspend on `visibilitychange / pagehide`, resume on `visible / pageshow / focus`. iOS devices were not available: only desktop Chrome was tested. |
+| Level menu | The game stops calling hooks while `#levels` is open, so beds would hang: v7audio watches `#levels` and ducks the beds. |
+| UI cues | Quiet glass tones above 150 Hz on the sfx bus for Play and other buttons, menu open and close, level card show and dismiss, mute on and off, volume steps, quality switch. They are installed from `init()` with delegated DOM listeners (`#muteBtn`, `#vol`, `#levels`, `#lvlCard`, `#qual`); `demo.html` stays silent. `window.LUMEN_NO_UI_AUDIO = true` or `init(ctx, bus, { uiAudio: false })` turns them off. |
+| `onClimbStep` | Optional extra hook: one soft rustle per vine reach (game patch 0003 calls it). |
+
+### Game patches (apply in order at the repo root: `git apply audio/v7/patches/*.patch`)
+
+| Patch | Files | What |
+|---|---|---|
+| `0001-sfx-gain-rebalance.patch` | `sfx.js` | SAMPLES gains (footsteps, land, warn and others) against the measured hierarchy; no other behaviour change. |
+| `0002-v7-no-double-triggers.patch` | `main.js`, `movers.js` | The old mixer cues no longer sound on top of the v7 hooks when v7audio is up: `warn` for `v7_tele_*` keys, the low-light `warn` (the heartbeat is the warning), `burn` (setBurning has it), `creep` for evil creeps, sundial/eclipse `open` / `tick` events, and the brazier interactable (`sfx: 'none'`; `setBrazierChord` has the whoomp). Hints still show. |
+| `0003-vine-climb-sound.patch` | `main.js`, `audio-hooks.js` | Calls `onClimbStep`. |
+| `0004-ios-unlock-latch.patch` | `touch.js` | The one-shot unlock no longer latches before the context really runs (iOS needs `touchend` or `click`). |
+| `0005-footstep-surfaces-no-repeat.patch` | `sfx.js` | `sfx.footstep(surface)` takes any terrain name (`meadow, flowers, dirt, path, sand, moss, gravel, cobble, bridge, log, puddle, ...`), maps it onto the five footstep files with its own pitch, level and tone, and never repeats the previous variation. `sfxLog` still records `footstep-<file>`. Unknown names play grass. |
+
+`audio/v7/patches/v7-terrain/` holds the same five rebased on `origin/v7-terrain`, where `main.js` and `audio-hooks.js` have moved, plus `0006-l1-reset-on-trigger-reset.patch` (v7-terrain only): `triggers.js` `reset()` calls `callAudioHook('l1Reset')` and `audio-hooks.js` gets the `l1Reset` no-op default, so a level restart (`reset()` clears `fired`) ends the First Light beds before `b1_dawn` fires again. Verified live on origin/v7-terrain 2436086 with 0001-0006: entering L1 logs `l1Reset() setAmbienceGain(1,1.5) setDreadMotif(0,2)`, and the triggers at z=90, 140, 210 fire `(0,1.5)+(0.35,3)`, `(0.65,2)`, `(0.9,1.5)` as specified. `tools/check-patches.sh` applies every set in order to pristine `origin/release-v7`, `origin/main` and `origin/v7-terrain` and prints any failure (none at the time of writing).
+
+---
+
+## Level 1 (First Light): `setAmbienceGain`, `setDreadMotif`, `onRelightResolve`
+
+Matches `design/levels/v7/grounded/SOUND-L1.md` and the `def.events` in `L1.json` / `triggers.js` (`ambience` and `audio` actions): the game calls these through `callAudioHook`, and `v7audio.js` registers them in `hooks`, so `setAudioHooks(hooks)` is all the wiring needed (the no-op defaults in `audio-hooks.js` are already on `v7-terrain`).
+
+| Hook | Args | Beat and values | What you hear |
+|---|---|---|---|
+| `setAmbienceGain(level, fadeSec)` | `level` 0..1 (meadow bird and air level), `fadeSec` default 3 | `b1_dawn` `(1)`; `b3_quiet_rise` `(0, 1.5)`; `b6_relight_resolve` `(0.35, 1.5)` | Birds (loop, low-pass closing from 12 kHz to 2.2 kHz) fade to an exact zero over `fadeSec`; the warm meadow air (vale loop, 450–5500 Hz) starts draining at 60% of the fade and takes about twice as long, and gets thinner and darker as it goes. At 0.35 they come back faint. |
+| `setDreadMotif(level, fadeSec)` | `level` 0..1, `fadeSec` default 3 | `b1` `(0)`; `b3` `(0.35, 3)`; `b4` `(0.65, 2)`; `b5` `(0.9, 1.5)`; `b6` `(0.2, 2)` | A hollow Ab3 root with a D4 tritone and a slow Eb4 → D4 → Ab3 phrase (9.6 s cycle, stereo delay), all above 200 Hz, with a bowed-glass bed under it. Level drives loudness (`0.052 * level^0.75`), brightness (low-pass 440 → 1450 Hz) and how many voices are awake (the phrase wakes at 0.28, the F#4 shimmer at 0.8). Above 0.55 two competing suns pulse and taut air joins (the two-suns layers). The day music darkens a little with the level. A step up of 0.2 or more after the first rise adds one soft shadow hush (`l1-shadow-sweep.mp3`). The first rise has no stinger. |
+| `onRelightResolve()` | none | `b6_relight_resolve` (fires after the `ambience` action) | The tension layers clear in 0.45 s and the dread dips so the warm chord (`good-sun-resolve`) blooms; 1.85 s later one slow ghost sigh plays and the dread settles to a faint lingering trace (about 14 dB under the music, easing to 0.82x over 20 s so it never fatigues the end card) as the hook for later levels. If the dread level was 0 it is set to 0.2 so the trace always plays; afterwards `setDreadMotif(0)` (or `b1_dawn`) unlatches the resolve. Latched: a second call does nothing. The game's call order (`ambience` action `(0.35)` + `(0.2, 2)`, then `onRelightResolve`) and the reverse both work; before `init()` or while the context is suspended the state is kept and applied when audio is live. Shares the `resolve` cooldown with `onLevelResolved`, so the chord never plays twice if the goal also calls `onLevelResolved()`. |
+| `l1Reset(fadeSec?)` | default 0.6 | Leaving L1 or restarting it | Everything fades out and the L1 bed graph is torn down (the other levels pay nothing). Safety net inside `v7audio.js`: when `#lvlCardT` changes to a level other than First Light, it calls this itself. `b1_dawn` on a restart also clears the resolve latch. Called by `triggers.js reset()` with patch `v7-terrain/0006`. |
+
+Notes for Coder:
+
+* Mute (`M`) and the volume slider follow: the L1 layers use the same `volume^2` curve as `audio.js` (read from `#vol` / `#muteBtn`), so they are music, not SFX. The level-menu pause and the tab-hidden fade apply to them too. The `onRelightResolve` chord and the shadow hush play on the sfx bus.
+* The built-in `ambience/first-light.mp3` in `audio.js` keeps playing (a quiet low breeze, about 10 dB under the music). v7audio cannot reach it without a game change; with the birds and air drained it is what is left, which reads as hollow. If you want it drained too, expose a `music.setAmbienceInsert` like `setDayInsert` and ask for a low-pass and gain ramp from the `ambience` action.
+* Samples load lazily on the first L1 hook (`sfx/l1-dawn-birds.mp3`, `sfx/l1-dread-bed.mp3`, `sfx/l1-shadow-sweep.mp3` and `../ambience/vale.mp3`, relative to `audio/v7/`). Until they arrive, and in the standalone build, the birds are a zero-asset synth chirp scheduler and the dread is the synth alone. Copy the three new `sfx/l1-*.mp3` files with the folder.
+* Debug handles: `__v7audio.l1` (state and live gains), `__v7audio.l1Log` (every L1 hook call with `applied`), `__v7audio.clearL1Log()`, `__v7audio.hooks.setDreadMotif(...)`.
+* Tests: `tools/l1-live-test.mjs <game-root>` (real engine: hooks, mute, fades, resolve latch, reset, card change), `tools/l1-offline-test.mjs` (pre-init hooks, restart and resolve sequences, NaN-free render), `tools/l1-level-test.mjs <v7-terrain root>` (the real First Light level driving the hooks), `tools/l1-mix.mjs` + `tools/l1-mix-analyze.py` (offline timeline loudness and phone-band split).
+
+Measured offline at default volume (music about -28.5 LUFS): dawn birds and air about -37 LUFS momentary (-9 dB under the music), dread `0.35` -38, `0.65` -35, `0.9` -30 (momentary, all energy above 150 Hz), faint trace -42.5 momentary / -44.5 integrated. The graph is staged so a cheap L1 pays only for what has started: birds and air at the first hook, the dread voices at the first level above 0, the two-suns layers above 0.55. Nobody has listened to these on a phone speaker yet.
+
+### ElevenLabs files for L1 (410 credits of the 1,500 ceiling)
+
+| File | Credits | Use |
+|---|---|---|
+| `sfx/l1-dawn-birds.mp3` | 220 | birds loop: raw take high-passed at 1.6 kHz, gated to the chirps, 2 s loop crossfade |
+| `sfx/l1-dread-bed.mp3` | 160 | bowed-glass tone, played +74 cents (on Ab5) under the synth motif |
+| `sfx/l1-shadow-sweep.mp3` | 30 | soft shadow hush, band-passed 220–3200 Hz |
+
+Raw takes and the credit ledger: `l1-credits.json`, processing: `tools/postprocess-l1.py`, `l1-postprocess-report.json`.

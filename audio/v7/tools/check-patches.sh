@@ -1,0 +1,11 @@
+#!/bin/bash
+# apply every patch IN ORDER to pristine origin/release-v7, origin/main and origin/v7-terrain; report failures
+cd /workspace/lumen-audio-repo
+for base in origin/release-v7 origin/main origin/v7-terrain; do
+  PD=audio/v7/patches; [ $base = origin/v7-terrain ] && PD=audio/v7/patches/v7-terrain
+  T=$(mktemp -d); git archive $base game | tar -x -C $T; (cd $T && git init -q .)
+  for p in $PD/*.patch; do
+    (cd $T && git apply "/workspace/lumen-audio-repo/$p" 2>&1 | head -3 | sed "s|^|[$base] $p: |")
+  done
+  rm -rf $T
+done; echo checked
