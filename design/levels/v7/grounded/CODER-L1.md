@@ -18,7 +18,7 @@ Fairness locked: `drainMul` 1.5, shade 14, evil 40, telegraphs 2.75 s, `startF` 
    - Keep `sunExposure` on 6-point `SAMPLES` and `evilAt(p, false)` on `SAMPLES_HIGH` across High, Mobile, and Low (already in `main.js:1252`, `movers.js:2043`).
    - Enforce `placeArt(..., { cast: false })` on all kit props so `w.occ` contains ONLY gameplay occluders (`def.walls`, `def.movers` clouds/gates, `def.zones`, `def.suns`) on every preset.
 5. **Narrative Trigger Hooks (`def.events` + existing `rooms` & `audio-hooks.js`):**
-   - Reuse existing `def.rooms[].counterSunMode` (`'hidden' | 'smudge' | 'full'`), `def.marks`, and `audio-hooks.js` (`setGaze`, `setBurning`, `setUmbral`, `onLampArrive`, `onLevelResolved`).
+   - Reuse existing `def.rooms[].counterSunMode` (`'faint' | 'smudge' | 'full'`, or `'hidden'` if a later level wants no disc), `def.marks`, and `audio-hooks.js` (`setGaze`, `setBurning`, `setUmbral`, `onLampArrive`, `onLevelResolved`).
    - Add lightweight one-shot **`def.events`** array evaluated in `tick(w, K, dt, t)`:
      ```js
      // { id, once: true, when: { f?, zMin?, lamp?, goal? }, fx: { skyTint?, fogColor?, birds?, dread?, counterSunMode?, bloomPulse? } }
@@ -192,7 +192,7 @@ const L1_FIRST_LIGHT = {
     { f: 0.47, label: 'East Ridge', color: '#ffae6e' },
   ],
   rooms: [
-    { id: 'act1_meadow', rect: [-16,   0, 16,  84], role: 'default', counterSunMode: 'hidden' },
+    { id: 'act1_meadow', rect: [-16,   0, 16,  84], role: 'default', counterSunMode: 'faint' },
     { id: 'act2_spine',  rect: [-16,  84, 16, 138], role: 'default', counterSunMode: 'smudge', from: 180 },
     { id: 'act2_hedges', rect: [-16, 138, 16, 206], role: 'default', counterSunMode: 'smudge', from: 180 },
     { id: 'act3_basin',  rect: [-16, 206, 16, 266], role: 'combine', counterSunMode: 'full',   from: 180 },
@@ -213,12 +213,12 @@ const L1_FIRST_LIGHT = {
     ],
   },
   events: [
-    { id: 'b1_dawn',            once: true, when: { f: 0.08 },             fx: { birds: 1.0, dread: 0.0, skyHor: 0xffe0c0, counterSunMode: 'hidden' } },
+    { id: 'b1_dawn',            once: true, when: { f: 0.08 },             fx: { birds: 1.0, dread: 0.0, skyHor: 0xffe0c0, counterSunMode: 'faint' } },
     { id: 'b2_first_shade',     once: true, when: { zMin: 68 },            fx: { lampHint: 'Stile Lamp' } },
     { id: 'b3_quiet_rise',      once: true, when: { or: [{ f: 0.24 }, { zMin: 84 }] }, fx: { birds: 0.0, birdsFade: 1.5, dread: 0.35, dreadFade: 3.0, skyHor: 0xd6b0c4, fog: 0xaab0be, counterSunMode: 'smudge', announce: false } },
     { id: 'b4_creeping_dark',   once: true, when: { zMin: 135 },           fx: { dread: 0.65, dreadFade: 2.0, skyHor: 0xc298b8 } },
     { id: 'b5_gaze_opens',      once: true, when: { zMin: 206 },           fx: { dread: 0.90, dreadFade: 1.5, skyHor: 0xb682b0, counterSunMode: 'full' } },
-    { id: 'b6_relight_resolve', once: true, when: { goal: 'First Bloom' }, fx: { bloomPulse: true, umbralDim: 0.45, birds: 0.35, dread: 0.20, skyHor: 0xf0cfa8, keepCounterSunHorizon: true, audio: 'onRelightResolve' } },
+    { id: 'b6_relight_resolve', once: true, when: { goal: 'First Bloom' }, fx: { bloomPulse: true, umbralDim: 0.45, birds: 0.35, dread: 0.20, skyHor: 0xf0cfa8, keepCounterSunHorizon: true, counterSunMode: 'faint', audio: 'onRelightResolve' } },
   ],
 };
 ```
@@ -226,18 +226,18 @@ const L1_FIRST_LIGHT = {
 ### Narrative Beats — Exact Trigger Table
 | `eventId` | Trigger (`f` / local `x,z` / lamp) | Engine Action |
 |---|---|---|
-| `b1_dawn` | `t0` (`f = 0.08`), `Dawn Shrine` `(0,10)` | Birds `1.0`, dread `0`, dawn sky, `counterSunMode:'hidden'` |
+| `b1_dawn` | `t0` (`f = 0.08`), `Dawn Shrine` `(0,10)` | Birds `1.0`, dread `0`, dawn sky, `counterSunMode:'faint'` (visual only, no drain) |
 | `b2_first_shade` | `z ≥ 68` (entering `cairnEave` shadow) | Mild shade dip; `Stile Lamp` ring visible ahead |
 | `b3_quiet_rise` | `f ≥ 0.24` OR `z ≥ 84` (`Stile Lamp`) | No HUD/card; birds -> `0` (`1.5 s`), dread -> `0.35` (`3 s`), sky/fog shift cooler, `counterSunMode:'smudge'` |
 | `b4_creeping_dark` | `z ≥ 135` (`Spinegate Lamp`) | Dread -> `0.65` (`2 s`), sky shifts violet-slate |
 | `b5_gaze_opens` | `z ≥ 206` (`Crestwatch Lamp`) | Dread -> `0.90` (`1.5 s`), `counterSunMode:'full'`, evil sun burn sector active |
-| `b6_relight_resolve` | `First Bloom` `(0,254)` reached / E | Gold bloom pulse, umbral veils recede, `onRelightResolve()`, birds `0.35`, dread `0.20`, Counter-Sun remains on west horizon |
+| `b6_relight_resolve` | `First Bloom` `(0,254)` reached / E | Gold bloom pulse, umbral veils recede, `onRelightResolve()`, birds `0.35`, dread `0.20`, counter-sun parks low west, faint and non-draining (`keepCounterSunHorizon`, `counterSunMode:'faint'`) |
 
 ---
 
 ## Art / Sound hooks Coder must fire
 
-Reuse `rooms[].counterSunMode` (`hidden` / `smudge` / `full`) and existing audio hooks (`setGaze`, `setBurning`, `setUmbral`, `onLampArrive`, `onLevelResolved`). Add:
+Reuse `rooms[].counterSunMode` (`faint` / `smudge` / `full`) and existing audio hooks (`setGaze`, `setBurning`, `setUmbral`, `onLampArrive`, `onLevelResolved`). Add:
 
 - `setAmbienceGain(level, fadeSec)` — cut meadow birds to 0 in 1.5 s at `b3_quiet_rise`
 - `setDreadMotif(level, fadeSec)` — fade a low dread bed 0..1

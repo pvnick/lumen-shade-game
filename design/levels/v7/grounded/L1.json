@@ -6842,7 +6842,7 @@
         84
       ],
       "role": "default",
-      "counterSunMode": "hidden"
+      "counterSunMode": "faint"
     },
     {
       "id": "act2_spine",
@@ -6973,7 +6973,7 @@
         "birds": 1,
         "dread": 0,
         "skyHor": 16769216,
-        "counterSunMode": "hidden"
+        "counterSunMode": "faint"
       }
     },
     {
@@ -7048,7 +7048,8 @@
         "dread": 0.2,
         "skyHor": 15781800,
         "keepCounterSunHorizon": true,
-        "audio": "onRelightResolve"
+        "audio": "onRelightResolve",
+        "counterSunMode": "faint"
       }
     }
   ],

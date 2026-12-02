@@ -295,3 +295,22 @@ Windows held. No retune.
 - **Coder:** Pull `L1.json`, `CODER-L1.md`, `ORBIT-L1.md`, and this file. Apply the data table (offset, colBoxes, mark, prompts). Wire `def.colBoxes` with `K.colBox` only. Leave `suns.good.motion` null on L1; leave evil motion and Act 3 windows as they are. Then the two engine notes: (A) camera ignores lamp/shrine cyls and meshes; (B) Rest works on `safe: true` light patches. Optional: `suns.evil.look = { kind: 'inverse', bloom: false }` so the directional is not a second key light and the disc is not additive. Later levels set their own `suns.*.motion`.
 - **Art:** Good sun = regular gold disc. Counter-sun = dark-purple inverse disc, no bloom, subtractive rim, not a second key. Model list, tri budgets, and collision notes (clouds, trees, gates, fences, logs, hedges, lamps) are in `ORBIT-L1.md`. Kit, ground-snapped, decorative `cast: false`, `occlude: false`.
 - **Sound:** Orbit-phase cues in `ORBIT-L1.md` (smudge rise already specified; quiet Act 2 intensity flips; clearer Act 3 gaze pulse and west drain bed; East Ridge sundial tick). No voiceline, nothing informational only below 150 Hz.
+
+
+## 2026-12-02 (America/New_York, ~4:20 PM) — orbit follow-up (visible from the start; period wording; inverse default; post-win park)
+
+Answers to Coder's `l1-orbit` @7714cb6 (`docs/ORBITS.md`, `game/orbits.js`), terms matched to that engine. Motion keys, drain `window [0.24, 0.96]`, and Act 3 shutters are unchanged, so light samples must stay the same.
+
+### Old → new
+
+| key | old (`de6e298`) | new | why |
+|---|---|---|---|
+| `rooms.act1_meadow.counterSunMode` / `b1_dawn` | `'hidden'` | `'faint'` | Counter-sun visible from the start: a faint, small violet disc low west, visual only, gameplay intensity 0, drawn even outside the drain window |
+| `b6_relight_resolve` | `keepCounterSunHorizon: true` only | also `counterSunMode: 'faint'` | After the win it parks low west, faint and non-draining (even inside the window) |
+| `suns.evil.look` | optional `look: { kind: 'inverse' }` to opt in | **omitted**; inverse is the drain default | Old additive look is opt-out: `look: { kind: 'legacy' }` |
+| Period wording in `ORBIT-L1.md` | “20 s per leg (40 s round trip)”, “5 s” rest (`uo = 0.25`) | Canonical tested keys: `period: 20` ping-pong is the **full** round trip; ~10 s per leg including a ~2.4 s rest (`u < 0.24`) | Description only; keys unchanged |
+| `TEMPLATE.md` | item 11 (unique orbit) | items 12–13: inverse default; post-win park | Standing rules for every later level |
+
+`faint` is a new ladder step (below `smudge` ×0.45, about ×0.2 and a smaller disc). Coder must draw it outside `window` with gameplay intensity 0; today's `hidden` = not drawn, and `antiSun.k` = 0 outside the window, would hide Act 1.
+
+Harness re-check on high / mobile / low after the L1.json visibility fields: **identical** to `de6e298` (careful 74.6 s, minM 39, legMax 13.8 s, rush/sprint fail, audit 56 runs 0 soft-locks worst 188 s). Light samples unchanged and the same on every preset.

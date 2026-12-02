@@ -12,7 +12,7 @@ Today's tuned windows stay as they are (`act3RidgeShade` `[[0, 0.52], [0.62, 0.8
 
 ### Good sun — Dawn Hearth
 
-A regular gold sun. It is already up at spawn and is the only sky body the player is meant to read in Act 1.
+A regular gold sun. It is already up at spawn and is the body that drives Act 1 gameplay. The counter-sun is also in the sky from the start, but only as a faint, small violet disc (visual, no drain).
 
 The path is the engine's built-in day arc in `setSunAt` (leave `suns.good.motion` **null** on L1 so this arc is used unchanged; later levels set `suns.good.motion` to deviate):
 
@@ -25,8 +25,8 @@ night (t ≥ day): dir = normalize(−1, −0.25, 0)   // parked below the west 
 | f (day fraction) | Azimuth | Elevation | What Foto sees |
 |---|---|---|---|
 | 0.00 | 0° (due east) | 0° | Rise. Not played; the level starts later. |
-| **0.08** (start) | ≈ 353° / 7° south of east | ≈ 12.5° | `sunDir ≈ (0.969, 0.216, −0.122)`. Charge is already on. Dawn Shrine sits in full sun. |
-| 0.24 | ≈ 338° | ≈ 34° | Mid-morning, climbing the south-eastern sky. Counter-sun window opens, but Act 1 rooms still hide it. |
+| **0.08** (start) | ≈ 353° / 7° south of east | ≈ 12.5° | `sunDir ≈ (0.969, 0.216, −0.122)`. Charge is already on. Dawn Shrine sits in full sun. The counter-sun is already a faint small disc low west (visual only). |
+| 0.24 | ≈ 338° | ≈ 34° | Mid-morning, climbing the south-eastern sky. The counter-sun's drain `window` opens; if Foto has reached Stile (`z ≥ 84`) or lingered to this `f`, the disc grows from `faint` to `smudge`. |
 | **0.47** | ≈ 272° (just west of south) | ≈ 60° | East Ridge mark. High day. This is when the basin first becomes traversable (see Two Suns). |
 | 0.50 | 270° (due south) | ≈ 60.6° | Noon peak, slightly short of zenith, south of the valley axis. |
 | 0.52–0.62 | 270° → ~256° | ~60° → ~58° | First official ridge-clear window. Good sun still high and slightly west of south. |
@@ -49,20 +49,20 @@ It stays **low in the west** for the whole window, elevation locked at **20°**,
   type: 'keys', period: 20, unit: 'f', mode: 'pingpong'
   keys: at 0 / (uo−0.01) intensity 0; at uo / 1 intensity 1
   ```
-- Period: **20 s** per leg, ping-pong (40 s round trip). `unit: 'f'` means key `at` values are fractions of that period.
-- Intensity is **0** for the first quarter of each leg (`uo = 0.25`, 5 s), then **1**. That beat is how the gaze reads as a sweep, not a steady fill.
-- Active window: **`[0.24, 0.96]`**. Outside it the body is off (hidden or parked).
+- Period: **`period: 20`, `mode: 'pingpong'` is the full round trip** (the tested `EVIL_MOTION` keys; same meaning as in `docs/ORBITS.md` / `game/orbits.js`). Each leg is about **10 s**, including a **~2.4 s rest** at the start of the leg (key `i = 0` for `u < 0.24`, then a 0.1 s ramp to `i = 1` at `u = 0.25`). `unit: 'f'` means key `at` values are fractions of that 0..1 `u`. Do not describe this as 5 s per swing or as a 40 s round trip.
+- Gameplay intensity is **0** during that rest, then **1** for the rest of the leg. That beat is how the gaze reads as a sweep, not a steady fill.
+- Drain window: **`[0.24, 0.96]`**. Outside it, and during a rest, gameplay intensity stays 0 and light samples do not change. The disc can still show in `faint` (Act 1, and the post-win park).
 - Sector (Act 3 burn): pivot `[-38, 229]`, `halfAngle` 20, `rect` `[-16, 206, 16, 256]`, `from` 180, telegraph 2.75 s.
 
 ### Visibility ladder (tutorial-gentle)
 
 | Act | Rooms / events | What is visible | Gameplay |
 |---|---|---|---|
-| Act 1 (z < 84, and before `f = 0.24` if the player lingers) | `act1_meadow` `counterSunMode: 'hidden'`; `b1_dawn` | Good sun only. West Escarpment (y = 12–13 m) also physically blocks a 20° western body. | Move, jump, Use, first lamps. No two-sun read. |
-| Act 2 (from `b3_quiet_rise`: `f ≥ 0.24` or `z ≥ 84`) | `act2_spine` / `act2_hedges` `smudge`; event sets smudge, no announcement | A faint dark-violet disc peeks over the west ridge. Sky cools to bruised rose-slate. | Inked Crossing and Bell in the Drift still run on good-sun charge, umbral walls, the hedge veil, and the drift front. The smudge is flavor and a promise, not the solve. |
-| Act 3 (from `b5_gaze_opens`: `z ≥ 206`) | `act3_basin` `full` | Both bodies are readable at once: gold sun in the southern sky, dark-violet gaze low west. | Two Suns. |
+| Act 1 (from `t0` / `startF` 0.08) | `act1_meadow` `counterSunMode: 'faint'`; `b1_dawn` | The counter-sun is already visible: a faint, small violet disc low on the west horizon (sky disc, not a world billboard). The good sun is the readable day body. | Visual only. Gameplay intensity 0. Drain window still closed until `f = 0.24`, so light samples do not change. Move, jump, Use, first lamps. No two-sun read. |
+| Act 2 (from `b3_quiet_rise`: `f ≥ 0.24` or `z ≥ 84`) | `act2_spine` / `act2_hedges` `smudge` (×0.45); event sets smudge, no announcement | The disc grows to the smudge over the west ridge. Sky cools to bruised rose-slate. | Inked Crossing and Bell in the Drift still run on good-sun charge, umbral walls, the hedge veil, and the drift front. The smudge is flavor and a promise, not the solve. Drain follows the existing `window` + motion keys. |
+| Act 3 (from `b5_gaze_opens`: `z ≥ 206`) | `act3_basin` `full` (×1) | Both bodies are readable at once: gold sun in the southern sky, dark-violet gaze low west. | Two Suns. |
 
-After `b6_relight_resolve` the good sun warms the knoll; the counter-sun stays parked low-west (`keepCounterSunHorizon`).
+After `b6_relight_resolve` (`keepCounterSunHorizon: true`, `counterSunMode: 'faint'`): the good sun warms the knoll; the counter-sun **parks low on the west horizon, faint and non-draining**, even if the clock is still inside `[0.24, 0.96]`.
 
 ### How the orbit drives each L1 puzzle
 
@@ -84,26 +84,30 @@ Keep the orbit as **data in the level def**. Use hooks that already exist. Do no
 ### Existing hooks (use these)
 
 - `def.suns.good` — `{ intensity, effect: 'charge' }`. On L1, **do not set `motion`**. `W.v7.sunAt` already defers to `setSunAt`'s east → south → west arc when `good.motion` is null, and that arc *is* L1's Dawn Hearth path. Charge, cloud-shadow projection, and `sunExposure` depend on it. Changing it would invalidate the tuned windows.
-- `def.suns.evil` — color, intensity, effect, rate, threshold, `window`, `motion` (keys / period / unit / mode), `sector`, `telegraph`. Already wired in `movers.js` (`evalMotion`, `dirFromPose`, `evalSunsAt`). L1's Western Gaze is the `EVIL_MOTION` block in `CODER-L1.md`. Leave the keys, window, and sector as they are.
-- `def.rooms[].counterSunMode` — `'hidden' | 'smudge' | 'full'`, plus `from` (180 for L1).
-- `def.events[].fx.counterSunMode` — one-shot overrides (`b1_dawn` hidden, `b3_quiet_rise` smudge, `b5_gaze_opens` full, `b6_relight_resolve` `keepCounterSunHorizon`).
+- `def.suns.evil` — color, intensity, effect, rate, threshold, `window`, `motion` (keys / period / unit / mode), `sector`, `telegraph`. Already wired in `movers.js` (`evalMotion`, `dirFromPose`, `evalSunsAt`) and in v7.2 `game/orbits.js`. L1's Western Gaze is the `EVIL_MOTION` keys in `CODER-L1.md` (equivalent `sunorbit`: `{ period: 20, mode: 'pingpong', sweep: [-34, 34], node: 180, tilt: 90, lat: 20, on: [[0.24, 1]], ramp: 0.01 }`). Leave the keys, window, and sector as they are. A drain sun defaults to the inverse look; L1 does not set `suns.evil.look`.
+- `def.rooms[].counterSunMode` — `'faint' | 'smudge' | 'full'` (and `'hidden'` if a later level truly wants no disc), plus `from` (180 for L1).
+- `def.events[].fx.counterSunMode` — one-shot overrides (`b1_dawn` **`faint`**, `b3_quiet_rise` `smudge`, `b5_gaze_opens` `full`, `b6_relight_resolve` `faint` + `keepCounterSunHorizon`).
 - `def.marks` — sundial. East Ridge is **`f = 0.47`** (was 0.52) so the prompt and the first real opening agree.
 - Zone `windows` on `act3RidgeShade` / `act3LateGate` — already the puzzle shutters for this orbit.
 
-### Minimal new API (only if the look cannot be done with the hooks above)
+### Look default, `faint`, and the post-win park
 
-One optional field, ignored until implemented:
+Drain suns (`effect: 'drain'`) **default to the inverse look** — a dark-violet hole in the sky with a thin purple rim (`color`), no bloom, a subtractive anti-light, not a second key. L1 does not set `suns.evil.look`. Optional overrides (`bloom`, `rest`, `antiLight`) stay as in `docs/ORBITS.md`. The old v7.1 additive disc and warm core are **opt-out**:
 
 ```js
-suns.evil.look = { kind: 'inverse', bloom: false }
-// Default when effect === 'drain': treat the body as an inverse light.
-// kind: 'inverse' means:
-//   - the sky disc is a dark-violet hole with a purple rim, not an additive glow
-//   - DirectionalLight must not fill the scene with purple key light
-//   - drain, threshold, sector, shadows-as-darkness, and the ground tint still run
+suns.evil.look = { kind: 'legacy' }   // opt out; also accept 'additive'
 ```
 
-Do not invent a second good-sun disc API if a regular sun disc already exists in the sky. If the good sun is currently only a directional light with no disc, add a single ordinary gold disc (mild bloom is fine) driven by `K.sunDir`. The counter-sun disc already exists in `movers.js` (`disc` / `core` sprites) but it is **additive** with a warm core (`0xffb8a8`). That is the wrong look — see Art.
+`counterSunMode: 'faint'` (new ladder step, used on L1 from `t0` and again after the win):
+
+- Visual only: a small violet disc, low west, sky-shader (same path as the inverse disc). Suggested ladder: well below `smudge` (×0.45), about ×0.2, and a smaller disc.
+- Gameplay intensity 0. No drain, no anti-light, no tint, no light-sample change.
+- Drawn even **outside** `suns.evil.window`. (Today `hidden` is “not drawn”, and `antiSun.k` is 0 outside the window — those two rules would hide Act 1. `faint` has to bypass both.)
+- `setOrbit` should send `faint`, not `hidden`. No gaze-pulse in Act 1.
+
+`keepCounterSunHorizon` + `counterSunMode: 'faint'` on `b6_relight_resolve` / `onLevelDone`: park the disc low on the west horizon (el 20°, az 180°), faint, and **force drain and anti-light off** even if `t` is still inside `[0.24, 0.96]`.
+
+Do not invent a second good-sun disc API if a regular sun disc already exists in the sky. If the good sun is currently only a directional light with no disc, add a single ordinary gold disc (mild bloom is fine) driven by `K.sunDir`.
 
 Later levels set their own `suns.good.motion` and `suns.evil.motion` (same keys schema) plus their own rooms / events / windows. No engine change is required for a new path, period, or phase.
 
@@ -113,6 +117,7 @@ Later levels set their own `suns.good.motion` and `suns.evil.motion` (same keys 
 2. Water `colBoxes` (existing `K.colBox`, `occlude: false`, `noCam: true`) so the brook and sluice cannot be waded. Do **not** also add meshed `def.walls` for these, or collision doubles and a blockout slab appears.
 3. East Ridge mark `f = 0.47`, and the Ridge / Safe Light / violet-sun prompt strings in `def.triggers`.
 4. Orbit / window values: no change from the late-arrival tune.
+5. Visibility: `act1_meadow` and `b1_dawn` use `counterSunMode: 'faint'` (visible from the start, visual only). `b6_relight_resolve` keeps `keepCounterSunHorizon` and sets `counterSunMode: 'faint'` (park low west, faint, non-draining). Do not add `suns.evil.look` on L1; inverse is the drain default.
 
 ### Engine notes (not data)
 
@@ -150,7 +155,7 @@ Dark purple, like an inverse of the good sun — a hole in the sky with a violet
 - Disc color `0xb828ff` (already the data color). No bloom. No additive core (`movers.js` currently uses `AdditiveBlending` and a warm `0xffb8a8` core — replace that).
 - Subtractive / custom blend that *darkens* what it covers; a thin purple rim is enough to read the disc against dusk.
 - Ground treatment: keep the existing violet burn tint (`0xb82460` tint mesh) where exposure is above threshold. Do not flood the basin with purple fill light.
-- Ladder: invisible in Act 1 (`hidden`); a faint smudge over the west ridge in Act 2; fully readable, low west, in the Two Suns finale, clearly opposite the gold sun.
+- Ladder: visible from the start as a faint, small violet disc low west (`faint`, visual only); grows to the smudge over the west ridge in Act 2 (`smudge`, ×0.45); fully readable, low west, in the Two Suns finale (`full`), clearly opposite the gold sun. After the win it parks low west, faint and non-draining. Inverse is the default for drain suns; do not ship the additive core.
 - Prefer “violet sun” / “counter-sun” in any on-screen label. Do not call it a red sun.
 
 ### 3D model list (kit, ground-snapped)
@@ -181,14 +186,14 @@ Mystical, dreamy, instrumental. Must read on phone speakers (nothing information
 
 | Phase / beat | Cue | Notes |
 |---|---|---|
-| `b1_dawn` / good sun already up | Existing dawn meadow birds, warm day theme | No sunrise stinger — the hearth is already in the sky. |
+| `b1_dawn` / good sun already up, Act 1 `faint` | Existing dawn meadow birds, warm day theme | No sunrise stinger. `setOrbit` may send `faint`; no gaze-pulse. The disc is visual only. |
 | Ordinary good-sun charge in open ground | No extra cue | Light refill stays silent except lamp arrives. |
-| `b3_quiet_rise` (window opens, smudge) | Birds cut (1.5 s); dread motif fades in (3 s) | Already specified. This is the first western-gaze sound. No voiceline, no announcement. |
-| Evil intensity flip (`i` 0 → 1 at `u = 0.25` of each 20 s leg), once mode is `smudge` or `full` | Soft directional whoosh / gaze pulse, spatialized west, 2.75 s lead if a sector telegraph is also running | Quiet in Act 2; clearer in Act 3. Do not stinger every flip in Act 2 or it will nag during Inked Crossing / Bell. |
+| `b3_quiet_rise` (drain window opens, disc grows to smudge) | Birds cut (1.5 s); dread motif fades in (3 s) | Already specified. This is the first western-gaze sound. No voiceline, no announcement. |
+| Evil intensity flip (`i` 0 → 1 at `u = 0.25` of each ~10 s leg), once mode is `smudge` or `full` | Soft directional whoosh / gaze pulse, spatialized west, 2.75 s lead if a sector telegraph is also running | Quiet in Act 2; clearer in Act 3. Do not stinger every flip in Act 2 or it will nag during Inked Crossing / Bell. |
 | Pendulum extremes (az 146° and 214°) in Act 3 | Slight bed shift, still west | Helps the Two Suns read feel like a sweep. |
 | East Ridge mark (`f = 0.47`) | Existing sundial tick | The prompt points at this mark. |
 | Two Suns open floor vs lee | Warm good-sun air vs a violet drain bed from the west | Lee of the stone ducks the drain bed. |
 | `b5_gaze_opens` | Existing dread tighten + `setGaze` / `setBurning` | Both suns are now readable. |
-| `b6_relight_resolve` | Existing `onRelightResolve`; birds 0.35; dread lingers 0.20 | Counter-sun bed stays faintly parked west. |
+| `b6_relight_resolve` | Existing `onRelightResolve`; birds 0.35; dread lingers 0.20 | Counter-sun bed stays faintly parked west; drain is off. |
 
 Trigger points match `def.events`, `def.marks`, and `suns.evil.motion` in `L1.json`.
