@@ -7,8 +7,13 @@ html.touch, html.touch body {
   touch-action: none;
 }
 html.touch #touch {
-  z-index: 40; /* above #levels (30); #touch itself is pointer-events: none so menus stay clickable */
+  z-index: 40;
   pointer-events: none;
+}
+body.modal-open #touch,
+body.modal-open #touch * {
+  display: none !important;
+  pointer-events: none !important;
 }
 
 .panel, #lvlCard {
@@ -98,22 +103,22 @@ html.touch #touch {
   height: 38px;
   padding: 0 11px;
   border-radius: 20px;
-  font-size: 13px;
-  letter-spacing: 0.4px;
+  font-size: 14px;
+  letter-spacing: 0.3px;
 }
 
 #touch #tMenu {
-  min-width: 58px;
-  z-index: 35; /* stays tappable above #levels (z-index: 30) so Menu can close it */
+  min-width: 60px;
+  z-index: 20;
 }
 
 #touch #tQual {
-  min-width: 48px;
+  min-width: 50px;
   z-index: 20;
 }
 
 #touch #tRestart {
-  min-width: 62px;
+  min-width: 68px;
   z-index: 20;
 }
 
@@ -147,19 +152,19 @@ html.touch #tJump {
 }
 
 html.touch #tSprint {
-  right: calc(28px + env(safe-area-inset-right));
+  right: calc(26px + env(safe-area-inset-right));
   bottom: calc(124px + env(safe-area-inset-bottom));
-  width: 64px;
-  height: 64px;
-  font-size: 13px;
+  width: 66px;
+  height: 66px;
+  font-size: 14px;
 }
 
 html.touch #tRest {
-  right: calc(116px + env(safe-area-inset-right));
+  right: calc(114px + env(safe-area-inset-right));
   bottom: calc(36px + env(safe-area-inset-bottom));
-  width: 62px;
-  height: 62px;
-  font-size: 13px;
+  width: 64px;
+  height: 64px;
+  font-size: 14px;
 }
 
 html.touch #tUse {
@@ -178,41 +183,43 @@ html.touch #tMenu {
 
 html.touch #tQual {
   top: calc(168px + env(safe-area-inset-top));
-  right: calc(80px + env(safe-area-inset-right));
+  right: calc(78px + env(safe-area-inset-right));
 }
 
 html.touch #tRestart {
   top: calc(168px + env(safe-area-inset-top));
-  right: calc(136px + env(safe-area-inset-right));
+  right: calc(134px + env(safe-area-inset-right));
 }
 
-/* Responsive HUD in touch mode */
+/* Responsive HUD in touch mode (all text >= 14px for phone legibility) */
 html.touch #meterWrap {
   left: calc(14px + env(safe-area-inset-left));
-  top: calc(14px + env(safe-area-inset-top));
+  top: calc(12px + env(safe-area-inset-top));
 }
 
 html.touch #meterLabel {
-  font-size: 10px;
-  letter-spacing: 2px;
+  font-size: 14px;
+  letter-spacing: 1.4px;
+  margin-bottom: 3px;
 }
 
 html.touch #meter {
-  width: min(172px, 44vw);
+  width: min(160px, 42vw);
   height: 12px;
 }
 
 html.touch #status {
   left: calc(14px + env(safe-area-inset-left));
-  top: calc(46px + env(safe-area-inset-top));
+  top: calc(48px + env(safe-area-inset-top));
   font-size: 16px;
-  letter-spacing: 1.5px;
+  letter-spacing: 1.2px;
 }
 
 html.touch #music {
   left: calc(14px + env(safe-area-inset-left));
   top: calc(74px + env(safe-area-inset-top));
   gap: 6px;
+  font-size: 14px;
 }
 
 html.touch #vol {
@@ -223,18 +230,29 @@ html.touch #musicLbl {
   display: none;
 }
 
-html.touch #qual {
+html.touch #ver {
+  display: block;
   left: calc(14px + env(safe-area-inset-left));
   top: calc(110px + env(safe-area-inset-top));
+  bottom: auto;
+  font-size: 14px;
+  opacity: 0.65;
+}
+
+html.touch #qual {
+  left: calc(14px + env(safe-area-inset-left));
+  top: calc(132px + env(safe-area-inset-top));
   right: auto;
   bottom: auto;
-  font-size: 11px;
-  opacity: 0.72;
+  max-width: min(156px, 40vw);
+  font-size: 14px;
+  line-height: 1.2;
+  opacity: 0.78;
 }
 
 html.touch #sunDial {
   right: calc(12px + env(safe-area-inset-right));
-  top: calc(10px + env(safe-area-inset-top));
+  top: calc(8px + env(safe-area-inset-top));
   width: 112px;
 }
 
@@ -243,13 +261,26 @@ html.touch #sunDial svg {
 }
 
 html.touch #clock {
-  font-size: 12px;
+  font-size: 14px;
 }
 
 html.touch #evLine {
-  width: 210px;
-  margin-left: -98px;
-  font-size: 11px;
+  position: absolute;
+  right: 0;
+  top: 84px;
+  width: max-content;
+  max-width: min(204px, 53vw);
+  margin-left: 0;
+  font-size: 14px;
+  line-height: 1.25;
+  background: rgba(0, 0, 0, 0.5);
+  border-radius: 8px;
+  padding: 3px 8px;
+  text-shadow: 0 1px 4px #000, 0 0 6px #000;
+}
+
+html.touch #evLine.urgent {
+  background: rgba(28, 8, 10, 0.68);
 }
 
 html.touch #hint {
@@ -267,12 +298,18 @@ html.touch #prompt {
   text-align: center;
 }
 
+html.touch #lampArrowWrap {
+  top: auto;
+  bottom: calc(268px + env(safe-area-inset-bottom));
+  font-size: 14px;
+}
+
 html.touch #dist {
   left: 50%;
   right: auto;
   transform: translateX(-50%);
   bottom: calc(6px + env(safe-area-inset-bottom));
-  font-size: 11px;
+  font-size: 14px;
   white-space: nowrap;
   max-width: 92vw;
   overflow: hidden;
@@ -288,8 +325,10 @@ html.touch .overlay {
 
 html.touch #levels {
   z-index: 30;
-  padding-top: calc(158px + env(safe-area-inset-top));
-  align-items: flex-start;
+  padding: calc(12px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
 }
 
 html.touch .panel {
@@ -304,7 +343,27 @@ html.touch .panel {
 }
 
 html.touch #levels .panel {
-  max-height: calc(100dvh - 172px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  max-height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 16px 12px;
+}
+
+html.touch #levels #levelList {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  margin: 10px 0;
+}
+
+html.touch #levels .levelsFoot {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 6px;
 }
 
 html.touch .panel h1 {
@@ -325,11 +384,20 @@ html.touch .lvlBtn {
   padding: 10px 14px;
 }
 
+html.touch .lvlBtn small {
+  font-size: 14px;
+}
+
+html.touch .badges,
+html.touch .verLine {
+  font-size: 14px;
+}
+
 html.touch #lvlCard {
   pointer-events: auto;
   z-index: 24;
-  top: max(18%, calc(160px + env(safe-area-inset-top)));
-  max-height: calc(66dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  top: max(14%, calc(96px + env(safe-area-inset-top)));
+  max-height: calc(74dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   overflow-y: auto;
   width: min(88vw, 560px);
   box-sizing: border-box;
@@ -337,6 +405,11 @@ html.touch #lvlCard {
   border-radius: 16px;
   background: rgba(8, 12, 28, 0.86);
   border: 1px solid rgba(255, 230, 160, 0.28);
+}
+
+html.touch .cardN {
+  font-size: 14px;
+  letter-spacing: 3px;
 }
 
 html.touch .cardT {
@@ -353,6 +426,10 @@ html.touch .cardI {
   line-height: 1.55;
 }
 
+html.touch .cardP {
+  font-size: 14px;
+}
+
 @media (max-width: 560px) {
   html.touch .controls {
     grid-template-columns: 1fr;
@@ -365,7 +442,7 @@ html.touch .cardI {
 @media (orientation: landscape) and (max-height: 540px) {
   html.touch #meterWrap {
     left: calc(16px + env(safe-area-inset-left));
-    top: calc(10px + env(safe-area-inset-top));
+    top: calc(8px + env(safe-area-inset-top));
   }
 
   html.touch #meter {
@@ -375,7 +452,7 @@ html.touch .cardI {
 
   html.touch #status {
     left: calc(16px + env(safe-area-inset-left));
-    top: calc(40px + env(safe-area-inset-top));
+    top: calc(42px + env(safe-area-inset-top));
     font-size: 15px;
   }
 
@@ -384,14 +461,20 @@ html.touch .cardI {
     top: calc(64px + env(safe-area-inset-top));
   }
 
+  html.touch #ver {
+    left: calc(16px + env(safe-area-inset-left));
+    top: calc(98px + env(safe-area-inset-top));
+  }
+
   html.touch #qual {
     left: calc(16px + env(safe-area-inset-left));
-    top: calc(100px + env(safe-area-inset-top));
+    top: calc(118px + env(safe-area-inset-top));
+    max-width: 260px;
   }
 
   html.touch #sunDial {
     right: calc(16px + env(safe-area-inset-right));
-    top: calc(8px + env(safe-area-inset-top));
+    top: calc(6px + env(safe-area-inset-top));
     width: 108px;
   }
 
@@ -399,19 +482,24 @@ html.touch .cardI {
     width: 108px;
   }
 
+  html.touch #evLine {
+    top: 78px;
+    max-width: 280px;
+  }
+
   html.touch #tMenu {
-    top: calc(12px + env(safe-area-inset-top));
-    right: calc(136px + env(safe-area-inset-right));
+    top: calc(10px + env(safe-area-inset-top));
+    right: calc(134px + env(safe-area-inset-right));
   }
 
   html.touch #tQual {
-    top: calc(12px + env(safe-area-inset-top));
-    right: calc(204px + env(safe-area-inset-right));
+    top: calc(10px + env(safe-area-inset-top));
+    right: calc(200px + env(safe-area-inset-right));
   }
 
   html.touch #tRestart {
-    top: calc(12px + env(safe-area-inset-top));
-    right: calc(260px + env(safe-area-inset-right));
+    top: calc(10px + env(safe-area-inset-top));
+    right: calc(256px + env(safe-area-inset-right));
   }
 
   html.touch #stick {
@@ -437,37 +525,48 @@ html.touch .cardI {
   }
 
   html.touch #tSprint {
-    right: calc(30px + env(safe-area-inset-right));
+    right: calc(28px + env(safe-area-inset-right));
     bottom: calc(104px + env(safe-area-inset-bottom));
-    width: 58px;
-    height: 58px;
-    font-size: 12px;
+    width: 60px;
+    height: 60px;
+    font-size: 14px;
   }
 
   html.touch #tRest {
-    right: calc(112px + env(safe-area-inset-right));
+    right: calc(110px + env(safe-area-inset-right));
     bottom: calc(24px + env(safe-area-inset-bottom));
-    width: 56px;
-    height: 56px;
-    font-size: 12px;
+    width: 58px;
+    height: 58px;
+    font-size: 14px;
   }
 
   html.touch #tUse {
     right: calc(102px + env(safe-area-inset-right));
-    bottom: calc(90px + env(safe-area-inset-bottom));
-    width: 56px;
-    height: 56px;
-    font-size: 13px;
+    bottom: calc(92px + env(safe-area-inset-bottom));
+    width: 58px;
+    height: 58px;
+    font-size: 14px;
+  }
+
+  html.touch #dist {
+    max-width: calc(100vw - 320px - env(safe-area-inset-left) - env(safe-area-inset-right));
   }
 
   html.touch #hint {
-    bottom: calc(32px + env(safe-area-inset-bottom));
-    max-width: 54vw;
+    bottom: calc(30px + env(safe-area-inset-bottom));
+    max-width: 48vw;
+    font-size: 14px;
   }
 
   html.touch #prompt {
     bottom: calc(66px + env(safe-area-inset-bottom));
-    max-width: 54vw;
+    max-width: 48vw;
+    font-size: 15px;
+  }
+
+  html.touch #lampArrowWrap {
+    bottom: calc(96px + env(safe-area-inset-bottom));
+    font-size: 14px;
   }
 
   html.touch #lvlCard {
@@ -477,40 +576,61 @@ html.touch .cardI {
   }
 
   html.touch .cardT {
-    font-size: 26px;
+    font-size: 24px;
+  }
+
+  html.touch .cardS,
+  html.touch .cardI {
+    font-size: 14px;
   }
 
   html.touch #levels {
-    padding-top: calc(14px + env(safe-area-inset-top));
+    padding: calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));
     align-items: center;
   }
 
   html.touch #levels .panel {
-    max-height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    max-height: calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
     max-width: min(700px, 100%);
+    padding: 12px 16px;
   }
 
-  html.touch #levelList {
+  html.touch #levels .panel .sub {
+    margin: 0 0 6px;
+  }
+
+  html.touch #levels #levelList {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 6px;
-    margin: 8px 0 10px;
+    margin: 6px 0;
+  }
+
+  html.touch #levels .levelsFoot {
+    flex-direction: row;
+    justify-content: center;
+    gap: 14px;
+    padding-top: 6px;
+  }
+
+  html.touch #levels .levelsFoot .verLine {
+    margin: 0;
   }
 
   html.touch .lvlBtn {
     min-height: 44px;
-    font-size: 13px;
+    font-size: 14px;
     padding: 6px 10px;
   }
 
   html.touch .lvlBtn small {
-    font-size: 11px;
+    font-size: 14px;
   }
 
   html.touch .panel {
     max-width: min(680px, 100%);
     padding: 12px 18px;
-    font-size: 12.5px;
+    font-size: 14px;
     line-height: 1.35;
   }
 
@@ -527,7 +647,7 @@ html.touch .cardI {
     grid-template-columns: 1fr 1fr;
     gap: 3px 14px;
     margin: 8px 0 10px;
-    font-size: 12px;
+    font-size: 14px;
   }
 
   html.touch #start .btnRow {

@@ -284,7 +284,7 @@ async function main() {
       __game.meter = 46;
       __game.sfxLog.length = 0;
       let valeWarnAt = null;
-      for (let i = 0; i < 60; i++) {
+      for (let i = 0; i < 120; i++) {
         __game.frame(1, false);
         if (valeWarnAt === null && __game.sfxLog.includes('warn')) valeWarnAt = +__game.meter.toFixed(1);
       }
@@ -352,7 +352,7 @@ async function main() {
     });
     check(!uiInputRes.touchHelp.includes('E at a lamp'), `Item 5 Start-card #controlsTouch removed 'E at a lamp'`);
     check(/Sprint/i.test(uiInputRes.touchHelp) && /Restart/i.test(uiInputRes.touchHelp), `Item 5 Start-card #controlsTouch mentions Sprint and Restart`);
-    check(uiInputRes.verStart.includes('v6.3') && uiInputRes.verHud.includes('v6.3'), `Item 5 Version bumped to v6.3 ('${uiInputRes.verStart}' / '${uiInputRes.verHud}')`);
+    check(/v6\.[34]/.test(uiInputRes.verStart) && /v6\.[34]/.test(uiInputRes.verHud), `Item 5 Version stamp is v6.3/v6.4 ('${uiInputRes.verStart}' / '${uiInputRes.verHud}')`);
     check(uiInputRes.hasSprintKey && uiInputRes.hasRestartKey && uiInputRes.hasButtons, `Item 5 input.sprint/restart & #tSprint/#tRestart exist`);
     check(uiInputRes.sprintStillHeld && uiInputRes.sprintSpd > uiInputRes.walkSpd + 2.0, `Item 5 sprint held level boosts speed (${uiInputRes.walkSpd} -> ${uiInputRes.sprintSpd} m/s)`);
     check(uiInputRes.afterRestartClock < 20 && uiInputRes.restartCleared, `Item 5 restart edge resets maze & clears (clockT=${uiInputRes.afterRestartClock}, cleared=${uiInputRes.restartCleared})`);

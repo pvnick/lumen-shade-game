@@ -93,6 +93,7 @@ function lever(K, h, x, y, z, yaw) {
     const knob = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), new THREE.MeshStandardMaterial({ color: 0xffe9b0, emissive: 0xffb040, emissiveIntensity: 2 })); knob.position.y = 1.1; arm.add(knob);
   }
   arm.rotation.x = -0.7;
+  h.cyl(x, z, 0.44, y, y + 0.55);   // solid base collider matching Lever_Base visual radius (~0.43 m), well inside interaction range
   return { g, arm, set(on) { arm.userData.t = on ? 0.7 : -0.7; }, tick(dt) { const t = arm.userData.t ?? -0.7; arm.rotation.x += (t - arm.rotation.x) * Math.min(1, dt * 6); } };
 }
 
@@ -148,8 +149,12 @@ const L1 = (() => {
       for (const s of [-1, 1]) { const r = new THREE.Mesh(K.BOXG, new THREE.MeshStandardMaterial({ color: 0x7ffff0, emissive: 0x3fe0c8, emissiveIntensity: 1.2 })); r.scale.set(0.07, 0.07, Ld); r.position.set(s * 0.85, 0.95, Ld / 2); piv.add(r);
         for (let i = 1; i < 8; i++) { const p = new THREE.Mesh(K.BOXG, K.mat.wood); p.scale.set(0.08, 0.95, 0.08); p.position.set(s * 0.85, 0.5, Ld * i / 8); piv.add(p); } }
       const mid = [hx + ux * (2.4 + Ld / 2), hz + uz * (2.4 + Ld / 2)];
-      const b = h.col(mid[0], PLAT - 0.25, mid[1], 1.7, 0.25, Ld, Math.atan2(ux, uz), { thin: true, occlude: false });
-      w.drawbridge = { piv, on: switchable(b), ang: -1.25 };
+      const dbYaw = Math.atan2(ux, uz), dbC = Math.cos(dbYaw), dbS = Math.sin(dbYaw);
+      const b = h.col(mid[0], PLAT - 0.25, mid[1], 1.7, 0.25, Ld, dbYaw, { thin: true, occlude: false, surface: 'wood' });
+      const dbLipL = h.col(mid[0] - dbC * 0.9, PLAT, mid[1] + dbS * 0.9, 0.14, 0.3, Math.max(0.5, Ld - 1.0), dbYaw, { thin: true, lip: true, occlude: false, surface: 'wood' });
+      const dbLipR = h.col(mid[0] + dbC * 0.9, PLAT, mid[1] - dbS * 0.9, 0.14, 0.3, Math.max(0.5, Ld - 1.0), dbYaw, { thin: true, lip: true, occlude: false, surface: 'wood' });
+      const swDeck = switchable(b), swLipL = switchable(dbLipL), swLipR = switchable(dbLipR);
+      w.drawbridge = { piv, on: v => { swDeck(v); swLipL(v); swLipR(v); }, ang: -1.25 };
       piv.rotation.x = -1.25;
     }
     // root-bell lever on the far north-east tree (G)
@@ -212,15 +217,7 @@ const L1 = (() => {
       if (K.lib) {
         const flora = ['Fern', 'Bush', 'Mushroom_Shelf'].filter(n => K.lib.has(n));
         const rocks = ['Rock_A', 'Rock_B', 'Rock_C'].filter(n => K.lib.has(n));
-        const n = K.quality === 'low' ? 20 : 50;
-        for (let i = 0; i < n && flora.length; i++) {
-          const x = K.rr(-38, 38), z = K.rr(-28, 86);
-          if (x > WALL.x0 - 0.5 && x < WALL.x1 + 0.5 && z > WALL.z0 && z < WALL.z1) continue;
-          const fnm = flora[Math.floor(K.rand() * flora.length)];
-          const isShelf = fnm === 'Mushroom_Shelf';
-          K.artInst(fnm, { x: h.X(x), y: isShelf ? -0.08 : 0, z: h.Z(z), yaw: K.rand() * 6.28, s: isShelf ? K.rr(0.65, 0.95) : K.rr(0.8, 1.2) }, { cast: false });
-        }
-        // v6.3: tight colCyl colliders (no occluders) for forest-floor decorative rocks
+        // v6.4: place rock colliders before quality-dependent decorative flora so colliders & RNG match on every quality
         const rockSpec = { Rock_A: [1.45, 2.1], Rock_B: [1.3, 1.85], Rock_C: [1.55, 2.2] };
         const fixedRocks = [
           { nm: 'Rock_C', x: -3, z: -9, yaw: 1.1, sx: 0.72, sy: 0.78, sz: 0.72, r: 1.15, h: 1.8 },    // world (997, -9)
@@ -239,6 +236,16 @@ const L1 = (() => {
           const rn = rocks[i % rocks.length], [rkR, rkH] = rockSpec[rn];
           K.artInst(rn, { x: h.X(rx), y: 0, z: h.Z(rz), yaw, s }, { cast: true });
           h.cyl(rx, rz, s * rkR, 0, s * rkH);
+        }
+        const n = K.quality === 'low' ? 20 : 50;
+        for (let i = 0; i < 50 && flora.length; i++) {
+          const x = K.rr(-38, 38), z = K.rr(-28, 86);
+          const fnm = flora[Math.floor(K.rand() * flora.length)];
+          const isShelf = fnm === 'Mushroom_Shelf';
+          const yaw = K.rand() * 6.28, s = isShelf ? K.rr(0.65, 0.95) : K.rr(0.8, 1.2);
+          if (i >= n) continue;
+          if (x > WALL.x0 - 0.5 && x < WALL.x1 + 0.5 && z > WALL.z0 && z < WALL.z1) continue;
+          K.artInst(fnm, { x: h.X(x), y: isShelf ? -0.08 : 0, z: h.Z(z), yaw, s }, { cast: false });
         }
       } else {
         h.cyl(-3, -9, 1.15, 0, 1.8);
@@ -260,6 +267,214 @@ const L1 = (() => {
       w.bloom = g;
     }
     w.goal = { x: h.X(T.H[0]), y: PLAT, z: h.Z(T.H[1]), r: 3.3 };
+    // C-P3: walkable floor briar perimeter (y=0..4.5, below PLAT, no occluder) + climbable root ladders within 8 m of every floor spot
+    {
+      const FLOOR_POLY = [
+        [-5, -19], [5, -19],
+        [21, 5], [21, 53],
+        [8, 64.5], [-8, 64.5],
+        [-21, 53], [-21, 5],
+      ];
+      w.floorPoly = FLOOR_POLY;
+      const briarGeos = [];
+      for (let i = 0; i < FLOOR_POLY.length; i++) {
+        const [ax, az] = FLOOR_POLY[i], [bx, bz] = FLOOR_POLY[(i + 1) % FLOOR_POLY.length];
+        const dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz), yaw = Math.atan2(dx, dz);
+        let nx = dz / L, nz = -dx / L;
+        const mx = (ax + bx) * 0.5, mz = (az + bz) * 0.5;
+        if (nx * mx + nz * (mz - 22) < 0) { nx = -nx; nz = -nz; }
+        h.col(mx + nx * 0.5, 0, mz + nz * 0.5, 1.0, 4.5, L + 0.8, yaw, { occlude: false });
+        const bg = K.boxGeo(0.7, 1.2, L + 0.4, 2);
+        bg.rotateY(yaw);
+        bg.translate(h.X(mx + nx * 0.35), 0.6, h.Z(mz + nz * 0.35));
+        briarGeos.push(bg);
+      }
+      const briarM = new THREE.MeshStandardMaterial({ color: 0x263428, roughness: 0.95, map: K.tex.bark });
+      const briarMesh = new THREE.Mesh(K.mergeGeos(briarGeos), briarM); briarMesh.receiveShadow = true; h.add(briarMesh);
+
+      const ROOT_LADDERS = [
+        { name: 'L_AB1', x: -5.6, z: -7 },
+        { name: 'L_AB2', x: -11.2, z: 0 },
+        { name: 'L_AE1', x: 5.6, z: -7 },
+        { name: 'L_AE2', x: 11.2, z: 0 },
+        { name: 'L_BC', x: -16, z: 16.5 },
+        { name: 'L_CD', x: -16, z: 39 },
+        { name: 'L_EF', x: 16, z: 16.5 },
+        { name: 'L_FG', x: 16, z: 39 },
+        { name: 'L_W1', x: -8.5, z: 6, from: [-16, 6] },
+        { name: 'L_W2', x: -8.5, z: 16.5, from: [-16, 16.5] },
+        { name: 'L_W3', x: -8.5, z: 28, from: [-16, 28] },
+        { name: 'L_W4', x: -8.5, z: 39, from: [-16, 39] },
+        { name: 'L_W5', x: -8.5, z: 50, from: [-16, 50] },
+        { name: 'L_E1', x: 8.5, z: 6, from: [16, 6] },
+        { name: 'L_E2', x: 8.5, z: 16.5, from: [16, 16.5] },
+        { name: 'L_E3', x: 8.5, z: 28, from: [16, 28] },
+        { name: 'L_E4', x: 8.5, z: 39, from: [16, 39] },
+        { name: 'L_E5', x: 8.5, z: 50, from: [16, 50] },
+        { name: 'L_DN', x: -5.5, z: 59, from: [-8.5, 50] },
+        { name: 'L_GN', x: 5.5, z: 59, from: [8.5, 50] },
+        { name: 'L_DNW', x: -15.5, z: 56, from: [-16, 50] },
+        { name: 'L_GNE', x: 15.5, z: 56, from: [16, 50] },
+      ];
+      w.rootLadders = ROOT_LADDERS.map(l => ({ name: l.name, x: h.X(l.x), z: h.Z(l.z) }));
+      const rootGeos = [], vineGeos = [], spurGeos = [], vineArtCurves = [];
+      for (const rl of ROOT_LADDERS) {
+        // Climbable cylinder: stops blocking above PLAT so Foto steps cleanly onto the bough landing at y=PLAT
+        h.cyl(rl.x, rl.z, 0.55, 0, PLAT + 0.2, { climb: true, climbTop: PLAT + 0.45 });
+        // Landing pad at bough/bridge height (no occluder so light rules stay unchanged)
+        h.col(rl.x, PLAT - 0.25, rl.z, 2.4, 0.25, 2.4, 0, { thin: true, occlude: false, surface: 'wood' });
+        const padG = K.boxGeo(2.4, 0.22, 2.4, 2); padG.translate(h.X(rl.x), PLAT - 0.11, h.Z(rl.z)); spurGeos.push(padG);
+        if (rl.from) {
+          const [fx, fz] = rl.from, dx = rl.x - fx, dz = rl.z - fz, L = Math.hypot(dx, dz), yaw = Math.atan2(dx, dz);
+          const mx = (fx + rl.x) * 0.5, mz = (fz + rl.z) * 0.5;
+          h.col(mx, PLAT - 0.25, mz, 1.8, 0.25, L, yaw, { thin: true, occlude: false, surface: 'wood' });
+          const sg = K.boxGeo(1.8, 0.22, L, 2); sg.rotateY(yaw); sg.translate(h.X(mx), PLAT - 0.11, h.Z(mz)); spurGeos.push(sg);
+        }
+        // Visual root column + glowing climb vine spiral
+        const rg = new THREE.CylinderGeometry(0.32, 0.48, PLAT, 7); rg.translate(h.X(rl.x), PLAT * 0.5, h.Z(rl.z)); rootGeos.push(rg);
+        const vp = [];
+        for (let i = 0; i <= 26; i++) {
+          const u = i / 26, a = u * Math.PI * 6, rad = 0.54 - u * 0.06;
+          vp.push(new V3(h.X(rl.x) + Math.cos(a) * rad, 0.15 + u * (PLAT - 0.1), h.Z(rl.z) + Math.sin(a) * rad));
+        }
+        vineGeos.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(vp), 36, 0.065, 5, false));
+        if (K.vines) vineArtCurves.push(K.vines.spiral(new V3(h.X(rl.x), 0, h.Z(rl.z)), 0.56, PLAT, 2.4));
+      }
+      const rootM = new THREE.MeshStandardMaterial({ color: 0x5c4636, roughness: 0.95, map: K.tex.bark });
+      const rm = new THREE.Mesh(K.mergeGeos(rootGeos), rootM); rm.receiveShadow = true; h.add(rm);
+      const vm = new THREE.Mesh(K.mergeGeos(vineGeos), K.mat.vine); h.add(vm);
+      const sm = new THREE.Mesh(K.mergeGeos(spurGeos), K.mat.wood); sm.receiveShadow = true; h.add(sm);
+      if (K.vines && vineArtCurves.length) h.add(K.vines.build(vineArtCurves, { seed: 47, radius: 0.055, leafEvery: 0.6, leafSize: 0.32, flowers: 0.08 }));
+
+      // C-P2(b): 0.3 m high lip colliders (thin box, no occluder, surface 'wood') along Canopy platform & bridge edges
+      const lipGeos = [];
+      const subtractIntervals = (base, cuts) => {
+        let segs = [base];
+        for (const [c0, c1] of cuts) {
+          const next = [];
+          for (const [a, b] of segs) {
+            if (c1 <= a || c0 >= b) next.push([a, b]);
+            else { if (c0 > a + 0.2) next.push([a, c0]); if (c1 < b - 0.2) next.push([c1, b]); }
+          }
+          segs = next;
+        }
+        return segs.filter(([a, b]) => b - a >= 0.25);
+      };
+      const allBridgePairs = [['A', 'B'], ['A', 'E'], ['B', 'C'], ['C', 'D'], ['E', 'F'], ['F', 'G'], ['G', 'H'], ['D', 'H']];
+      const platOpenings = {};
+      for (const k of 'ABCDEFGH') platOpenings[k] = [];
+      for (const [a, b] of allBridgePairs) {
+        const [ax, az] = T[a], [bx, bz] = T[b], L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L;
+        const scaleA = 2.8 / Math.max(Math.abs(ux), Math.abs(uz));
+        platOpenings[a].push([ux * scaleA, uz * scaleA, 1.4]);
+        platOpenings[b].push([-ux * scaleA, -uz * scaleA, 1.4]);
+      }
+      for (const rl of ROOT_LADDERS) {
+        if (!rl.from) continue;
+        for (const k of 'ABCDEFGH') {
+          if (Math.hypot(rl.from[0] - T[k][0], rl.from[1] - T[k][1]) < 0.5) {
+            const dx = rl.x - T[k][0], dz = rl.z - T[k][1], L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L;
+            const sc = 2.8 / Math.max(Math.abs(ux), Math.abs(uz));
+            platOpenings[k].push([ux * sc, uz * sc, 1.3]);
+          }
+        }
+      }
+      for (const k of 'ABCDEFGH') {
+        const [tx, tz] = T[k], ops = platOpenings[k];
+        // Horizontal edges (North z=+2.8, South z=-2.8)
+        for (const sz of [-1, 1]) {
+          const ez = sz * 2.82;
+          const cuts = ops.filter(([, oz]) => Math.abs(oz - sz * 2.8) < 0.65).map(([ox, , hw]) => [ox - hw, ox + hw]);
+          for (const [x0, x1] of subtractIntervals([-2.8, 2.8], cuts)) {
+            const len = x1 - x0, cx = tx + (x0 + x1) * 0.5, cz = tz + ez;
+            h.col(cx, PLAT, cz, len, 0.3, 0.14, 0, { thin: true, lip: true, occlude: false, surface: 'wood' });
+            const lg = K.boxGeo(len, 0.22, 0.12, 1.5); lg.translate(h.X(cx), PLAT + 0.11, h.Z(cz)); lipGeos.push(lg);
+          }
+        }
+        // Vertical edges (East x=+2.8, West x=-2.8)
+        for (const sx of [-1, 1]) {
+          const ex = sx * 2.82;
+          const cuts = ops.filter(([ox]) => Math.abs(ox - sx * 2.8) < 0.65).map(([, oz, hw]) => [oz - hw, oz + hw]);
+          for (const [z0, z1] of subtractIntervals([-2.8, 2.8], cuts)) {
+            const len = z1 - z0, cx = tx + ex, cz = tz + (z0 + z1) * 0.5;
+            h.col(cx, PLAT, cz, 0.14, 0.3, len, 0, { thin: true, lip: true, occlude: false, surface: 'wood' });
+            const lg = K.boxGeo(0.12, 0.22, len, 1.5); lg.translate(h.X(cx), PLAT + 0.11, h.Z(cz)); lipGeos.push(lg);
+          }
+        }
+      }
+      if (lipGeos.length) {
+        const lm = new THREE.Mesh(K.mergeGeos(lipGeos), K.mat.darkwood); lm.receiveShadow = true; h.add(lm);
+      }
+      // Static bridge side lips (0.3 m high, leaving openings at platforms and root-ladder landings)
+      const addBridgeLips = (ax, az, bx, bz) => {
+        const dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L, yaw = Math.atan2(dx, dz);
+        const c = Math.cos(yaw), s = Math.sin(yaw);
+        const cuts = [];
+        for (const k of 'ABCDEFGH') {
+          const [tx, tz] = T[k];
+          for (let d = 0; d <= L; d += 0.5) {
+            const px = ax + ux * d, pz = az + uz * d;
+            if (Math.abs(px - tx) <= 2.9 && Math.abs(pz - tz) <= 2.9) cuts.push([d - 0.5, d + 0.5]);
+          }
+        }
+        for (const rl of ROOT_LADDERS) {
+          const t = (rl.x - ax) * ux + (rl.z - az) * uz;
+          const perp = Math.abs((rl.x - ax) * (-uz) + (rl.z - az) * ux);
+          if (perp < 2.2 && t >= -1.5 && t <= L + 1.5) cuts.push([t - 1.55, t + 1.55]);
+        }
+        for (const [d0, d1] of subtractIntervals([0, L], cuts)) {
+          const segL = d1 - d0, dm = (d0 + d1) * 0.5;
+          const mx = ax + ux * dm, mz = az + uz * dm;
+          for (const side of [-1, 1]) {
+            h.col(mx + c * side * 0.9, PLAT, mz - s * side * 0.9, 0.14, 0.3, segL, yaw, { thin: true, lip: true, occlude: false, surface: 'wood' });
+          }
+        }
+      };
+      for (const [a, b] of [['A', 'B'], ['A', 'E'], ['B', 'C'], ['C', 'D'], ['E', 'F'], ['F', 'G']]) {
+        const [ax, az] = T[a], [bx, bz] = T[b], L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L;
+        addBridgeLips(ax + ux * 2.4, az + uz * 2.4, bx - ux * 2.4, bz - uz * 2.4);
+      }
+      { // Broken bridge G-H stubs (lips on sides only, broken ends stay open)
+        const [ax, az] = T.G, [bx, bz] = T.H, L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L;
+        const x1 = ax + ux * 2.4, z1 = az + uz * 2.4, x2 = bx - ux * 2.4, z2 = bz - uz * 2.4;
+        const g0 = 0.5 - 0.62 / 2, g1 = 0.5 + 0.62 / 2;
+        addBridgeLips(x1, z1, x1 + (x2 - x1) * g0, z1 + (z2 - z1) * g0);
+        addBridgeLips(x1 + (x2 - x1) * g1, z1 + (z2 - z1) * g1, x2, z2);
+      }
+      // Bough spur & root-ladder landing pad 0.3 m lips (leave connected spur/bridge sides open; climbing clears entry lip)
+      for (const rl of ROOT_LADDERS) {
+        if (!rl.from) continue;
+        const [fx, fz] = rl.from, dx = rl.x - fx, dz = rl.z - fz, L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L, yaw = Math.atan2(dx, dz);
+        const c = Math.cos(yaw), s = Math.sin(yaw);
+        // Spur side lips (trimmed away from parent platform/bridge and landing pad)
+        const trim0 = 1.6, trim1 = 1.25;
+        if (L > trim0 + trim1 + 0.4) {
+          const segL = L - trim0 - trim1, dm = trim0 + segL * 0.5;
+          const mx = fx + ux * dm, mz = fz + uz * dm;
+          for (const side of [-1, 1]) {
+            h.col(mx + c * side * 0.92, PLAT, mz - s * side * 0.92, 0.14, 0.3, segL, yaw, { thin: true, lip: true, occlude: false, surface: 'wood' });
+          }
+        }
+        // Landing pad outer edges (skip any edge where an incoming/outgoing spur exits)
+        const exits = [[-ux, -uz]];
+        for (const rl2 of ROOT_LADDERS) {
+          if (rl2.from && Math.hypot(rl2.from[0] - rl.x, rl2.from[1] - rl.z) < 0.5) {
+            const ex = rl2.x - rl.x, ez = rl2.z - rl.z, eL = Math.hypot(ex, ez) || 1;
+            exits.push([ex / eL, ez / eL]);
+          }
+        }
+        const padEdges = [
+          { nx: 0, nz: 1, cx: rl.x, cz: rl.z + 1.22, w: 2.4, d: 0.14 },
+          { nx: 0, nz: -1, cx: rl.x, cz: rl.z - 1.22, w: 2.4, d: 0.14 },
+          { nx: 1, nz: 0, cx: rl.x + 1.22, cz: rl.z, w: 0.14, d: 2.4 },
+          { nx: -1, nz: 0, cx: rl.x - 1.22, cz: rl.z, w: 0.14, d: 2.4 },
+        ];
+        for (const pe of padEdges) {
+          if (exits.some(([ex, ez]) => ex * pe.nx + ez * pe.nz > 0.5)) continue;
+          h.col(pe.cx, PLAT, pe.cz, pe.w, 0.3, pe.d, 0, { thin: true, lip: true, occlude: false, surface: 'wood' });
+        }
+      }
+    }
     w.nav = buildNavL1(K, h, w);
   };
   def.reset = (w) => { w.sw = def.swInit(); w.hintD = false; w.hintG = false; def.apply(w, null, 0, true); w.drawbridge.piv.rotation.x = w.drawbridge.ang; w.lever.set(false); };
@@ -271,28 +486,29 @@ const L1 = (() => {
     w.bloom.rotation.y += dt * 0.5;
     const P = K.P;
     if (!w.hintD && !w.sw[0] && Math.hypot(P.pos.x - (OX + T.D[0]), P.pos.z - (OZ + T.D[1])) < 4 && P.pos.y > 6) { w.hintD = true; K.flashHint('The Heartwood\'s branch-bridge is raised. Its root-bell lever hangs on the far north-east tree.', 5); }
-    if (!w.hintG && Math.hypot(P.pos.x - (OX + T.G[0]), P.pos.z - (OZ + T.G[1])) < 4 && P.pos.y > 6) { w.hintG = true; K.flashHint('The old east bridge has fallen. The root-bell lever is here (F).', 4); }
+    if (!w.hintG && Math.hypot(P.pos.x - (OX + T.G[0]), P.pos.z - (OZ + T.G[1])) < 4 && P.pos.y > 6) { w.hintG = true; K.flashHint(`The old east bridge has fallen. The root-bell lever is here (${K.ctl?.touch ? 'tap Use' : 'F'}).`, 4); }
   };
   function buildNavL1(K, h, w) {
     const PLAT = K.PLAT, nodes = [], edges = [], id = {};
     const N = (name, x, y, z, extra = {}) => { id[name] = nodes.length; nodes.push({ name, p: [h.X(x), y, h.Z(z)], ...extra }); return id[name]; };
     const E = (a, b, kind = 'walk', extra = {}) => edges.push({ a: id[a], b: id[b], kind, ...extra });
-    const CORN = [[2.1, 2.1], [-2.1, 2.1], [-2.1, -2.1], [2.1, -2.1]];
+    // C-P2(a): Canopy wait nodes sit >= 1.5 m inside the 5.6x5.6 platform edges (hw=2.8 -> 2.8 - 1.25 = 1.55 m; 2.8 - 1.28 = 1.52 m)
+    const CORN = [[1.25, 1.25], [-1.25, 1.25], [-1.25, -1.25], [1.25, -1.25]];
     for (const k of 'ABCDEFGH') { CORN.forEach(([dx, dz], i) => N(`${k}c${i}`, T[k][0] + dx, PLAT, T[k][1] + dz)); for (let i = 0; i < 4; i++) E(`${k}c${i}`, `${k}c${(i + 1) % 4}`); }
-    const end = (a, b) => { const [ax, az] = T[a], [bx, bz] = T[b], L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L; const nm = `${a}>${b}`; N(nm, ax + ux * 2.6, PLAT, az + uz * 2.6);
+    const end = (a, b) => { const [ax, az] = T[a], [bx, bz] = T[b], L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L; const nm = `${a}>${b}`; N(nm, ax + ux * 2.6, PLAT, az + uz * 2.6, { noWait: true });
       CORN.forEach(([dx, dz], i) => { if (dx * ux + dz * uz > 0.5) E(nm, `${a}c${i}`); }); return nm; };
     const link = (a, b, extra) => { const e1 = end(a, b), e2 = end(b, a); E(e1, e2, 'walk', extra); };
     link('A', 'B'); link('A', 'E'); link('B', 'C'); link('C', 'D'); link('E', 'F'); link('F', 'G');
     link('D', 'H', { gate: (w2, sw) => !!sw[0], gateName: 'Heartwood branch-bridge' });
-    N('start', T.A[0] + 2.7, PLAT, T.A[1] + 1.8); E('start', 'Ac0'); E('start', 'Ac1');
+    N('start', T.A[0] + 2.7, PLAT, T.A[1] + 1.8, { noWait: true }); E('start', 'Ac0'); E('start', 'Ac1');
     nodes[id.Gc0].act = { sw: 0, kind: 'toggle', label: 'pull the root-bell lever' };
     // the floor: climb up any vined trunk (from its south side), drop off any platform corner; walk around the Elder wall
     const floorNodes = [];
     for (const k of 'ABCDEFG') {
-      N(`${k}base`, T[k][0], 0, T[k][1] - 1.75); N(`${k}top`, T[k][0], PLAT + 0.15, T[k][1] - 1.75);
+      N(`${k}base`, T[k][0], 0, T[k][1] - 1.75); N(`${k}top`, T[k][0], PLAT + 0.15, T[k][1] - 1.75, { noWait: true });
       E(`${k}base`, `${k}top`, 'climb', { one: true, trunk: [h.X(T[k][0]), h.Z(T[k][1])] }); E(`${k}top`, `${k}c2`, 'walk', { one: true }); E(`${k}top`, `${k}c3`, 'walk', { one: true });
       floorNodes.push(`${k}base`);
-      for (let i = 0; i < 4; i++) { const [dx, dz] = CORN[i]; const o = `${k}o${i}`, f = `${k}f${i}`; N(o, T[k][0] + dx * 1.62, PLAT, T[k][1] + dz * 1.62); N(f, T[k][0] + dx * 1.62, 0, T[k][1] + dz * 1.62);
+      for (let i = 0; i < 4; i++) { const [dx, dz] = CORN[i]; const o = `${k}o${i}`, f = `${k}f${i}`; N(o, T[k][0] + Math.sign(dx) * 1.28, PLAT, T[k][1] + Math.sign(dz) * 1.28); N(f, T[k][0] + Math.sign(dx) * 3.4, 0, T[k][1] + Math.sign(dz) * 3.4);
         E(`${k}c${i}`, o, 'walk', { one: true }); E(o, f, 'drop', { one: true }); E(f, `${k}base`); floorNodes.push(f); }
     }
     for (const [nm, x, z] of [['n1', -7, 63], ['n2', 7, 63], ['s1', -7, -9], ['s2', 7, -9], ['hb', 0, 64]]) { N(nm, x, 0, z); floorNodes.push(nm); }
@@ -585,7 +801,7 @@ const L2 = (() => {
       for (const m of w.ghostCur) m.visible = false;
       for (const m of w.ghostNext) m.visible = false;
     }
-    if (!w.hint1 && Math.hypot(P.pos.x - (OX + cx(Kc[0])), P.pos.z - (OZ + cz(Kc[1]))) < 6) { w.hint1 = true; K.flashHint(w.eyeLit ? 'The sun-eye is drinking sunlight from the well above. Turn it with F.' : 'The sun-eye is dull: the sun is not yet high enough to shine down its well. Turn it with F.', 5); }
+    if (!w.hint1 && Math.hypot(P.pos.x - (OX + cx(Kc[0])), P.pos.z - (OZ + cz(Kc[1]))) < 6) { w.hint1 = true; const u = K.ctl ? K.ctl.use : 'F'; K.flashHint(w.eyeLit ? `The sun-eye is drinking sunlight from the well above. Turn it with ${u}.` : `The sun-eye is dull: the sun is not yet high enough to shine down its well. Turn it with ${u}.`, 5); }
     if (!w.hint2 && Math.hypot(P.pos.x - (OX + cx(1)), P.pos.z - (OZ + cz(6))) < 6) { w.hint2 = true; K.flashHint('A skylight well above this tunnel. Its light reaches the floor only at certain hours.', 5); }
   };
   return def;
@@ -699,7 +915,8 @@ const L3 = (() => {
       nudgePos: h.v(cx(GATES.n.c[0]), 3.5, cz(GATES.n.c[1])),
       label: () => w.sw[0] ? 'reset the dawn lever (seal the North gate)' : 'pull the dawn lever',
       use: () => { w.sw[0] ^= 1; }, say: () => w.sw[0] ? 'Stone grinds far away: the North gate\'s seal is lifted. It will open at noon.' : 'The North gate is sealed again.' });
-    // the Noon Shrine lamp in the north wing, the Sun Altar in the east cloister
+    // the Hour-stone Lamp in the middle of the Court of Hours, Noon Shrine in the north wing, Sun Altar in the east cloister
+    h.lamp(cx(Oc[0]), 0, cz(Oc[1]) + 7.5, 'shrine', 'Hour-stone Lamp', [1.6, 0]);
     h.lamp(cx(Lc[0]), 0, cz(Lc[1]) + 1.6, 'shrine', 'Noon Shrine', [1.6, -1.6]);
     { const g = new THREE.Group(); g.position.set(h.X(cx(Ac[0])), 0, h.Z(cz(Ac[1]))); h.add(g);
       if (K.lib?.has('Altar')) g.add(K.lib.clone('Altar'));
@@ -804,7 +1021,7 @@ const L4 = (() => {
     // v6.3: keep decorative island rocks off bridge/ramp mouths, start, lamp, anchors, goal
     const isleClear = [
       [0, 2.5], [-3, -3], [0, 7], [4, 6], [0, 25], [-7, 34], [6.5, 38],
-      [-22, 38], [-28, 46], [-28, 62], [-22, 73], [11, 42], [12, 50],
+      [-22, 38], [-28, 46], [-28, 62], [-22, 73], [11, 42], [10.5, 45.5], [12, 50],
       [15.5, 46.5], [12, 62], [15, 74], [2, 94], [15, 90], [10, 98],
     ];
     const isleRockSpec = { Rock_A: [1.45, 2.1], Rock_B: [1.3, 1.85], Rock_C: [1.55, 2.2] };
@@ -815,10 +1032,11 @@ const L4 = (() => {
       const isleName = (k.charCodeAt(0) % 2 ? 'Island_A' : 'Island_B');
       if (K.lib?.has(isleName)) {
         const lod = isleName + '_LOD1';
-        K.artInst(K.quality === 'low' && K.lib.has(lod) ? lod : isleName, { x: h.X(x), y, z: h.Z(z), yaw: K.rand() * 6.28, sx: hs * 1.0, sy: hs * 0.9, sz: hs * 1.0 }, { lod1: lod, lodDist: 90, cast: true, receive: true });
+        // Island_A/B local top radius reaches ~1.05; scale by 0.97*hs (v6.4: measured top-ring radius ~1.04) so visual edge matches the hs box within ±0.15 m on every island
+        K.artInst(K.quality === 'low' && K.lib.has(lod) ? lod : isleName, { x: h.X(x), y, z: h.Z(z), yaw: K.rand() * 6.28, sx: hs * 0.97, sy: hs * 0.9, sz: hs * 0.97 }, { lod1: lod, lodDist: 90, cast: true, receive: true });
       } else {
         h.add(top);
-        const under = new THREE.Mesh(new THREE.CylinderGeometry(hs * 1.35, 0.6, hs * 2.6, 7, 3), rockM); under.position.set(h.X(x), y - 0.6 - hs * 1.3, h.Z(z)); under.scale.set(1, 1, 1); under.castShadow = true; h.add(under);
+        const under = new THREE.Mesh(new THREE.CylinderGeometry(hs * 1.0, 0.6, hs * 2.6, 7, 3), rockM); under.position.set(h.X(x), y - 0.6 - hs * 1.3, h.Z(z)); under.scale.set(1, 1, 1); under.castShadow = true; h.add(under);
         const pg = under.geometry.attributes.position; for (let i = 0; i < pg.count; i++) { const yy = pg.getY(i); if (yy < hs * 1.25) { pg.setX(i, pg.getX(i) * K.rr(0.8, 1.15)); pg.setZ(i, pg.getZ(i) * K.rr(0.8, 1.15)); } } under.geometry.computeVertexNormals();
       }
       // v6.3: fixed Rock_A on Island B at world (3973, 44.5) with tight colCyl (stays under storm bank)
@@ -909,8 +1127,9 @@ const L4 = (() => {
     { const sm = new THREE.MeshStandardMaterial({ color: 0x5a5f72, roughness: 1, emissive: 0x20243a, emissiveIntensity: 0.4, flatShading: true });
       for (let i = 0; i < 34; i++) { const r = K.rr(3.5, 6.5); const m = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), sm); m.position.set(h.X(-29 + K.rr(-15, 15)), K.rr(26.5, 28.5), h.Z(57 + K.rr(-25, 25))); m.scale.y = 0.55; m.castShadow = true; h.add(m); }
       w.storm = []; for (let i = 0; i < 3; i++) { const L = new THREE.PointLight(0xb8c8ff, 0, 60, 1.2); L.position.set(h.X(-29 + (i - 1) * 12), 24, h.Z(45 + i * 12)); h.add(L); w.storm.push(L); } }
-    // lamp on the start isle, the goal bloom on the Zenith isle
+    // lamps on the start isle and Fin Lee (Island C), goal bloom on the Zenith isle
     h.lamp(-3, 20, -3, 'shrine', 'Skyhearth', [1.6, 1.6]);
+    h.lamp(10.5, 12, 45.5, 'shrine', 'Fin Lee Lamp', [1.6, -0.5]);
     { const [x, z, , y] = ISLES.G; const g = new THREE.Group(); g.position.set(h.X(x), y, h.Z(z)); h.add(g);
       const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.2, 2.2, 6), new THREE.MeshStandardMaterial({ color: 0x4a8a4a })); stem.position.y = 1.1; g.add(stem);
       const bloom = new THREE.Group(); bloom.position.y = 2.4; g.add(bloom);
@@ -1078,7 +1297,7 @@ const LT = (() => {
     const m2 = new THREE.Mesh(K.mergeGeos(mgeos), mossM); m2.castShadow = m2.receiveShadow = true; h.add(m2);
     // vine roofs: east path roof leaves a strip open on the east side, west path roof on the west side, hall fully roofed
     const roofM = new THREE.MeshStandardMaterial({ color: 0x4f7a3a, roughness: 1, map: K.tex.stone });
-    const roof = (x0, x1, z0, z1) => { h.occBox((x0 + x1) / 2, RY, (z0 + z1) / 2, x1 - x0, 0.8, z1 - z0, 0); const g = K.boxGeo(x1 - x0, 0.8, z1 - z0, 2); g.translate(h.X((x0 + x1) / 2), RY + 0.4, h.Z((z0 + z1) / 2)); return g; };
+    const roof = (x0, x1, z0, z1) => { h.occBox((x0 + x1) / 2, RY, (z0 + z1) / 2, x1 - x0, 0.8, z1 - z0, 0); const g = K.boxGeo(x1 - x0, 0.58, z1 - z0, 2); g.translate(h.X((x0 + x1) / 2), RY + 0.29, h.Z((z0 + z1) / 2)); return g; };
     const rg = [roof(22, 29, 5, 45), roof(6, 13, 5, 45), roof(10, 25, 45, 50)];   // hall roof leaves the two corner cells open
     const rm = new THREE.Mesh(K.mergeGeos(rg), roofM); rm.castShadow = true; rm.receiveShadow = true; h.add(rm);
     // trailing vines along the open edges (decor)
@@ -1120,12 +1339,13 @@ const LT = (() => {
   def.tick = (w, K, dt, t) => {
     w.bloom.rotation.y += dt * 0.6; w.tt += dt; w.warns = [];
     const P = K.P, px = P.pos.x - OX, pz = P.pos.z - OZ, f = t / def.day, nearL = Math.hypot(px - cx(Lc[0]), pz - cz(Lc[1])) < 4.5;
-    if (w.stage === 0 && w.tt > 1.5) { w.stage = 1; K.flashHint('Walk north along the sunlit strip of the east path (W). Stay in the light.', 6); }
+    const c = K.ctl || { touch: false, act: 'Press', rest: 'E' };
+    if (w.stage === 0 && w.tt > 1.5) { w.stage = 1; K.flashHint(`Walk north along the sunlit strip of the east path (${c.touch ? 'move with the stick' : 'W'}). Stay in the light.`, 6); }
     else if (w.stage === 1 && nearL) { w.stage = 2; w.tl = w.tt; }
-    else if (w.stage === 2 && w.tt - w.tl > 2.5) { w.stage = 3; K.flashHint('A lamp keeps Foto lit. Press E to wait here: time flows faster while the sun moves. Watch the sundial (top right).', 8); }
+    else if (w.stage === 2 && w.tt - w.tl > 2.5) { w.stage = 3; K.flashHint(`A lamp keeps Foto lit. ${c.act} ${c.rest} to wait here: time flows faster while the sun moves. Watch the sundial (top right).`, 8); }
     else if (w.stage === 3 && f > 0.44) { w.stage = 4; K.flashHint('The east path has fallen into shade behind you. Keep waiting for the sun to reach the west path.', 6); }
     else if (w.stage >= 3 && w.stage <= 4 && f > w.wOpen + 0.005) { w.stage = 5; K.flashHint('The west path is in sunlight now! Walk west, then south to the First Bloom.', 7); }
-    if (!w.early && w.stage >= 2 && w.stage < 5 && px < 14 && f < w.wOpen) { w.early = true; K.flashHint('The west path is still in shade. Go back to the lamp and wait (E) until the sun swings west.', 6); }
+    if (!w.early && w.stage >= 2 && w.stage < 5 && px < 14 && f < w.wOpen) { w.early = true; K.flashHint(`The west path is still in shade. Go back to the lamp and wait (${c.touch ? 'tap Rest' : 'E'}) until the sun swings west.`, 6); }
   };
   return def;
 })();

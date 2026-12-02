@@ -35,6 +35,12 @@ export function qualityLabel(q, isTouch) {
   return isTouch ? `Graphics: ${name} (tap Gfx to switch)` : `Graphics: ${name} (Q to switch)`;
 }
 
+export function controlLabels(tp = touch.isTouch) {
+  return tp
+    ? { touch: true, act: 'Tap', actL: 'tap', rest: 'Rest', use: 'Use', next: 'Next' }
+    : { touch: false, act: 'Press', actL: 'press', rest: 'E', use: 'F', next: 'Enter' };
+}
+
 export const MOBILE_PRESET = {
   pixelRatioCap: 1,
   shadowMap: 1024,
@@ -134,7 +140,8 @@ function promoteTouch() {
   if (!touch.isTouch) {
     touch.isTouch = true;
     syncTouchClasses();
-    if (apiRef && typeof apiRef.getState === 'function' && apiRef.getState() === 'play') touch.show();
+    if (apiRef && typeof apiRef.onTouchChange === 'function') apiRef.onTouchChange();
+    else if (apiRef && typeof apiRef.getState === 'function' && apiRef.getState() === 'play') touch.show();
   }
 }
 
@@ -465,11 +472,12 @@ export const touch = {
   },
 
   show() {
-    if (elTouch || (elTouch = document.getElementById('touch'))) elTouch.classList.remove('hidden');
     if (typeof document !== 'undefined') {
       document.documentElement.classList.add('touch');
       if (document.body) document.body.classList.add('touch');
     }
+    const modalOpen = typeof document !== 'undefined' && document.body && document.body.classList.contains('modal-open');
+    if (!modalOpen && (elTouch || (elTouch = document.getElementById('touch')))) elTouch.classList.remove('hidden');
   },
 
   hide() {
@@ -522,20 +530,24 @@ export const touch = {
     if (!touch.isTouch || !text || typeof text !== 'string') return text;
     return text
       // "Move or press E" / "E or move"
-      .replace(/\bMove or press\s+(<[^>]+>)?E(<\/[^>]+>)?\b/gi, (_, o = '', c = '') => `Move or tap ${o}E${c}`)
-      .replace(/\bE or move\b/gi, 'Move or tap E')
-      // "Press E" / "press <b>E</b>"
-      .replace(/\b(P|p)ress\s+(<[^>]+>)?E(<\/[^>]+>)?\b/g, (_, p, o = '', c = '') => `${p === 'P' ? 'T' : 't'}ap ${o}E${c}`)
-      // "Press F" / "press <b>F</b>" / "Tap F"
+      .replace(/\bMove or (?:press|tap)\s+(<[^>]+>)?E(<\/[^>]+>)?\b/gi, (_, o = '', c = '') => `Move or tap ${o}Rest${c}`)
+      .replace(/\bE or move\b/gi, 'tap Rest or move')
+      // "Press/Tap/Hold/Release E"
+      .replace(/\b(P|p)ress\s+(<[^>]+>)?E(<\/[^>]+>)?\b/g, (_, p, o = '', c = '') => `${p === 'P' ? 'T' : 't'}ap ${o}Rest${c}`)
+      .replace(/\b(T|t)ap\s+(<[^>]+>)?E(<\/[^>]+>)?\b/g, (_, t, o = '', c = '') => `${t}ap ${o}Rest${c}`)
+      .replace(/\b(H|h)old\s+(<[^>]+>)?E(<\/[^>]+>)?\b/g, (_, h, o = '', c = '') => `${h}old ${o}Rest${c}`)
+      .replace(/\b(R|r)elease\s+(<[^>]+>)?E(<\/[^>]+>)?\b/g, (_, r, o = '', c = '') => `${r}elease ${o}Rest${c}`)
+      // "Press/Tap Enter"
+      .replace(/\b(P|p)ress\s+(<[^>]+>)?Enter(<\/[^>]+>)?\b/g, (_, p, o = '', c = '') => `${p === 'P' ? 'T' : 't'}ap ${o}Next${c}`)
+      .replace(/\b(T|t)ap\s+(<[^>]+>)?Enter(<\/[^>]+>)?\b/g, (_, t, o = '', c = '') => `${t}ap ${o}Next${c}`)
+      // "Press F" / "press <b>F</b>" / "Tap F" / "with F"
       .replace(/\b(P|p)ress\s+(<[^>]+>)?F(<\/[^>]+>)?\b/g, (_, p, o = '', c = '') => `${p === 'P' ? 'T' : 't'}ap ${o}Use${c}`)
       .replace(/\b(T|t)ap\s+(<[^>]+>)?F(<\/[^>]+>)?\b/g, (_, t, o = '', c = '') => `${t}ap ${o}Use${c}`)
       .replace(/\bwith\s+(<[^>]+>)?F(<\/[^>]+>)?\b/g, (_, o = '', c = '') => `with ${o}Use${c}`)
-      // "(F)" key hint
+      // "(F)" / "(W)" / "(E)" key hints
       .replace(/\s*\(F\)/g, ' (tap Use)')
-      // "(W)" key hint
       .replace(/\s*\(W\)/g, ' (move with the stick)')
-      // "wait (E)" / "waiting (E)" / "wait at a lamp (E)"
-      .replace(/\b(wait(?:ing)?(?:\s+at\s+a\s+lamp)?)\s*\(E\)/gi, (_, w) => `${w} (tap E)`)
+      .replace(/\s*\(E\)/g, ' (tap Rest)')
       // "R: restart · L: levels"
       .replace(/R:\s*restart\s*[·•]\s*L:\s*levels/gi, 'Menu for levels')
       // "click to lock"
