@@ -1,0 +1,37 @@
+diff --git a/game/audio-hooks.js b/game/audio-hooks.js
+index 5903f11..e00d5fd 100644
+--- a/game/audio-hooks.js
++++ b/game/audio-hooks.js
+@@ -25,6 +25,7 @@ const DEFAULT_HOOKS = Object.freeze({
+   setAmbienceGain: noop,      // (level 0..1, fadeSec)
+   setDreadMotif: noop,        // (level 0..1, fadeSec)
+   onRelightResolve: noop,     // ()
++  onClimbStep: noop,          // () one soft rustle per reach while climbing a vine
+ });
+ 
+ // Exact optional 4th-argument kinds from audio/v7/INTEGRATION.md.
+diff --git a/game/main.js b/game/main.js
+index 789598c..629878c 100644
+--- a/game/main.js
++++ b/game/main.js
+@@ -3003,7 +3003,7 @@ function animateFoto(dt, spd) {
+   const cur = foto.actions[clip]; if (cur) cur.timeScale = ts;
+   foto.update(dt);
+ }
+-let stepPhase = Math.PI * 0.6;
++let stepPhase = Math.PI * 0.6, climbPhase = Math.PI * 0.5;
+ function animate(dt) {
+   const celHop = (state === 'levelwon' || state === 'won') && celT > 0 ? Math.abs(Math.sin((1.6 - celT) * Math.PI * 2.5)) * 0.7 * clamp(celT / 1.2, 0, 1) : 0;
+   player.position.set(P.pos.x, P.pos.y + celHop, P.pos.z);
+@@ -3016,6 +3016,11 @@ function animate(dt) {
+   } else if (!P.ground || spd <= 0.6) {
+     stepPhase = Math.PI * 0.6;
+   }
++  // Vine climbing had no sound at all: one soft rustle per reach (v7audio.js onClimbStep).
++  if (dt > 0 && state === 'play' && P.climbing && !resting && !waiting && Math.abs(P.vel.y) + spd > 0.6) {
++    climbPhase += dt * 5.5;
++    if (climbPhase >= Math.PI) { climbPhase %= Math.PI; callAudioHook('onClimbStep'); }
++  } else climbPhase = Math.PI * 0.5;
+   body.position.y = 0.42 + bob; head.position.y = 0.68 + bob;
+   player.children.forEach(ch => { if (ch.name === 'leg') { const { s, f } = ch.userData; ch.rotation.x = P.ground ? Math.sin(animT * spd * 1.6 + (s * f > 0 ? 0 : Math.PI)) * 0.7 * Math.min(1, spd / 3) : 0.6 * f; } });
+   tail.forEach((t, i) => { t.rotation.y = Math.sin(animT * 3 - i * 0.6) * 0.25; t.rotation.x = i === 0 ? -0.5 : 0.1 + (P.ground ? 0 : 0.15); });

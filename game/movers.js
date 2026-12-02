@@ -2,6 +2,7 @@
 // Every mover pose is a pure function of (t = level clock seconds, sw = switch array).
 import { createZones, evalZoneHit } from './zones.js';
 import { callAudioHook, VALID_TELEGRAPH_KINDS } from './audio-hooks.js';
+import { createTriggerSystem } from './triggers.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -286,60 +287,109 @@ export function nearMover(mover, x, z, r, opts) {
   return true;
 }
 
-// Maze walls helper: oriented colBoxes + ONE merged mesh (one draw call)
+// Maze walls helper: oriented colBoxes + merged mesh(es) by castShadow bucket using vertex colors
 export function mazeWalls(K, w, spec, origin = [0, 0]) {
   if (!spec) return null;
   const specs = Array.isArray(spec) ? spec : [spec];
   const [OX, OZ] = origin;
   const { THREE } = K;
-  const meshes = [];
+  const castGeos = [], noCastGeos = [];
+  const tmpCol = new THREE.Color();
+  const tintGeo = (g, hex) => {
+    tmpCol.setHex(hex);
+    const n = g.attributes.position.count;
+    const cols = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) {
+      cols[i * 3] = tmpCol.r;
+      cols[i * 3 + 1] = tmpCol.g;
+      cols[i * 3 + 2] = tmpCol.b;
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+    return g;
+  };
   for (const sp of specs) {
     const H = sp.height ?? 3.2;
     const thick = sp.thick ?? 0.8;
-    const y0 = sp.y ?? 0;
+    const hasExplicitY = sp.y != null;
+    const baseY = sp.y ?? 0;
     const occlude = sp.occlude !== false;
+    const cast = sp.castShadow ?? occlude;
     const tr = sp.t ?? 0;
-    const geos = [];
+    const colHex = sp.color ?? 0xb8aea0;
+    const bucket = cast ? castGeos : noCastGeos;
     for (const seg of sp.segments || []) {
       const [x1, z1, x2, z2] = seg;
       const dx = x2 - x1, dz = z2 - z1, len = Math.hypot(dx, dz);
       if (len < 1e-4) continue;
       const yaw = Math.atan2(dx, dz);
       const cx = OX + (x1 + x2) * 0.5, cz = OZ + (z1 + z2) * 0.5;
-      K.colBox(cx, y0, cz, thick, H, len, yaw, { occlude, t: tr });
-      if (sp.umbral) {
-        (w._umbralWalls ||= []).push({ id: sp.id || 'umbral_wall', x: cx, z: cz, y0, y1: y0 + H, hw: thick * 0.5, hd: len * 0.5, c: Math.cos(yaw), s: Math.sin(yaw) });
+      let y0 = baseY, segH = H;
+      if (!hasExplicitY && w.terrain) {
+        const h1 = w.terrain.groundAt(OX + x1, OZ + z1);
+        const hm = w.terrain.groundAt(cx, cz);
+        const h2 = w.terrain.groundAt(OX + x2, OZ + z2);
+        const minY = Math.min(h1, hm, h2) - 0.5;
+        const maxY = Math.max(h1, hm, h2);
+        y0 = minY;
+        segH = (maxY - minY) + H;
       }
-      const g = K.boxGeo(thick, H, len, 2.5);
+      K.colBox(cx, y0, cz, thick, segH, len, yaw, { occlude, t: tr });
+      if (sp.umbral) {
+        (w._umbralWalls ||= []).push({ id: sp.id || 'umbral_wall', x: cx, z: cz, y0, y1: y0 + segH, hw: thick * 0.5, hd: len * 0.5, c: Math.cos(yaw), s: Math.sin(yaw) });
+      }
+      const g = K.boxGeo(thick, segH, len, 2.5);
       if (yaw) g.rotateY(yaw);
-      g.translate(cx, y0 + H * 0.5, cz);
-      geos.push(g);
+      g.translate(cx, y0 + segH * 0.5, cz);
+      bucket.push(tintGeo(g, colHex));
     }
     for (const rect of sp.rects || []) {
       const [rx, rz, rw, rd, ryaw = 0] = rect;
       const cx = OX + rx, cz = OZ + rz;
-      K.colBox(cx, y0, cz, rw, H, rd, ryaw, { occlude, t: tr });
-      if (sp.umbral) {
-        (w._umbralWalls ||= []).push({ id: sp.id || 'umbral_wall', x: cx, z: cz, y0, y1: y0 + H, hw: rw * 0.5, hd: rd * 0.5, c: Math.cos(ryaw), s: Math.sin(ryaw) });
+      let y0 = baseY, segH = H;
+      if (!hasExplicitY && w.terrain) {
+        const hm = w.terrain.groundAt(cx, cz);
+        const hMin = Math.min(
+          hm,
+          w.terrain.groundAt(cx - rw * 0.5, cz - rd * 0.5),
+          w.terrain.groundAt(cx + rw * 0.5, cz - rd * 0.5),
+          w.terrain.groundAt(cx - rw * 0.5, cz + rd * 0.5),
+          w.terrain.groundAt(cx + rw * 0.5, cz + rd * 0.5),
+        ) - 0.5;
+        y0 = hMin;
+        segH = (hm - hMin) + H;
       }
-      const g = K.boxGeo(rw, H, rd, 2.5);
+      K.colBox(cx, y0, cz, rw, segH, rd, ryaw, { occlude, t: tr });
+      if (sp.umbral) {
+        (w._umbralWalls ||= []).push({ id: sp.id || 'umbral_wall', x: cx, z: cz, y0, y1: y0 + segH, hw: rw * 0.5, hd: rd * 0.5, c: Math.cos(ryaw), s: Math.sin(ryaw) });
+      }
+      const g = K.boxGeo(rw, segH, rd, 2.5);
       if (ryaw) g.rotateY(ryaw);
-      g.translate(cx, y0 + H * 0.5, cz);
-      geos.push(g);
+      g.translate(cx, y0 + segH * 0.5, cz);
+      bucket.push(tintGeo(g, colHex));
     }
-    if (geos.length) {
-      const m = new THREE.MeshStandardMaterial({
-        color: sp.color ?? 0xb8aea0,
-        roughness: 0.92,
-        map: K.tex.stone,
-        normalMap: K.tex.stoneN,
-      });
-      const merged = new THREE.Mesh(K.mergeGeos(geos), m);
-      merged.castShadow = true;
-      merged.receiveShadow = true;
-      w.group.add(merged);
-      meshes.push(merged);
-    }
+  }
+  const meshes = [];
+  const makeMat = () => {
+    const m = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      vertexColors: true,
+      roughness: 0.92,
+      map: K.tex.stone,
+      normalMap: K.tex.stoneN,
+    });
+    if (K.v7EvilTint) K.v7EvilTint.patch(m);
+    return m;
+  };
+  let sharedMat = null;
+  for (const [geos, cast] of [[castGeos, true], [noCastGeos, false]]) {
+    if (!geos.length) continue;
+    if (!sharedMat) sharedMat = makeMat();
+    const merged = new THREE.Mesh(K.mergeGeos(geos), sharedMat);
+    merged.castShadow = cast;
+    merged.receiveShadow = true;
+    merged.name = cast ? 'MazeWalls_Cast' : 'MazeWalls_NoCast';
+    w.group.add(merged);
+    meshes.push(merged);
   }
   return meshes.length === 1 ? meshes[0] : meshes;
 }
@@ -349,6 +399,7 @@ const SAMPLES_LOW = [[0, 0.55, 0], [0, 0.9, 0]];
 
 function transmitAlong(K, ox, oy, oz, dx, dy, dz) {
   let T = 1;
+  if (K.terrain && K.terrain.occlude && K.terrain.raycastSun(ox, oy, oz, dx, dy, dz)) return 0;
   const occList = K.occ;
   for (let i = 0; i < occList.length; i++) {
     const o = occList[i];
@@ -430,7 +481,7 @@ export function resolveLevelParam(param, levels, sandboxLevels) {
 export function attachV7(K, w) {
   const def = w.def;
   if (!def) return null;
-  const hasV7 = !!(def.movers || def.suns || def.walls || def.startLamp || (def.drainMul != null) || def.clouds || def.zones || def.eclipse || def.braziers || def.rooms || def.moonpetals || def.moonpetalPools);
+  const hasV7 = !!(def.movers || def.suns || def.walls || def.startLamp || (def.drainMul != null) || def.clouds || def.zones || def.eclipse || def.braziers || def.rooms || def.moonpetals || def.moonpetalPools || def.triggers || def.terrain);
   if (!hasV7) return null;
 
   const { THREE, V3 } = K;
@@ -481,7 +532,7 @@ export function attachV7(K, w) {
         console.warn(`Lumen v7 startCheck: level "${def.id}" startLamp "${sl.lamp}" not found in w.lamps`);
       }
     } else {
-      const sy = sl.y ?? 0;
+      const sy = sl.y != null ? sl.y : (w.terrain ? w.terrain.groundAt(OX + sl.x, OZ + sl.z) : 0);
       K.lamp(OX + sl.x, sy, OZ + sl.z, sl.kind || 'shrine', sl.name || 'Start Lamp');
       lampEntry = K.lamps[K.lamps.length - 1];
     }
@@ -490,8 +541,8 @@ export function attachV7(K, w) {
       lampEntry.respawn = offset;
       w.startLamp = lampEntry;
       const sx = lampEntry.pos.x + offset[0];
-      const sy = lampEntry.pos.y;
       const sz = lampEntry.pos.z + offset[1];
+      const sy = w.terrain ? w.terrain.groundAt(sx, sz) : lampEntry.pos.y;
       const face = typeof sl.face === 'number' ? sl.face : inferStartFace(sx, sz);
       if (!def.start || sl.snap) {
         def.start = [sx, sy, sz, face];
@@ -614,6 +665,7 @@ export function attachV7(K, w) {
       threshold: sp.threshold ?? 0.26,
       motion: sp.motion || null,
       window: sp.window || (sp.motion && sp.motion.window) || [0, 1],
+      trigger: sp.trigger || null,
       sector: sp.sector || null,
       sectors,
       drivenByMover: false,
@@ -652,6 +704,7 @@ export function attachV7(K, w) {
   let triggeredOccludes = false;
   let sharedDrainMat = null;
   const lightMatCache = new Map();
+  const cloudBatches = new Map(); // key -> { sy, puffs, color, list: [{ m, r, tg }] }
 
   for (let i = 0; i < rawMovers.length; i++) {
     const spec = rawMovers[i];
@@ -726,19 +779,33 @@ export function attachV7(K, w) {
       w.group.add(meshObj);
       m.mesh = meshObj;
     } else if (kind === 'cloud') {
-      const built = buildCloudPuffs(K, tg);
+      const r = tg.r ?? 4;
+      const sy = tg.sy ?? 0.35;
+      const puffs = Math.max(1, tg.puffs ?? 5);
+      const col = tg.color ?? 0xffffff;
+      const defs = [{ ox: 0, oy: 0, oz: 0, pr: r * 0.72 }];
+      const ring = puffs - 1;
+      for (let i = 0; i < ring; i++) {
+        const a = (i / ring) * Math.PI * 2 + 0.35;
+        const dist = r * (0.46 + 0.08 * (i % 2));
+        const pr = r * (0.48 + 0.1 * ((i + 1) % 2));
+        const oy = ((i % 2) ? 0.1 : -0.06) * r * sy;
+        defs.push({ ox: Math.cos(a) * dist, oy, oz: Math.sin(a) * dist, pr });
+      }
       m.footprint = 'sph';
-      m.r = tg.r ?? 4;
-      m.puffDefs = built.defs;
+      m.r = r;
+      m.puffDefs = defs;
       m.occList = [];
       const tr = tg.t ?? 0.15;
-      for (const d of built.defs) {
-        const o = { type: 'sph', x: OX + d.ox, y: d.oy, z: OZ + d.oz, r: d.pr, sy: built.sy, t: tr };
+      for (const d of defs) {
+        const o = { type: 'sph', x: OX + d.ox, y: d.oy, z: OZ + d.oz, r: d.pr, sy, t: tr };
         w.occ.push(o);
         m.occList.push(o);
       }
-      w.group.add(built.mesh);
-      m.mesh = built.mesh;
+      const key = `${puffs}|${sy}|${col}`;
+      let cb = cloudBatches.get(key);
+      if (!cb) cloudBatches.set(key, cb = { sy, puffs, color: col, list: [] });
+      cb.list.push({ m, r, tg });
       if (m.motion.trigger || m.motion.swOffset) triggeredOccludes = true;
     } else if (kind === 'occluder') {
       const shape = tg.shape || 'box';
@@ -860,6 +927,29 @@ export function attachV7(K, w) {
 
     movers.push(m);
     byId.set(id, m);
+  }
+
+  // Finalize cloud visuals: batch >=2 matching clouds into ONE InstancedMesh (1 draw call + 1 shadow pass)
+  const _cPos = new THREE.Vector3(), _cQuat = new THREE.Quaternion(), _cScale = new THREE.Vector3(), _cUp = new THREE.Vector3(0, 1, 0), _cMat = new THREE.Matrix4();
+  for (const cb of cloudBatches.values()) {
+    if (cb.list.length === 1) {
+      const { m, tg } = cb.list[0];
+      const built = buildCloudPuffs(K, tg);
+      w.group.add(built.mesh);
+      m.mesh = built.mesh;
+    } else {
+      const unitBuilt = buildCloudPuffs(K, { r: 1, sy: cb.sy, puffs: cb.puffs, color: cb.color });
+      const im = new THREE.InstancedMesh(unitBuilt.mesh.geometry, unitBuilt.mesh.material, cb.list.length);
+      im.castShadow = true;
+      im.receiveShadow = false;
+      im.frustumCulled = false;
+      im.name = 'Clouds_Inst';
+      w.group.add(im);
+      cb.list.forEach(({ m, r }, idx) => {
+        m.mesh = new THREE.Object3D(); // lightweight pose proxy (0 draw calls) so tests reading m.mesh.position stay compatible
+        m.cloudInst = { im, idx, scale: r };
+      });
+    }
   }
 
   // 5b. Exact-volume zones (umbral walls + moving shade shapes)
@@ -1443,8 +1533,9 @@ export function attachV7(K, w) {
   }
   function brazier(spec) {
     const id = spec.id || `brazier_${braziers.length}`;
-    const bx = spec.x ?? 0, by = spec.y ?? 0, bz = spec.z ?? 0;
+    const bx = spec.x ?? 0, bz = spec.z ?? 0;
     const wx = OX + bx, wz = OZ + bz;
+    const by = spec.y != null ? spec.y : (w.terrain ? w.terrain.groundAt(wx, wz) : 0);
     const swIdx = spec.sw ?? 0;
     const bName = spec.name || 'Sun Brazier';
     const grp = new THREE.Group();
@@ -1523,7 +1614,8 @@ export function attachV7(K, w) {
     const id = (!arr && spec.id) || `moonpetal_${moonpetals.length}`;
     const lx = arr ? (spec[0] ?? 0) : (spec.x ?? 0);
     const lz = arr ? (spec[1] ?? 0) : (spec.z ?? 0);
-    const py = arr ? 0 : (spec.y ?? 0);
+    const wx = OX + lx, wz = OZ + lz;
+    const py = (!arr && spec.y != null) ? spec.y : (w.terrain ? w.terrain.groundAt(wx, wz) : 0);
     const r = (arr ? spec[2] : spec.r) ?? 3.0;
     const maxLightRange = +(r * 1.3).toFixed(4);
     const rawRange = !arr && typeof spec.lightRange === 'number' ? spec.lightRange : maxLightRange;
@@ -1531,7 +1623,6 @@ export function attachV7(K, w) {
     const openF = (!arr && typeof spec.openF === 'number') ? spec.openF : 0.93;
     const rate = (!arr && typeof spec.rate === 'number') ? spec.rate : 12;
     const intensity = (!arr && typeof spec.intensity === 'number') ? spec.intensity : 6;
-    const wx = OX + lx, wz = OZ + lz;
 
     let pointLight = null;
     if (!arr && spec.light && typeof spec.light === 'object' && spec.light.isLight) {
@@ -1610,6 +1701,21 @@ export function attachV7(K, w) {
     }
   }
 
+  // 5d-2b. Generic triggers, diegetic tutorial prompts, narrative def.events, and scripted evil-sun rise
+  const hasTriggers = Array.isArray(def.triggers)
+    || (Array.isArray(def.events) && def.events.some(e => e && (e.when || e.fx || e.onTrigger || e.area)));
+  const triggers = hasTriggers ? createTriggerSystem(K, w, origin, K.prompts || null) : null;
+  const triggerHooks = {
+    onEvilRiseTelegraph(lead, text) {
+      const inSec = +(lead ?? 2.75).toFixed(2);
+      emitTelegraph({ kind: 'evil', id: 'evil_sun_rise', inSec, text: text || 'Counter-Sun rising' });
+      const dir = evilState
+        ? [+evilState.dir.x.toFixed(4), +evilState.dir.y.toFixed(4), +evilState.dir.z.toFixed(4)]
+        : [-1, 0.3, 0];
+      emitMoverTelegraph('evil', dir, inSec);
+    },
+  };
+
   function evalSunsAt(t, sw) {
     const tw = wrapTime(t, ctx);
     const isDay = tw < w.day;
@@ -1627,9 +1733,11 @@ export function attachV7(K, w) {
       const d = dirFromPose(pose, evilState.motion);
       evilState.dir.set(d[0], d[1], d[2]);
       const win = evilState.window;
-      const inWin = isDay && f >= win[0] && f <= win[1];
+      const trigOk = !evilState.trigger || triggerActive(evilState.trigger, sw);
+      const riseTriggered = !!(triggers && triggers.evilRiseState.triggered);
+      const inWin = isDay && ((f >= win[0] && f <= win[1]) || (riseTriggered && f <= win[1]));
       const pi = pose.i !== undefined ? pose.i : 1;
-      evilState.active = inWin && pi > 0;
+      evilState.active = trigOk && inWin && pi > 0;
       evilState.curIntensity = evilState.active ? evilState.intensity * pi : 0;
     }
   }
@@ -1704,6 +1812,16 @@ export function attachV7(K, w) {
           : ly;
         m.mesh.position.set(wx, my, wz);
         m.mesh.rotation.y = yaw;
+        if (m.cloudInst) {
+          const ci = m.cloudInst;
+          const sc = m.enabled === false ? 0 : ci.scale;
+          _cPos.set(wx, my, wz);
+          _cQuat.setFromAxisAngle(_cUp, yaw);
+          _cScale.set(sc, sc, sc);
+          _cMat.compose(_cPos, _cQuat, _cScale);
+          ci.im.setMatrixAt(ci.idx, _cMat);
+          ci.im.instanceMatrix.needsUpdate = true;
+        }
       }
     }
     if (m.kind === 'sun') {
@@ -1764,6 +1882,16 @@ export function attachV7(K, w) {
       }
       if (updateVisual && m.mesh) {
         m.mesh.visible = on;
+        if (m.cloudInst) {
+          const ci = m.cloudInst;
+          const sc = on ? ci.scale : 0;
+          _cPos.copy(m.mesh.position);
+          _cQuat.setFromAxisAngle(_cUp, m.mesh.rotation.y);
+          _cScale.set(sc, sc, sc);
+          _cMat.compose(_cPos, _cQuat, _cScale);
+          ci.im.setMatrixAt(ci.idx, _cMat);
+          ci.im.instanceMatrix.needsUpdate = true;
+        }
       }
     }
   }
@@ -1790,6 +1918,8 @@ export function attachV7(K, w) {
 
   const tintDummy = new THREE.Object3D();
   const tintTmpPt = new V3();
+  const tintUp = new V3(0, 1, 0);
+  const tintNorm = new V3(0, 1, 0);
   function updateEvilTint(dt) {
     if (!evilState || !evilState.tintMesh) return;
     const tm = evilState.tintMesh;
@@ -1811,14 +1941,27 @@ export function attachV7(K, w) {
         if (ix * ix + iz * iz > 49) continue; // ~14 m radius
         if (count >= evilState.tintMax) break;
         const wx = gx0 + ix * 2, wz = gz0 + iz * 2;
-        const gy = K.findGround ? K.findGround(wx, wz, P.pos.y + 2) : P.pos.y;
-        if (gy < P.pos.y - 4) continue;
+        let gy;
+        if (w.terrain) {
+          const th = w.terrain.groundAt(wx, wz);
+          gy = K.findGround ? Math.max(th, K.findGround(wx, wz, th + 2.5)) : th;
+          if (Math.abs(gy - P.pos.y) > 7) continue;
+        } else {
+          gy = K.findGround ? K.findGround(wx, wz, P.pos.y + 2) : P.pos.y;
+          if (gy < P.pos.y - 4) continue;
+        }
         tintTmpPt.set(wx, gy, wz);
         if (K.nearLamp(tintTmpPt)) continue;
         const ev = evilAt(tintTmpPt, true); // cheap 2-point visual sample on mobile/low
         if (ev > evilState.threshold) {
-          tintDummy.position.set(wx, gy + 0.07, wz);
-          tintDummy.rotation.set(0, 0, 0);
+          tintDummy.position.set(wx, gy + (w.terrain ? 0.11 : 0.07), wz);
+          if (w.terrain) {
+            const tn = w.terrain.normalAt(wx, wz);
+            tintNorm.set(tn.x, tn.y, tn.z);
+            tintDummy.quaternion.setFromUnitVectors(tintUp, tintNorm);
+          } else {
+            tintDummy.rotation.set(0, 0, 0);
+          }
           tintDummy.scale.set(1, 1, 1);
           tintDummy.updateMatrix();
           tm.setMatrixAt(count++, tintDummy.matrix);
@@ -1900,6 +2043,7 @@ export function attachV7(K, w) {
     }
     if (braziers.length) syncBraziers(w.sw);
     if (moonpetals.length) syncMoonpetals(t);
+    if (triggers && dt > 0) triggers.tick(dt, t, P, K.nearLamp(P.pos), false, triggerHooks);
     checkEclipseTelegraph(t, dt);
     updateShutterTelegraphs(dt, t);
     updateMovingTelegraphs(dt, t);
@@ -1944,8 +2088,9 @@ export function attachV7(K, w) {
       const up = K.smooth(0.02, 0.15, d.y);
       const on = evilState.active && o.isDay && up > 0;
       evilState.light.intensity = on ? 2.6 * up * evilState.curIntensity : 0;
-      evilState.light.target.position.set(P.pos.x, 0, P.pos.z);
-      evilState.light.position.set(P.pos.x + d.x * 110, d.y * 110, P.pos.z + d.z * 110);
+      const eTgtY = w.terrain ? P.pos.y : 0;
+      evilState.light.target.position.set(P.pos.x, eTgtY, P.pos.z);
+      evilState.light.position.set(P.pos.x + d.x * 110, eTgtY + d.y * 110, P.pos.z + d.z * 110);
       const showDisc = evilState.active && o.isDay && d.y > -0.04;
       evilState.disc.visible = showDisc;
       evilState.core.visible = showDisc;
@@ -2382,8 +2527,14 @@ export function attachV7(K, w) {
       evalEnabledBy(tw, useSw, false);
       if (callOrig) origApply(w, K, tw, true, useSw);
 
-      const maxY = (K.P ? K.P.pos.y : 0) + 2;
-      const gy = K.findGround ? K.findGround(x, z, maxY) : (w.floorY ?? 0);
+      let gy;
+      if (w.terrain) {
+        const th = w.terrain.groundAt(x, z);
+        gy = K.findGround ? Math.max(th, K.findGround(x, z, th + 2.5)) : th;
+      } else {
+        const maxY = (K.P ? K.P.pos.y : 0) + 2;
+        gy = K.findGround ? K.findGround(x, z, maxY) : (w.floorY ?? 0);
+      }
       expTmpPt.set(x, gy, z);
 
       if (K.nearLamp(expTmpPt)) {
@@ -2812,6 +2963,7 @@ export function attachV7(K, w) {
 
   function onLevelDone() {
     silenceAudioBeds();
+    if (triggers) triggers.onGoalReached(curT, K.P, K.nearLamp(K.P.pos), triggerHooks);
     if (def.rimeLantern && !audioState.rimeRelit) {
       relightRimeLantern();
     } else if (!audioState.rimeRelit && !def.rimeLantern) {
@@ -2847,7 +2999,7 @@ export function attachV7(K, w) {
     };
   }
 
-  w.v7 = { movers, zones, braziers, brazier, moonpetals, moonpetal, petalAt, lightAt, lightInfoAt, enabled, light, apply, tick, sunAt, sky, at, clear, near, zoneAt, speedMul, evalRate, expAt, fx, eclipseAt, eclipseProgress, eclipseCap, onTelegraph, emitTelegraph, emitMoverTelegraph, syncWarns, noteEvilCreep, clearEvilCreep, postHUD, updateAudio, relightRimeLantern, onLevelDone, setSurgeTension, lastDeathKind: null, startCheck, debug };
+  w.v7 = { movers, zones, braziers, brazier, moonpetals, moonpetal, petalAt, lightAt, lightInfoAt, enabled, light, apply, tick, sunAt, sky, at, clear, near, zoneAt, speedMul, evalRate, expAt, fx, eclipseAt, eclipseProgress, eclipseCap, onTelegraph, emitTelegraph, emitMoverTelegraph, syncWarns, noteEvilCreep, clearEvilCreep, postHUD, updateAudio, relightRimeLantern, onLevelDone, setSurgeTension, triggers, evalTriggersForSolver: triggers ? triggers.evalForSolver : null, get counterSunOverride() { return triggers ? triggers.counterSunOverride : null; }, lastDeathKind: null, startCheck, debug };
 
   // Wrap def lifecycle methods ONCE per def (and supply defaults for pure-data levels)
   if (!def._v7Wrapped) {
@@ -2894,6 +3046,7 @@ export function attachV7(K, w) {
     teleSimT = 0;
     teleLastClockT = null;
     evilCreepActive = false;
+    if (triggers) triggers.reset();
     silenceAudioBeds();
     if (audioState.braziers > 0) { audioState.braziers = 0; callAudioHook('setBrazierChord', 0); }
     audioState.init = false;

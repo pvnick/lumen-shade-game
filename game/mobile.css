@@ -296,6 +296,26 @@ html.touch #hint {
   line-height: 1.35;
 }
 
+html.touch #trigPrompt {
+  top: calc(214px + env(safe-area-inset-top));
+  max-width: min(360px, 88vw);
+  font-size: 14px;
+  padding: 9px 12px 9px 14px;
+}
+
+html.touch #trigPromptDismiss {
+  width: 30px;
+  height: 30px;
+  font-size: 18px;
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  html.touch #trigPrompt {
+    top: calc(10px + env(safe-area-inset-top));
+    max-width: min(340px, calc(100vw - 380px));
+  }
+}
+
 html.touch #prompt {
   font-size: 16px;
   max-width: 100%;
@@ -691,5 +711,19 @@ html.touch .cardP {
     padding-top: 8px;
     background: linear-gradient(180deg, rgba(10,14,30,0), rgba(10,14,30,.94) 35%);
     z-index: 2;
+  }
+}
+
+/* art L1 HUD: tutorial toast must not cover the goal pill or the top-right Restart/Gfx/Menu buttons */
+html.touch:has(#trigPrompt:not(.hidden)) #goalCallout {
+  visibility: hidden;
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  html.touch #trigPrompt {
+    left: 146px;
+    right: auto;
+    transform: none;
+    box-sizing: border-box;
+    max-width: max(200px, calc(100vw - 146px - 340px));
   }
 }

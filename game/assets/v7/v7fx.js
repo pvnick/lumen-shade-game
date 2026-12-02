@@ -94,37 +94,63 @@ export class V7FX {
   // Returns { object, setOn(k) } — setOn(0..1) fades a moving wall in/out (louvre span closed/open, etc.).
   // Mobile: 1 draw call for the slab + 1 for the veil + 1 for motes, per call (merge many rects into one call).
   umbralBand(rects, o = {}) {
-    const T = this.T, y0 = o.y ?? 0, h = o.h ?? 0.12, vh = o.veil ?? 1.5;
+    const T = this.T, y0 = o.y ?? 0, h = o.h ?? 0.12, vh = o.veil ?? 1.5, gAt = o.groundAt || null;
     const P = [], OUT = [], LOC = [], UP = [], IDX = [], VP = [], VOUT = [], VUP = [], VIDX = [], MOTE = [];
     const pushV = (arrP, arrO, arrU, x, y, z, ox, oz, up) => { arrP.push(x, y, z); arrO.push(ox, oz); arrU.push(up); };
     for (const r of rects) {
-      const [cx, cz, w, d, yaw = 0] = r, hx = w / 2, hz = d / 2, c = Math.cos(yaw), s = Math.sin(yaw);
+      const [cx, cz, w, d, yaw = 0, ry = y0, rh = h] = r, hx = w / 2, hz = d / 2, c = Math.cos(yaw), s = Math.sin(yaw);
       // local (lx, lz) -> world: x = cx + lx c + lz s ; z = cz - lx s + lz c   (three.js rotation.y = yaw convention)
       const W = (lx, lz) => [cx + lx * c + lz * s, cz - lx * s + lz * c];
       const O = (sx, sz) => [sx * c + sz * s, -sx * s + sz * c];
       const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
-      // top face (4 verts)
+      const baseAt = (x, z) => gAt ? gAt(x, z) : ry;
+      const skirt = gAt ? 0.08 : 0;
+      // Terrain drape (groundAt): tessellate the top, sides and veil at <= 1 m so the slab follows the heightfield everywhere.
+      // With only 4 corners on a 9-12 m rect the terrain between them poked through the 0.12 m slab, so walls read as
+      // shaded grass (grey 12-31) instead of near-black ink. Flat bands keep the original 4-corner geometry (nU = nV = 1).
+      const nU = gAt ? Math.max(1, Math.ceil(w / 1.0)) : 1, nV = gAt ? Math.max(1, Math.ceil(d / 1.0)) : 1;
       let b = P.length / 3;
-      for (const [sx, sz] of corners) { const [x, z] = W(sx * hx, sz * hz), [ox, oz] = O(sx, sz); pushV(P, OUT, UP, x, y0 + h, z, ox, oz, 1); LOC.push(sx * hx, sz * hz, hx, hz); }
-      IDX.push(b, b + 2, b + 1, b, b + 3, b + 2);
-      // sides (4 quads)
-      for (let k = 0; k < 4; k++) {
-        const [ax, az] = corners[k], [bx, bz] = corners[(k + 1) % 4]; b = P.length / 3;
-        for (const [sx, sz, up] of [[ax, az, 0], [bx, bz, 0], [bx, bz, 1], [ax, az, 1]]) {
-          const [x, z] = W(sx * hx, sz * hz), [ox, oz] = O(sx, sz); pushV(P, OUT, UP, x, y0 + up * h, z, ox, oz, up); LOC.push(sx * hx, sz * hz, hx, hz);
+      for (let jv = 0; jv <= nV; jv++) {
+        for (let iu = 0; iu <= nU; iu++) {
+          const sx = -1 + 2 * iu / nU, sz = -1 + 2 * jv / nV;
+          const [x, z] = W(sx * hx, sz * hz), [ox, oz] = O(Math.abs(sx) > 0.999 ? Math.sign(sx) : 0, Math.abs(sz) > 0.999 ? Math.sign(sz) : 0);
+          pushV(P, OUT, UP, x, baseAt(x, z) + rh, z, ox, oz, 1); LOC.push(sx * hx, sz * hz, hx, hz);
         }
-        IDX.push(b, b + 1, b + 2, b, b + 2, b + 3);
-        if (vh > 0) {   // veil: a soft dark curtain standing on the slab edge, so the band reads as a wall from a tilted camera
-          const vb = VP.length / 3;
-          for (const [sx, sz, up] of [[ax, az, 0], [bx, bz, 0], [bx, bz, 1], [ax, az, 1]]) {
-            const ins = up * 0.18, [x, z] = W(sx * (hx - ins), sz * (hz - ins)), [ox, oz] = O(sx, sz); pushV(VP, VOUT, VUP, x, y0 + h + up * vh, z, ox, oz, up);
+      }
+      for (let jv = 0; jv < nV; jv++) for (let iu = 0; iu < nU; iu++) {
+        const a0 = b + jv * (nU + 1) + iu, a1 = a0 + 1, a3 = a0 + (nU + 1), a2 = a3 + 1;
+        IDX.push(a0, a2, a1, a0, a3, a2);
+      }
+      // sides (4 edges, each split into segments)
+      for (let k = 0; k < 4; k++) {
+        const [ax, az] = corners[k], [bx, bz] = corners[(k + 1) % 4];
+        const segs = (ax !== bx) ? nU : nV;
+        for (let q = 0; q < segs; q++) {
+          const t0 = q / segs, t1 = (q + 1) / segs;
+          const p0 = [ax + (bx - ax) * t0, az + (bz - az) * t0], p1 = [ax + (bx - ax) * t1, az + (bz - az) * t1];
+          const eo = O((ax === bx) ? ax : 0, (az === bz) ? az : 0);
+          b = P.length / 3;
+          for (const [sx, sz, up] of [[p0[0], p0[1], 0], [p1[0], p1[1], 0], [p1[0], p1[1], 1], [p0[0], p0[1], 1]]) {
+            const [x, z] = W(sx * hx, sz * hz);
+            const isC = Math.abs(sx) > 0.999 && Math.abs(sz) > 0.999, [ox, oz] = isC ? O(sx, sz) : eo;
+            const gy = baseAt(x, z);
+            pushV(P, OUT, UP, x, up ? gy + rh : gy - skirt, z, ox, oz, up); LOC.push(sx * hx, sz * hz, hx, hz);
           }
-          VIDX.push(vb, vb + 1, vb + 2, vb, vb + 2, vb + 3);
+          IDX.push(b, b + 1, b + 2, b, b + 2, b + 3);
+          if (vh > 0) {   // veil: a soft dark curtain standing on the slab edge, so the band reads as a wall from a tilted camera
+            const vb = VP.length / 3;
+            for (const [sx, sz, up] of [[p0[0], p0[1], 0], [p1[0], p1[1], 0], [p1[0], p1[1], 1], [p0[0], p0[1], 1]]) {
+              const isC = Math.abs(sx) > 0.999 && Math.abs(sz) > 0.999, [ox, oz] = isC ? O(sx, sz) : eo;
+              const ins = up * 0.18, [x, z] = W(sx * (hx - ins), sz * (hz - ins)); pushV(VP, VOUT, VUP, x, baseAt(x, z) + rh + up * vh, z, ox, oz, up);
+            }
+            VIDX.push(vb, vb + 1, vb + 2, vb, vb + 2, vb + 3);
+          }
         }
       }
       if (o.motes !== false) {   // motes drifting inward from the edges
         const n = Math.min(this.low ? 24 : 80, Math.ceil(w * d / (this.low ? 7 : 2.5)));
-        for (let i = 0; i < n; i++) MOTE.push(cx, cz, hx, hz, yaw, Math.random());
+        const cy = baseAt(cx, cz) + rh;
+        for (let i = 0; i < n; i++) MOTE.push(cx, cz, hx, hz, yaw, Math.random(), cy);
       }
     }
     const g = new T.BufferGeometry();
@@ -192,16 +218,16 @@ export class V7FX {
       const veil = new T.Mesh(vg, veilMat); veil.name = 'UmbralBand_Veil'; veil.renderOrder = 2; grp.add(veil);
     }
     if (MOTE.length) {
-      const mg = new T.BufferGeometry(), n = MOTE.length / 6;
+      const mg = new T.BufferGeometry(), n = MOTE.length / 7;
       mg.setAttribute('position', new T.Float32BufferAttribute(new Float32Array(n * 3), 3));
-      mg.setAttribute('aRect', new T.Float32BufferAttribute(MOTE.filter((_, i) => i % 6 < 4), 4));
-      mg.setAttribute('aYS', new T.Float32BufferAttribute(MOTE.filter((_, i) => i % 6 >= 4), 2));
+      mg.setAttribute('aRect', new T.Float32BufferAttribute(MOTE.filter((_, i) => i % 7 < 4), 4));
+      mg.setAttribute('aYS', new T.Float32BufferAttribute(MOTE.filter((_, i) => i % 7 >= 4), 3));
       mg.boundingSphere = g.boundingSphere.clone();
-      const mm = new T.ShaderMaterial({ uniforms: { ...uni, uY: { value: y0 + h }, uPx: { value: this.low ? 26 : 34 } }, transparent: true, depthWrite: false,
+      const mm = new T.ShaderMaterial({ uniforms: { ...uni, uPx: { value: this.low ? 26 : 34 } }, transparent: true, depthWrite: false,
         blending: T.AdditiveBlending,
         vertexShader: /* glsl */`
-          uniform float uTime; uniform float uSwell; uniform float uY; uniform float uPx; uniform float uOn; uniform float uPulse; uniform vec4 uLamps[8];
-          attribute vec4 aRect; attribute vec2 aYS; varying float vA;
+          uniform float uTime; uniform float uSwell; uniform float uPx; uniform float uOn; uniform float uPulse; uniform vec4 uLamps[8];
+          attribute vec4 aRect; attribute vec3 aYS; varying float vA;
           float hh(float x){ return fract(sin(x * 91.7) * 43758.5); }
           void main(){
             float s = aYS.y, sp = 0.09 + 0.05 * hh(s * 7.0) + 0.12 * uPulse;
@@ -213,7 +239,7 @@ export class V7FX {
             vec2 inward = -vec2(e.x * step(0.999, abs(e.x)), e.y * step(0.999, abs(e.y)));
             vec2 lp = e * half_ + inward * min(1.6, min(half_.x, half_.y)) * t;
             float c = cos(aYS.x), sn = sin(aYS.x);
-            vec3 wpos = vec3(aRect.x + lp.x * c + lp.y * sn, uY + 0.05 + t * 0.9, aRect.y - lp.x * sn + lp.y * c);
+            vec3 wpos = vec3(aRect.x + lp.x * c + lp.y * sn, aYS.z + 0.05 + t * 0.9, aRect.y - lp.x * sn + lp.y * c);
             vec4 mv = viewMatrix * modelMatrix * vec4(wpos, 1.0); gl_Position = projectionMatrix * mv;
             gl_PointSize = uPx * (0.5 + hh(s)) / max(1.0, -mv.z) * 6.0;
             vA = sin(t * 3.14159) * uOn;
@@ -662,6 +688,58 @@ export class V7FX {
       outc = vec4(wc, clamp(band + fill + tick + stroke, 0.0, 0.9));`,
       { uR: { value: r }, uWard: { value: new this.T.Color(o.color ?? 0xffc46a) } }, 'uniform float uR; uniform vec3 uWard;');
     const m = this._flat(new this.T.CircleGeometry(r + 0.35, 64), mat, o.y ?? 0.06); m.renderOrder = 4; m.name = 'LampWard';
+    return { object: m, uniforms: mat.uniforms };
+  }
+  // lampWards(list, o): merge N lamp ward rings [{ x, y, z, r }] into ONE draw call per level.
+  lampWards(list, o = {}) {
+    const T = this.T, segs = this.low ? 40 : 64, yOff = o.y ?? 0.06;
+    const pos = [], locR = [], idx = [];
+    for (const it of list) {
+      const r = it.r ?? 4.5, rad = r + 0.35, base = pos.length / 3;
+      const cx = it.x, cy = (it.y ?? 0) + yOff, cz = it.z;
+      pos.push(cx, cy, cz);
+      locR.push(0, 0, r);
+      for (let i = 0; i < segs; i++) {
+        const a = (i / segs) * Math.PI * 2;
+        const lx = Math.cos(a) * rad, ly = Math.sin(a) * rad;
+        pos.push(cx + lx, cy, cz - ly);
+        locR.push(lx, ly, r);
+      }
+      for (let i = 0; i < segs; i++) {
+        idx.push(base, base + 1 + i, base + 1 + ((i + 1) % segs));
+      }
+    }
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+    g.setAttribute('aLocR', new T.Float32BufferAttribute(locR, 3));
+    g.setIndex(idx);
+    g.computeBoundingSphere();
+    const mat = new T.ShaderMaterial({
+      uniforms: { ...this.umbral, ...this._fogU(), uOn: { value: 1 }, uWard: { value: new T.Color(o.color ?? 0xffc46a) } },
+      fog: true, transparent: true, depthWrite: false,
+      polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3,
+      vertexShader: /* glsl */`
+        attribute vec3 aLocR; varying vec2 vL; varying float vR;
+        #include <fog_pars_vertex>
+        void main(){ vL = aLocR.xy; vR = aLocR.z; vec4 wp = modelMatrix * vec4(position, 1.0);
+          vec4 mvPosition = viewMatrix * wp; gl_Position = projectionMatrix * mvPosition;
+          #include <fog_vertex>
+        }`,
+      fragmentShader: /* glsl */`
+        uniform float uOn; uniform vec3 uWard; varying vec2 vL; varying float vR;
+        ${GLSL_UMBRAL}
+        #include <fog_pars_fragment>
+        void main(){
+          float d = length(vL); float x = d - vR;
+          float band = exp(-x * x / 0.02) * 0.8; float stroke = exp(-pow(x - 0.24, 2.0) / 0.006) * 0.55;
+          float fill = (1.0 - smoothstep(vR - 0.6, vR, d)) * 0.10;
+          float a = atan(vL.y, vL.x); float tick = step(0.78, fract(a / 6.2831853 * 16.0 + uTime * 0.03)) * exp(-pow(x + 0.35, 2.0) / 0.01) * 0.45;
+          vec3 wc = uWard * (0.75 + 0.35 * band); wc = mix(wc, vec3(0.12, 0.08, 0.05), stroke / max(0.001, band + stroke));
+          gl_FragColor = vec4(wc, clamp(band + fill + tick + stroke, 0.0, 0.9) * uOn);
+          #include <fog_fragment>
+        }`,
+    });
+    const m = new T.Mesh(g, mat); m.renderOrder = 4; m.name = 'LampWards';
     return { object: m, uniforms: mat.uniforms };
   }
 

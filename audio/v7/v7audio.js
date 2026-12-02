@@ -114,6 +114,7 @@ function linearTo(param, value, dur) {
 }
 
 function envGain(peak, attack, decay, start, dest) {
+  peak = Math.max(0.0002, peak);
   const g = ctx.createGain();
   const t = start != null ? start : now();
   g.gain.setValueAtTime(0.0001, t);
@@ -346,7 +347,7 @@ function buildMusicInsert() {
   return musicInsert;
 }
 
-function applyMusicShape() {
+function applyMusicShape(tauOverride) {
   if (!musicInsert || !ctx) return;
   let g = 0.85, lp = 12000, shelf = 0, peak = 0;
   if (role === 'rest') { g = 0.62; lp = 3200; shelf = -1.5; }
@@ -361,7 +362,10 @@ function applyMusicShape() {
     peak = 2.2 * ten;
     g = g * (1 + 0.08 * ten);
   }
-  const tau = 0.35;
+  // L1: the day theme darkens a little as the dread rises (and warms again after the relight)
+  const dk = l1Dark();
+  if (dk > 0 && role !== 'rest') { lp = Math.min(lp, 12000 - 8000 * dk); shelf -= 3.5 * dk; g *= 1 - 0.3 * dk; }
+  const tau = tauOverride > 0 ? tauOverride : 0.35;
   ramp(musicInsert.gain.gain, g, tau);
   ramp(musicInsert.lpf.frequency, lp, tau);
   ramp(musicInsert.shelf.gain, shelf, tau);
@@ -699,7 +703,7 @@ const CUE_COOLDOWN_MS = {
   'hourgate-open': 2500, 'hourgate-close': 2500, 'bridge-appear': 2000, 'bridge-fade': 2000,
   islet: 2000, 'pool-shimmer': 2000, 'pool-leave': 2000, moonpetal: 2000, sunswing: 2000,
   front: 2800, evil: 2800, 'generic-wall': 2800, 'generic-platform': 2000,
-  'eclipse-swell': 4000, 'eclipse-release': 4000, whoomp: 600, 'lamp-settle': 2000, resolve: 3000, rime: 3000,
+  'eclipse-swell': 4000, 'eclipse-release': 4000, whoomp: 600, 'lamp-settle': 2000, resolve: 3000, rime: 3000, 'l1-shadow': 3500,
 };
 // While waiting at a lamp the clock runs 12x, so periodic telegraphs would machine-gun. These stay silent then.
 const FF_SUPPRESS = new Set(['louvre', 'bough-creak', 'orrery', 'tide-ebb', 'cloud', 'train', 'pool-shimmer', 'pool-leave', 'bridge-appear', 'islet']);
@@ -918,6 +922,362 @@ function setSurgeTension(amount) {
   applyMusicShape();
 }
 
+// ---- Level 1 (First Light): dawn birds, meadow air, dread motif, tension layers, relight resolve ----
+// Hooks (SOUND-L1.md / CODER-L1.md): setAmbienceGain(level, fadeSec), setDreadMotif(level, fadeSec), onRelightResolve().
+// Every L1 layer is a music-like bed: it follows the music volume and mute (M, #vol) and the level-menu pause, and it is
+// built lazily in stages (birds+air on the first hook, the dread voices on the first dread level above 0, the two-suns
+// tension above 0.55), then torn down by l1Reset() so the other levels pay nothing.
+const L1_BIRD_GAIN = 0.29;     // birds file (gated chirps, peaks -4 dBFS) -> about -10 dB under the day music (measured offline)
+const L1_AIR_GAIN = 0.17;      // vale meadow air, HPF 450 / LPF 5500 -> about -14 dB under the music
+const L1_DREAD_MAX = 0.052;    // dread master at level 1.0 (about -3 dB under the music); level^0.75 keeps the first rise audible on a phone
+const L1_TRACE_GAIN = 0.017;   // the faint trace that lingers after the relight (about -14 dB under the music), settles 18% lower over 20 s
+const L1_MOTIF_S = 9.6;        // one creeping phrase: Eb4 -> D4 -> Ab3 (+ Eb5 ghost) and a breath of silence
+const L1_BED_RATE = 1.0435;    // l1-dread-bed's glass tone is ~796 Hz: +74 cents lands it on Ab5 (830.6 Hz), the octave-double of the Ab3 root
+const L1_RESOLVE_DIP_S = 1.85; // the dread stays dipped this long so the relight chord blooms cleanly
+const L1 = {
+  birds: 0, dread: 0, resolved: false, resolveAt: -1e9, nodes: null, loading: null,
+  birdsSrc: null, bedSrc: null, airSrc: null, motifTimer: 0, motifNext: 0, motifOn: false, birdTimer: 0,
+  teardownTimer: 0, log: [], lastLevelText: '',
+};
+const L1_LOG_MAX = 200;
+
+function l1Log(fn, args, applied) {
+  L1.log.push({ fn, args, applied: applied !== false, ms: Math.round(clockMs()) });
+  if (L1.log.length > L1_LOG_MAX) L1.log.shift();
+}
+const num = (v, d = 0) => { const x = +v; return Number.isFinite(x) ? x : d; };
+
+function readMusicVol() { // same curve as audio.js: master = volume^2 (0.36 at the default 0.6), 0 when muted
+  if (isOffline()) return 1;
+  let v = 0.6, m = false;
+  try { const x = parseFloat(localStorage.getItem('lumenMusicVol')); if (!isNaN(x)) v = x; m = localStorage.getItem('lumenMusicMuted') === '1'; } catch (e) {}
+  if (typeof document !== 'undefined') {
+    const el = document.getElementById('vol'); if (el && el.value !== '') { const x = Number(el.value) / 100; if (!isNaN(x)) v = x; }
+    const b = document.getElementById('muteBtn'); if (b) m = b.classList.contains('off');
+  }
+  return m ? 0 : clamp(v * v / 0.36, 0, 3);
+}
+function updateL1Vol() { if (L1.nodes && ctx) ramp(L1.nodes.vol.gain, readMusicVol(), 0.05); }
+
+// linear move of a param that can start after a delay (the meadow air drains after the birds are gone)
+function l1To(param, value, dur, delay = 0) {
+  if (!param || !ctx) return;
+  const t = now();
+  const from = param.value;
+  param.cancelScheduledValues(t);
+  param.setValueAtTime(from, t);
+  if (delay > 0) param.setValueAtTime(from, t + delay);
+  param.linearRampToValueAtTime(value, t + delay + Math.max(0.02, dur));
+}
+
+function l1LoadSamples() {
+  if (L1.loading) return L1.loading;
+  const root = sampleBase || (typeof import.meta !== 'undefined' && import.meta.url ? new URL('.', import.meta.url).href : null);
+  if (!root || !ctx || typeof fetch !== 'function') return Promise.resolve([]);
+  const want = [['l1-dawn-birds', 'sfx/l1-dawn-birds.mp3'], ['l1-dread-bed', 'sfx/l1-dread-bed.mp3'],
+    ['l1-shadow-sweep', 'sfx/l1-shadow-sweep.mp3'], ['l1-vale-air', '../ambience/vale.mp3']];
+  const c = ctx;
+  let failed = 0;
+  L1.loading = Promise.all(want.map(async ([name, file]) => {
+    if (samples.has(name)) return;
+    try {
+      const res = await fetch(new URL(file, root).href);
+      if (!res.ok) throw new Error(res.status + ' ' + file);
+      const arr = await res.arrayBuffer();
+      samples.set(name, await new Promise((ok, no) => c.decodeAudioData(arr.slice(0), ok, no)));
+    } catch (e) { failed++; /* synth fallbacks cover it */ }
+  })).then(() => { if (failed && ctx === c) L1.loading = null; if (ctx === c) l1StartLoops(); return [...samples.keys()]; });
+  return L1.loading;
+}
+
+function l1StartLoops() {
+  const n = L1.nodes; if (!n || !ctx) return;
+  const loop = (name, dest, rate, key) => {
+    const buf = samples.get(name);
+    if (!buf || !dest || L1[key]) return;
+    const s = ctx.createBufferSource(); s.buffer = buf; s.loop = true; s.playbackRate.value = rate || 1;
+    s.connect(dest);
+    try { s.start(0, isOffline() ? 0 : Math.random() * buf.duration * 0.6); } catch (e) {}
+    L1[key] = s;
+  };
+  loop('l1-dawn-birds', n.birdsLpf, 1, 'birdsSrc');
+  loop('l1-vale-air', n.airHpf, 1, 'airSrc');
+  loop('l1-dread-bed', n.bedGain, L1_BED_RATE, 'bedSrc');
+  l1BirdSynth();
+}
+
+const l1g = (v = 0) => { const x = ctx.createGain(); x.gain.value = v; return x; };
+const l1bq = (type, f, Q = 0.7, gain = 0) => { const x = ctx.createBiquadFilter(); x.type = type; x.frequency.value = f; x.Q.value = Q; x.gain.value = gain; return x; };
+const l1pan = (dest, p) => { if (!ctx.createStereoPanner) return dest; const x = ctx.createStereoPanner(); x.pan.value = p; x.connect(dest); return x; };
+function l1osc(n, type, f, dest, cents = 0) { const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; if (cents) o.detune.value = cents; o.connect(dest); o.start(); n.oscs.push(o); return o; }
+
+function buildL1() { // stage 1: volume bus, birds, meadow air
+  if (L1.teardownTimer) { clearTimeout(L1.teardownTimer); L1.teardownTimer = 0; }
+  if (L1.nodes || !ctx || !bedBus) return L1.nodes;
+  const n = L1.nodes = { oscs: [], lastBirds: 0, dreadBuilt: false, tensionBuilt: false };
+  n.vol = l1g(readMusicVol()); n.vol.connect(bedBus);
+  n.atmos = l1g(1); n.atmos.connect(n.vol);
+  // birds: loop (or synth chirps) -> LPF closes as they go quiet -> gain
+  n.birdsLpf = l1bq('lowpass', 12000, 0.6); n.birdsGain = l1g(0); n.birdsLpf.connect(n.birdsGain); n.birdsGain.connect(n.atmos);
+  // meadow air (vale ambience): thins and darkens as the birds leave
+  n.airHpf = l1bq('highpass', 450); n.airLpf = l1bq('lowpass', 5500); n.airGain = l1g(0);
+  n.airHpf.connect(n.airLpf); n.airLpf.connect(n.airGain); n.airGain.connect(n.atmos);
+  if (samples.size) l1StartLoops();
+  if (!isOffline()) l1LoadSamples();
+  return n;
+}
+
+function buildDreadStage(n) { // stage 2: undercurrent + the dread motif voices; all above 150 Hz
+  n.dreadBuilt = true;
+  // the quiet undercurrent: dead-still air (one noise loop through two static band-passes)
+  n.underGain = l1g(0); n.underGain.connect(n.atmos);
+  { const s = noiseSrc(true); for (const [f, Q] of [[520, 1.8], [1150, 2.6]]) { const b = l1bq('bandpass', f, Q); s.connect(b); b.connect(n.underGain); }
+    s.start(0, isOffline() ? 0 : Math.random()); n.oscs.push(s); n.noise = s; }
+  // V1 hollow root Ab3 (slow 0.7 Hz beat), V2 tritone D4, V3 the creeping phrase, V4 phone shimmer
+  n.sum = l1g(1);
+  n.v1 = l1g(0.8); n.v1.connect(l1pan(n.sum, -0.22));
+  { const a = l1g(0.42), b = l1g(0.38); a.connect(n.v1); b.connect(n.v1); l1osc(n, 'triangle', 207.65, a); l1osc(n, 'sine', 208.35, b); }
+  n.v2 = l1g(0); { const x = l1g(0.6); n.v2.connect(x); x.connect(l1pan(n.sum, 0.22)); const a = l1g(0.34), b = l1g(0.26); a.connect(n.v2); b.connect(n.v2); l1osc(n, 'triangle', 293.66, a); l1osc(n, 'sine', 292.75, b); }
+  n.v3Lpf = l1bq('lowpass', 820, 1.4); n.v3Env = l1g(0); n.v3Level = l1g(0);
+  n.v3Lpf.connect(n.v3Env); n.v3Env.connect(n.v3Level); n.v3Level.connect(n.sum);
+  { const a = l1g(0.34), b = l1g(0.08), c = l1g(0); a.connect(n.v3Lpf); b.connect(n.v3Lpf); c.connect(n.v3Lpf);
+    n.v3a = l1osc(n, 'sine', 311.13, a); n.v3b = l1osc(n, 'sawtooth', 311.13, b); l1osc(n, 'sine', 622.25, c); n.v3cGain = c; }
+  n.v4a = l1g(0); n.v4b = l1g(0); { const x = l1g(1); n.v4a.connect(x); n.v4b.connect(x); x.connect(l1pan(n.sum, 0.12)); l1osc(n, 'sine', 415.3, n.v4a); l1osc(n, 'sine', 369.99, n.v4b); }
+  n.dreadLpf = l1bq('lowpass', 480, 1.6); n.dreadPeak = l1bq('peaking', 420, 1.2, 2.5); n.dreadMaster = l1g(0);
+  n.sum.connect(n.dreadLpf); n.dreadLpf.connect(n.dreadPeak); n.dreadPeak.connect(n.dreadMaster); n.dreadMaster.connect(n.atmos);
+  n.bedGain = l1g(0); n.bedGain.connect(n.dreadLpf);               // organic bowed-glass bed (ElevenLabs), under the synth
+  // dreamy stereo delay on the creeping phrase only
+  { const dL = ctx.createDelay(1.5), dR = ctx.createDelay(1.5); dL.delayTime.value = 0.37; dR.delayTime.value = 0.53;
+    const fb = l1g(0.32), fl = l1bq('lowpass', 1100), wet = l1g(0.28);
+    n.v3Level.connect(dL); dL.connect(fl); fl.connect(dR); dR.connect(fb); fb.connect(dL);
+    dL.connect(l1pan(wet, -0.55)); dR.connect(l1pan(wet, 0.55)); wet.connect(n.dreadLpf); }
+  if (samples.size) l1StartLoops();
+}
+
+function buildTensionStage(n) { // stage 3: two competing suns (slow acoustic beating) and taut air
+  n.tensionBuilt = true;
+  n.pulseGain = l1g(0); n.pulseBp = l1bq('bandpass', 580, 1.4);
+  { const a = l1g(0.5), b = l1g(0.5);
+    l1osc(n, 'sine', 440, a); l1osc(n, 'sine', 440.9, a);          // beats at 0.9 Hz
+    l1osc(n, 'triangle', 311.13, b); l1osc(n, 'triangle', 311.9, b);  // beats at 0.77 Hz
+    a.connect(l1pan(n.pulseBp, -0.3)); b.connect(l1pan(n.pulseBp, 0.3)); n.pulseBp.connect(n.pulseGain); n.pulseGain.connect(n.atmos); }
+  n.airTGain = l1g(0); n.airTBp = l1bq('bandpass', 780, 3.2);
+  { const s = n.noise || noiseSrc(true); s.connect(n.airTBp); if (!n.noise) { s.start(0, isOffline() ? 0 : Math.random()); n.oscs.push(s); } n.airTBp.connect(n.airTGain); n.airTGain.connect(n.atmos); }
+}
+
+function teardownL1() {
+  const n = L1.nodes; if (!n) return;
+  if (L1.teardownTimer) { clearTimeout(L1.teardownTimer); L1.teardownTimer = 0; }
+  stopMotif(); if (L1.birdTimer) { clearTimeout(L1.birdTimer); L1.birdTimer = 0; }
+  for (const s of [L1.birdsSrc, L1.bedSrc, L1.airSrc]) { try { s && s.stop(); } catch (e) {} }
+  L1.birdsSrc = L1.bedSrc = L1.airSrc = null;
+  for (const o of n.oscs) { try { o.stop(); } catch (e) {} }
+  try { n.vol.disconnect(); } catch (e) {}
+  L1.nodes = null;
+}
+
+// ---- dread motif phrase (V3) ----
+function cancelV3(t) { // drop every scheduled phrase / sigh event from t on and pin the current values
+  const n = L1.nodes; if (!n || !n.dreadBuilt) return;
+  for (const p of [n.v3Env.gain, n.v3cGain.gain, n.v3a.frequency, n.v3b.frequency]) { const v = p.value; p.cancelScheduledValues(t); p.setValueAtTime(v, t); }
+}
+function motifCycle(t0) {
+  const n = L1.nodes; if (!n || !n.dreadBuilt) return;
+  const f = [n.v3a.frequency, n.v3b.frequency], e = n.v3Env.gain;
+  for (const p of f) {
+    p.setValueAtTime(311.13, t0);                           // Eb4: the creeping minor second above the lullaby's D
+    p.setTargetAtTime(293.66, t0 + 3.2, 0.45);              // sighs down to D4
+    p.setValueAtTime(293.66, t0 + 5.98);
+    p.setTargetAtTime(207.65, t0 + 6.0, 0.18);              // drops the tritone to Ab3
+  }
+  e.setValueAtTime(0.0001, t0);
+  e.linearRampToValueAtTime(1, t0 + 1.4); e.linearRampToValueAtTime(0.0001, t0 + 3.2);
+  e.linearRampToValueAtTime(0.85, t0 + 4.0); e.linearRampToValueAtTime(0.0001, t0 + 5.9);
+  e.linearRampToValueAtTime(0.9, t0 + 6.8); e.linearRampToValueAtTime(0.0001, t0 + 8.6);
+  const c = n.v3cGain.gain;                                 // a soft Eb5 ghost over the Ab3 drop
+  c.setValueAtTime(0.0001, t0 + 5.9); c.linearRampToValueAtTime(0.12 / 0.34, t0 + 6.9); c.linearRampToValueAtTime(0.0001, t0 + 8.6);
+}
+function motifPump() {
+  const n = L1.nodes; if (!n || !L1.motifOn || !ctx) return;
+  const t = now();
+  if (L1.motifNext < t + 0.05) L1.motifNext = t + 0.2;
+  const horizon = isOffline() ? 40 : 3.5;
+  while (L1.motifNext < t + horizon) { motifCycle(L1.motifNext); L1.motifNext += L1_MOTIF_S; }
+}
+function l1Timers(on) { // the background tab keeps timers alive: stop them while hidden, re-arm when shown
+  if (!on) {
+    if (L1.motifTimer) { clearInterval(L1.motifTimer); L1.motifTimer = 0; }
+    if (L1.birdTimer) { clearTimeout(L1.birdTimer); L1.birdTimer = 0; }
+    return;
+  }
+  if (L1.motifOn && !isOffline() && !L1.motifTimer) L1.motifTimer = setInterval(motifPump, 1000);
+  if (L1.nodes && !L1.birdsSrc) l1BirdSynth();
+}
+function startMotif() {
+  if (L1.motifOn || !L1.nodes || !L1.nodes.dreadBuilt) return;
+  cancelV3(now());                                          // a recent stop or sigh must not interleave with the new phrase
+  L1.motifOn = true; L1.motifNext = 0;
+  motifPump();
+  if (!isOffline() && !L1.motifTimer && !lifeHidden) L1.motifTimer = setInterval(motifPump, 1000);
+}
+function stopMotif() {
+  const was = L1.motifOn;
+  L1.motifOn = false;
+  if (L1.motifTimer) { clearInterval(L1.motifTimer); L1.motifTimer = 0; }
+  const n = L1.nodes; if (!n || !ctx || !n.dreadBuilt || !was) return;
+  const t = now();
+  cancelV3(t);
+  for (const p of [n.v3Env.gain, n.v3cGain.gain]) p.linearRampToValueAtTime(0.0001, t + 1.2);
+  L1.motifNext = 0;
+}
+function ghostSigh(t0) { // one slow Eb4 -> D4 sigh into the delay; the hook that lingers after the relight
+  const n = L1.nodes; if (!n || !n.dreadBuilt) return;
+  cancelV3(now());
+  for (const p of [n.v3a.frequency, n.v3b.frequency]) { p.setValueAtTime(311.13, t0); p.linearRampToValueAtTime(293.66, t0 + 2.4); }
+  const e = n.v3Env.gain; e.setValueAtTime(0.0001, t0); e.linearRampToValueAtTime(0.9, t0 + 0.9); e.linearRampToValueAtTime(0.0001, t0 + 2.6);
+}
+
+// ---- synth dawn birds: the zero-asset fallback (and the standalone build) ----
+function birdChirp(t0, pan) {
+  const n = L1.nodes; if (!n) return;
+  const f0 = 2450 + Math.random() * 1650, dur = 0.07 + Math.random() * 0.06;
+  const o = ctx.createOscillator(); o.type = 'sine';
+  o.frequency.setValueAtTime(f0, t0); o.frequency.linearRampToValueAtTime(f0 * 1.08, t0 + dur * 0.4); o.frequency.linearRampToValueAtTime(f0 * 0.95, t0 + dur);
+  const m = ctx.createOscillator(), mg = ctx.createGain(); m.frequency.value = 24 + Math.random() * 14; mg.gain.value = 95 + Math.random() * 85;
+  m.connect(mg); mg.connect(o.frequency);
+  const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 3200; bp.Q.value = 1.6;
+  const { g, stop } = envGain(0.5, 0.012, dur + 0.05, t0, panned(n.birdsLpf, pan));
+  o.connect(bp); bp.connect(g); o.start(t0); m.start(t0); o.stop(stop); m.stop(stop);
+}
+function l1BirdSynth() {
+  if (L1.birdTimer) { clearTimeout(L1.birdTimer); L1.birdTimer = 0; }
+  if (!L1.nodes || L1.birdsSrc || isOffline() || L1.birds < 0.02 || lifeHidden) return;
+  if (liveNow() && !paused) {
+    const t = now() + 0.02, k = 2 + Math.floor(Math.random() * 2), p = (Math.random() * 1.3 - 0.65);
+    for (let i = 0; i < k; i++) birdChirp(t + i * (0.11 + Math.random() * 0.11), p);
+  }
+  L1.birdTimer = setTimeout(l1BirdSynth, 1800 + Math.random() * 2400);
+}
+
+// ---- state -> audio: two independent appliers, so hooks fired in one tick keep their own fades ----
+function l1Dark() { return L1.resolved ? 0.1 : clamp(L1.dread, 0, 1); }
+
+function applyAmbience(fade) { // birds and meadow air (setAmbienceGain)
+  const n = L1.nodes; if (!n || !ctx) return;
+  const b = clamp(L1.birds, 0, 1), dur = Math.max(0, fade);
+  // birds go first: gain and a closing low-pass so they sound farther away as they vanish
+  l1To(n.birdsGain.gain, L1_BIRD_GAIN * b, dur);
+  l1To(n.birdsLpf.frequency, 2200 + 9800 * b, dur);
+  // then the warm meadow air thins, darkens and drains
+  const airDur = Math.max(dur * 2, dur > 0 ? 2.5 : 0), airDelay = b < n.lastBirds ? dur * 0.6 : 0;
+  l1To(n.airGain.gain, L1_AIR_GAIN * b, airDur, airDelay);
+  l1To(n.airHpf.frequency, 450 + 500 * (1 - b), airDur, airDelay);
+  l1To(n.airLpf.frequency, 1800 + 3700 * b, airDur, airDelay);
+  n.lastBirds = b;
+  if (!L1.birdsSrc && !isOffline()) l1BirdSynth();
+}
+
+function applyDread(fade, musicTau) { // the dread motif, undercurrent, two-suns tension and the music's darkening (setDreadMotif)
+  const n = L1.nodes; if (!n || !ctx) return;
+  const d = clamp(L1.dread, 0, 1), res = L1.resolved, dur = Math.max(0, fade);
+  if (!n.dreadBuilt) {
+    if (d <= 0 && !res) { applyMusicShape(Math.max(dur, 0.8) / 2.5); return; }
+    buildDreadStage(n);
+  }
+  if (!n.tensionBuilt && !res && d > 0.55) buildTensionStage(n);
+  const slow = Math.max(dur, 0.6);
+  l1To(n.underGain.gain, res ? 0 : 0.018 * clamp((d - 0.25) / 0.55, 0, 1), res ? 0.8 : Math.max(dur, 2.8));
+  // level sets loudness, brightness and how many voices are awake
+  const master = res ? L1_TRACE_GAIN * clamp(d / 0.2, 0, 1.3) : L1_DREAD_MAX * Math.pow(d, 0.75);
+  const m = n.dreadMaster.gain, t = now(), sinceRes = t - L1.resolveAt;
+  if (res && sinceRes >= 0 && sinceRes < L1_RESOLVE_DIP_S) { // relight: dread dips so the chord blooms cleanly, then settles to the faint trace
+    const holdAt = L1_RESOLVE_DIP_S - sinceRes;
+    m.cancelScheduledValues(t); m.setValueAtTime(m.value, t);
+    if (sinceRes < 0.35) m.linearRampToValueAtTime(0.008, t + Math.max(0.02, Math.min(holdAt, 0.35 - sinceRes)));
+    m.setValueAtTime(0.008, t + holdAt); m.linearRampToValueAtTime(master, t + holdAt + 2);
+    m.linearRampToValueAtTime(master * 0.82, t + holdAt + 22);   // never fatigues on the end card
+  } else l1To(m, master, dur);
+  l1To(n.dreadLpf.frequency, res ? 640 : 440 + 1010 * Math.pow(d, 1.2), Math.max(dur, 0.4));
+  l1To(n.dreadLpf.Q, res ? 1.3 : 1.6 + 0.8 * clamp((d - 0.6) / 0.4, 0, 1), Math.max(dur, 0.4));
+  l1To(n.v2.gain, res || d <= 0 ? 0 : 1, slow);
+  l1To(n.v4a.gain, d <= 0 ? 0 : res ? 0.11 : 0.16, slow);
+  l1To(n.v4b.gain, res ? 0 : 0.10 * clamp((d - 0.8) / 0.2, 0, 1), slow);
+  l1To(n.v3Level.gain, res ? 0.42 : clamp((d - 0.25) / 0.5, 0, 1), slow);
+  l1To(n.bedGain.gain, d <= 0 ? 0 : res ? 0.5 : 1, Math.max(dur, 0.8));
+  if (!res && d > 0.28) startMotif(); else if (L1.motifOn) stopMotif();
+  // Act 3 tension layers ride the dread level above 0.55
+  if (n.tensionBuilt) {
+    const u = clamp((d - 0.55) / 0.45, 0, 1), v = clamp((d - 0.75) / 0.25, 0, 1), tt = res ? 0.45 : Math.max(dur, 0.8);
+    l1To(n.pulseGain.gain, res ? 0 : 0.024 * Math.pow(u, 1.3), tt);
+    l1To(n.pulseBp.frequency, 580 + 320 * u, Math.max(dur, 0.8));
+    l1To(n.airTGain.gain, res ? 0 : 0.03 * Math.pow(v, 1.2), tt);
+    l1To(n.airTBp.frequency, 780 + 720 * v, Math.max(dur, 0.8));
+  }
+  applyMusicShape(musicTau > 0 ? musicTau : Math.max(dur, 0.8) / 2.5);
+}
+
+function l1Active() { return L1.birds > 0 || L1.dread > 0 || L1.resolved || !!L1.nodes; }
+function l1Cancel() { if (L1.teardownTimer) { clearTimeout(L1.teardownTimer); L1.teardownTimer = 0; } }
+
+function setAmbienceGain(level, fadeSec) {
+  const lv = clamp(num(level), 0, 1), fade = fadeSec == null ? 3 : clamp(num(fadeSec, 3), 0, 30);
+  l1Log('setAmbienceGain', [lv, fade]);
+  l1Cancel();
+  L1.birds = lv;
+  if (lv >= 0.99) { L1.resolved = false; L1.resolveAt = -1e9; }  // the dawn (re)starts: forget a previous run's resolve
+  if (!ensureReady()) return;
+  if (lv >= 0.99 && L1.nodes && L1.nodes.dreadBuilt) cancelV3(now());
+  buildL1(); applyAmbience(fade);
+}
+
+function setDreadMotif(level, fadeSec) {
+  const lv = clamp(num(level), 0, 1), fade = fadeSec == null ? 3 : clamp(num(fadeSec, 3), 0, 30);
+  l1Log('setDreadMotif', [lv, fade]);
+  l1Cancel();
+  const prev = L1.dread;
+  L1.dread = lv;
+  if (lv === 0) { L1.resolved = false; L1.resolveAt = -1e9; }
+  if (!ensureReady()) return;
+  buildL1(); applyDread(fade);
+  // the first rise is silent by design; later steps up (the shadows moving) get one soft hush
+  if (!L1.resolved && lv - prev >= 0.2 && prev >= 0.3 && allow('l1-shadow', 0)) l1ShadowSweep(0, 0.9);
+}
+
+function l1ShadowSweep(pan, intensity) {
+  if (!ensureReady()) return;
+  const i = clamp(num(intensity, 1), 0, 1); if (i <= 0) return;
+  if (!playBuffer('l1-shadow-sweep', 0.16 * i, pan || 0, 1, sfxBus))
+    playNoiseBurst({ peak: 0.03 * i, attack: 1.1, decay: 1.5, f: 700, Q: 0.9, pan: pan || 0 });
+}
+
+function onRelightResolve() {
+  l1Log('onRelightResolve', [], !L1.resolved);
+  if (L1.resolved) return;
+  l1Cancel();
+  L1.resolved = true;
+  if (L1.dread <= 0) L1.dread = 0.2;                     // trace even if the game did not send the 0.2
+  if (!ensureReady()) return;                            // before init(): init() applies the state
+  const live = liveNow();
+  L1.resolveAt = now();
+  if (allow('resolve', 0)) cueResolve();                 // shares the 'resolve' cooldown with onLevelResolved: never doubles
+  buildL1(); applyDread(0.45, 1.4);
+  if (live) ghostSigh(now() + L1_RESOLVE_DIP_S);
+}
+
+function l1Reset(fadeSec) {
+  const fade = fadeSec == null ? 0.6 : clamp(num(fadeSec, 0.6), 0, 10);
+  const was = l1Active();
+  l1Log('l1Reset', [fade], was);
+  L1.birds = 0; L1.dread = 0; L1.resolved = false; L1.resolveAt = -1e9;
+  if (!was || !ensureReady()) return;
+  l1Cancel();
+  if (L1.nodes) {
+    stopMotif();
+    applyAmbience(fade); applyDread(fade);
+    L1.teardownTimer = setTimeout(() => { L1.teardownTimer = 0; if (L1.birds === 0 && L1.dread === 0 && !L1.resolved) teardownL1(); }, Math.round((Math.max(fade * 2, 2.5) + 1.5) * 1000));
+  } else applyMusicShape();
+}
+
 function isSuspendedBrowserCtx(c) {
   if (!c || c.state !== 'suspended') return false;
   const AC = (typeof window !== 'undefined') && (window.AudioContext || window.webkitAudioContext);
@@ -985,6 +1345,7 @@ function onHidden() {
   lifeHidden = true;
   setMasterFade(0.0001, 0.015);
   stopHeartbeat();
+  l1Timers(false);
   if (life.silentEl) { try { life.silentEl.pause(); } catch (e) {} }
   if (life.hideTimer) clearTimeout(life.hideTimer);
   // Beds, one-shots and the music all stop with the context; the game loop is paused when hidden anyway.
@@ -999,6 +1360,7 @@ function onShown() {
   tryResume(false);
   if (ctx && ctx.state === 'running') setMasterFade(1, 0.03);
   if (was && timeToDark <= HEARTBEAT_AT && !paused) { heartbeatOn = false; startHeartbeat(); }
+  if (was) l1Timers(true);
 }
 
 function setPaused(v) {
@@ -1054,6 +1416,7 @@ function installLifecycle() {
 // ---- UI feedback (delegated DOM listeners, no game change). Quiet glass tones above 150 Hz on the sfx bus ----
 const uiLast = new Map();
 function uiOk(key, ms) {
+  if (uiDisabled || globalThis.LUMEN_NO_UI_AUDIO === true) return false;   // the tones only: the observers below still run (L1 volume, pause, level change)
   if (!liveNow()) return false;
   const t = clockMs(), l = uiLast.get(key);
   if (l !== undefined && t >= l && t - l < ms) return false;
@@ -1083,7 +1446,6 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
 
 function installUi(ac) {
   if (typeof document === 'undefined') return;
-  if (uiDisabled || globalThis.LUMEN_NO_UI_AUDIO === true) return;
   if (!(document.getElementById('hud') || document.getElementById('start'))) return; // demo.html stays quiet
   const sig = { signal: ac.signal };
   if (typeof navigator !== 'undefined' && navigator.userActivation && navigator.userActivation.hasBeenActive) life.gestured = true;
@@ -1123,19 +1485,29 @@ function installUi(ac) {
     if (open) { if (clockMs() - uiConfirmAt > 350) ui.cardShow(); }
     else if (clockMs() - menuAt > 100) ui.cardDismiss();
   });
+  // Level change safety net for the L1 beds: a card for any level other than First Light ends them (the game
+  // can also call l1Reset()).
+  const cardT = document.getElementById('lvlCardT');
+  if (cardT) watch('lvlCardT', () => {
+    const txt = (cardT.textContent || '').trim();
+    if (!txt || txt === L1.lastLevelText) return;
+    L1.lastLevelText = txt;
+    if (l1Active() && !/first light/i.test(txt)) l1Reset(0.6);   // only when moving away: b1_dawn handles a restart itself
+  }, { childList: true, characterData: true, subtree: true });
   const mute = document.getElementById('muteBtn');
   let muteWas = mute ? mute.classList.contains('off') : false;
   watch('muteBtn', () => {
     const off = mute.classList.contains('off');
     if (off === muteWas) return;
     muteWas = off;
+    updateL1Vol();
     if (life.gestured) off ? ui.muteOn() : ui.muteOff();
   });
   const qual = document.getElementById('qual');
   let qualText = qual ? qual.textContent : '';
   if (qual) watch('qual', () => { const t = qual.textContent; if (t === qualText) return; qualText = t; if (life.gestured) ui.qual(); }, { childList: true, characterData: true, subtree: true });
   const vol = document.getElementById('vol');
-  if (vol) vol.addEventListener('input', () => { if (life.gestured) ui.vol(Number(vol.value) / 100); }, sig);
+  if (vol) vol.addEventListener('input', () => { updateL1Vol(); if (life.gestured) ui.vol(Number(vol.value) / 100); }, sig);
   // The click that started the game (Play) arrived before these listeners existed.
   try {
     const tgt = lastClickTarget && lastClickTarget.closest ? lastClickTarget.closest('button') : null;
@@ -1144,7 +1516,7 @@ function installUi(ac) {
   window.addEventListener('keydown', e => {
     if (e.repeat && !(e.code === 'Minus' || e.code === 'Equal' || e.code === 'NumpadAdd' || e.code === 'NumpadSubtract')) return;
     if (e.code === 'Minus' || e.code === 'Equal' || e.code === 'NumpadAdd' || e.code === 'NumpadSubtract') {
-      queueMicrotask(() => { if (life.gestured && vol) ui.vol(Number(vol.value) / 100); }); // after the game updated the slider
+      queueMicrotask(() => { updateL1Vol(); if (life.gestured && vol) ui.vol(Number(vol.value) / 100); }); // after the game updated the slider
     }
   }, { passive: true, ...sig });
 }
@@ -1180,6 +1552,7 @@ export function init(context, out, opts = {}) {
         buildBeds();
         bedsBuilt = true;
         if (samples && samples.size) attachLoopBeds();
+        if (L1.birds > 0 || L1.dread > 0 || L1.resolved) { buildL1(); applyAmbience(0.05); applyDread(0.05); }
       }
     };
     ctx.addEventListener('statechange', onResume);
@@ -1188,10 +1561,14 @@ export function init(context, out, opts = {}) {
     bedsBuilt = true;
   }
   buildMusicInsert();
+  // L1 layers live on the old context's graph: forget them, and rebuild if the game already sent L1 hooks
+  try { teardownL1(); } catch (e) {}
+  Object.assign(L1, { nodes: null, loading: null, birdsSrc: null, bedSrc: null, airSrc: null, motifOn: false, motifNext: 0, resolveAt: -1e9 });
   if (opts.sampleBase) sampleBase = opts.sampleBase;
   started = true;
   uiDisabled = opts.uiAudio === false;
   installLifecycle();
+  if (!isSuspendedBrowserCtx(ctx) && (L1.birds > 0 || L1.dread > 0 || L1.resolved)) { buildL1(); applyAmbience(0.05); applyDread(0.05); }
   return api;
 }
 
@@ -1274,6 +1651,11 @@ export const hooks = {
   setSurgeTension,
   setGazePan,
   onClimbStep,   // game patch 0003: one soft rustle per reach while climbing
+  // Level 1 (First Light), SOUND-L1.md
+  setAmbienceGain,   // (level 0..1, fadeSec): meadow birds + air; b3 -> (0, 1.5), b6 -> (0.35)
+  setDreadMotif,     // (level 0..1, fadeSec): b3 0.35/3 s, b4 0.65/2 s, b5 0.9/1.5 s, b6 0.2
+  onRelightResolve,  // (): First Bloom, partial resolve
+  l1Reset,           // (fadeSec?): leaving L1 (also done automatically when the level card changes)
 };
 
 export async function connectAudioHooks(path) {
@@ -1323,11 +1705,29 @@ export const cues = {
   rime: () => onRimeLanternRelight(),
   heartbeat: () => pulseHeartbeat(),
   'climb-step': () => cueClimbStep(),
+  'l1-shadow': () => l1ShadowSweep(0, 1),
 };
+
+export function loadL1Samples() { return l1LoadSamples(); }
 
 const api = {
   stats,
   ui,
+  loadL1Samples,
+  get l1() { // test snapshot
+    const n = L1.nodes, r = x => (x ? +x.value.toFixed(4) : 0);
+    return {
+      birds: L1.birds, dread: L1.dread, resolved: L1.resolved, built: !!n, motif: L1.motifOn, birdsSample: !!L1.birdsSrc,
+      stages: n ? [true, n.dreadBuilt, n.tensionBuilt] : null,
+      gains: n ? { vol: r(n.vol.gain), birds: r(n.birdsGain.gain), birdsLpf: Math.round(n.birdsLpf.frequency.value), air: r(n.airGain.gain),
+        under: n.dreadBuilt ? r(n.underGain.gain) : 0, dread: n.dreadBuilt ? r(n.dreadMaster.gain) : 0, dreadLpf: n.dreadBuilt ? Math.round(n.dreadLpf.frequency.value) : 0,
+        v2: n.dreadBuilt ? r(n.v2.gain) : 0, v3: n.dreadBuilt ? r(n.v3Level.gain) : 0,
+        pulse: n.tensionBuilt ? r(n.pulseGain.gain) : 0, tAir: n.tensionBuilt ? r(n.airTGain.gain) : 0 } : null,
+      musicInsert: musicInsert ? { lpf: Math.round(musicInsert.lpf.frequency.value), gain: r(musicInsert.gain.gain) } : null,
+    };
+  },
+  get l1Log() { return L1.log; },
+  clearL1Log() { L1.log.length = 0; },
   init,
   loadSamples,
   hooks,

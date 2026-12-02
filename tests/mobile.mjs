@@ -430,8 +430,11 @@ async function main() {
     }));
     check(cardBefore.visible, `Intro card visible on entering First Light`);
     check(
-      /Rest/i.test(cardBefore.html) && !/\b(press|tap|hold|release)\s+(?:<[^>]+>)?E(?:<\/[^>]+>)?\b/i.test(cardBefore.html) && !/\(E\)/i.test(cardBefore.html),
-      `Intro card uses touch 'Rest' wording without standalone E instruction ('${cardBefore.html.replace(/<[^>]+>/g, '')}')`
+      // Grounded L1 (LD patch 2) uses a short key-free intro; controls are taught by staged in-world prompts.
+      // Requirement: no desktop-only key instruction on touch; if the card mentions resting, it uses 'Rest'.
+      !/\b(press|tap|hold|release)\s+(?:<[^>]+>)?E(?:<\/[^>]+>)?\b/i.test(cardBefore.html) && !/\(E\)/i.test(cardBefore.html)
+        && !/\b(WASD|Space|Shift)\b/.test(cardBefore.html) && (!/\brest\b/i.test(cardBefore.html) || /Rest/.test(cardBefore.html)),
+      `Intro card has no desktop-only key instruction on touch ('${cardBefore.html.replace(/<[^>]+>/g, '')}')`
     );
     check(/tap anywhere/i.test(cardBefore.prompt), `Intro card shows touch prompt (${cardBefore.prompt})`);
 
@@ -728,59 +731,58 @@ async function main() {
 
     // 10. Finish Level 1 (v7 First Light) via the touch input layer
     const solveRes = await page.evaluate(() => {
-      const flIdx = __game.LEVELS.findIndex(l => l.id === 'v7-first-light');
-      const plan = __game.solve(flIdx, { margin: 25 });
+      // Follows the solver's margin-25 plan using ONLY the touch layer (stick, Jump, Use, Rest), mirroring the
+      // real-physics replay in levels-v7.mjs: 'jump' steps tap Jump, 'act' steps tap Use, 'wait' steps rest.
+      const G = __game, T = __touch;
+      const flIdx = G.LEVELS.findIndex(l => l.id === 'v7-first-light');
+      const plan = G.solve(flIdx, { margin: 25 });
       if (!plan || !plan.ok) return { ok: false, reason: 'solver failed' };
-      __game.enter(flIdx);
-      __touch.clear();
-
-      for (const step of plan.steps) {
-        if (__game.state !== 'play') break;
-        if (step.type === 'start') continue;
-        if (step.type === 'wait') {
-          let guard = 0;
-          while (__game.clockT < step.t - 0.05 && __game.state === 'play' && guard++ < 1200) {
-            if (!__game.waiting && __game.clockT < step.t - 0.6) { __touch.restQueued = true; __game.sim(0.05); }
-            else if (__game.waiting && __game.clockT >= step.t - 0.45) { __touch.restQueued = true; __game.sim(0.05); }
-            else __game.sim(0.05);
+      G.enter(flIdx);
+      T.clear();
+      const P = G.P, dt = 1 / 30;
+      const tStart = G.world.startF * G.world.day;
+      let simElapsed = 0, err = null, cur = 'start';
+      const tick = () => { G.sim(dt); simElapsed += dt; };
+      const stick = (dx, dz) => {
+        const d = Math.hypot(dx, dz) || 1, yaw = G.cam.yaw;
+        const fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
+        T.move.x = (dx * rx + dz * rz) / d;
+        T.move.y = -(dx * fx + dz * fz) / d;
+      };
+      try {
+        for (const s of plan.steps.slice(1)) {
+          if (G.state !== 'play') break;
+          cur = `${s.type}>${s.node}`;
+          T.move.x = 0; T.move.y = 0;
+          if (s.type === 'act') {
+            T.interactQueued = true;
+            for (let k = 0; k < 18 && G.state === 'play'; k++) tick();
+            continue;
           }
-          if (__game.waiting && __game.state === 'play') { __touch.restQueued = true; __game.sim(0.05); }
-          continue;
+          if (s.type === 'wait') {
+            let n = 0;
+            while (tStart + simElapsed < s.t - 0.05 && n++ < 30000 && G.state === 'play') tick();
+            continue;
+          }
+          const [tx, ty, tz] = s.p;
+          let n = 0, best = 1e9, stuck = 0, jumped = false;
+          while (G.state === 'play') {
+            const dx = tx - P.pos.x, dz = tz - P.pos.z, d = Math.hypot(dx, dz);
+            if (d < 0.75 && (s.type !== 'climb' || P.pos.y > ty - 0.6) && (s.type !== 'drop' || P.pos.y < ty + 0.5)) break;
+            stick(dx, dz);
+            if (s.type === 'jump' && P.ground && (!jumped || stuck > 8)) { T.jumpQueued = true; jumped = true; }
+            tick();
+            if (d < best - 0.04) { best = d; stuck = 0; }
+            else if (++stuck > 15 && d < 1.8 && s.type !== 'climb') break;
+            else if (stuck > 180 && s.type !== 'climb') throw new Error(`stuck going to ${s.node} (d=${d.toFixed(1)})`);
+            if (++n > 1500) throw new Error(`timeout going to ${s.node}`);
+          }
         }
-        const [tx, , tz] = step.p;
-        let guard = 0;
-        while (__game.state === 'play' && guard++ < 600) {
-          const dx = tx - __game.P.pos.x;
-          const dz = tz - __game.P.pos.z;
-          const d = Math.hypot(dx, dz);
-          if (d < 0.7) break;
-          const yaw = __game.cam.yaw;
-          const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
-          const rx = Math.cos(yaw), rz = -Math.sin(yaw);
-          const fwd = (dx * fx + dz * fz) / d;
-          const right = (dx * rx + dz * rz) / d;
-          __touch.move.x = right;
-          __touch.move.y = -fwd;
-          __game.sim(0.05);
-        }
-        __touch.move.x = 0;
-        __touch.move.y = 0;
-      }
-      // Final nudge toward goal if just shy of radius
-      if (__game.state === 'play' && __game.world.goal) {
-        const g = __game.world.goal;
-        for (let i = 0; i < 80 && __game.state === 'play'; i++) {
-          const dx = g.x - __game.P.pos.x, dz = g.z - __game.P.pos.z, d = Math.hypot(dx, dz);
-          if (d < 0.2) break;
-          const yaw = __game.cam.yaw;
-          const fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
-          __touch.move.x = (dx * rx + dz * rz) / d;
-          __touch.move.y = -(dx * fx + dz * fz) / d;
-          __game.sim(0.05);
-        }
-        __touch.move.x = 0; __touch.move.y = 0;
-      }
-      return { ok: true, state: __game.state, levelDoneShown: __game.levelDoneShown, meter: Math.round(__game.meter), deaths: __game.deaths };
+        T.move.x = 0; T.move.y = 0;
+        for (let k = 0; k < 45 && G.state === 'play'; k++) tick();
+      } catch (e) { err = e.message; }
+      T.move.x = 0; T.move.y = 0;
+      return { ok: true, state: G.state, levelDoneShown: G.levelDoneShown, meter: Math.round(G.meter), deaths: G.deaths, at: cur, err };
     });
     check(solveRes.state === 'levelwon' || solveRes.levelDoneShown, `Completed First Light via touch input layer (${JSON.stringify(solveRes)})`);
 

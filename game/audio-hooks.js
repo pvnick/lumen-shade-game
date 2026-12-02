@@ -17,11 +17,15 @@ const DEFAULT_HOOKS = Object.freeze({
   setGaze: noop,              // (near 0..1, inLee bool)
   onRimeLanternRelight: noop, // ()
   setTimeToDark: noop,        // (seconds | Infinity)
-  // Optional extra helpers (4)
+  // Optional extra helpers (7)
   onLampRest: noop,           // ()
   onLevelResolved: noop,      // ()
   setSurgeTension: noop,      // (amount 0..1)
   setGazePan: noop,           // (pan -1..1)
+  setAmbienceGain: noop,      // (level 0..1, fadeSec)
+  setDreadMotif: noop,        // (level 0..1, fadeSec)
+  onRelightResolve: noop,     // ()
+  l1Reset: noop,              // (fadeSec?) ends the First Light beds; called by triggers reset()
   onClimbStep: noop,          // () one soft rustle per reach while climbing a vine
 });
 

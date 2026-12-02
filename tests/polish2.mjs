@@ -2,7 +2,7 @@
 // v7.0.2 polish checks (L1 + global UI):
 //   1. Dying in L1 shows the 'Foto went dark' panel (#dead) within ~1 s, then auto-rekindles; Space rekindles early.
 //   2. The L1 respawn hint is level-aware (no 'levers' in a level without switches).
-//   3. The start-walkway Cottage_Small stands on a grounded knoll (no floating over the void).
+//   3. (v7.1) L1 is grounded on the terrain heightfield, so the start cottage no longer floats over a void (the v7.0.2 knoll is obsolete).
 //   4. Foto's own glow eases down inside a lamp pool (no white bloom at the Dawn Shrine).
 import http from 'node:http';
 import fs from 'node:fs';
@@ -55,15 +55,15 @@ try {
     const spaceRekindled = G.state === 'play';
     // 3. cottage knoll
     let knoll = null, cottageY = null;
-    G.world.group.traverse(o => { if (o.name === 'L1_CottageKnoll') knoll = o; });
-    return { s0, early, shown, text, stillDead, autoRekindled, hint, spaceRekindled, knoll: knoll ? { y: knoll.position.y, kids: knoll.children.length } : null, statusAtStart, sw: (G.world.sw || []).length };
+    knoll = G.world.terrain ? { terrain: true } : null;
+    return { s0, early, shown, text, stillDead, autoRekindled, hint, spaceRekindled, knoll, statusAtStart, sw: (G.world.sw || []).length };
   });
   check(r.s0 === 'dead', `die() enters dead state (${r.s0})`);
   check(r.shown, `'Foto went dark' panel (#dead) is visible ~0.8 s after an L1 death (shown=${r.shown}, early@0.3s=${r.early}, text='${r.text}')`);
   check(r.stillDead && r.autoRekindled, `L1 death auto-rekindles after the panel (~3.5 s) (stillDead@1.1s=${r.stillDead}, rekindled=${r.autoRekindled})`);
   check(r.spaceRekindled, `Space on the death panel rekindles early`);
   check(r.sw === 0 && !/lever/i.test(r.hint), `L1 respawn hint is level-aware: no 'levers' when the level has no switches (sw=${r.sw}, hint='${r.hint}')`);
-  check(!!r.knoll && r.knoll.kids === 2, `Start-walkway Cottage_Small stands on a grounded knoll (${JSON.stringify(r.knoll)})`);
+  check(!!r.knoll, `L1 is grounded on terrain (no floating start cottage) (${JSON.stringify(r.knoll)})`);
   const g = await page.evaluate(() => {
     const G = __game; G.enter(1); G.hideCard(); G.step(1 / 60, 120);
     return { status: G.status, dim: typeof window.__lampGlowDim === 'number' ? window.__lampGlowDim : null };

@@ -1,0 +1,24 @@
+diff --git a/game/audio-hooks.js b/game/audio-hooks.js
+index e00d5fd..bcd7d5e 100644
+--- a/game/audio-hooks.js
++++ b/game/audio-hooks.js
+@@ -25,6 +25,7 @@ const DEFAULT_HOOKS = Object.freeze({
+   setAmbienceGain: noop,      // (level 0..1, fadeSec)
+   setDreadMotif: noop,        // (level 0..1, fadeSec)
+   onRelightResolve: noop,     // ()
++  l1Reset: noop,              // (fadeSec?) ends the First Light beds; called by triggers reset()
+   onClimbStep: noop,          // () one soft rustle per reach while climbing a vine
+ });
+ 
+diff --git a/game/triggers.js b/game/triggers.js
+index 28dbc17..168b570 100644
+--- a/game/triggers.js
++++ b/game/triggers.js
+@@ -495,6 +495,7 @@ export function createTriggerSystem(K, w, origin, promptCtrl) {
+   }
+ 
+   function reset() {
++    callAudioHook('l1Reset');   // First Light beds (birds, dread motif) end with the run; no-op on every other level
+     fired.clear();
+     firedLog.length = 0;
+     skyTarget.active = false;

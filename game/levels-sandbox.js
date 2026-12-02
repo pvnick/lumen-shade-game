@@ -497,4 +497,228 @@ const sandboxZones = {
   },
 };
 
-export const SANDBOX_LEVELS = [sandboxMovers, sandboxZones];
+// ================================================================ Sandbox: Terrain (?level=sandbox-terrain)
+// Exercises continuous heightfield, gentle slopes (<=20 deg), steep cliff walls (>35 deg),
+// auto-step stairs (<=0.45 m), high ledges (>0.6 m), boxes & ramps on terrain, walkable polygon bounds,
+// terrain self-occlusion, prop/lamp snapping, box/circle/polygon trigger prompts, and scripted evil-sun rise.
+const TOX = 11000, TOZ = 0;
+
+function buildSandboxTerrain() {
+  const ox = -32, oz = -4, w = 64, d = 110, res = 1;
+  const nx = w / res + 1, nz = d / res + 1;
+  const heights = new Float32Array(nx * nz);
+  const ss = (a, b, x) => { const u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
+  for (let iz = 0; iz < nz; iz++) {
+    const z = oz + iz * res;
+    for (let ix = 0; ix < nx; ix++) {
+      const x = ox + ix * res;
+      let y = 0;
+      // 1. Gentle walkable hill (~15.6 deg max slope): rises 0 -> 2.4 m over z=12..22, holds, descends z=26..35
+      if (z >= 12 && z <= 35 && Math.abs(x) <= 14) {
+        const up = ss(12, 22, z);
+        const dn = 1 - ss(26, 35, z);
+        y = 2.4 * Math.min(up, dn);
+      }
+      // 2. Auto-step staircase (z=38..45): two 0.36 m steps (each <= 0.45 m auto-step limit)
+      if (z >= 38 && z < 41 && Math.abs(x) <= 10) y = 0.36;
+      if (z >= 41 && z <= 46 && Math.abs(x) <= 10) y = 0.72;
+      // 3. High ledge at z=47..51 (+0.85 m jump step above 0.72 -> 1.57 m; requires jump)
+      if (z >= 47 && z <= 51 && Math.abs(x) <= 10) y = 1.57;
+      // Gentle descent from ledge back to 0 at z=52..57
+      if (z > 51 && z <= 57 && Math.abs(x) <= 10) y = 1.57 * (1 - ss(51, 57, z));
+      // 4. Steep ~50-deg test cliff face on east flank x >= 9..13 for z=2..30 (height 0 -> 4.8 m over 4 m)
+      if (z >= 2 && z <= 30 && x >= 9) {
+        const dx = Math.min(4, x - 9);
+        y = Math.max(y, dx * 1.2);
+      }
+      // 5. Tall eastern ridge for terrain self-occlusion test at z=72..92, x=9..24 (rises to 11 m)
+      if (z >= 72 && z <= 92 && x >= 9) {
+        const ridgeZ = Math.min(ss(72, 76, z), 1 - ss(88, 92, z));
+        const ridgeX = ss(9, 17, x);
+        y = Math.max(y, 11.0 * ridgeX * ridgeZ);
+      }
+      // Outer canyon walls outside |x| > 16
+      if (Math.abs(x) > 16) {
+        y = Math.max(y, 8.0 * ss(16, 26, Math.abs(x)));
+      }
+      heights[iz * nx + ix] = +y.toFixed(3);
+    }
+  }
+  return {
+    origin: [ox, oz],
+    size: [w, d],
+    res,
+    heights,
+    surface: 'grass',
+    maxSlopeDeg: 22,
+    tex: 'ground_detail',
+    tileSize: 8,
+    paths: [{ width: 3.0, points: [[0, 4], [0, 96]] }],
+  };
+}
+
+const SANDBOX_TERRAIN_POLY = [
+  [-14, 0], [10, 0], [15, 10], [15, 96], [8, 102], [-8, 102], [-15, 96], [-15, 10],
+];
+
+const sandboxTerrain = {
+  id: 'sandbox-terrain',
+  name: 'Sandbox: Terrain',
+  sub: 'Heightfield slopes, steps, ledges, boxes/ramps, polygon bounds, triggers & evil-sun rise',
+  goalName: 'Terrain Bloom',
+  intro: 'Test grounded terrain physics: gentle hills, auto-steps, ledges, ramps on terrain, steep cliff walls, walkable polygon bounds, diegetic trigger prompts, and a scripted Counter-Sun rise.',
+  outro: 'Foto crossed the terrain proving ground.',
+  origin: [TOX, TOZ],
+  day: 120,
+  night: 30,
+  startF: 0.14,
+  floorY: -12,
+  killY: -10,
+  rules: { shade: 14, night: 14, dapple: 3, sun: 30, wall: 50, evil: 40 },
+  drainMul: 1.5,
+  theme: { skyTop: 0x4a86c0, skyHor: 0xffe0c0, skyMix: 0.5, fog: 0xbfd8c8, fogMix: 0.5, fogNear: 60, fogFar: 220, hemi: 1.0, sun: 1.1 },
+  terrain: buildSandboxTerrain(),
+  bounds: { walkable: SANDBOX_TERRAIN_POLY, lips: 0.5 },
+  startLamp: { x: 0, z: 4, kind: 'shrine', name: 'Terrain Dawn Lamp', face: 0, offset: [0, 1.2] },
+  suns: {
+    good: { intensity: 1, effect: 'charge' },
+    evil: {
+      color: 0xb828ff,
+      intensity: 1,
+      effect: 'drain',
+      rate: 40,
+      threshold: 0.26,
+      window: [0.02, 0.98],
+      trigger: { sw: 0, on: 1 },
+      motion: { type: 'arc', az: [180, 180], el: 28, window: [0.02, 0.98] },
+    },
+  },
+  walls: [
+    // West cover wall in Act 2 area so player can shelter from the scripted western evil sun
+    { id: 'sbCoverWall', height: 5.5, thick: 1.4, color: 0x7d756c, segments: [[-4.5, 76, -4.5, 96]] },
+  ],
+  triggers: [
+    {
+      id: 'sb_trig_box',
+      area: { type: 'box', x: 0, z: 14, w: 12, d: 5 },
+      title: 'Slopes',
+      desktop: 'Walk up the gentle hill with WASD (hold Shift to sprint).',
+      touch: 'Push the Stick up the gentle hill (hold Sprint to run).',
+      dur: 6,
+    },
+    {
+      id: 'sb_trig_circle',
+      area: { type: 'circle', x: 0, z: 40, r: 4.5 },
+      title: 'Steps & Ledges',
+      desktop: 'Low steps auto-climb; press Space to jump the higher ledge ahead.',
+      touch: 'Low steps auto-climb; tap Jump for the higher ledge ahead.',
+      dur: 6,
+    },
+    {
+      id: 'sb_trig_poly',
+      area: { type: 'polygon', points: [[-6, 56], [6, 56], [6, 62], [-6, 62]] },
+      title: 'Ramps on Terrain',
+      desktop: 'Cross the wooden ramp and stone deck built on top of the terrain.',
+      touch: 'Cross the wooden ramp and stone deck built on top of the terrain.',
+      dur: 6,
+    },
+    {
+      id: 'sb_evil_rise',
+      area: { type: 'box', x: 0, z: 74, w: 18, d: 6 },
+      onTrigger: [
+        { type: 'evilSunRise', sw: 0, lead: 2.75, announce: true, counterSunMode: 'full', text: 'Counter-Sun rising!' },
+        { type: 'skyPreset', preset: 'crimson', fadeSec: 2.5 },
+        { type: 'ambience', birds: 0, birdsFade: 1.5, dread: 0.75, dreadFade: 2.0 },
+        { type: 'prompt', id: 'sb_evil_prompt', title: 'Counter-Sun', desktop: 'Stay east of the stone cover wall to block the red-violet sun.', touch: 'Stay east of the stone cover wall to block the red-violet sun.', dur: 7 },
+      ],
+    },
+  ],
+  swInit: () => [0],
+  build(K, w) {
+    const { THREE } = K;
+    const ter = w.terrain;
+    const gAt = (lx, lz) => ter ? ter.groundAt(TOX + lx, TOZ + lz) : 0;
+
+    // Snapped mid-level lamp (y omitted -> auto-snaps to groundAt!)
+    K.lamp(TOX + 0, null, TOZ + 72, 'post', 'Ridge Rest Lamp');
+
+    // Box + Ramp seam test on top of terrain (z=59..70):
+    // Ramp up from terrain (z=58) to platform top y=2.0 (z=63), stone box deck (z=63..67), ramp down to terrain (z=72)
+    K.ramp(TOX + 0, gAt(0, 58), TOZ + 58, TOX + 0, 2.0, TOZ + 63, 3.6, 'wood');
+    K.box(TOX + 0, 0, TOZ + 65, 4.2, 2.0, 4.2, K.mat.stone, 0, { surface: 'stone', occlude: false });
+    K.ramp(TOX + 0, 2.0, TOZ + 67, TOX + 0, gAt(0, 72), TOZ + 72, 3.6, 'wood');
+
+    // Snapped decorative props (y omitted -> auto-snaps to terrain!)
+    K.artInst('Tree_Oak_A', { x: TOX - 12, z: TOZ + 18, yaw: 0.4, s: 1.1 }, { cast: false });
+    K.artInst('Rock_A', { x: TOX + 7, z: TOZ + 22, yaw: 1.1, s: 0.8 }, { cast: false });
+
+    // Goal bloom on terrain at (0, 94)
+    const gy = gAt(0, 94);
+    const g = new THREE.Group();
+    g.position.set(TOX, gy, TOZ + 94);
+    w.group.add(g);
+    const bloom = new THREE.Group();
+    bloom.position.y = 1.8;
+    g.add(bloom);
+    const pm = new THREE.MeshStandardMaterial({ color: 0xfff2c0, emissive: 0xffc860, emissiveIntensity: 1.6 });
+    for (let i = 0; i < 6; i++) {
+      const p = new THREE.Mesh(new THREE.SphereGeometry(0.5, 10, 8), pm);
+      p.scale.set(0.5, 0.16, 1.1);
+      const a = (i / 6) * Math.PI * 2;
+      p.position.set(Math.sin(a) * 0.55, 0, Math.cos(a) * 0.55);
+      p.rotation.y = a;
+      bloom.add(p);
+    }
+    w.bloom = bloom;
+    w.goal = { x: TOX, y: gy, z: TOZ + 94, r: 3.0 };
+
+    // Nav graph for solver verification (includes walkable hill, auto-steps, jump ledge, ramp/box, steep cliff negative, out-of-bounds negative, and evil-sun cover route)
+    const nodes = [], edges = [], id = {};
+    const N = (name, lx, lz, yOverride = null) => {
+      id[name] = nodes.length;
+      nodes.push({ name, p: [TOX + lx, yOverride != null ? yOverride : gAt(lx, lz), TOZ + lz] });
+    };
+    const E = (a, b, kind = 'walk', extra = {}) => { edges.push({ a: id[a], b: id[b], kind, ...extra }); };
+
+    N('start', 0, 5.2);
+    N('hill_foot', 0, 12);
+    N('hill_top', 0, 23);
+    N('hill_down', 0, 35);
+    N('step1', 0, 39.5);
+    N('step2', 0, 43.5);
+    N('ledge_foot', 0, 46);
+    N('ledge_top', 0, 49);
+    N('ramp_s', 0, 57);
+    N('deck_mid', 0, 65, 2.0);
+    N('lamp_mid', 0, 72);
+    N('valley_mid', 0, 84);
+    N('goal', 0, 94);
+    // Negative test nodes: up steep 50-deg cliff (should be rejected by solver!) & out-of-bounds
+    N('cliff_top', 13, 14);
+    N('oob_node', 20, 14);
+
+    E('start', 'hill_foot');
+    E('hill_foot', 'hill_top');
+    E('hill_top', 'hill_down');
+    E('hill_down', 'step1');
+    E('step1', 'step2');
+    E('step2', 'ledge_foot');
+    E('ledge_foot', 'ledge_top', 'jump');
+    E('ledge_top', 'ramp_s');
+    E('ramp_s', 'deck_mid');
+    E('deck_mid', 'lamp_mid');
+    E('lamp_mid', 'valley_mid');
+    E('valley_mid', 'goal');
+    // Unwalkable test edges (solver should reject these)
+    E('hill_foot', 'cliff_top');
+    E('cliff_top', 'oob_node');
+
+    w.nav = { nodes, edges, start: id.start, goal: id.goal, id };
+    w.sw = sandboxTerrain.swInit();
+  },
+  reset(w) { w.sw = sandboxTerrain.swInit(); },
+  apply() {},
+  tick(w, K, dt) { if (w.bloom) w.bloom.rotation.y += dt * 0.6; },
+};
+
+export const SANDBOX_LEVELS = [sandboxMovers, sandboxZones, sandboxTerrain];

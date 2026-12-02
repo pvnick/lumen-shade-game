@@ -615,6 +615,14 @@ export function createZones(K, w, zoneSpecs, origin, ctx, umbralWallBoxes = []) 
 
   for (let i = 0; i < (zoneSpecs || []).length; i++) {
     const z = normalizeZone(zoneSpecs[i], i);
+    if (w.terrain && zoneSpecs[i] && zoneSpecs[i].visY == null) {
+      const s = z.shape || {};
+      const r = z.rect;
+      const lx = s.x ?? s.cx ?? (r ? (r[0] + r[2]) * 0.5 : 0);
+      const lz = s.z ?? s.cz ?? (r ? (r[1] + r[3]) * 0.5 : 0);
+      z.visY = w.terrain.groundAt(OX + lx, OZ + lz);
+      z._terrainY = true;
+    }
     list.push(z);
     byId.set(z.id, z);
     if (z.mechType === 'front' && ((Array.isArray(z.mech.braziers) && z.mech.braziers.length > 0) || (Array.isArray(z.mech.sw) && z.mech.sw.length > 0) || typeof z.mech.base === 'function')) {
@@ -889,10 +897,12 @@ export function createZones(K, w, zoneSpecs, origin, ctx, umbralWallBoxes = []) 
       if (fx && z.kind === 'wall') {
         const cx = OX + (s.x ?? 0), cz = OZ + (s.z ?? 0);
         const bw = s.w ?? 2, bd = s.d ?? 2, yaw = s.yaw || 0;
-        if (!z.windows && z.visY === 0) {
-          staticWallRects.push([cx, cz, bw, bd, yaw]);
+        if (!z.windows) {
+          if (z._terrainY) staticWallRects.push([cx, cz, bw, bd, yaw, z.visY, 0.12]);
+          else if (z.visY === 0) staticWallRects.push([cx, cz, bw, bd, yaw]);
+          else staticWallRects.push([cx, cz, bw, bd, yaw, z.visY, 0.12]);
         } else {
-          const band = fx.umbralBand([[cx, cz, bw, bd, yaw]], { y: z.visY, h: 0.12, veil: 1.5, motes: true });
+          const band = fx.umbralBand([[cx, cz, bw, bd, yaw]], { y: z.visY, h: 0.12, veil: 1.5, motes: true, groundAt: z._terrainY && w.terrain ? (x, zz) => w.terrain.groundAt(x, zz) : null });
           w.group.add(band.object);
           z.mesh = band.object;
           z.fxObj = band;
@@ -914,7 +924,7 @@ export function createZones(K, w, zoneSpecs, origin, ctx, umbralWallBoxes = []) 
   // Merge all static ground-level umbral wall rects into ONE V7FX umbralBand (3 draw calls total per level)
   let staticWallBand = null;
   if (fx && staticWallRects.length) {
-    staticWallBand = fx.umbralBand(staticWallRects, { y: 0, h: 0.12, veil: 1.5, motes: true });
+    staticWallBand = fx.umbralBand(staticWallRects, { y: 0, h: 0.12, veil: 1.5, motes: true, groundAt: w.terrain ? (x, zz) => w.terrain.groundAt(x, zz) : null });
     w.group.add(staticWallBand.object);
   }
 
