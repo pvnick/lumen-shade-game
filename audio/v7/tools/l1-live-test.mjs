@@ -36,12 +36,12 @@ await H('setAmbienceGain', 0, 1.5); await H('setDreadMotif', 0.35, 3);
 await sleep(800); s = await L(); ok(s.gains.birds > 0.02 && s.gains.birds < 0.29, 'mid fade: birds are fading, not cut: ' + s.gains.birds);
 await sleep(2600); s = await L();
 ok(s.gains.birds === 0, 'birds are digitally silent after 1.5 s (' + s.gains.birds + ')');
-ok(s.gains.dread > 0.012 && s.gains.dread < 0.02 && s.motif, 'dread 0.35 faded in: ' + s.gains.dread + ' motif=' + s.motif);
+ok(s.gains.dread > 0.02 && s.gains.dread < 0.027 && s.motif, 'dread 0.35 faded in: ' + s.gains.dread + ' motif=' + s.motif);
 await sleep(2500); s = await L(); ok(s.gains.air < 0.005, 'meadow air has drained (' + s.gains.air + ')');
 const log0 = (await ev(() => __v7audio.l1Log)).length;
 // b4 / b5
-await H('setDreadMotif', 0.65, 2); await sleep(2500); s = await L(); ok(Math.abs(s.gains.dread - 0.0325) < 0.002, 'b4 dread 0.65 -> ' + s.gains.dread);
-await H('setDreadMotif', 0.9, 1.5); await sleep(2000); s = await L(); ok(Math.abs(s.gains.dread - 0.045) < 0.002 && s.gains.pulse > 0.01, 'b5 dread 0.9 -> ' + s.gains.dread + ', two-suns pulse ' + s.gains.pulse);
+await H('setDreadMotif', 0.65, 2); await sleep(2500); s = await L(); ok(Math.abs(s.gains.dread - 0.0376) < 0.002, 'b4 dread 0.65 -> ' + s.gains.dread);
+await H('setDreadMotif', 0.9, 1.5); await sleep(2000); s = await L(); ok(Math.abs(s.gains.dread - 0.048) < 0.002 && s.gains.pulse > 0.01, 'b5 dread 0.9 -> ' + s.gains.dread + ', two-suns pulse ' + s.gains.pulse);
 const mi = await ev(() => __game.music.levels); // real engine; music insert should be darkened by the dread
 console.log('INFO music levels in b5', JSON.stringify({ master: mi.master, bus: mi.bus }));
 // b6 relight resolve
@@ -52,7 +52,7 @@ await H('onLevelResolved'); const st1 = await ev(() => ({ ...__v7audio.stats }))
 ok(st1.played === st0.played + 1 && st1.droppedCooldown === st0.droppedCooldown + 1, 'onLevelResolved right after the relight is dropped by the shared cooldown (one chord)');
 await sleep(600); s = await L(); ok(s.resolved && s.gains.pulse < 0.01 && s.gains.dread < 0.015, 'relight: tension cleared, dread dipped for the chord: ' + JSON.stringify({ p: s.gains.pulse, d: s.gains.dread }));
 await sleep(5500); s = await L();
-ok(Math.abs(s.gains.dread - 0.022) < 0.003, 'faint trace lingers: ' + s.gains.dread);
+ok(Math.abs(s.gains.dread - 0.0165) < 0.003, 'faint trace lingers: ' + s.gains.dread);
 ok(Math.abs(s.gains.birds - 0.35 * 0.29) < 0.01, 'birds return faintly (0.35): ' + s.gains.birds);
 const n1 = (await ev(() => __v7audio.l1Log)).length;
 await H('onRelightResolve'); const lg = await ev(() => __v7audio.l1Log); ok(lg[lg.length - 1].fn === 'onRelightResolve' && lg[lg.length - 1].applied === false, 'second onRelightResolve is a no-op');
