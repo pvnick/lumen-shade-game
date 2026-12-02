@@ -347,6 +347,18 @@ function buildMusicInsert() {
   return musicInsert;
 }
 
+// Rest-role duck for the built-in music.ambience loop (audio.js). A dedicated gain sits
+// after each loop's own level and before the shade muffler (bus.gain / low-pass) and the
+// master volume/mute, so those existing ramps are left alone. No-op if the mixer is not
+// on the page (demo / offline tests).
+function duckMixerAmbience(mul, tau) {
+  try {
+    const g = (typeof globalThis !== 'undefined') ? globalThis : null;
+    const music = g && ((g.__game && g.__game.music) || g.LUMEN_MUSIC);
+    if (music && typeof music.setAmbienceDuck === 'function') music.setAmbienceDuck(mul, tau);
+  } catch (e) {}
+}
+
 function applyMusicShape(tauOverride) {
   if (!musicInsert || !ctx) return;
   let g = 0.85, lp = 12000, shelf = 0, peak = 0;
@@ -370,7 +382,9 @@ function applyMusicShape(tauOverride) {
   ramp(musicInsert.lpf.frequency, lp, tau);
   ramp(musicInsert.shelf.gain, shelf, tau);
   ramp(musicInsert.peak.gain, peak, tau);
-  if (L1.nodes && L1.nodes.atmos) ramp(L1.nodes.atmos.gain, role === 'rest' ? L1_REST_DUCK : 1, tau);
+  const restMul = role === 'rest' ? L1_REST_DUCK : 1;
+  if (L1.nodes && L1.nodes.atmos) ramp(L1.nodes.atmos.gain, restMul, tau);
+  duckMixerAmbience(restMul, tau);
 }
 
 function pulseHeartbeat() {
@@ -1068,7 +1082,7 @@ const L1_BIRD_GAIN = 0.29;     // birds file (gated chirps, peaks -4 dBFS) -> ab
 const L1_AIR_GAIN = 0.17;      // vale meadow air, HPF 450 / LPF 5500 -> about -14 dB under the music
 const L1_DREAD_MAX = 0.052;    // dread master at level 1.0 (about -3 dB under the music); level^0.75 keeps the first rise audible on a phone
 const L1_TRACE_GAIN = 0.017;   // the faint trace that lingers after the relight (about -14 dB under the music), settles 18% lower over 20 s
-const L1_REST_DUCK = 0.78;     // while the room role is 'rest' the day music drops to 0.62/0.85 = -2.7 dB; the L1 beds follow by -2.2 dB so they don't step up to the music (measured: beds within ~2 LU of the music at the Dawn Shrine, ~5 LU in the sun)
+const L1_REST_DUCK = 0.78;     // while the room role is 'rest' the day music drops to 0.62/0.85 = -2.7 dB; L1 atmos and music.ambience follow by -2.2 dB so they don't sit proud of the ducked music
 const L1_MOTIF_S = 9.6;        // one creeping phrase: Eb4 -> D4 -> Ab3 (+ Eb5 ghost) and a breath of silence
 const L1_BED_RATE = 1.0435;    // l1-dread-bed's glass tone is ~796 Hz: +74 cents lands it on Ab5 (830.6 Hz), the octave-double of the Ab3 root
 const L1_RESOLVE_DIP_S = 1.85; // the dread stays dipped this long so the relight chord blooms cleanly

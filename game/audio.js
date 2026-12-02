@@ -17,6 +17,8 @@ const AMB_XFADE = 1.8; // seconds, equal-power crossfade on world switch
 const DAY_XFADE = 1.8; // seconds, equal-power crossfade on day music switch
 let ctx = null, master = null, bus = null, lp = null, drone = null, gains = {}, started = false, ready = false;
 let dayInsert = null;
+let ambDuck = null;   // rest-role duck (0.78), after per-loop gains, before the shade muffler and master volume/mute
+let ambDuckMul = 1;
 let ambWorld = null;
 const ambBuffers = new Map(), ambLoading = new Set(), ambFailed = new Set(), ambNodes = new Map();
 let dayWorld = null, daySource = null;
@@ -129,6 +131,7 @@ function activateDayTrack(id) {
 
 function startAmbienceNode(id, buf) {
   if (!ctx || !bus || ambWorld !== id) return;
+  if (!ambDuck) { ambDuck = ctx.createGain(); ambDuck.gain.value = ambDuckMul; ambDuck.connect(bus); }
   const existing = ambNodes.get(id);
   const target = AMB_GAINS[id] ?? 0;
   if (existing) {
@@ -137,7 +140,7 @@ function startAmbienceNode(id, buf) {
     rampEqualPower(existing.gain.gain, target, AMB_XFADE);
     return;
   }
-  const g = ctx.createGain(); g.gain.value = 0; g.connect(bus);
+  const g = ctx.createGain(); g.gain.value = 0; g.connect(ambDuck || bus);
   const s = ctx.createBufferSource(); s.buffer = buf; s.loop = true; s.connect(g);
   s.start(0);
   const node = { gain: g, src: s, target, stopTimer: null };
@@ -194,6 +197,8 @@ export const music = {
       active: [...ambNodes.keys()],
       gains: g,
       targetGain: ambWorld ? (AMB_GAINS[ambWorld] ?? 0) : 0,
+      duck: +ambDuckMul.toFixed(3),
+      duckedGain: +((ambWorld ? (AMB_GAINS[ambWorld] ?? 0) : 0) * ambDuckMul).toFixed(3),
     };
   },
   get dayTrack() {
@@ -214,6 +219,8 @@ export const music = {
     if (master) o.master = +master.gain.value.toFixed(3);
     let ambSum = 0; for (const n of ambNodes.values()) ambSum += n.gain.gain.value;
     o.ambience = +ambSum.toFixed(3);
+    o.ambienceDuck = +ambDuckMul.toFixed(3);
+    if (ambDuck) o.ambienceDuckLive = +ambDuck.gain.value.toFixed(3);
     o.daySource = daySource;
     return o;
   },
@@ -236,6 +243,7 @@ export const music = {
     ctx = new AC(); master = ctx.createGain(); master.gain.value = outLevel(); master.connect(ctx.destination);
     lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = LP_OPEN; lp.Q.value = 0.9; lp.connect(master);
     bus = ctx.createGain(); bus.gain.value = 1; bus.connect(lp);
+    ambDuck = ctx.createGain(); ambDuck.gain.value = ambDuckMul; ambDuck.connect(bus);
     drone = makeDrone();
     if (ctx.state === 'suspended') ctx.resume();
     for (const name of TRACKS) {
@@ -279,6 +287,21 @@ export const music = {
   setVolume(v) { volume = Math.min(1, Math.max(0, v)); if (volume > 0 && muted) muted = false; this.apply(); },
   toggleMute() { muted = !muted; this.apply(); },
   apply() { if (master) master.gain.setTargetAtTime(outLevel(), ctx.currentTime, 0.05); save(); notify(); },
+  // Rest-role duck for the world ambience loops. `mul` is 0.78 while setRoomRole('rest') is
+  // active and 1 otherwise. Ramps with setTargetAtTime, the same curve as the shade muffler.
+  // Does not write bus.gain (shade), lp (muffle), or master.gain (volume / mute).
+  setAmbienceDuck(mul, tau) {
+    const v = Math.max(0, Math.min(2, +mul));
+    if (!isFinite(v)) return false;
+    ambDuckMul = v;
+    if (!ctx || !ambDuck) return true;
+    const t = ctx.currentTime;
+    const k = (tau == null || !isFinite(+tau) || +tau < 0) ? 0.35 : Math.max(0.008, +tau);
+    ambDuck.gain.cancelScheduledValues(t);
+    ambDuck.gain.setValueAtTime(ambDuck.gain.value, t);
+    ambDuck.gain.setTargetAtTime(v, t, k);
+    return true;
+  },
   setDayInsert(insert) {
     if (!ctx || !gains.day || !bus || !insert || !insert.input || !insert.output) return false;
     if (dayInsert === insert) return true;
@@ -289,3 +312,4 @@ export const music = {
     return true;
   },
 };
+if (typeof window !== 'undefined') window.LUMEN_MUSIC = music;

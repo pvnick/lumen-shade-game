@@ -7284,11 +7284,14 @@ export const L1_SPEC = {
       "y": 0.2,
       "z": 37,
       "w": 20.0,
-      "h": 1.45,
+      "h": 1.15,
       "d": 2.2,
       "yaw": 0,
       "occlude": false,
       "noCam": true,
+      "lip": true,
+      "water": true,
+      "bankY": 1.0,
       "surface": "stone"
     },
     {
@@ -7296,13 +7299,29 @@ export const L1_SPEC = {
       "x": -8.5,
       "y": 2.2,
       "z": 190,
-      "w": 7.0,
-      "h": 1.45,
+      "w": 10.0,
+      "h": 1.15,
       "d": 2.2,
       "yaw": 0,
       "occlude": false,
       "noCam": true,
+      "lip": true,
+      "water": true,
+      "bankY": 3.0,
       "surface": "stone"
+    },
+    {
+      "id": "sluiceEastClose",
+      "x": 5.0,
+      "y": 3.0,
+      "z": 190,
+      "w": 18.0,
+      "h": 3.0,
+      "d": 2.2,
+      "yaw": 0,
+      "occlude": false,
+      "noCam": true,
+      "lip": true
     }
   ]
 };
