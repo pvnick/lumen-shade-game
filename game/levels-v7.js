@@ -528,23 +528,28 @@ function buildL1Terrain() {
   const ss = (a, b, x) => { const u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
   for (let iz = 0; iz < nZ; iz++) {
     const z = oz + iz * res;
-    // Valley floor spine elevation (all ramps <= 5.7 deg; Bloom Knoll step at z=246)
+    // Valley floor spine elevation (all ramps <= 20 deg; Bloom Knoll is a smooth 7-deg rise, not a cliff)
     const floor = 1.0
       + 1.0 * ss(74, 84, z)
       + 1.0 * ss(166, 176, z)
       + 0.5 * ss(200, 208, z)
-      + (z >= 246 ? 0.8 + 0.2 * ss(246, 250, z) : 0);
+      + 1.0 * ss(242, 250, z);
     for (let ix = 0; ix < nX; ix++) {
       const x = ox + ix * res;
       let y = floor;
-      // Meadow Brook (z=36..38.2) with 14-deg walk-out ramp on south bank x=-8..-5
+      // Meadow Brook bed z=36..38. Banks eased over 3 m (0.8/3 ≈ 14.9°) so jump landings are walkable under the 20° clamp.
       if (z >= 36 && z <= 38 && Math.abs(x) <= 10) y = 0.2;
+      if (z >= 33 && z < 36 && Math.abs(x) <= 10) y = 0.2 + 0.8 * (36 - z) / 3;
+      if (z > 38 && z <= 41 && Math.abs(x) <= 10) y = 0.2 + 0.8 * (z - 38) / 3;
+      // West walk-out (slightly longer, still ~14°)
       if (z >= 32 && z < 36 && x >= -8 && x <= -5) y = 0.2 + 0.8 * (36 - z) / 4;
-      // Sluice Ditch (z=189..191, x=-12..-5) with 14-deg walk-out ramp x=-12..-10
+      if (z > 38 && z <= 42 && x >= -8 && x <= -5) y = 0.2 + 0.8 * (z - 38) / 4;
+      // Sluice Ditch: bed 189..191, both banks over 3 m
       if (z >= 189 && z <= 191 && x >= -12 && x <= -5) y = 2.2;
-      if (z >= 186 && z < 189 && x >= -12 && x <= -10) y = 2.2 + 0.8 * (189 - z) / 3;
-      // Bloom Knoll optional east ramp (x=5..8, z=242..246, 14 deg)
-      if (z >= 242 && z < 246 && x >= 5 && x <= 8) y = 3.5 + 0.8 * (z - 242) / 4;
+      if (z >= 186 && z < 189 && x >= -12 && x <= -5) y = 2.2 + 0.8 * (189 - z) / 3;
+      if (z > 191 && z <= 194 && x >= -12 && x <= -5) y = 2.2 + 0.8 * (z - 191) / 3;
+      // Bloom Knoll east walk-up (floor already ramps)
+      if (z >= 242 && z < 246 && x >= 5 && x <= 8) y = Math.max(y, 3.5 + 0.8 * (z - 242) / 4);
       // Walkable corridor half-width
       const hw = (z >= 86 && z <= 136) ? 8.5 : (z < 86 ? 12 : 14);
       // West Escarpment (high in Act 1-2 to block 20-deg Counter-Sun; notched in Act 3 burn windows)
@@ -569,7 +574,8 @@ function buildL1Terrain() {
     res,
     heights,
     surface: 'grass',
-    maxSlopeDeg: 22,
+    maxSlopeDeg: 20,
+    stepHeight: 0.5,
     triangulation: 'v00-v11',
     mesh: false, // rendered by Art's 5-surface WebP splat terrain in first-light.world.js
     surfaces: [

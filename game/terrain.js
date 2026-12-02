@@ -1,4 +1,4 @@
-// Lumen v7 grounded terrain engine: heightfield queries (bilinear groundAt / normalAt),
+// Lumen v7 grounded terrain engine: heightfield queries (exact v00->v11 triangle-match groundAt / normalAt),
 // chunked mobile-friendly terrain mesh, walkable slope/auto-step/cliff-wall/polygon-bounds collision,
 // and fast heightfield sun raymarching for terrain self-occlusion.
 
@@ -181,16 +181,16 @@ export function createTerrain(spec, worldOrigin = [0, 0], fallbackBounds = null)
     ];
   }
 
-  const maxSlopeDeg = spec.maxSlopeDeg ?? spec.maxSlope ?? 22;
+  const maxSlopeDeg = spec.maxSlopeDeg ?? spec.maxSlope ?? 20;
   const minNy = Math.cos(maxSlopeDeg * Math.PI / 180);
   const maxSlopeTan = Math.tan(maxSlopeDeg * Math.PI / 180);
   const stepHeight = spec.stepHeight ?? 0.45;
   const defaultSurface = typeof spec.surface === 'string' ? spec.surface : 'grass';
   const surfaceFn = typeof spec.surface === 'function' ? spec.surface : null;
   const surfaceRegions = Array.isArray(spec.surfaces) ? spec.surfaces : null;
-  const triV00V11 = spec.triangulation === 'v00-v11';
+  const triV00V11 = spec.triangulation !== 'bilinear';
 
-  // Height sample at world (x, z) — exact bilinear by default, or v00->v11 triangle match when requested
+  // Height sample at world (x, z) — exact v00->v11 triangle match by default (matches rendered mesh to 0.000 m)
   function groundAt(x, z) {
     const gx = clamp((x - ox) * invResX, 0, cellsX);
     const gz = clamp((z - oz) * invResZ, 0, cellsZ);
@@ -651,9 +651,9 @@ export function createTerrain(spec, worldOrigin = [0, 0], fallbackBounds = null)
             const b = a + 1;
             const c = a + vnx;
             const d = c + 1;
-            // Winding for +Y upward normal: (a, c, b) and (b, c, d)
-            indices[ptr++] = a; indices[ptr++] = c; indices[ptr++] = b;
-            indices[ptr++] = b; indices[ptr++] = c; indices[ptr++] = d;
+            // Winding for +Y upward normal along v00 -> v11 diagonal: (a, c, d) and (a, d, b)
+            indices[ptr++] = a; indices[ptr++] = c; indices[ptr++] = d;
+            indices[ptr++] = a; indices[ptr++] = d; indices[ptr++] = b;
           }
         }
 

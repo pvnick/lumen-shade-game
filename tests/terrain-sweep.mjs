@@ -319,9 +319,130 @@ async function main() {
     await mCtx.close();
 
     // =========================================================================
+    // 3. Exact triangle-match assertion: groundAt(x,z) == rendered mesh height
+    //    Checks actual rendered BufferGeometry triangles on L1 (Art splat mesh)
+    //    and sandbox-terrain (terrain.js chunked mesh, stride=1) including twisted cells.
+    // =========================================================================
+    const meshPage = await browser.newPage({ viewport: { width: 960, height: 600 } });
+    meshPage.on('pageerror', e => pageErrors.push(`mesh: ${e.message}`));
+    meshPage.on('console', m => { if (m.type() === 'error') consoleErrors.push(`mesh: ${m.text()}`); });
+
+    await meshPage.goto(`${srv.url}?capture&autoplay&q=low&level=v7-first-light`, { waitUntil: 'load', timeout: 90000 });
+    await meshPage.waitForFunction(() => !!(window.__game && window.__game.terrain && window.__game.world?._groundedWorld?.terrainMesh), null, { timeout: 60000 });
+
+    const l1MeshMatch = await meshPage.evaluate(() => {
+      const G = __game;
+      const T = G.terrain;
+      const [OX, OZ] = G.world.def.origin;
+      const mesh = G.world._groundedWorld.terrainMesh;
+      const pos = mesh.geometry.attributes.position;
+      const idx = mesh.geometry.index;
+      // Compute rendered triangle height at world (wx, wz) by finding the containing triangle in mesh geometry
+      const sampleMeshY = (wx, wz) => {
+        const arr = idx.array;
+        const eps = 1e-5;
+        for (let t = 0; t < arr.length; t += 3) {
+          const i0 = arr[t], i1 = arr[t + 1], i2 = arr[t + 2];
+          const x0 = pos.getX(i0), z0 = pos.getZ(i0);
+          const x1 = pos.getX(i1), z1 = pos.getZ(i1);
+          const x2 = pos.getX(i2), z2 = pos.getZ(i2);
+          if (wx < Math.min(x0, x1, x2) - eps || wx > Math.max(x0, x1, x2) + eps) continue;
+          if (wz < Math.min(z0, z1, z2) - eps || wz > Math.max(z0, z1, z2) + eps) continue;
+          const denom = (z1 - z2) * (x0 - x2) + (x2 - x1) * (z0 - z2);
+          if (Math.abs(denom) < 1e-10) continue;
+          const w0 = ((z1 - z2) * (wx - x2) + (x2 - x1) * (wz - z2)) / denom;
+          const w1 = ((z2 - z0) * (wx - x2) + (x0 - x2) * (wz - z2)) / denom;
+          const w2 = 1 - w0 - w1;
+          if (w0 >= -eps && w1 >= -eps && w2 >= -eps) {
+            return w0 * pos.getY(i0) + w1 * pos.getY(i1) + w2 * pos.getY(i2);
+          }
+        }
+        return null;
+      };
+      // Sample twisted cells (Bloom Knoll ramp corners, Meadow Brook, Sluice Ditch, West Escarpment) + grid across walkable valley
+      const pts = [
+        [5.3, 242.7], [5.8, 243.2], [7.2, 244.6], [4.5, 245.5], [6.4, 246.3],
+        [0.4, 34.8], [-5.3, 35.4], [-7.6, 39.3], [9.4, 37.2],
+        [-7.3, 187.4], [-11.4, 192.6], [-5.2, 191.4],
+        [-13.5, 102.3], [-14.2, 220.7], [12.8, 84.3],
+      ];
+      for (let z = 6; z <= 258; z += 11.3) {
+        for (let x = -11.4; x <= 11.4; x += 5.7) pts.push([x, z]);
+      }
+      let maxDiff = 0, worstPt = null, tested = 0;
+      for (const [lx, lz] of pts) {
+        const wx = OX + lx, wz = OZ + lz;
+        const my = sampleMeshY(wx, wz);
+        if (my == null) continue;
+        const gy = T.groundAt(wx, wz);
+        const d = Math.abs(gy - my);
+        tested++;
+        if (d > maxDiff) { maxDiff = d; worstPt = { lx: +lx.toFixed(2), lz: +lz.toFixed(2), gy: +gy.toFixed(4), my: +my.toFixed(4), d: +d.toFixed(5) }; }
+      }
+      return { tested, maxDiff: +maxDiff.toFixed(5), worstPt, maxSlopeDeg: T.maxSlopeDeg };
+    });
+
+    await meshPage.close();
+
+    const sbMeshPage = await browser.newPage({ viewport: { width: 960, height: 600 } });
+    sbMeshPage.on('pageerror', e => pageErrors.push(`sbMesh: ${e.message}`));
+    sbMeshPage.on('console', m => { if (m.type() === 'error') consoleErrors.push(`sbMesh: ${m.text()}`); });
+    await sbMeshPage.goto(`${srv.url}?capture&autoplay&q=high&level=sandbox-terrain`, { waitUntil: 'load', timeout: 90000 });
+    await sbMeshPage.waitForFunction(() => !!(window.__game && window.__game.terrain && window.__game.world?.terrainMesh?.chunks?.length), null, { timeout: 60000 });
+
+    const sbMeshMatch = await sbMeshPage.evaluate(() => {
+      const G = __game;
+      const T = G.terrain;
+      const [OX, OZ] = G.world.def.origin;
+      const chunks = G.world.terrainMesh.chunks;
+      const sampleChunksY = (wx, wz) => {
+        const eps = 1e-5;
+        for (const mesh of chunks) {
+          const bb = mesh.geometry.boundingBox;
+          if (bb && (wx < bb.min.x - eps || wx > bb.max.x + eps || wz < bb.min.z - eps || wz > bb.max.z + eps)) continue;
+          const pos = mesh.geometry.attributes.position;
+          const arr = mesh.geometry.index.array;
+          for (let t = 0; t < arr.length; t += 3) {
+            const i0 = arr[t], i1 = arr[t + 1], i2 = arr[t + 2];
+            const x0 = pos.getX(i0), z0 = pos.getZ(i0);
+            const x1 = pos.getX(i1), z1 = pos.getZ(i1);
+            const x2 = pos.getX(i2), z2 = pos.getZ(i2);
+            if (wx < Math.min(x0, x1, x2) - eps || wx > Math.max(x0, x1, x2) + eps) continue;
+            if (wz < Math.min(z0, z1, z2) - eps || wz > Math.max(z0, z1, z2) + eps) continue;
+            const denom = (z1 - z2) * (x0 - x2) + (x2 - x1) * (z0 - z2);
+            if (Math.abs(denom) < 1e-10) continue;
+            const w0 = ((z1 - z2) * (wx - x2) + (x2 - x1) * (wz - z2)) / denom;
+            const w1 = ((z2 - z0) * (wx - x2) + (x0 - x2) * (wz - z2)) / denom;
+            const w2 = 1 - w0 - w1;
+            if (w0 >= -eps && w1 >= -eps && w2 >= -eps) {
+              return w0 * pos.getY(i0) + w1 * pos.getY(i1) + w2 * pos.getY(i2);
+            }
+          }
+        }
+        return null;
+      };
+      let maxDiff = 0, tested = 0;
+      for (let z = 2.3; z <= 96; z += 4.7) {
+        for (let x = -13.3; x <= 13.3; x += 3.7) {
+          const wx = OX + x, wz = OZ + z;
+          const my = sampleChunksY(wx, wz);
+          if (my == null) continue;
+          const gy = T.groundAt(wx, wz);
+          const d = Math.abs(gy - my);
+          tested++;
+          if (d > maxDiff) maxDiff = d;
+        }
+      }
+      return { tested, maxDiff: +maxDiff.toFixed(5), stride: G.world.terrainMesh.stride };
+    });
+    await sbMeshPage.close();
+
+    // =========================================================================
     // Assertions
     // =========================================================================
-    check(sweep.api.h0 === 0 && sweep.api.hPeak > 2.2, `groundAt bilinear heights accurate (h0=${sweep.api.h0}, hPeak=${sweep.api.hPeak})`);
+    check(sweep.api.h0 === 0 && sweep.api.hPeak > 2.2, `groundAt triangle-match heights accurate (h0=${sweep.api.h0}, hPeak=${sweep.api.hPeak})`);
+    check(l1MeshMatch.tested >= 100 && l1MeshMatch.maxDiff <= 0.005 && l1MeshMatch.maxSlopeDeg === 20, `L1 groundAt matches rendered terrain mesh (tested=${l1MeshMatch.tested}, maxDiff=${l1MeshMatch.maxDiff}m, maxSlopeDeg=${l1MeshMatch.maxSlopeDeg}, worst=${JSON.stringify(l1MeshMatch.worstPt)})`);
+    check(sbMeshMatch.tested >= 100 && sbMeshMatch.maxDiff <= 0.002 && sbMeshMatch.stride === 1, `sandbox-terrain groundAt matches rendered mesh (tested=${sbMeshMatch.tested}, maxDiff=${sbMeshMatch.maxDiff}m)`);
     check(Math.abs(sweep.api.nFlatLen - 1) < 0.002 && sweep.api.slopeDeg < 21 && sweep.api.cliffDeg > 40, `normalAt/slopeAt accurate (slope=${sweep.api.slopeDeg}°, cliff=${sweep.api.cliffDeg}°)`);
     check(sweep.lampSnap && Math.abs(sweep.lampSnap.y - sweep.lampSnap.expected) < 0.01, `lamp snaps to groundAt when y omitted (${JSON.stringify(sweep.lampSnap)})`);
     check(sweep.hill.up.maxY > 2.2 && sweep.hill.down.z > 32 && sweep.hill.up.minClearance >= -0.05 && sweep.hill.down.minClearance >= -0.05, `gentle hill walk up/down smooth, no fall-through (${JSON.stringify(sweep.hill)})`);
