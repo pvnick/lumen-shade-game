@@ -456,6 +456,40 @@ async function main() {
     const distText = await page.evaluate(() => document.getElementById('dist').textContent);
     check(!/R:\s*restart/i.test(distText) && !/L:\s*levels/i.test(distText), `HUD #dist rewrote R/L keyboard text ('${distText}')`);
 
+    // 3a. POLISH1: Portrait phone #hint / #prompt / #lampArrowWrap non-overlap check (with multi-line hint + prompt)
+    const portraitStack = await page.evaluate(() => {
+      const hintEl = document.getElementById('hint');
+      const promptEl = document.getElementById('prompt');
+      const arrowEl = document.getElementById('lampArrowWrap');
+      const prevHint = hintEl.textContent;
+      const prevPrompt = promptEl.textContent;
+      const prevArrowHidden = arrowEl.classList.contains('hidden');
+      hintEl.textContent = 'Dawn Shrine: Foto will rekindle here. Tap Rest to wait for the sun to move across the corridor.';
+      promptEl.textContent = 'Tap Rest: wait here (hold Rest to skip)';
+      arrowEl.classList.remove('hidden');
+      document.getElementById('lampArrowName').textContent = 'Dawn Shrine · 12 m';
+      const rect = el => { const r = el.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, h: r.height }; };
+      const overlap = (a, b) => !(a.r <= b.l + 0.5 || b.r <= a.l + 0.5 || a.b <= b.t + 0.5 || b.b <= a.t + 0.5);
+      const hr = rect(hintEl), pr = rect(promptEl), ar = rect(arrowEl);
+      const sp = rect(document.getElementById('tSprint')), st = rect(document.getElementById('stick'));
+      hintEl.textContent = prevHint;
+      promptEl.textContent = prevPrompt;
+      if (prevArrowHidden) arrowEl.classList.add('hidden');
+      return {
+        hintOverPrompt: overlap(hr, pr),
+        promptOverArrow: overlap(pr, ar),
+        hintOverArrow: overlap(hr, ar),
+        hintOverSprint: overlap(hr, sp),
+        hintOverStick: overlap(hr, st),
+        hintRect: hr,
+        promptRect: pr,
+      };
+    });
+    check(
+      !portraitStack.hintOverPrompt && !portraitStack.promptOverArrow && !portraitStack.hintOverArrow && !portraitStack.hintOverSprint && !portraitStack.hintOverStick,
+      `Pixel7-portrait #hint/#prompt/#lampArrowWrap zero overlap (${JSON.stringify({ hop: portraitStack.hintOverPrompt, poa: portraitStack.promptOverArrow, hos: portraitStack.hintOverSprint, hintB: Math.round(portraitStack.hintRect.b), promptB: Math.round(portraitStack.promptRect.b) })})`
+    );
+
     // 3b. v6.3 Sprint & Restart buttons visible in touch HUD
     const touchBtns = await page.evaluate(() => {
       const sp = document.getElementById('tSprint')?.getBoundingClientRect();
@@ -831,9 +865,17 @@ async function main() {
     console.log('Saved screenshot: mobile-iphone-hud.png');
 
     const iphLayout = await p3.page.evaluate(() => {
+      const hintEl = document.getElementById('hint');
+      const promptEl = document.getElementById('prompt');
+      const prevHint = hintEl.textContent;
+      const prevPrompt = promptEl.textContent;
+      hintEl.textContent = 'Dawn Shrine: Foto will rekindle here. Tap Rest to wait for the sun to move across the corridor.';
+      promptEl.textContent = 'Tap Rest: wait here (hold Rest to skip)';
       const rect = id => { const r = document.getElementById(id).getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; };
       const overlap = (a, b) => !(a.r <= b.l || b.r <= a.l || a.b <= b.t || b.b <= a.t);
-      const m = rect('meterWrap'), s = rect('sunDial'), mn = rect('tMenu'), q = rect('tQual'), rs = rect('tRestart'), st = rect('stick'), j = rect('tJump'), sp = rect('tSprint'), re = rect('tRest'), u = rect('tUse');
+      const m = rect('meterWrap'), s = rect('sunDial'), mn = rect('tMenu'), q = rect('tQual'), rs = rect('tRestart'), st = rect('stick'), j = rect('tJump'), sp = rect('tSprint'), re = rect('tRest'), u = rect('tUse'), hi = rect('hint'), pr = rect('prompt');
+      hintEl.textContent = prevHint;
+      promptEl.textContent = prevPrompt;
       return {
         meterOverDial: overlap(m, s),
         menuOverDial: overlap(mn, s),
@@ -846,6 +888,9 @@ async function main() {
         jumpOverUse: overlap(j, u),
         sprintOverJump: overlap(sp, j),
         sprintOverUse: overlap(sp, u),
+        hintOverPrompt: overlap(hi, pr),
+        hintOverSprint: overlap(hi, sp),
+        hintOverStick: overlap(hi, st),
       };
     });
     check(Object.values(iphLayout).every(v => !v), `iPhone 14 HUD/controls have zero overlap (${JSON.stringify(iphLayout)})`);

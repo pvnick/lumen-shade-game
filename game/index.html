@@ -20,13 +20,16 @@
   <div id="meterWrap"><div id="meterLabel">LUMINESCENCE</div><div id="meter"><div id="meterFill"></div></div></div>
   <div id="status">SUN</div>
   <div id="sunDial"><svg viewBox="0 0 120 66"><path d="M8 60 A52 52 0 0 1 112 60" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="2" stroke-dasharray="3 4"/><line x1="2" y1="60" x2="118" y2="60" stroke="rgba(255,255,255,0.5)" stroke-width="1.5"/><g id="dialMarks"></g><circle id="sunDot" cx="8" cy="60" r="6" fill="#ffd34d"/></svg><div id="clock">Morning</div><div id="evLine"></div></div>
-  <div id="hint"></div>
+  <div id="goalCallout" class="hidden"></div>
   <div id="trigPrompt" class="hidden" role="status" aria-live="polite"><div class="tpBody"><div id="trigPromptTitle" class="hidden"></div><div id="trigPromptText"></div></div><button id="trigPromptDismiss" type="button" title="Dismiss" aria-label="Dismiss">&times;</button></div>
-  <div id="lampArrowWrap" class="hidden" aria-hidden="true"><div id="lampArrow"><svg viewBox="0 0 28 28" width="26" height="26"><path d="M14 2 L24 23 L14 18 L4 23 Z" fill="#ffd36a" stroke="#fff6d0" stroke-width="1.5" stroke-linejoin="round"/></svg></div><span id="lampArrowName"></span></div>
-  <div id="prompt"></div>
+  <div id="hudBottom">
+    <div id="lampArrowWrap" class="hidden" aria-hidden="true"><div id="lampArrow"><svg viewBox="0 0 28 28" width="26" height="26"><path d="M14 2 L24 23 L14 18 L4 23 Z" fill="#ffd36a" stroke="#fff6d0" stroke-width="1.5" stroke-linejoin="round"/></svg></div><span id="lampArrowName"></span></div>
+    <div id="prompt"></div>
+    <div id="hint"></div>
+  </div>
   <div id="dist"></div>
   <div id="qual"></div>
-  <div id="ver">v6.4</div>
+  <div id="ver"></div>
   <div id="music"><button id="muteBtn" title="Music on/off (M)">&#9835;</button><input id="vol" type="range" min="0" max="100" step="1" title="Music volume (- / =)"><span id="musicLbl">Music</span></div>
 </div>
 <div id="fpsOverlay" class="hidden"></div>
@@ -64,7 +67,7 @@
       <div><kbd>Gfx</kbd>: switch graphics quality</div>
     </div>
     <div class="btnRow"><button id="playBtn">Play</button><button id="levelsBtn" class="alt">Levels</button></div>
-    <p class="verLine" id="verStart">v6.4</p>
+    <p class="verLine" id="verStart"></p>
   </div>
 </div>
 
@@ -75,7 +78,7 @@
     <div id="levelList"></div>
     <div class="levelsFoot">
       <button id="levelsClose" class="alt">Close</button>
-      <p class="verLine" id="verLevels">v6.4</p>
+      <p class="verLine" id="verLevels"></p>
     </div>
   </div>
 </div>
@@ -84,6 +87,7 @@
   <div class="cardN" id="lvlCardN"></div>
   <div class="cardT" id="lvlCardT"></div>
   <div class="cardS" id="lvlCardS"></div>
+  <div class="cardG" id="lvlCardG"></div>
   <div class="cardI" id="lvlCardI"></div>
   <div class="cardP" id="lvlCardP">Press any key to begin</div>
 </div>
@@ -94,7 +98,7 @@
     <p id="lvlDoneX"></p>
     <p id="lvlDoneBadges" class="badges"></p>
     <div class="btnRow"><button id="nextBtn">Next</button><button class="alt" id="lvlDoneLevels">Levels</button></div>
-    <p class="verLine" id="verDone">v6.4</p>
+    <p class="verLine" id="verDone"></p>
   </div>
 </div>
 

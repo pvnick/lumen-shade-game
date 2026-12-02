@@ -41,9 +41,29 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const V3 = THREE.Vector3;
+// Stamp version from game/version.js immediately (before any async asset load) so title & HUD never show stale version text.
+function stampVersion() {
+  const label = LUMEN_SHA && LUMEN_SHA !== 'dev' ? `${LUMEN_VERSION} · ${LUMEN_SHA}` : LUMEN_VERSION;
+  for (const id of ['ver', 'verStart', 'verLevels', 'verDone']) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = label;
+  }
+}
+stampVersion();
+// Queue title Play/Levels/Enter actions if clicked while art packs are still loading.
+let pendingStartAction = null;
+const earlyPlayClick = () => { pendingStartAction = 'play'; };
+const earlyLevelsClick = e => { e.stopPropagation(); pendingStartAction = 'levels'; };
+const earlyKeyDown = e => { if (e.code === 'Enter') pendingStartAction = 'play'; };
+document.getElementById('playBtn')?.addEventListener('click', earlyPlayClick);
+document.getElementById('levelsBtn')?.addEventListener('click', earlyLevelsClick);
+addEventListener('keydown', earlyKeyDown);
 const params = new URLSearchParams(location.search);
 // ?capture: deterministic video-capture mode (fixed 1/30 s steps driven by __game.frame); inert for normal players
 const CAPTURE = params.has('capture');
+// ?fast / ?norender: test-only playtest hooks (OFF by default; zero behavior/perf change for normal players)
+const FAST = params.has('fast');
+const NORENDER = params.has('norender');
 let driveYaw = null;
 // V7 ENGINE
 const LEGACY_MODE = params.has('legacy');
@@ -695,10 +715,23 @@ function pickCottage(w, d) {
 
 // V7 ENGINE
 let v7fx = null, v7CounterSun = null, v7EvilTint = null, v7EvilTintAcc = 0;
-let v7AudioReady = false, v7LampPosX = 1e9, v7LampPosZ = 1e9, v7EvilOwnNow = false;
+let v7AudioReady = false, v7AudioStateHookedCtx = null, v7LampPosX = 1e9, v7LampPosZ = 1e9, v7EvilOwnNow = false;
 const v7BaseFog = new THREE.Color(), v7TravelTmp = new V3(0, 0, 1);
 function ensureV7Audio() {
   if (v7AudioReady || !music.ctx) return;
+  if (music.ctx.state === 'suspended') {
+    if (v7AudioStateHookedCtx !== music.ctx) {
+      v7AudioStateHookedCtx = music.ctx;
+      const onState = () => {
+        if (music.ctx && music.ctx.state === 'running') {
+          music.ctx.removeEventListener('statechange', onState);
+          ensureV7Audio();
+        }
+      };
+      music.ctx.addEventListener('statechange', onState);
+    }
+    return;
+  }
   const bus = sfx.getBus && sfx.getBus();
   if (!bus) return;
   v7AudioReady = true;
@@ -715,6 +748,22 @@ function ensureV7Audio() {
   }
 }
 music.onChange(() => { if (music.ctx) ensureV7Audio(); });
+let gestureUnlockArmed = false;
+function armGestureAudioUnlock() {
+  if (gestureUnlockArmed || CAPTURE || NORENDER) return;
+  gestureUnlockArmed = true;
+  const unlock = () => {
+    gestureUnlockArmed = false;
+    removeEventListener('pointerdown', unlock, true);
+    removeEventListener('keydown', unlock, true);
+    removeEventListener('touchstart', unlock, true);
+    music.start();
+    ensureV7Audio();
+  };
+  addEventListener('pointerdown', unlock, { capture: true, passive: true });
+  addEventListener('keydown', unlock, { capture: true });
+  addEventListener('touchstart', unlock, { capture: true, passive: true });
+}
 // /V7 ENGINE
 async function loadArt() {
   const panel = document.querySelector('#start .panel');
@@ -727,6 +776,7 @@ async function loadArt() {
   v7EvilTint = v7fx.evilTint({ cells: 24, cell: 2, threshold: 0.5, lead: 2.75 });
   // /V7 ENGINE
   if (STANDALONE) { note?.remove(); return; }
+  let timer = null;
   try {
     const L = new AssetLib(THREE, GLTFLoader, MeshoptDecoder, {
       base: 'assets/packs/',
@@ -737,7 +787,7 @@ async function loadArt() {
       tweak: (m, assetName) => { if (m.alphaTest > 0) addWind(m, 0.05, assetName); },
     });
     const V = new VineKit(THREE, { base: 'assets/vines/' });
-    const timeout = new Promise((_, rej) => setTimeout(() => rej(new Error('art pack load timeout')), 30000));
+    const timeout = new Promise((_, rej) => { timer = setTimeout(() => rej(new Error('art pack load timeout')), 15000); });
     await Promise.race([
       Promise.all([
         L.load(PACK_NAMES),
@@ -751,8 +801,10 @@ async function loadArt() {
   } catch (e) {
     console.warn('Lumen art packs unavailable, using procedural visuals', e);
     lib = null; vines = null;
+  } finally {
+    if (timer) clearTimeout(timer);
+    note?.remove();
   }
-  note?.remove();
 }
 await loadArt();
 
@@ -1652,10 +1704,6 @@ function nextGoGap() {
   }
   return gGo;
 }
-function stampVersion() {
-  const label = LUMEN_SHA && LUMEN_SHA !== 'dev' ? `${LUMEN_VERSION} · ${LUMEN_SHA}` : LUMEN_VERSION;
-  for (const id of ['ver', 'verStart', 'verLevels', 'verDone']) { const el = $(id); if (el) el.textContent = label; }
-}
 addEventListener('keydown', e => {
   if (e.code === 'KeyL' || (e.code === 'Escape' && isMenuOpen())) { toggleLevelMenu(); return; }
   if (e.code === 'Escape' && promptCtrl.state) { promptCtrl.dismiss(); return; }
@@ -1678,6 +1726,7 @@ addEventListener('keydown', e => {
     else if (state === 'play') press('jump');
   }
   if (e.code === 'Enter') {
+    if (state === 'start' && !isMenuOpen()) { e.preventDefault(); startGame(V7_LEVEL ?? firstUnsolved()); return; }
     if (state === 'levelwon') press('confirm');
     else if (state === 'dead' && deadT > deadUiT() && !isMenuOpen()) press('confirm');
   }
@@ -1971,13 +2020,16 @@ function flashHint(t, s = 3) {
 }
 // /MOBILE v6.2
 
-function startGame(level) {
+function startGame(level, opts = {}) {
   $('start').classList.add('hidden'); $('hud').classList.remove('hidden'); $('levels').classList.add('hidden');
-  if (!CAPTURE) { music.start(); ensureV7Audio(); }
+  if (!CAPTURE && !NORENDER) {
+    if (opts.gesture === false) armGestureAudioUnlock();
+    else { music.start(); ensureV7Audio(); }
+  }
   if (typeof level === 'number' && level !== W.id) enterWorld(level);
   else if (typeof level === 'number' && level > 0) enterWorld(level);
   state = 'play'; if (W === W0 && !checkpoint) checkpoint = lamps[0];   // review #1: mazes keep enterWorld's checkpoint (none until a lamp is touched)
-  if (W === W0) flashHint('Guide Foto north to the Sun Beacon. Stay in the light: the shade drinks his luminescence.', 6);
+  if (W === W0) { flashHint('Guide Foto north to the Sun Beacon. Stay in the light: the shade drinks his luminescence.', 6); showGoalCallout(W); }
   // MOBILE v6.4: update touch layer after state & card visibility are settled
   if (touch.isTouch || isTouch) touch.show();
   updateTouchVisibility();
@@ -2390,21 +2442,48 @@ function enterWorld(i, opts = {}) {
     if (opts.short || seenCards.has(w.def.id)) showShortCard(w);
     else showCard(w);
   } else {
-    hideToast(); hideCard();
+    hideToast(); hideCard(true); hideGoalCallout();
   }
   music.setWorld(worldAudioId(w));
   updateSky();
   updateTouchVisibility();
 }
-let cardT = 0, toastT = 0, cardFullCount = 0, lastCardKind = null;
+let cardT = 0, toastT = 0, goalCalloutT = 0, cardFullCount = 0, lastCardKind = null;
 const seenCards = new Set();
+function goalNameFor(w) {
+  return w && w.def ? (w.def.goalName || 'Goal') : 'Sun Beacon';
+}
+function goalDistFor(w) {
+  if (!w || w === W0) return Math.round(Math.hypot(P.pos.x - GOAL.x, P.pos.z - GOAL.z));
+  if (w.goal) return Math.round(Math.hypot(P.pos.x - w.goal.x, P.pos.z - w.goal.z));
+  return 0;
+}
+function goalCalloutText(w) {
+  const name = goalNameFor(w);
+  const d = goalDistFor(w);
+  return d > 0 ? `✦ Goal: Reach the ${name} (${d} m)` : `✦ Goal: Reach the ${name}`;
+}
+function hideGoalCallout() {
+  const el = $('goalCallout');
+  if (el) el.classList.add('hidden');
+  goalCalloutT = 0;
+}
+function showGoalCallout(w, dur = 6) {
+  const el = $('goalCallout');
+  if (!el || toastT > 0 || cardVisible()) return;
+  el.textContent = goalCalloutText(w);
+  el.classList.remove('hidden');
+  el.style.opacity = 1;
+  goalCalloutT = dur;
+}
 function hideToast() {
   const el = $('lvlToast');
   if (el) el.classList.add('hidden');
   toastT = 0;
 }
 function showShortCard(w) {
-  hideCard();
+  hideCard(true);
+  hideGoalCallout();
   const el = $('lvlToast');
   if (el) {
     const tag = LEGACY_MODE ? (w.id === 1 ? 'Tutorial' : `Level ${w.id - 1}`) : (w.id === 1 ? 'Level 1 · Tutorial' : `Level ${w.id}`);
@@ -2418,19 +2497,29 @@ function showShortCard(w) {
 // MOBILE v6.2
 function showCard(w) {
   hideToast();
+  hideGoalCallout();
   if (w.def) seenCards.add(w.def.id);
   cardFullCount++; lastCardKind = 'full';
   $('lvlCardN').textContent = LEGACY_MODE ? (w.id === 1 ? 'Tutorial' : `Level ${w.id - 1}`) : (w.id === 1 ? 'Level 1 · Tutorial' : `Level ${w.id}`);
   $('lvlCardT').textContent = w.def.name; $('lvlCardS').textContent = w.def.sub;
+  const cg = $('lvlCardG'); if (cg) cg.textContent = goalCalloutText(w);
   $('lvlCardI').innerHTML = touch.rewriteHint(w.def.intro);
   const cp = $('lvlCardP'); if (cp) cp.textContent = (touch.isTouch || isTouch) ? 'Tap anywhere to begin' : 'Press any key to begin';
   $('lvlCard').classList.remove('hidden'); $('lvlCard').style.opacity = 1; cardT = 9;
   updateTouchVisibility();
 }
 // /MOBILE v6.2
-function hideCard() { $('lvlCard').classList.add('hidden'); cardT = 0; flushQueuedCues(); updateTouchVisibility(); }
+function hideCard(silent = false) {
+  const wasVisible = cardVisible();
+  $('lvlCard').classList.add('hidden');
+  cardT = 0;
+  flushQueuedCues();
+  updateTouchVisibility();
+  if (!silent && wasVisible && state === 'play' && toastT <= 0) showGoalCallout(W);
+}
 function levelDone() {
   if (state !== 'play') return;
+  hideGoalCallout();
   state = 'levelwon'; waiting = false; sunSkip = false; sunSkipInfo = { active: false, until: null, reason: null, atLamp: false, _rem: 0 }; document.exitPointerLock?.();
   const sid = W.def.id, rec = Math.round(playTime);
   solved[sid] = Math.min(solved[sid] || 1e9, rec); try { localStorage.setItem('lumenSolved2', JSON.stringify(solved)); } catch (e) {}
@@ -2606,6 +2695,7 @@ function update(dt) {
   }
   if (cardT > 0 && state === 'play') { cardT -= dt; $('lvlCard').style.opacity = clamp(cardT / 1.2, 0, 1); if (cardT <= 0) hideCard(); }
   if (toastT > 0 && state === 'play') { toastT -= dt; const el = $('lvlToast'); if (el) el.style.opacity = clamp(toastT / 0.4, 0, 1); if (toastT <= 0) hideToast(); }
+  if (goalCalloutT > 0 && state === 'play') { goalCalloutT -= dt; const el = $('goalCallout'); if (el) el.style.opacity = clamp(goalCalloutT / 0.6, 0, 1); if (goalCalloutT <= 0) hideGoalCallout(); }
   const introHold = isIntroHold();
   if (!introHold) flushQueuedCues();
   if (nudgeSlowT > 0) nudgeSlowT = Math.max(0, nudgeSlowT - dt);
@@ -2994,6 +3084,11 @@ function updateHUD(sky, lampNear) {
       ui.lampArrowWrap.classList.add('hidden');
     }
   }
+  const elGoal = $('goalCallout');
+  if (elGoal && goalCalloutT > 0 && !elGoal.classList.contains('hidden')) {
+    if (cardUp || state !== 'play' || toastT > 0) hideGoalCallout();
+    else elGoal.textContent = goalCalloutText(W);
+  }
   // /MOBILE v6.4
 }
 
@@ -3168,18 +3263,31 @@ function recordFrameStats(now, frameMs) {
   };
   if (fpsOn && now - fpsUiT >= 500) { fpsUiT = now; renderFpsOverlay(); }
 }
+function renderScene() {
+  renderer.info.reset();
+  // MOBILE v6.2
+  if ((quality === 'high' || quality === 'mobile') && composer) composer.render(); else renderer.render(scene, camera);
+  // /MOBILE v6.2
+  fpsStats.calls = renderer.info.render.calls;
+  fpsStats.tris = renderer.info.render.triangles;
+  if (fpsOn) renderFpsOverlay();
+}
 function loop() {
   const now = performance.now();
   const frameMs = fpsFirst ? 16.67 : Math.max(0.01, now - fpsLastFrame);
   fpsFirst = false; fpsLastFrame = now;
   const dt = Math.min(clock.getDelta(), 1 / 20);
+  if (state === 'start' && !CAPTURE && !FAST) {
+    // Keep the title screen 100% responsive even on slow/software WebGL (skip rendering 3D scene behind the #start overlay).
+    if (!CAPTURE && !FAST) requestAnimationFrame(loop);
+    return;
+  }
   update(dt);
-  renderer.info.reset();
-  // MOBILE v6.2
-  if ((quality === 'high' || quality === 'mobile') && composer) composer.render(); else renderer.render(scene, camera);
-  // /MOBILE v6.2
+  if (!NORENDER) {
+    renderScene();
+  }
   recordFrameStats(now, frameMs);
-  if (!CAPTURE) requestAnimationFrame(loop);
+  if (!CAPTURE && !FAST) requestAnimationFrame(loop);
 }
 let camRay = null, camTargets = null, camRayFrame = 0, camRayCached = null;
 const _camBBox = new THREE.Box3();
@@ -3236,7 +3344,7 @@ function captureCamDist(tgt, off, dist) { // capture-only: keep the cinematic ca
   return Math.min(best, camRayCached);
 }
 // MOBILE v6.2
-function captureFrame(n = 1, draw = true) { for (let i = 0; i < n; i++) update(1 / 30); if (!draw) return; renderer.info.reset(); if ((quality === 'high' || quality === 'mobile') && composer) composer.render(); else renderer.render(scene, camera); fpsStats.calls = renderer.info.render.calls; fpsStats.tris = renderer.info.render.triangles; if (fpsOn) renderFpsOverlay(); }
+function captureFrame(n = 1, draw = true) { for (let i = 0; i < n; i++) update(1 / 30); if (!draw) return; renderScene(); }
 // /MOBILE v6.2
 camera.position.set(P.pos.x, P.pos.y + 4, P.pos.z - 7);
 setQuality(quality);
@@ -3246,10 +3354,18 @@ updateTouchVisibility();
 hintTimer = 0;
 music.setWorld(worldAudioId(W));
 updateSky();
-loop();
+document.getElementById('playBtn')?.removeEventListener('click', earlyPlayClick);
+document.getElementById('levelsBtn')?.removeEventListener('click', earlyLevelsClick);
+removeEventListener('keydown', earlyKeyDown);
 // V7 ENGINE
-if (params.has('autoplay')) startGame(V7_LEVEL ?? undefined);
+if (params.has('autoplay')) startGame(V7_LEVEL ?? undefined, { gesture: false });
+else if (pendingStartAction === 'play') startGame(V7_LEVEL ?? firstUnsolved());
+else if (pendingStartAction === 'levels') toggleLevelMenu();
+pendingStartAction = null;
 // /V7 ENGINE
+// Start the render loop: synchronous for ?capture / ?fast, deferred to next rAF for normal boot so the cleared title paints first.
+if (CAPTURE || FAST) loop();
+else requestAnimationFrame(loop);
 
 window.__game = {
   music, sfx,
@@ -3292,6 +3408,20 @@ window.__game = {
   // /MOBILE v6.2 / v6.4
 };
 if (CAPTURE) Object.defineProperties(window.__game, Object.getOwnPropertyDescriptors({ frame: captureFrame, set driveYaw(v) { driveYaw = v; }, get cam() { return { yaw: camYaw, pitch: camPitch, dist: camDist, pos: camera.position }; }, get meter() { return meter; }, set meter(v) { meter = v; }, setHint: (t, s) => flashHint(t, s), rest: () => press('rest'), get sunF() { return updateSky().f; } }));
+if (FAST) {
+  window.__game.step = (dt = 1 / 60, n = 1) => {
+    const stepDt = (typeof dt === 'number' && isFinite(dt) && dt > 0) ? dt : (1 / 60);
+    const count = Math.max(0, Math.floor(Number(n) || 0));
+    for (let i = 0; i < count; i++) update(stepDt);
+    return { steps: count, dt: stepDt, clockT, f: clockT / DAY, state };
+  };
+}
+if (NORENDER) {
+  window.__game.renderOnce = () => {
+    renderScene();
+    return { calls: renderer.info.render.calls, tris: renderer.info.render.triangles };
+  };
+}
 // V7 ENGINE
 window.__game.v7 = {
   get info() { return W.v7 ? W.v7.debug() : null; },
