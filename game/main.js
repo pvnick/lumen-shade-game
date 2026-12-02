@@ -1783,7 +1783,8 @@ const GradeShader = {
   void main(){
     vec3 c = texture2D(tDiffuse, vUv).rgb;
     float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
-    float sh = 1.0 - smoothstep(0.0, 0.5, l); float hi = smoothstep(0.55, 1.0, l);
+    // Preserve near-black umbral walls (l < 0.04 -> tier 3-10 on Mobile) while keeping dreamy purple tint in ordinary shadows
+    float sh = smoothstep(0.03, 0.16, l) * (1.0 - smoothstep(0.16, 0.5, l)); float hi = smoothstep(0.55, 1.0, l);
     c += vec3(0.07, 0.03, 0.13) * sh;               // soft purple in the shadows
     c = mix(c, c * vec3(0.9, 1.03, 1.05), 0.5 * (1.0 - hi)); // teal mids
     c += vec3(0.07, 0.045, 0.0) * hi;                // golden highlights

@@ -43,13 +43,13 @@ export const L1_ACTS_SPEC = Object.freeze({
     skyHor: 0xffe0c0,      // exact L1.json b1_dawn skyHor
     skyMix: 0.54,
     fogColor: 0xc6dfd2,
-    fogNear: 78,
-    fogFar: 278,
+    fogNear: 125,          // clear valley depth (no High wide-shot washout, zero haze on near walls)
+    fogFar: 420,
     hemiColor: 0x8eaad6,
-    hemiGround: 0x42384c,
-    hemiMul: 1.02,         // keeps ordinary shade ~52-60 greyscale
+    hemiGround: 0x4a4252,
+    hemiMul: 0.84,         // Low: ~55; Mobile compensated -> ~54
     sunColor: 0xffe8c2,
-    sunMul: 1.04,          // keeps sunlit meadow/path ~178-186
+    sunMul: 1.24,          // keeps low-angle dawn sunlit meadow/path ~175-184
     skylineTint: 0x9cb8a6,
     skylineMix: 0.0,
     counterSunMode: 'hidden',
@@ -67,13 +67,13 @@ export const L1_ACTS_SPEC = Object.freeze({
     skyHor: 0xd6b0c4,      // exact L1.json b3_quiet_rise skyHor (bruised rose-slate)
     skyMix: 0.62,
     fogColor: 0xaab0be,    // exact L1.json b3_quiet_rise fog
-    fogNear: 70,
-    fogFar: 252,
+    fogNear: 110,
+    fogFar: 380,
     hemiColor: 0x8d8ab8,
-    hemiGround: 0x43324c,
-    hemiMul: 1.04,
+    hemiGround: 0x463a50,
+    hemiMul: 0.96,         // Low: ~53; Mobile compensated -> ~55
     sunColor: 0xffd8be,
-    sunMul: 1.05,
+    sunMul: 1.21,
     skylineTint: 0x9a7e98,
     skylineMix: 0.34,
     counterSunMode: 'smudge',
@@ -91,13 +91,13 @@ export const L1_ACTS_SPEC = Object.freeze({
     skyHor: 0xc298b8,      // exact L1.json b4_creeping_dark skyHor
     skyMix: 0.65,
     fogColor: 0xa69eb4,
-    fogNear: 66,
-    fogFar: 244,
+    fogNear: 105,
+    fogFar: 365,
     hemiColor: 0x8a82b6,
-    hemiGround: 0x422d4a,
-    hemiMul: 1.05,
+    hemiGround: 0x44344e,
+    hemiMul: 1.00,
     sunColor: 0xffd2b2,
-    sunMul: 1.06,
+    sunMul: 1.12,
     skylineTint: 0x906e90,
     skylineMix: 0.46,
     counterSunMode: 'smudge',
@@ -115,13 +115,13 @@ export const L1_ACTS_SPEC = Object.freeze({
     skyHor: 0xb682b0,      // exact L1.json b5_gaze_opens skyHor
     skyMix: 0.68,
     fogColor: 0xa48ea8,
-    fogNear: 62,
-    fogFar: 238,
+    fogNear: 98,
+    fogFar: 350,
     hemiColor: 0x887db4,
-    hemiGround: 0x422a4a,
-    hemiMul: 1.06,         // preserves ordinary shade >= 50 even in Act 3
+    hemiGround: 0x42304c,
+    hemiMul: 1.17,         // preserves ordinary shade 51-57 in Act 3 on both Low & Mobile
     sunColor: 0xffcfa8,
-    sunMul: 1.08,          // preserves sunlit ground ~176-186
+    sunMul: 1.15,          // preserves sunlit ground ~176-186
     skylineTint: 0x885c84,
     skylineMix: 0.56,
     counterSunMode: 'full',
@@ -139,13 +139,13 @@ export const L1_ACTS_SPEC = Object.freeze({
     skyHor: 0xf0cfa8,      // exact L1.json b6_relight_resolve skyHor (warms halfway)
     skyMix: 0.58,
     fogColor: 0xc8b8be,
-    fogNear: 84,           // fog clears ~30% (62->84 near, 238->312 far)
-    fogFar: 312,
+    fogNear: 135,          // fog clears ~30% (98->135 near, 350->460 far)
+    fogFar: 460,
     hemiColor: 0x9698c4,
-    hemiGround: 0x4a3b52,
-    hemiMul: 1.05,
+    hemiGround: 0x4c4054,
+    hemiMul: 0.92,
     sunColor: 0xffe2ba,
-    sunMul: 1.06,
+    sunMul: 1.13,
     skylineTint: 0xa68a9c,
     skylineMix: 0.26,
     counterSunMode: 'full',
@@ -346,15 +346,20 @@ export function applyL1Acts(THREE, ctx, actState) {
     ctx.fog.far = actState.fogFar;
   }
 
-  // Lights (preserve exact Mobile/Low greyscale ladder: sun ~180, shade 50-60)
+  // Lights (preserve exact Mobile/Low greyscale ladder: sun ~180, shade 50-60).
+  // Mobile & High run GradeShader post-processing which lifts mid-shadows by ~+10 greyscale;
+  // gently compensate hemiMul so ordinary shade lands in 50-60 on BOTH Low and Mobile/High.
+  const hasGrade = ctx.quality !== 'low';
+  const gradeHemiComp = hasGrade ? 0.74 : 1.0;
+  const gradeSunComp = hasGrade ? 1.03 : 1.0;
   if (ctx.hemi) {
     ctx.hemi.color.lerp(actState.hemiColor, 0.45 * blend);
     ctx.hemi.groundColor.lerp(actState.hemiGround, 0.45 * blend);
-    ctx.hemi.intensity *= actState.hemiMul;
+    ctx.hemi.intensity *= actState.hemiMul * gradeHemiComp;
   }
   if (ctx.sun) {
     ctx.sun.color.lerp(actState.sunColor, 0.42 * blend);
-    ctx.sun.intensity *= actState.sunMul;
+    ctx.sun.intensity *= actState.sunMul * gradeSunComp;
   }
 
   // Skyline ring tint + fog sync

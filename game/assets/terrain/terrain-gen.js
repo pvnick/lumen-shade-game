@@ -47,14 +47,14 @@ export const BIOME_PRESETS = {
     tileScale: 0.14,         // world metres -> UV (~7.1 m per tile, zero moire)
     pathTileScale: 0.17,     // ~5.9 m per tile on path/flagstone
     bankTileScale: 0.18,     // ~5.5 m per tile on steep banks
-    albedoLift: 1.06,        // gentle pastel calibration for sunlit ~180 greyscale tier
+    albedoLift: 1.16,        // gentle pastel calibration for sunlit ~180 greyscale tier across Act 1-3
     meadowTint: 0xf4f9ec,    // soft spring dawn tint
     pathTint: 0xfaf2e4,      // warm cream footpath tint
     flagTint: 0xf5f2eb,      // pale weathered shrine flagstone
     bankTint: 0xeadfd6,      // pastel mauve-tan bank earth
     mossTint: 0xe2f3e8,      // cool sage-mint hollow tint
-    skirtNearColor: 0xaec49c,
-    skirtFarColor: 0xb8c8c0,
+    skirtNearColor: 0xa2bc8e,
+    skirtFarColor: 0xb6c8bc,
     slopeFlatWalk: 0.78,     // normal->up blend on walkable slopes (<=35 deg) so lit slopes never drop to shade tier
     slopeFlatSteep: 0.48,    // normal->up blend on steep banks
   },
@@ -1420,8 +1420,8 @@ function buildSkirtRing(THREE, terrain, preset, seed) {
   const cz = (z0 + z1) * 0.5;
   const [OX, OZ] = terrain.levelOrigin || [cx, z0 + 10];
 
-  // Sample perimeter of the heightfield rectangle (stride = 2 cells = 4 m so notched ridges join seamlessly)
-  const step = 2;
+  // Sample exact perimeter of the heightfield rectangle (step = 1 = 2 m, 100% watertight at notched escarpments)
+  const step = 1;
   const perim = [];
   for (let ix = 0; ix < nx; ix += step) perim.push([x0 + ix * res, z0, terrain.heights[ix]]);
   for (let iz = 0; iz < nz; iz += step) perim.push([x1, z0 + iz * res, terrain.heights[iz * (nx + 1) + nx]]);
@@ -1432,8 +1432,8 @@ function buildSkirtRing(THREE, terrain, preset, seed) {
   // Concentric rings expanding from exact perimeter out past fogFar (440 m)
   const rings = [
     { add: 0, rise: 0.0, tCol: 0.0 },
-    { add: 32, rise: 3.2, tCol: 0.22 },
-    { add: 105, rise: 8.5, tCol: 0.55 },
+    { add: 32, rise: 3.0, tCol: 0.22 },
+    { add: 105, rise: 8.0, tCol: 0.55 },
     { add: 235, rise: preset.skirtRise ?? 18, tCol: 0.84 },
     { add: preset.skirtOuter ?? 440, rise: (preset.skirtRise ?? 18) * 0.60, tCol: 1.0 },
   ];
