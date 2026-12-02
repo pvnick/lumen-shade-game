@@ -2,6 +2,7 @@
 // Every mover pose is a pure function of (t = level clock seconds, sw = switch array).
 import { createZones, evalZoneHit } from './zones.js';
 import { callAudioHook, VALID_TELEGRAPH_KINDS } from './audio-hooks.js';
+import { createTriggerSystem } from './triggers.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -455,7 +456,7 @@ export function resolveLevelParam(param, levels, sandboxLevels) {
 export function attachV7(K, w) {
   const def = w.def;
   if (!def) return null;
-  const hasV7 = !!(def.movers || def.suns || def.walls || def.startLamp || (def.drainMul != null) || def.clouds || def.zones || def.eclipse || def.braziers || def.rooms || def.moonpetals || def.moonpetalPools);
+  const hasV7 = !!(def.movers || def.suns || def.walls || def.startLamp || (def.drainMul != null) || def.clouds || def.zones || def.eclipse || def.braziers || def.rooms || def.moonpetals || def.moonpetalPools || def.triggers || def.terrain);
   if (!hasV7) return null;
 
   const { THREE, V3 } = K;
@@ -639,6 +640,7 @@ export function attachV7(K, w) {
       threshold: sp.threshold ?? 0.26,
       motion: sp.motion || null,
       window: sp.window || (sp.motion && sp.motion.window) || [0, 1],
+      trigger: sp.trigger || null,
       sector: sp.sector || null,
       sectors,
       drivenByMover: false,
@@ -1636,6 +1638,21 @@ export function attachV7(K, w) {
     }
   }
 
+  // 5d-2b. Generic triggers, diegetic tutorial prompts, narrative def.events, and scripted evil-sun rise
+  const hasTriggers = Array.isArray(def.triggers)
+    || (Array.isArray(def.events) && def.events.some(e => e && (e.when || e.fx || e.onTrigger || e.area)));
+  const triggers = hasTriggers ? createTriggerSystem(K, w, origin, K.prompts || null) : null;
+  const triggerHooks = {
+    onEvilRiseTelegraph(lead, text) {
+      const inSec = +(lead ?? 2.75).toFixed(2);
+      emitTelegraph({ kind: 'evil', id: 'evil_sun_rise', inSec, text: text || 'Counter-Sun rising' });
+      const dir = evilState
+        ? [+evilState.dir.x.toFixed(4), +evilState.dir.y.toFixed(4), +evilState.dir.z.toFixed(4)]
+        : [-1, 0.3, 0];
+      emitMoverTelegraph('evil', dir, inSec);
+    },
+  };
+
   function evalSunsAt(t, sw) {
     const tw = wrapTime(t, ctx);
     const isDay = tw < w.day;
@@ -1653,9 +1670,11 @@ export function attachV7(K, w) {
       const d = dirFromPose(pose, evilState.motion);
       evilState.dir.set(d[0], d[1], d[2]);
       const win = evilState.window;
-      const inWin = isDay && f >= win[0] && f <= win[1];
+      const trigOk = !evilState.trigger || triggerActive(evilState.trigger, sw);
+      const riseTriggered = !!(triggers && triggers.evilRiseState.triggered);
+      const inWin = isDay && ((f >= win[0] && f <= win[1]) || (riseTriggered && f <= win[1]));
       const pi = pose.i !== undefined ? pose.i : 1;
-      evilState.active = inWin && pi > 0;
+      evilState.active = trigOk && inWin && pi > 0;
       evilState.curIntensity = evilState.active ? evilState.intensity * pi : 0;
     }
   }
@@ -1941,6 +1960,7 @@ export function attachV7(K, w) {
     }
     if (braziers.length) syncBraziers(w.sw);
     if (moonpetals.length) syncMoonpetals(t);
+    if (triggers && dt > 0) triggers.tick(dt, t, P, K.nearLamp(P.pos), false, triggerHooks);
     checkEclipseTelegraph(t, dt);
     updateShutterTelegraphs(dt, t);
     updateMovingTelegraphs(dt, t);
@@ -2860,6 +2880,7 @@ export function attachV7(K, w) {
 
   function onLevelDone() {
     silenceAudioBeds();
+    if (triggers) triggers.onGoalReached(curT, K.P, K.nearLamp(K.P.pos), triggerHooks);
     if (def.rimeLantern && !audioState.rimeRelit) {
       relightRimeLantern();
     } else if (!audioState.rimeRelit && !def.rimeLantern) {
@@ -2895,7 +2916,7 @@ export function attachV7(K, w) {
     };
   }
 
-  w.v7 = { movers, zones, braziers, brazier, moonpetals, moonpetal, petalAt, lightAt, lightInfoAt, enabled, light, apply, tick, sunAt, sky, at, clear, near, zoneAt, speedMul, evalRate, expAt, fx, eclipseAt, eclipseProgress, eclipseCap, onTelegraph, emitTelegraph, emitMoverTelegraph, syncWarns, noteEvilCreep, clearEvilCreep, postHUD, updateAudio, relightRimeLantern, onLevelDone, setSurgeTension, lastDeathKind: null, startCheck, debug };
+  w.v7 = { movers, zones, braziers, brazier, moonpetals, moonpetal, petalAt, lightAt, lightInfoAt, enabled, light, apply, tick, sunAt, sky, at, clear, near, zoneAt, speedMul, evalRate, expAt, fx, eclipseAt, eclipseProgress, eclipseCap, onTelegraph, emitTelegraph, emitMoverTelegraph, syncWarns, noteEvilCreep, clearEvilCreep, postHUD, updateAudio, relightRimeLantern, onLevelDone, setSurgeTension, triggers, evalTriggersForSolver: triggers ? triggers.evalForSolver : null, get counterSunOverride() { return triggers ? triggers.counterSunOverride : null; }, lastDeathKind: null, startCheck, debug };
 
   // Wrap def lifecycle methods ONCE per def (and supply defaults for pure-data levels)
   if (!def._v7Wrapped) {
@@ -2942,6 +2963,7 @@ export function attachV7(K, w) {
     teleSimT = 0;
     teleLastClockT = null;
     evilCreepActive = false;
+    if (triggers) triggers.reset();
     silenceAudioBeds();
     if (audioState.braziers > 0) { audioState.braziers = 0; callAudioHook('setBrazierChord', 0); }
     audioState.init = false;

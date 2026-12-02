@@ -29,6 +29,7 @@ import { V7FX } from './assets/v7/v7fx.js';
 import { SANDBOX_LEVELS } from './levels-sandbox.js';
 import { V7_LEVELS } from './levels-v7.js';
 import { createTerrain } from './terrain.js';
+import { PromptController } from './triggers.js';
 setAudioHooks(v7AudioHooks);
 // /V7 ENGINE
 
@@ -1638,10 +1639,14 @@ function fmtTime(sec) {
   const s = Math.max(0, Math.round(sec));
   return `${Math.floor(s / 60)}:${(s % 60).toString().padStart(2, '0')}`;
 }
+function sundialEvents(w = W) {
+  const raw = w && (w.events || (w.def && w.def.events)) || [];
+  return raw.filter(e => e && typeof e.f === 'number' && typeof e.text === 'string');
+}
 function nextGoGap() {
   if (!W.def) return 1e9;
   let gGo = 1e9;
-  for (const e of (W.events || W.def.events || [])) {
+  for (const e of sundialEvents(W)) {
     const g = (((e.f * DAY - clockT) % CYCLE) + CYCLE) % CYCLE;
     if (isGo(e) && g > 0 && g < gGo) gGo = g;
   }
@@ -1653,6 +1658,7 @@ function stampVersion() {
 }
 addEventListener('keydown', e => {
   if (e.code === 'KeyL' || (e.code === 'Escape' && isMenuOpen())) { toggleLevelMenu(); return; }
+  if (e.code === 'Escape' && promptCtrl.state) { promptCtrl.dismiss(); return; }
   if (e.code === 'KeyQ') { setQuality(nextQuality(quality)); return; }
   if (e.code === 'KeyM') { music.toggleMute(); flashHint(music.muted ? 'Music off (M)' : 'Music on (M)', 1.5); return; }
   if (e.code === 'Minus' || e.code === 'NumpadSubtract') { music.setVolume(music.volume - 0.1); flashHint(`Music volume ${Math.round(music.volume * 100)}%`, 1.2); return; }
@@ -2121,7 +2127,7 @@ function updateSky() {
         const wid = W.def?.id || '';
         const defaultMode = (ecl || (W.v7.fx && W.v7.fx.evil) || /temple|hourpipe|drifting|rimeglass/.test(wid)) ? 'full'
           : /gloamcap|prism/.test(wid) ? 'smudge' : 'hidden';
-        const mode = (rm && rm.counterSunMode) || defaultMode;
+        const mode = W.v7.counterSunOverride || (rm && rm.counterSunMode) || defaultMode;
         if (rm) {
           if (rm.from != null) v7CounterSun.setRoom(rm.id, { dir: v7fx.bearingDir(rm.from) });
           else {
@@ -2165,7 +2171,7 @@ function updateTelegraphs(dt, sky) {
   for (const w of ws) { now.add(w.key); if (!warnKeys.has(w.key)) { warnKeys.set(w.key, animT); playOrQueueCue('warn', '⚠ ' + w.text, 2.5); } }
   for (const k of [...warnKeys.keys()]) if (!now.has(k)) warnKeys.delete(k);
   // (2) timed events
-  const evs = W.def ? (W.events || W.def.events || []) : [];
+  const evs = W.def ? sundialEvents(W) : [];
   let next = null, gBest = 1e9, nextGo = null, gGo = 1e9;
   for (const e of evs) {
     // v6.1: the day cycles, so every window comes back: time to the event wraps through the night to the next day
@@ -2249,6 +2255,7 @@ function updateTelegraphs(dt, sky) {
   teleInfo = { warn: ws.length ? ws[0].key : null, next: next ? next.text : null, inSec, creep: creepCount, own: creepOwn };
 }
 
+const promptCtrl = new PromptController({ isTouchFn: () => !!(touch.isTouch || isTouch) });
 const K = {
   THREE, V3, rr, rand, clamp, lerp, smooth, mesh, box, colBox, colCyl, occSph, lamp, giant, bridge, ramp, oakTree, birch, inst, shrooms,
   boxGeo, mergeGeos, withColor, leafCluster, fillCanopy, taperTube, grow, roots, canvasTex, noiseFill, M, mat, tex, leafD, leafL, glowTex,
@@ -2265,6 +2272,7 @@ const K = {
   groundAt: (x, z) => activeTerrain ? activeTerrain.groundAt(x, z) : findGround(x, z, 1e6),
   normalAt: (x, z) => activeTerrain ? activeTerrain.normalAt(x, z) : { x: 0, y: 1, z: 0 },
   createTerrain,
+  prompts: promptCtrl,
 };
 function buildWorld(i) {
   const def = LEVELS[i];
@@ -2348,8 +2356,8 @@ function enterWorld(i, opts = {}) {
   if (ui.fill && ui.fill.parentElement) { ui.fill.parentElement.style.boxShadow = ''; ui.fill.parentElement.style.borderColor = ''; }
   checkpoint = w === W0 ? (lamps[0] || null) : (w.startLamp || null);
   // /V7 ENGINE
-  warnKeys.clear(); evTick = -1; creepPts.length = 0;
-  for (const e of (w.def ? (w.events || w.def.events || []) : [])) delete e._last;   // review #16: no stale event edge on re-entry
+  warnKeys.clear(); evTick = -1; creepPts.length = 0; promptCtrl.clear();
+  for (const e of (w.def ? sundialEvents(w) : [])) delete e._last;   // review #16: no stale event edge on re-entry
   const st = w.def ? w.def.start : [0, 0, -77, 0];
   const stY = (st[1] == null && w.terrain) ? w.terrain.groundAt(st[0], st[2]) : (w.terrain ? Math.max(st[1], w.terrain.groundAt(st[0], st[2])) : st[1]);
   P.pos.set(st[0], stY, st[2]); P.vel.set(0, 0, 0); P.face = st[3]; camYaw = st[3] + Math.PI; camPitch = 0.36;
@@ -2600,7 +2608,10 @@ function update(dt) {
     else { waiting = false; sunSkip = false; flashHint('Foto stops waiting.', 1.2); }
   }
   if (waiting) { P.vel.x = 0; P.vel.z = 0; }
-  if (state === 'play' && !introHold && consume('interact')) { const it = nearestInter(); if (it) { it.use(); if (it.say) flashHint(it.say(), 2.5); sfx(it.sfx || 'use'); cameraNudge(it.nudgePos || it.pos, 0.85, 0.25); for (let i = 0; i < 26; i++) { const a = rand() * 6.28, sp = rr(0.8, 2.6); embers.emit(it.pos.x, it.pos.y + 1.2, it.pos.z, Math.cos(a) * sp, rr(1, 3), Math.sin(a) * sp, rr(0.4, 0.9), 0.08, 0.02, 1, C(3, 2.4, 1), C(2.6, 1.6, 0.6)); } } }
+  const nearInterNow = (state === 'play' && !introHold) ? nearestInter() : null;
+  const doInteract = state === 'play' && !introHold && (consume('interact') || (nearInterNow && !nearLamp(P.pos) && consume('rest')));
+  if (doInteract && nearInterNow) { const it = nearInterNow; it.use(); if (it.say) flashHint(it.say(), 2.5); sfx(it.sfx || 'use'); cameraNudge(it.nudgePos || it.pos, 0.85, 0.25); for (let i = 0; i < 26; i++) { const a = rand() * 6.28, sp = rr(0.8, 2.6); embers.emit(it.pos.x, it.pos.y + 1.2, it.pos.z, Math.cos(a) * sp, rr(1, 3), Math.sin(a) * sp, rr(0.4, 0.9), 0.08, 0.02, 1, C(3, 2.4, 1), C(2.6, 1.6, 0.6)); } }
+  promptCtrl.tick(dt, state !== 'play' || introHold || isMenuOpen());
   if (W.def) W.def.tick(W, K, introHold ? 0 : simDt, clockT);
   if (state === 'play' && !introHold && !resting && !waiting) updatePlayer(simDt);
 
@@ -3301,5 +3312,10 @@ window.__game.v7 = {
   setAudioHooks,
   audioHooks,
   relightRimeLantern: () => (W.v7 && W.v7.relightRimeLantern) ? W.v7.relightRimeLantern() : callAudioHook('onRimeLanternRelight'),
+  get triggers() { return W.v7 ? W.v7.triggers : null; },
+  get firedEvents() { return (W.v7 && W.v7.triggers) ? W.v7.triggers.firedLog.slice() : []; },
+  get prompt() { return promptCtrl.state; },
+  dismissPrompt: () => promptCtrl.dismiss(),
+  resetPrompts: () => promptCtrl.resetSeen(),
 };
 // /V7 ENGINE
