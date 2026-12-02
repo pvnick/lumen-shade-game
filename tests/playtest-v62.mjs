@@ -109,12 +109,12 @@ async function main() {
       __game.enter(1); // First Light
       __game.frame(5, false);
       __game.die();
-      __game.frame(6, false); // ~0.2 s into 1.1 s death beat
+      __game.frame(6, false); // ~0.2 s into the death beat
       __game.levelMenu();     // open #levels while dead
       const t0 = __game.clockT, m0 = __game.meter;
       const p0 = [__game.P.pos.x, __game.P.pos.y, __game.P.pos.z];
       __game.keys.KeyW = true;
-      __game.frame(75, false); // 2.5 s (well past MAZE_DEATH_T = 1.1 s)
+      __game.frame(75, false); // 2.5 s (longer than the old 1.1 s beat; menu keeps it frozen)
       __game.keys.KeyW = false;
       const during = {
         state: __game.state,
@@ -128,8 +128,8 @@ async function main() {
       // Closing menu while still dead must NOT turn dead into 'play'
       __game.levelMenu();
       const rightAfterClose = { state: __game.state, menuOpen: __game.menuOpen };
-      // Now let death beat finish
-      __game.frame(45, false);
+      // Now let death beat finish (v7.0.2: levels show the 'Foto went dark' panel, auto-rekindle at MAZE_DEATH_T = 3.5 s)
+      __game.frame(120, false);
       const afterBeat = { state: __game.state, meter: __game.meter };
 
       // Also test calling respawn() while menu IS open -> must land in 'paused', then 'play' on close
@@ -249,8 +249,8 @@ async function main() {
           };
         }
       }
-      // Step ~1.2 s more if respawn hasn't completed yet (MAZE_DEATH_T = 1.1 s)
-      if (!(__game.state === 'play' && __game.P.pos.y > 6)) __game.frame(45, false);
+      // Step ~4 s more if respawn hasn't completed yet (v7.0.2: MAZE_DEATH_T = 3.5 s, panel shown from 0.6 s)
+      if (!(__game.state === 'play' && __game.P.pos.y > 6)) __game.frame(120, false);
       const afterRespawn = { state: __game.state, y: __game.P.pos.y, meter: __game.meter, deaths: __game.deaths, floorGloomT: __game.floorGloomT };
       return { shadeRate, expectedRate, expectedDeathT, at3s, diedAt, diedInfo, afterRespawn };
     });
