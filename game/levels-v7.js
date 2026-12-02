@@ -634,9 +634,9 @@ const L1_FIRST_LIGHT = {
   bounds: { walkable: L1_WALKABLE_POLY, lips: 0.5 },
   startLamp: { x: 0, z: 10, kind: 'shrine', name: 'Dawn Shrine', face: 0, offset: [1.4, 0.4] },  // v7.1.1: east of the shrine (LD de6e298); off the default camera axis
   colBoxes: [
-    // v7.1.2: lip so the 0.65 m lid above the banks is not standable; still blocks wading (no meshed walls)
-    { id: 'brookWater',  x: 0,    y: 0.2, z: 37,  w: 20.0, h: 1.45, d: 2.2, yaw: 0, occlude: false, noCam: true, lip: true, surface: 'stone' },
-    { id: 'sluiceWater', x: -8.5, y: 2.2, z: 190, w:  7.0, h: 1.45, d: 2.2, yaw: 0, occlude: false, noCam: true, lip: true, surface: 'stone' },
+    // v7.1.2: lip (not standable) and top 0.35 m above the bank plateau (h=1.15), still blocks wading
+    { id: 'brookWater',  x: 0,    y: 0.2, z: 37,  w: 20.0, h: 1.15, d: 2.2, yaw: 0, occlude: false, noCam: true, lip: true, surface: 'stone' },
+    { id: 'sluiceWater', x: -8.5, y: 2.2, z: 190, w:  7.0, h: 1.15, d: 2.2, yaw: 0, occlude: false, noCam: true, lip: true, surface: 'stone' },
   ],
   walls: [
     {"id": "cairnEave", "height": 2.4, "thick": 1.6, "color": 9143156, "segments": [[6, 68, 6, 74]]},
