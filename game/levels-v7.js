@@ -2,6 +2,7 @@
 // Built on the real v7 engine (game/movers.js, game/zones.js, game/audio-hooks.js) with no stubs/shims.
 // Map convention: 1 cell = 4 m; harness x (along level) -> local +z (north), harness row z -> local x (middle row = 0).
 import { buildWorld as buildFirstLightWorld, L1_THEME } from './assets/worlds/L1/first-light.world.js';
+import { L1_SPEC } from './assets/worlds/L1/L1-data.js';
 
 const CELL = 4;
 const OFF = -60;
@@ -522,67 +523,15 @@ function makeLevel(spec) {
 
 // ================================================================ L1 First Light (grounded dawn-meadow tutorial + 3-act Counter-Sun)
 function buildL1Terrain() {
-  const ox = -40, oz = -10, w = 80, d = 280, res = 2;
-  const nX = w / res + 1, nZ = d / res + 1;
-  const heights = new Float32Array(nX * nZ);
-  const ss = (a, b, x) => { const u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
-  for (let iz = 0; iz < nZ; iz++) {
-    const z = oz + iz * res;
-    // Valley floor spine elevation (all ramps <= 20 deg; Bloom Knoll is a smooth 7-deg rise, not a cliff)
-    const floor = 1.0
-      + 1.0 * ss(74, 84, z)
-      + 1.0 * ss(166, 176, z)
-      + 0.5 * ss(200, 208, z)
-      + 1.0 * ss(242, 250, z);
-    for (let ix = 0; ix < nX; ix++) {
-      const x = ox + ix * res;
-      let y = floor;
-      // Meadow Brook bed z=36..38. Banks eased over 3 m (0.8/3 ≈ 14.9°) so jump landings are walkable under the 20° clamp.
-      if (z >= 36 && z <= 38 && Math.abs(x) <= 10) y = 0.2;
-      if (z >= 33 && z < 36 && Math.abs(x) <= 10) y = 0.2 + 0.8 * (36 - z) / 3;
-      if (z > 38 && z <= 41 && Math.abs(x) <= 10) y = 0.2 + 0.8 * (z - 38) / 3;
-      // West walk-out (slightly longer, still ~14°)
-      if (z >= 32 && z < 36 && x >= -8 && x <= -5) y = 0.2 + 0.8 * (36 - z) / 4;
-      if (z > 38 && z <= 42 && x >= -8 && x <= -5) y = 0.2 + 0.8 * (z - 38) / 4;
-      // Sluice Ditch: bed 189..191, both banks over 3 m
-      if (z >= 189 && z <= 191 && x >= -12 && x <= -5) y = 2.2;
-      if (z >= 186 && z < 189 && x >= -12 && x <= -5) y = 2.2 + 0.8 * (189 - z) / 3;
-      if (z > 191 && z <= 194 && x >= -12 && x <= -5) y = 2.2 + 0.8 * (z - 191) / 3;
-      // Bloom Knoll east walk-up (floor already ramps)
-      if (z >= 242 && z < 246 && x >= 5 && x <= 8) y = Math.max(y, 3.5 + 0.8 * (z - 242) / 4);
-      // East lip of the ditch bed (x=-5 -> -2) eased over 3 m so the bed edge is <= 20 deg (LD patch 2)
-      if (z >= 186 && z <= 194 && x > -5 && x <= -2) {
-        const bedY = z < 189 ? 2.2 + 0.8 * (189 - z) / 3 : z > 191 ? 2.2 + 0.8 * (z - 191) / 3 : 2.2;
-        y = bedY + (floor - bedY) * (x + 5) / 3;
-      }
-      // Walkable corridor half-width (narrows smoothly at Spine Hollow 86..136 and Inked Crossing 158..174, LD patch 2)
-      let hw = (z >= 86 && z <= 136) ? 8.5 : (z < 86 ? 12 : 14);
-      if (z >= 150 && z <= 182) {
-        const pinch = ss(150, 158, z) * (1 - ss(174, 182, z));
-        hw = 14 - 5.5 * pinch;
-      }
-      // West Escarpment (high in Act 1-2 to block 20-deg Counter-Sun; notched in Act 3 burn windows)
-      if (x < -hw) {
-        const dx = -hw - x;
-        const notch = (z >= 215 && z <= 225) || (z >= 233 && z <= 245);
-        const maxRise = notch ? 0.5 : (z <= 198 ? 11.0 : 6.0);
-        y += maxRise * ss(0, 14, dx);
-      }
-      // East Flank (low in Act 1 so dawn sun floods spawn; gentle rise in Act 2-3)
-      if (x > hw) {
-        const dx = x - hw;
-        const maxRise = z < 66 ? 1.5 : 6.5;
-        y += maxRise * ss(0, 16, dx);
-      }
-      heights[iz * nX + ix] = +y.toFixed(3);
-    }
-  }
+  const src = L1_SPEC.terrain;
   return {
-    origin: [ox, oz],
-    size: [w, d],
-    res,
-    heights,
-    surface: 'grass',
+    origin: src.origin,
+    size: src.size,
+    res: src.res,
+    nX: src.nX,
+    nZ: src.nZ,
+    heights: Float32Array.from(src.heights),
+    surface: src.surface || 'grass',
     maxSlopeDeg: 20,
     stepHeight: 0.5,
     triangulation: 'v00-v11',
@@ -591,7 +540,7 @@ function buildL1Terrain() {
       { rect: [-2.2, 7, 2.2, 13], surface: 'stone' },
       { rect: [-4, 246, 4, 260], surface: 'stone' },
       { rect: [-10, 35.5, 10, 38.5], surface: 'stone' },
-      { rect: [-12, 188.5, -5, 191.5], surface: 'stone' },
+      { rect: [-14.5, 188.5, 14.5, 191.5], surface: 'stone' },
     ],
   };
 }
@@ -633,14 +582,7 @@ const L1_FIRST_LIGHT = {
   terrain: buildL1Terrain(),
   bounds: { walkable: L1_WALKABLE_POLY, lips: 0.5 },
   startLamp: { x: 0, z: 10, kind: 'shrine', name: 'Dawn Shrine', face: 0, offset: [1.4, 0.4] },  // v7.1.1: east of the shrine (LD de6e298); off the default camera axis
-  colBoxes: [
-    // v7.1.2: lip (not standable) + water kill/respawn in the bed so hop-spam cannot cross.
-    // sluiceWater extends west to close x=-12.5; sluiceEastClose is a tall lip on the dry
-    // plateau so (0,184)->(-3,191) cannot walk around the ditch to the bell.
-    { id: 'brookWater',      x:  0,    y: 0.2, z: 37,  w: 20.0, h: 1.15, d: 2.2, yaw: 0, occlude: false, noCam: true, lip: true, water: true, bankY: 1.0, surface: 'stone' },
-    { id: 'sluiceWater',     x: -8.5,  y: 2.2, z: 190, w: 10.0, h: 1.15, d: 2.2, yaw: 0, occlude: false, noCam: true, lip: true, water: true, bankY: 3.0, surface: 'stone' },
-    { id: 'sluiceEastClose', x:  5.0,  y: 3.0, z: 190, w: 18.0, h: 3.0,  d: 2.2, yaw: 0, occlude: false, noCam: true, lip: true },
-  ],
+  colBoxes: L1_SPEC.colBoxes,
   walls: [
     {"id": "cairnEave", "height": 2.4, "thick": 1.6, "color": 9143156, "segments": [[6, 68, 6, 74]]},
     {"id": "spineWall", "height": 4, "thick": 1.6, "color": 8024680, "segments": [[3.6, 88, 3.6, 130]]},
@@ -691,10 +633,7 @@ const L1_FIRST_LIGHT = {
       sector: [{ pivot: [-38, 229], halfAngle: 20, rect: [-16, 206, 16, 256], from: 180 }],
     },
   },
-  marks: [
-    {"f": 0.31, "label": "Crossing", "color": "#ffd98a"},
-    {"f": 0.47, "label": "East Ridge", "color": "#ffae6e"},
-  ],
+  marks: L1_SPEC.marks,
   rooms: [
     { id: 'act1_meadow', rect: [-16,   0, 16,  84], role: 'default', counterSunMode: 'hidden' },
     { id: 'act2_spine',  rect: [-16,  84, 16, 138], role: 'default', counterSunMode: 'smudge', from: 180 },
@@ -709,21 +648,7 @@ const L1_FIRST_LIGHT = {
     { id: 'b5_gaze_opens',      once: true, when: { zMin: 206 },                       fx: { dread: 0.90, dreadFade: 1.5, skyHor: 0xb682b0, counterSunMode: 'full' } },
     { id: 'b6_relight_resolve', once: true, when: { goal: 'First Bloom' },             fx: { bloomPulse: true, umbralDim: 0.45, birds: 0.35, dread: 0.20, skyHor: 0xf0cfa8, keepCounterSunHorizon: true, audio: 'onRelightResolve' } },
   ],
-  triggers: [
-    {"id": "tut_move", "area": {"type": "circle", "x": 0, "z": 16, "r": 7}, "marker": {"x": 0, "z": 18}, "title": "Walk", "desktop": "WASD to walk. Move the mouse to look.", "touch": "Left stick to walk. Drag to look.", "dur": 5},
-    {"id": "tut_jump", "area": {"type": "box", "x": 0, "z": 32, "w": 22, "d": 6}, "marker": {"x": 0, "z": 34.5}, "title": "Jump", "desktop": "Space to jump. Clear the brook and the log.", "touch": "Tap Jump. Clear the brook and the log.", "dur": 5},
-    {"id": "tut_interact", "area": {"type": "circle", "x": 1.8, "z": 57, "r": 6}, "marker": {"x": 2.4, "z": 59.5}, "title": "Use", "desktop": "Press F at the latch to open the gate.", "touch": "Tap Use at the latch to open the gate.", "dur": 5},
-    {"id": "tut_shade_hud", "area": {"type": "box", "x": 0, "z": 71, "w": 24, "d": 7}, "title": "Light", "desktop": "Shade drains your light. Sunlight refills it.", "touch": "Shade drains your light. Sunlight refills it.", "dur": 5},
-    {"id": "tut_lamp", "area": {"type": "circle", "x": 0, "z": 82, "r": 5.5}, "marker": {"x": 0, "z": 82, "y": 4.4}, "title": "Lamps", "desktop": "Lamps refill your light and save your place. Hold E to rest.", "touch": "Lamps refill your light and save your place. Hold Rest to wait.", "dur": 5},
-    {"id": "tut_rest", "area": {"type": "circle", "x": 0, "z": 135, "r": 5.5}, "marker": {"x": 0, "z": 135, "y": 4.4}, "title": "Rest", "desktop": "The hedge lane is ink until the Crossing mark. Hold E at this lamp until it clears.", "touch": "The hedge lane is ink until the Crossing mark. Hold Rest at this lamp until it clears.", "dur": 6.5},
-    {"id": "tut_umbral", "area": {"type": "box", "x": 0, "z": 142, "w": 28, "d": 3}, "title": "Ink", "desktop": "Ink drinks your light and slows you. Go around it.", "touch": "Ink drinks your light and slows you. Go around it.", "dur": 5},
-    {"id": "tut_clouds", "area": {"type": "box", "x": 0, "z": 150, "w": 28, "d": 4}, "title": "Clouds", "desktop": "Cloud shadows move. Step out after one passes.", "touch": "Cloud shadows move. Step out after one passes.", "dur": 5},
-    {"id": "tut_log2", "area": {"type": "box", "x": 0, "z": 167, "w": 8, "d": 4}, "marker": {"x": 0, "z": 167, "y": 4.2}, "title": "Jump", "desktop": "Space to jump the log.", "touch": "Tap Jump to clear the log.", "dur": 4},
-    {"id": "tut_drift", "area": {"type": "circle", "x": 0, "z": 178, "r": 5.5}, "marker": {"x": 0, "z": 178, "y": 5.4}, "title": "Drift", "desktop": "A dark front sweeps the drift. Rest in the lit patch ahead, then follow behind it to ring the bell.", "touch": "A dark front sweeps the drift. Rest in the lit patch ahead, then follow behind it to ring the bell.", "dur": 6.5},
-    {"id": "tut_sunpatch", "area": {"type": "circle", "x": -2, "z": 184, "r": 4.5}, "marker": {"x": -2, "z": 184, "y": 5.2}, "title": "Safe Light", "desktop": "Stay in this light until the front passes, then go ring the bell.", "touch": "Stay in this light until the front passes, then go ring the bell.", "dur": 6},
-    {"id": "tut_two_suns", "area": {"type": "circle", "x": 0, "z": 210, "r": 5.5}, "marker": {"x": 0, "z": 210, "y": 5.9}, "title": "Ridge", "desktop": "Rest here until the East Ridge mark, then take the lee of the standing stone.", "touch": "Rest here until the East Ridge mark, then take the lee of the standing stone.", "dur": 6},
-    {"id": "tut_red_sun", "area": {"type": "box", "x": 0, "z": 216, "w": 28, "d": 4}, "marker": {"x": 0, "z": 229, "y": 5.5}, "title": "Violet Sun", "desktop": "The violet sun drinks the open ground. Shelter behind the stone, then go.", "touch": "The violet sun drinks the open ground. Shelter behind the stone, then go.", "dur": 5.5},
-  ],
+  triggers: L1_SPEC.triggers,
   build(K, w) {
     const { THREE } = K;
     const [OX, OZ] = L1_FIRST_LIGHT.origin;
@@ -835,9 +760,9 @@ const L1_FIRST_LIGHT = {
       // Fences + closed gates (must use explicit gate edge)
       [-14, 62.0, 14, 62.0, 0.9],
       [-15, 198.0, 15, 198.0, 0.9],
-      // Meadow brook (z=36..38), Sluice ditch (z=189..191, x=-12..-5), Bloom knoll step (z=246, x=-10..5)
+      // Meadow brook (z=36..38), Sluice ditch (z=189..191, full lane x=-15..15), Bloom knoll step (z=246, x=-10..5)
       [-11, 37.0, 11, 37.0, 1.1],
-      [-14, 190.0, 14, 190.0, 1.1],
+      [-15, 190.0, 15, 190.0, 1.1],
       [-10.5, 246.0, 5.0, 246.0, 0.85],
     ];
     const segDist2 = (px, pz, ax, az, bx, bz) => {

@@ -88,20 +88,58 @@ async function main() {
         G.step(1 / 30, 3);
       };
       const pos = () => [+(G.P.pos.x - OX).toFixed(2), +G.P.pos.y.toFixed(2), +G.P.pos.z.toFixed(2), G.state];
+      const lidY = (x, z) => {
+        const boxes = G.world.boxes || [];
+        for (const b of boxes) {
+          if (!b.gap && !b.water) continue;
+          const px = (OX + x) - b.x, pz = z - b.z;
+          const lx = b.c * px - b.s * pz, lz = b.s * px + b.c * pz;
+          if (Math.abs(lx) <= b.hw + 0.05 && Math.abs(lz) <= b.hd + 0.05) return +b.y1.toFixed(3);
+        }
+        return null;
+      };
       const hopSpam = (x, z0, zFar, frames = 300) => {
         tp(x, z0);
+        const top = lidY(x, z0);
         G.yaw = Math.PI;
         G.keys.KeyW = true;
-        let maxZ = G.P.pos.z, maxY = G.P.pos.y, died = false, cause = null;
+        let maxZ = G.P.pos.z, maxY = G.P.pos.y, died = false, cause = null, onTop = false, onTopY = null;
         for (let i = 0; i < frames; i++) {
           if (i % 20 === 0 && G.state === 'play') G.jump();
           G.step(1 / 30, 1);
           maxZ = Math.max(maxZ, G.P.pos.z);
           maxY = Math.max(maxY, G.P.pos.y);
+          const ly = lidY(G.P.pos.x - OX, G.P.pos.z);
+          // Standing on the box top: grounded within 8 cm of y1 (not a mid-jump apex).
+          if (ly != null && G.P.ground && Math.abs(G.P.pos.y - ly) < 0.08) { onTop = true; onTopY = +G.P.pos.y.toFixed(3); }
           if (G.state === 'dead') { died = true; cause = G.deathCause; break; }
         }
         G.keys.KeyW = false;
-        return { end: pos(), maxZ: +maxZ.toFixed(2), maxY: +maxY.toFixed(2), died, cause, crossed: maxZ >= zFar };
+        return { end: pos(), maxZ: +maxZ.toFixed(2), maxY: +maxY.toFixed(2), died, cause, crossed: maxZ >= zFar, onTop, onTopY, lidY: top };
+      };
+      const standOnLid = (x, z) => {
+        const top = lidY(x, z);
+        const gy = G.groundAt(OX + x, z);
+        G.teleport(OX + x, (top != null ? top : gy) + 0.02, z);
+        G.P.vel.set(0, 0, 0);
+        G.step(1 / 30, 20);
+        const ly = lidY(x, G.P.pos.z);
+        const standing = !!(ly != null && G.P.ground && Math.abs(G.P.pos.y - ly) < 0.08);
+        return { end: pos(), lidY: ly, standing, ground: !!G.P.ground };
+      };
+      const walkNoJump = (x, z0, zAim, f, sw0) => {
+        reset(f);
+        if (sw0) G.world.sw[0] = 1;
+        tp(x, z0);
+        G.yaw = Math.PI;
+        G.keys.KeyW = true;
+        let maxZ = G.P.pos.z;
+        for (let i = 0; i < 180 && G.state === 'play'; i++) {
+          G.step(1 / 30, 1);
+          maxZ = Math.max(maxZ, G.P.pos.z);
+        }
+        G.keys.KeyW = false;
+        return { end: pos(), maxZ: +maxZ.toFixed(2), blocked: maxZ < zAim };
       };
       const walk = (pts, sec = 12) => {
         let tt = 0;
@@ -140,12 +178,18 @@ async function main() {
 
       const out = {};
 
-      // B11: hop-spam from mid-water must not reach the far bank
+      // B11: hop-spam / lid stand — never stand on a water box top
       reset(0.12);
-      out.brookHop = hopSpam(0, 37, 39);
+      out.brookLid = standOnLid(0, 37);
+      out.brookHopMid = hopSpam(0, 37, 39);
+      out.brookHopDip = hopSpam(0, 35.5, 39);
+      out.brookWalk = walkNoJump(0, 33, 39, 0.12, false);
       reset(0.4);
       G.world.sw[0] = 1;
-      out.sluiceHop = hopSpam(-8.5, 190, 192);
+      out.sluiceLid = standOnLid(0, 190);
+      out.sluiceHopMid = hopSpam(0, 190, 192);
+      out.sluiceHopDip = hopSpam(-7.5, 188.5, 192);
+      out.sluiceWalk = walkNoJump(0, 186, 192, 0.4, true);
 
       // Official bank jumps still clear
       out.brookJump = bankJump(0, 33, 41, 35.2);
@@ -190,10 +234,18 @@ async function main() {
 
     console.log(JSON.stringify(R, null, 2));
 
-    check(R.brookHop && !R.brookHop.crossed && R.brookHop.maxZ < 39,
-      `B11 hop-spam cannot cross the brook (maxZ=${R.brookHop && R.brookHop.maxZ}, died=${R.brookHop && R.brookHop.died}, end=${JSON.stringify(R.brookHop && R.brookHop.end)})`);
-    check(R.sluiceHop && !R.sluiceHop.crossed && R.sluiceHop.maxZ < 192,
-      `B11 hop-spam cannot cross the sluice (maxZ=${R.sluiceHop && R.sluiceHop.maxZ}, died=${R.sluiceHop && R.sluiceHop.died}, end=${JSON.stringify(R.sluiceHop && R.sluiceHop.end)})`);
+    const noStand = (o, name) => check(o && !o.onTop && !o.standing,
+      `B11 ${name} never stands on the water box top (${JSON.stringify(o)})`);
+    noStand({ ...R.brookLid, onTop: R.brookLid && R.brookLid.standing }, 'brook lid teleport');
+    noStand(R.brookHopMid, 'brook hop-spam from mid');
+    noStand(R.brookHopDip, 'brook hop-spam from dip');
+    noStand({ ...R.sluiceLid, onTop: R.sluiceLid && R.sluiceLid.standing }, 'sluice lid teleport');
+    noStand(R.sluiceHopMid, 'sluice hop-spam from mid');
+    noStand(R.sluiceHopDip, 'sluice hop-spam from dip');
+    check(R.brookWalk && R.brookWalk.blocked,
+      `B11 walking cannot cross the brook (maxZ=${R.brookWalk && R.brookWalk.maxZ}, end=${JSON.stringify(R.brookWalk && R.brookWalk.end)})`);
+    check(R.sluiceWalk && R.sluiceWalk.blocked,
+      `B11 walking cannot cross the sluice (maxZ=${R.sluiceWalk && R.sluiceWalk.maxZ}, end=${JSON.stringify(R.sluiceWalk && R.sluiceWalk.end)})`);
 
     check(R.brookJump && R.brookJump.maxZ >= 39 && R.brookJump.state === 'play',
       `Official brook jump still clears (maxZ=${R.brookJump && R.brookJump.maxZ}, end=${JSON.stringify(R.brookJump && R.brookJump.end)})`);

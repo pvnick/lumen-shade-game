@@ -27,7 +27,7 @@ export function solveLevel(K, w, opts = {}) {
     const bList = w.boxes || K.boxes || [];
     for (let i = 0; i < bList.length; i++) {
       const b = bList[i];
-      if (b.lip || b.y1 > maxY || b.y1 < g) continue;
+      if (b.lip || b.gap || b.y1 > maxY || b.y1 < g) continue;
       const px = x - b.x, pz = z - b.z, lx = b.c * px - b.s * pz, lz = b.s * px + b.c * pz;
       if (Math.abs(lx) <= b.hw + 0.12 && Math.abs(lz) <= b.hd + 0.12) g = b.y1;
     }

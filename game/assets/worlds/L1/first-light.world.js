@@ -337,8 +337,8 @@ function buildWaterRibbons(THREE, OX, OZ) {
   const specs = [
     // Meadow Brook (z=36..38.2, |x|<=10, bed y=0.2 -> water surface at y=0.38)
     { x: OX, y: 0.38, z: OZ + 37.1, w: 20.6, d: 2.2 },
-    // Sluice Ditch (z=189..191, x=-12..-5, bed y=2.2 -> water surface at y=2.36)
-    { x: OX - 8.5, y: 2.36, z: OZ + 190.0, w: 7.4, d: 2.1 },
+    // Sluice Ditch (z=189..191, full lane x=-14.5..14.5, bed y=2.2 -> water surface at y=2.36)
+    { x: OX, y: 2.36, z: OZ + 190.0, w: 29.4, d: 2.1 },
   ];
   const pos = [], nor = [], uv = [], idx = [];
   for (const s of specs) {

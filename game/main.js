@@ -468,7 +468,7 @@ function mesh(geo, m, x, y, z, sx = 1, sy = 1, sz = 1, yaw = 0, cast = true) {
   o.castShadow = cast; o.receiveShadow = true; root.add(o); return o;
 }
 function colBox(x, y0, z, w, h, d, yaw = 0, o = {}) {
-  const b = { x, z, y0, y1: y0 + h, hw: w / 2, hd: d / 2, c: Math.cos(yaw), s: Math.sin(yaw), thin: !!o.thin, lip: !!o.lip, noCam: !!o.noCam, surface: o.surface || null, water: !!o.water, bankY: o.bankY, id: o.id || null };
+  const b = { x, z, y0, y1: y0 + h, hw: w / 2, hd: d / 2, c: Math.cos(yaw), s: Math.sin(yaw), thin: !!o.thin, lip: !!o.lip, noCam: !!o.noCam, surface: o.surface || null, water: !!o.water, gap: !!o.gap, id: o.id || null };
   if (o.collide !== false) boxes.push(b);
   if (o.occlude !== false) occ.push({ type: 'box', ...b, t: o.t ?? 0 });
   return b;
@@ -1611,7 +1611,7 @@ const STEP = 0.5;
 function findBoxRampGround(x, z, maxY) {
   let g = -1e9;
   for (const b of boxes) {
-    if (b.lip || b.y1 > maxY || b.y1 < g) continue;
+    if (b.lip || b.gap || b.y1 > maxY || b.y1 < g) continue;
     const px = x - b.x, pz = z - b.z, lx = b.c * px - b.s * pz, lz = b.s * px + b.c * pz;
     if (Math.abs(lx) <= b.hw + 0.12 && Math.abs(lz) <= b.hd + 0.12) g = b.y1;
   }
@@ -1630,7 +1630,7 @@ function findGround(x, z, maxY) {
     if (th <= maxY + 0.02) { g = th; surf = activeTerrain.surfaceAt(x, z); }
   }
   for (const b of boxes) {
-    if (b.lip || b.y1 > maxY || b.y1 < g || (b.y1 === g && (!b.surface || surf))) continue;
+    if (b.lip || b.gap || b.y1 > maxY || b.y1 < g || (b.y1 === g && (!b.surface || surf))) continue;
     const px = x - b.x, pz = z - b.z, lx = b.c * px - b.s * pz, lz = b.s * px + b.c * pz;
     if (Math.abs(lx) <= b.hw + 0.12 && Math.abs(lz) <= b.hd + 0.12) { g = b.y1; surf = b.surface || null; }
   }
@@ -1668,29 +1668,67 @@ function playerSurface() {
   if (id === 'elder-canopy') return (Math.max(P.pos.y, y) > 2 ? 'wood' : 'grass');
   return 'grass';
 }
-// v7.1.2: water volumes are non-standable kill/respawn triggers. Grounded in the deep
-// bed (inside the rim, below the bank) respawns Foto; a bank-to-bank jump stays above
-// the bed and is not killed. Deep-rim margin keeps the official takeoff window dry.
-let waterSoaked = false;
-function resolveWaterHazard() {
-  if (state !== 'play') return;
+// v7.1.2 gap volumes (LD 729c9c4): not standable; block grounded movement only;
+// a short landing inside the footprint is pushed to the nearest edge (ties: take-off side).
+// water:true plays a splash + once-per-life "Too deep to wade. Jump." on a grounded face push.
+let waterWadeHint = false;
+let lastGapTakeoff = null;
+let waterSplashT = 0;
+function boxLocalXZ(b, x, z) {
+  const px = x - b.x, pz = z - b.z;
+  return { lx: b.c * px - b.s * pz, lz: b.s * px + b.c * pz };
+}
+function insideGapXZ(b, x, z, pad = 0) {
+  const { lx, lz } = boxLocalXZ(b, x, z);
+  return Math.abs(lx) <= b.hw + pad && Math.abs(lz) <= b.hd + pad;
+}
+function emitWaterSplash(x, y, z) {
+  if (waterSplashT > 0) return;
+  waterSplashT = 0.35;
+  sfx('splash');
+  for (let i = 0; i < 10; i++) {
+    const a = rand() * 6.28, sp = rr(0.4, 1.6);
+    embers.emit(x, y + 0.15, z, Math.cos(a) * sp, rr(0.8, 2.2), Math.sin(a) * sp, rr(0.25, 0.55), 0.06, 0.02, 0.9, C(0.55, 1.4, 1.7), C(0.9, 1.7, 1.8));
+  }
+  if (!waterWadeHint) {
+    waterWadeHint = true;
+    flashHint('Too deep to wade. Jump.', 3);
+  }
+}
+function resolveGapLanding() {
+  if (state !== 'play' || !P.ground) return;
   const p = P.pos;
-  let inside = null, deep = false;
   for (const b of boxes) {
-    if (!b.water) continue;
-    const px = p.x - b.x, pz = p.z - b.z;
-    const lx = b.c * px - b.s * pz, lz = b.s * px + b.c * pz;
+    if (!b.gap) continue;
+    const { lx, lz } = boxLocalXZ(b, p.x, p.z);
     if (Math.abs(lx) > b.hw || Math.abs(lz) > b.hd) continue;
-    inside = b;
-    if (Math.abs(lx) <= Math.max(0, b.hw - 0.15) && Math.abs(lz) <= Math.max(0, b.hd - 0.45)) deep = true;
-    break;
+    // Distances to the four faces; nearest edge, ties prefer the take-off side.
+    const opts = [
+      { d: b.hw - lx, lx: b.hw + P.r + 0.04, lz },
+      { d: lx + b.hw, lx: -(b.hw + P.r + 0.04), lz },
+      { d: b.hd - lz, lx, lz: b.hd + P.r + 0.04 },
+      { d: lz + b.hd, lx, lz: -(b.hd + P.r + 0.04) },
+    ];
+    let best = Infinity, pick = opts[3];
+    const take = lastGapTakeoff;
+    const takeLocal = take ? boxLocalXZ(b, take.x, take.z) : null;
+    for (const o of opts) {
+      if (o.d < best - 1e-4) { best = o.d; pick = o; }
+      else if (Math.abs(o.d - best) <= 1e-4 && takeLocal) {
+        const curD = Math.hypot(pick.lx - takeLocal.lx, pick.lz - takeLocal.lz);
+        const newD = Math.hypot(o.lx - takeLocal.lx, o.lz - takeLocal.lz);
+        if (newD < curD) pick = o;
+      }
+    }
+    p.x = b.x + b.c * pick.lx + b.s * pick.lz;
+    p.z = b.z - b.s * pick.lx + b.c * pick.lz;
+    const gy = (activeTerrain ? activeTerrain.groundAt(p.x, p.z) : findGround(p.x, p.z, p.y + 2)) + 0.02;
+    p.y = gy;
+    P.vel.x = 0; P.vel.z = 0; P.vel.y = 0;
+    if (b.water) emitWaterSplash(p.x, p.y, p.z);
+    return;
   }
-  if (!inside || !P.ground) return;
-  const bankY = inside.bankY ?? (inside.y0 + 0.8);
-  if (deep && p.y < bankY - 0.25) {
-    waterSoaked = true;
-    die('fell');
-  }
+  lastGapTakeoff = { x: p.x, z: p.z };
 }
 
 function resolveWalls() {
@@ -1698,17 +1736,19 @@ function resolveWalls() {
 
   const stepH = activeTerrain ? activeTerrain.stepHeight : STEP;
   for (const b of boxes) {
-    if (b.water) continue;   // v7.1.2: water is a kill/respawn trigger, not a wall (lip still skips findGround)
-    if (b.lip) {
+    if (b.gap && !P.ground) continue;
+    if (b.gap || b.lip) {
       if (P.climbing || b.y1 <= p.y || b.y0 >= p.y + P.h) continue;
     } else if (b.thin || b.y1 <= p.y + stepH || b.y0 >= p.y + P.h) continue;
     const px = p.x - b.x, pz = p.z - b.z; let lx = b.c * px - b.s * pz, lz = b.s * px + b.c * pz;
     const cx = clamp(lx, -b.hw, b.hw), cz = clamp(lz, -b.hd, b.hd);
     const ddx = lx - cx, ddz = lz - cz, d = Math.hypot(ddx, ddz);
     if (d >= P.r) continue;
+    const pushed = true;
     if (d < 1e-6) { const ex = b.hw - Math.abs(lx), ez = b.hd - Math.abs(lz); if (ex < ez) lx = Math.sign(lx || 1) * (b.hw + P.r); else lz = Math.sign(lz || 1) * (b.hd + P.r); }
     else { lx = cx + ddx / d * P.r; lz = cz + ddz / d * P.r; }
     p.x = b.x + b.c * lx + b.s * lz; p.z = b.z - b.s * lx + b.c * lz;
+    if (pushed && b.water && P.ground) emitWaterSplash(p.x, p.y, p.z);
   }
   for (const c of cyls) {
     if (c.y1 <= p.y + stepH * 0.6 || c.y0 >= p.y + P.h) continue;
@@ -2141,7 +2181,7 @@ function respawn() {
   // v6.1: a mistake never forces a restart. Levers, crystals and the clock stay as they are; Foto rekindles at the last lamp
   // he touched, or at the maze entrance if he has touched none. If the entrance cannot lead to the goal from this time of
   // day (def.startOK says so), time moves on to the next dawn instead of rewinding: progress is never lost.
-  clearAll(); floorGloomT = 0; lowWarnLatched = false; lampPromptT = 0; lampHoldT = 0; spotSkipCache.wid = -1; waterSoaked = false;
+  clearAll(); floorGloomT = 0; lowWarnLatched = false; lampPromptT = 0; lampHoldT = 0; spotSkipCache.wid = -1; waterWadeHint = false; lastGapTakeoff = null;
   let c = checkpoint;
   const hasLevers = !!(W.sw && W.sw.length);
   // v7.1.1: grounded L1's switches are a latch and a bell, not levers — wording must match what the player sees
@@ -2471,7 +2511,7 @@ function enterWorld(i, opts = {}) {
   const lt = params.get('lt');
   clockT = DAY * (w === W0 ? (params.has('t') ? parseFloat(params.get('t')) : 0.13) : (lt !== null ? parseFloat(lt) : w.startF));
   dayNum = 1; meter = 100; resting = false; waiting = false; sunSkip = false; shadeTime = 0; deaths = 0; playTime = 0; expSmooth = 1; shadeAmt = 0;
-  deathCause = null; floorGloomT = 0; refillSfxT = 0; celT = 0; nudgeT = 0; nudgeSlowT = 0; lowWarnLatched = false; lastWarnLead = null; waterSoaked = false;
+  deathCause = null; floorGloomT = 0; refillSfxT = 0; celT = 0; nudgeT = 0; nudgeSlowT = 0; lowWarnLatched = false; lastWarnLead = null; waterWadeHint = false; lastGapTakeoff = null;
   sunSkipInfo = { active: false, until: null, reason: null, atLamp: false, _rem: 0 }; sunSkipHintLatched = false; skipDoneLatch = false; lampBeaconT = 0; lampBeacon.visible = false; lampPromptT = 0; lampHoldT = 0; spotSkipCache.wid = -1;
   queuedCues.clear(); queuedHint = null; hintTimer = 0; hintOverride = '';
   if (bloom) { const b = quality === 'mobile' ? MOBILE_PRESET.bloom : { strength: BLOOM_STR, threshold: BLOOM_THR }; bloom.strength = b.strength; bloom.threshold = b.threshold; }
@@ -2508,7 +2548,8 @@ function enterWorld(i, opts = {}) {
   const g = $('dialMarks'); g.innerHTML = '';
   for (const m of (w.def ? w.marks || w.def.marks || [] : [])) {
     const a = Math.PI * m.f, x = 60 - 52 * Math.cos(a), y = 60 - 52 * Math.sin(a), x2 = 60 - 43 * Math.cos(a), y2 = 60 - 43 * Math.sin(a);
-    g.insertAdjacentHTML('beforeend', `<g class="mk" data-f="${m.f}"><line x1="${x}" y1="${y}" x2="${x2}" y2="${y2}" stroke="${m.color}" stroke-width="2.5"/><text x="${60 - 34 * Math.cos(a)}" y="${60 - 34 * Math.sin(a) + 3}" fill="${m.color}" font-size="8" text-anchor="middle">${m.label}</text></g>`);
+    const labelR = (m.labelR != null && isFinite(m.labelR)) ? m.labelR : 34;
+    g.insertAdjacentHTML('beforeend', `<g class="mk" data-f="${m.f}"><line x1="${x}" y1="${y}" x2="${x2}" y2="${y2}" stroke="${m.color}" stroke-width="2.5"/><text x="${60 - labelR * Math.cos(a)}" y="${60 - labelR * Math.sin(a) + 3}" fill="${m.color}" font-size="8" text-anchor="middle">${m.label || ''}</text></g>`);
   }
   $('dead').classList.add('hidden'); $('lvlDone').classList.add('hidden'); $('win').classList.add('hidden');
   if (state === 'levelwon' || state === 'won' || state === 'dead') state = 'play';
@@ -2793,7 +2834,7 @@ function update(dt) {
   promptCtrl.tick(dt, state !== 'play' || introHold || isMenuOpen());
   if (W.def) W.def.tick(W, K, introHold ? 0 : simDt, clockT, introHold ? 0 : dt);
   if (state === 'play' && !introHold && !resting && !waiting) updatePlayer(simDt);
-  if (state === 'play' && !introHold) resolveWaterHazard();
+  if (waterSplashT > 0) waterSplashT = Math.max(0, waterSplashT - (introHold ? 0 : simDt));
 
   const lampNear = nearLamp(P.pos);
   // V7 ENGINE
@@ -3057,13 +3098,14 @@ function updatePlayer(dt) {
     } else {
       let y2 = ny;
       if (P.vel.y > 0) for (const b of boxes) {
-        if (b.thin || b.y0 < P.pos.y + P.h - 0.05 || b.y0 > y2 + P.h) continue;
+        if (b.gap || b.thin || b.y0 < P.pos.y + P.h - 0.05 || b.y0 > y2 + P.h) continue;
         const px = P.pos.x - b.x, pz = P.pos.z - b.z, lx = b.c * px - b.s * pz, lz = b.s * px + b.c * pz;
         if (Math.abs(lx) < b.hw && Math.abs(lz) < b.hd) { y2 = b.y0 - P.h; P.vel.y = 0; }
       }
       if (activeTerrain && y2 < thFloor) { y2 = thFloor; if (P.vel.y < 0) P.vel.y = 0; }
       P.pos.y = y2; P.ground = P.vel.y <= 0 && Math.abs(P.pos.y - g) < 0.02;
     }
+    resolveGapLanding();
   }
 }
 
