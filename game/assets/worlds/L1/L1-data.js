@@ -1,4 +1,4 @@
-// Bundled machine-readable Level 1 spec from origin/design/levels:design/levels/v7/grounded/L1.json (977afca, LD patch 2)
+// Bundled machine-readable Level 1 spec from origin/design/levels:design/levels/v7/grounded/L1.json (ee5b991, LD patch 2 + Crestwatch late-arrival fix)
 export const L1_SPEC = {
   "id": "v7-first-light",
   "name": "First Light",
@@ -6331,7 +6331,7 @@ export const L1_SPEC = {
         ],
         [
           0.62,
-          1.0
+          0.84
         ]
       ],
       "telegraph": {
@@ -6342,6 +6342,42 @@ export const L1_SPEC = {
         "x": 0,
         "z": 230.5,
         "w": 30.0,
+        "d": 38.0
+      }
+    },
+    {
+      "id": "act3LateGate",
+      "kind": "wall",
+      "mech": "static",
+      "windows": [
+        [
+          0.86,
+          0.925
+        ]
+      ],
+      "telegraph": {
+        "lead": 2.75
+      },
+      "shape": {
+        "type": "box",
+        "x": 0,
+        "z": 230.5,
+        "w": 30.0,
+        "d": 38.0
+      }
+    },
+    {
+      "id": "act3WestShade",
+      "kind": "shade",
+      "mech": "static",
+      "telegraph": {
+        "lead": 2.75
+      },
+      "shape": {
+        "type": "box",
+        "x": -8.0,
+        "z": 230.5,
+        "w": 6.0,
         "d": 38.0
       }
     }
@@ -6516,6 +6552,26 @@ export const L1_SPEC = {
       "target": {
         "kind": "light",
         "r": 2.2,
+        "safe": true,
+        "value": 0.85,
+        "color": 16770716,
+        "pointLight": true,
+        "intensity": 4
+      }
+    },
+    {
+      "id": "leeSunPatch",
+      "motion": {
+        "type": "static",
+        "p": [
+          0.0,
+          3.56,
+          229
+        ]
+      },
+      "target": {
+        "kind": "light",
+        "r": 2.4,
         "safe": true,
         "value": 0.85,
         "color": 16770716,
