@@ -7289,6 +7289,7 @@ export const L1_SPEC = {
       "yaw": 0,
       "occlude": false,
       "noCam": true,
+      "lip": true,
       "surface": "stone"
     },
     {
@@ -7302,6 +7303,7 @@ export const L1_SPEC = {
       "yaw": 0,
       "occlude": false,
       "noCam": true,
+      "lip": true,
       "surface": "stone"
     }
   ]

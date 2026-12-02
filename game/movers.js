@@ -566,7 +566,7 @@ export function attachV7(K, w) {
   if (def.colBoxes) {
     for (const b of def.colBoxes) {
       K.colBox(OX + b.x, b.y, OZ + b.z, b.w, b.h, b.d, b.yaw || 0, {
-        occlude: !!b.occlude, noCam: !!b.noCam, surface: b.surface,
+        occlude: !!b.occlude, noCam: !!b.noCam, lip: !!b.lip, surface: b.surface,
       });
     }
   }
