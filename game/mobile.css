@@ -283,25 +283,32 @@ html.touch #evLine.urgent {
   background: rgba(28, 8, 10, 0.68);
 }
 
-html.touch #hint {
-  bottom: calc(196px + env(safe-area-inset-bottom));
+html.touch #hudBottom {
+  bottom: calc(204px + env(safe-area-inset-bottom));
   max-width: 90vw;
+  gap: 6px;
+}
+
+html.touch #hint {
+  max-width: 100%;
   font-size: 14px;
   line-height: 1.35;
 }
 
 html.touch #prompt {
-  top: auto;
-  bottom: calc(236px + env(safe-area-inset-bottom));
   font-size: 16px;
-  max-width: 90vw;
+  max-width: 100%;
   text-align: center;
 }
 
 html.touch #lampArrowWrap {
-  top: auto;
-  bottom: calc(268px + env(safe-area-inset-bottom));
   font-size: 14px;
+}
+
+html.touch #goalCallout {
+  top: calc(214px + env(safe-area-inset-top));
+  font-size: 14px;
+  max-width: 90vw;
 }
 
 html.touch #dist {
@@ -552,21 +559,30 @@ html.touch .cardP {
     max-width: calc(100vw - 320px - env(safe-area-inset-left) - env(safe-area-inset-right));
   }
 
-  html.touch #hint {
-    bottom: calc(30px + env(safe-area-inset-bottom));
+  html.touch #hudBottom {
+    bottom: calc(34px + env(safe-area-inset-bottom));
     max-width: 48vw;
+    gap: 4px;
+  }
+
+  html.touch #hint {
+    max-width: 100%;
     font-size: 14px;
   }
 
   html.touch #prompt {
-    bottom: calc(66px + env(safe-area-inset-bottom));
-    max-width: 48vw;
+    max-width: 100%;
     font-size: 15px;
   }
 
   html.touch #lampArrowWrap {
-    bottom: calc(96px + env(safe-area-inset-bottom));
     font-size: 14px;
+  }
+
+  html.touch #goalCallout {
+    top: calc(56px + env(safe-area-inset-top));
+    font-size: 14px;
+    max-width: 60vw;
   }
 
   html.touch #lvlCard {

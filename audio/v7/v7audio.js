@@ -45,6 +45,7 @@ let sfxBus = null;       // after 150 Hz high-pass, into Coder's sfx out
 let samples = new Map();
 let sampleBase = null;
 let started = false;
+let bedsBuilt = false;
 let elCloudWind = false; // sfx/cloud-wind.mp3 loaded; blacktwin should reverse it
 let drinkSynthGain = null;
 let burnSynthGain = null;
@@ -855,8 +856,14 @@ function setSurgeTension(amount) {
   applyMusicShape();
 }
 
+function isSuspendedBrowserCtx(c) {
+  if (!c || c.state !== 'suspended') return false;
+  const AC = (typeof window !== 'undefined') && (window.AudioContext || window.webkitAudioContext);
+  return !!(AC && c instanceof AC);
+}
+
 function ensureReady() {
-  return !!(ctx && sfxBus && started);
+  return !!(ctx && sfxBus && started && bedsBuilt && !isSuspendedBrowserCtx(ctx));
 }
 
 /**
@@ -874,10 +881,26 @@ export function init(context, out, opts = {}) {
   tensionGainParam = 0;
   role = 'default';
   heartbeatOn = false;
+  bedsBuilt = false;
   const sfxOut = (out && out.connect) ? out : (out && out.sfxOut);
   if (!sfxOut) throw new Error('v7audio.init requires an output AudioNode (the sfx bus)');
   buildSfxChain(sfxOut);
-  buildBeds();
+  if (isSuspendedBrowserCtx(ctx)) {
+    // Defer starting continuous oscillators until a user gesture resumes the browser AudioContext.
+    const onResume = () => {
+      if (!ctx || ctx.state !== 'running') return;
+      ctx.removeEventListener('statechange', onResume);
+      if (!bedsBuilt) {
+        buildBeds();
+        bedsBuilt = true;
+        if (samples && samples.size) attachLoopBeds();
+      }
+    };
+    ctx.addEventListener('statechange', onResume);
+  } else {
+    buildBeds();
+    bedsBuilt = true;
+  }
   buildMusicInsert();
   if (opts.sampleBase) sampleBase = opts.sampleBase;
   started = true;
@@ -887,6 +910,7 @@ export function init(context, out, opts = {}) {
 export function getMusicInsert() { return musicInsert; }
 
 function attachLoopBeds() {
+  if (!bedsBuilt || isSuspendedBrowserCtx(ctx)) return;
   function startLoop(name, dest, synthGain) {
     const buf = samples.get(name);
     if (!buf || !dest || !ctx) return null;
