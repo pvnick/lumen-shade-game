@@ -94,7 +94,7 @@ export class V7FX {
   // Returns { object, setOn(k) } — setOn(0..1) fades a moving wall in/out (louvre span closed/open, etc.).
   // Mobile: 1 draw call for the slab + 1 for the veil + 1 for motes, per call (merge many rects into one call).
   umbralBand(rects, o = {}) {
-    const T = this.T, y0 = o.y ?? 0, h = o.h ?? 0.22, vh = o.veil ?? 1.5;
+    const T = this.T, y0 = o.y ?? 0, h = o.h ?? 0.12, vh = o.veil ?? 1.5;
     const P = [], OUT = [], LOC = [], UP = [], IDX = [], VP = [], VOUT = [], VUP = [], VIDX = [], MOTE = [];
     const pushV = (arrP, arrO, arrU, x, y, z, ox, oz, up) => { arrP.push(x, y, z); arrO.push(ox, oz); arrU.push(up); };
     for (const r of rects) {
@@ -461,7 +461,7 @@ export class V7FX {
   // lean: ramp 0->1 over the 2.5-3 s before a surge. surge: during the surge. o.lead = metres the surge covers in ~2.75 s. 4 draw calls.
   front(o = {}) {
     const T = this.T, w = o.width ?? 24, dep = o.depth ?? 30;
-    const band = this.umbralBand([[-dep / 2, 0, dep, w, 0]], { y: o.y ?? 0, h: 0.22, veil: 0, motes: true, swell: false });
+    const band = this.umbralBand([[-dep / 2, 0, dep, w, 0]], { y: o.y ?? 0, h: 0.12, veil: 0, motes: true, swell: false });
     const seg = this.low ? 24 : 48, P = [], UV = [], I = [];
     for (let i = 0; i <= seg; i++) for (let j = 0; j <= 1; j++) { P.push(0, j, -w / 2 + w * i / seg); UV.push(i / seg, j); }
     for (let i = 0; i < seg; i++) { const a = i * 2; I.push(a, a + 2, a + 3, a, a + 3, a + 1); }

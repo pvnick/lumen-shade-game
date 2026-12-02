@@ -667,7 +667,7 @@ export function createZones(K, w, zoneSpecs, origin, ctx, umbralWallBoxes = []) 
         const items = [];
         for (let k = 0; k < count; k++) {
           const holder = new THREE.Group();
-          const band = fx.umbralBand([[0, 0, bw, bd]], { y: z.visY, h: 0.22, veil: 1.4, motes: true });
+          const band = fx.umbralBand([[0, 0, bw, bd]], { y: z.visY, h: 0.12, veil: 1.4, motes: true });
           holder.add(band.object);
           const twin = fx.blackTwin({ r: Math.max(2.2, Math.min(len, span) * 0.42), seed: 3 + k * 7 });
           twin.object.position.y = 5.5;
@@ -704,7 +704,7 @@ export function createZones(K, w, zoneSpecs, origin, ctx, umbralWallBoxes = []) 
           const cz = axis === 'x' ? OZ + (r[1] + r[3]) * 0.5 : OZ + mid;
           const bw = axis === 'x' ? segLen : Math.max(0.5, r[2] - r[0]);
           const bd = axis === 'x' ? Math.max(0.5, r[3] - r[1]) : segLen;
-          const band = fx.umbralBand([[cx, cz, bw, bd]], { y: z.visY, h: 0.22, veil: 1.1, motes: false });
+          const band = fx.umbralBand([[cx, cz, bw, bd]], { y: z.visY, h: 0.12, veil: 1.1, motes: false });
           grp.add(band.object);
           bands.push(band);
           if (K.lib && K.lib.has('Louvre_Span')) {
@@ -763,7 +763,7 @@ export function createZones(K, w, zoneSpecs, origin, ctx, umbralWallBoxes = []) 
         const axis = s.axis || m.axis || 'x';
         const bw = axis === 'x' ? (s.width ?? m.width ?? 4) : Math.max(0.5, r[2] - r[0]);
         const bd = axis === 'x' ? Math.max(0.5, r[3] - r[1]) : (s.width ?? m.width ?? 4);
-        const band = fx.umbralBand([[0, 0, bw, bd]], { y: z.visY, h: 0.22, veil: 1.5, motes: true });
+        const band = fx.umbralBand([[0, 0, bw, bd]], { y: z.visY, h: 0.12, veil: 1.5, motes: true });
         w.group.add(band.object);
         const lf = fx.leafFall();
         w.group.add(lf.object);
@@ -870,7 +870,7 @@ export function createZones(K, w, zoneSpecs, origin, ctx, umbralWallBoxes = []) 
         if (!z.windows && z.visY === 0) {
           staticWallRects.push([cx, cz, bw, bd, 0]);
         } else {
-          const band = fx.umbralBand([[cx, cz, bw, bd]], { y: z.visY, h: 0.22, veil: 1.5, motes: true });
+          const band = fx.umbralBand([[cx, cz, bw, bd]], { y: z.visY, h: 0.12, veil: 1.5, motes: true });
           w.group.add(band.object);
           z.mesh = band.object;
           z.fxObj = band;
@@ -892,7 +892,7 @@ export function createZones(K, w, zoneSpecs, origin, ctx, umbralWallBoxes = []) 
         if (!z.windows && z.visY === 0) {
           staticWallRects.push([cx, cz, bw, bd, yaw]);
         } else {
-          const band = fx.umbralBand([[cx, cz, bw, bd, yaw]], { y: z.visY, h: 0.22, veil: 1.5, motes: true });
+          const band = fx.umbralBand([[cx, cz, bw, bd, yaw]], { y: z.visY, h: 0.12, veil: 1.5, motes: true });
           w.group.add(band.object);
           z.mesh = band.object;
           z.fxObj = band;
@@ -914,7 +914,7 @@ export function createZones(K, w, zoneSpecs, origin, ctx, umbralWallBoxes = []) 
   // Merge all static ground-level umbral wall rects into ONE V7FX umbralBand (3 draw calls total per level)
   let staticWallBand = null;
   if (fx && staticWallRects.length) {
-    staticWallBand = fx.umbralBand(staticWallRects, { y: 0, h: 0.22, veil: 1.5, motes: true });
+    staticWallBand = fx.umbralBand(staticWallRects, { y: 0, h: 0.12, veil: 1.5, motes: true });
     w.group.add(staticWallBand.object);
   }
 

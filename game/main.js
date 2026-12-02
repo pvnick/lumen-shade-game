@@ -465,7 +465,7 @@ function mesh(geo, m, x, y, z, sx = 1, sy = 1, sz = 1, yaw = 0, cast = true) {
   o.castShadow = cast; o.receiveShadow = true; root.add(o); return o;
 }
 function colBox(x, y0, z, w, h, d, yaw = 0, o = {}) {
-  const b = { x, z, y0, y1: y0 + h, hw: w / 2, hd: d / 2, c: Math.cos(yaw), s: Math.sin(yaw), thin: !!o.thin, lip: !!o.lip, surface: o.surface || null };
+  const b = { x, z, y0, y1: y0 + h, hw: w / 2, hd: d / 2, c: Math.cos(yaw), s: Math.sin(yaw), thin: !!o.thin, lip: !!o.lip, noCam: !!o.noCam, surface: o.surface || null };
   if (o.collide !== false) boxes.push(b);
   if (o.occlude !== false) occ.push({ type: 'box', ...b, t: o.t ?? 0 });
   return b;
@@ -2338,7 +2338,11 @@ function enterWorld(i, opts = {}) {
   const th = w.theme;
   scene.fog.near = th ? th.fogNear : 55; scene.fog.far = th ? th.fogFar : 230;
   camRay = null;
-  camera.position.set(P.pos.x - Math.sin(P.face) * 7, P.pos.y + 4, P.pos.z - Math.cos(P.face) * 7);
+  camera.position.set(
+    P.pos.x + Math.sin(camYaw) * Math.cos(camPitch) * camDist,
+    Math.max(0.4, P.pos.y + 1.0 + Math.sin(camPitch) * camDist),
+    P.pos.z + Math.cos(camYaw) * Math.cos(camPitch) * camDist
+  );
   // sundial marks (the hours that matter in this maze)
   const g = $('dialMarks'); g.innerHTML = '';
   for (const m of (w.def ? w.marks || w.def.marks || [] : [])) {
@@ -2947,8 +2951,9 @@ function updateHUD(sky, lampNear) {
       ? (deathCause === 'fell' ? (W.def?.id === 'elder-canopy' ? 'Fell into the gloom' : 'Fell into the clouds') : deathCause === 'night' ? 'Swallowed by night' : 'Consumed by deep shade')
       : '';
     const gap = nextGoGap();
+    const nearLampDist = nearL ? Math.hypot(P.pos.x - nearL.pos.x, P.pos.z - nearL.pos.z) : Infinity;
     const canSkipHere = state === 'play' && !cardUp && !lampNear && gap > 3 && canNonLampSunSkip(false);
-    const needLampSkip = state === 'play' && !cardUp && !lampNear && !waiting && gap > 3 && !canSkipHere && (status === 'sun' || lampPromptT > 0);
+    const needLampSkip = state === 'play' && !cardUp && !lampNear && !waiting && gap > 3 && !canSkipHere && (lampPromptT > 0 || (status === 'sun' && (!W.v7 || nearLampDist <= 10)));
     const sunSkipPrompt = (waiting && sunSkip && !lampNear)
       ? `Skipping to the next sun window... (release ${L.rest} or move to stop)`
       : canSkipHere
@@ -3094,7 +3099,7 @@ function animate(dt) {
   let dist = camDist;
   const celAmt = (!CAPTURE && celT > 0) ? Math.sin(clamp(celT / 1.6, 0, 1) * Math.PI) : 0;
   dist *= 1 - 0.28 * celAmt;
-  for (const b of boxes) { if (b.thin) continue; const t = rayBox(b, tgt.x, tgt.y, tgt.z, off.x, off.y, off.z); if (t >= 0 && t < dist) dist = Math.max(1.2, t - 0.3); }
+  for (const b of boxes) { if (b.thin || b.noCam) continue; const t = rayBox(b, tgt.x, tgt.y, tgt.z, off.x, off.y, off.z); if (t >= 0 && t < dist) dist = Math.max(1.2, t - 0.3); }
   if (CAPTURE) dist = captureCamDist(tgt, off, dist);
   const want = tgt.clone().addScaledVector(off, dist); want.y = Math.max(want.y, 0.4);
   camera.position.lerp(want, Math.min(1, dt * (10 - 6 * celAmt)));

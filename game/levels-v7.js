@@ -324,7 +324,7 @@ function makeLevel(spec) {
           if (!isEdgeRock && x0 >= 0) {
             const zm = OZ + (lz(x0) + lz(cx - 1)) / 2;
             const len = (cx - x0) * CELL;
-            K.colBox(OX + lx(cz), 0, zm, CELL, 2.6, len, 0, { occlude: false });
+            K.colBox(OX + lx(cz), 0, zm, CELL, 2.6, len, 0, { occlude: false, noCam: true });
             x0 = -1;
           }
         }
@@ -535,7 +535,7 @@ const L1_FIRST_LIGHT = makeLevel({
   name: 'First Light',
   sub: 'Tutorial — Dawn Shrine, umbral hedges, drifting clouds, evening tunnel',
   goalName: 'First Bloom',
-  intro: 'Wait at the <b>Dawn Shrine</b> (press <b>E</b> at any lamp) until the sun clears the Spine, walk around the umbral hedges, let the cloud pass, wait for the evening sun into the tunnel, and read the two cloud lanes.',
+  intro: 'Follow the sunlit path from the <b>Dawn Shrine</b> to <b>Hedgegate Lamp</b>, walk around the umbral hedges, let the cloud pass, wait at the <b>Ledge Lamp</b> (press <b>E</b>) for the evening sun into the tunnel, and read the two cloud lanes.',
   outro: 'Foto reached the First Bloom.',
   origin: [21000, 0],
   day: 160,
@@ -550,7 +550,6 @@ const L1_FIRST_LIGHT = makeLevel({
   tunnelOpenWest: true,
   lampNames: ['Dawn Shrine', 'Hedgegate Lamp', 'Meadow Stone', 'Ledge Lamp', 'Bloom Lamp'],
   marks: [
-    { f: 0.27, label: 'Spine', color: '#ffd98a' },
     { f: 0.72, label: 'Ledge', color: '#ffae6e' },
   ],
   rooms: [
@@ -560,7 +559,7 @@ const L1_FIRST_LIGHT = makeLevel({
     { id: 'r4_ledge', cellRect: [47, 1, 60, 5], role: 'default' },
     { id: 'r5_bloom', cellRect: [61, 1, 77, 5], role: 'combine' },
   ],
-  extraWalls: [{ height: 3, thick: 2, color: 0x8a8070, segments: [[3.2, 20, 3.2, 54]] }],
+  extraWalls: [{ height: 3, thick: 2, color: 0x8a8070, segments: [[-3.2, 20, -3.2, 54]] }],
   mech: H => {
     H.mover({ id: 'meadowCloudA', audioKind: 'cloud', motion: { type: 'path', points: [[0, 9, 196], [0, 9, 96]], period: 33, phase: 0.0, mode: 'loop' }, target: { kind: 'cloud', r: 7, sy: 0.35, t: 0.08, puffs: 5 } });
     H.mover({ id: 'meadowCloudB', audioKind: 'cloud', motion: { type: 'path', points: [[0, 9, 210], [0, 9, 110]], period: 33, phase: 0.0, mode: 'loop' }, target: { kind: 'cloud', r: 7, sy: 0.35, t: 0.08, puffs: 5 } });
