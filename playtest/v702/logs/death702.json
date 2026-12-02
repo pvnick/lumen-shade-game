@@ -1,0 +1,119 @@
+{
+  "auto": {
+    "panelAtSec": 0.6,
+    "panel": {
+      "step": 36,
+      "t": 0.6,
+      "state": "dead",
+      "cause": "shade",
+      "shown": true,
+      "cls": "overlay",
+      "display": "flex",
+      "opacity": "1",
+      "text": "Foto went dark The shade drank the last of his light. Foto will rekindle at the Dawn Shrine. Rekindle",
+      "hint": "The shade drank the last of his light.",
+      "prompt": "Consumed by deep shade",
+      "pos": [
+        21000,
+        4
+      ],
+      "rekindle": {
+        "id": "respawnBtn",
+        "text": "Rekindle",
+        "rect": [
+          362.2,
+          398,
+          151.4,
+          43
+        ]
+      }
+    },
+    "autoRekindleAtSec": 3.517,
+    "autoFromPanelSec": 2.917,
+    "after": {
+      "step": 175,
+      "t": 2.917,
+      "state": "play",
+      "cause": "shade",
+      "shown": false,
+      "cls": "overlay hidden",
+      "display": "none",
+      "opacity": "1",
+      "text": "Foto went dark The shade drank the last of his light. Foto will rekindle at the Dawn Shrine. Rekindle",
+      "hint": "Foto rekindles at the Dawn Shrine (the sun stays as it was). Press E to wait for the next window.",
+      "prompt": "Press E: wait here (hold E to skip)",
+      "pos": [
+        21000,
+        4
+      ],
+      "rekindle": {
+        "id": "respawnBtn",
+        "text": "Rekindle",
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "leverInHint": false,
+    "hintAfter": "Foto rekindles at the Dawn Shrine (the sun stays as it was). Press E to wait for the next window.",
+    "textAtPanel": "Foto went dark The shade drank the last of his light. Foto will rekindle at the Dawn Shrine. Rekindle"
+  },
+  "inputs": {
+    "space": {
+      "panelAtSec": 0.6,
+      "playAtSecFromPanel": 0.017,
+      "playSteps": 1,
+      "worked": true,
+      "hint": "Foto rekindles at the Dawn Shrine (the sun stays as it was). Press E to wait for the next window.",
+      "leverMention": false,
+      "pos": [
+        21000,
+        4
+      ],
+      "wallMsToAct": 64
+    },
+    "enter": {
+      "panelAtSec": 0.6,
+      "playAtSecFromPanel": 0.017,
+      "playSteps": 1,
+      "worked": true,
+      "hint": "Foto rekindles at the Dawn Shrine (the sun stays as it was). Press E to wait for the next window.",
+      "leverMention": false,
+      "pos": [
+        21000,
+        4
+      ],
+      "wallMsToAct": 8
+    },
+    "tap": {
+      "panelAtSec": 0.6,
+      "playAtSecFromPanel": 0,
+      "playSteps": 0,
+      "worked": true,
+      "hint": "The shade drank the last of his light.",
+      "leverMention": false,
+      "pos": [
+        21000,
+        4
+      ],
+      "wallMsToAct": 5
+    }
+  },
+  "umbral": {
+    "diedAtSec": 2.017,
+    "panelAtSecFromDeath": 0.583,
+    "text": "Foto went dark The umbral wall swallowed Foto's light. Foto will rekindle at the Dawn Shrine. Rekindle",
+    "hint": "The umbral wall swallowed Foto's light.",
+    "leverMention": false,
+    "autoRekindleFromPanelSec": 2.917,
+    "hintAfter": "Foto rekindles at the Dawn Shrine (the sun stays as it was). Press E to wait for the next window.",
+    "leverAfter": false,
+    "posAfter": [
+      21000,
+      4
+    ]
+  }
+}

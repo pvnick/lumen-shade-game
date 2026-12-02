@@ -1,0 +1,3 @@
+L1 (v7-first-light) bake {"tris":12433,"cells":4633,"meshes":41,"propBoxes":26,"walkBounds":[20984,21016,-4,312],"worldBounds":[20978,21022,-8,320]} 8055 ms
+L1 sweep 8770 {"float-nomesh":8432,"hole-drop":336,"clip":2} coplanar 41 8170 ms
+L1 done: route=PASS deaths=0 minMeter=73.15 pen=0 pop=0 jit=0 insideConf=0/2 walkInside=0/17 slopeStuck=0 slopeFall=0/0 topShots=6 11060ms

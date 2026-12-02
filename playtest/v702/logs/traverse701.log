@@ -1,0 +1,97 @@
+
+=== L1 First Light Traversal Summary (v7.0.1) ===
+Scenario      | Stat  | Key Result                                                                     | Time
+--------------------------------------------------------------------------------------------------------------
+S1 Teaching   | OK    | distinct=9, preDeath(W)=4                                                      | 286ms
+S2 Naive W    | OK    | deaths=3, z1=75.78, identical2=true, taught=true                               | 160ms
+S3 Sprint     | OK    | spine=ALIVE(min=100), hedges=DEAD@95.29                                        | 80ms
+S4 Guided     | PASS  | goal=true, endF=0.967, minM=90.35, state=levelwon                              | 1076ms
+S5 Jump/Use   | OK    | jumpReq=false, useReq=false, inters=0                                          | 68ms
+S6 SoftLock   | PASS  | softLocks=0 (night=true, 5x=true, ledge=true, cloud=true, walls=true)          | 675ms
+S7 Clouds     | OK    | meadowShade=0.233, bloomW=0.002, bloomE=0.088                                  | 30ms
+
+[S7] meadow_center x=21001.4 z=96..196 (step 2m, period 33s, baseF=0.4)
+     L=lamp (>=1.5), S=sun (>=0.62), d=dapple (0.26..0.62), .=shade (<=0.26)
+  t=+00s (f=0.400) |SSSd....SSLLLLLSSSSSSSSSSSSSSSSSSSSSSSSSSSLLLLL....| shade=[102..196]
+  t=+02s (f=0.413) |SSSSSSSSSSLLLLLSSSSSSSSSSSSSSSSSSSSSSSSSSSLLLLL....| shade=[190..196]
+  t=+04s (f=0.425) |SSSSSSSSSSLLLLLSSSSSSSSSSSSSSSSSSSSSSSSSSSLLLLL....| shade=[190..196]
+  t=+06s (f=0.438) |SSSSSSSSSSLLLLLSSSSSSSSSSSSSSSSSSSSSSSSSSSLLLLL....| shade=[190..196]
+  t=+08s (f=0.450) |SSSSSSSSSSLLLLLSSSSSSSSSSSSSSSSSSSSSSSSSd.LLLLL....| shade=[176..196]
+  t=+10s (f=0.463) |SSSSSSSSSSLLLLLSSSSSSSSSSSSSSSSSSSSSS.....LLLLL....| shade=[170..196]
+  t=+12s (f=0.475) |SSSSSSSSSSLLLLLSSSSSSSSSSSSSSSSSSS......S.LLLLL....| shade=[164..196]
+  t=+14s (f=0.488) |SSSSSSSSSSLLLLLSSSSSSSSSSSSSSSS......S....LLLLL....| shade=[158..196]
+  t=+16s (f=0.500) |SSSSSSSSSSLLLLLSSSSSSSSSSSSS......S......SLLLLL....| shade=[152..196]
+  t=+18s (f=0.513) |SSSSSSSSSSLLLLLSSSSSSSSSS......d......dSSSLLLLL....| shade=[146..196]
+  t=+20s (f=0.525) |SSSSSSSSSSLLLLLSSSSSSS..............SSSSSSLLLLL....| shade=[140..196]
+  t=+22s (f=0.538) |SSSSSSSSSSLLLLLSSSS..............SSSSSSSSSLLLLL....| shade=[134..196]
+  t=+24s (f=0.550) |SSSSSSSSSSLLLLLS..............SSSSSSSSSSSSLLLLL....| shade=[128..196]
+  t=+26s (f=0.563) |SSSSSSSSSSLLLLL............SSSSSSSSSSSSSSSLLLLL....| shade=[126..196]
+  t=+28s (f=0.575) |SSSSSSSSSSLLLLL.........SSSSSSSSSSSSSSSSSSLLLLL....| shade=[126..196]
+  t=+30s (f=0.588) |SSSSSSSd..LLLLL......SSSSSSSSSSSSSSSSSSSSSLLLLL....| shade=[110..196]
+  t=+32s (f=0.600) |SSSSS.....LLLLL...SSSSSSSSSSSSSSSSSSSSSSSSLLLLL....| shade=[106..196]
+  t=+33s (f=0.606) |SSS......SLLLLL.SSSSSSSSSSSSSSSSSSSSSSSSSSLLLLL....| shade=[102..196]
+
+[S7] bloom_center x=21001.4 z=236..316 (step 2m, period 27s, baseF=0.72)
+     L=lamp (>=1.5), S=sun (>=0.62), d=dapple (0.26..0.62), .=shade (<=0.26)
+  t=+00s (f=0.720) |LLLLLSSSSSSSSSSSSSSSSSSSSSSSS......SSSSSS| shade=[294..304]
+  t=+02s (f=0.733) |LLLLLSSSSSSSSSSSSSSSSSSSSS......SSSSSSSSS| shade=[288..298]
+  t=+04s (f=0.745) |LLLLLSSSSSSSSSSSSSSSSSSd.....SSSSSSSSSSSS| shade=[282..292]
+  t=+06s (f=0.758) |LLLLLSSSSSSSSSSSSSSSS.....SSSSSSSSSSSSSSS| shade=[278..286]
+  t=+08s (f=0.770) |LLLLLSSSSSSSSSSSSS.....SSSSSSSSSSSSSSSSSS| shade=[272..280]
+  t=+10s (f=0.783) |LLLLLSSSSSSSSSS.....SSSSSSSSSSSSSSSSSSSSS| shade=[266..274]
+  t=+12s (f=0.795) |LLLLLSSSSSSS...dSSSSSSSSSSSSSSSSSSSSSSSSS| shade=[260..266]
+  t=+14s (f=0.808) |LLLLLSSSS...SSSSSSSSSSSSSSSSSSSSSSSSSSSSS| shade=[254..258]
+  t=+16s (f=0.820) |LLLLLSS.dSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS| shade=[250..252]
+  t=+18s (f=0.833) |LLLLLSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS| clear
+  t=+20s (f=0.845) |LLLLLSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS| clear
+  t=+22s (f=0.858) |LLLLLSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS| clear
+  t=+24s (f=0.870) |LLLLLSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS| clear
+  t=+26s (f=0.883) |LLLLLSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS| clear
+  t=+27s (f=0.889) |LLLLLSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS| clear
+
+[S7] bloom_west_lane x=20994.4 z=236..316 (step 2m, period 27s, baseF=0.72)
+     L=lamp (>=1.5), S=sun (>=0.62), d=dapple (0.26..0.62), .=shade (<=0.26)
+  t=+00s (f=0.720) |SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS.SSSSSSSSS| shade=[298..298]
+  t=+02s (f=0.733) |SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS| clear
+  t=+04s (f=0.745) |SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS| clear
+  t=+06s (f=0.758) |SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS| clear
+  t=+08s (f=0.770) |SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS| clear
+  t=+10s (f=0.783) |SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS| clear
+  t=+12s (f=0.795) |SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS| clear
+  t=+14s (f=0.808) |SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS| clear
+  t=+16s (f=0.820) |SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS| clear
+  t=+18s (f=0.833) |SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS| clear
+  t=+20s (f=0.845) |SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS| clear
+  t=+22s (f=0.858) |SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS| clear
+  t=+24s (f=0.870) |SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS| clear
+  t=+26s (f=0.883) |SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS| clear
+  t=+27s (f=0.889) |SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS| clear
+
+[S7] bloom_east_lane x=21008.4 z=236..316 (step 2m, period 27s, baseF=0.72)
+     L=lamp (>=1.5), S=sun (>=0.62), d=dapple (0.26..0.62), .=shade (<=0.26)
+  t=+00s (f=0.720) |SSSSSSSSSSS.SSSSSSSSSSSSSSSSSSSSSSSSSSSSS| shade=[258..258]
+  t=+02s (f=0.733) |SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS| clear
+  t=+04s (f=0.745) |SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS| clear
+  t=+06s (f=0.758) |SSSSSSSSSSSSSSSSSSSSSSS.dSSSSSSSSSSSSSSSS| shade=[282..284]
+  t=+08s (f=0.770) |SSSSSSSSSSSSSSSSSSSd..SSSSSSSSSSSSSSSSSSS| shade=[274..278]
+  t=+10s (f=0.783) |SSSSSSSSSSSSSSS....SSSSSSSSSSSSSSSSSSSSSS| shade=[266..272]
+  t=+12s (f=0.795) |SSSSSSSSSSSS....dSSSSSSSSSSSSSSSSSSSSSSSS| shade=[260..268]
+  t=+14s (f=0.808) |SSSSSSSS......SSSSSSSSSSSSSSSSSSSSSSSSSSS| shade=[252..262]
+  t=+16s (f=0.820) |ddSSS......SSSSSSSSSSSSSSSSSSSSSSSSSSSSSS| shade=[236..256]
+  t=+18s (f=0.833) |..S.....SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS| shade=[236..250]
+  t=+20s (f=0.845) |..SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS.| shade=[236..316]
+  t=+22s (f=0.858) |..SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS....| shade=[236..316]
+  t=+24s (f=0.870) |..SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSd..SSSS| shade=[236..308]
+  t=+26s (f=0.883) |..SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS| shade=[236..238]
+  t=+27s (f=0.889) |..SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS| shade=[236..238]
+
+=== Findings ===
+- S1: Observed 9 distinct teaching beat(s) in the first 60s; 4 appeared before first death when holding W immediately (#prompt="Press E: wait here (hold E to skip)"; #prompt="Rest at the lamp (E) to skip"; #hint="Hedgegate Lamp: Foto will rekindle here. Press E to wait for the sun to move."; #hint="Foto is going dark! Get into the light!"), and 6 appeared before first death after 10s idle.
+- S2: Naive W-only walker died 3 time(s); attempt 1 died at z=75.78 (t=29.93s, cause=shade), secondAttemptIdentical=true, taughtToWaitByHint=true.
+- S3: Holding W+Shift from start BYPASSED the Spine shade (minMeter=100, z=56.08); straight sprint into hedges continuous=dead at z=95.29 (cause=shade), fromFullMeter=dead at z=95.29 (cause=shade).
+- S4: Guided honest run (wait at Dawn Shrine until f=0.102, then G.solve(1,{margin:25})) REACHED GOAL (state=levelwon, endF=0.967, minMeter=90.35).
+- S5: L1 corridor ground is flat (y=0..4, pits=true, levers=false); jumpRequired=false, useInteractRequired=false, onlyLampsInteractable=true (0 label(s)).
+- S6: Soft-lock hunt across 5 cases found 0 soft-lock(s) (night rest, 5x umbral respawn, Ledge overwait recovery, cloud-lane respawn, and corridor wall bounds all clean).
+- S7: Moving cloud shade fraction over 1 period: meadow(x=21000, 33s)=0.233, bloomCenter(27s)=0.068, bloomWest(x=20993, 27s)=0.002, bloomEast(x=21007, 27s)=0.088.
+
+Wrote /workspace/lumen-playtest/v702/logs/traverse701.json in 4756ms

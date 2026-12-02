@@ -1,0 +1,7 @@
+AUTO {"panel":0.6,"auto":3.517,"fromPanel":2.917,"hint":"Foto rekindles at the Dawn Shrine (the sun stays as it was). Press E to wait for the next window.","levers":false,"text":"Foto went dark The shade drank the last of his light. Foto will rekindle at the Dawn Shrine. Rekindle"}
+INPUT space {"panelAtSec":0.6,"playAtSecFromPanel":0.017,"playSteps":1,"worked":true,"hint":"Foto rekindles at the Dawn Shrine (the sun stays as it was). Press E to wait for the next window.","leverMention":false,"pos":[21000,4],"wallMsToAct":64}
+INPUT enter {"panelAtSec":0.6,"playAtSecFromPanel":0.017,"playSteps":1,"worked":true,"hint":"Foto rekindles at the Dawn Shrine (the sun stays as it was). Press E to wait for the next window.","leverMention":false,"pos":[21000,4],"wallMsToAct":8}
+INPUT tap {"panelAtSec":0.6,"playAtSecFromPanel":0,"playSteps":0,"worked":true,"hint":"The shade drank the last of his light.","leverMention":false,"pos":[21000,4],"wallMsToAct":5}
+UMBRAL {"diedAtSec":2.017,"panelAtSecFromDeath":0.583,"text":"Foto went dark The umbral wall swallowed Foto's light. Foto will rekindle at the Dawn Shrine. Rekindle","hint":"The umbral wall swallowed Foto's light.","leverMention":false}
+UMBRAL after Foto rekindles at the Dawn Shrine (the sun stays as it was). Press E to wait for the next window. false [ 21000, 4 ] autoFromPanel 2.917
+wrote death702.json

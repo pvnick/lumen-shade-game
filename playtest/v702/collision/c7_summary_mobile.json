@@ -1,0 +1,107 @@
+{
+  "base": "https://lumen-shade-game.pvnick.workers.dev/",
+  "quality": "mobile",
+  "mobile": true,
+  "viewport": {
+    "width": 412,
+    "height": 915
+  },
+  "cell": 1,
+  "levels": {
+    "1": {
+      "ok": true,
+      "levelName": "v7-first-light",
+      "outPath": "/workspace/lumen-playtest/v702/collision/c7_L1_mobile.json",
+      "routeResult": "PASS",
+      "deaths": 0,
+      "deathCauses": [],
+      "minMeter": 73.15,
+      "sweepCounts": {
+        "float-nomesh": 8432,
+        "hole-drop": 336,
+        "clip": 2
+      },
+      "coplanarCount": 41,
+      "colliderSummary": {
+        "tested": 40,
+        "pen": 0,
+        "stepPopGt03": 0,
+        "jitGt2": 0
+      },
+      "insideConfirmed": {
+        "confirmed": 0,
+        "total": 2
+      },
+      "walkIntoSummary": {
+        "tested": 17,
+        "insideVisual": 0,
+        "vrayInside": 0,
+        "hits": 0
+      },
+      "slopeStepSummary": {
+        "tested": 0,
+        "stuck": 0,
+        "fallThrough": 0
+      },
+      "topSpots": [
+        {
+          "level": 1,
+          "x": 21006.5,
+          "y": 10.72,
+          "z": 310.5,
+          "kind": "hole-drop",
+          "amount": 22.72,
+          "shot": "/workspace/lumen-playtest/v702/collision/shots/L1_hole-drop_1.png"
+        },
+        {
+          "level": 1,
+          "x": 21010.5,
+          "y": 10.44,
+          "z": 309.5,
+          "kind": "hole-drop",
+          "amount": 22.44,
+          "shot": "/workspace/lumen-playtest/v702/collision/shots/L1_hole-drop_2.png"
+        },
+        {
+          "level": 1,
+          "x": 20986.5,
+          "y": 7.51,
+          "z": 2.5,
+          "kind": "hole-drop",
+          "amount": 19.51,
+          "shot": "/workspace/lumen-playtest/v702/collision/shots/L1_hole-drop_3.png"
+        },
+        {
+          "level": 1,
+          "x": 20986.5,
+          "y": 7.4,
+          "z": 5.5,
+          "kind": "hole-drop",
+          "amount": 19.4,
+          "shot": "/workspace/lumen-playtest/v702/collision/shots/L1_hole-drop_4.png"
+        },
+        {
+          "level": 1,
+          "x": 20984.5,
+          "y": 3.58,
+          "z": 2.5,
+          "kind": "hole-drop",
+          "amount": 15.58,
+          "shot": "/workspace/lumen-playtest/v702/collision/shots/L1_hole-drop_5.png"
+        },
+        {
+          "level": 1,
+          "x": 20987.5,
+          "y": 3.58,
+          "z": 5.5,
+          "kind": "hole-drop",
+          "amount": 15.58,
+          "shot": "/workspace/lumen-playtest/v702/collision/shots/L1_hole-drop_6.png"
+        }
+      ],
+      "pageErrors": 0,
+      "elapsedMs": 11060
+    }
+  },
+  "safeAreaEmu": true
+}
