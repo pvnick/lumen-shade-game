@@ -1,0 +1,3840 @@
+{
+  "meta": {
+    "base": "https://lumen-shade-game.pvnick.workers.dev/",
+    "started": "2026-12-02T10:29:06.508Z",
+    "finished": "2026-12-02T10:29:49.121Z"
+  },
+  "title": {
+    "early": {
+      "t": 1485,
+      "game": false,
+      "stamp": [
+        "v7.0.1 · 74c60f4",
+        "v7.0.1 · 74c60f4",
+        "v7.0.1 · 74c60f4",
+        "v7.0.1 · 74c60f4"
+      ],
+      "art": "Loading art…",
+      "ac": 0
+    },
+    "beforePlay": {
+      "t": 5830,
+      "ac": 0,
+      "acStates": [],
+      "state": "start",
+      "info": {
+        "objects": 14,
+        "occluders": 563,
+        "boxes": 165,
+        "calls": 0,
+        "tris": 0
+      },
+      "stamp": [
+        "v7.0.1 · 74c60f4",
+        "v7.0.1 · 74c60f4",
+        "v7.0.1 · 74c60f4",
+        "v7.0.1 · 74c60f4"
+      ],
+      "art": null
+    },
+    "afterPlay": {
+      "ac": 1,
+      "acStates": [
+        [
+          6112,
+          "running"
+        ]
+      ],
+      "state": "play",
+      "level": 1,
+      "stamp": [
+        "v7.0.1 · 74c60f4",
+        "v7.0.1 · 74c60f4",
+        "v7.0.1 · 74c60f4",
+        "v7.0.1 · 74c60f4"
+      ]
+    },
+    "acBeforePlay": 0,
+    "acAfterPlay": 1,
+    "audioConsole": [],
+    "errors": [],
+    "consoleCount": 0
+  },
+  "viewports": {
+    "desktop": {
+      "cam": [
+        {
+          "n": 1,
+          "dist": 7.41,
+          "want": 7,
+          "fotoY": 0,
+          "camY": 3.47
+        },
+        {
+          "n": 30,
+          "dist": 7.41,
+          "want": 7,
+          "fotoY": 0,
+          "camY": 3.47
+        },
+        {
+          "n": 120,
+          "dist": 7.41,
+          "want": 7,
+          "fotoY": 0,
+          "camY": 3.47
+        },
+        {
+          "n": 300,
+          "dist": 7.41,
+          "want": 7,
+          "fotoY": 0,
+          "camY": 3.47
+        }
+      ],
+      "hud": {
+        "goalCallout": {
+          "text": "✦ Goal: Reach the First Bloom (304 m)",
+          "vis": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(8, 12, 28, 0.82)",
+          "color": "rgb(255, 244, 210)",
+          "fs": "15px"
+        },
+        "hint": {
+          "text": "",
+          "vis": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(8, 12, 26, 0.58)",
+          "color": "rgb(255, 255, 255)",
+          "fs": "16px"
+        },
+        "prompt": {
+          "text": "Press E: wait here (hold E to skip)",
+          "vis": true,
+          "rect": [
+            487,
+            658,
+            307,
+            36
+          ],
+          "bg": "rgba(10, 14, 28, 0.68)",
+          "color": "rgb(255, 233, 168)",
+          "fs": "18px"
+        },
+        "dist": {
+          "text": "First Light · First Bloom: 304 m · R: restart · L: levels",
+          "vis": true,
+          "rect": [
+            927,
+            672,
+            329,
+            24
+          ],
+          "bg": "rgba(8, 12, 26, 0.58)",
+          "color": "rgb(255, 255, 255)",
+          "fs": "13px"
+        },
+        "musicLbl": {
+          "text": "Music 60%",
+          "vis": true,
+          "rect": [
+            170,
+            109,
+            60,
+            17
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(255, 255, 255)",
+          "fs": "12px"
+        },
+        "music": {
+          "text": "♫Music 60%",
+          "vis": true,
+          "rect": [
+            24,
+            98,
+            216,
+            38
+          ],
+          "bg": "rgba(8, 12, 26, 0.55)",
+          "color": "rgb(255, 255, 255)",
+          "fs": "12px"
+        },
+        "qual": {
+          "text": "Graphics: High (Q to switch)",
+          "vis": true,
+          "rect": [
+            1084,
+            647,
+            172,
+            21
+          ],
+          "bg": "rgba(8, 12, 26, 0.48)",
+          "color": "rgb(255, 255, 255)",
+          "fs": "12px"
+        },
+        "ver": {
+          "text": "v7.0.1 · 74c60f4",
+          "vis": true,
+          "rect": [
+            24,
+            681,
+            96,
+            15
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(255, 255, 255)",
+          "fs": "11px"
+        },
+        "hudBottom": {
+          "text": "Press E: wait here (hold E to skip)",
+          "vis": true,
+          "rect": [
+            487,
+            658,
+            307,
+            36
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(255, 255, 255)",
+          "fs": "16px"
+        },
+        "lvlCard": {
+          "text": "Level 1 · Tutorial\n  First Light\n  Tutorial — Dawn Shrine, umbral hedges, drifting clouds, evening tunnel\n  ✦ Goal: Reac",
+          "vis": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(255, 255, 255)",
+          "fs": "16px"
+        },
+        "lvlToast": {
+          "text": "",
+          "vis": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(8, 12, 28, 0.8)",
+          "color": "rgb(255, 246, 216)",
+          "fs": "15px"
+        },
+        "status": {
+          "text": "✦ LAMPLIGHT",
+          "vis": true,
+          "rect": [
+            24,
+            62,
+            174,
+            30
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(255, 179, 92)",
+          "fs": "22px"
+        },
+        "meterWrap": {
+          "text": "LUMINESCENCE",
+          "vis": true,
+          "rect": [
+            24,
+            22,
+            242,
+            37
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(255, 255, 255)",
+          "fs": "16px"
+        },
+        "meter": {
+          "text": "",
+          "vis": true,
+          "rect": [
+            24,
+            43,
+            242,
+            16
+          ],
+          "bg": "rgba(0, 0, 0, 0.45)",
+          "color": "rgb(255, 255, 255)",
+          "fs": "16px"
+        },
+        "sunDial": {
+          "text": "LedgeMorning",
+          "vis": true,
+          "rect": [
+            1120,
+            14,
+            140,
+            96
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(255, 255, 255)",
+          "fs": "16px"
+        },
+        "evLine": {
+          "text": "",
+          "vis": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(0, 0, 0, 0.45)",
+          "color": "rgb(232, 240, 255)",
+          "fs": "12px"
+        },
+        "clock": {
+          "text": "Morning",
+          "vis": true,
+          "rect": [
+            1120,
+            92,
+            140,
+            18
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(255, 255, 255)",
+          "fs": "13px"
+        },
+        "tRestart": {
+          "text": "Restart",
+          "vis": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "color": "rgb(238, 250, 255)",
+          "fs": "14px"
+        },
+        "tQual": {
+          "text": "Gfx",
+          "vis": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "color": "rgb(238, 250, 255)",
+          "fs": "14px"
+        },
+        "tMenu": {
+          "text": "Menu",
+          "vis": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "color": "rgb(238, 250, 255)",
+          "fs": "14px"
+        },
+        "tJump": {
+          "text": "Jump",
+          "vis": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "color": "rgb(238, 250, 255)",
+          "fs": "16px"
+        },
+        "tSprint": {
+          "text": "Sprint",
+          "vis": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "color": "rgb(238, 250, 255)",
+          "fs": "20px"
+        },
+        "tRest": {
+          "text": "Rest",
+          "vis": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "color": "rgb(238, 250, 255)",
+          "fs": "16px"
+        },
+        "tUse": {
+          "text": "Use",
+          "vis": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "color": "rgb(238, 250, 255)",
+          "fs": "16px"
+        },
+        "muteBtn": {
+          "text": "♫",
+          "vis": true,
+          "rect": [
+            30,
+            102,
+            30,
+            30
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(17, 34, 51)",
+          "fs": "16px"
+        }
+      },
+      "overlaps": [],
+      "stamp": {
+        "ver": "v7.0.1 · 74c60f4",
+        "info": {
+          "objects": 15,
+          "occluders": 23,
+          "boxes": 35,
+          "calls": 94,
+          "tris": 20014
+        },
+        "f": 0.16270833333333645,
+        "z": 4,
+        "status": "lamp",
+        "meter": 100,
+        "prompt": "Press E: wait here (hold E to skip)",
+        "hint": "",
+        "toast": "",
+        "toastClass": "hidden"
+      },
+      "spine": {
+        "z": 12,
+        "status": "sun",
+        "f": 0.171,
+        "cam": 7,
+        "samples": [
+          {
+            "z": 8,
+            "exp": 2,
+            "statusAt": null
+          },
+          {
+            "z": 16,
+            "exp": 1,
+            "statusAt": null
+          },
+          {
+            "z": 24,
+            "exp": 1,
+            "statusAt": null
+          },
+          {
+            "z": 32,
+            "exp": 1,
+            "statusAt": null
+          },
+          {
+            "z": 40,
+            "exp": 1,
+            "statusAt": null
+          },
+          {
+            "z": 48,
+            "exp": 1,
+            "statusAt": null
+          },
+          {
+            "z": 56,
+            "exp": 2,
+            "statusAt": null
+          }
+        ]
+      },
+      "audioConsole": [],
+      "errors": []
+    },
+    "pixel7p": {
+      "cam": [
+        {
+          "n": 1,
+          "dist": 7.41,
+          "want": 7,
+          "fotoY": 0,
+          "camY": 3.47
+        },
+        {
+          "n": 30,
+          "dist": 7.41,
+          "want": 7,
+          "fotoY": 0,
+          "camY": 3.47
+        },
+        {
+          "n": 120,
+          "dist": 7.41,
+          "want": 7,
+          "fotoY": 0,
+          "camY": 3.47
+        },
+        {
+          "n": 300,
+          "dist": 7.41,
+          "want": 7,
+          "fotoY": 0,
+          "camY": 3.47
+        }
+      ],
+      "hud": {
+        "goalCallout": {
+          "text": "✦ Goal: Reach the First Bloom (304 m)",
+          "vis": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(8, 12, 28, 0.82)",
+          "color": "rgb(255, 244, 210)",
+          "fs": "14px"
+        },
+        "hint": {
+          "text": "",
+          "vis": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(8, 12, 26, 0.58)",
+          "color": "rgb(255, 255, 255)",
+          "fs": "14px"
+        },
+        "prompt": {
+          "text": "Tap Rest: wait here (hold Rest to skip)",
+          "vis": true,
+          "rect": [
+            103,
+            657,
+            206,
+            54
+          ],
+          "bg": "rgba(10, 14, 28, 0.68)",
+          "color": "rgb(255, 233, 168)",
+          "fs": "16px"
+        },
+        "dist": {
+          "text": "First Light · First Bloom: 304 m · Menu for levels",
+          "vis": true,
+          "rect": [
+            44,
+            886,
+            323,
+            23
+          ],
+          "bg": "rgba(8, 12, 26, 0.58)",
+          "color": "rgb(255, 255, 255)",
+          "fs": "14px"
+        },
+        "musicLbl": {
+          "text": "Music 60%",
+          "vis": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(255, 255, 255)",
+          "fs": "14px"
+        },
+        "music": {
+          "text": "♫Music 60%",
+          "vis": true,
+          "rect": [
+            14,
+            74,
+            114,
+            28
+          ],
+          "bg": "rgba(8, 12, 26, 0.55)",
+          "color": "rgb(255, 255, 255)",
+          "fs": "14px"
+        },
+        "qual": {
+          "text": "Graphics: Mobile (tap Gfx to switch)",
+          "vis": true,
+          "rect": [
+            14,
+            140,
+            168,
+            36
+          ],
+          "bg": "rgba(8, 12, 26, 0.48)",
+          "color": "rgb(255, 255, 255)",
+          "fs": "14px"
+        },
+        "ver": {
+          "text": "v7.0.1 · 74c60f4",
+          "vis": true,
+          "rect": [
+            14,
+            118,
+            117,
+            19
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(255, 255, 255)",
+          "fs": "14px"
+        },
+        "hudBottom": {
+          "text": "Tap Rest: wait here (hold Rest to skip)",
+          "vis": true,
+          "rect": [
+            103,
+            657,
+            206,
+            54
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(255, 255, 255)",
+          "fs": "16px"
+        },
+        "lvlCard": {
+          "text": "Level 1 · Tutorial\n  First Light\n  Tutorial — Dawn Shrine, umbral hedges, drifting clouds, evening tunnel\n  ✦ Goal: Reac",
+          "vis": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(8, 12, 28, 0.86)",
+          "color": "rgb(255, 255, 255)",
+          "fs": "16px"
+        },
+        "lvlToast": {
+          "text": "",
+          "vis": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(8, 12, 28, 0.8)",
+          "color": "rgb(255, 246, 216)",
+          "fs": "14px"
+        },
+        "status": {
+          "text": "✦ LAMPLIGHT",
+          "vis": true,
+          "rect": [
+            14,
+            48,
+            124,
+            22
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(255, 179, 92)",
+          "fs": "16px"
+        },
+        "meterWrap": {
+          "text": "LUMINESCENCE",
+          "vis": true,
+          "rect": [
+            14,
+            12,
+            162,
+            36
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(255, 255, 255)",
+          "fs": "16px"
+        },
+        "meter": {
+          "text": "",
+          "vis": true,
+          "rect": [
+            14,
+            34,
+            162,
+            14
+          ],
+          "bg": "rgba(0, 0, 0, 0.45)",
+          "color": "rgb(255, 255, 255)",
+          "fs": "16px"
+        },
+        "sunDial": {
+          "text": "LedgeMorning",
+          "vis": true,
+          "rect": [
+            288,
+            8,
+            112,
+            84
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(255, 255, 255)",
+          "fs": "16px"
+        },
+        "evLine": {
+          "text": "",
+          "vis": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(0, 0, 0, 0.5)",
+          "color": "rgb(232, 240, 255)",
+          "fs": "14px"
+        },
+        "clock": {
+          "text": "Morning",
+          "vis": true,
+          "rect": [
+            288,
+            73,
+            112,
+            19
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(255, 255, 255)",
+          "fs": "14px"
+        },
+        "tRestart": {
+          "text": "Restart",
+          "vis": true,
+          "rect": [
+            204,
+            168,
+            74,
+            38
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "color": "rgb(238, 250, 255)",
+          "fs": "14px"
+        },
+        "tQual": {
+          "text": "Gfx",
+          "vis": true,
+          "rect": [
+            284,
+            168,
+            50,
+            38
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "color": "rgb(238, 250, 255)",
+          "fs": "14px"
+        },
+        "tMenu": {
+          "text": "Menu",
+          "vis": true,
+          "rect": [
+            338,
+            168,
+            62,
+            38
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "color": "rgb(238, 250, 255)",
+          "fs": "14px"
+        },
+        "tJump": {
+          "text": "Jump",
+          "vis": true,
+          "rect": [
+            308,
+            801,
+            84,
+            84
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "color": "rgb(238, 250, 255)",
+          "fs": "16px"
+        },
+        "tSprint": {
+          "text": "Sprint",
+          "vis": true,
+          "rect": [
+            320,
+            725,
+            66,
+            66
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "color": "rgb(238, 250, 255)",
+          "fs": "14px"
+        },
+        "tRest": {
+          "text": "Rest",
+          "vis": true,
+          "rect": [
+            234,
+            815,
+            64,
+            64
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "color": "rgb(238, 250, 255)",
+          "fs": "14px"
+        },
+        "tUse": {
+          "text": "Use",
+          "vis": true,
+          "rect": [
+            242,
+            743,
+            62,
+            62
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "color": "rgb(238, 250, 255)",
+          "fs": "14px"
+        },
+        "muteBtn": {
+          "text": "♫",
+          "vis": true,
+          "rect": [
+            18,
+            76,
+            24,
+            24
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(17, 34, 51)",
+          "fs": "13px"
+        }
+      },
+      "overlaps": [],
+      "stamp": {
+        "ver": "v7.0.1 · 74c60f4",
+        "info": {
+          "objects": 15,
+          "occluders": 23,
+          "boxes": 35,
+          "calls": 92,
+          "tris": 16028
+        },
+        "f": 0.16270833333333645,
+        "z": 4,
+        "status": "lamp",
+        "meter": 100,
+        "prompt": "Tap Rest: wait here (hold Rest to skip)",
+        "hint": "",
+        "toast": "",
+        "toastClass": "hidden"
+      },
+      "spine": {
+        "z": 12,
+        "status": "sun",
+        "f": 0.171,
+        "cam": 7,
+        "samples": [
+          {
+            "z": 8,
+            "exp": 2,
+            "statusAt": null
+          },
+          {
+            "z": 16,
+            "exp": 1,
+            "statusAt": null
+          },
+          {
+            "z": 24,
+            "exp": 1,
+            "statusAt": null
+          },
+          {
+            "z": 32,
+            "exp": 1,
+            "statusAt": null
+          },
+          {
+            "z": 40,
+            "exp": 1,
+            "statusAt": null
+          },
+          {
+            "z": 48,
+            "exp": 1,
+            "statusAt": null
+          },
+          {
+            "z": 56,
+            "exp": 2,
+            "statusAt": null
+          }
+        ]
+      },
+      "audioConsole": [],
+      "errors": []
+    },
+    "pixel7l": {
+      "cam": [
+        {
+          "n": 1,
+          "dist": 7.41,
+          "want": 7,
+          "fotoY": 0,
+          "camY": 3.47
+        },
+        {
+          "n": 30,
+          "dist": 7.41,
+          "want": 7,
+          "fotoY": 0,
+          "camY": 3.47
+        },
+        {
+          "n": 120,
+          "dist": 7.41,
+          "want": 7,
+          "fotoY": 0,
+          "camY": 3.47
+        },
+        {
+          "n": 300,
+          "dist": 7.41,
+          "want": 7,
+          "fotoY": 0,
+          "camY": 3.47
+        }
+      ],
+      "hud": {
+        "goalCallout": {
+          "text": "✦ Goal: Reach the First Bloom (304 m)",
+          "vis": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(8, 12, 28, 0.82)",
+          "color": "rgb(255, 244, 210)",
+          "fs": "14px"
+        },
+        "hint": {
+          "text": "",
+          "vis": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(8, 12, 26, 0.58)",
+          "color": "rgb(255, 255, 255)",
+          "fs": "14px"
+        },
+        "prompt": {
+          "text": "Tap Rest: wait here (hold Rest to skip)",
+          "vis": true,
+          "rect": [
+            312,
+            346,
+            292,
+            32
+          ],
+          "bg": "rgba(10, 14, 28, 0.68)",
+          "color": "rgb(255, 233, 168)",
+          "fs": "15px"
+        },
+        "dist": {
+          "text": "First Light · First Bloom: 304 m · Menu for levels",
+          "vis": true,
+          "rect": [
+            292,
+            381,
+            331,
+            25
+          ],
+          "bg": "rgba(8, 12, 26, 0.58)",
+          "color": "rgb(255, 255, 255)",
+          "fs": "14px"
+        },
+        "musicLbl": {
+          "text": "Music 60%",
+          "vis": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(255, 255, 255)",
+          "fs": "14px"
+        },
+        "music": {
+          "text": "♫Music 60%",
+          "vis": true,
+          "rect": [
+            16,
+            64,
+            120,
+            34
+          ],
+          "bg": "rgba(8, 12, 26, 0.55)",
+          "color": "rgb(255, 255, 255)",
+          "fs": "14px"
+        },
+        "qual": {
+          "text": "Graphics: Mobile (tap Gfx to switch)",
+          "vis": true,
+          "rect": [
+            16,
+            128,
+            248,
+            21
+          ],
+          "bg": "rgba(8, 12, 26, 0.48)",
+          "color": "rgb(255, 255, 255)",
+          "fs": "14px"
+        },
+        "ver": {
+          "text": "v7.0.1 · 74c60f4",
+          "vis": true,
+          "rect": [
+            16,
+            108,
+            117,
+            19
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(255, 255, 255)",
+          "fs": "14px"
+        },
+        "hudBottom": {
+          "text": "Tap Rest: wait here (hold Rest to skip)",
+          "vis": true,
+          "rect": [
+            312,
+            346,
+            292,
+            32
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(255, 255, 255)",
+          "fs": "16px"
+        },
+        "lvlCard": {
+          "text": "Level 1 · Tutorial\n  First Light\n  Tutorial — Dawn Shrine, umbral hedges, drifting clouds, evening tunnel\n  ✦ Goal: Reac",
+          "vis": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(8, 12, 28, 0.86)",
+          "color": "rgb(255, 255, 255)",
+          "fs": "16px"
+        },
+        "lvlToast": {
+          "text": "",
+          "vis": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(8, 12, 28, 0.8)",
+          "color": "rgb(255, 246, 216)",
+          "fs": "14px"
+        },
+        "status": {
+          "text": "✦ LAMPLIGHT",
+          "vis": true,
+          "rect": [
+            16,
+            42,
+            117,
+            20
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(255, 179, 92)",
+          "fs": "15px"
+        },
+        "meterWrap": {
+          "text": "LUMINESCENCE",
+          "vis": true,
+          "rect": [
+            16,
+            8,
+            158,
+            35
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(255, 255, 255)",
+          "fs": "16px"
+        },
+        "meter": {
+          "text": "",
+          "vis": true,
+          "rect": [
+            16,
+            30,
+            158,
+            13
+          ],
+          "bg": "rgba(0, 0, 0, 0.45)",
+          "color": "rgb(255, 255, 255)",
+          "fs": "16px"
+        },
+        "sunDial": {
+          "text": "LedgeMorning",
+          "vis": true,
+          "rect": [
+            791,
+            6,
+            108,
+            79
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(255, 255, 255)",
+          "fs": "16px"
+        },
+        "evLine": {
+          "text": "",
+          "vis": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(0, 0, 0, 0.5)",
+          "color": "rgb(232, 240, 255)",
+          "fs": "14px"
+        },
+        "clock": {
+          "text": "Morning",
+          "vis": true,
+          "rect": [
+            791,
+            66,
+            108,
+            19
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(255, 255, 255)",
+          "fs": "14px"
+        },
+        "tRestart": {
+          "text": "Restart",
+          "vis": true,
+          "rect": [
+            585,
+            10,
+            74,
+            38
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "color": "rgb(238, 250, 255)",
+          "fs": "14px"
+        },
+        "tQual": {
+          "text": "Gfx",
+          "vis": true,
+          "rect": [
+            665,
+            10,
+            50,
+            38
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "color": "rgb(238, 250, 255)",
+          "fs": "14px"
+        },
+        "tMenu": {
+          "text": "Menu",
+          "vis": true,
+          "rect": [
+            719,
+            10,
+            62,
+            38
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "color": "rgb(238, 250, 255)",
+          "fs": "14px"
+        },
+        "tJump": {
+          "text": "Jump",
+          "vis": true,
+          "rect": [
+            815,
+            318,
+            76,
+            76
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "color": "rgb(238, 250, 255)",
+          "fs": "15px"
+        },
+        "tSprint": {
+          "text": "Sprint",
+          "vis": true,
+          "rect": [
+            827,
+            248,
+            60,
+            60
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "color": "rgb(238, 250, 255)",
+          "fs": "14px"
+        },
+        "tRest": {
+          "text": "Rest",
+          "vis": true,
+          "rect": [
+            747,
+            330,
+            58,
+            58
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "color": "rgb(238, 250, 255)",
+          "fs": "14px"
+        },
+        "tUse": {
+          "text": "Use",
+          "vis": true,
+          "rect": [
+            755,
+            262,
+            58,
+            58
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "color": "rgb(238, 250, 255)",
+          "fs": "14px"
+        },
+        "muteBtn": {
+          "text": "♫",
+          "vis": true,
+          "rect": [
+            20,
+            66,
+            30,
+            30
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(17, 34, 51)",
+          "fs": "16px"
+        }
+      },
+      "overlaps": [],
+      "stamp": {
+        "ver": "v7.0.1 · 74c60f4",
+        "info": {
+          "objects": 15,
+          "occluders": 23,
+          "boxes": 35,
+          "calls": 100,
+          "tris": 27259
+        },
+        "f": 0.16270833333333645,
+        "z": 4,
+        "status": "lamp",
+        "meter": 100,
+        "prompt": "Tap Rest: wait here (hold Rest to skip)",
+        "hint": "",
+        "toast": "",
+        "toastClass": "hidden"
+      },
+      "spine": {
+        "z": 12,
+        "status": "sun",
+        "f": 0.171,
+        "cam": 7,
+        "samples": [
+          {
+            "z": 8,
+            "exp": 2,
+            "statusAt": null
+          },
+          {
+            "z": 16,
+            "exp": 1,
+            "statusAt": null
+          },
+          {
+            "z": 24,
+            "exp": 1,
+            "statusAt": null
+          },
+          {
+            "z": 32,
+            "exp": 1,
+            "statusAt": null
+          },
+          {
+            "z": 40,
+            "exp": 1,
+            "statusAt": null
+          },
+          {
+            "z": 48,
+            "exp": 1,
+            "statusAt": null
+          },
+          {
+            "z": 56,
+            "exp": 2,
+            "statusAt": null
+          }
+        ]
+      },
+      "audioConsole": [],
+      "errors": []
+    },
+    "iphone14p": {
+      "cam": [
+        {
+          "n": 1,
+          "dist": 7.41,
+          "want": 7,
+          "fotoY": 0,
+          "camY": 3.47
+        },
+        {
+          "n": 30,
+          "dist": 7.41,
+          "want": 7,
+          "fotoY": 0,
+          "camY": 3.47
+        },
+        {
+          "n": 120,
+          "dist": 7.41,
+          "want": 7,
+          "fotoY": 0,
+          "camY": 3.47
+        },
+        {
+          "n": 300,
+          "dist": 7.41,
+          "want": 7,
+          "fotoY": 0,
+          "camY": 3.47
+        }
+      ],
+      "hud": {
+        "goalCallout": {
+          "text": "✦ Goal: Reach the First Bloom (304 m)",
+          "vis": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(8, 12, 28, 0.82)",
+          "color": "rgb(255, 244, 210)",
+          "fs": "14px"
+        },
+        "hint": {
+          "text": "",
+          "vis": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(8, 12, 26, 0.58)",
+          "color": "rgb(255, 255, 255)",
+          "fs": "14px"
+        },
+        "prompt": {
+          "text": "Tap Rest: wait here (hold Rest to skip)",
+          "vis": true,
+          "rect": [
+            98,
+            586,
+            195,
+            54
+          ],
+          "bg": "rgba(10, 14, 28, 0.68)",
+          "color": "rgb(255, 233, 168)",
+          "fs": "16px"
+        },
+        "dist": {
+          "text": "First Light · First Bloom: 304 m · Menu for levels",
+          "vis": true,
+          "rect": [
+            33,
+            815,
+            323,
+            23
+          ],
+          "bg": "rgba(8, 12, 26, 0.58)",
+          "color": "rgb(255, 255, 255)",
+          "fs": "14px"
+        },
+        "musicLbl": {
+          "text": "Music 60%",
+          "vis": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(255, 255, 255)",
+          "fs": "14px"
+        },
+        "music": {
+          "text": "♫Music 60%",
+          "vis": true,
+          "rect": [
+            14,
+            74,
+            114,
+            28
+          ],
+          "bg": "rgba(8, 12, 26, 0.55)",
+          "color": "rgb(255, 255, 255)",
+          "fs": "14px"
+        },
+        "qual": {
+          "text": "Graphics: Mobile (tap Gfx to switch)",
+          "vis": true,
+          "rect": [
+            14,
+            140,
+            168,
+            36
+          ],
+          "bg": "rgba(8, 12, 26, 0.48)",
+          "color": "rgb(255, 255, 255)",
+          "fs": "14px"
+        },
+        "ver": {
+          "text": "v7.0.1 · 74c60f4",
+          "vis": true,
+          "rect": [
+            14,
+            118,
+            117,
+            19
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(255, 255, 255)",
+          "fs": "14px"
+        },
+        "hudBottom": {
+          "text": "Tap Rest: wait here (hold Rest to skip)",
+          "vis": true,
+          "rect": [
+            98,
+            586,
+            195,
+            54
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(255, 255, 255)",
+          "fs": "16px"
+        },
+        "lvlCard": {
+          "text": "Level 1 · Tutorial\n  First Light\n  Tutorial — Dawn Shrine, umbral hedges, drifting clouds, evening tunnel\n  ✦ Goal: Reac",
+          "vis": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(8, 12, 28, 0.86)",
+          "color": "rgb(255, 255, 255)",
+          "fs": "16px"
+        },
+        "lvlToast": {
+          "text": "",
+          "vis": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(8, 12, 28, 0.8)",
+          "color": "rgb(255, 246, 216)",
+          "fs": "14px"
+        },
+        "status": {
+          "text": "✦ LAMPLIGHT",
+          "vis": true,
+          "rect": [
+            14,
+            48,
+            124,
+            22
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(255, 179, 92)",
+          "fs": "16px"
+        },
+        "meterWrap": {
+          "text": "LUMINESCENCE",
+          "vis": true,
+          "rect": [
+            14,
+            12,
+            162,
+            36
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(255, 255, 255)",
+          "fs": "16px"
+        },
+        "meter": {
+          "text": "",
+          "vis": true,
+          "rect": [
+            14,
+            34,
+            162,
+            14
+          ],
+          "bg": "rgba(0, 0, 0, 0.45)",
+          "color": "rgb(255, 255, 255)",
+          "fs": "16px"
+        },
+        "sunDial": {
+          "text": "LedgeMorning",
+          "vis": true,
+          "rect": [
+            266,
+            8,
+            112,
+            84
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(255, 255, 255)",
+          "fs": "16px"
+        },
+        "evLine": {
+          "text": "",
+          "vis": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(0, 0, 0, 0.5)",
+          "color": "rgb(232, 240, 255)",
+          "fs": "14px"
+        },
+        "clock": {
+          "text": "Morning",
+          "vis": true,
+          "rect": [
+            266,
+            73,
+            112,
+            19
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(255, 255, 255)",
+          "fs": "14px"
+        },
+        "tRestart": {
+          "text": "Restart",
+          "vis": true,
+          "rect": [
+            182,
+            168,
+            74,
+            38
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "color": "rgb(238, 250, 255)",
+          "fs": "14px"
+        },
+        "tQual": {
+          "text": "Gfx",
+          "vis": true,
+          "rect": [
+            262,
+            168,
+            50,
+            38
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "color": "rgb(238, 250, 255)",
+          "fs": "14px"
+        },
+        "tMenu": {
+          "text": "Menu",
+          "vis": true,
+          "rect": [
+            316,
+            168,
+            62,
+            38
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "color": "rgb(238, 250, 255)",
+          "fs": "14px"
+        },
+        "tJump": {
+          "text": "Jump",
+          "vis": true,
+          "rect": [
+            286,
+            730,
+            84,
+            84
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "color": "rgb(238, 250, 255)",
+          "fs": "16px"
+        },
+        "tSprint": {
+          "text": "Sprint",
+          "vis": true,
+          "rect": [
+            298,
+            654,
+            66,
+            66
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "color": "rgb(238, 250, 255)",
+          "fs": "14px"
+        },
+        "tRest": {
+          "text": "Rest",
+          "vis": true,
+          "rect": [
+            212,
+            744,
+            64,
+            64
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "color": "rgb(238, 250, 255)",
+          "fs": "14px"
+        },
+        "tUse": {
+          "text": "Use",
+          "vis": true,
+          "rect": [
+            220,
+            672,
+            62,
+            62
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "color": "rgb(238, 250, 255)",
+          "fs": "14px"
+        },
+        "muteBtn": {
+          "text": "♫",
+          "vis": true,
+          "rect": [
+            18,
+            76,
+            24,
+            24
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(17, 34, 51)",
+          "fs": "13px"
+        }
+      },
+      "overlaps": [],
+      "stamp": {
+        "ver": "v7.0.1 · 74c60f4",
+        "info": {
+          "objects": 15,
+          "occluders": 23,
+          "boxes": 35,
+          "calls": 92,
+          "tris": 16028
+        },
+        "f": 0.16270833333333645,
+        "z": 4,
+        "status": "lamp",
+        "meter": 100,
+        "prompt": "Tap Rest: wait here (hold Rest to skip)",
+        "hint": "",
+        "toast": "",
+        "toastClass": "hidden"
+      },
+      "spine": {
+        "z": 12,
+        "status": "sun",
+        "f": 0.171,
+        "cam": 7,
+        "samples": [
+          {
+            "z": 8,
+            "exp": 2,
+            "statusAt": null
+          },
+          {
+            "z": 16,
+            "exp": 1,
+            "statusAt": null
+          },
+          {
+            "z": 24,
+            "exp": 1,
+            "statusAt": null
+          },
+          {
+            "z": 32,
+            "exp": 1,
+            "statusAt": null
+          },
+          {
+            "z": 40,
+            "exp": 1,
+            "statusAt": null
+          },
+          {
+            "z": 48,
+            "exp": 1,
+            "statusAt": null
+          },
+          {
+            "z": 56,
+            "exp": 2,
+            "statusAt": null
+          }
+        ]
+      },
+      "audioConsole": [],
+      "errors": []
+    },
+    "iphone14l": {
+      "cam": [
+        {
+          "n": 1,
+          "dist": 7.41,
+          "want": 7,
+          "fotoY": 0,
+          "camY": 3.47
+        },
+        {
+          "n": 30,
+          "dist": 7.41,
+          "want": 7,
+          "fotoY": 0,
+          "camY": 3.47
+        },
+        {
+          "n": 120,
+          "dist": 7.41,
+          "want": 7,
+          "fotoY": 0,
+          "camY": 3.47
+        },
+        {
+          "n": 300,
+          "dist": 7.41,
+          "want": 7,
+          "fotoY": 0,
+          "camY": 3.47
+        }
+      ],
+      "hud": {
+        "goalCallout": {
+          "text": "✦ Goal: Reach the First Bloom (304 m)",
+          "vis": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(8, 12, 28, 0.82)",
+          "color": "rgb(255, 244, 210)",
+          "fs": "14px"
+        },
+        "hint": {
+          "text": "",
+          "vis": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(8, 12, 26, 0.58)",
+          "color": "rgb(255, 255, 255)",
+          "fs": "14px"
+        },
+        "prompt": {
+          "text": "Tap Rest: wait here (hold Rest to skip)",
+          "vis": true,
+          "rect": [
+            276,
+            324,
+            292,
+            32
+          ],
+          "bg": "rgba(10, 14, 28, 0.68)",
+          "color": "rgb(255, 233, 168)",
+          "fs": "15px"
+        },
+        "dist": {
+          "text": "First Light · First Bloom: 304 m · Menu for levels",
+          "vis": true,
+          "rect": [
+            256,
+            359,
+            331,
+            25
+          ],
+          "bg": "rgba(8, 12, 26, 0.58)",
+          "color": "rgb(255, 255, 255)",
+          "fs": "14px"
+        },
+        "musicLbl": {
+          "text": "Music 60%",
+          "vis": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(255, 255, 255)",
+          "fs": "14px"
+        },
+        "music": {
+          "text": "♫Music 60%",
+          "vis": true,
+          "rect": [
+            16,
+            64,
+            120,
+            34
+          ],
+          "bg": "rgba(8, 12, 26, 0.55)",
+          "color": "rgb(255, 255, 255)",
+          "fs": "14px"
+        },
+        "qual": {
+          "text": "Graphics: Mobile (tap Gfx to switch)",
+          "vis": true,
+          "rect": [
+            16,
+            128,
+            248,
+            21
+          ],
+          "bg": "rgba(8, 12, 26, 0.48)",
+          "color": "rgb(255, 255, 255)",
+          "fs": "14px"
+        },
+        "ver": {
+          "text": "v7.0.1 · 74c60f4",
+          "vis": true,
+          "rect": [
+            16,
+            108,
+            117,
+            19
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(255, 255, 255)",
+          "fs": "14px"
+        },
+        "hudBottom": {
+          "text": "Tap Rest: wait here (hold Rest to skip)",
+          "vis": true,
+          "rect": [
+            276,
+            324,
+            292,
+            32
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(255, 255, 255)",
+          "fs": "16px"
+        },
+        "lvlCard": {
+          "text": "Level 1 · Tutorial\n  First Light\n  Tutorial — Dawn Shrine, umbral hedges, drifting clouds, evening tunnel\n  ✦ Goal: Reac",
+          "vis": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(8, 12, 28, 0.86)",
+          "color": "rgb(255, 255, 255)",
+          "fs": "16px"
+        },
+        "lvlToast": {
+          "text": "",
+          "vis": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(8, 12, 28, 0.8)",
+          "color": "rgb(255, 246, 216)",
+          "fs": "14px"
+        },
+        "status": {
+          "text": "✦ LAMPLIGHT",
+          "vis": true,
+          "rect": [
+            16,
+            42,
+            117,
+            20
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(255, 179, 92)",
+          "fs": "15px"
+        },
+        "meterWrap": {
+          "text": "LUMINESCENCE",
+          "vis": true,
+          "rect": [
+            16,
+            8,
+            158,
+            35
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(255, 255, 255)",
+          "fs": "16px"
+        },
+        "meter": {
+          "text": "",
+          "vis": true,
+          "rect": [
+            16,
+            30,
+            158,
+            13
+          ],
+          "bg": "rgba(0, 0, 0, 0.45)",
+          "color": "rgb(255, 255, 255)",
+          "fs": "16px"
+        },
+        "sunDial": {
+          "text": "LedgeMorning",
+          "vis": true,
+          "rect": [
+            720,
+            6,
+            108,
+            79
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(255, 255, 255)",
+          "fs": "16px"
+        },
+        "evLine": {
+          "text": "",
+          "vis": false,
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(0, 0, 0, 0.5)",
+          "color": "rgb(232, 240, 255)",
+          "fs": "14px"
+        },
+        "clock": {
+          "text": "Morning",
+          "vis": true,
+          "rect": [
+            720,
+            66,
+            108,
+            19
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(255, 255, 255)",
+          "fs": "14px"
+        },
+        "tRestart": {
+          "text": "Restart",
+          "vis": true,
+          "rect": [
+            514,
+            10,
+            74,
+            38
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "color": "rgb(238, 250, 255)",
+          "fs": "14px"
+        },
+        "tQual": {
+          "text": "Gfx",
+          "vis": true,
+          "rect": [
+            594,
+            10,
+            50,
+            38
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "color": "rgb(238, 250, 255)",
+          "fs": "14px"
+        },
+        "tMenu": {
+          "text": "Menu",
+          "vis": true,
+          "rect": [
+            648,
+            10,
+            62,
+            38
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "color": "rgb(238, 250, 255)",
+          "fs": "14px"
+        },
+        "tJump": {
+          "text": "Jump",
+          "vis": true,
+          "rect": [
+            744,
+            296,
+            76,
+            76
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "color": "rgb(238, 250, 255)",
+          "fs": "15px"
+        },
+        "tSprint": {
+          "text": "Sprint",
+          "vis": true,
+          "rect": [
+            756,
+            226,
+            60,
+            60
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "color": "rgb(238, 250, 255)",
+          "fs": "14px"
+        },
+        "tRest": {
+          "text": "Rest",
+          "vis": true,
+          "rect": [
+            676,
+            308,
+            58,
+            58
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "color": "rgb(238, 250, 255)",
+          "fs": "14px"
+        },
+        "tUse": {
+          "text": "Use",
+          "vis": true,
+          "rect": [
+            684,
+            240,
+            58,
+            58
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "color": "rgb(238, 250, 255)",
+          "fs": "14px"
+        },
+        "muteBtn": {
+          "text": "♫",
+          "vis": true,
+          "rect": [
+            20,
+            66,
+            30,
+            30
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(17, 34, 51)",
+          "fs": "16px"
+        }
+      },
+      "overlaps": [],
+      "stamp": {
+        "ver": "v7.0.1 · 74c60f4",
+        "info": {
+          "objects": 15,
+          "occluders": 23,
+          "boxes": 35,
+          "calls": 100,
+          "tris": 27259
+        },
+        "f": 0.16270833333333645,
+        "z": 4,
+        "status": "lamp",
+        "meter": 100,
+        "prompt": "Tap Rest: wait here (hold Rest to skip)",
+        "hint": "",
+        "toast": "",
+        "toastClass": "hidden"
+      },
+      "spine": {
+        "z": 12,
+        "status": "sun",
+        "f": 0.171,
+        "cam": 7,
+        "samples": [
+          {
+            "z": 8,
+            "exp": 2,
+            "statusAt": null
+          },
+          {
+            "z": 16,
+            "exp": 1,
+            "statusAt": null
+          },
+          {
+            "z": 24,
+            "exp": 1,
+            "statusAt": null
+          },
+          {
+            "z": 32,
+            "exp": 1,
+            "statusAt": null
+          },
+          {
+            "z": 40,
+            "exp": 1,
+            "statusAt": null
+          },
+          {
+            "z": 48,
+            "exp": 1,
+            "statusAt": null
+          },
+          {
+            "z": 56,
+            "exp": 2,
+            "statusAt": null
+          }
+        ]
+      },
+      "audioConsole": [],
+      "errors": []
+    }
+  },
+  "exposureStart": {
+    "f": 0.1,
+    "clockT": 16,
+    "startF": 0.1,
+    "samples": [
+      {
+        "z": 4,
+        "exp": 2,
+        "zone": null
+      },
+      {
+        "z": 6,
+        "exp": 2,
+        "zone": null
+      },
+      {
+        "z": 8,
+        "exp": 2,
+        "zone": null
+      },
+      {
+        "z": 10,
+        "exp": 1,
+        "zone": null
+      },
+      {
+        "z": 12,
+        "exp": 1,
+        "zone": null
+      },
+      {
+        "z": 14,
+        "exp": 1,
+        "zone": null
+      },
+      {
+        "z": 16,
+        "exp": 1,
+        "zone": null
+      },
+      {
+        "z": 18,
+        "exp": 1,
+        "zone": null
+      },
+      {
+        "z": 20,
+        "exp": 1,
+        "zone": null
+      },
+      {
+        "z": 22,
+        "exp": 1,
+        "zone": null
+      },
+      {
+        "z": 24,
+        "exp": 1,
+        "zone": null
+      },
+      {
+        "z": 26,
+        "exp": 1,
+        "zone": null
+      },
+      {
+        "z": 28,
+        "exp": 1,
+        "zone": null
+      },
+      {
+        "z": 30,
+        "exp": 1,
+        "zone": null
+      },
+      {
+        "z": 32,
+        "exp": 1,
+        "zone": null
+      },
+      {
+        "z": 34,
+        "exp": 1,
+        "zone": null
+      },
+      {
+        "z": 36,
+        "exp": 1,
+        "zone": null
+      },
+      {
+        "z": 38,
+        "exp": 1,
+        "zone": null
+      },
+      {
+        "z": 40,
+        "exp": 1,
+        "zone": null
+      },
+      {
+        "z": 42,
+        "exp": 1,
+        "zone": null
+      },
+      {
+        "z": 44,
+        "exp": 1,
+        "zone": null
+      },
+      {
+        "z": 46,
+        "exp": 1,
+        "zone": null
+      },
+      {
+        "z": 48,
+        "exp": 1,
+        "zone": null
+      },
+      {
+        "z": 50,
+        "exp": 1,
+        "zone": null
+      },
+      {
+        "z": 52,
+        "exp": 2,
+        "zone": null
+      },
+      {
+        "z": 54,
+        "exp": 2,
+        "zone": null
+      },
+      {
+        "z": 56,
+        "exp": 2,
+        "zone": null
+      },
+      {
+        "z": 58,
+        "exp": 2,
+        "zone": null
+      },
+      {
+        "z": 60,
+        "exp": 2,
+        "zone": null
+      }
+    ]
+  },
+  "walkToHedgegate": {
+    "state": "play",
+    "z": 56,
+    "meter": 100,
+    "minMeter": 100,
+    "minExp": 1,
+    "f": 0.158,
+    "clockT": 25.35,
+    "cause": null,
+    "statuses": [
+      "lamp",
+      "sun"
+    ],
+    "aliveAt56": true,
+    "trace": [
+      {
+        "t": 16.02,
+        "z": 4.02,
+        "m": 100,
+        "st": "lamp",
+        "f": 0.1
+      },
+      {
+        "t": 16.52,
+        "z": 6.54,
+        "m": 100,
+        "st": "lamp",
+        "f": 0.103
+      },
+      {
+        "t": 17.02,
+        "z": 9.34,
+        "m": 100,
+        "st": "sun",
+        "f": 0.106
+      },
+      {
+        "t": 17.52,
+        "z": 12.14,
+        "m": 100,
+        "st": "sun",
+        "f": 0.109
+      },
+      {
+        "t": 18.02,
+        "z": 14.94,
+        "m": 100,
+        "st": "sun",
+        "f": 0.113
+      },
+      {
+        "t": 18.52,
+        "z": 17.74,
+        "m": 100,
+        "st": "sun",
+        "f": 0.116
+      },
+      {
+        "t": 19.02,
+        "z": 20.54,
+        "m": 100,
+        "st": "sun",
+        "f": 0.119
+      },
+      {
+        "t": 19.52,
+        "z": 23.34,
+        "m": 100,
+        "st": "sun",
+        "f": 0.122
+      },
+      {
+        "t": 20.02,
+        "z": 26.14,
+        "m": 100,
+        "st": "sun",
+        "f": 0.125
+      },
+      {
+        "t": 20.52,
+        "z": 28.94,
+        "m": 100,
+        "st": "sun",
+        "f": 0.128
+      },
+      {
+        "t": 21.02,
+        "z": 31.74,
+        "m": 100,
+        "st": "sun",
+        "f": 0.131
+      },
+      {
+        "t": 21.52,
+        "z": 34.54,
+        "m": 100,
+        "st": "sun",
+        "f": 0.134
+      },
+      {
+        "t": 22.02,
+        "z": 37.34,
+        "m": 100,
+        "st": "sun",
+        "f": 0.138
+      },
+      {
+        "t": 22.52,
+        "z": 40.14,
+        "m": 100,
+        "st": "sun",
+        "f": 0.141
+      },
+      {
+        "t": 23.02,
+        "z": 42.94,
+        "m": 100,
+        "st": "sun",
+        "f": 0.144
+      },
+      {
+        "t": 23.52,
+        "z": 45.74,
+        "m": 100,
+        "st": "sun",
+        "f": 0.147
+      },
+      {
+        "t": 24.02,
+        "z": 48.54,
+        "m": 100,
+        "st": "sun",
+        "f": 0.15
+      },
+      {
+        "t": 24.52,
+        "z": 51.34,
+        "m": 100,
+        "st": "sun",
+        "f": 0.153
+      },
+      {
+        "t": 25.02,
+        "z": 54.14,
+        "m": 100,
+        "st": "lamp",
+        "f": 0.156
+      }
+    ]
+  },
+  "sprintSpine": {
+    "state": "play",
+    "z": 56.08,
+    "meter": 100,
+    "minMeter": 100,
+    "f": 0.137,
+    "cause": null,
+    "statuses": [
+      "lamp",
+      "sun"
+    ],
+    "aliveAt56": true,
+    "trace": [
+      {
+        "t": 16.02,
+        "z": 4.03,
+        "m": 100,
+        "st": "lamp"
+      },
+      {
+        "t": 16.35,
+        "z": 6.58,
+        "m": 100,
+        "st": "lamp"
+      },
+      {
+        "t": 16.68,
+        "z": 9.58,
+        "m": 100,
+        "st": "sun"
+      },
+      {
+        "t": 17.02,
+        "z": 12.58,
+        "m": 100,
+        "st": "sun"
+      },
+      {
+        "t": 17.35,
+        "z": 15.58,
+        "m": 100,
+        "st": "sun"
+      },
+      {
+        "t": 17.68,
+        "z": 18.58,
+        "m": 100,
+        "st": "sun"
+      },
+      {
+        "t": 18.02,
+        "z": 21.58,
+        "m": 100,
+        "st": "sun"
+      },
+      {
+        "t": 18.35,
+        "z": 24.58,
+        "m": 100,
+        "st": "sun"
+      },
+      {
+        "t": 18.68,
+        "z": 27.58,
+        "m": 100,
+        "st": "sun"
+      },
+      {
+        "t": 19.02,
+        "z": 30.58,
+        "m": 100,
+        "st": "sun"
+      },
+      {
+        "t": 19.35,
+        "z": 33.58,
+        "m": 100,
+        "st": "sun"
+      },
+      {
+        "t": 19.68,
+        "z": 36.58,
+        "m": 100,
+        "st": "sun"
+      },
+      {
+        "t": 20.02,
+        "z": 39.58,
+        "m": 100,
+        "st": "sun"
+      },
+      {
+        "t": 20.35,
+        "z": 42.58,
+        "m": 100,
+        "st": "sun"
+      },
+      {
+        "t": 20.68,
+        "z": 45.58,
+        "m": 100,
+        "st": "sun"
+      },
+      {
+        "t": 21.02,
+        "z": 48.58,
+        "m": 100,
+        "st": "sun"
+      },
+      {
+        "t": 21.35,
+        "z": 51.58,
+        "m": 100,
+        "st": "sun"
+      },
+      {
+        "t": 21.68,
+        "z": 54.58,
+        "m": 100,
+        "st": "lamp"
+      }
+    ]
+  },
+  "restHint": {
+    "lamps": [
+      {
+        "name": "Hedgegate Lamp",
+        "z": 56,
+        "x": 21001.4
+      },
+      {
+        "name": "Meadow Stone",
+        "z": 120,
+        "x": 21001.4
+      },
+      {
+        "name": "Ledge Lamp",
+        "z": 184,
+        "x": 21001.4
+      },
+      {
+        "name": "Bloom Lamp",
+        "z": 240,
+        "x": 21001.4
+      },
+      {
+        "name": "Dawn Shrine",
+        "z": 4,
+        "x": 21001.4
+      }
+    ],
+    "hits": [
+      {
+        "z": 4,
+        "f": 0.1,
+        "status": "lamp",
+        "hint": "",
+        "prompt": "Press E: wait here (hold E to skip)",
+        "ev": "",
+        "nearestLampM": 1.4
+      },
+      {
+        "z": 6,
+        "f": 0.1,
+        "status": "lamp",
+        "hint": "",
+        "prompt": "Press E: wait here (hold E to skip)",
+        "ev": "",
+        "nearestLampM": 2.4
+      },
+      {
+        "z": 8,
+        "f": 0.101,
+        "status": "lamp",
+        "hint": "",
+        "prompt": "Press E: wait here (hold E to skip)",
+        "ev": "",
+        "nearestLampM": 4.2
+      },
+      {
+        "z": 10,
+        "f": 0.101,
+        "status": "sun",
+        "hint": "",
+        "prompt": "Rest at the lamp (E) to skip",
+        "ev": "",
+        "nearestLampM": 6.2
+      },
+      {
+        "z": 12,
+        "f": 0.101,
+        "status": "sun",
+        "hint": "",
+        "prompt": "Rest at the lamp (E) to skip",
+        "ev": "",
+        "nearestLampM": 8.1
+      },
+      {
+        "z": 48,
+        "f": 0.105,
+        "status": "sun",
+        "hint": "",
+        "prompt": "Rest at the lamp (E) to skip",
+        "ev": "",
+        "nearestLampM": 8.1
+      },
+      {
+        "z": 50,
+        "f": 0.105,
+        "status": "sun",
+        "hint": "",
+        "prompt": "Rest at the lamp (E) to skip",
+        "ev": "",
+        "nearestLampM": 6.2
+      },
+      {
+        "z": 52,
+        "f": 0.105,
+        "status": "lamp",
+        "hint": "Hedgegate Lamp: Foto will rekindle here. Press E to wait for the sun to move.",
+        "prompt": "Press E: wait here (hold E to skip)",
+        "ev": "",
+        "nearestLampM": 4.2
+      },
+      {
+        "z": 54,
+        "f": 0.105,
+        "status": "lamp",
+        "hint": "Hedgegate Lamp: Foto will rekindle here. Press E to wait for the sun to move.",
+        "prompt": "Press E: wait here (hold E to skip)",
+        "ev": "",
+        "nearestLampM": 2.4
+      },
+      {
+        "z": 56,
+        "f": 0.106,
+        "status": "lamp",
+        "hint": "Hedgegate Lamp: Foto will rekindle here. Press E to wait for the sun to move.",
+        "prompt": "Press E: wait here (hold E to skip)",
+        "ev": "",
+        "nearestLampM": 1.4
+      },
+      {
+        "z": 58,
+        "f": 0.106,
+        "status": "lamp",
+        "hint": "Hedgegate Lamp: Foto will rekindle here. Press E to wait for the sun to move.",
+        "prompt": "Press E: wait here (hold E to skip)",
+        "ev": "",
+        "nearestLampM": 2.4
+      },
+      {
+        "z": 60,
+        "f": 0.106,
+        "status": "lamp",
+        "hint": "Hedgegate Lamp: Foto will rekindle here. Press E to wait for the sun to move.",
+        "prompt": "Press E: wait here (hold E to skip)",
+        "ev": "",
+        "nearestLampM": 4.2
+      },
+      {
+        "z": 62,
+        "f": 0.106,
+        "status": "sun",
+        "hint": "Hedgegate Lamp: Foto will rekindle here. Press E to wait for the sun to move.",
+        "prompt": "Rest at the lamp (E) to skip",
+        "ev": "",
+        "nearestLampM": 6.2
+      },
+      {
+        "z": 64,
+        "f": 0.106,
+        "status": "sun",
+        "hint": "Hedgegate Lamp: Foto will rekindle here. Press E to wait for the sun to move.",
+        "prompt": "Rest at the lamp (E) to skip",
+        "ev": "",
+        "nearestLampM": 8.1
+      },
+      {
+        "z": 112,
+        "f": 0.111,
+        "status": "sun",
+        "hint": "Hedgegate Lamp: Foto will rekindle here. Press E to wait for the sun to move.",
+        "prompt": "Rest at the lamp (E) to skip",
+        "ev": "",
+        "nearestLampM": 8.1
+      },
+      {
+        "z": 114,
+        "f": 0.112,
+        "status": "sun",
+        "hint": "Hedgegate Lamp: Foto will rekindle here. Press E to wait for the sun to move.",
+        "prompt": "Rest at the lamp (E) to skip",
+        "ev": "",
+        "nearestLampM": 6.2
+      },
+      {
+        "z": 116,
+        "f": 0.112,
+        "status": "lamp",
+        "hint": "Meadow Stone: Foto will rekindle here. Press E to wait for the sun to move.",
+        "prompt": "Press E: wait here (hold E to skip)",
+        "ev": "",
+        "nearestLampM": 4.2
+      },
+      {
+        "z": 118,
+        "f": 0.112,
+        "status": "lamp",
+        "hint": "Meadow Stone: Foto will rekindle here. Press E to wait for the sun to move.",
+        "prompt": "Press E: wait here (hold E to skip)",
+        "ev": "",
+        "nearestLampM": 2.4
+      },
+      {
+        "z": 120,
+        "f": 0.112,
+        "status": "lamp",
+        "hint": "Meadow Stone: Foto will rekindle here. Press E to wait for the sun to move.",
+        "prompt": "Press E: wait here (hold E to skip)",
+        "ev": "",
+        "nearestLampM": 1.4
+      },
+      {
+        "z": 122,
+        "f": 0.112,
+        "status": "lamp",
+        "hint": "Meadow Stone: Foto will rekindle here. Press E to wait for the sun to move.",
+        "prompt": "Press E: wait here (hold E to skip)",
+        "ev": "",
+        "nearestLampM": 2.4
+      },
+      {
+        "z": 124,
+        "f": 0.113,
+        "status": "lamp",
+        "hint": "Meadow Stone: Foto will rekindle here. Press E to wait for the sun to move.",
+        "prompt": "Press E: wait here (hold E to skip)",
+        "ev": "",
+        "nearestLampM": 4.2
+      },
+      {
+        "z": 126,
+        "f": 0.113,
+        "status": "sun",
+        "hint": "Meadow Stone: Foto will rekindle here. Press E to wait for the sun to move.",
+        "prompt": "Rest at the lamp (E) to skip",
+        "ev": "",
+        "nearestLampM": 6.2
+      },
+      {
+        "z": 128,
+        "f": 0.113,
+        "status": "sun",
+        "hint": "Meadow Stone: Foto will rekindle here. Press E to wait for the sun to move.",
+        "prompt": "Rest at the lamp (E) to skip",
+        "ev": "",
+        "nearestLampM": 8.1
+      },
+      {
+        "z": 176,
+        "f": 0.118,
+        "status": "sun",
+        "hint": "Meadow Stone: Foto will rekindle here. Press E to wait for the sun to move.",
+        "prompt": "Rest at the lamp (E) to skip",
+        "ev": "",
+        "nearestLampM": 8.1
+      },
+      {
+        "z": 178,
+        "f": 0.118,
+        "status": "sun",
+        "hint": "Meadow Stone: Foto will rekindle here. Press E to wait for the sun to move.",
+        "prompt": "Rest at the lamp (E) to skip",
+        "ev": "",
+        "nearestLampM": 6.2
+      },
+      {
+        "z": 180,
+        "f": 0.119,
+        "status": "lamp",
+        "hint": "Ledge Lamp: Foto will rekindle here. Press E to wait for the sun to move.",
+        "prompt": "Press E: wait here (hold E to skip)",
+        "ev": "",
+        "nearestLampM": 4.2
+      },
+      {
+        "z": 182,
+        "f": 0.119,
+        "status": "lamp",
+        "hint": "Ledge Lamp: Foto will rekindle here. Press E to wait for the sun to move.",
+        "prompt": "Press E: wait here (hold E to skip)",
+        "ev": "",
+        "nearestLampM": 2.4
+      },
+      {
+        "z": 184,
+        "f": 0.119,
+        "status": "lamp",
+        "hint": "Ledge Lamp: Foto will rekindle here. Press E to wait for the sun to move.",
+        "prompt": "Press E: wait here (hold E to skip)",
+        "ev": "",
+        "nearestLampM": 1.4
+      },
+      {
+        "z": 186,
+        "f": 0.119,
+        "status": "lamp",
+        "hint": "Ledge Lamp: Foto will rekindle here. Press E to wait for the sun to move.",
+        "prompt": "Press E: wait here (hold E to skip)",
+        "ev": "",
+        "nearestLampM": 2.4
+      },
+      {
+        "z": 188,
+        "f": 0.119,
+        "status": "lamp",
+        "hint": "Ledge Lamp: Foto will rekindle here. Press E to wait for the sun to move.",
+        "prompt": "Press E: wait here (hold E to skip)",
+        "ev": "",
+        "nearestLampM": 4.2
+      },
+      {
+        "z": 236,
+        "f": 0.124,
+        "status": "lamp",
+        "hint": "Bloom Lamp: Foto will rekindle here. Press E to wait for the sun to move.",
+        "prompt": "Press E: wait here (hold E to skip)",
+        "ev": "",
+        "nearestLampM": 4.2
+      },
+      {
+        "z": 238,
+        "f": 0.125,
+        "status": "lamp",
+        "hint": "Bloom Lamp: Foto will rekindle here. Press E to wait for the sun to move.",
+        "prompt": "Press E: wait here (hold E to skip)",
+        "ev": "",
+        "nearestLampM": 2.4
+      },
+      {
+        "z": 240,
+        "f": 0.125,
+        "status": "lamp",
+        "hint": "Bloom Lamp: Foto will rekindle here. Press E to wait for the sun to move.",
+        "prompt": "Press E: wait here (hold E to skip)",
+        "ev": "",
+        "nearestLampM": 1.4
+      },
+      {
+        "z": 242,
+        "f": 0.125,
+        "status": "lamp",
+        "hint": "Bloom Lamp: Foto will rekindle here. Press E to wait for the sun to move.",
+        "prompt": "Press E: wait here (hold E to skip)",
+        "ev": "",
+        "nearestLampM": 2.4
+      },
+      {
+        "z": 244,
+        "f": 0.125,
+        "status": "lamp",
+        "hint": "Bloom Lamp: Foto will rekindle here. Press E to wait for the sun to move.",
+        "prompt": "Press E: wait here (hold E to skip)",
+        "ev": "",
+        "nearestLampM": 4.2
+      }
+    ],
+    "midSunAwayFromLamp": {
+      "z": 90,
+      "f": 0.403,
+      "status": "shade",
+      "hint": "Foto is going dark! Get into the light!",
+      "prompt": "",
+      "ev": ""
+    },
+    "hitCount": 35,
+    "farHits": [
+      {
+        "z": 12,
+        "f": 0.101,
+        "status": "sun",
+        "hint": "",
+        "prompt": "Rest at the lamp (E) to skip",
+        "ev": "",
+        "nearestLampM": 8.1
+      },
+      {
+        "z": 48,
+        "f": 0.105,
+        "status": "sun",
+        "hint": "",
+        "prompt": "Rest at the lamp (E) to skip",
+        "ev": "",
+        "nearestLampM": 8.1
+      },
+      {
+        "z": 64,
+        "f": 0.106,
+        "status": "sun",
+        "hint": "Hedgegate Lamp: Foto will rekindle here. Press E to wait for the sun to move.",
+        "prompt": "Rest at the lamp (E) to skip",
+        "ev": "",
+        "nearestLampM": 8.1
+      },
+      {
+        "z": 112,
+        "f": 0.111,
+        "status": "sun",
+        "hint": "Hedgegate Lamp: Foto will rekindle here. Press E to wait for the sun to move.",
+        "prompt": "Rest at the lamp (E) to skip",
+        "ev": "",
+        "nearestLampM": 8.1
+      },
+      {
+        "z": 128,
+        "f": 0.113,
+        "status": "sun",
+        "hint": "Meadow Stone: Foto will rekindle here. Press E to wait for the sun to move.",
+        "prompt": "Rest at the lamp (E) to skip",
+        "ev": "",
+        "nearestLampM": 8.1
+      },
+      {
+        "z": 176,
+        "f": 0.118,
+        "status": "sun",
+        "hint": "Meadow Stone: Foto will rekindle here. Press E to wait for the sun to move.",
+        "prompt": "Rest at the lamp (E) to skip",
+        "ev": "",
+        "nearestLampM": 8.1
+      }
+    ]
+  },
+  "westLane": {
+    "0.74_20990": {
+      "state": "levelwon",
+      "pos": [
+        20998.2,
+        305.7
+      ],
+      "minMeter": 100,
+      "nonSunCount": 0,
+      "nonSun": [],
+      "cause": null
+    },
+    "0.74_20993": {
+      "state": "levelwon",
+      "pos": [
+        20998.2,
+        305.7
+      ],
+      "minMeter": 100,
+      "nonSunCount": 0,
+      "nonSun": [],
+      "cause": null
+    },
+    "0.74_20995": {
+      "state": "levelwon",
+      "pos": [
+        20998.2,
+        305.7
+      ],
+      "minMeter": 100,
+      "nonSunCount": 0,
+      "nonSun": [],
+      "cause": null
+    },
+    "0.74_21000": {
+      "state": "dead",
+      "pos": [
+        21000,
+        251.9
+      ],
+      "minMeter": 0,
+      "nonSunCount": 121,
+      "nonSun": [
+        [
+          21000,
+          246.1,
+          "shade"
+        ],
+        [
+          21000,
+          246.2,
+          "shade"
+        ],
+        [
+          21000,
+          246.2,
+          "shade"
+        ],
+        [
+          21000,
+          246.3,
+          "shade"
+        ],
+        [
+          21000,
+          246.4,
+          "shade"
+        ],
+        [
+          21000,
+          246.4,
+          "shade"
+        ]
+      ],
+      "cause": "shade"
+    },
+    "0.74_21007": {
+      "state": "levelwon",
+      "pos": [
+        21001.8,
+        305.7
+      ],
+      "minMeter": 76.2,
+      "nonSunCount": 79,
+      "nonSun": [
+        [
+          21006.9,
+          267.9,
+          "dapple"
+        ],
+        [
+          21006.9,
+          267.9,
+          "dapple"
+        ],
+        [
+          21006.9,
+          268,
+          "dapple"
+        ],
+        [
+          21006.9,
+          268.1,
+          "dapple"
+        ],
+        [
+          21006.9,
+          268.2,
+          "dapple"
+        ],
+        [
+          21006.9,
+          268.3,
+          "dapple"
+        ]
+      ],
+      "cause": null
+    },
+    "0.78_20990": {
+      "state": "levelwon",
+      "pos": [
+        20998.2,
+        305.7
+      ],
+      "minMeter": 100,
+      "nonSunCount": 0,
+      "nonSun": [],
+      "cause": null
+    },
+    "0.78_20993": {
+      "state": "levelwon",
+      "pos": [
+        20998.2,
+        305.7
+      ],
+      "minMeter": 100,
+      "nonSunCount": 0,
+      "nonSun": [],
+      "cause": null
+    },
+    "0.78_20995": {
+      "state": "levelwon",
+      "pos": [
+        20998.2,
+        305.7
+      ],
+      "minMeter": 100,
+      "nonSunCount": 0,
+      "nonSun": [],
+      "cause": null
+    },
+    "0.78_21000": {
+      "state": "dead",
+      "pos": [
+        21000,
+        251.9
+      ],
+      "minMeter": 0,
+      "nonSunCount": 121,
+      "nonSun": [
+        [
+          21000,
+          246.1,
+          "shade"
+        ],
+        [
+          21000,
+          246.2,
+          "shade"
+        ],
+        [
+          21000,
+          246.2,
+          "shade"
+        ],
+        [
+          21000,
+          246.3,
+          "shade"
+        ],
+        [
+          21000,
+          246.4,
+          "shade"
+        ],
+        [
+          21000,
+          246.4,
+          "shade"
+        ]
+      ],
+      "cause": "shade"
+    },
+    "0.78_21007": {
+      "state": "levelwon",
+      "pos": [
+        21001.8,
+        305.7
+      ],
+      "minMeter": 73.6,
+      "nonSunCount": 85,
+      "nonSun": [
+        [
+          21006.9,
+          255.4,
+          "dapple"
+        ],
+        [
+          21006.9,
+          255.5,
+          "dapple"
+        ],
+        [
+          21006.9,
+          255.6,
+          "dapple"
+        ],
+        [
+          21006.9,
+          255.7,
+          "dapple"
+        ],
+        [
+          21006.9,
+          255.8,
+          "dapple"
+        ],
+        [
+          21006.9,
+          255.9,
+          "dapple"
+        ]
+      ],
+      "cause": null
+    },
+    "0.82_20990": {
+      "state": "levelwon",
+      "pos": [
+        20998.2,
+        305.7
+      ],
+      "minMeter": 100,
+      "nonSunCount": 0,
+      "nonSun": [],
+      "cause": null
+    },
+    "0.82_20993": {
+      "state": "levelwon",
+      "pos": [
+        20998.2,
+        305.7
+      ],
+      "minMeter": 100,
+      "nonSunCount": 0,
+      "nonSun": [],
+      "cause": null
+    },
+    "0.82_20995": {
+      "state": "levelwon",
+      "pos": [
+        20998.2,
+        305.7
+      ],
+      "minMeter": 100,
+      "nonSunCount": 0,
+      "nonSun": [],
+      "cause": null
+    },
+    "0.82_21000": {
+      "state": "dead",
+      "pos": [
+        21000,
+        251.9
+      ],
+      "minMeter": 0,
+      "nonSunCount": 121,
+      "nonSun": [
+        [
+          21000,
+          246.1,
+          "shade"
+        ],
+        [
+          21000,
+          246.2,
+          "shade"
+        ],
+        [
+          21000,
+          246.2,
+          "shade"
+        ],
+        [
+          21000,
+          246.3,
+          "shade"
+        ],
+        [
+          21000,
+          246.4,
+          "shade"
+        ],
+        [
+          21000,
+          246.4,
+          "shade"
+        ]
+      ],
+      "cause": "shade"
+    },
+    "0.82_21007": {
+      "state": "levelwon",
+      "pos": [
+        21001.8,
+        305.7
+      ],
+      "minMeter": 77.4,
+      "nonSunCount": 74,
+      "nonSun": [
+        [
+          21004.7,
+          244.3,
+          "dapple"
+        ],
+        [
+          21004.7,
+          244.4,
+          "dapple"
+        ],
+        [
+          21004.8,
+          244.5,
+          "dapple"
+        ],
+        [
+          21004.9,
+          244.5,
+          "dapple"
+        ],
+        [
+          21005,
+          244.6,
+          "dapple"
+        ],
+        [
+          21005,
+          244.6,
+          "dapple"
+        ]
+      ],
+      "cause": null
+    }
+  },
+  "bloomMap": {
+    "f0.74": [
+      {
+        "z": 244,
+        "x20990": 1,
+        "x20993": 1,
+        "x20995": 1,
+        "x21000": 2,
+        "x21007": 1,
+        "x21010": 1
+      },
+      {
+        "z": 248,
+        "x20990": 1,
+        "x20993": 1,
+        "x20995": 1,
+        "x21000": 1,
+        "x21007": 1,
+        "x21010": 1
+      },
+      {
+        "z": 252,
+        "x20990": 1,
+        "x20993": 1,
+        "x20995": 1,
+        "x21000": 1,
+        "x21007": 1,
+        "x21010": 1
+      },
+      {
+        "z": 256,
+        "x20990": 1,
+        "x20993": 1,
+        "x20995": 1,
+        "x21000": 1,
+        "x21007": 1,
+        "x21010": 1
+      },
+      {
+        "z": 260,
+        "x20990": 1,
+        "x20993": 1,
+        "x20995": 1,
+        "x21000": 1,
+        "x21007": 1,
+        "x21010": 1
+      },
+      {
+        "z": 264,
+        "x20990": 1,
+        "x20993": 1,
+        "x20995": 1,
+        "x21000": 1,
+        "x21007": 1,
+        "x21010": 1
+      },
+      {
+        "z": 268,
+        "x20990": 1,
+        "x20993": 1,
+        "x20995": 1,
+        "x21000": 1,
+        "x21007": 1,
+        "x21010": 1
+      },
+      {
+        "z": 272,
+        "x20990": 1,
+        "x20993": 1,
+        "x20995": 1,
+        "x21000": 1,
+        "x21007": 1,
+        "x21010": 1
+      },
+      {
+        "z": 276,
+        "x20990": 1,
+        "x20993": 1,
+        "x20995": 1,
+        "x21000": 1,
+        "x21007": 1,
+        "x21010": 1
+      },
+      {
+        "z": 280,
+        "x20990": 1,
+        "x20993": 1,
+        "x20995": 1,
+        "x21000": 1,
+        "x21007": 1,
+        "x21010": 1
+      },
+      {
+        "z": 284,
+        "x20990": 1,
+        "x20993": 1,
+        "x20995": 1,
+        "x21000": 1,
+        "x21007": 1,
+        "x21010": 1
+      },
+      {
+        "z": 288,
+        "x20990": 1,
+        "x20993": 1,
+        "x20995": 1,
+        "x21000": 1,
+        "x21007": 1,
+        "x21010": 1
+      },
+      {
+        "z": 292,
+        "x20990": 1,
+        "x20993": 1,
+        "x20995": 1,
+        "x21000": 1,
+        "x21007": 1,
+        "x21010": 1
+      },
+      {
+        "z": 296,
+        "x20990": 1,
+        "x20993": 1,
+        "x20995": 1,
+        "x21000": 1,
+        "x21007": 1,
+        "x21010": 1
+      },
+      {
+        "z": 300,
+        "x20990": 1,
+        "x20993": 1,
+        "x20995": 1,
+        "x21000": 1,
+        "x21007": 1,
+        "x21010": 1
+      },
+      {
+        "z": 304,
+        "x20990": 1,
+        "x20993": 1,
+        "x20995": 1,
+        "x21000": 1,
+        "x21007": 1,
+        "x21010": 1
+      },
+      {
+        "z": 308,
+        "x20990": 1,
+        "x20993": 1,
+        "x20995": 1,
+        "x21000": 1,
+        "x21007": 1,
+        "x21010": 1
+      }
+    ],
+    "f0.78": [
+      {
+        "z": 244,
+        "x20990": 1,
+        "x20993": 1,
+        "x20995": 1,
+        "x21000": 2,
+        "x21007": 1,
+        "x21010": 1
+      },
+      {
+        "z": 248,
+        "x20990": 1,
+        "x20993": 1,
+        "x20995": 1,
+        "x21000": 1,
+        "x21007": 1,
+        "x21010": 1
+      },
+      {
+        "z": 252,
+        "x20990": 1,
+        "x20993": 1,
+        "x20995": 1,
+        "x21000": 1,
+        "x21007": 1,
+        "x21010": 1
+      },
+      {
+        "z": 256,
+        "x20990": 1,
+        "x20993": 1,
+        "x20995": 1,
+        "x21000": 1,
+        "x21007": 1,
+        "x21010": 1
+      },
+      {
+        "z": 260,
+        "x20990": 1,
+        "x20993": 1,
+        "x20995": 1,
+        "x21000": 1,
+        "x21007": 1,
+        "x21010": 1
+      },
+      {
+        "z": 264,
+        "x20990": 1,
+        "x20993": 1,
+        "x20995": 1,
+        "x21000": 1,
+        "x21007": 1,
+        "x21010": 1
+      },
+      {
+        "z": 268,
+        "x20990": 1,
+        "x20993": 1,
+        "x20995": 1,
+        "x21000": 1,
+        "x21007": 1,
+        "x21010": 1
+      },
+      {
+        "z": 272,
+        "x20990": 1,
+        "x20993": 1,
+        "x20995": 1,
+        "x21000": 1,
+        "x21007": 1,
+        "x21010": 1
+      },
+      {
+        "z": 276,
+        "x20990": 1,
+        "x20993": 1,
+        "x20995": 1,
+        "x21000": 1,
+        "x21007": 1,
+        "x21010": 1
+      },
+      {
+        "z": 280,
+        "x20990": 1,
+        "x20993": 1,
+        "x20995": 1,
+        "x21000": 1,
+        "x21007": 1,
+        "x21010": 1
+      },
+      {
+        "z": 284,
+        "x20990": 1,
+        "x20993": 1,
+        "x20995": 1,
+        "x21000": 1,
+        "x21007": 1,
+        "x21010": 1
+      },
+      {
+        "z": 288,
+        "x20990": 1,
+        "x20993": 1,
+        "x20995": 1,
+        "x21000": 1,
+        "x21007": 1,
+        "x21010": 1
+      },
+      {
+        "z": 292,
+        "x20990": 1,
+        "x20993": 1,
+        "x20995": 1,
+        "x21000": 1,
+        "x21007": 1,
+        "x21010": 1
+      },
+      {
+        "z": 296,
+        "x20990": 1,
+        "x20993": 1,
+        "x20995": 1,
+        "x21000": 1,
+        "x21007": 1,
+        "x21010": 1
+      },
+      {
+        "z": 300,
+        "x20990": 1,
+        "x20993": 1,
+        "x20995": 1,
+        "x21000": 1,
+        "x21007": 1,
+        "x21010": 1
+      },
+      {
+        "z": 304,
+        "x20990": 1,
+        "x20993": 1,
+        "x20995": 1,
+        "x21000": 1,
+        "x21007": 1,
+        "x21010": 1
+      },
+      {
+        "z": 308,
+        "x20990": 1,
+        "x20993": 1,
+        "x20995": 1,
+        "x21000": 1,
+        "x21007": 1,
+        "x21010": 1
+      }
+    ],
+    "f0.82": [
+      {
+        "z": 244,
+        "x20990": 1,
+        "x20993": 1,
+        "x20995": 1,
+        "x21000": 2,
+        "x21007": 1,
+        "x21010": 1
+      },
+      {
+        "z": 248,
+        "x20990": 1,
+        "x20993": 1,
+        "x20995": 1,
+        "x21000": 1,
+        "x21007": 1,
+        "x21010": 1
+      },
+      {
+        "z": 252,
+        "x20990": 1,
+        "x20993": 1,
+        "x20995": 1,
+        "x21000": 1,
+        "x21007": 1,
+        "x21010": 1
+      },
+      {
+        "z": 256,
+        "x20990": 1,
+        "x20993": 1,
+        "x20995": 1,
+        "x21000": 1,
+        "x21007": 1,
+        "x21010": 1
+      },
+      {
+        "z": 260,
+        "x20990": 1,
+        "x20993": 1,
+        "x20995": 1,
+        "x21000": 1,
+        "x21007": 1,
+        "x21010": 1
+      },
+      {
+        "z": 264,
+        "x20990": 1,
+        "x20993": 1,
+        "x20995": 1,
+        "x21000": 1,
+        "x21007": 1,
+        "x21010": 1
+      },
+      {
+        "z": 268,
+        "x20990": 1,
+        "x20993": 1,
+        "x20995": 1,
+        "x21000": 1,
+        "x21007": 1,
+        "x21010": 1
+      },
+      {
+        "z": 272,
+        "x20990": 1,
+        "x20993": 1,
+        "x20995": 1,
+        "x21000": 1,
+        "x21007": 1,
+        "x21010": 1
+      },
+      {
+        "z": 276,
+        "x20990": 1,
+        "x20993": 1,
+        "x20995": 1,
+        "x21000": 1,
+        "x21007": 1,
+        "x21010": 1
+      },
+      {
+        "z": 280,
+        "x20990": 1,
+        "x20993": 1,
+        "x20995": 1,
+        "x21000": 1,
+        "x21007": 1,
+        "x21010": 1
+      },
+      {
+        "z": 284,
+        "x20990": 1,
+        "x20993": 1,
+        "x20995": 1,
+        "x21000": 1,
+        "x21007": 1,
+        "x21010": 1
+      },
+      {
+        "z": 288,
+        "x20990": 1,
+        "x20993": 1,
+        "x20995": 1,
+        "x21000": 1,
+        "x21007": 1,
+        "x21010": 1
+      },
+      {
+        "z": 292,
+        "x20990": 1,
+        "x20993": 1,
+        "x20995": 1,
+        "x21000": 1,
+        "x21007": 1,
+        "x21010": 1
+      },
+      {
+        "z": 296,
+        "x20990": 1,
+        "x20993": 1,
+        "x20995": 1,
+        "x21000": 1,
+        "x21007": 1,
+        "x21010": 1
+      },
+      {
+        "z": 300,
+        "x20990": 1,
+        "x20993": 1,
+        "x20995": 1,
+        "x21000": 1,
+        "x21007": 1,
+        "x21010": 1
+      },
+      {
+        "z": 304,
+        "x20990": 1,
+        "x20993": 1,
+        "x20995": 1,
+        "x21000": 1,
+        "x21007": 1,
+        "x21010": 1
+      },
+      {
+        "z": 308,
+        "x20990": 1,
+        "x20993": 1,
+        "x20995": 1,
+        "x21000": 1,
+        "x21007": 1,
+        "x21010": 1
+      }
+    ]
+  },
+  "movementConsole": {
+    "audio": [],
+    "errors": []
+  }
+}

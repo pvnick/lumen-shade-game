@@ -1,0 +1,6 @@
+desktop overlaps [] toast {"text":"","vis":false,"className":"hidden","rect":[0,0,0,0],"opacity":"1","display":"none"} restart [ 0, 0, 0, 0 ] false
+pixel7p overlaps [] toast {"text":"","vis":false,"className":"hidden","rect":[0,0,0,0],"opacity":"1","display":"none"} restart [ 204, 168, 74, 38 ] true
+pixel7l overlaps [] toast {"text":"","vis":false,"className":"hidden","rect":[0,0,0,0],"opacity":"1","display":"none"} restart [ 585, 10, 74, 38 ] true
+iphone14p overlaps [] toast {"text":"","vis":false,"className":"hidden","rect":[0,0,0,0],"opacity":"1","display":"none"} restart [ 182, 168, 74, 38 ] true
+iphone14l overlaps [] toast {"text":"","vis":false,"className":"hidden","rect":[0,0,0,0],"opacity":"1","display":"none"} restart [ 514, 10, 74, 38 ] true
+wrote toast74.json

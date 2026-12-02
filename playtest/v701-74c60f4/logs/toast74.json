@@ -1,0 +1,1342 @@
+{
+  "desktop": {
+    "series": [
+      {
+        "n": 0,
+        "toast": {
+          "className": "hidden",
+          "text": "",
+          "display": "none",
+          "opacity": "1",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "n": 1,
+        "toast": {
+          "className": "hidden",
+          "text": "",
+          "display": "none",
+          "opacity": "1",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "n": 5,
+        "toast": {
+          "className": "hidden",
+          "text": "",
+          "display": "none",
+          "opacity": "1",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "n": 15,
+        "toast": {
+          "className": "hidden",
+          "text": "",
+          "display": "none",
+          "opacity": "1",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "n": 30,
+        "toast": {
+          "className": "hidden",
+          "text": "",
+          "display": "none",
+          "opacity": "1",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "n": 60,
+        "toast": {
+          "className": "hidden",
+          "text": "",
+          "display": "none",
+          "opacity": "1",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "n": 120,
+        "toast": {
+          "className": "hidden",
+          "text": "",
+          "display": "none",
+          "opacity": "1",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      }
+    ],
+    "hud": {
+      "lvlToast": {
+        "text": "",
+        "vis": false,
+        "className": "hidden",
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "opacity": "1",
+        "display": "none"
+      },
+      "tRestart": {
+        "text": "Restart",
+        "vis": false,
+        "className": "",
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "opacity": "1",
+        "display": "flex"
+      },
+      "tQual": {
+        "text": "Gfx",
+        "vis": false,
+        "className": "",
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "opacity": "1",
+        "display": "flex"
+      },
+      "tMenu": {
+        "text": "Menu",
+        "vis": false,
+        "className": "",
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "opacity": "1",
+        "display": "flex"
+      },
+      "meterWrap": {
+        "text": "LUMINESCENCE",
+        "vis": true,
+        "className": "",
+        "rect": [
+          24,
+          22,
+          242,
+          37
+        ],
+        "opacity": "1",
+        "display": "block"
+      },
+      "meter": {
+        "text": "",
+        "vis": true,
+        "className": "",
+        "rect": [
+          24,
+          43,
+          242,
+          16
+        ],
+        "opacity": "1",
+        "display": "block"
+      },
+      "status": {
+        "text": "✦ LAMPLIGHT",
+        "vis": true,
+        "className": "",
+        "rect": [
+          24,
+          62,
+          174,
+          30
+        ],
+        "opacity": "1",
+        "display": "block"
+      },
+      "sunDial": {
+        "text": "LedgeMorning",
+        "vis": true,
+        "className": "",
+        "rect": [
+          1120,
+          14,
+          140,
+          96
+        ],
+        "opacity": "1",
+        "display": "block"
+      },
+      "music": {
+        "text": "♫Music 60%",
+        "vis": true,
+        "className": "",
+        "rect": [
+          24,
+          98,
+          216,
+          38
+        ],
+        "opacity": "0.92",
+        "display": "flex"
+      },
+      "ver": {
+        "text": "v7.0.1 · 74c60f4",
+        "vis": true,
+        "className": "",
+        "rect": [
+          24,
+          681,
+          96,
+          15
+        ],
+        "opacity": "0.78",
+        "display": "block"
+      },
+      "goalCallout": {
+        "text": "✦ Goal: Reach the First Bloom (304 m)",
+        "vis": false,
+        "className": "hidden",
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "opacity": "1",
+        "display": "none"
+      },
+      "prompt": {
+        "text": "Press E: wait here (hold E to skip)",
+        "vis": true,
+        "className": "",
+        "rect": [
+          487,
+          658,
+          307,
+          36
+        ],
+        "opacity": "1",
+        "display": "block"
+      }
+    },
+    "overlaps": []
+  },
+  "pixel7p": {
+    "series": [
+      {
+        "n": 0,
+        "toast": {
+          "className": "hidden",
+          "text": "",
+          "display": "none",
+          "opacity": "1",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "n": 1,
+        "toast": {
+          "className": "hidden",
+          "text": "",
+          "display": "none",
+          "opacity": "1",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "n": 5,
+        "toast": {
+          "className": "hidden",
+          "text": "",
+          "display": "none",
+          "opacity": "1",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "n": 15,
+        "toast": {
+          "className": "hidden",
+          "text": "",
+          "display": "none",
+          "opacity": "1",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "n": 30,
+        "toast": {
+          "className": "hidden",
+          "text": "",
+          "display": "none",
+          "opacity": "1",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "n": 60,
+        "toast": {
+          "className": "hidden",
+          "text": "",
+          "display": "none",
+          "opacity": "1",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "n": 120,
+        "toast": {
+          "className": "hidden",
+          "text": "",
+          "display": "none",
+          "opacity": "1",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      }
+    ],
+    "hud": {
+      "lvlToast": {
+        "text": "",
+        "vis": false,
+        "className": "hidden",
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "opacity": "1",
+        "display": "none"
+      },
+      "tRestart": {
+        "text": "Restart",
+        "vis": true,
+        "className": "",
+        "rect": [
+          204,
+          168,
+          74,
+          38
+        ],
+        "opacity": "1",
+        "display": "flex"
+      },
+      "tQual": {
+        "text": "Gfx",
+        "vis": true,
+        "className": "",
+        "rect": [
+          284,
+          168,
+          50,
+          38
+        ],
+        "opacity": "1",
+        "display": "flex"
+      },
+      "tMenu": {
+        "text": "Menu",
+        "vis": true,
+        "className": "",
+        "rect": [
+          338,
+          168,
+          62,
+          38
+        ],
+        "opacity": "1",
+        "display": "flex"
+      },
+      "meterWrap": {
+        "text": "LUMINESCENCE",
+        "vis": true,
+        "className": "",
+        "rect": [
+          14,
+          12,
+          162,
+          36
+        ],
+        "opacity": "1",
+        "display": "block"
+      },
+      "meter": {
+        "text": "",
+        "vis": true,
+        "className": "",
+        "rect": [
+          14,
+          34,
+          162,
+          14
+        ],
+        "opacity": "1",
+        "display": "block"
+      },
+      "status": {
+        "text": "✦ LAMPLIGHT",
+        "vis": true,
+        "className": "",
+        "rect": [
+          14,
+          48,
+          124,
+          22
+        ],
+        "opacity": "1",
+        "display": "block"
+      },
+      "sunDial": {
+        "text": "LedgeMorning",
+        "vis": true,
+        "className": "",
+        "rect": [
+          288,
+          8,
+          112,
+          84
+        ],
+        "opacity": "1",
+        "display": "block"
+      },
+      "music": {
+        "text": "♫Music 60%",
+        "vis": true,
+        "className": "",
+        "rect": [
+          14,
+          74,
+          114,
+          28
+        ],
+        "opacity": "0.92",
+        "display": "flex"
+      },
+      "ver": {
+        "text": "v7.0.1 · 74c60f4",
+        "vis": true,
+        "className": "",
+        "rect": [
+          14,
+          118,
+          117,
+          19
+        ],
+        "opacity": "0.65",
+        "display": "block"
+      },
+      "goalCallout": {
+        "text": "✦ Goal: Reach the First Bloom (304 m)",
+        "vis": false,
+        "className": "hidden",
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "opacity": "1",
+        "display": "none"
+      },
+      "prompt": {
+        "text": "Tap Rest: wait here (hold Rest to skip)",
+        "vis": true,
+        "className": "",
+        "rect": [
+          103,
+          657,
+          206,
+          54
+        ],
+        "opacity": "1",
+        "display": "block"
+      }
+    },
+    "overlaps": []
+  },
+  "pixel7l": {
+    "series": [
+      {
+        "n": 0,
+        "toast": {
+          "className": "hidden",
+          "text": "",
+          "display": "none",
+          "opacity": "1",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "n": 1,
+        "toast": {
+          "className": "hidden",
+          "text": "",
+          "display": "none",
+          "opacity": "1",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "n": 5,
+        "toast": {
+          "className": "hidden",
+          "text": "",
+          "display": "none",
+          "opacity": "1",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "n": 15,
+        "toast": {
+          "className": "hidden",
+          "text": "",
+          "display": "none",
+          "opacity": "1",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "n": 30,
+        "toast": {
+          "className": "hidden",
+          "text": "",
+          "display": "none",
+          "opacity": "1",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "n": 60,
+        "toast": {
+          "className": "hidden",
+          "text": "",
+          "display": "none",
+          "opacity": "1",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "n": 120,
+        "toast": {
+          "className": "hidden",
+          "text": "",
+          "display": "none",
+          "opacity": "1",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      }
+    ],
+    "hud": {
+      "lvlToast": {
+        "text": "",
+        "vis": false,
+        "className": "hidden",
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "opacity": "1",
+        "display": "none"
+      },
+      "tRestart": {
+        "text": "Restart",
+        "vis": true,
+        "className": "",
+        "rect": [
+          585,
+          10,
+          74,
+          38
+        ],
+        "opacity": "1",
+        "display": "flex"
+      },
+      "tQual": {
+        "text": "Gfx",
+        "vis": true,
+        "className": "",
+        "rect": [
+          665,
+          10,
+          50,
+          38
+        ],
+        "opacity": "1",
+        "display": "flex"
+      },
+      "tMenu": {
+        "text": "Menu",
+        "vis": true,
+        "className": "",
+        "rect": [
+          719,
+          10,
+          62,
+          38
+        ],
+        "opacity": "1",
+        "display": "flex"
+      },
+      "meterWrap": {
+        "text": "LUMINESCENCE",
+        "vis": true,
+        "className": "",
+        "rect": [
+          16,
+          8,
+          158,
+          35
+        ],
+        "opacity": "1",
+        "display": "block"
+      },
+      "meter": {
+        "text": "",
+        "vis": true,
+        "className": "",
+        "rect": [
+          16,
+          30,
+          158,
+          13
+        ],
+        "opacity": "1",
+        "display": "block"
+      },
+      "status": {
+        "text": "✦ LAMPLIGHT",
+        "vis": true,
+        "className": "",
+        "rect": [
+          16,
+          42,
+          117,
+          20
+        ],
+        "opacity": "1",
+        "display": "block"
+      },
+      "sunDial": {
+        "text": "LedgeMorning",
+        "vis": true,
+        "className": "",
+        "rect": [
+          791,
+          6,
+          108,
+          79
+        ],
+        "opacity": "1",
+        "display": "block"
+      },
+      "music": {
+        "text": "♫Music 60%",
+        "vis": true,
+        "className": "",
+        "rect": [
+          16,
+          64,
+          120,
+          34
+        ],
+        "opacity": "0.92",
+        "display": "flex"
+      },
+      "ver": {
+        "text": "v7.0.1 · 74c60f4",
+        "vis": true,
+        "className": "",
+        "rect": [
+          16,
+          108,
+          117,
+          19
+        ],
+        "opacity": "0.65",
+        "display": "block"
+      },
+      "goalCallout": {
+        "text": "✦ Goal: Reach the First Bloom (304 m)",
+        "vis": false,
+        "className": "hidden",
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "opacity": "1",
+        "display": "none"
+      },
+      "prompt": {
+        "text": "Tap Rest: wait here (hold Rest to skip)",
+        "vis": true,
+        "className": "",
+        "rect": [
+          312,
+          346,
+          292,
+          32
+        ],
+        "opacity": "1",
+        "display": "block"
+      }
+    },
+    "overlaps": []
+  },
+  "iphone14p": {
+    "series": [
+      {
+        "n": 0,
+        "toast": {
+          "className": "hidden",
+          "text": "",
+          "display": "none",
+          "opacity": "1",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "n": 1,
+        "toast": {
+          "className": "hidden",
+          "text": "",
+          "display": "none",
+          "opacity": "1",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "n": 5,
+        "toast": {
+          "className": "hidden",
+          "text": "",
+          "display": "none",
+          "opacity": "1",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "n": 15,
+        "toast": {
+          "className": "hidden",
+          "text": "",
+          "display": "none",
+          "opacity": "1",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "n": 30,
+        "toast": {
+          "className": "hidden",
+          "text": "",
+          "display": "none",
+          "opacity": "1",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "n": 60,
+        "toast": {
+          "className": "hidden",
+          "text": "",
+          "display": "none",
+          "opacity": "1",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "n": 120,
+        "toast": {
+          "className": "hidden",
+          "text": "",
+          "display": "none",
+          "opacity": "1",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      }
+    ],
+    "hud": {
+      "lvlToast": {
+        "text": "",
+        "vis": false,
+        "className": "hidden",
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "opacity": "1",
+        "display": "none"
+      },
+      "tRestart": {
+        "text": "Restart",
+        "vis": true,
+        "className": "",
+        "rect": [
+          182,
+          168,
+          74,
+          38
+        ],
+        "opacity": "1",
+        "display": "flex"
+      },
+      "tQual": {
+        "text": "Gfx",
+        "vis": true,
+        "className": "",
+        "rect": [
+          262,
+          168,
+          50,
+          38
+        ],
+        "opacity": "1",
+        "display": "flex"
+      },
+      "tMenu": {
+        "text": "Menu",
+        "vis": true,
+        "className": "",
+        "rect": [
+          316,
+          168,
+          62,
+          38
+        ],
+        "opacity": "1",
+        "display": "flex"
+      },
+      "meterWrap": {
+        "text": "LUMINESCENCE",
+        "vis": true,
+        "className": "",
+        "rect": [
+          14,
+          12,
+          162,
+          36
+        ],
+        "opacity": "1",
+        "display": "block"
+      },
+      "meter": {
+        "text": "",
+        "vis": true,
+        "className": "",
+        "rect": [
+          14,
+          34,
+          162,
+          14
+        ],
+        "opacity": "1",
+        "display": "block"
+      },
+      "status": {
+        "text": "✦ LAMPLIGHT",
+        "vis": true,
+        "className": "",
+        "rect": [
+          14,
+          48,
+          124,
+          22
+        ],
+        "opacity": "1",
+        "display": "block"
+      },
+      "sunDial": {
+        "text": "LedgeMorning",
+        "vis": true,
+        "className": "",
+        "rect": [
+          266,
+          8,
+          112,
+          84
+        ],
+        "opacity": "1",
+        "display": "block"
+      },
+      "music": {
+        "text": "♫Music 60%",
+        "vis": true,
+        "className": "",
+        "rect": [
+          14,
+          74,
+          114,
+          28
+        ],
+        "opacity": "0.92",
+        "display": "flex"
+      },
+      "ver": {
+        "text": "v7.0.1 · 74c60f4",
+        "vis": true,
+        "className": "",
+        "rect": [
+          14,
+          118,
+          117,
+          19
+        ],
+        "opacity": "0.65",
+        "display": "block"
+      },
+      "goalCallout": {
+        "text": "✦ Goal: Reach the First Bloom (304 m)",
+        "vis": false,
+        "className": "hidden",
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "opacity": "1",
+        "display": "none"
+      },
+      "prompt": {
+        "text": "Tap Rest: wait here (hold Rest to skip)",
+        "vis": true,
+        "className": "",
+        "rect": [
+          98,
+          586,
+          195,
+          54
+        ],
+        "opacity": "1",
+        "display": "block"
+      }
+    },
+    "overlaps": []
+  },
+  "iphone14l": {
+    "series": [
+      {
+        "n": 0,
+        "toast": {
+          "className": "hidden",
+          "text": "",
+          "display": "none",
+          "opacity": "1",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "n": 1,
+        "toast": {
+          "className": "hidden",
+          "text": "",
+          "display": "none",
+          "opacity": "1",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "n": 5,
+        "toast": {
+          "className": "hidden",
+          "text": "",
+          "display": "none",
+          "opacity": "1",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "n": 15,
+        "toast": {
+          "className": "hidden",
+          "text": "",
+          "display": "none",
+          "opacity": "1",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "n": 30,
+        "toast": {
+          "className": "hidden",
+          "text": "",
+          "display": "none",
+          "opacity": "1",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "n": 60,
+        "toast": {
+          "className": "hidden",
+          "text": "",
+          "display": "none",
+          "opacity": "1",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "n": 120,
+        "toast": {
+          "className": "hidden",
+          "text": "",
+          "display": "none",
+          "opacity": "1",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      }
+    ],
+    "hud": {
+      "lvlToast": {
+        "text": "",
+        "vis": false,
+        "className": "hidden",
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "opacity": "1",
+        "display": "none"
+      },
+      "tRestart": {
+        "text": "Restart",
+        "vis": true,
+        "className": "",
+        "rect": [
+          514,
+          10,
+          74,
+          38
+        ],
+        "opacity": "1",
+        "display": "flex"
+      },
+      "tQual": {
+        "text": "Gfx",
+        "vis": true,
+        "className": "",
+        "rect": [
+          594,
+          10,
+          50,
+          38
+        ],
+        "opacity": "1",
+        "display": "flex"
+      },
+      "tMenu": {
+        "text": "Menu",
+        "vis": true,
+        "className": "",
+        "rect": [
+          648,
+          10,
+          62,
+          38
+        ],
+        "opacity": "1",
+        "display": "flex"
+      },
+      "meterWrap": {
+        "text": "LUMINESCENCE",
+        "vis": true,
+        "className": "",
+        "rect": [
+          16,
+          8,
+          158,
+          35
+        ],
+        "opacity": "1",
+        "display": "block"
+      },
+      "meter": {
+        "text": "",
+        "vis": true,
+        "className": "",
+        "rect": [
+          16,
+          30,
+          158,
+          13
+        ],
+        "opacity": "1",
+        "display": "block"
+      },
+      "status": {
+        "text": "✦ LAMPLIGHT",
+        "vis": true,
+        "className": "",
+        "rect": [
+          16,
+          42,
+          117,
+          20
+        ],
+        "opacity": "1",
+        "display": "block"
+      },
+      "sunDial": {
+        "text": "LedgeMorning",
+        "vis": true,
+        "className": "",
+        "rect": [
+          720,
+          6,
+          108,
+          79
+        ],
+        "opacity": "1",
+        "display": "block"
+      },
+      "music": {
+        "text": "♫Music 60%",
+        "vis": true,
+        "className": "",
+        "rect": [
+          16,
+          64,
+          120,
+          34
+        ],
+        "opacity": "0.92",
+        "display": "flex"
+      },
+      "ver": {
+        "text": "v7.0.1 · 74c60f4",
+        "vis": true,
+        "className": "",
+        "rect": [
+          16,
+          108,
+          117,
+          19
+        ],
+        "opacity": "0.65",
+        "display": "block"
+      },
+      "goalCallout": {
+        "text": "✦ Goal: Reach the First Bloom (304 m)",
+        "vis": false,
+        "className": "hidden",
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "opacity": "1",
+        "display": "none"
+      },
+      "prompt": {
+        "text": "Tap Rest: wait here (hold Rest to skip)",
+        "vis": true,
+        "className": "",
+        "rect": [
+          276,
+          324,
+          292,
+          32
+        ],
+        "opacity": "1",
+        "display": "block"
+      }
+    },
+    "overlaps": []
+  }
+}

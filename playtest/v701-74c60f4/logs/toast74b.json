@@ -1,0 +1,87 @@
+{
+  "desktop": {
+    "snapped": false,
+    "end": {
+      "nHits": 0,
+      "hits": [],
+      "css": {
+        "class": "hidden",
+        "text": "",
+        "top": "18px",
+        "left": "50%",
+        "transform": "none",
+        "fontSize": "15px",
+        "width": "auto"
+      },
+      "toastVisible": false
+    }
+  },
+  "pixel7p": {
+    "snapped": false,
+    "end": {
+      "nHits": 0,
+      "hits": [],
+      "css": {
+        "class": "hidden",
+        "text": "",
+        "top": "184px",
+        "left": "50%",
+        "transform": "none",
+        "fontSize": "14px",
+        "width": "auto"
+      },
+      "toastVisible": false
+    }
+  },
+  "pixel7l": {
+    "snapped": false,
+    "end": {
+      "nHits": 0,
+      "hits": [],
+      "css": {
+        "class": "hidden",
+        "text": "",
+        "top": "58px",
+        "left": "50%",
+        "transform": "none",
+        "fontSize": "14px",
+        "width": "auto"
+      },
+      "toastVisible": false
+    }
+  },
+  "iphone14p": {
+    "snapped": false,
+    "end": {
+      "nHits": 0,
+      "hits": [],
+      "css": {
+        "class": "hidden",
+        "text": "",
+        "top": "184px",
+        "left": "50%",
+        "transform": "none",
+        "fontSize": "14px",
+        "width": "auto"
+      },
+      "toastVisible": false
+    }
+  },
+  "iphone14l": {
+    "snapped": false,
+    "end": {
+      "nHits": 0,
+      "hits": [],
+      "css": {
+        "class": "hidden",
+        "text": "",
+        "top": "58px",
+        "left": "50%",
+        "transform": "none",
+        "fontSize": "14px",
+        "width": "auto"
+      },
+      "toastVisible": false
+    }
+  }
+}

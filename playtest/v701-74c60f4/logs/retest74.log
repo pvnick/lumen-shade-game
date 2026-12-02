@@ -1,0 +1,105 @@
+STAMP ["v7.0.1 · 74c60f4","v7.0.1 · 74c60f4","v7.0.1 · 74c60f4","v7.0.1 · 74c60f4"] info {"objects":14,"occluders":563,"boxes":165,"calls":0,"tris":0}
+AC before/after Play 0 1 audioCons 0
+VP desktop cam [{"n":1,"dist":7.41,"want":7,"fotoY":0,"camY":3.47},{"n":30,"dist":7.41,"want":7,"fotoY":0,"camY":3.47},{"n":120,"dist":7.41,"want":7,"fotoY":0,"camY":3.47},{"n":300,"dist":7.41,"want":7,"fotoY":0,"camY":3.47}] stamp v7.0.1 · 74c60f4 overlaps [] toast  hidden
+VP pixel7p cam [{"n":1,"dist":7.41,"want":7,"fotoY":0,"camY":3.47},{"n":30,"dist":7.41,"want":7,"fotoY":0,"camY":3.47},{"n":120,"dist":7.41,"want":7,"fotoY":0,"camY":3.47},{"n":300,"dist":7.41,"want":7,"fotoY":0,"camY":3.47}] stamp v7.0.1 · 74c60f4 overlaps [] toast  hidden
+VP pixel7l cam [{"n":1,"dist":7.41,"want":7,"fotoY":0,"camY":3.47},{"n":30,"dist":7.41,"want":7,"fotoY":0,"camY":3.47},{"n":120,"dist":7.41,"want":7,"fotoY":0,"camY":3.47},{"n":300,"dist":7.41,"want":7,"fotoY":0,"camY":3.47}] stamp v7.0.1 · 74c60f4 overlaps [] toast  hidden
+VP iphone14p cam [{"n":1,"dist":7.41,"want":7,"fotoY":0,"camY":3.47},{"n":30,"dist":7.41,"want":7,"fotoY":0,"camY":3.47},{"n":120,"dist":7.41,"want":7,"fotoY":0,"camY":3.47},{"n":300,"dist":7.41,"want":7,"fotoY":0,"camY":3.47}] stamp v7.0.1 · 74c60f4 overlaps [] toast  hidden
+VP iphone14l cam [{"n":1,"dist":7.41,"want":7,"fotoY":0,"camY":3.47},{"n":30,"dist":7.41,"want":7,"fotoY":0,"camY":3.47},{"n":120,"dist":7.41,"want":7,"fotoY":0,"camY":3.47},{"n":300,"dist":7.41,"want":7,"fotoY":0,"camY":3.47}] stamp v7.0.1 · 74c60f4 overlaps [] toast  hidden
+
+==== SUMMARY ====
+stamp title [
+  'v7.0.1 · 74c60f4',
+  'v7.0.1 · 74c60f4',
+  'v7.0.1 · 74c60f4',
+  'v7.0.1 · 74c60f4'
+]
+AC before/after 0 1
+walk #3 {"state":"play","z":56,"meter":100,"minMeter":100,"minExp":1,"f":0.158,"clockT":25.35,"cause":null,"statuses":["lamp","sun"],"aliveAt56":true,"trace":19}
+sprint {"state":"play","z":56.08,"meter":100,"minMeter":100,"f":0.137,"cause":null,"statuses":["lamp","sun"],"aliveAt56":true,"trace":18}
+rest farHits [
+  {
+    z: 12,
+    f: 0.101,
+    status: 'sun',
+    hint: '',
+    prompt: 'Rest at the lamp (E) to skip',
+    ev: '',
+    nearestLampM: 8.1
+  },
+  {
+    z: 48,
+    f: 0.105,
+    status: 'sun',
+    hint: '',
+    prompt: 'Rest at the lamp (E) to skip',
+    ev: '',
+    nearestLampM: 8.1
+  },
+  {
+    z: 64,
+    f: 0.106,
+    status: 'sun',
+    hint: 'Hedgegate Lamp: Foto will rekindle here. Press E to wait for the sun to move.',
+    prompt: 'Rest at the lamp (E) to skip',
+    ev: '',
+    nearestLampM: 8.1
+  },
+  {
+    z: 112,
+    f: 0.111,
+    status: 'sun',
+    hint: 'Hedgegate Lamp: Foto will rekindle here. Press E to wait for the sun to move.',
+    prompt: 'Rest at the lamp (E) to skip',
+    ev: '',
+    nearestLampM: 8.1
+  },
+  {
+    z: 128,
+    f: 0.113,
+    status: 'sun',
+    hint: 'Meadow Stone: Foto will rekindle here. Press E to wait for the sun to move.',
+    prompt: 'Rest at the lamp (E) to skip',
+    ev: '',
+    nearestLampM: 8.1
+  },
+  {
+    z: 176,
+    f: 0.118,
+    status: 'sun',
+    hint: 'Meadow Stone: Foto will rekindle here. Press E to wait for the sun to move.',
+    prompt: 'Rest at the lamp (E) to skip',
+    ev: '',
+    nearestLampM: 8.1
+  }
+]
+rest mid {
+  z: 90,
+  f: 0.403,
+  status: 'shade',
+  hint: 'Foto is going dark! Get into the light!',
+  prompt: '',
+  ev: ''
+}
+cam desktop [{"n":1,"dist":7.41,"want":7,"fotoY":0,"camY":3.47},{"n":30,"dist":7.41,"want":7,"fotoY":0,"camY":3.47},{"n":120,"dist":7.41,"want":7,"fotoY":0,"camY":3.47},{"n":300,"dist":7.41,"want":7,"fotoY":0,"camY":3.47}] overlaps []
+cam pixel7p [{"n":1,"dist":7.41,"want":7,"fotoY":0,"camY":3.47},{"n":30,"dist":7.41,"want":7,"fotoY":0,"camY":3.47},{"n":120,"dist":7.41,"want":7,"fotoY":0,"camY":3.47},{"n":300,"dist":7.41,"want":7,"fotoY":0,"camY":3.47}] overlaps []
+cam pixel7l [{"n":1,"dist":7.41,"want":7,"fotoY":0,"camY":3.47},{"n":30,"dist":7.41,"want":7,"fotoY":0,"camY":3.47},{"n":120,"dist":7.41,"want":7,"fotoY":0,"camY":3.47},{"n":300,"dist":7.41,"want":7,"fotoY":0,"camY":3.47}] overlaps []
+cam iphone14p [{"n":1,"dist":7.41,"want":7,"fotoY":0,"camY":3.47},{"n":30,"dist":7.41,"want":7,"fotoY":0,"camY":3.47},{"n":120,"dist":7.41,"want":7,"fotoY":0,"camY":3.47},{"n":300,"dist":7.41,"want":7,"fotoY":0,"camY":3.47}] overlaps []
+cam iphone14l [{"n":1,"dist":7.41,"want":7,"fotoY":0,"camY":3.47},{"n":30,"dist":7.41,"want":7,"fotoY":0,"camY":3.47},{"n":120,"dist":7.41,"want":7,"fotoY":0,"camY":3.47},{"n":300,"dist":7.41,"want":7,"fotoY":0,"camY":3.47}] overlaps []
+westLane keys [
+  [ '0.74_20990', 'levelwon', 100, 0 ],
+  [ '0.74_20993', 'levelwon', 100, 0 ],
+  [ '0.74_20995', 'levelwon', 100, 0 ],
+  [ '0.74_21000', 'dead', 0, 121 ],
+  [ '0.74_21007', 'levelwon', 76.2, 79 ],
+  [ '0.78_20990', 'levelwon', 100, 0 ],
+  [ '0.78_20993', 'levelwon', 100, 0 ],
+  [ '0.78_20995', 'levelwon', 100, 0 ],
+  [ '0.78_21000', 'dead', 0, 121 ],
+  [ '0.78_21007', 'levelwon', 73.6, 85 ],
+  [ '0.82_20990', 'levelwon', 100, 0 ],
+  [ '0.82_20993', 'levelwon', 100, 0 ],
+  [ '0.82_20995', 'levelwon', 100, 0 ],
+  [ '0.82_21000', 'dead', 0, 121 ],
+  [ '0.82_21007', 'levelwon', 77.4, 74 ]
+]
+Wrote /workspace/lumen-playtest/v701-74c60f4/logs/retest74.json

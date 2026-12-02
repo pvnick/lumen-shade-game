@@ -1,0 +1,2449 @@
+{
+  "meta": {
+    "url": "https://lumen-shade-game.pvnick.workers.dev/?fast&norender&autoplay&level=v7-first-light",
+    "startedAt": "2026-12-02T10:30:23.600Z",
+    "dayLength": 160,
+    "originX": 21001.4,
+    "lamps": [
+      {
+        "name": "Hedgegate Lamp",
+        "x": 21001.4,
+        "y": 0,
+        "z": 56,
+        "r": 4.5
+      },
+      {
+        "name": "Meadow Stone",
+        "x": 21001.4,
+        "y": 0,
+        "z": 120,
+        "r": 4.5
+      },
+      {
+        "name": "Ledge Lamp",
+        "x": 21001.4,
+        "y": 0,
+        "z": 184,
+        "r": 4.5
+      },
+      {
+        "name": "Bloom Lamp",
+        "x": 21001.4,
+        "y": 0,
+        "z": 240,
+        "r": 4.5
+      },
+      {
+        "name": "Dawn Shrine",
+        "x": 21001.4,
+        "y": 0,
+        "z": 4,
+        "r": 4.5
+      }
+    ],
+    "goal": {
+      "x": 21000,
+      "y": 0,
+      "z": 308,
+      "r": 3
+    },
+    "finishedAt": "2026-12-02T10:30:28.535Z",
+    "totalDurationMs": 4935
+  },
+  "S1": {
+    "a_idle10s": {
+      "label": "a_idle10s",
+      "startClockT": 16,
+      "endClockT": 26,
+      "gameElapsed": 10,
+      "simSec": 10,
+      "endState": "play",
+      "firstDeath": null,
+      "beats": [
+        {
+          "el": "#prompt",
+          "text": "Press E: wait here (hold E to skip)",
+          "firstClockT": 16,
+          "gameElapsed": 0,
+          "simSec": 0,
+          "f": 0.1,
+          "z": 4,
+          "state": "play",
+          "beforeFirstDeath": true
+        }
+      ],
+      "beatsBeforeFirstDeath": [
+        {
+          "el": "#prompt",
+          "text": "Press E: wait here (hold E to skip)",
+          "firstClockT": 16,
+          "gameElapsed": 0,
+          "simSec": 0,
+          "f": 0.1,
+          "z": 4,
+          "state": "play",
+          "beforeFirstDeath": true
+        }
+      ]
+    },
+    "b_holdW": {
+      "label": "b_holdW",
+      "startClockT": 16,
+      "endClockT": 32.83,
+      "gameElapsed": 16.83,
+      "simSec": 16.83,
+      "endState": "play",
+      "firstDeath": {
+        "clockT": 29.85,
+        "gameElapsed": 13.85,
+        "simSec": 13.85,
+        "f": 0.187,
+        "z": 75.78,
+        "cause": "shade"
+      },
+      "beats": [
+        {
+          "el": "#prompt",
+          "text": "Press E: wait here (hold E to skip)",
+          "firstClockT": 16,
+          "gameElapsed": 0,
+          "simSec": 0,
+          "f": 0.1,
+          "z": 4,
+          "state": "play",
+          "beforeFirstDeath": true
+        },
+        {
+          "el": "#prompt",
+          "text": "Rest at the lamp (E) to skip",
+          "firstClockT": 16.87,
+          "gameElapsed": 0.87,
+          "simSec": 0.87,
+          "f": 0.105,
+          "z": 8.5,
+          "state": "play",
+          "beforeFirstDeath": true
+        },
+        {
+          "el": "#hint",
+          "text": "Hedgegate Lamp: Foto will rekindle here. Press E to wait for the sun to move.",
+          "firstClockT": 24.62,
+          "gameElapsed": 8.62,
+          "simSec": 8.62,
+          "f": 0.154,
+          "z": 51.9,
+          "state": "play",
+          "beforeFirstDeath": true
+        },
+        {
+          "el": "#hint",
+          "text": "Foto is going dark! Get into the light!",
+          "firstClockT": 28.12,
+          "gameElapsed": 12.12,
+          "simSec": 12.12,
+          "f": 0.176,
+          "z": 70.92,
+          "state": "play",
+          "beforeFirstDeath": true
+        },
+        {
+          "el": "#prompt",
+          "text": "Swallowed by an umbral wall",
+          "firstClockT": 29.85,
+          "gameElapsed": 13.85,
+          "simSec": 13.85,
+          "f": 0.187,
+          "z": 75.78,
+          "state": "dead",
+          "beforeFirstDeath": false
+        },
+        {
+          "el": "#hint",
+          "text": "The umbral wall swallowed Foto's light.",
+          "firstClockT": 29.85,
+          "gameElapsed": 13.85,
+          "simSec": 13.85,
+          "f": 0.187,
+          "z": 75.78,
+          "state": "dead",
+          "beforeFirstDeath": false
+        },
+        {
+          "el": "#hint",
+          "text": "Foto rekindles at the Hedgegate Lamp (levers and the sun stay as they were). Press E to wait for the next window.",
+          "firstClockT": 30.97,
+          "gameElapsed": 14.97,
+          "simSec": 14.97,
+          "f": 0.194,
+          "z": 58.39,
+          "state": "play",
+          "beforeFirstDeath": false
+        }
+      ],
+      "beatsBeforeFirstDeath": [
+        {
+          "el": "#prompt",
+          "text": "Press E: wait here (hold E to skip)",
+          "firstClockT": 16,
+          "gameElapsed": 0,
+          "simSec": 0,
+          "f": 0.1,
+          "z": 4,
+          "state": "play",
+          "beforeFirstDeath": true
+        },
+        {
+          "el": "#prompt",
+          "text": "Rest at the lamp (E) to skip",
+          "firstClockT": 16.87,
+          "gameElapsed": 0.87,
+          "simSec": 0.87,
+          "f": 0.105,
+          "z": 8.5,
+          "state": "play",
+          "beforeFirstDeath": true
+        },
+        {
+          "el": "#hint",
+          "text": "Hedgegate Lamp: Foto will rekindle here. Press E to wait for the sun to move.",
+          "firstClockT": 24.62,
+          "gameElapsed": 8.62,
+          "simSec": 8.62,
+          "f": 0.154,
+          "z": 51.9,
+          "state": "play",
+          "beforeFirstDeath": true
+        },
+        {
+          "el": "#hint",
+          "text": "Foto is going dark! Get into the light!",
+          "firstClockT": 28.12,
+          "gameElapsed": 12.12,
+          "simSec": 12.12,
+          "f": 0.176,
+          "z": 70.92,
+          "state": "play",
+          "beforeFirstDeath": true
+        }
+      ]
+    },
+    "ab_idle10sThenHoldW": {
+      "label": "ab_idle10sThenHoldW",
+      "startClockT": 16,
+      "endClockT": 42.83,
+      "gameElapsed": 26.83,
+      "simSec": 26.83,
+      "endState": "play",
+      "firstDeath": {
+        "clockT": 39.85,
+        "gameElapsed": 23.85,
+        "simSec": 23.85,
+        "f": 0.249,
+        "z": 75.78,
+        "cause": "shade"
+      },
+      "beats": [
+        {
+          "el": "#hint",
+          "text": "Foto rekindles at the Hedgegate Lamp (levers and the sun stay as they were). Press E to wait for the next window.",
+          "firstClockT": 16,
+          "gameElapsed": 0,
+          "simSec": 0,
+          "f": 0.1,
+          "z": 4,
+          "state": "play",
+          "beforeFirstDeath": true
+        },
+        {
+          "el": "#prompt",
+          "text": "Press E: wait here (hold E to skip)",
+          "firstClockT": 16.02,
+          "gameElapsed": 0.02,
+          "simSec": 0.02,
+          "f": 0.1,
+          "z": 4,
+          "state": "play",
+          "beforeFirstDeath": true
+        },
+        {
+          "el": "#prompt",
+          "text": "Rest at the lamp (E) to skip",
+          "firstClockT": 26.87,
+          "gameElapsed": 10.87,
+          "simSec": 10.87,
+          "f": 0.168,
+          "z": 8.5,
+          "state": "play",
+          "beforeFirstDeath": true
+        },
+        {
+          "el": "#hint",
+          "text": "Hedgegate Lamp: Foto will rekindle here. Press E to wait for the sun to move.",
+          "firstClockT": 34.62,
+          "gameElapsed": 18.62,
+          "simSec": 18.62,
+          "f": 0.216,
+          "z": 51.9,
+          "state": "play",
+          "beforeFirstDeath": true
+        },
+        {
+          "el": "#hint",
+          "text": "Foto is going dark! Get into the light!",
+          "firstClockT": 38.12,
+          "gameElapsed": 22.12,
+          "simSec": 22.12,
+          "f": 0.238,
+          "z": 70.92,
+          "state": "play",
+          "beforeFirstDeath": true
+        },
+        {
+          "el": "#prompt",
+          "text": "Swallowed by an umbral wall",
+          "firstClockT": 39.85,
+          "gameElapsed": 23.85,
+          "simSec": 23.85,
+          "f": 0.249,
+          "z": 75.78,
+          "state": "dead",
+          "beforeFirstDeath": false
+        },
+        {
+          "el": "#hint",
+          "text": "The umbral wall swallowed Foto's light.",
+          "firstClockT": 39.85,
+          "gameElapsed": 23.85,
+          "simSec": 23.85,
+          "f": 0.249,
+          "z": 75.78,
+          "state": "dead",
+          "beforeFirstDeath": false
+        }
+      ],
+      "beatsBeforeFirstDeath": [
+        {
+          "el": "#hint",
+          "text": "Foto rekindles at the Hedgegate Lamp (levers and the sun stay as they were). Press E to wait for the next window.",
+          "firstClockT": 16,
+          "gameElapsed": 0,
+          "simSec": 0,
+          "f": 0.1,
+          "z": 4,
+          "state": "play",
+          "beforeFirstDeath": true
+        },
+        {
+          "el": "#prompt",
+          "text": "Press E: wait here (hold E to skip)",
+          "firstClockT": 16.02,
+          "gameElapsed": 0.02,
+          "simSec": 0.02,
+          "f": 0.1,
+          "z": 4,
+          "state": "play",
+          "beforeFirstDeath": true
+        },
+        {
+          "el": "#prompt",
+          "text": "Rest at the lamp (E) to skip",
+          "firstClockT": 26.87,
+          "gameElapsed": 10.87,
+          "simSec": 10.87,
+          "f": 0.168,
+          "z": 8.5,
+          "state": "play",
+          "beforeFirstDeath": true
+        },
+        {
+          "el": "#hint",
+          "text": "Hedgegate Lamp: Foto will rekindle here. Press E to wait for the sun to move.",
+          "firstClockT": 34.62,
+          "gameElapsed": 18.62,
+          "simSec": 18.62,
+          "f": 0.216,
+          "z": 51.9,
+          "state": "play",
+          "beforeFirstDeath": true
+        },
+        {
+          "el": "#hint",
+          "text": "Foto is going dark! Get into the light!",
+          "firstClockT": 38.12,
+          "gameElapsed": 22.12,
+          "simSec": 22.12,
+          "f": 0.238,
+          "z": 70.92,
+          "state": "play",
+          "beforeFirstDeath": true
+        }
+      ]
+    },
+    "c_restAtLamp": {
+      "label": "c_restAtLamp",
+      "startClockT": 16,
+      "endClockT": 76.1,
+      "gameElapsed": 60.1,
+      "simSec": 5.1,
+      "endState": "play",
+      "restPressedWaiting": true,
+      "restPressedResting": false,
+      "firstDeath": null,
+      "beats": [
+        {
+          "el": "#hint",
+          "text": "Foto rekindles at the Hedgegate Lamp (levers and the sun stay as they were). Press E to wait for the next window.",
+          "firstClockT": 16,
+          "gameElapsed": 0,
+          "simSec": 0,
+          "f": 0.1,
+          "z": 4,
+          "state": "play",
+          "beforeFirstDeath": true
+        },
+        {
+          "el": "#prompt",
+          "text": "Press E: wait here (hold E to skip)",
+          "firstClockT": 16.08,
+          "gameElapsed": 0.08,
+          "simSec": 0.08,
+          "f": 0.101,
+          "z": 4,
+          "state": "play",
+          "beforeFirstDeath": true
+        },
+        {
+          "el": "#prompt",
+          "text": "Waiting... (E or move to stop)",
+          "firstClockT": 16.5,
+          "gameElapsed": 0.5,
+          "simSec": 0.13,
+          "f": 0.103,
+          "z": 4,
+          "state": "play",
+          "beforeFirstDeath": true
+        },
+        {
+          "el": "#hint",
+          "text": "Foto waits by the lamp: time flows faster. Move or press E to stop.",
+          "firstClockT": 16.5,
+          "gameElapsed": 0.5,
+          "simSec": 0.13,
+          "f": 0.103,
+          "z": 4,
+          "state": "play",
+          "beforeFirstDeath": true
+        }
+      ],
+      "beatsBeforeFirstDeath": [
+        {
+          "el": "#hint",
+          "text": "Foto rekindles at the Hedgegate Lamp (levers and the sun stay as they were). Press E to wait for the next window.",
+          "firstClockT": 16,
+          "gameElapsed": 0,
+          "simSec": 0,
+          "f": 0.1,
+          "z": 4,
+          "state": "play",
+          "beforeFirstDeath": true
+        },
+        {
+          "el": "#prompt",
+          "text": "Press E: wait here (hold E to skip)",
+          "firstClockT": 16.08,
+          "gameElapsed": 0.08,
+          "simSec": 0.08,
+          "f": 0.101,
+          "z": 4,
+          "state": "play",
+          "beforeFirstDeath": true
+        },
+        {
+          "el": "#prompt",
+          "text": "Waiting... (E or move to stop)",
+          "firstClockT": 16.5,
+          "gameElapsed": 0.5,
+          "simSec": 0.13,
+          "f": 0.103,
+          "z": 4,
+          "state": "play",
+          "beforeFirstDeath": true
+        },
+        {
+          "el": "#hint",
+          "text": "Foto waits by the lamp: time flows faster. Move or press E to stop.",
+          "firstClockT": 16.5,
+          "gameElapsed": 0.5,
+          "simSec": 0.13,
+          "f": 0.103,
+          "z": 4,
+          "state": "play",
+          "beforeFirstDeath": true
+        }
+      ]
+    },
+    "distinctBeats": [
+      {
+        "el": "#prompt",
+        "text": "Press E: wait here (hold E to skip)",
+        "firstSeenIn": [
+          "a_idle10s",
+          "b_holdW",
+          "ab_idle10sThenHoldW",
+          "c_restAtLamp"
+        ],
+        "earliestGameElapsed": 0,
+        "earliestClockT": 16,
+        "seenBeforeFirstDeathInWalk": true
+      },
+      {
+        "el": "#hint",
+        "text": "Foto rekindles at the Hedgegate Lamp (levers and the sun stay as they were). Press E to wait for the next window.",
+        "firstSeenIn": [
+          "b_holdW",
+          "ab_idle10sThenHoldW",
+          "c_restAtLamp"
+        ],
+        "earliestGameElapsed": 0,
+        "earliestClockT": 16,
+        "seenBeforeFirstDeathInWalk": true
+      },
+      {
+        "el": "#prompt",
+        "text": "Waiting... (E or move to stop)",
+        "firstSeenIn": [
+          "c_restAtLamp"
+        ],
+        "earliestGameElapsed": 0.5,
+        "earliestClockT": 16.5,
+        "seenBeforeFirstDeathInWalk": false
+      },
+      {
+        "el": "#hint",
+        "text": "Foto waits by the lamp: time flows faster. Move or press E to stop.",
+        "firstSeenIn": [
+          "c_restAtLamp"
+        ],
+        "earliestGameElapsed": 0.5,
+        "earliestClockT": 16.5,
+        "seenBeforeFirstDeathInWalk": false
+      },
+      {
+        "el": "#prompt",
+        "text": "Rest at the lamp (E) to skip",
+        "firstSeenIn": [
+          "b_holdW",
+          "ab_idle10sThenHoldW"
+        ],
+        "earliestGameElapsed": 0.87,
+        "earliestClockT": 16.87,
+        "seenBeforeFirstDeathInWalk": true
+      },
+      {
+        "el": "#hint",
+        "text": "Hedgegate Lamp: Foto will rekindle here. Press E to wait for the sun to move.",
+        "firstSeenIn": [
+          "b_holdW",
+          "ab_idle10sThenHoldW"
+        ],
+        "earliestGameElapsed": 8.62,
+        "earliestClockT": 24.62,
+        "seenBeforeFirstDeathInWalk": true
+      },
+      {
+        "el": "#hint",
+        "text": "Foto is going dark! Get into the light!",
+        "firstSeenIn": [
+          "b_holdW",
+          "ab_idle10sThenHoldW"
+        ],
+        "earliestGameElapsed": 12.12,
+        "earliestClockT": 28.12,
+        "seenBeforeFirstDeathInWalk": true
+      },
+      {
+        "el": "#prompt",
+        "text": "Swallowed by an umbral wall",
+        "firstSeenIn": [
+          "b_holdW",
+          "ab_idle10sThenHoldW"
+        ],
+        "earliestGameElapsed": 13.85,
+        "earliestClockT": 29.85,
+        "seenBeforeFirstDeathInWalk": false
+      },
+      {
+        "el": "#hint",
+        "text": "The umbral wall swallowed Foto's light.",
+        "firstSeenIn": [
+          "b_holdW",
+          "ab_idle10sThenHoldW"
+        ],
+        "earliestGameElapsed": 13.85,
+        "earliestClockT": 29.85,
+        "seenBeforeFirstDeathInWalk": false
+      }
+    ],
+    "beatsBeforeFirstDeath_holdW": [
+      {
+        "el": "#prompt",
+        "text": "Press E: wait here (hold E to skip)",
+        "firstClockT": 16,
+        "gameElapsed": 0,
+        "simSec": 0,
+        "f": 0.1,
+        "z": 4,
+        "state": "play",
+        "beforeFirstDeath": true
+      },
+      {
+        "el": "#prompt",
+        "text": "Rest at the lamp (E) to skip",
+        "firstClockT": 16.87,
+        "gameElapsed": 0.87,
+        "simSec": 0.87,
+        "f": 0.105,
+        "z": 8.5,
+        "state": "play",
+        "beforeFirstDeath": true
+      },
+      {
+        "el": "#hint",
+        "text": "Hedgegate Lamp: Foto will rekindle here. Press E to wait for the sun to move.",
+        "firstClockT": 24.62,
+        "gameElapsed": 8.62,
+        "simSec": 8.62,
+        "f": 0.154,
+        "z": 51.9,
+        "state": "play",
+        "beforeFirstDeath": true
+      },
+      {
+        "el": "#hint",
+        "text": "Foto is going dark! Get into the light!",
+        "firstClockT": 28.12,
+        "gameElapsed": 12.12,
+        "simSec": 12.12,
+        "f": 0.176,
+        "z": 70.92,
+        "state": "play",
+        "beforeFirstDeath": true
+      }
+    ],
+    "beatsBeforeFirstDeath_idleThenWalk": [
+      {
+        "el": "#hint",
+        "text": "Foto rekindles at the Hedgegate Lamp (levers and the sun stay as they were). Press E to wait for the next window.",
+        "firstClockT": 16,
+        "gameElapsed": 0,
+        "simSec": 0,
+        "f": 0.1,
+        "z": 4,
+        "state": "play",
+        "beforeFirstDeath": true
+      },
+      {
+        "el": "#prompt",
+        "text": "Press E: wait here (hold E to skip)",
+        "firstClockT": 16.02,
+        "gameElapsed": 0.02,
+        "simSec": 0.02,
+        "f": 0.1,
+        "z": 4,
+        "state": "play",
+        "beforeFirstDeath": true
+      },
+      {
+        "el": "#prompt",
+        "text": "Rest at the lamp (E) to skip",
+        "firstClockT": 26.87,
+        "gameElapsed": 10.87,
+        "simSec": 10.87,
+        "f": 0.168,
+        "z": 8.5,
+        "state": "play",
+        "beforeFirstDeath": true
+      },
+      {
+        "el": "#hint",
+        "text": "Hedgegate Lamp: Foto will rekindle here. Press E to wait for the sun to move.",
+        "firstClockT": 34.62,
+        "gameElapsed": 18.62,
+        "simSec": 18.62,
+        "f": 0.216,
+        "z": 51.9,
+        "state": "play",
+        "beforeFirstDeath": true
+      },
+      {
+        "el": "#hint",
+        "text": "Foto is going dark! Get into the light!",
+        "firstClockT": 38.12,
+        "gameElapsed": 22.12,
+        "simSec": 22.12,
+        "f": 0.238,
+        "z": 70.92,
+        "state": "play",
+        "beforeFirstDeath": true
+      }
+    ]
+  },
+  "S2": {
+    "totalDeaths": 3,
+    "attempts": [
+      {
+        "attempt": 1,
+        "startPos": [
+          21000,
+          0,
+          4
+        ],
+        "startF": 0.101,
+        "startClockT": 16.08,
+        "endState": "dead",
+        "endZ": 75.78,
+        "endX": 21000,
+        "endClockT": 29.93,
+        "endF": 0.187,
+        "simSec": 13.85,
+        "minMeter": 0,
+        "cause": "shade",
+        "deathsCounter": 1,
+        "hintAtDeath": "The umbral wall swallowed Foto's light.",
+        "promptAtDeath": "Swallowed by an umbral wall",
+        "deadPanelTextImmediate": "Foto went dark The umbral wall swallowed Foto's light. Foto will rekindle at the Hedgegate Lamp. Rekindle",
+        "deadPanelVisibleImmediate": false,
+        "deadPanelTextAfter2s": "Foto went dark The umbral wall swallowed Foto's light. Foto will rekindle at the Hedgegate Lamp. Rekindle",
+        "deadPanelVisibleAfter2s": false,
+        "hintAfter2s": "Foto rekindles at the Hedgegate Lamp (levers and the sun stay as they were). Press E to wait for the next window.",
+        "respawn": {
+          "state": "play",
+          "pos": [
+            21003,
+            0,
+            58.36
+          ],
+          "meter": 100,
+          "status": "lamp",
+          "fBefore": 0.2,
+          "fAfter": 0.201,
+          "fAdvancedOnRespawn": 0.001,
+          "fAdvancedTotalAttempt": 0.1,
+          "clockTDeltaOnRespawn": 0.17,
+          "hint": "Foto rekindles at the Hedgegate Lamp (levers and the sun stay as they were). Press E to wait for the next window.",
+          "prompt": "Press E: wait here (hold E to skip)",
+          "checkpoint": "Hedgegate Lamp"
+        },
+        "hintHasRestWording": true
+      },
+      {
+        "attempt": 2,
+        "startPos": [
+          21003,
+          0,
+          58.36
+        ],
+        "startF": 0.201,
+        "startClockT": 32.1,
+        "endState": "dead",
+        "endZ": 75.82,
+        "endX": 21003,
+        "endClockT": 36.25,
+        "endF": 0.227,
+        "simSec": 4.15,
+        "minMeter": 0,
+        "cause": "shade",
+        "deathsCounter": 2,
+        "hintAtDeath": "The umbral wall swallowed Foto's light.",
+        "promptAtDeath": "Swallowed by an umbral wall",
+        "deadPanelTextImmediate": "Foto went dark The umbral wall swallowed Foto's light. Foto will rekindle at the Hedgegate Lamp. Rekindle",
+        "deadPanelVisibleImmediate": false,
+        "deadPanelTextAfter2s": "Foto went dark The umbral wall swallowed Foto's light. Foto will rekindle at the Hedgegate Lamp. Rekindle",
+        "deadPanelVisibleAfter2s": false,
+        "hintAfter2s": "Foto rekindles at the Hedgegate Lamp (levers and the sun stay as they were). Press E to wait for the next window.",
+        "respawn": {
+          "state": "play",
+          "pos": [
+            21003,
+            0,
+            58.36
+          ],
+          "meter": 100,
+          "status": "lamp",
+          "fBefore": 0.239,
+          "fAfter": 0.24,
+          "fAdvancedOnRespawn": 0.001,
+          "fAdvancedTotalAttempt": 0.039,
+          "clockTDeltaOnRespawn": 0.17,
+          "hint": "Foto rekindles at the Hedgegate Lamp (levers and the sun stay as they were). Press E to wait for the next window.",
+          "prompt": "Press E: wait here (hold E to skip)",
+          "checkpoint": "Hedgegate Lamp"
+        },
+        "hintHasRestWording": true
+      },
+      {
+        "attempt": 3,
+        "startPos": [
+          21003,
+          0,
+          58.36
+        ],
+        "startF": 0.24,
+        "startClockT": 38.42,
+        "endState": "dead",
+        "endZ": 75.82,
+        "endX": 21003,
+        "endClockT": 42.57,
+        "endF": 0.266,
+        "simSec": 4.15,
+        "minMeter": 0,
+        "cause": "shade",
+        "deathsCounter": 3,
+        "hintAtDeath": "The umbral wall swallowed Foto's light.",
+        "promptAtDeath": "Swallowed by an umbral wall",
+        "deadPanelTextImmediate": "Foto went dark The umbral wall swallowed Foto's light. Foto will rekindle at the Hedgegate Lamp. Rekindle",
+        "deadPanelVisibleImmediate": false,
+        "deadPanelTextAfter2s": "Foto went dark The umbral wall swallowed Foto's light. Foto will rekindle at the Hedgegate Lamp. Rekindle",
+        "deadPanelVisibleAfter2s": false,
+        "hintAfter2s": "Foto rekindles at the Hedgegate Lamp (levers and the sun stay as they were). Press E to wait for the next window.",
+        "respawn": {
+          "state": "play",
+          "pos": [
+            21003,
+            0,
+            58.36
+          ],
+          "meter": 100,
+          "status": "lamp",
+          "fBefore": 0.279,
+          "fAfter": 0.28,
+          "fAdvancedOnRespawn": 0.001,
+          "fAdvancedTotalAttempt": 0.039,
+          "clockTDeltaOnRespawn": 0.17,
+          "hint": "Foto rekindles at the Hedgegate Lamp (levers and the sun stay as they were). Press E to wait for the next window.",
+          "prompt": "Press E: wait here (hold E to skip)",
+          "checkpoint": "Hedgegate Lamp"
+        },
+        "hintHasRestWording": true
+      }
+    ],
+    "secondAttemptBehavesIdentically": true,
+    "taughtToWaitByHint": true,
+    "taughtToWaitAny": true,
+    "restMentions": [
+      {
+        "attempt": 1,
+        "where": "respawnHint",
+        "text": "Foto rekindles at the Hedgegate Lamp (levers and the sun stay as they were). Press E to wait for the next window."
+      },
+      {
+        "attempt": 1,
+        "where": "respawnPrompt",
+        "text": "Press E: wait here (hold E to skip)"
+      },
+      {
+        "attempt": 2,
+        "where": "respawnHint",
+        "text": "Foto rekindles at the Hedgegate Lamp (levers and the sun stay as they were). Press E to wait for the next window."
+      },
+      {
+        "attempt": 2,
+        "where": "respawnPrompt",
+        "text": "Press E: wait here (hold E to skip)"
+      },
+      {
+        "attempt": 3,
+        "where": "respawnHint",
+        "text": "Foto rekindles at the Hedgegate Lamp (levers and the sun stay as they were). Press E to wait for the next window."
+      },
+      {
+        "attempt": 3,
+        "where": "respawnPrompt",
+        "text": "Press E: wait here (hold E to skip)"
+      }
+    ]
+  },
+  "S3": {
+    "spine": {
+      "crossedAlive": true,
+      "z": 56.08,
+      "minMeter": 100,
+      "meterAtLamp": 100,
+      "statusAtLamp": "lamp",
+      "clockT": 21.93,
+      "f": 0.137,
+      "simSec": 5.85
+    },
+    "hedgesContinuous": {
+      "crossedAlive": false,
+      "endState": "dead",
+      "z": 95.29,
+      "minMeter": 0,
+      "cause": "shade",
+      "status": "shade",
+      "clockT": 27.67,
+      "f": 0.173
+    },
+    "hedgesFromLampFullMeter": {
+      "startMeter": 100,
+      "crossedAlive": false,
+      "endState": "dead",
+      "z": 95.29,
+      "minMeter": 0,
+      "cause": "shade",
+      "status": "shade",
+      "hitUmbralZone": false,
+      "simSec": 5.77
+    }
+  },
+  "S4": {
+    "solverMargin": 25,
+    "solverOk": true,
+    "planStepCount": 92,
+    "executedStepCount": 92,
+    "spineClear": {
+      "cleared": true,
+      "waitSteps": 1,
+      "realSecWaiting": 0.02,
+      "f": 0.102,
+      "clockT": 16.28,
+      "meter": 100,
+      "status": "lamp"
+    },
+    "goalReached": true,
+    "levelDoneShown": true,
+    "endState": "levelwon",
+    "endPos": [
+      21000.04,
+      0,
+      305.05
+    ],
+    "endF": 0.967,
+    "endClockT": 154.77,
+    "endMeter": 98.12,
+    "overallMinMeter": 90.35,
+    "lamps": [
+      {
+        "name": "Hedgegate Lamp",
+        "lampZ": 56,
+        "firstArrival": {
+          "tag": "start",
+          "meter": 100,
+          "f": 0.101,
+          "clockT": 16.08,
+          "status": "lamp",
+          "pos": [
+            21000,
+            0,
+            4
+          ]
+        },
+        "depart": {
+          "tag": "afterSpineWait",
+          "meter": 100,
+          "f": 0.102,
+          "clockT": 16.28,
+          "status": "lamp"
+        }
+      },
+      {
+        "name": "Meadow Stone",
+        "lampZ": 120,
+        "firstArrival": {
+          "tag": "pass",
+          "meter": 100,
+          "f": 0.263,
+          "clockT": 42.15,
+          "status": "lamp",
+          "pos": [
+            20999.96,
+            0,
+            116.87
+          ]
+        },
+        "depart": null
+      },
+      {
+        "name": "Ledge Lamp",
+        "lampZ": 184,
+        "firstArrival": {
+          "tag": "pass",
+          "meter": 100,
+          "f": 0.352,
+          "clockT": 56.35,
+          "status": "lamp",
+          "pos": [
+            21000,
+            0,
+            180.87
+          ]
+        },
+        "depart": null
+      },
+      {
+        "name": "Bloom Lamp",
+        "lampZ": 240,
+        "firstArrival": {
+          "tag": "afterTunnelGuardWait",
+          "meter": 100,
+          "f": 0.823,
+          "clockT": 131.63,
+          "status": "lamp",
+          "pos": [
+            21000,
+            0,
+            183.58
+          ]
+        },
+        "depart": null
+      },
+      {
+        "name": "Dawn Shrine",
+        "lampZ": 4,
+        "firstArrival": {
+          "tag": "pass",
+          "meter": 100,
+          "f": 0.102,
+          "clockT": 16.3,
+          "status": "lamp",
+          "pos": [
+            21000,
+            0,
+            4.02
+          ]
+        },
+        "depart": null
+      }
+    ],
+    "waitsExecuted": [
+      {
+        "reason": "ledge_tunnel_guard",
+        "pos": [
+          21000,
+          0,
+          183.58
+        ],
+        "atLamp": true,
+        "usedRest": true,
+        "startClockT": 56.83,
+        "endClockT": 131.63,
+        "endF": 0.823,
+        "steps": 374
+      }
+    ],
+    "firstFailure": null
+  },
+  "S5": {
+    "groundAudit": {
+      "centerMinY": 0,
+      "centerMaxY": 4,
+      "allMinY": -12,
+      "allMaxY": 4,
+      "centerNullZs": [],
+      "heightAnomalies": [
+        {
+          "x": 20993.4,
+          "z": 4,
+          "y": -12
+        },
+        {
+          "x": 20997.4,
+          "z": 4,
+          "y": 2.6
+        },
+        {
+          "x": 21005.4,
+          "z": 4,
+          "y": 2.6
+        },
+        {
+          "x": 21009.4,
+          "z": 4,
+          "y": -12
+        },
+        {
+          "x": 20993.4,
+          "z": 6,
+          "y": -12
+        },
+        {
+          "x": 20997.4,
+          "z": 6,
+          "y": 2.6
+        },
+        {
+          "x": 21005.4,
+          "z": 6,
+          "y": 2.6
+        },
+        {
+          "x": 21009.4,
+          "z": 6,
+          "y": -12
+        },
+        {
+          "x": 20993.4,
+          "z": 8,
+          "y": -12
+        },
+        {
+          "x": 20997.4,
+          "z": 8,
+          "y": 2.6
+        },
+        {
+          "x": 21005.4,
+          "z": 8,
+          "y": 2.6
+        },
+        {
+          "x": 21009.4,
+          "z": 8,
+          "y": -12
+        },
+        {
+          "x": 20993.4,
+          "z": 10,
+          "y": -12
+        },
+        {
+          "x": 20997.4,
+          "z": 10,
+          "y": 2.6
+        },
+        {
+          "x": 21005.4,
+          "z": 10,
+          "y": 2.6
+        },
+        {
+          "x": 21009.4,
+          "z": 10,
+          "y": -12
+        },
+        {
+          "x": 20993.4,
+          "z": 12,
+          "y": -12
+        },
+        {
+          "x": 20997.4,
+          "z": 12,
+          "y": 2.6
+        },
+        {
+          "x": 21005.4,
+          "z": 12,
+          "y": 2.6
+        },
+        {
+          "x": 21009.4,
+          "z": 12,
+          "y": -12
+        }
+      ],
+      "hasHeightChange": true,
+      "hasPit": true
+    },
+    "jumpAudit": {
+      "jumpMaxY": 1.33,
+      "jumpAirSec": 0.65,
+      "expDiffsShadeToSunCount": 1,
+      "expDiffsSample": [
+        {
+          "f": 0.72,
+          "z": 304,
+          "eLow": 0.08,
+          "eHigh": 1
+        }
+      ],
+      "spineWithJumping": {
+        "endState": "play",
+        "z": 56.07,
+        "minMeter": 100,
+        "cause": null
+      },
+      "hedgeWithJumping": {
+        "endState": "dead",
+        "z": 76.28,
+        "maxY": 2.08,
+        "cause": "shade"
+      },
+      "jumpChangesOutcome": true,
+      "jumpRequired": false
+    },
+    "interactAudit": {
+      "interactables": [],
+      "lampCount": 5,
+      "worldSwitches": [],
+      "worldIntersCount": null,
+      "onlyLampsInteractable": true,
+      "hasLevers": false,
+      "interactAtLamp1": {
+        "nearestInter": null,
+        "waiting": false,
+        "resting": false,
+        "status": "lamp"
+      },
+      "restAtLamp1": {
+        "waiting": true,
+        "resting": false,
+        "status": "lamp"
+      },
+      "interactMidCorridor": {
+        "nearestInter": null,
+        "waiting": false,
+        "resting": false
+      },
+      "useInteractRequired": false,
+      "lampWaitRequired": true
+    },
+    "verdict": {
+      "jumpRequired": false,
+      "useInteractRequired": false,
+      "summary": "Flat corridor (y=0..4, no pits/elevations/levers). Jump is NOT required and did not bypass Spine (play at z=56.07) or umbral hedge (dead at z=76.28). G.nearestInter() found 0 distinct label(s): none. At Dawn Shrine: G.interact()->waiting=false, G.press('rest')->waiting=true."
+    }
+  },
+  "S6": {
+    "a_nightRest": {
+      "startClockT": 16.08,
+      "startF": 0.101,
+      "steps": 1136,
+      "maxClockT": 199.88,
+      "maxF": 1.249,
+      "sawNight": true,
+      "wrapped": true,
+      "sawNextDawnClear": true,
+      "minMeterDuringNight": 100,
+      "diedDuringNight": false,
+      "meterZeroAlive": false,
+      "autoStops": [],
+      "afterNight": {
+        "state": "play",
+        "clockT": 43.28,
+        "f": 0.271,
+        "meter": 100,
+        "status": "lamp",
+        "pos": [
+          21000,
+          0,
+          4
+        ]
+      },
+      "continueToHedgegate": {
+        "reached": true,
+        "stalled": false,
+        "steps": 553,
+        "minMeter": 100,
+        "state": "play",
+        "pos": [
+          21001.38,
+          0,
+          55.24
+        ]
+      },
+      "softLock": false
+    },
+    "b_umbralRespawn5x": {
+      "cycles": [
+        {
+          "death": {
+            "cycle": 1,
+            "state": "dead",
+            "cause": "shade",
+            "deaths": 1,
+            "z": 75.79,
+            "meter": 0,
+            "f": 0.191,
+            "meterZeroAlive": false
+          },
+          "respawn": {
+            "state": "play",
+            "pos": [
+              21003,
+              0,
+              58.36
+            ],
+            "meter": 100,
+            "status": "lamp",
+            "f": 0.192,
+            "checkpoint": "Hedgegate Lamp"
+          },
+          "stuck": false
+        },
+        {
+          "death": {
+            "cycle": 2,
+            "state": "dead",
+            "cause": "shade",
+            "deaths": 2,
+            "z": 75.82,
+            "meter": 0,
+            "f": 0.218,
+            "meterZeroAlive": false
+          },
+          "respawn": {
+            "state": "play",
+            "pos": [
+              21003,
+              0,
+              58.36
+            ],
+            "meter": 100,
+            "status": "lamp",
+            "f": 0.219,
+            "checkpoint": "Hedgegate Lamp"
+          },
+          "stuck": false
+        },
+        {
+          "death": {
+            "cycle": 3,
+            "state": "dead",
+            "cause": "shade",
+            "deaths": 3,
+            "z": 75.82,
+            "meter": 0,
+            "f": 0.245,
+            "meterZeroAlive": false
+          },
+          "respawn": {
+            "state": "play",
+            "pos": [
+              21003,
+              0,
+              58.36
+            ],
+            "meter": 100,
+            "status": "lamp",
+            "f": 0.246,
+            "checkpoint": "Hedgegate Lamp"
+          },
+          "stuck": false
+        },
+        {
+          "death": {
+            "cycle": 4,
+            "state": "dead",
+            "cause": "shade",
+            "deaths": 4,
+            "z": 75.82,
+            "meter": 0,
+            "f": 0.272,
+            "meterZeroAlive": false
+          },
+          "respawn": {
+            "state": "play",
+            "pos": [
+              21003,
+              0,
+              58.36
+            ],
+            "meter": 100,
+            "status": "lamp",
+            "f": 0.273,
+            "checkpoint": "Hedgegate Lamp"
+          },
+          "stuck": false
+        },
+        {
+          "death": {
+            "cycle": 5,
+            "state": "dead",
+            "cause": "shade",
+            "deaths": 5,
+            "z": 75.82,
+            "meter": 0,
+            "f": 0.299,
+            "meterZeroAlive": false
+          },
+          "respawn": {
+            "state": "play",
+            "pos": [
+              21003,
+              0,
+              58.36
+            ],
+            "meter": 100,
+            "status": "lamp",
+            "f": 0.3,
+            "checkpoint": "Hedgegate Lamp"
+          },
+          "stuck": false
+        }
+      ],
+      "softLock": false
+    },
+    "c_ledgeOverwait": {
+      "initialCheckpoint": "Ledge Lamp",
+      "afterOverwait": {
+        "f": 1.021,
+        "clockT": 163.33,
+        "tunnelMinExp": 0,
+        "sawEveningOpen": true,
+        "wrapped": false,
+        "meter": 100,
+        "status": "lamp"
+      },
+      "darkAttempt": {
+        "reached": false,
+        "stalled": false,
+        "steps": 333,
+        "minMeter": 0,
+        "state": "dead",
+        "pos": [
+          21001.51,
+          0,
+          215.11
+        ],
+        "cause": "night",
+        "f": 1.056
+      },
+      "respawnSnap": {
+        "state": "play",
+        "pos": [
+          21001.64,
+          0,
+          185.6
+        ],
+        "meter": 100,
+        "status": "lamp",
+        "f": 1.057,
+        "checkpoint": "Ledge Lamp"
+      },
+      "recovery": {
+        "attempted": true,
+        "tunnelReopened": true,
+        "reachedBloomLamp": true,
+        "waitSteps": 813,
+        "reopenedF": 0.823,
+        "reopenedClockT": 131.65,
+        "crossResult": {
+          "reached": true,
+          "stalled": false,
+          "steps": 579,
+          "minMeter": 100,
+          "state": "play",
+          "pos": [
+            21001.4,
+            0,
+            239.28
+          ]
+        }
+      },
+      "softLock": false
+    },
+    "d_cloudLaneRespawn": {
+      "checkpointBefore": "Meadow Stone",
+      "diedStandingInCloud": true,
+      "respawnTriggeredInShade": true,
+      "beforeRespawn": {
+        "state": "dead",
+        "pos": [
+          21001.4,
+          0,
+          151.93
+        ],
+        "meter": 0,
+        "minMeter": 0,
+        "shadeSec": 4.87,
+        "cause": "shade",
+        "f": 0.534,
+        "meterZeroAlive": false
+      },
+      "afterRespawn": {
+        "state": "play",
+        "pos": [
+          21003,
+          0,
+          122.36
+        ],
+        "meter": 100,
+        "status": "lamp",
+        "f": 0.535,
+        "checkpoint": "Meadow Stone"
+      },
+      "postRespawnWalk": {
+        "reached": true,
+        "stalled": false,
+        "steps": 104,
+        "minMeter": 98.35,
+        "state": "play",
+        "pos": [
+          21001.52,
+          0,
+          131.59
+        ]
+      },
+      "softLock": false
+    },
+    "e_corridorBounds": {
+      "sideways": [
+        {
+          "label": "r1_corridor",
+          "z": 12,
+          "xRangeRel": [
+            -3.04,
+            0.24
+          ],
+          "holdA": {
+            "minDx": 0,
+            "maxDx": 0.24,
+            "endDx": 0.24,
+            "endZ": 12,
+            "minY": 0,
+            "state": "play",
+            "meter": 100,
+            "meterZeroAlive": false
+          },
+          "holdD": {
+            "minDx": -3.04,
+            "maxDx": 0.2,
+            "endDx": -3.04,
+            "endZ": 12,
+            "minY": 0,
+            "state": "play",
+            "meter": 100,
+            "meterZeroAlive": false
+          },
+          "escaped": false
+        },
+        {
+          "label": "r1_spineWall",
+          "z": 36,
+          "xRangeRel": [
+            -3.04,
+            0.24
+          ],
+          "holdA": {
+            "minDx": -0.2,
+            "maxDx": 0.24,
+            "endDx": 0.24,
+            "endZ": 36,
+            "minY": 0,
+            "state": "play",
+            "meter": 100,
+            "meterZeroAlive": false
+          },
+          "holdD": {
+            "minDx": -3.04,
+            "maxDx": 0.2,
+            "endDx": -3.04,
+            "endZ": 36,
+            "minY": 0,
+            "state": "play",
+            "meter": 100,
+            "meterZeroAlive": false
+          },
+          "escaped": false
+        },
+        {
+          "label": "r2_hedgesWide",
+          "z": 68,
+          "xRangeRel": [
+            -11.04,
+            8.24
+          ],
+          "holdA": {
+            "minDx": -0.2,
+            "maxDx": 8.24,
+            "endDx": 8.24,
+            "endZ": 68,
+            "minY": 0,
+            "state": "play",
+            "meter": 100,
+            "meterZeroAlive": false
+          },
+          "holdD": {
+            "minDx": -11.04,
+            "maxDx": 0.2,
+            "endDx": -11.04,
+            "endZ": 68,
+            "minY": 0,
+            "state": "play",
+            "meter": 100,
+            "meterZeroAlive": false
+          },
+          "escaped": false
+        },
+        {
+          "label": "r3_meadow",
+          "z": 150,
+          "xRangeRel": [
+            -7.04,
+            4.24
+          ],
+          "holdA": {
+            "minDx": -0.2,
+            "maxDx": 4.24,
+            "endDx": 4.24,
+            "endZ": 150,
+            "minY": 0,
+            "state": "play",
+            "meter": 100,
+            "meterZeroAlive": false
+          },
+          "holdD": {
+            "minDx": -7.04,
+            "maxDx": 0.2,
+            "endDx": -7.04,
+            "endZ": 150,
+            "minY": 0,
+            "state": "play",
+            "meter": 100,
+            "meterZeroAlive": false
+          },
+          "escaped": false
+        },
+        {
+          "label": "r4_tunnel",
+          "z": 210,
+          "xRangeRel": [
+            -3.04,
+            0.24
+          ],
+          "holdA": {
+            "minDx": -0.2,
+            "maxDx": 0.24,
+            "endDx": 0.24,
+            "endZ": 210,
+            "minY": 0,
+            "state": "play",
+            "meter": 100,
+            "meterZeroAlive": false
+          },
+          "holdD": {
+            "minDx": -3.04,
+            "maxDx": 0.2,
+            "endDx": -3.04,
+            "endZ": 210,
+            "minY": 0,
+            "state": "play",
+            "meter": 100,
+            "meterZeroAlive": false
+          },
+          "escaped": false
+        },
+        {
+          "label": "r5_bloomEntrance",
+          "z": 244,
+          "xRangeRel": [
+            -11.04,
+            8.24
+          ],
+          "holdA": {
+            "minDx": -0.2,
+            "maxDx": 8.24,
+            "endDx": 8.24,
+            "endZ": 244,
+            "minY": 0,
+            "state": "play",
+            "meter": 100,
+            "meterZeroAlive": false
+          },
+          "holdD": {
+            "minDx": -11.04,
+            "maxDx": 0.2,
+            "endDx": -11.04,
+            "endZ": 244,
+            "minY": 0,
+            "state": "play",
+            "meter": 100,
+            "meterZeroAlive": false
+          },
+          "escaped": false
+        },
+        {
+          "label": "r5_bloomMidGap",
+          "z": 274,
+          "xRangeRel": [
+            -11.04,
+            8.24
+          ],
+          "holdA": {
+            "minDx": -0.2,
+            "maxDx": 8.24,
+            "endDx": 8.24,
+            "endZ": 274,
+            "minY": 0,
+            "state": "play",
+            "meter": 100,
+            "meterZeroAlive": false
+          },
+          "holdD": {
+            "minDx": -11.04,
+            "maxDx": 0.2,
+            "endDx": -11.04,
+            "endZ": 274,
+            "minY": 0,
+            "state": "play",
+            "meter": 100,
+            "meterZeroAlive": false
+          },
+          "escaped": false
+        }
+      ],
+      "backWall": {
+        "minZ": 2.36,
+        "endPos": [
+          21000,
+          0,
+          2.36
+        ],
+        "state": "play",
+        "escaped": false
+      },
+      "diagonalPush": {
+        "dxRange": [
+          0,
+          0.24
+        ],
+        "endPos": [
+          21001.64,
+          0,
+          31.55
+        ],
+        "state": "play",
+        "escaped": false
+      },
+      "softLock": false
+    },
+    "softLocks": [],
+    "anySoftLockFound": false
+  },
+  "S7": {
+    "legend": "L=lamp (>=1.5), S=sun (>=0.62), d=dapple (0.26..0.62), .=shade (<=0.26)",
+    "meadow": {
+      "name": "meadow_center",
+      "x": 21001.4,
+      "zStart": 96,
+      "zEnd": 196,
+      "zStep": 2,
+      "baseF": 0.4,
+      "periodSec": 33,
+      "dtStep": 2,
+      "colCount": 51,
+      "overallShadeFraction": 0.233,
+      "completelyClearDt": [],
+      "rows": [
+        {
+          "dt": 0,
+          "clockT": 64.03,
+          "f": 0.4,
+          "strip": "SSSd....SSLLLLLSSSSSSSSSSSSSSSSSSSSSSSSSSSLLLLL....",
+          "shadeZRange": [
+            102,
+            196
+          ],
+          "shadeCount": 9
+        },
+        {
+          "dt": 2,
+          "clockT": 66.03,
+          "f": 0.413,
+          "strip": "SSSSSSSSSSLLLLLSSSSSSSSSSSSSSSSSSSSSSSSSSSLLLLL....",
+          "shadeZRange": [
+            190,
+            196
+          ],
+          "shadeCount": 4
+        },
+        {
+          "dt": 4,
+          "clockT": 68.03,
+          "f": 0.425,
+          "strip": "SSSSSSSSSSLLLLLSSSSSSSSSSSSSSSSSSSSSSSSSSSLLLLL....",
+          "shadeZRange": [
+            190,
+            196
+          ],
+          "shadeCount": 4
+        },
+        {
+          "dt": 6,
+          "clockT": 70.03,
+          "f": 0.438,
+          "strip": "SSSSSSSSSSLLLLLSSSSSSSSSSSSSSSSSSSSSSSSSSSLLLLL....",
+          "shadeZRange": [
+            190,
+            196
+          ],
+          "shadeCount": 4
+        },
+        {
+          "dt": 8,
+          "clockT": 72.03,
+          "f": 0.45,
+          "strip": "SSSSSSSSSSLLLLLSSSSSSSSSSSSSSSSSSSSSSSSSd.LLLLL....",
+          "shadeZRange": [
+            176,
+            196
+          ],
+          "shadeCount": 6
+        },
+        {
+          "dt": 10,
+          "clockT": 74.03,
+          "f": 0.463,
+          "strip": "SSSSSSSSSSLLLLLSSSSSSSSSSSSSSSSSSSSSS.....LLLLL....",
+          "shadeZRange": [
+            170,
+            196
+          ],
+          "shadeCount": 9
+        },
+        {
+          "dt": 12,
+          "clockT": 76.03,
+          "f": 0.475,
+          "strip": "SSSSSSSSSSLLLLLSSSSSSSSSSSSSSSSSSS......S.LLLLL....",
+          "shadeZRange": [
+            164,
+            196
+          ],
+          "shadeCount": 11
+        },
+        {
+          "dt": 14,
+          "clockT": 78.03,
+          "f": 0.488,
+          "strip": "SSSSSSSSSSLLLLLSSSSSSSSSSSSSSSS......S....LLLLL....",
+          "shadeZRange": [
+            158,
+            196
+          ],
+          "shadeCount": 14
+        },
+        {
+          "dt": 16,
+          "clockT": 80.03,
+          "f": 0.5,
+          "strip": "SSSSSSSSSSLLLLLSSSSSSSSSSSSS......S......SLLLLL....",
+          "shadeZRange": [
+            152,
+            196
+          ],
+          "shadeCount": 16
+        },
+        {
+          "dt": 18,
+          "clockT": 82.03,
+          "f": 0.513,
+          "strip": "SSSSSSSSSSLLLLLSSSSSSSSSS......d......dSSSLLLLL....",
+          "shadeZRange": [
+            146,
+            196
+          ],
+          "shadeCount": 18
+        },
+        {
+          "dt": 20,
+          "clockT": 84.03,
+          "f": 0.525,
+          "strip": "SSSSSSSSSSLLLLLSSSSSSS..............SSSSSSLLLLL....",
+          "shadeZRange": [
+            140,
+            196
+          ],
+          "shadeCount": 18
+        },
+        {
+          "dt": 22,
+          "clockT": 86.03,
+          "f": 0.538,
+          "strip": "SSSSSSSSSSLLLLLSSSS..............SSSSSSSSSLLLLL....",
+          "shadeZRange": [
+            134,
+            196
+          ],
+          "shadeCount": 18
+        },
+        {
+          "dt": 24,
+          "clockT": 88.03,
+          "f": 0.55,
+          "strip": "SSSSSSSSSSLLLLLS..............SSSSSSSSSSSSLLLLL....",
+          "shadeZRange": [
+            128,
+            196
+          ],
+          "shadeCount": 18
+        },
+        {
+          "dt": 26,
+          "clockT": 90.03,
+          "f": 0.563,
+          "strip": "SSSSSSSSSSLLLLL............SSSSSSSSSSSSSSSLLLLL....",
+          "shadeZRange": [
+            126,
+            196
+          ],
+          "shadeCount": 16
+        },
+        {
+          "dt": 28,
+          "clockT": 92.03,
+          "f": 0.575,
+          "strip": "SSSSSSSSSSLLLLL.........SSSSSSSSSSSSSSSSSSLLLLL....",
+          "shadeZRange": [
+            126,
+            196
+          ],
+          "shadeCount": 13
+        },
+        {
+          "dt": 30,
+          "clockT": 94.03,
+          "f": 0.588,
+          "strip": "SSSSSSSd..LLLLL......SSSSSSSSSSSSSSSSSSSSSLLLLL....",
+          "shadeZRange": [
+            110,
+            196
+          ],
+          "shadeCount": 13
+        },
+        {
+          "dt": 32,
+          "clockT": 96.03,
+          "f": 0.6,
+          "strip": "SSSSS.....LLLLL...SSSSSSSSSSSSSSSSSSSSSSSSLLLLL....",
+          "shadeZRange": [
+            106,
+            196
+          ],
+          "shadeCount": 12
+        },
+        {
+          "dt": 33,
+          "clockT": 97.03,
+          "f": 0.606,
+          "strip": "SSS......SLLLLL.SSSSSSSSSSSSSSSSSSSSSSSSSSLLLLL....",
+          "shadeZRange": [
+            102,
+            196
+          ],
+          "shadeCount": 11
+        }
+      ]
+    },
+    "bloomCenter": {
+      "name": "bloom_center",
+      "x": 21001.4,
+      "zStart": 236,
+      "zEnd": 316,
+      "zStep": 2,
+      "baseF": 0.72,
+      "periodSec": 27,
+      "dtStep": 2,
+      "colCount": 41,
+      "overallShadeFraction": 0.068,
+      "completelyClearDt": [
+        18,
+        20,
+        22,
+        24,
+        26,
+        27
+      ],
+      "rows": [
+        {
+          "dt": 0,
+          "clockT": 115.23,
+          "f": 0.72,
+          "strip": "LLLLLSSSSSSSSSSSSSSSSSSSSSSSS......SSSSSS",
+          "shadeZRange": [
+            294,
+            304
+          ],
+          "shadeCount": 6
+        },
+        {
+          "dt": 2,
+          "clockT": 117.23,
+          "f": 0.733,
+          "strip": "LLLLLSSSSSSSSSSSSSSSSSSSSS......SSSSSSSSS",
+          "shadeZRange": [
+            288,
+            298
+          ],
+          "shadeCount": 6
+        },
+        {
+          "dt": 4,
+          "clockT": 119.23,
+          "f": 0.745,
+          "strip": "LLLLLSSSSSSSSSSSSSSSSSSd.....SSSSSSSSSSSS",
+          "shadeZRange": [
+            282,
+            292
+          ],
+          "shadeCount": 6
+        },
+        {
+          "dt": 6,
+          "clockT": 121.23,
+          "f": 0.758,
+          "strip": "LLLLLSSSSSSSSSSSSSSSS.....SSSSSSSSSSSSSSS",
+          "shadeZRange": [
+            278,
+            286
+          ],
+          "shadeCount": 5
+        },
+        {
+          "dt": 8,
+          "clockT": 123.23,
+          "f": 0.77,
+          "strip": "LLLLLSSSSSSSSSSSSS.....SSSSSSSSSSSSSSSSSS",
+          "shadeZRange": [
+            272,
+            280
+          ],
+          "shadeCount": 5
+        },
+        {
+          "dt": 10,
+          "clockT": 125.23,
+          "f": 0.783,
+          "strip": "LLLLLSSSSSSSSSS.....SSSSSSSSSSSSSSSSSSSSS",
+          "shadeZRange": [
+            266,
+            274
+          ],
+          "shadeCount": 5
+        },
+        {
+          "dt": 12,
+          "clockT": 127.23,
+          "f": 0.795,
+          "strip": "LLLLLSSSSSSS...dSSSSSSSSSSSSSSSSSSSSSSSSS",
+          "shadeZRange": [
+            260,
+            266
+          ],
+          "shadeCount": 4
+        },
+        {
+          "dt": 14,
+          "clockT": 129.23,
+          "f": 0.808,
+          "strip": "LLLLLSSSS...SSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+          "shadeZRange": [
+            254,
+            258
+          ],
+          "shadeCount": 3
+        },
+        {
+          "dt": 16,
+          "clockT": 131.23,
+          "f": 0.82,
+          "strip": "LLLLLSS.dSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+          "shadeZRange": [
+            250,
+            252
+          ],
+          "shadeCount": 2
+        },
+        {
+          "dt": 18,
+          "clockT": 133.23,
+          "f": 0.833,
+          "strip": "LLLLLSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+          "shadeZRange": null,
+          "shadeCount": 0
+        },
+        {
+          "dt": 20,
+          "clockT": 135.23,
+          "f": 0.845,
+          "strip": "LLLLLSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+          "shadeZRange": null,
+          "shadeCount": 0
+        },
+        {
+          "dt": 22,
+          "clockT": 137.23,
+          "f": 0.858,
+          "strip": "LLLLLSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+          "shadeZRange": null,
+          "shadeCount": 0
+        },
+        {
+          "dt": 24,
+          "clockT": 139.23,
+          "f": 0.87,
+          "strip": "LLLLLSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+          "shadeZRange": null,
+          "shadeCount": 0
+        },
+        {
+          "dt": 26,
+          "clockT": 141.23,
+          "f": 0.883,
+          "strip": "LLLLLSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+          "shadeZRange": null,
+          "shadeCount": 0
+        },
+        {
+          "dt": 27,
+          "clockT": 142.23,
+          "f": 0.889,
+          "strip": "LLLLLSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+          "shadeZRange": null,
+          "shadeCount": 0
+        }
+      ]
+    },
+    "bloomWest": {
+      "name": "bloom_west_lane",
+      "x": 20994.4,
+      "zStart": 236,
+      "zEnd": 316,
+      "zStep": 2,
+      "baseF": 0.72,
+      "periodSec": 27,
+      "dtStep": 2,
+      "colCount": 41,
+      "overallShadeFraction": 0.002,
+      "completelyClearDt": [
+        2,
+        4,
+        6,
+        8,
+        10,
+        12,
+        14,
+        16,
+        18,
+        20,
+        22,
+        24,
+        26,
+        27
+      ],
+      "rows": [
+        {
+          "dt": 0,
+          "clockT": 115.23,
+          "f": 0.72,
+          "strip": "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS.SSSSSSSSS",
+          "shadeZRange": [
+            298,
+            298
+          ],
+          "shadeCount": 1
+        },
+        {
+          "dt": 2,
+          "clockT": 117.23,
+          "f": 0.733,
+          "strip": "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+          "shadeZRange": null,
+          "shadeCount": 0
+        },
+        {
+          "dt": 4,
+          "clockT": 119.23,
+          "f": 0.745,
+          "strip": "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+          "shadeZRange": null,
+          "shadeCount": 0
+        },
+        {
+          "dt": 6,
+          "clockT": 121.23,
+          "f": 0.758,
+          "strip": "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+          "shadeZRange": null,
+          "shadeCount": 0
+        },
+        {
+          "dt": 8,
+          "clockT": 123.23,
+          "f": 0.77,
+          "strip": "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+          "shadeZRange": null,
+          "shadeCount": 0
+        },
+        {
+          "dt": 10,
+          "clockT": 125.23,
+          "f": 0.783,
+          "strip": "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+          "shadeZRange": null,
+          "shadeCount": 0
+        },
+        {
+          "dt": 12,
+          "clockT": 127.23,
+          "f": 0.795,
+          "strip": "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+          "shadeZRange": null,
+          "shadeCount": 0
+        },
+        {
+          "dt": 14,
+          "clockT": 129.23,
+          "f": 0.808,
+          "strip": "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+          "shadeZRange": null,
+          "shadeCount": 0
+        },
+        {
+          "dt": 16,
+          "clockT": 131.23,
+          "f": 0.82,
+          "strip": "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+          "shadeZRange": null,
+          "shadeCount": 0
+        },
+        {
+          "dt": 18,
+          "clockT": 133.23,
+          "f": 0.833,
+          "strip": "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+          "shadeZRange": null,
+          "shadeCount": 0
+        },
+        {
+          "dt": 20,
+          "clockT": 135.23,
+          "f": 0.845,
+          "strip": "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+          "shadeZRange": null,
+          "shadeCount": 0
+        },
+        {
+          "dt": 22,
+          "clockT": 137.23,
+          "f": 0.858,
+          "strip": "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+          "shadeZRange": null,
+          "shadeCount": 0
+        },
+        {
+          "dt": 24,
+          "clockT": 139.23,
+          "f": 0.87,
+          "strip": "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+          "shadeZRange": null,
+          "shadeCount": 0
+        },
+        {
+          "dt": 26,
+          "clockT": 141.23,
+          "f": 0.883,
+          "strip": "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+          "shadeZRange": null,
+          "shadeCount": 0
+        },
+        {
+          "dt": 27,
+          "clockT": 142.23,
+          "f": 0.889,
+          "strip": "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+          "shadeZRange": null,
+          "shadeCount": 0
+        }
+      ]
+    },
+    "bloomEast": {
+      "name": "bloom_east_lane",
+      "x": 21008.4,
+      "zStart": 236,
+      "zEnd": 316,
+      "zStep": 2,
+      "baseF": 0.72,
+      "periodSec": 27,
+      "dtStep": 2,
+      "colCount": 41,
+      "overallShadeFraction": 0.088,
+      "completelyClearDt": [
+        2,
+        4
+      ],
+      "rows": [
+        {
+          "dt": 0,
+          "clockT": 115.23,
+          "f": 0.72,
+          "strip": "SSSSSSSSSSS.SSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+          "shadeZRange": [
+            258,
+            258
+          ],
+          "shadeCount": 1
+        },
+        {
+          "dt": 2,
+          "clockT": 117.23,
+          "f": 0.733,
+          "strip": "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+          "shadeZRange": null,
+          "shadeCount": 0
+        },
+        {
+          "dt": 4,
+          "clockT": 119.23,
+          "f": 0.745,
+          "strip": "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+          "shadeZRange": null,
+          "shadeCount": 0
+        },
+        {
+          "dt": 6,
+          "clockT": 121.23,
+          "f": 0.758,
+          "strip": "SSSSSSSSSSSSSSSSSSSSSSS.dSSSSSSSSSSSSSSSS",
+          "shadeZRange": [
+            282,
+            284
+          ],
+          "shadeCount": 2
+        },
+        {
+          "dt": 8,
+          "clockT": 123.23,
+          "f": 0.77,
+          "strip": "SSSSSSSSSSSSSSSSSSSd..SSSSSSSSSSSSSSSSSSS",
+          "shadeZRange": [
+            274,
+            278
+          ],
+          "shadeCount": 3
+        },
+        {
+          "dt": 10,
+          "clockT": 125.23,
+          "f": 0.783,
+          "strip": "SSSSSSSSSSSSSSS....SSSSSSSSSSSSSSSSSSSSSS",
+          "shadeZRange": [
+            266,
+            272
+          ],
+          "shadeCount": 4
+        },
+        {
+          "dt": 12,
+          "clockT": 127.23,
+          "f": 0.795,
+          "strip": "SSSSSSSSSSSS....dSSSSSSSSSSSSSSSSSSSSSSSS",
+          "shadeZRange": [
+            260,
+            268
+          ],
+          "shadeCount": 5
+        },
+        {
+          "dt": 14,
+          "clockT": 129.23,
+          "f": 0.808,
+          "strip": "SSSSSSSS......SSSSSSSSSSSSSSSSSSSSSSSSSSS",
+          "shadeZRange": [
+            252,
+            262
+          ],
+          "shadeCount": 6
+        },
+        {
+          "dt": 16,
+          "clockT": 131.23,
+          "f": 0.82,
+          "strip": "ddSSS......SSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+          "shadeZRange": [
+            236,
+            256
+          ],
+          "shadeCount": 8
+        },
+        {
+          "dt": 18,
+          "clockT": 133.23,
+          "f": 0.833,
+          "strip": "..S.....SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+          "shadeZRange": [
+            236,
+            250
+          ],
+          "shadeCount": 7
+        },
+        {
+          "dt": 20,
+          "clockT": 135.23,
+          "f": 0.845,
+          "strip": "..SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS.",
+          "shadeZRange": [
+            236,
+            316
+          ],
+          "shadeCount": 3
+        },
+        {
+          "dt": 22,
+          "clockT": 137.23,
+          "f": 0.858,
+          "strip": "..SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS....",
+          "shadeZRange": [
+            236,
+            316
+          ],
+          "shadeCount": 6
+        },
+        {
+          "dt": 24,
+          "clockT": 139.23,
+          "f": 0.87,
+          "strip": "..SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSd..SSSS",
+          "shadeZRange": [
+            236,
+            308
+          ],
+          "shadeCount": 5
+        },
+        {
+          "dt": 26,
+          "clockT": 141.23,
+          "f": 0.883,
+          "strip": "..SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+          "shadeZRange": [
+            236,
+            238
+          ],
+          "shadeCount": 2
+        },
+        {
+          "dt": 27,
+          "clockT": 142.23,
+          "f": 0.889,
+          "strip": "..SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+          "shadeZRange": [
+            236,
+            238
+          ],
+          "shadeCount": 2
+        }
+      ]
+    }
+  },
+  "findings": [
+    "S1: Observed 9 distinct teaching beat(s) in the first 60s; 4 appeared before first death when holding W immediately (#prompt=\"Press E: wait here (hold E to skip)\"; #prompt=\"Rest at the lamp (E) to skip\"; #hint=\"Hedgegate Lamp: Foto will rekindle here. Press E to wait for the sun to move.\"; #hint=\"Foto is going dark! Get into the light!\"), and 5 appeared before first death after 10s idle.",
+    "S2: Naive W-only walker died 3 time(s); attempt 1 died at z=75.78 (t=29.93s, cause=shade), secondAttemptIdentical=true, taughtToWaitByHint=true.",
+    "S3: Holding W+Shift from start BYPASSED the Spine shade (minMeter=100, z=56.08); straight sprint into hedges continuous=dead at z=95.29 (cause=shade), fromFullMeter=dead at z=95.29 (cause=shade).",
+    "S4: Guided honest run (wait at Dawn Shrine until f=0.102, then G.solve(1,{margin:25})) REACHED GOAL (state=levelwon, endF=0.967, minMeter=90.35).",
+    "S5: L1 corridor ground is flat (y=0..4, pits=true, levers=false); jumpRequired=false, useInteractRequired=false, onlyLampsInteractable=true (0 label(s)).",
+    "S6: Soft-lock hunt across 5 cases found 0 soft-lock(s) (night rest, 5x umbral respawn, Ledge overwait recovery, cloud-lane respawn, and corridor wall bounds all clean).",
+    "S7: Moving cloud shade fraction over 1 period: meadow(x=21000, 33s)=0.233, bloomCenter(27s)=0.068, bloomWest(x=20993, 27s)=0.002, bloomEast(x=21007, 27s)=0.088."
+  ],
+  "pageErrors": [],
+  "consoleErrors": [],
+  "timingsMs": {
+    "S1": 330,
+    "S2": 164,
+    "S3": 96,
+    "S4": 1094,
+    "S5": 62,
+    "S6": 720,
+    "S7": 41
+  }
+}

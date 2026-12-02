@@ -1,0 +1,89 @@
+real pixel7p nHits 0 pairs [] toast {
+  id: 'lvlToast',
+  hidden: true,
+  text: '',
+  rect: [ 0, 0, 0, 0 ],
+  opacity: '1',
+  top: '184px',
+  left: '50%',
+  transform: 'none'
+}
+real pixel7l nHits 0 pairs [] toast {
+  id: 'lvlToast',
+  hidden: true,
+  text: '',
+  rect: [ 0, 0, 0, 0 ],
+  opacity: '1',
+  top: '58px',
+  left: '50%',
+  transform: 'none'
+}
+real iphone14l nHits 0 pairs [] toast {
+  id: 'lvlToast',
+  hidden: true,
+  text: '',
+  rect: [ 0, 0, 0, 0 ],
+  opacity: '1',
+  top: '58px',
+  left: '50%',
+  transform: 'none'
+}
+forced desktop pairs [ { pair: 'lvlToast~goalCallout', overlapWH: [ 272.2, 34 ] } ] toast {
+  id: 'lvlToast',
+  hidden: false,
+  text: 'Level 1 · Tutorial · First Light',
+  rect: [ 503.9, 18, 272.2, 36 ],
+  opacity: '1',
+  top: '18px',
+  left: '640px',
+  transform: 'matrix(1, 0, 0, 1, -136.094, 0)'
+}
+forced pixel7p pairs [
+  { pair: 'lvlToast~tRestart', overlapWH: [ 74.3, 22 ] },
+  { pair: 'lvlToast~tQual', overlapWH: [ 47.5, 22 ] },
+  { pair: 'lvlToast~goalCallout', overlapWH: [ 251.1, 3 ] }
+] toast {
+  id: 'lvlToast',
+  hidden: false,
+  text: 'Level 1 · Tutorial · First Light',
+  rect: [ 80.4, 184, 251.1, 33 ],
+  opacity: '1',
+  top: '184px',
+  left: '206px',
+  transform: 'matrix(1, 0, 0, 1, -125.57, 0)'
+}
+forced pixel7l pairs [ { pair: 'lvlToast~goalCallout', overlapWH: [ 251.1, 31 ] } ] toast {
+  id: 'lvlToast',
+  hidden: false,
+  text: 'Level 1 · Tutorial · First Light',
+  rect: [ 331.9, 58, 251.1, 31 ],
+  opacity: '1',
+  top: '58px',
+  left: '457.5px',
+  transform: 'matrix(1, 0, 0, 1, -125.57, 0)'
+}
+forced iphone14p pairs [
+  { pair: 'lvlToast~tRestart', overlapWH: [ 74.3, 22 ] },
+  { pair: 'lvlToast~tQual', overlapWH: [ 50, 22 ] },
+  { pair: 'lvlToast~tMenu', overlapWH: [ 4.3, 22 ] },
+  { pair: 'lvlToast~goalCallout', overlapWH: [ 251.1, 3 ] }
+] toast {
+  id: 'lvlToast',
+  hidden: false,
+  text: 'Level 1 · Tutorial · First Light',
+  rect: [ 69.4, 184, 251.1, 33 ],
+  opacity: '1',
+  top: '184px',
+  left: '195px',
+  transform: 'matrix(1, 0, 0, 1, -125.57, 0)'
+}
+forced iphone14l pairs [ { pair: 'lvlToast~goalCallout', overlapWH: [ 251.1, 31 ] } ] toast {
+  id: 'lvlToast',
+  hidden: false,
+  text: 'Level 1 · Tutorial · First Light',
+  rect: [ 296.4, 58, 251.1, 31 ],
+  opacity: '1',
+  top: '58px',
+  left: '422px',
+  transform: 'matrix(1, 0, 0, 1, -125.57, 0)'
+}

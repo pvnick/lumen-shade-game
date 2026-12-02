@@ -1,0 +1,51 @@
+# v6.3 pass progress (b8fa6db, stamp v6.3 · 35e6526)
+Started 07:47 AM EST Dec 1. Work dir: /workspace/lumen-playtest/v6.3, scripts: scripts63 (copies of ac6da95 scripts, paths -> v6.3). Source clone (read-only use): /workspace/lumen-v63-src.
+- [x] build verify: live inline bundle == esbuild of b8fa6db (v6.3/verify)
+- [x] stamp: title shows "v6.3 · 35e6526" (v6.3/mobile/*_title.png)
+- [ ] verify claimed fixes (list in REPORT)
+- [x] mobile pass: all PASS (L2 only with High-quality route: own Mobile/Low solver plan walks off Co2 edge; Low gets 4% min meter); Close covered by stick; hold/tap E copy on touch (+Sprint/Restart/Gfx/Menu buttons, card tap, safe areas)
+- [x] collision sweep desktop + mobile; spot reshots compare/ ; isleedge.json
+- [x] Isles zf recheck: box caps gone (boxes 0); flicker.mjs whole-frame run pending
+- [ ] art/audio (surfaces, warn/creep telegraph)
+- [ ] perf: sim cost + calls/tris, 4x and 6x; FPS bookmarklet steps
+- [ ] Neon review
+- [ ] report REPORT_v6.3.md, push
+
+Findings so far: B1 B3? B4 B5 B6 fixed (flows.log); card holds clock 9 s; warn at 40% everywhere; Canopy floor = fell death 1.4 s.
+
+## v6.3 progress 08:15 Dec 1
+- art.mjs done (art/states_*), doorshot done, surfaces/skipprobe done; mobaudio: touch Play unlocks AudioContext (running), 4 loops start (logs/mobaudio.json).
+- msim2 running -> logs/sim_cost.log (Mobile Canopy sim 4x 3.5 ms, 6x 5.5 ms; Vale 244 calls 1.25M tris Mobile).
+- Neon sheets built (review/sheet_{mobile,collision,art_states}.jpg), agy running -> review/neon/review_*.md
+- Next: perf summary + bookmarklet test, REPORT_v6.3.md, sync63.sh, push.
+- 08:45 msim2 done (logs/sim_cost.json). Neon done; claims kept/dropped are in REPORT §8. REPORT_v6.3.md written. Annotated shots are in v6.3/shots-annotated. Next: sync and push, then reply.
+
+## v7.0-rc pass (started 21:33 Dec 1) — LOCAL build, not deployed
+- Server: python3 -m http.server 8770 in /workspace/lumen-v7release-wt/game (read-only use). Stamp "v7.0-rc · b904382" confirmed.
+- Work: /workspace/lumen-playtest/v7rc/, scripts /workspace/lumen-playtest/scripts7/ (mobile7/replay7/collision7 written by Neon, from v7rc/neon-out/job*.md); sync7.sh -> playtest/v7rc.
+- Rule: Neon (agy gemini-4-neon-high --print, read-only) does analysis/scripts/report draft; I only run captures/tests and spot-check. If rate-limited: pause, wait, don't switch models.
+- 21:5x desktop replays high/low/mobile: all 8 PASS 0 deaths. Mobile touch: running 4 devices; so far all PASS, L3 Gloamcap minMeter 3.67% on touch (desktop 22%).
+- collision7: shots showed title panel (G.enter doesn't hide #start) -> one-line spot-fix, rerunning desktop then mobile.
+- Finding: title copy still says "four puzzle mazes ... original journey across the Sunlit Vale" (stale for v7).
+
+## v7.0-rc 22:28 ET Dec 1 — plan narrowed to L1 only (window to 7 AM ET Dec 2)
+- No new broad testing. L1 brief + sheet + annotated starts written from existing captures (v7rc/review/neon-l1/, shots-annotated/L1_start_*).
+- Neon report draft hit quota: RESOURCE_EXHAUSTED 429, resets in 44m (about 23:12 ET). Will wait and retry the same model; will not switch models. Captures already complete.
+
+## v7.0.1 L1-only pass (started 00:31 ET Dec 2) — LIVE site, stamp v7.0.1 · a48ffc5 (main 85d4868)
+- Neon quota exhausted (429, resets ~04:11 ET Dec 2). Rule: wait, never switch models. Captures/tests proceed meanwhile.
+- Done w/o Neon: scripts7 replay7/mobile7/collision7 (Neon-written earlier) run on live L1: PASS on all; verify701.mjs (#1-#7 spot-checks), l1probe2/l1spot/l1caps/camcheck spot-checks. Outputs v701/{logs,shots,mobile,collision,shots-annotated,review}.
+- Pending after reset: Neon writes traverse701.mjs (review/neon-in/SPEC_A.md) -> run -> Neon review + REPORT_v7.0.1.md draft -> spot-check -> push.
+
+## v7.0.1 L1 pass resumed 04:26 ET Dec 2 (Neon quota reset)
+- 04:27-04:34 Neon (gemini-4-neon-high) wrote scripts7/traverse701.mjs from SPEC_A (review/neon-out/jobA.*). Run: all 7 scenarios OK, 0 errors, logs/traverse701.{json,log}. Soft-lock hunt: 0/5.
+- Spot-checks by me: spot701b.mjs (bloom exposure map, #dead overlay rendered, jump@goal), spot701c.mjs (west bloom lane walk) -> logs/spot701{b,c}.json, shots/spot_dead_*.png.
+- 04:41-04:44 Neon review + REPORT draft (review/neon-out/jobB.*); spot-checked/edited -> REPORT_v7.0.1.md. Pushed to playtest branch.
+
+## v7.0.1 · 74c60f4 L1 retest (5:26–5:37 AM ET Dec 2) — LIVE, stamp confirmed
+- Build: main 5b4a2ee, Worker 2213a373, stamp v7.0.1 · 74c60f4 (was a48ffc5).
+- All claimed fixes PASS: #3 opening sunlit (W reaches z=56, minM=100); (a) cam 7.41 m stable (was 2.38); (b) landscape music~ver gone; (c) claimed toast pairs gone (residual: portrait toast still overlaps Restart/Gfx/Menu); (d) rest-skip prompt only within 8.1 m of a lamp; 0.22 m UmbralBand_Slab clip gone (0 clip rows).
+- Audio: AC 0 before Play, 1 after; no autoplay warnings / pageerrors.
+- West-lane freebie still happens (x=20990/20993/20995, minM=100, 0 non-sun). Opening sprint skip is gone; naive W now dies in hedge umbral at z=75.78.
+- traverse701 S4 PASS minM=90.35; S6 soft-locks 0/5. Mobile 4 profiles PASS minM=79.65. Collision desk/mobile PASS, 0 clips, 0 pen.
+- Neon (gemini-4-neon-high) drafted REPORT_v7.0.1-74c60f4.md; spot-checked and pushed to playtest.
