@@ -28,6 +28,7 @@ import { init as initV7Audio, loadSamples as loadV7AudioSamples, getMusicInsert 
 import { V7FX } from './assets/v7/v7fx.js';
 import { SANDBOX_LEVELS } from './levels-sandbox.js';
 import { V7_LEVELS } from './levels-v7.js';
+import { createTerrain } from './terrain.js';
 setAudioHooks(v7AudioHooks);
 // /V7 ENGINE
 
@@ -434,6 +435,7 @@ let cyls = [];    // trunks/posts
 let ramps = [];
 let occ = [];     // light occluders (analytic, used for light exposure)
 let lamps = [];
+let activeTerrain = null; // current world's heightfield terrain (null for legacy/non-terrain worlds)
 const overWorld = new THREE.Group(); overWorld.name = 'SunlitVale'; scene.add(overWorld);
 let root = overWorld;
 let W = { id: 0, floorY: 0, bounds: [-50, 50, -88, 154] };   // current world (filled in below)
@@ -514,13 +516,22 @@ batch('stem', new THREE.CylinderGeometry(0.3, 0.4, 1, 6), new THREE.MeshStandard
 // (rects in world coords [x0, z0, x1, z1]; only where the ground is at height y, so never inside walls)
 const tipCols = [new THREE.Color(2.0, 1.2, 1.7), new THREE.Color(1.5, 1.3, 2.3), new THREE.Color(2.2, 1.9, 1.0), new THREE.Color(1.0, 2.0, 2.0)];
 function meadow(rects, o = {}) {
-  const dens = (o.density ?? 0.5) * (quality === 'high' ? 1 : 0.45), y = o.y ?? 0, tint = o.tint || [1, 1, 1];
+  const dens = (o.density ?? 0.5) * (quality === 'high' ? 1 : 0.45), y = o.y ?? 0, hasY = o.y != null, tint = o.tint || [1, 1, 1];
   let n = 0;
   for (const [x0, z0, x1, z1] of rects) {
     const cnt = Math.round(Math.abs((x1 - x0) * (z1 - z0)) * dens);
     for (let i = 0; i < cnt; i++) {
-      const x = rr(x0, x1), z = rr(z0, z1), gy = findGround(x, z, y + 12);
-      if (Math.abs(gy - y) > 0.25) continue;
+      const x = rr(x0, x1), z = rr(z0, z1);
+      let gy;
+      if (activeTerrain && !hasY) {
+        if (!activeTerrain.inBounds(x, z, 0.5)) continue;
+        if (activeTerrain.normalAt(x, z).y < 0.88) continue;
+        gy = activeTerrain.groundAt(x, z);
+        if (findBoxRampGround(x, z, gy + 6) > gy + 0.15) continue;
+      } else {
+        gy = findGround(x, z, y + 12);
+        if (Math.abs(gy - y) > 0.25) continue;
+      }
       const sc = rr(0.6, 1.25);
       inst('grass', x, gy, z, sc, sc * rr(0.8, 1.3), sc, rand() * 6.28, new THREE.Color(tint[0] * rr(0.85, 1.1), tint[1] * rr(0.9, 1.1), tint[2] * rr(0.85, 1.1)).getHex());
       if (rand() < (o.flowers ?? 0.12)) { const s2 = rr(0.05, 0.09); inst('glowtip', x + rr(-0.15, 0.15), gy + sc * rr(0.45, 0.75), z + rr(-0.15, 0.15), s2, s2, s2, 0); const im = batches.glowtip.list[batches.glowtip.list.length - 1]; im.color = tipCols[Math.floor(rand() * 4)].clone(); }
@@ -545,19 +556,21 @@ function shrooms(x, z, n = 3, trunkR = 0) {
     const isShelf = pack === 'Mushroom_Shelf';
     const dist = (isShelf && trunkR > 0) ? trunkR * 0.92 : (trunkR > 0 ? trunkR + d * 0.65 : d);
     const px = x + Math.cos(a) * dist, pz = z + Math.sin(a) * dist;
-    const py = isShelf ? (trunkR > 0 ? rr(0.2, 0.75) : -0.08) : -0.02;
+    const baseY = activeTerrain ? activeTerrain.groundAt(px, pz) : 0;
+    const py = baseY + (isShelf ? (trunkR > 0 ? rr(0.2, 0.75) : -0.08) : -0.02);
     const sc = isShelf ? s * 5.5 : s * 8;
     if (lib?.has(pack)) {
       artInst(pack, { x: px, y: py, z: pz, yaw: rand() * 6.28, s: sc, color: col.getHex() }, { cast: false });
     } else {
-      inst('stem', px, s * 0.8, pz, s * 0.5, s * 1.6, s * 0.5);
-      inst('shroom', px, s * 1.5, pz, s * 1.4, s, s * 1.4, 0, col);
+      inst('stem', px, baseY + s * 0.8, pz, s * 0.5, s * 1.6, s * 0.5);
+      inst('shroom', px, baseY + s * 1.5, pz, s * 1.4, s, s * 1.4, 0, col);
     }
   }
 }
 function oakTree(x, z, s = 1, occlude = true, far = false) {
   const arr = far ? T.oakFar : T.oak; const t = arr[Math.floor(rand() * arr.length)];
   const yaw = rand() * 6.28, ss = s * rr(0.95, 1.05);
+  const ty = activeTerrain ? activeTerrain.groundAt(x, z) : 0;
   const variant = rand() < 0.5 ? 'A' : 'B';
   // MOBILE v6.2
   const low = quality !== 'high' || far;
@@ -566,31 +579,32 @@ function oakTree(x, z, s = 1, occlude = true, far = false) {
   if (lib?.has(name) || lib?.has(`Tree_Oak_${variant}`)) {
     const use = lib.has(name) ? name : `Tree_Oak_${variant}`;
     const o = low ? { cast: !far } : { lod1: `Tree_Oak_${variant}_LOD1`, lodDist: 60, cast: true };
-    artInst(use, { x, y: 0, z, yaw, s: 1.5 * ss }, o);
+    artInst(use, { x, y: ty, z, yaw, s: 1.5 * ss }, o);
   } else {
-    inst(t.w, x, 0, z, ss, s, ss, yaw); inst(t.l, x, 0, z, ss, s, ss, yaw);
+    inst(t.w, x, ty, z, ss, s, ss, yaw); inst(t.l, x, ty, z, ss, s, ss, yaw);
   }
-  colCyl(x, z, 0.5 * s, 0, 6 * s);
+  colCyl(x, z, 0.5 * s, ty, ty + 6 * s);
   if (occlude) {
-    occSph(x, t.can.y * s, z, t.can.rx * ss, t.can.ry / t.can.rx, 0.03);
-    occ.push({ type: 'box', x, z, y0: 0, y1: 5 * s, hw: 0.4 * s, hd: 0.4 * s, c: 1, s: 0, t: 0 });
+    occSph(x, ty + t.can.y * s, z, t.can.rx * ss, t.can.ry / t.can.rx, 0.03);
+    occ.push({ type: 'box', x, z, y0: ty, y1: ty + 5 * s, hw: 0.4 * s, hd: 0.4 * s, c: 1, s: 0, t: 0 });
     if (rand() < 0.55) shrooms(x, z, 2 + Math.floor(rand() * 3), 0.45 * s);
   }
 }
 function birch(x, z) {
   const t = T.birch[Math.floor(rand() * T.birch.length)], s = rr(0.85, 1.05), yaw = rand() * 6.28;
+  const ty = activeTerrain ? activeTerrain.groundAt(x, z) : 0;
   // MOBILE v6.2
   const low = quality !== 'high';
   // /MOBILE v6.2
   const name = low ? 'Tree_Oak_B_LOD1' : 'Tree_Oak_B';
   if (lib?.has(name) || lib?.has('Tree_Oak_B')) {
     const use = lib.has(name) ? name : 'Tree_Oak_B';
-    artInst(use, { x, y: 0, z, yaw, s: 1.2 * s }, low ? {} : { lod1: 'Tree_Oak_B_LOD1', lodDist: 60 });
+    artInst(use, { x, y: ty, z, yaw, s: 1.2 * s }, low ? {} : { lod1: 'Tree_Oak_B_LOD1', lodDist: 60 });
   } else {
-    inst(t.w, x, 0, z, s, s, s, yaw); inst(t.l, x, 0, z, s, s, s, yaw);
+    inst(t.w, x, ty, z, s, s, s, yaw); inst(t.l, x, ty, z, s, s, s, yaw);
   }
-  colCyl(x, z, 0.25, 0, 7);
-  occSph(x, t.can.y * s, z, t.can.rx * s, t.can.ry / t.can.rx, 0.5);
+  colCyl(x, z, 0.25, ty, ty + 7);
+  occSph(x, ty + t.can.y * s, z, t.can.rx * s, t.can.ry / t.can.rx, 0.5);
 }
 
 
@@ -619,7 +633,8 @@ function artInst(name, t, o = {}) {
   if (o.lod1) b.lod1 = o.lod1;
   if (o.lodDist != null) b.lodDist = o.lodDist;
   if (o.cast != null) b.cast = o.cast;
-  b.list.push(t);
+  const item = (t && t.y == null) ? { ...t, y: activeTerrain ? activeTerrain.groundAt(t.x, t.z) : 0 } : t;
+  b.list.push(item);
 }
 function flushArt() {
   if (lib) {
@@ -640,7 +655,8 @@ function flushArt() {
 }
 function placeClone(name, x, y, z, o = {}) {
   const g = lib.clone(name);
-  g.position.set(x, y, z);
+  const py = y == null ? (activeTerrain ? activeTerrain.groundAt(x, z) : 0) : y;
+  g.position.set(x, py, z);
   if (o.yaw) g.rotation.y = o.yaw;
   if (o.sx != null) g.scale.set(o.sx, o.sy ?? o.sx, o.sz ?? o.sx);
   else if (o.s != null) g.scale.setScalar(o.s);
@@ -829,6 +845,7 @@ const shrineOrbsGeo = mergeGeos(Array.from({ length: 5 }, (_, i) => {
   return g;
 }));
 function lamp(x, y, z, kind, name) {
+  if (y == null) y = activeTerrain ? activeTerrain.groundAt(x, z) : 0;
   const g = new THREE.Group(); g.position.set(x, y, z); root.add(g);
   if (kind === 'post') {
     if (lib?.has('Lamp_Post')) {
@@ -1396,7 +1413,7 @@ for (const [y, s] of [[0.45, 1], [1.2, 0.55]]) {
 Object.assign(W, { group: overWorld, boxes, cyls, ramps, occ, lamps, day: 240, night: 70, startF: 0.13, rules: { shade: 10, night: 7, dapple: 2.5, sun: 30 }, killY: -1e9, inter: [], def: null });
 const W0 = W;
 const worlds = [W0];
-function useArrays(w) { boxes = w.boxes; cyls = w.cyls; ramps = w.ramps; occ = w.occ; lamps = w.lamps; root = w.group; }
+function useArrays(w) { boxes = w.boxes; cyls = w.cyls; ramps = w.ramps; occ = w.occ; lamps = w.lamps; root = w.group; activeTerrain = w.terrain || null; }
 
 // ---------------------------------------------------------------- particles (embers, smoke, motes, fireflies)
 const pxU = { value: 1 };
@@ -1513,8 +1530,27 @@ const fotoBright = new THREE.Color(0x7ff6ff), fotoDim = new THREE.Color(0x3a2a48
 
 const P = { pos: new V3(0, 0, -77), vel: new V3(), r: 0.36, h: 1.0, ground: true, jumps: 0, coyote: 0, climbing: false, touchClimb: null, face: 0 };
 const STEP = 0.5;
+function findBoxRampGround(x, z, maxY) {
+  let g = -1e9;
+  for (const b of boxes) {
+    if (b.lip || b.y1 > maxY || b.y1 < g) continue;
+    const px = x - b.x, pz = z - b.z, lx = b.c * px - b.s * pz, lz = b.s * px + b.c * pz;
+    if (Math.abs(lx) <= b.hw + 0.12 && Math.abs(lz) <= b.hd + 0.12) g = b.y1;
+  }
+  for (const r of ramps) {
+    const px = x - r.ax, pz = z - r.az; const s = px * r.ux + pz * r.uz; if (s < -0.2 || s > r.len + 0.2) continue;
+    if (Math.abs(-px * r.uz + pz * r.ux) > r.hw) continue;
+    const h = r.ay + r.dy * clamp(s / r.len, 0, 1);
+    if (h <= maxY + 0.35 && h > g) g = h;
+  }
+  return g;
+}
 function findGround(x, z, maxY) {
-  let g = W.floorY, surf = null;
+  let g = activeTerrain ? -1e9 : W.floorY, surf = null;
+  if (activeTerrain) {
+    const th = activeTerrain.groundAt(x, z);
+    if (th <= maxY + 0.02) { g = th; surf = activeTerrain.surfaceAt(x, z); }
+  }
   for (const b of boxes) {
     if (b.lip || b.y1 > maxY || b.y1 < g || (b.y1 === g && (!b.surface || surf))) continue;
     const px = x - b.x, pz = z - b.z, lx = b.c * px - b.s * pz, lz = b.s * px + b.c * pz;
@@ -1556,10 +1592,11 @@ function playerSurface() {
 }
 function resolveWalls() {
   const p = P.pos; P.touchClimb = null;
+  const stepH = activeTerrain ? activeTerrain.stepHeight : STEP;
   for (const b of boxes) {
     if (b.lip) {
       if (P.climbing || b.y1 <= p.y || b.y0 >= p.y + P.h) continue;
-    } else if (b.thin || b.y1 <= p.y + STEP || b.y0 >= p.y + P.h) continue;
+    } else if (b.thin || b.y1 <= p.y + stepH || b.y0 >= p.y + P.h) continue;
     const px = p.x - b.x, pz = p.z - b.z; let lx = b.c * px - b.s * pz, lz = b.s * px + b.c * pz;
     const cx = clamp(lx, -b.hw, b.hw), cz = clamp(lz, -b.hd, b.hd);
     const ddx = lx - cx, ddz = lz - cz, d = Math.hypot(ddx, ddz);
@@ -1569,7 +1606,7 @@ function resolveWalls() {
     p.x = b.x + b.c * lx + b.s * lz; p.z = b.z - b.s * lx + b.c * lz;
   }
   for (const c of cyls) {
-    if (c.y1 <= p.y + STEP * 0.6 || c.y0 >= p.y + P.h) continue;
+    if (c.y1 <= p.y + stepH * 0.6 || c.y0 >= p.y + P.h) continue;
     const dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz), m = c.r + P.r;
     if (d < m) { const nx = d > 1e-6 ? dx / d : 1, nz = d > 1e-6 ? dz / d : 0; p.x = c.x + nx * m; p.z = c.z + nz * m; if (c.climb && p.y < c.climbTop) P.touchClimb = c; }
   }
@@ -1985,11 +2022,14 @@ function respawn() {
     const st = W.def.start;
     if (W.def.startOK && !W.def.startOK(W, K, clockT)) { const t1 = W.startF * DAY; clockT = clockT < t1 ? t1 : t1 + CYCLE - 0; if (clockT >= CYCLE) { clockT -= CYCLE; dayNum++; } flashHint('Foto rekindles at the entrance at the next dawn (levers stay as they were).', 4); }
     else flashHint('Foto rekindles at the entrance (levers and the sun stay as they were).', 3);
-    P.pos.set(st[0], st[1], st[2]); P.face = st[3];
+    const sy = activeTerrain ? Math.max(st[1] ?? -1e9, activeTerrain.groundAt(st[0], st[2])) : st[1];
+    P.pos.set(st[0], sy, st[2]); P.face = st[3];
   } else {
     c = c || lamps[0];
     const ro = c.respawn || [1.6, 1.6];
-    P.pos.set(c.pos.x + ro[0], c.pos.y + 0.05, c.pos.z + ro[1]);
+    const rx = c.pos.x + ro[0], rz = c.pos.z + ro[1];
+    const ry = activeTerrain ? Math.max(activeTerrain.groundAt(rx, rz), findGround(rx, rz, c.pos.y + 2)) : c.pos.y;
+    P.pos.set(rx, ry + 0.05, rz);
     const L = ctl();
     flashHint(`Foto rekindles at the ${c.name}${W === W0 ? '' : ` (levers and the sun stay as they were). ${L.act} ${L.rest} to wait for the next window.`}`, 3.5);
   }
@@ -2210,19 +2250,37 @@ const K = {
   dreamTex, dreamNormal, meadow: (...a) => meadow(...a),
   get lib() { return lib; }, get vines() { return vines; }, artInst, placeClone,
   get v7fx() { return v7fx; }, get v7EvilTint() { return v7EvilTint; },
+  groundAt: (x, z) => activeTerrain ? activeTerrain.groundAt(x, z) : findGround(x, z, 1e6),
+  normalAt: (x, z) => activeTerrain ? activeTerrain.normalAt(x, z) : { x: 0, y: 1, z: 0 },
+  createTerrain,
 };
 function buildWorld(i) {
   const def = LEVELS[i];
   const g = new THREE.Group(); g.name = def.id; g.visible = false; scene.add(g);
-  const w = { id: i, def, group: g, boxes: [], cyls: [], ramps: [], occ: [], lamps: [], inter: [], sw: [], theme: null,
+  const w = { id: i, def, group: g, boxes: [], cyls: [], ramps: [], occ: [], lamps: [], inter: [], sw: [], theme: null, terrain: null, terrainMesh: null,
     day: def.day, night: def.night, startF: def.startF, rules: def.rules, floorY: def.floorY ?? 0, killY: def.killY ?? -1e9 };
-  const keep = [root, boxes, cyls, ramps, occ, lamps];
+  const keep = [root, boxes, cyls, ramps, occ, lamps, activeTerrain];
+  if (def.terrain) {
+    w.terrain = createTerrain(def.terrain, def.origin || [0, 0]);
+    w.bounds = w.terrain.bounds.slice();
+    w.floorSurface = w.terrain.surface;
+  }
   useArrays(w);
+  if (w.terrain) {
+    w.terrainMesh = w.terrain.buildMesh(K, { quality });
+    w.group.add(w.terrainMesh.group);
+  }
   // V7 ENGINE
   if (!K.v7) K.v7 = { mazeWalls, evalMotion };
   if (!K.findGround) K.findGround = findGround;
   // /V7 ENGINE
   def.build(K, w);
+  if (w.terrain && !w.terrainMesh) {
+    activeTerrain = w.terrain;
+    w.terrainMesh = w.terrain.buildMesh(K, { quality });
+    w.group.add(w.terrainMesh.group);
+    if (!w.bounds) w.bounds = w.terrain.bounds.slice();
+  }
   // V7 ENGINE
   attachV7(K, w);
   // /V7 ENGINE
@@ -2231,7 +2289,7 @@ function buildWorld(i) {
   applyMossSafety(w.group, quality, tex, THREE);
   if (quality !== 'high') for (const im of instMeshes.grass || []) im.count = Math.ceil(im.userData.full * MOBILE_PRESET.grassFraction);
   // /MOBILE v6.2
-  [root, boxes, cyls, ramps, occ, lamps] = keep;
+  [root, boxes, cyls, ramps, occ, lamps, activeTerrain] = keep;
   const th = def.theme;
   w.theme = { skyTop: new THREE.Color(th.skyTop), skyHor: new THREE.Color(th.skyHor), skyMix: th.skyMix ?? 0.6, fog: new THREE.Color(th.fog), fogMix: th.fogMix ?? 0.7,
     fogNear: th.fogNear ?? 40, fogFar: th.fogFar ?? 200, hemi: th.hemi ?? 1, sun: th.sun ?? 1 };
@@ -2281,7 +2339,8 @@ function enterWorld(i, opts = {}) {
   warnKeys.clear(); evTick = -1; creepPts.length = 0;
   for (const e of (w.def ? (w.events || w.def.events || []) : [])) delete e._last;   // review #16: no stale event edge on re-entry
   const st = w.def ? w.def.start : [0, 0, -77, 0];
-  P.pos.set(st[0], st[1], st[2]); P.vel.set(0, 0, 0); P.face = st[3]; camYaw = st[3] + Math.PI; camPitch = 0.36;
+  const stY = (st[1] == null && w.terrain) ? w.terrain.groundAt(st[0], st[2]) : (w.terrain ? Math.max(st[1], w.terrain.groundAt(st[0], st[2])) : st[1]);
+  P.pos.set(st[0], stY, st[2]); P.vel.set(0, 0, 0); P.face = st[3]; camYaw = st[3] + Math.PI; camPitch = 0.36;
   P.climbing = false; P.ground = true;
   const th = w.theme;
   scene.fog.near = th ? th.fogNear : 55; scene.fog.far = th ? th.fogFar : 230;
@@ -2769,19 +2828,29 @@ function updatePlayer(dt) {
   if (!P.climbing) P.vel.y -= 24 * dt;
   P.vel.y = Math.max(P.vel.y, -30);
   const sub = 2, h = dt / sub;
+  const stepH = activeTerrain ? activeTerrain.stepHeight : STEP;
   for (let i = 0; i < sub; i++) {
+    const prevX = P.pos.x, prevY = P.pos.y, prevZ = P.pos.z, wasGround = P.ground;
     P.pos.x += P.vel.x * h; P.pos.z += P.vel.z * h;
     resolveWalls();
+    if (activeTerrain) {
+      activeTerrain.resolvePlayer(P, prevX, prevY, prevZ, h, findBoxRampGround);
+      resolveWalls();
+    }
     const ny = P.pos.y + P.vel.y * h;
-    const g = findGround(P.pos.x, P.pos.z, P.pos.y + STEP);
+    const g = findGround(P.pos.x, P.pos.z, P.pos.y + stepH);
+    const thFloor = activeTerrain ? activeTerrain.groundAt(P.pos.x, P.pos.z) : -1e9;
     if (P.vel.y <= 0 && ny <= g) { if (!P.ground && P.vel.y < -6) { landSq = Math.min(1, -P.vel.y / 16); sfx('land'); } P.pos.y = g; P.vel.y = 0; P.ground = true; P.jumps = 0; }
-    else {
+    else if (activeTerrain && wasGround && P.vel.y <= 0 && ny > g && (P.pos.y - g) <= 0.28 && (P.pos.y - g) >= -stepH) {
+      P.pos.y = g; P.vel.y = 0; P.ground = true; P.jumps = 0;
+    } else {
       let y2 = ny;
       if (P.vel.y > 0) for (const b of boxes) {
         if (b.thin || b.y0 < P.pos.y + P.h - 0.05 || b.y0 > y2 + P.h) continue;
         const px = P.pos.x - b.x, pz = P.pos.z - b.z, lx = b.c * px - b.s * pz, lz = b.s * px + b.c * pz;
         if (Math.abs(lx) < b.hw && Math.abs(lz) < b.hd) { y2 = b.y0 - P.h; P.vel.y = 0; }
       }
+      if (activeTerrain && y2 < thFloor) { y2 = thFloor; if (P.vel.y < 0) P.vel.y = 0; }
       P.pos.y = y2; P.ground = P.vel.y <= 0 && Math.abs(P.pos.y - g) < 0.02;
     }
   }
@@ -2890,7 +2959,7 @@ function updateHUD(sky, lampNear) {
   // /MOBILE v6.4
 }
 
-const camTmp = new V3(), camLook = new V3(), nudgeDir = new V3();
+const camTmp = new V3(), camLook = new V3(), nudgeDir = new V3(), _ringN = new V3(0, 1, 0), _ringZ = new V3(0, 0, 1);
 function animateFoto(dt, spd) {
   // pick Foto's clip from the game state (all clips are in place; the game moves him)
   airT = P.ground ? 0 : airT + dt;
@@ -2948,7 +3017,14 @@ function animate(dt) {
     const showRing = state !== 'start' && player.visible && gy > -1e6 && (P.pos.y - gy) < 4.5;
     lightRing.visible = showRing;
     if (showRing) {
-      lightRing.position.set(P.pos.x, gy + 0.05, P.pos.z);
+      lightRing.position.set(P.pos.x, gy + (activeTerrain ? 0.08 : 0.05), P.pos.z);
+      if (activeTerrain) {
+        const tn = activeTerrain.normalAt(P.pos.x, P.pos.z);
+        _ringN.set(tn.x, tn.y, tn.z);
+        lightRing.quaternion.setFromUnitVectors(_ringZ, _ringN);
+      } else {
+        lightRing.rotation.set(-Math.PI / 2, 0, 0);
+      }
       lightRing.material.color.lerp(ringCols[ringSt] || ringCols.sun, Math.min(1, dt * 8 || 1));
       const hFade = 1 - clamp((P.pos.y - gy) / 4.5, 0, 0.7);
       const pulse = ringSt === 'shade' ? Math.sin(animT * 7) : 0;
@@ -2996,7 +3072,9 @@ function animate(dt) {
   dist *= 1 - 0.28 * celAmt;
   for (const b of boxes) { if (b.thin) continue; const t = rayBox(b, tgt.x, tgt.y, tgt.z, off.x, off.y, off.z); if (t >= 0 && t < dist) dist = Math.max(1.2, t - 0.3); }
   if (CAPTURE) dist = captureCamDist(tgt, off, dist);
-  const want = tgt.clone().addScaledVector(off, dist); want.y = Math.max(want.y, 0.4);
+  const want = tgt.clone().addScaledVector(off, dist);
+  const camFloor = activeTerrain ? activeTerrain.groundAt(want.x, want.z) + 0.45 : 0.4;
+  want.y = Math.max(want.y, camFloor);
   camera.position.lerp(want, Math.min(1, dt * (10 - 6 * celAmt)));
   camLook.copy(tgt);
   if (nudgeT > 0 && !CAPTURE) {
@@ -3152,7 +3230,11 @@ window.__game = {
   get lampBeaconActive() { return lampBeaconT > 0 && lampBeacon.visible; },
   get clockT() { return clockT; }, set clockT(v) { clockT = v; }, get DAY() { return DAY; }, get nextGoGap() { return nextGoGap(); },
   get f() { return clockT / DAY; }, solve: (i, opts) => { if (W.id !== i) enterWorld(i, { noCard: true }); hideCard(); return solveLevel(K, W, opts || {}); }, K,
-  levelMenu: () => toggleLevelMenu(), startGame: i => startGame(i), get resting() { return resting; }, findGround: (x, z, y) => findGround(x, z, y), isGo: e => isGo(e), get levelDoneShown() { return !document.getElementById('lvlDone').classList.contains('hidden'); }, levelDone: () => levelDone(), get W0lamps() { return W0.lamps; },
+  levelMenu: () => toggleLevelMenu(), startGame: i => startGame(i), get resting() { return resting; }, findGround: (x, z, y) => findGround(x, z, y),
+  groundAt: (x, z) => activeTerrain ? activeTerrain.groundAt(x, z) : findGround(x, z, 1e6),
+  normalAt: (x, z) => activeTerrain ? activeTerrain.normalAt(x, z) : { x: 0, y: 1, z: 0 },
+  get terrain() { return W.terrain || null; },
+  isGo: e => isGo(e), get levelDoneShown() { return !document.getElementById('lvlDone').classList.contains('hidden'); }, levelDone: () => levelDone(), get W0lamps() { return W0.lamps; },
   naive: i => { if (W.id !== i) enterWorld(i, { noCard: true }); hideCard(); return naiveCheck(K, W); },
   nearestInter: () => { const it = nearestInter(); return it ? it.label() : null; },
   get tele() { return teleInfo; }, sfxLog, get checkpoint() { return checkpoint ? checkpoint.name : null; }, get deaths() { return deaths; },

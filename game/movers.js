@@ -296,7 +296,8 @@ export function mazeWalls(K, w, spec, origin = [0, 0]) {
   for (const sp of specs) {
     const H = sp.height ?? 3.2;
     const thick = sp.thick ?? 0.8;
-    const y0 = sp.y ?? 0;
+    const hasExplicitY = sp.y != null;
+    const baseY = sp.y ?? 0;
     const occlude = sp.occlude !== false;
     const tr = sp.t ?? 0;
     const geos = [];
@@ -306,25 +307,48 @@ export function mazeWalls(K, w, spec, origin = [0, 0]) {
       if (len < 1e-4) continue;
       const yaw = Math.atan2(dx, dz);
       const cx = OX + (x1 + x2) * 0.5, cz = OZ + (z1 + z2) * 0.5;
-      K.colBox(cx, y0, cz, thick, H, len, yaw, { occlude, t: tr });
-      if (sp.umbral) {
-        (w._umbralWalls ||= []).push({ id: sp.id || 'umbral_wall', x: cx, z: cz, y0, y1: y0 + H, hw: thick * 0.5, hd: len * 0.5, c: Math.cos(yaw), s: Math.sin(yaw) });
+      let y0 = baseY, segH = H;
+      if (!hasExplicitY && w.terrain) {
+        const h1 = w.terrain.groundAt(OX + x1, OZ + z1);
+        const hm = w.terrain.groundAt(cx, cz);
+        const h2 = w.terrain.groundAt(OX + x2, OZ + z2);
+        const minY = Math.min(h1, hm, h2) - 0.5;
+        const maxY = Math.max(h1, hm, h2);
+        y0 = minY;
+        segH = (maxY - minY) + H;
       }
-      const g = K.boxGeo(thick, H, len, 2.5);
+      K.colBox(cx, y0, cz, thick, segH, len, yaw, { occlude, t: tr });
+      if (sp.umbral) {
+        (w._umbralWalls ||= []).push({ id: sp.id || 'umbral_wall', x: cx, z: cz, y0, y1: y0 + segH, hw: thick * 0.5, hd: len * 0.5, c: Math.cos(yaw), s: Math.sin(yaw) });
+      }
+      const g = K.boxGeo(thick, segH, len, 2.5);
       if (yaw) g.rotateY(yaw);
-      g.translate(cx, y0 + H * 0.5, cz);
+      g.translate(cx, y0 + segH * 0.5, cz);
       geos.push(g);
     }
     for (const rect of sp.rects || []) {
       const [rx, rz, rw, rd, ryaw = 0] = rect;
       const cx = OX + rx, cz = OZ + rz;
-      K.colBox(cx, y0, cz, rw, H, rd, ryaw, { occlude, t: tr });
-      if (sp.umbral) {
-        (w._umbralWalls ||= []).push({ id: sp.id || 'umbral_wall', x: cx, z: cz, y0, y1: y0 + H, hw: rw * 0.5, hd: rd * 0.5, c: Math.cos(ryaw), s: Math.sin(ryaw) });
+      let y0 = baseY, segH = H;
+      if (!hasExplicitY && w.terrain) {
+        const hm = w.terrain.groundAt(cx, cz);
+        const hMin = Math.min(
+          hm,
+          w.terrain.groundAt(cx - rw * 0.5, cz - rd * 0.5),
+          w.terrain.groundAt(cx + rw * 0.5, cz - rd * 0.5),
+          w.terrain.groundAt(cx - rw * 0.5, cz + rd * 0.5),
+          w.terrain.groundAt(cx + rw * 0.5, cz + rd * 0.5),
+        ) - 0.5;
+        y0 = hMin;
+        segH = (hm - hMin) + H;
       }
-      const g = K.boxGeo(rw, H, rd, 2.5);
+      K.colBox(cx, y0, cz, rw, segH, rd, ryaw, { occlude, t: tr });
+      if (sp.umbral) {
+        (w._umbralWalls ||= []).push({ id: sp.id || 'umbral_wall', x: cx, z: cz, y0, y1: y0 + segH, hw: rw * 0.5, hd: rd * 0.5, c: Math.cos(ryaw), s: Math.sin(ryaw) });
+      }
+      const g = K.boxGeo(rw, segH, rd, 2.5);
       if (ryaw) g.rotateY(ryaw);
-      g.translate(cx, y0 + H * 0.5, cz);
+      g.translate(cx, y0 + segH * 0.5, cz);
       geos.push(g);
     }
     if (geos.length) {
@@ -481,7 +505,7 @@ export function attachV7(K, w) {
         console.warn(`Lumen v7 startCheck: level "${def.id}" startLamp "${sl.lamp}" not found in w.lamps`);
       }
     } else {
-      const sy = sl.y ?? 0;
+      const sy = sl.y != null ? sl.y : (w.terrain ? w.terrain.groundAt(OX + sl.x, OZ + sl.z) : 0);
       K.lamp(OX + sl.x, sy, OZ + sl.z, sl.kind || 'shrine', sl.name || 'Start Lamp');
       lampEntry = K.lamps[K.lamps.length - 1];
     }
@@ -490,8 +514,8 @@ export function attachV7(K, w) {
       lampEntry.respawn = offset;
       w.startLamp = lampEntry;
       const sx = lampEntry.pos.x + offset[0];
-      const sy = lampEntry.pos.y;
       const sz = lampEntry.pos.z + offset[1];
+      const sy = w.terrain ? w.terrain.groundAt(sx, sz) : lampEntry.pos.y;
       const face = typeof sl.face === 'number' ? sl.face : inferStartFace(sx, sz);
       if (!def.start || sl.snap) {
         def.start = [sx, sy, sz, face];
@@ -1443,8 +1467,9 @@ export function attachV7(K, w) {
   }
   function brazier(spec) {
     const id = spec.id || `brazier_${braziers.length}`;
-    const bx = spec.x ?? 0, by = spec.y ?? 0, bz = spec.z ?? 0;
+    const bx = spec.x ?? 0, bz = spec.z ?? 0;
     const wx = OX + bx, wz = OZ + bz;
+    const by = spec.y != null ? spec.y : (w.terrain ? w.terrain.groundAt(wx, wz) : 0);
     const swIdx = spec.sw ?? 0;
     const bName = spec.name || 'Sun Brazier';
     const grp = new THREE.Group();
@@ -1523,7 +1548,8 @@ export function attachV7(K, w) {
     const id = (!arr && spec.id) || `moonpetal_${moonpetals.length}`;
     const lx = arr ? (spec[0] ?? 0) : (spec.x ?? 0);
     const lz = arr ? (spec[1] ?? 0) : (spec.z ?? 0);
-    const py = arr ? 0 : (spec.y ?? 0);
+    const wx = OX + lx, wz = OZ + lz;
+    const py = (!arr && spec.y != null) ? spec.y : (w.terrain ? w.terrain.groundAt(wx, wz) : 0);
     const r = (arr ? spec[2] : spec.r) ?? 3.0;
     const maxLightRange = +(r * 1.3).toFixed(4);
     const rawRange = !arr && typeof spec.lightRange === 'number' ? spec.lightRange : maxLightRange;
@@ -1531,7 +1557,6 @@ export function attachV7(K, w) {
     const openF = (!arr && typeof spec.openF === 'number') ? spec.openF : 0.93;
     const rate = (!arr && typeof spec.rate === 'number') ? spec.rate : 12;
     const intensity = (!arr && typeof spec.intensity === 'number') ? spec.intensity : 6;
-    const wx = OX + lx, wz = OZ + lz;
 
     let pointLight = null;
     if (!arr && spec.light && typeof spec.light === 'object' && spec.light.isLight) {
