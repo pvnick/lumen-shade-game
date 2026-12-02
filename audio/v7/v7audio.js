@@ -601,6 +601,29 @@ function cueEvilApproach(pan) {
   playNoiseBurst({ peak: 0.26, attack: 0.5, decay: 1.6, pan, f: 1600, Q: 2.2 });
 }
 
+// L1 Act 3: soft west whoosh at the western-gaze intensity rise (2.75 s lead). Quieter and darker than a cloud telegraph.
+function cueGazePulse(pan) {
+  const p = pan == null ? -0.75 : pan;
+  const played = playBuffer('cloud-wind', 0.14, p, 0.74);
+  if (played) {
+    playTone({ type: 'sine', f0: 311, f1: 277, peak: 0.06, attack: 0.45, decay: 1.6, pan: p, filt: { type: 'bandpass', f: 620, Q: 1.2 } });
+    return;
+  }
+  if (playBuffer('umbral-drink', 0.10, p, 0.85)) return;
+  playNoiseBurst({ peak: 0.09, attack: 0.5, decay: 1.7, pan: p, f: 680, Q: 1.1 });
+  playTone({ type: 'sine', f0: 311, f1: 247, peak: 0.07, attack: 0.5, decay: 1.8, pan: p, filt: { type: 'bandpass', f: 520, Q: 1.3 } });
+}
+
+// L1 East Ridge (and any onSundialMark the game sends that we accept): reuse orrery-tick, then a soft glass tick.
+function cueSundialTick(pan) {
+  if (playBuffer('orrery-tick', 0.20, pan || 0, 1)) {
+    playTone({ type: 'sine', f0: 784, peak: 0.05, attack: 0.004, decay: 0.45, pan: pan || 0 });
+    return;
+  }
+  playNoiseBurst({ peak: 0.14, attack: 0.006, decay: 0.28, pan: pan || 0, f: 720, Q: 2.8 });
+  playTone({ type: 'triangle', f0: 784, f1: 523, peak: 0.14, attack: 0.004, decay: 0.4, pan: pan || 0, filt: { type: 'bandpass', f: 800, Q: 2.2 } });
+}
+
 function cueWhoosh(on) {
   if (on) {
     // Attack arch into a gentle held bed.
@@ -704,9 +727,10 @@ const CUE_COOLDOWN_MS = {
   islet: 2000, 'pool-shimmer': 2000, 'pool-leave': 2000, moonpetal: 2000, sunswing: 2000,
   front: 2800, evil: 2800, 'generic-wall': 2800, 'generic-platform': 2000,
   'eclipse-swell': 4000, 'eclipse-release': 4000, whoomp: 600, 'lamp-settle': 2000, resolve: 3000, rime: 3000, 'l1-shadow': 3500,
+  'gaze-pulse': 8000, 'sundial-tick': 4000,
 };
 // While waiting at a lamp the clock runs 12x, so periodic telegraphs would machine-gun. These stay silent then.
-const FF_SUPPRESS = new Set(['louvre', 'bough-creak', 'orrery', 'tide-ebb', 'cloud', 'train', 'pool-shimmer', 'pool-leave', 'bridge-appear', 'islet']);
+const FF_SUPPRESS = new Set(['louvre', 'bough-creak', 'orrery', 'tide-ebb', 'cloud', 'train', 'pool-shimmer', 'pool-leave', 'bridge-appear', 'islet', 'gaze-pulse']);
 const stats = { played: 0, droppedCooldown: 0, droppedSuspended: 0, droppedFastForward: 0 };
 const lastCueMs = new Map();
 
@@ -763,6 +787,7 @@ function onMoverTelegraph(type, dir, eta, kind) {
   if (k === 'train') return gate('train', pan, p => cueCloud(p, 'train'));
   if (k === 'cloud') return gate('cloud', pan, cueCloud);
   if (k === 'front' || k === 'surge') return gate('front', pan, p => { pulseTension(); cueFrontDrum(p); });
+  if (k === 'gaze-pulse' || k === 'gaze_pulse' || k === 'west-gaze' || k === 'westgaze') return gate('gaze-pulse', pan, cueGazePulse);
 
   // Fallback by Coder's five types when kind is absent.
   if (typ === 'cloud') return gate('cloud', pan, cueCloud);
@@ -876,6 +901,7 @@ function setGaze(near, inLee) {
     ramp(gazeGain.gain, target, 0.05);
   }
   gazeLee = lee;
+  if (ORBIT.nodes) { ORBIT.inLee = lee; applyOrbit(lee ? 0.06 : 0.2); }
 }
 
 function setGazePan(pan) {
@@ -920,6 +946,113 @@ function setSurgeTension(amount) {
   if (!ensureReady()) return;
   tensionGainParam = clamp(+amount || 0, 0, 1);
   applyMusicShape();
+}
+
+// ---- L1 orbit-phase beds (ORBIT-L1.md): violet drain from the west, warm air in the lee, no vocals ----
+// Driven by setOrbit(mode, intensity, az, u) and setGaze(..., inLee). Act 2 (smudge) keeps the existing
+// b3 birds-cut / dread fade and does not stinger the 20 s intensity flips. Act 3 (full) brings up the
+// drain bed and the west-gaze pulse (kind 'gaze-pulse'). Level 1 only: no-op until L1 hooks have run.
+const ORBIT = { mode: 'hidden', intensity: 0, az: 180, u: 0, inLee: false, nodes: null, srcs: [] };
+const ORBIT_DRAIN = 0.11;     // drain master at intensity 1, about 8–10 dB under the music, all energy above 180 Hz
+const ORBIT_TRACE = 0.045;    // faintly parked west after onRelightResolve
+const ORBIT_WARM = 0.07;      // good-sun air in the stone's lee (or while the gaze is dark)
+
+function angDiff(a, b) { return Math.abs(((a - b + 540) % 360) - 180); }
+
+function teardownOrbit() {
+  const n = ORBIT.nodes; if (!n) return;
+  for (const s of ORBIT.srcs) { try { s && s.stop(); } catch (e) {} }
+  ORBIT.srcs = [];
+  if (n.oscs) for (const o of n.oscs) { try { o.stop(); } catch (e) {} }
+  try { n.master && n.master.disconnect(); } catch (e) {}
+  try { n.warm && n.warm.disconnect(); } catch (e) {}
+  ORBIT.nodes = null;
+}
+
+function buildOrbit() {
+  if (ORBIT.nodes || !ctx || !bedBus) return ORBIT.nodes;
+  const n = ORBIT.nodes = { oscs: [] };
+  n.pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+  if (n.pan) { n.pan.pan.value = -0.75; n.pan.connect(bedBus); }
+  const dest = n.pan || bedBus;
+  n.master = ctx.createGain(); n.master.gain.value = 0; n.master.connect(dest);
+  n.hpf = ctx.createBiquadFilter(); n.hpf.type = 'highpass'; n.hpf.frequency.value = 180; n.hpf.Q.value = 0.7;
+  n.bp = ctx.createBiquadFilter(); n.bp.type = 'bandpass'; n.bp.frequency.value = 720; n.bp.Q.value = 1.1;
+  n.hpf.connect(n.bp); n.bp.connect(n.master);
+  // synth: mid noise + a hollow Eb/C# pair (phone-audible, no sub-150 Hz information)
+  const noise = noiseSrc(true); n.oscs.push(noise);
+  const ng = ctx.createGain(); ng.gain.value = 0.42; noise.connect(ng); ng.connect(n.hpf);
+  try { noise.start(0, isOffline() ? 0 : Math.random()); } catch (e) {}
+  const addOsc = (f, g) => {
+    const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = f;
+    const gg = ctx.createGain(); gg.gain.value = g; o.connect(gg); gg.connect(n.hpf); o.start(); n.oscs.push(o);
+  };
+  addOsc(311.13, 0.10); addOsc(277.18, 0.08);
+  const bed = samples.get('l1-dread-bed') || samples.get('umbral-drink');
+  if (bed) {
+    const s = ctx.createBufferSource(); s.buffer = bed; s.loop = true; s.playbackRate.value = 0.92;
+    const g = ctx.createGain(); g.gain.value = 0.22; s.connect(g); g.connect(n.hpf);
+    try { s.start(0, isOffline() ? 0 : Math.random() * bed.duration * 0.5); } catch (e) {}
+    ORBIT.srcs.push(s);
+  }
+  // warm good-sun air (open floor / lee): separate, slightly east of centre, high-passed
+  n.warm = ctx.createGain(); n.warm.gain.value = 0;
+  n.warmHpf = ctx.createBiquadFilter(); n.warmHpf.type = 'highpass'; n.warmHpf.frequency.value = 280;
+  n.warmLp = ctx.createBiquadFilter(); n.warmLp.type = 'lowpass'; n.warmLp.frequency.value = 2600;
+  n.warm.connect(n.warmHpf); n.warmHpf.connect(n.warmLp); n.warmLp.connect(bedBus);
+  const wn = noiseSrc(true); n.oscs.push(wn);
+  const wg = ctx.createGain(); wg.gain.value = 0.55; wn.connect(wg); wg.connect(n.warm);
+  try { wn.start(0, isOffline() ? 0 : Math.random()); } catch (e) {}
+  return n;
+}
+
+function applyOrbit(tau) {
+  const n = ORBIT.nodes; if (!n || !ctx) return;
+  const mode = ORBIT.mode, i = clamp(ORBIT.intensity, 0, 1), lee = ORBIT.inLee, res = L1.resolved;
+  let drain = 0, warm = 0;
+  if (mode === 'full') {
+    drain = i > 0.05 ? ORBIT_DRAIN * Math.pow(i, 0.8) : 0.015 * i;
+    if (res) drain = Math.max(drain, ORBIT_TRACE);
+    warm = (lee || i < 0.25) ? ORBIT_WARM : 0.018;
+  }
+  // Act 2 (smudge): no drain bed and no pulse — the b3 dread motif is the western-gaze sound
+  const drainT = (mode === 'full' && lee && !res) ? 0.0001 : drain;
+  const t = (tau != null && tau >= 0) ? tau : ((mode === 'full' && lee && !res) ? 0.06 : 0.35);
+  ramp(n.master.gain, drainT, t);
+  ramp(n.warm.gain, mode === 'full' ? warm : 0, 0.4);
+  if (n.pan) {
+    const swing = Math.sin((ORBIT.az - 180) * Math.PI / 180) * 0.28;
+    ramp(n.pan.pan, clamp(-0.72 + swing, -1, 0.05), 0.35);
+  }
+  if (n.bp && mode === 'full') {
+    const nearEx = clamp(1 - Math.min(angDiff(ORBIT.az, 146), angDiff(ORBIT.az, 214)) / 18, 0, 1);
+    ramp(n.bp.frequency, 720 - 180 * nearEx, 0.4);
+  }
+}
+
+function setOrbit(mode, intensity, az, u) {
+  let m = mode;
+  if (m == null || m === '' || m === 'default') m = 'hidden';
+  if (m !== 'hidden' && m !== 'smudge' && m !== 'full') m = 'hidden';
+  ORBIT.mode = m;
+  ORBIT.intensity = clamp(+intensity || 0, 0, 1);
+  const a = +az; ORBIT.az = Number.isFinite(a) ? ((a % 360) + 360) % 360 : 180;
+  const uu = +u; ORBIT.u = Number.isFinite(uu) ? clamp(uu, 0, 1) : 0;
+  l1Log('setOrbit', [ORBIT.mode, ORBIT.intensity, ORBIT.az, ORBIT.u]);
+  if (!ensureReady()) return;
+  if (!l1Active()) return;          // Level 1 only; other levels' evil suns are ignored
+  buildOrbit(); applyOrbit();
+}
+
+function onSundialMark(label, f) {
+  const name = (label == null ? '' : String(label));
+  l1Log('onSundialMark', [name, +f || 0]);
+  // East Ridge is the orbit mark; other marks stay silent so Crossing does not tick as well
+  if (!/ridge/i.test(name)) return;
+  if (!ensureReady()) return;
+  if (!liveNow()) return;
+  const pan = -0.15;
+  gate('sundial-tick', pan, cueSundialTick);
 }
 
 // ---- Level 1 (First Light): dawn birds, meadow air, dread motif, tension layers, relight resolve ----
@@ -1074,6 +1207,7 @@ function teardownL1() {
   for (const o of n.oscs) { try { o.stop(); } catch (e) {} }
   try { n.vol.disconnect(); } catch (e) {}
   L1.nodes = null;
+  teardownOrbit();
 }
 
 // ---- dread motif phrase (V3) ----
@@ -1262,6 +1396,7 @@ function onRelightResolve() {
   if (allow('resolve', 0)) cueResolve();                 // shares the 'resolve' cooldown with onLevelResolved: never doubles
   buildL1(); applyDread(0.45, 1.4);
   if (live) ghostSigh(now() + L1_RESOLVE_DIP_S);
+  if (ORBIT.nodes) applyOrbit(0.8);
 }
 
 function l1Reset(fadeSec) {
@@ -1269,12 +1404,14 @@ function l1Reset(fadeSec) {
   const was = l1Active();
   l1Log('l1Reset', [fade], was);
   L1.birds = 0; L1.dread = 0; L1.resolved = false; L1.resolveAt = -1e9;
+  ORBIT.mode = 'hidden'; ORBIT.intensity = 0; ORBIT.inLee = false;
   if (!was || !ensureReady()) return;
   l1Cancel();
+  if (ORBIT.nodes) applyOrbit(fade);
   if (L1.nodes) {
     stopMotif();
     applyAmbience(fade); applyDread(fade);
-    L1.teardownTimer = setTimeout(() => { L1.teardownTimer = 0; if (L1.birds === 0 && L1.dread === 0 && !L1.resolved) teardownL1(); }, Math.round((Math.max(fade * 2, 2.5) + 1.5) * 1000));
+    L1.teardownTimer = setTimeout(() => { L1.teardownTimer = 0; if (L1.birds === 0 && L1.dread === 0 && !L1.resolved) { teardownL1(); teardownOrbit(); } }, Math.round((Math.max(fade * 2, 2.5) + 1.5) * 1000));
   } else applyMusicShape();
 }
 
@@ -1563,6 +1700,8 @@ export function init(context, out, opts = {}) {
   buildMusicInsert();
   // L1 layers live on the old context's graph: forget them, and rebuild if the game already sent L1 hooks
   try { teardownL1(); } catch (e) {}
+  try { teardownOrbit(); } catch (e) {}
+  ORBIT.mode = 'hidden'; ORBIT.intensity = 0; ORBIT.az = 180; ORBIT.u = 0; ORBIT.inLee = false;
   Object.assign(L1, { nodes: null, loading: null, birdsSrc: null, bedSrc: null, airSrc: null, motifOn: false, motifNext: 0, resolveAt: -1e9 });
   if (opts.sampleBase) sampleBase = opts.sampleBase;
   started = true;
@@ -1656,6 +1795,8 @@ export const hooks = {
   setDreadMotif,     // (level 0..1, fadeSec): b3 0.35/3 s, b4 0.65/2 s, b5 0.9/1.5 s, b6 0.2
   onRelightResolve,  // (): First Bloom, partial resolve
   l1Reset,           // (fadeSec?): leaving L1 (also done automatically when the level card changes)
+  setOrbit,          // (mode, intensity, az, u): L1 orbit-phase bed (hidden|smudge|full)
+  onSundialMark,     // (label, f): East Ridge sundial tick (orrery-tick)
 };
 
 export async function connectAudioHooks(path) {
@@ -1706,6 +1847,8 @@ export const cues = {
   heartbeat: () => pulseHeartbeat(),
   'climb-step': () => cueClimbStep(),
   'l1-shadow': () => l1ShadowSweep(0, 1),
+  'gaze-pulse': () => cueGazePulse(-0.75),
+  'sundial-tick': () => cueSundialTick(0),
 };
 
 export function loadL1Samples() { return l1LoadSamples(); }
@@ -1724,6 +1867,10 @@ const api = {
         v2: n.dreadBuilt ? r(n.v2.gain) : 0, v3: n.dreadBuilt ? r(n.v3Level.gain) : 0,
         pulse: n.tensionBuilt ? r(n.pulseGain.gain) : 0, tAir: n.tensionBuilt ? r(n.airTGain.gain) : 0 } : null,
       musicInsert: musicInsert ? { lpf: Math.round(musicInsert.lpf.frequency.value), gain: r(musicInsert.gain.gain) } : null,
+      orbit: { mode: ORBIT.mode, intensity: +ORBIT.intensity.toFixed(3), az: ORBIT.az, u: ORBIT.u, inLee: ORBIT.inLee, built: !!ORBIT.nodes,
+        drain: ORBIT.nodes ? r(ORBIT.nodes.master.gain) : 0, warm: ORBIT.nodes ? r(ORBIT.nodes.warm.gain) : 0,
+        pan: ORBIT.nodes && ORBIT.nodes.pan ? r(ORBIT.nodes.pan.pan) : 0,
+        bp: ORBIT.nodes ? Math.round(ORBIT.nodes.bp.frequency.value) : 0 },
     };
   },
   get l1Log() { return L1.log; },

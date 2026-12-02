@@ -27,6 +27,8 @@ const DEFAULT_HOOKS = Object.freeze({
   onRelightResolve: noop,     // ()
   l1Reset: noop,              // (fadeSec?) ends the First Light beds; called by triggers reset()
   onClimbStep: noop,          // () one soft rustle per reach while climbing a vine
+  setOrbit: noop,             // (mode, intensity, az, u) L1 orbit-phase: 'hidden'|'smudge'|'full', intensity 0..1, az degrees (0=east, 90=north, 180=west), u 0..1 along the current leg
+  onSundialMark: noop,        // (label, f) the clock has just crossed a def.marks f
 });
 
 // Exact optional 4th-argument kinds from audio/v7/INTEGRATION.md.
@@ -43,6 +45,7 @@ export const VALID_TELEGRAPH_KINDS = new Set([
   'islet',
   'pool', 'pool-leave',
   'sunswing',
+  'gaze-pulse',               // L1 Act 3 western-gaze intensity rise (2.75 s lead)
 ]);
 
 export const hooks = { ...DEFAULT_HOOKS };

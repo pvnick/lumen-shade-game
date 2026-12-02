@@ -130,3 +130,22 @@ for a fence authored along X.
 
 Not hooked yet: `Hedge_Row` (the hedges are zones, not walls) and `Cloud_Bank` (sky dressing; add it through `swap` or
 the skyline).
+
+## Audio (Sound patches 0007 + 0008, audio branch a940330)
+
+The orbit drives Sound's L1 orbit-phase cues through two hooks in `game/audio-hooks.js` (no-op by default, implemented in
+`game/audio/v7/v7audio.js`). Both are called from `updateAudio` in `game/movers.js`, which runs at about 10 Hz:
+
+| Hook | When | Arguments |
+| --- | --- | --- |
+| `setOrbit(mode, intensity, az, u)` | When the mode flips, or when something moved (intensity ≥0.02, az ≥2°, u ≥0.02) | `mode`: on inverse-look levels this is the same ladder the sky is showing (`antiSun.mode`: event override, else room `counterSunMode`). `intensity`: live `curIntensity`. `az`: `dirToBearingEl(evil dir)` in this file's convention (0 E, 90 N, 180 W). `u`: motion leg position. |
+| `onMoverTelegraph('evil', dir, 2.75, 'gaze-pulse')` | Once, `suns.evil.telegraph.lead` (2.75 s) before an intensity rise 0→1, `full` only | Direction of the bad sun at the rise |
+| `onSundialMark(label, f)` | Once per crossing of each `def.marks[].f` | v7audio ticks (orrery-tick) only for `/ridge/i`. On L1 today that is East Ridge at f 0.52; it moves with LD's f 0.47 once v7.1.1 lands that data |
+
+The last values sent are on `__game.v7.orbit.anti.audio`. `tests/orbit-sky.mjs` checks the following:
+- Act 1 sends only `hidden`.
+- Act 2 sends only `smudge` and no gaze-pulse.
+- Act 3 sends `full`, with az inside 146–214 and at least one gaze-pulse.
+- East Ridge fires exactly once.
+
+Patch 0007 (bell toll and gate-open cues, plus `audio/sfx/bell.mp3`) is applied as-is. v7.1.1 takes the same patch, so a rebase should resolve trivially.

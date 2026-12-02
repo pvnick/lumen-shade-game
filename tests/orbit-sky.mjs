@@ -54,6 +54,34 @@ for (const s of r1) {
 // anti-light: negative while draining
 const al = await p.evaluate(() => { const G = __game; G.clockT = 0.55 * G.DAY; G.step(1 / 60, 1); let l = null; G.world.group.traverse(n => { if (n.isDirectionalLight && n.intensity < 0) l = n.intensity; }); return { neg: l, active: G.world.v7.antiSun.active }; });
 check(!al.active || (al.neg !== null && al.neg < 0), `L1 anti-light subtracts while the bad sun drains (intensity ${al.neg})`);
+// audio wiring (Sound patch 0008): setOrbit follows the ladder the sky shows and the live orbit azimuth; gaze-pulse only
+// in Act 3; onSundialMark fires once per def.marks crossing (East Ridge drives the orrery tick)
+const au = await p.evaluate(() => {
+  const G = __game, OX = 21000, run = (lz, f0, f1) => {
+    const gy = G.world.terrain.groundAt(OX, lz); G.teleport(OX, gy + 0.2, lz); G.clockT = f0 * G.DAY; G.step(1 / 60, 2);
+    G.v7.hookLog.length = 0; const log = [];
+    while (G.clockT < f1 * G.DAY) { G.teleport(OX, gy + 0.2, lz); G.step(1 / 20, 2); log.push(...G.v7.hookLog.splice(0)); }
+    return { log: log.filter(h => /setOrbit|onSundialMark|onMoverTelegraph/.test(h.name)).map(h => ({ n: h.name, a: h.args })),
+      anti: G.world.v7.antiSun.audio || null, mode: G.world.v7.antiSun.mode, dirAz: G.v7.orbitAt().evilAzEl ? G.v7.orbitAt().evilAzEl[0] : null };
+  };
+  // re-enter (restart) so the Act 3 'full' event latch from the ladder checks above is cleared, then walk the acts in order
+  G.enter(G.LEVELS.findIndex(l => l && l.id === 'v7-first-light')); G.hideCard(); G.step(1 / 60, 10);
+  const ov0 = G.world.v7.counterSunOverride;
+  return { ov0, a1: run(20, 0.05, 0.15), a2: run(120, 0.28, 0.42), a3: run(250, 0.45, 0.95) };
+});
+check(au.ov0 !== "full", `restart clears the Act 3 counter-sun event latch (${au.ov0})`);
+const orbitCalls = s => s.log.filter(h => h.n === 'setOrbit'), pulses = s => s.log.filter(h => h.n === 'onMoverTelegraph' && h.a[3] === 'gaze-pulse');
+const marks = au.a3.log.filter(h => h.n === 'onSundialMark').map(h => h.a[0]);
+check(orbitCalls(au.a1).every(h => h.a[0] === 'hidden'), `audio Act 1: setOrbit hidden only (${orbitCalls(au.a1).length} calls)`);
+check(orbitCalls(au.a2).length > 0 && orbitCalls(au.a2).every(h => h.a[0] === 'smudge'), `audio Act 2: setOrbit smudge (${orbitCalls(au.a2).length} calls)`);
+check(pulses(au.a2).length === 0, 'audio Act 2: no gaze-pulse telegraph');
+const a3o = orbitCalls(au.a3);
+check(a3o.length > 0 && a3o.every(h => h.a[0] === 'full'), `audio Act 3: setOrbit full (${a3o.length} calls)`);
+const azs = a3o.map(h => h.a[2]);
+check(azs.length && Math.min(...azs) >= 145 && Math.max(...azs) <= 215 && Math.max(...azs) - Math.min(...azs) > 40, `audio Act 3: setOrbit az follows the 180 +- 34 swing [${Math.min(...azs)}..${Math.max(...azs)}]`);
+check(pulses(au.a3).length >= 1, `audio Act 3: gaze-pulse telegraph(s) before intensity rises (${pulses(au.a3).length})`);
+check(marks.length === marks.filter((m, i) => marks.indexOf(m) === i).length && marks.some(m => /ridge/i.test(m)), `audio: onSundialMark once per mark, East Ridge included (${JSON.stringify(marks)})`);
+console.log('INFO: audio Act 3 last setOrbit', JSON.stringify(au.a3.anti));
 // other levels
 const lv = await p.evaluate(() => { const G = __game, res = [];
   for (let i = 0; i < G.LEVELS.length; i++) { const L = G.LEVELS[i]; if (!L || !L.id || !/^v7-/.test(L.id) || L.id === 'v7-first-light') continue;

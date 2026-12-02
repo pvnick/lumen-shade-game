@@ -3530,7 +3530,7 @@ window.__game.v7 = {
   },
   evalMotion,
   orbitAt: t => (W.v7 && W.v7.orbitAt) ? W.v7.orbitAt(t ?? clockT) : null,
-  get orbit() { return (W.v7 && W.v7.orbit) ? { def: W.v7.orbit.def, anti: W.v7.antiSun.enabled ? { k: +W.v7.antiSun.k.toFixed(3), shown: +(W.v7.antiSun.shown || 0).toFixed(3), mode: W.v7.antiSun.mode || null, active: W.v7.antiSun.active } : null } : null; },
+  get orbit() { return (W.v7 && W.v7.orbit) ? { def: W.v7.orbit.def, anti: W.v7.antiSun.enabled ? { k: +W.v7.antiSun.k.toFixed(3), shown: +(W.v7.antiSun.shown || 0).toFixed(3), mode: W.v7.antiSun.mode || null, active: W.v7.antiSun.active, audio: W.v7.antiSun.audio || null } : null } : null; },
   lowLightWarnDue,
   hookLog,
   clearHookLog,

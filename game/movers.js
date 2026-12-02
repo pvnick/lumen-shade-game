@@ -2864,6 +2864,12 @@ export function attachV7(K, w) {
     ttd: Infinity,
     contAcc: 0,
     rimeRelit: false,
+    orbitMode: 'hidden',
+    orbitInt: 0,
+    orbitAz: 180,
+    orbitU: 0,
+    orbitPulseArmed: false,
+    lastF: null,
   };
 
   function countLitBraziers(swArr) {
@@ -2921,6 +2927,11 @@ export function attachV7(K, w) {
       callAudioHook('setGaze', 0, false);
     }
     if (audioState.eclipse > 0) { audioState.eclipse = 0; callAudioHook('setEclipse', 0); }
+    if (audioState.orbitMode !== 'hidden' || audioState.orbitInt > 0) {
+      audioState.orbitMode = 'hidden'; audioState.orbitInt = 0; audioState.orbitAz = 180; audioState.orbitU = 0;
+      audioState.orbitPulseArmed = false; audioState.lastF = null;
+      callAudioHook('setOrbit', 'hidden', 0, 180, 0);
+    }
   }
 
   function updateAudio({ dt, animT, t, state, introHold, lampNear, resting, waiting, sunSkip, inGoal, meter, drainPerSec, v7Status, sw, lampRestPressed }) {
@@ -3032,7 +3043,84 @@ export function attachV7(K, w) {
       }
     }
 
-    // 3d. setTimeToDark(seconds | Infinity)
+    // 3d. L1 orbit-phase: setOrbit(mode, intensity, az, u) at ~10 Hz, plus a 'gaze-pulse' telegraph
+    // 2.75 s before an intensity rise in 'full' (Act 3). Act 2 ('smudge') sends the state but no pulse.
+    if (evilState || audioState.orbitMode !== 'hidden' || audioState.orbitInt > 0) {
+      let mode = 'hidden', intensity = 0, az = 180, u = 0;
+      if (activePlay) {
+        const ov = triggers ? triggers.counterSunOverride : null;
+        if (ov === 'hidden' || ov === 'smudge' || ov === 'full') mode = ov;
+        else {
+          const rm = roomAt(P.pos);
+          const m = rm && rm.counterSunMode;
+          mode = (m === 'hidden' || m === 'smudge' || m === 'full') ? m : (evilState && evilState.active ? 'full' : 'hidden');
+        }
+        // v7.2 orbit: on inverse-look levels follow the ladder the sky is actually showing (main.js updateSky)
+        if (antiSun.enabled && (antiSun.mode === 'hidden' || antiSun.mode === 'smudge' || antiSun.mode === 'full')) mode = antiSun.mode;
+        if (evilState) {
+          intensity = +clamp(evilState.curIntensity, 0, 1).toFixed(3);
+          const d = evilState.dir;
+          az = +dirToBearingEl([d.x, d.y, d.z])[0].toFixed(1);   // orbit convention: 0=east, 90=north, 180=west
+          if (evilState.motion) {
+            const pose = evalMotion(evilState.motion, t, sw, ctx);
+            u = +(pose.u || 0).toFixed(3);
+          }
+        }
+      }
+      const modeFlipped = mode !== audioState.orbitMode;
+      const intChanged = Math.abs(intensity - audioState.orbitInt) >= 0.02
+        || (intensity === 0 && audioState.orbitInt !== 0)
+        || (intensity === 1 && audioState.orbitInt !== 1);
+      const azChanged = Math.abs(az - audioState.orbitAz) >= 2;
+      const uChanged = Math.abs(u - audioState.orbitU) >= 0.02;
+      if (modeFlipped || (contDue && (intChanged || azChanged || uChanged))) {
+        audioState.orbitMode = mode;
+        audioState.orbitInt = intensity;
+        audioState.orbitAz = az;
+        audioState.orbitU = u;
+        callAudioHook('setOrbit', mode, intensity, az, u);
+        antiSun.audio = { mode, intensity, az, u };
+      }
+      // Act 3 only: one western-gaze pulse, 2.75 s (or def.suns.evil.telegraph.lead) before i 0→1
+      if (activePlay && mode === 'full' && evilState && evilState.motion) {
+        const lead = (evilSpec && evilSpec.telegraph && evilSpec.telegraph.lead) || 2.75;
+        const twLead = wrapTime(t + lead, ctx);
+        const isDayL = twLead < w.day;
+        const fL = isDayL ? twLead / w.day : 1;
+        const win = evilState.window || [0, 1];
+        const riseL = !!(triggers && triggers.evilRiseState.triggered);
+        const inWinL = isDayL && ((fL >= win[0] && fL <= win[1]) || (riseL && fL <= win[1]));
+        const poseL = evalMotion(evilState.motion, twLead, sw, ctx);
+        const piL = poseL.i !== undefined ? poseL.i : 1;
+        const iLead = (inWinL && piL > 0) ? (evilState.intensity || 1) * piL : 0;
+        if (intensity < 0.5 && iLead >= 0.5 && !audioState.orbitPulseArmed) {
+          audioState.orbitPulseArmed = true;
+          const dL = dirFromPose(poseL, evilState.motion);
+          emitMoverTelegraph('evil', [+dL[0].toFixed(4), +dL[1].toFixed(4), +dL[2].toFixed(4)], lead, 'gaze-pulse');
+        }
+        if (intensity >= 0.5) audioState.orbitPulseArmed = false;
+      } else if (mode !== 'full') {
+        audioState.orbitPulseArmed = false;
+      }
+    }
+
+    // 3e. onSundialMark(label, f): fire once when the clock crosses a def.marks f (L1 East Ridge is f 0.47)
+    if (activePlay && Array.isArray(def.marks) && def.marks.length && w.day > 0) {
+      const cyc = w.day + (w.night || 0);
+      const cf = cyc > 0 ? (wrapTime(t, ctx) / w.day) : 0;
+      const prevF = audioState.lastF;
+      if (prevF != null && cf >= prevF) {
+        for (let i = 0; i < def.marks.length; i++) {
+          const mk = def.marks[i];
+          if (typeof mk.f === 'number' && prevF < mk.f && cf >= mk.f) callAudioHook('onSundialMark', mk.label || '', mk.f);
+        }
+      }
+      audioState.lastF = cf;
+    } else if (!activePlay) {
+      audioState.lastF = null;
+    }
+
+    // 3f. setTimeToDark(seconds | Infinity)
     const ttd = (activePlay && !lampNear && !resting && !inGoal && drainPerSec > 0)
       ? +Math.max(0, meter / drainPerSec).toFixed(2)
       : Infinity;
@@ -3161,6 +3249,8 @@ export function attachV7(K, w) {
     audioState.role = null;
     audioState.contAcc = 0;
     audioState.rimeRelit = false;
+    audioState.orbitPulseArmed = false;
+    audioState.lastF = null;
     if (evilState) {
       evilState.tintAcc = 0;
       evilState.tintCount = 0;

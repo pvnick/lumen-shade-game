@@ -754,6 +754,7 @@ const L1_FIRST_LIGHT = {
     // Interactables: Pasture Latch (sw 0) and Sluice Bell (sw 1)
     w.inter = w.inter || [];
     w._bells = [];
+    w._gateCues = [];   // seconds until each gate-open cue (sfx 'open' = open.mp3); counted down in tick(), cleared by reset()
     {
       const lx1 = 2.4, lz1 = 59.5, ly1 = gAt(lx1, lz1);
       const post = new THREE.Group();
@@ -772,7 +773,7 @@ const L1_FIRST_LIGHT = {
         r: 2.5,
         sfx: 'lever',
         label: () => w.sw[0] ? 'Pasture Gate (open)' : 'Open Pasture Gate',
-        use: () => { w.sw[0] = 1; handle.rotation.z = 0.45; },
+        use: () => { const first = !w.sw[0]; w.sw[0] = 1; handle.rotation.z = 0.45; if (first) w._gateCues.push(0.35); },   // the gate's open chime follows the latch click
         say: () => 'The wooden latch clicks; the Pasture Gate opens.',
       });
     }
@@ -798,9 +799,9 @@ const L1_FIRST_LIGHT = {
       w.inter.push({
         pos: new K.V3(OX + lx2, ly2, OZ + lz2),
         r: 2.5,
-        sfx: 'lever',
+        sfx: 'bell',    // the toll (bell.mp3, synth fallback in sfx.js); was 'lever', which has no toll
         label: () => w.sw[1] ? 'Sluice Bell (rung)' : 'Ring Sluice Bell',
-        use: () => { w.sw[1] = 1; if (bellRec) bellRec.t = 0; },
+        use: () => { const first = !w.sw[1]; w.sw[1] = 1; if (bellRec) bellRec.t = 0; if (first) w._gateCues.push(1.1); },   // gate chime lands after the strike
         say: () => 'The Sluice Bell rings across the meadow; the gate ahead lowers.',
       });
     }
@@ -945,11 +946,18 @@ const L1_FIRST_LIGHT = {
   },
   reset(w) {
     w.sw = L1_FIRST_LIGHT.swInit();
+    if (w._gateCues) w._gateCues.length = 0;
     if (w._pastureHandle) w._pastureHandle.rotation.z = -0.4;
   },
   apply() {},
   tick(w, K, dt, t) {
     if (w._groundedWorld) w._groundedWorld.tick(dt, t);
+    if (w._gateCues && w._gateCues.length && dt > 0) {
+      for (let i = w._gateCues.length - 1; i >= 0; i--) {
+        w._gateCues[i] -= dt;
+        if (w._gateCues[i] <= 0) { w._gateCues.splice(i, 1); if (K.sfx) K.sfx('open'); }
+      }
+    }
     if (w.bloom) w.bloom.rotation.y += dt * 0.6;
     if (w._bells) {
       for (const b of w._bells) {
