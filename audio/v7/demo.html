@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lumen v7 audio — listen</title>
+  <style>
+    :root { color-scheme: dark; --bg:#14111a; --ink:#f3ead8; --muted:#b7ab96; --card:#1f1a27; --accent:#e8c56b; --soft:#7ec8c0; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 15px/1.45 "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; background: var(--bg); color: var(--ink); }
+    main { max-width: 920px; margin: 0 auto; padding: 28px 20px 80px; }
+    h1 { font-weight: 600; font-size: 1.7rem; margin: 0 0 .3rem; letter-spacing: .02em; }
+    .lede { color: var(--muted); margin: 0 0 1.4rem; }
+    button { font: inherit; cursor: pointer; border: 1px solid #3c3448; background: var(--card); color: var(--ink); border-radius: 8px; padding: .4rem .7rem; }
+    button:hover { border-color: var(--accent); }
+    button.on { background: #3a2f1a; border-color: var(--accent); color: var(--accent); }
+    #start { background: var(--accent); color: #1a1208; border: 0; font-weight: 600; padding: .55rem 1rem; margin-bottom: 1rem; }
+    #start[disabled] { opacity: .5; }
+    section { background: var(--card); border-radius: 12px; padding: 14px 16px 16px; margin: 0 0 14px; }
+    section h2 { margin: 0 0 8px; font-size: 1.05rem; color: var(--soft); font-weight: 600; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; }
+    label.sl { display: flex; flex-direction: column; gap: 4px; color: var(--muted); font-size: .85rem; min-width: 160px; flex: 1; }
+    input[type=range] { width: 100%; }
+    .note { color: var(--muted); font-size: .85rem; margin: 8px 0 0; }
+    kbd { font: 12px/1.2 ui-monospace, monospace; background: #2a2433; padding: 1px 5px; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Lumen v7 audio</h1>
+    <p class="lede">0-credit batch: WebAudio synthesis plus a few reused files. Mystical and dreamy, instrumental. Press Start, then try each cue. Serve this folder over http (modules will not load from <kbd>file://</kbd>).</p>
+    <button id="start" type="button">Start audio</button>
+    <p id="status" class="note">Audio is off until you press Start.</p>
+
+    <section>
+      <h2>S1 · Umbral walls and low light</h2>
+      <div class="row">
+        <label class="sl">Proximity <span id="proxV">0.00</span>
+          <input id="prox" type="range" min="0" max="1" step="0.01" value="0" />
+        </label>
+        <label class="sl">Time to dark (s) <span id="ttdV">8.0</span>
+          <input id="ttd" type="range" min="0" max="8" step="0.1" value="8" />
+        </label>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button type="button" data-toggle="inside">Inside wall</button>
+        <button type="button" data-cue="heartbeat">One heartbeat</button>
+        <button type="button" data-toggle="burn">Burning</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>S2 · Mover telegraphs</h2>
+      <div class="row" id="movers"></div>
+      <p class="note">Pool and sun-swing cues are quieter than the wall hum or the gaze. Front drum also tightens L6-style music tension on the insert (silence here if no music is wired).</p>
+    </section>
+
+    <section>
+      <h2>Gaze, eclipse, braziers</h2>
+      <div class="row">
+        <label class="sl">Gaze near <span id="gazeV">0.00</span>
+          <input id="gaze" type="range" min="0" max="1" step="0.01" value="0" />
+        </label>
+        <label class="sl">Eclipse t <span id="eclV">0.00</span>
+          <input id="ecl" type="range" min="0" max="1" step="0.01" value="0" />
+        </label>
+        <label class="sl">Braziers lit <span id="brV">0</span>
+          <input id="br" type="range" min="0" max="3" step="1" value="0" />
+        </label>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button type="button" data-toggle="lee">In pillar lee</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>S3 · Lamps, wait, rooms, endings</h2>
+      <div class="row">
+        <button type="button" data-hook="onLampArrive">Lamp arrive</button>
+        <button type="button" data-hook="onLampRest">Then press E (cancel settle)</button>
+        <button type="button" data-toggle="ff">Fast-forward</button>
+        <button type="button" data-role="rest">Room: rest</button>
+        <button type="button" data-role="combine">Room: combine</button>
+        <button type="button" data-role="default">Room: default</button>
+        <button type="button" data-hook="onLevelResolved">Good-sun resolve</button>
+        <button type="button" data-hook="onRimeLanternRelight">Rime Lantern, then resolve</button>
+      </div>
+    </section>
+  </main>
+  <script>
+    window.LUMEN_SKIP_AUDIO_HOOKS = true;
+  </script>
+  <script type="module">
+    import { init, loadSamples, hooks, cues, getMusicInsert } from './v7audio.js';
+
+    const moverBtns = [
+      ['cloud', 'Cloud wind'],
+      ['train', 'Cloud train'],
+      ['blacktwin', 'Black twin'],
+      ['bough-creak', 'Bough creak'],
+      ['bough-hiss', 'Bough hiss'],
+      ['tide-swell', 'Tide swell'],
+      ['tide-ebb', 'Tide ebb'],
+      ['moonpetal', 'Moonpetals'],
+      ['orrery', 'Orrery tick'],
+      ['louvre', 'Louvre rattle'],
+      ['hourgate-open', 'Hour-gate open'],
+      ['hourgate-close', 'Hour-gate close'],
+      ['eclipse-swell', 'Eclipse swell'],
+      ['eclipse-release', 'Eclipse release'],
+      ['front-drum', 'Front drum'],
+      ['whoomp', 'Brazier whoomp'],
+      ['bridge-shimmer', 'Bridge shimmer'],
+      ['bridge-fade', 'Bridge fade'],
+      ['islet', 'Islet rise'],
+      ['pool-shimmer', 'Pool shimmer'],
+      ['pool-leave', 'Pool leaving'],
+      ['sunswing', 'Sun-swing'],
+      ['evil-approach', 'Evil-sun approach'],
+      ['generic-wall', 'Generic wall'],
+    ];
+    const box = document.getElementById('movers');
+    for (const [id, label] of moverBtns) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.dataset.cue = id;
+      b.textContent = label;
+      box.appendChild(b);
+    }
+
+    let audio = null, inside = false, burn = false, lee = false, ff = false;
+
+    function applyUmbral() {
+      const p = +document.getElementById('prox').value;
+      document.getElementById('proxV').textContent = p.toFixed(2);
+      hooks.setUmbral(p, inside);
+    }
+    function applyTtd() {
+      const s = +document.getElementById('ttd').value;
+      document.getElementById('ttdV').textContent = s.toFixed(1);
+      hooks.setTimeToDark(s);
+    }
+    function applyGaze() {
+      const n = +document.getElementById('gaze').value;
+      document.getElementById('gazeV').textContent = n.toFixed(2);
+      hooks.setGaze(n, lee);
+    }
+
+    document.getElementById('start').addEventListener('click', async (ev) => {
+      const btn = ev.currentTarget;
+      if (audio) return;
+      audio = new AudioContext();
+      const out = audio.createGain();
+      out.gain.value = 0.9;
+      out.connect(audio.destination);
+      init(audio, out);
+      // A quiet tone so the music insert can be heard if you later hook a source into it.
+      const insert = getMusicInsert();
+      if (insert) {
+        // Leave the insert unconnected until Coder splices day music. Demo is sfx-only.
+        void insert;
+      }
+      const loaded = await loadSamples();
+      if (audio.state === 'suspended') await audio.resume();
+      btn.disabled = true;
+      btn.textContent = 'Audio running';
+      document.getElementById('status').textContent = 'Loaded samples: ' + (loaded.join(', ') || '(none — synth fallbacks will play)');
+      applyUmbral(); applyTtd(); applyGaze();
+      hooks.setEclipse(+document.getElementById('ecl').value);
+      hooks.setBrazierChord(+document.getElementById('br').value);
+    });
+
+    document.getElementById('prox').addEventListener('input', applyUmbral);
+    document.getElementById('ttd').addEventListener('input', applyTtd);
+    document.getElementById('gaze').addEventListener('input', applyGaze);
+    document.getElementById('ecl').addEventListener('input', (e) => {
+      document.getElementById('eclV').textContent = (+e.target.value).toFixed(2);
+      if (audio) hooks.setEclipse(+e.target.value);
+    });
+    document.getElementById('br').addEventListener('input', (e) => {
+      document.getElementById('brV').textContent = e.target.value;
+      if (audio) hooks.setBrazierChord(+e.target.value);
+    });
+
+    document.addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (!b || !audio) return;
+      if (b.dataset.cue) { cues[b.dataset.cue](); return; }
+      if (b.dataset.hook) { hooks[b.dataset.hook](); return; }
+      if (b.dataset.role) { hooks.setRoomRole(b.dataset.role); return; }
+      if (b.dataset.toggle === 'inside') { inside = !inside; b.classList.toggle('on', inside); applyUmbral(); }
+      if (b.dataset.toggle === 'burn') { burn = !burn; b.classList.toggle('on', burn); hooks.setBurning(burn); }
+      if (b.dataset.toggle === 'lee') { lee = !lee; b.classList.toggle('on', lee); applyGaze(); }
+      if (b.dataset.toggle === 'ff') { ff = !ff; b.classList.toggle('on', ff); hooks.setFastForward(ff); }
+    });
+  </script>
+</body>
+</html>
