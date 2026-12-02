@@ -12,6 +12,14 @@ MIME = {'.glb': 'model/gltf-binary', '.webp': 'image/webp', '.mp3': 'audio/mpeg'
 name = 'lumen-asset-v7'
 table = {('/assets/v7/' + f): [MIME[os.path.splitext(f)[1]], base64.b64encode(open(W + f, 'rb').read()).decode()] for f in FILES}
 raw = sum(os.path.getsize(W + f) for f in FILES)
+# v7.1: grounded-L1 terrain ground textures (game/assets/worlds/tex/*.webp) -> /assets/worlds/tex/*
+tex_dir = os.path.join(ROOT, 'game', 'assets', 'worlds', 'tex')
+if os.path.isdir(tex_dir):
+    for fn in sorted(os.listdir(tex_dir)):
+        if fn.endswith('.webp'):
+            fp = os.path.join(tex_dir, fn)
+            table['/assets/worlds/tex/' + fn] = [MIME['.webp'], base64.b64encode(open(fp, 'rb').read()).decode()]
+            raw += os.path.getsize(fp)
 audio_v7 = os.path.join(ROOT, 'audio', 'v7')
 if os.path.isdir(audio_v7):
     for sub in ('', 'sfx'):

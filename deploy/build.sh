@@ -69,7 +69,7 @@ export default { async fetch(request, env) { const u = new URL(request.url);
   if (M) return M.fetch(request);
   if (u.pathname.startsWith('/audio/music/')) return new Response('not found', { status: 404 });
   if (u.pathname.startsWith('/audio/ambience/') || u.pathname.startsWith('/audio/sfx/')) return env.ASSET_AUDIO.fetch(request);
-  if (u.pathname.startsWith('/assets/v7/') || u.pathname.startsWith('/audio/v7/')) return env.ASSET_V7.fetch(request);
+  if (u.pathname.startsWith('/assets/v7/') || u.pathname.startsWith('/audio/v7/') || u.pathname.startsWith('/assets/worlds/tex/')) return env.ASSET_V7.fetch(request);
   if (u.pathname === '/assets/foto.glb') return env.ASSET_FOTO.fetch(request);
   const AP = { 'lumen-trees-elder.glb': 'ASSET_FOREST', 'lumen-temple.glb': 'ASSET_FOREST', 'lumen-trees.glb': 'ASSET_NATURE',
     'lumen-foliage.glb': 'ASSET_NATURE', 'lumen-village.glb': 'ASSET_WORLD', 'lumen-mystic.glb': 'ASSET_WORLD' };
