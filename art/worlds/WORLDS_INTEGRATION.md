@@ -129,7 +129,7 @@ Our modules alone (Neon's visibility-toggle audit at aa412ae): Low 12 calls / 90
   - **Sunlit flat ground:** `165.1–179.3 / 255` (Low), `165.6–186.3 / 255` (Mobile).
   - **Sunlit sloped bank (15°–25°):** `141.8–178.3 / 255` (Low), `155.8–171.1 / 255` (Mobile).
   - **Ordinary shade (all 3 acts):** Act 1 `56.4 / 56.0`, Act 2 `52.6 / 55.5`, Act 3 `50.8 / 54.3` (Low / Mobile — every act squarely inside **50–60**).
-  - **Umbral `W` walls (slab interior):** `1.0 / 255` (Low), `1.0–2.0 / 255` (Mobile) with bright violet-white rims (`~150–180`).
+  - **Umbral `W` walls (opaque slab interior, tight 5×5):** Low `1–3`, Mobile `4–8` (darkest 5×5 nearby `1–2`). The designed violet-white rim is ~150–180. A 9×9 (`r=4`) box on the default downward shots reads Low `12–13` / Mobile `24–31` — that is rim + ground bleed, not a lifted face. The slab is only 0.20 m tall (`zones.js` `_terrainY`: `visY-0.08`, `h=0.20`) and often ~10 px on screen; the 1.5 m veil on the edges is a translucent curtain and is *not* supposed to be near-black. See `LOG.md` 07:40 ET.
   - **Live `v7fx.evilTint` on grounded terrain (Act 3):** `+50..+56` red-violet index swing vs sunlit grass (`rv = +30.0` Low, `+27.0` Mobile vs grass `-20..-29`).
 
 ---

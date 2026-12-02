@@ -209,7 +209,8 @@ for (const q of ['low', 'mobile', 'high']) {
       probes: {
         sunFlat: [4.5, 'ground', 146],
         sunSlope: [16.5, 'ground', 150],
-        wWall: [-2.5, 'ground+0.25', 144],
+        // Slab top is ground+0.12 (visY=groundAt, h=0.20 starting at ground-0.08). ground+0.10 sits on the opaque top face. Do not use a 9x9 sample — the slab is often only ~10 px tall.
+        wWall: [-2.5, 'ground+0.10', 144],
       },
     });
     // Act 3 probe: Two-Sun Basin (past Crestwatch Lamp post!) — full Counter-Sun + live evilTint + W wall + sunlit slope
@@ -221,7 +222,7 @@ for (const q of ['low', 'mobile', 'high']) {
         sunFlat: [-4.5, 'ground', 223],
         sunSlope: [-16.0, 'ground', 227],
         evilGround: [2.5, 'ground', 223],
-        wWall: [-1.5, 'ground+0.25', 220],
+        wWall: [-1.5, 'ground+0.10', 220],
       },
     });
     // Act 3 Relight Resolve: First Bloom golden pulse + 30% cleared fog + Counter-Sun parked low-west
