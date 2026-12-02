@@ -158,7 +158,31 @@ Nothing here needs game code except the patches listed under "Game patches". Cop
 | `0004-ios-unlock-latch.patch` | `touch.js` | The one-shot unlock no longer latches before the context really runs (iOS needs `touchend` or `click`). |
 | `0005-footstep-surfaces-no-repeat.patch` | `sfx.js` | `sfx.footstep(surface)` takes any terrain name (`meadow, flowers, dirt, path, sand, moss, gravel, cobble, bridge, log, puddle, ...`), maps it onto the five footstep files with its own pitch, level and tone, and never repeats the previous variation. `sfxLog` still records `footstep-<file>`. Unknown names play grass. |
 
-`audio/v7/patches/v7-terrain/` holds the same five rebased on `origin/v7-terrain`, where `main.js` and `audio-hooks.js` have moved, plus `0006-l1-reset-on-trigger-reset.patch` (v7-terrain only): `triggers.js` `reset()` calls `callAudioHook('l1Reset')` and `audio-hooks.js` gets the `l1Reset` no-op default, so a level restart (`reset()` clears `fired`) ends the First Light beds before `b1_dawn` fires again. Verified live on origin/v7-terrain 2436086 with 0001-0006: entering L1 logs `l1Reset() setAmbienceGain(1,1.5) setDreadMotif(0,2)`, and the triggers at z=90, 140, 210 fire `(0,1.5)+(0.35,3)`, `(0.65,2)`, `(0.9,1.5)` as specified. `tools/check-patches.sh` applies every set in order to pristine `origin/release-v7`, `origin/main` and `origin/v7-terrain` and prints any failure (none at the time of writing).
+`audio/v7/patches/v7-terrain/` holds the same five rebased on `origin/v7-terrain`, where `main.js` and `audio-hooks.js` have moved, plus `0007-l1-sluice-bell-toll-and-gate-open-cues.patch` (v7-terrain/main only, see below) and `0006-l1-reset-on-trigger-reset.patch` (v7-terrain only): `triggers.js` `reset()` calls `callAudioHook('l1Reset')` and `audio-hooks.js` gets the `l1Reset` no-op default, so a level restart (`reset()` clears `fired`) ends the First Light beds before `b1_dawn` fires again. Verified live on origin/v7-terrain 2436086 with 0001-0006: entering L1 logs `l1Reset() setAmbienceGain(1,1.5) setDreadMotif(0,2)`, and the triggers at z=90, 140, 210 fire `(0,1.5)+(0.35,3)`, `(0.65,2)`, `(0.9,1.5)` as specified. `tools/check-patches.sh` applies every set in order to pristine `origin/release-v7`, `origin/main` and `origin/v7-terrain` and prints any failure (none at the time of writing).
+
+
+---
+
+## L1 Sluice Bell and gate cues (v7.1 playtest bug B10): patch `0007`
+
+**Playtest finding (v7.1 · 0227eed, playtest `df483e4`):** the Sluice Bell played `lever.mp3` with no toll, and both L1 gates opened silently (`open.mp3` ships but never played).
+
+**Root cause (game code, not a hook):** `levels-v7.js` builds the L1 interactables by hand, and the Sluice Bell is hard-coded `sfx: 'lever'` (the `"sfx": "bell"` in `L1-data.js` is read only by the generic grid builder, not by this one). `sfx.js` had no `bell` entry at all. The gates (`pastureGate`, `sluiceGate`) are switch-driven `keys` movers: they never emit `onMoverTelegraph` and nothing else calls `sfx('open')` for them. So no hook is missing and no `kind` spelling is wrong; `VALID_TELEGRAPH_KINDS` is untouched.
+
+| Patch | Files | What |
+|---|---|---|
+| `v7-terrain/0007-l1-sluice-bell-toll-and-gate-open-cues.patch` (applies to `origin/main` and `origin/v7-terrain`) | `sfx.js`, `levels-v7.js` | `sfx.js`: new `bell` sample (`bell.mp3`, gain 0.30) with a synth toll fallback in `CUES`. `levels-v7.js` (L1 only): the bell interactable uses `sfx: 'bell'`; the first press of the Pasture Latch queues `sfx('open')` after 0.35 s and the first ring of the Sluice Bell after 1.1 s (game-time countdown in `tick()`, cleared in `reset()`, a repeat press never repeats the chime). |
+
+Also copy **`audio/sfx/bell.mp3`** (27 KB, 3.3 s, 0 credits) next to the other `audio/sfx/*.mp3` and rebuild/redeploy the audio asset Worker (`deploy/build-asset-audio.py`; the 3 MB cap still has room: sfx + ambience are 1.75 MB raw). Until the file is live the synth toll plays.
+
+* `bell.mp3` is rendered by `tools/render-bell.py` (additive church-bell partials 0.5/1/1.19/1.5/2/2.51/3/4.07/5.4 on C4 = 261.6 Hz, 4 ms strike, clapper tick, 3.3 s). 5.6% of the energy is under 150 Hz (the hum only; the prime and nominal carry the pitch on a phone).
+* Levels: gain 0.30 puts the toll at +6.1 LU over the bed at the measured bell moment (M -20.7 vs -26.8 LUFS) with the whole capture peak at -6.0 dBFS. The latch moment is unchanged (`lever.mp3`, then the open chime).
+* Not changed: other levels' bells (L2's root-bell still plays `lever`; `tests/audio-batch1.mjs` asserts that). If you want a toll there too, make the generic builder use `a.prop === 'Bell_Root' ? 'bell' : 'lever'` and update that test.
+* Test: `node audio/v7/tools/bell-gate-test.mjs origin/main` builds an unpatched and a patched game root from the ref, walks to both interactables in headless Chrome, presses F, and reads `__game.sfxLog` (before: `[lever]`, `[lever]`, no `open`; after: `[lever, open]` and `[bell, open]`, chime not repeated on a second press).
+
+### L1 beds follow the rest role (v7audio.js, no game change)
+
+Measured on `playtest/v71/audio/mix.wav` (see `tools/mix-v71/README.md`): in the sun the three L1 beds (meadow ambience, vale air, birds) sit about 4.7 LU under the music, but while the room role is `rest` the music drops by 0.62/0.85 (-2.7 dB) and the beds did not, so they were within 2 LU of the music at the Dawn Shrine. `v7audio.js` now ducks the L1 atmosphere bus by 0.78 (-2.2 dB) while `setRoomRole('rest')` is active (`L1_REST_DUCK`, same 0.35 s ramp; `__v7audio.l1.gains.atmos`). It covers the birds and air only; the built-in `ambience/first-light.mp3` is in `audio.js` (`AMB_GAINS['first-light']` 0.30). Recommendation, to be judged by ear first: 0.24 (-1.9 dB) if the opening still feels busy.
 
 ---
 
