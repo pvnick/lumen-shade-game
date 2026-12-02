@@ -9,3 +9,4 @@
 8. **Dressing & Low Parity:** Kit assets only, ground-snapped, `cast:false, occlude:false` on decorative props; identical `w.occ` and 6-point light samples across all presets.
 9. **Engine Delta & Nav:** List any new hooks (`def.events`, audio hooks, solver edge kinds), `rooms`, `marks`, `jumpEdges`, and `gateEdges`.
 10. **Verification Checklist:** Solver pass (`minLight ≥ 31`), naive/rush fail, start-lamp non-draining at `t0`, goal sightline check, 0 soft-locks.
+11. **Three-body orbit (standing rule):** Every level has a unique orbit pattern for the good sun, the counter-sun (the dark-violet sun), and Foto's world. That pattern drives which light and shade open and close in the level's puzzles. Encode it as data on `def.suns` (existing `motion`, `window`, and `rooms[].counterSunMode` hooks; any new API stays minimal). Do not reuse another level's path, period, or phase. Never name a philosophy. L1's pattern is in `ORBIT-L1.md`.

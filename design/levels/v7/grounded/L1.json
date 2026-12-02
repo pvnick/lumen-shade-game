@@ -5960,14 +5960,15 @@
     "name": "Dawn Shrine",
     "face": 0,
     "offset": [
-      0,
-      1.2
+      1.4,
+      0.4
     ]
   },
   "spawn": {
-    "x": 0,
+    "x": 1.4,
     "y": 1,
-    "z": 11.2
+    "z": 10.4,
+    "face": 0
   },
   "lamps": [
     {
@@ -6826,7 +6827,7 @@
       "color": "#ffd98a"
     },
     {
-      "f": 0.52,
+      "f": 0.47,
       "label": "East Ridge",
       "color": "#ffae6e"
     }
@@ -7233,8 +7234,8 @@
         "y": 5.2
       },
       "title": "Safe Light",
-      "desktop": "Rest in this light until the front passes, then go ring the bell.",
-      "touch": "Hold Rest in this light until the front passes, then go ring the bell.",
+      "desktop": "Stay in this light until the front passes, then go ring the bell.",
+      "touch": "Stay in this light until the front passes, then go ring the bell.",
       "dur": 6
     },
     {
@@ -7251,8 +7252,8 @@
         "y": 5.9
       },
       "title": "Ridge",
-      "desktop": "The ridge shades the basin until the East Ridge mark. Rest here until then.",
-      "touch": "The ridge shades the basin until the East Ridge mark. Rest here until then.",
+      "desktop": "Rest here until the East Ridge mark, then take the lee of the standing stone.",
+      "touch": "Rest here until the East Ridge mark, then take the lee of the standing stone.",
       "dur": 6
     },
     {
@@ -7269,10 +7270,38 @@
         "z": 229,
         "y": 5.5
       },
-      "title": "Red Sun",
-      "desktop": "The red sun burns in the open. Shelter behind the stone, then go.",
-      "touch": "The red sun burns in the open. Shelter behind the stone, then go.",
+      "title": "Violet Sun",
+      "desktop": "The violet sun drinks the open ground. Shelter behind the stone, then go.",
+      "touch": "The violet sun drinks the open ground. Shelter behind the stone, then go.",
       "dur": 5.5
+    }
+  ],
+  "colBoxes": [
+    {
+      "id": "brookWater",
+      "x": 0,
+      "y": 0.2,
+      "z": 37,
+      "w": 20.0,
+      "h": 1.45,
+      "d": 2.2,
+      "yaw": 0,
+      "occlude": false,
+      "noCam": true,
+      "surface": "stone"
+    },
+    {
+      "id": "sluiceWater",
+      "x": -8.5,
+      "y": 2.2,
+      "z": 190,
+      "w": 7.0,
+      "h": 1.45,
+      "d": 2.2,
+      "yaw": 0,
+      "occlude": false,
+      "noCam": true,
+      "surface": "stone"
     }
   ]
 }

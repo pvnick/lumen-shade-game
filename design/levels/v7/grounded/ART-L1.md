@@ -10,10 +10,11 @@ Flag: if the final shrine lamp should be renamed `Dawncrest Bloom`, say so; the 
 - Act 1–2 are sheltered by the West Escarpment (`y = 12–13 m`). Act 3 notches that ridge so the Counter-Sun can gaze through.
 
 ## Counter-Sun look (quiet, not flashy)
-- `hidden` in Act 1.
-- `smudge` from `b3_quiet_rise` (`f ≥ 0.24` or `z ≥ 84`): a red-violet disc peeks over the west ridge; the sky cools to bruised rose-slate; shadows lengthen toward Foto. No title card.
-- `full` from `b5_gaze_opens` (`z ≥ 206`): the disc is clearly visible; a red-violet burn tint on the grass; 2.75 s telegraph before a sweep.
-- `b6_relight_resolve`: a gold pulse from the shrine, umbral veils recede, fog clears ~30%, the sky warms halfway, the disc stays parked low-west.
+Full three-body treatment, inverse-light rules, and the common-object model list (clouds, trees, gates, fences, logs, hedges, lamps — tri budgets and collision) are in `ORBIT-L1.md`.
+- `hidden` in Act 1. The good sun is a regular gold disc, already up in the east.
+- `smudge` from `b3_quiet_rise` (`f ≥ 0.24` or `z ≥ 84`): a faint dark-purple inverse disc peeks over the west ridge; the sky cools to bruised rose-slate; shadows lengthen toward Foto. No title card, no bloom, no second key light.
+- `full` from `b5_gaze_opens` (`z ≥ 206`): both suns are readable — gold in the southern sky, dark-violet gaze low west; a violet burn tint on the grass; 2.75 s telegraph before a sweep.
+- `b6_relight_resolve`: a gold pulse from the shrine, umbral veils recede, fog clears ~30%, the sky warms halfway, the dark-violet disc stays parked low-west.
 
 ## Dressing (ground-snapped, no gameplay shade)
 - Act 1 (`z = 0..86`): `Cottage_Small` `(-16, 12)`, `Cottage_Long` `(+18, 68)`; `Tree_Oak_A/B` on the ridges (`x = ±18..30`); dense `Grass_Short` / `Grass_Tall` in the meadow and brook; `Rock_A/B` at the creek banks and `cairnEave`.

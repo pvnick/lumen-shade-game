@@ -220,3 +220,78 @@ All late waits are 11.7–36.7 s (≤ 40). West-lane samples at `0.74 / 0.78 / 0
 - peakFront **2.4**; all telegraphs **2.75** (including `act3LateGate`, `act3WestShade`, evil); drainMul **1.5**; evil **40**; maxSlopeDeg **20**.
 
 The 5:20 AM open item is closed.
+
+## 2026-12-02 (America/New_York, ~3:40 PM) — v7.1 playtester fixes + L1 orbit (Dawn Hearth and the Western Gaze)
+
+Worked in an isolated lab copy of Coder's v7.1 build **0227eed** (port 8845). No edits to Coder branches or `/workspace/shade-game`. Neon still rate-limited; design reasoning is the executor's, per Paul's 7:13 AM ET rule. Level 1 only. Act 3 shade / late-gate / west-shade windows are **unchanged**.
+
+Playtester report: `REPORT_v7.1-0227eed.md` on `playtest@df483e4`.
+
+### A. Spawn camera collapse (top priority) — data fix + engine note
+
+**Diagnosis:** `startLamp.offset [0, 1.2]` placed Foto 1.2 m due north of Dawn Shrine, exactly on the default camera axis (`camYaw = Math.PI`, camera south of Foto, `camDist` 7). The shrine sat on the look ray.
+
+- Live camera ray-tests `colBoxes` only (skips `thin` / `noCam`), not `colCyls`, so it stays at 7 m and can sit inside or behind the shrine mesh. Foto is hidden after spawn / respawn.
+- `?capture` also runs `captureCamDist`, which ray-tests every `colCyl` (shrine `r = 0.85` → ≈ 1.64 m; post `r = 0.18` → ≈ 1.94 m) and mesh-raycasts `Lamp_Shrine` / `Lamp_Post`.
+
+**Data fix:** `offset [1.4, 0.4]` — Foto east and slightly north of the shrine, still in the ring, facing up the valley (startCheck dist 1.456 ≤ 1.5 m). Lab: `camDist` want 7, `camToFoto` 7.00, `camToShrine` 7.20. The Dawn Shrine spawn collapse is fixed in data.
+
+**Engine note for Coder (remaining):** ignore lamp and shrine colliders (`colCyl` on `Lamp_Post` r=0.18 and `Lamp_Shrine` r=0.85, plus those art meshes) in **both** the live box ray and `captureCamDist`. Extend the existing box `noCam` flag. Do not ignore gameplay walls. Crestwatch and every other x=0 post can still pull a capture camera to ~1.94 m, and the live camera can clip through the post mesh. Full text in `ORBIT-L1.md` Coder note A and `CODER-L1.md` item 6.
+
+### 1. Water was wadable — jump not enforced
+
+Deeper banks alone cannot block a 0.8 m dip under a 20° clamp; `stepHeight` 0.5 also auto-steps a 0.5 m lip. Fix: existing `K.colBox` water volumes, tops ~0.65 m above the banks (above stepHeight, under a 0.8 m log jump), `occlude: false`, `noCam: true`, `surface: 'stone'`. Do **not** also add meshed `def.walls` (collision would double and a blockout slab would appear). Missed jump lands on/at the volume and can jump or walk out (sluice east lip still eases out). Banks stay ≤ 20° / 0.5 m lips.
+
+Lab: brook no-jump at x=0, ±6 never reached z=41 (stuck ~z=35.5); brook jump crossed in 1.4 s; missed jump recovered north in 0.5 s. Ditch jump crossed in 1.07 s; missed jump recovered north in 0.5 s.
+
+### 2. Ridge prompt vs basin opening
+
+The windows were not wrong. `leeSunPatch` lets a Crestwatch departure at f≈0.47 survive the last seconds of ridge shade (officially off at 0.52). Fix (preferred): move the East Ridge mark to **0.47** and rewrite the Ridge prompt so it is diegetic and matches the real opening. Windows were not retuned.
+
+### 3. “Hold Rest in this light” does nothing at the drift sun patch
+
+Not a broken touch binding. `scanSpotStaysSun` ignores `W.v7.lightInfoAt` / `safe: true` lights; `nextGoGap()` is sundial “go” events, not the drift front; `waiting && !lampNear` clears off-lamp waits unless `sunSkip` is set.
+
+**Data fix:** Safe Light copy is now “Stay in this light until the front passes, then go ring the bell.”
+
+**Engine note for Coder:** include `lightInfoAt` / `safe: true` lights in `scanSpotStaysSun` (value > 0.62), and do not cancel a safe-patch wait with `waiting && !lampNear`. Full text in `ORBIT-L1.md` Coder note B and `CODER-L1.md` item 7.
+
+### B. L1 orbit — Dawn Hearth and the Western Gaze
+
+See `ORBIT-L1.md`. The good sun is a regular gold disc on the built-in east → high-south noon → west arc (`suns.good.motion` stays null on L1 so today's charge and cloud shadows do not move). The counter-sun is a dark-purple inverse light (`0xb828ff`) that casts darkness, parked at elevation 20°, azimuth pendulum 180° ± 34°, period 20 s ping-pong, intensity 0 until u=0.25 of each leg, window `[0.24, 0.96]`. Hidden in Act 1, smudge from `b3_quiet_rise`, fully readable with the good sun in the Two Suns finale. Today's windows already are the puzzle shutters for this pattern; they were not retuned.
+
+`TEMPLATE.md` now has a standing rule: every level has a unique three-body orbit that drives its puzzles.
+
+### Old → new
+
+| key | old (`ee5b991`) | new | why |
+|---|---|---|---|
+| `startLamp.offset` / spawn | `[0, 1.2]`, spawn `(0, 1.0, 11.2)` | `[1.4, 0.4]`, spawn `(1.4, 1.0, 10.4)`, face 0 | Off the shrine camera axis; still in the ring (dist 1.456 ≤ 1.5 m) |
+| **new** `colBoxes` `brookWater` | — (bed was wadable) | `K.colBox` at `(0, 0.2, 37)`, `w:20, h:1.45, d:2.2`, `occlude:false`, `noCam:true` | Jump required at the brook; fair missed-jump recovery |
+| **new** `colBoxes` `sluiceWater` | — (ditch was wadable) | `K.colBox` at `(-8.5, 2.2, 190)`, `w:7, h:1.45, d:2.2`, same flags | Jump required at the sluice |
+| East Ridge `marks[].f` | `0.52` | `0.47` | Mark matches the first real opening (`leeSunPatch`) |
+| `tut_two_suns` | “The ridge shades the basin until the East Ridge mark. Rest here until then.” | “Rest here until the East Ridge mark, then take the lee of the standing stone.” | Diegetic; agrees with 0.47 |
+| `tut_sunpatch` | Desktop “Rest in this light…”; touch “Hold Rest in this light…” | “Stay in this light until the front passes, then go ring the bell.” | Rest does not work off-lamp today |
+| `tut_red_sun` | Title “Red Sun”; “The red sun burns in the open…” | Title “Violet Sun”; “The violet sun drinks the open ground. Shelter behind the stone, then go.” | Matches the inverse-light look |
+| `act3RidgeShade` / `act3LateGate` / `act3WestShade` / evil motion | late-arrival values | **unchanged** | Orbit explains the windows; does not retune them |
+| `ORBIT-L1.md` | — | new | Coder / Art / Sound orbit brief |
+| `TEMPLATE.md` item 11 | — | three-body orbit standing rule | Every later level needs its own pattern |
+
+### Harness (high / mobile / low, identical; same light samples)
+
+Lab: `http://127.0.0.1:8845/game/`, build 0227eed + the data fixes above. Start `[21001.4, 1, 10.4, 0]`, Dawn Shrine dist 1.5 m, 293 nodes, 5 jumps, maxSlopeDeg 20.
+
+- careful **74.6 s**, minM **39**, legMax **13.8 s**, 4 waits: Inked `g_-8_152` 4 s @ f=0.258 + `g_-8_156` 2 s @ f=0.287 (6 s total, same beat as the earlier 6 s Inked wait); Bell `p2_wait` 10 s @ f=0.335; Two Suns `lee_sanctuary` 4 s @ f=0.489 (still a timing read; walk/sprint no-wait from Crestwatch FAIL, careful pass minM 61).
+- rush FAIL; sprint-rush FAIL.
+- teach no-wait to Spinegate: margin 31 PASS minM **50**; alive in **23.7 s**.
+- All three puzzle legs: walk no-wait FAIL, sprint no-wait FAIL, careful pass (Inked minM 85 wait 6.0 s; Bell minM 39 wait 10.0 s; Two Suns minM 61 wait 4.0 s).
+- Audit 56 runs (7 cps × 4 sw × 2 t), **0 soft-locks**, worst **188 s**. ERRORS [].
+- peakFront **2.4**; all telegraphs **2.75** (including `act3LateGate`, `act3WestShade`, evil); drainMul **1.5**; evil **40**; maxSlopeDeg **20**.
+
+Windows held. No retune.
+
+### What Coder, Art, and Sound need to do
+
+- **Coder:** Pull `L1.json`, `CODER-L1.md`, `ORBIT-L1.md`, and this file. Apply the data table (offset, colBoxes, mark, prompts). Wire `def.colBoxes` with `K.colBox` only. Leave `suns.good.motion` null on L1; leave evil motion and Act 3 windows as they are. Then the two engine notes: (A) camera ignores lamp/shrine cyls and meshes; (B) Rest works on `safe: true` light patches. Optional: `suns.evil.look = { kind: 'inverse', bloom: false }` so the directional is not a second key light and the disc is not additive. Later levels set their own `suns.*.motion`.
+- **Art:** Good sun = regular gold disc. Counter-sun = dark-purple inverse disc, no bloom, subtractive rim, not a second key. Model list, tri budgets, and collision notes (clouds, trees, gates, fences, logs, hedges, lamps) are in `ORBIT-L1.md`. Kit, ground-snapped, decorative `cast: false`, `occlude: false`.
+- **Sound:** Orbit-phase cues in `ORBIT-L1.md` (smudge rise already specified; quiet Act 2 intensity flips; clearer Act 3 gaze pulse and west drain bed; East Ridge sundial tick). No voiceline, nothing informational only below 150 Hz.

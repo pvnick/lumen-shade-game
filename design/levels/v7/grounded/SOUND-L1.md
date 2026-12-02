@@ -2,6 +2,8 @@
 
 Mystical, dreamy, instrumental. Must read on phone speakers (no information only below 150 Hz). No vocals. Never name a philosophy.
 
+Orbit-phase cues (good-sun hearth, smudge rise, 20 s gaze-intensity flips, pendulum extremes, East Ridge mark, Two Suns west bed) are in `ORBIT-L1.md`. Reuse the hooks below; keep Act 2 flips quiet so they do not nag during Inked Crossing and Bell.
+
 Hooks (for `audio-hooks.js` / `v7audio.js`): `setAmbienceGain(level, fadeSec)`, `setDreadMotif(level, fadeSec)`, `onRelightResolve()`, plus existing `setGaze`, `setBurning`, `setUmbral`, `onLampArrive`, `onLevelResolved`.
 
 | Beat / action | Cue | Notes |

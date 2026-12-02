@@ -2,7 +2,7 @@
 
 Level Designer greybox for the only geometry rebuild tonight. Machine-readable copy: `/workspace/lumen-worlds-specs/L1.json` (also `design/levels/v7/grounded/L1.json`). Terrain uses Coder's schema `terrain: { origin, size, res: 2, heights, surface }` plus `bounds`. Heights in the JSON were generated from the function below (5,781 vertices).
 
-Fairness locked: `drainMul` 1.5, shade 14, evil 40, telegraphs 2.75 s, `startF` 0.08, start inside the Dawn Shrine ring, min light ≥ 31 on high / mobile / low, 0 soft-locks, rushing and sprint-rush fail because of the three puzzles (teaching stays forgiving), same light samples on every preset. Patch 2 data is in `L1.json` and in the pasteable block below; see `CHANGES-L1.md` for the old→new list.
+Fairness locked: `drainMul` 1.5, shade 14, evil 40, telegraphs 2.75 s, `startF` 0.08, start inside the Dawn Shrine ring at offset `[1.4, 0.4]` (local `(1.4, 10.4)`, dist ≤ 1.5 m), min light ≥ 31 on high / mobile / low, 0 soft-locks, rushing and sprint-rush fail because of the three puzzles (teaching stays forgiving), same light samples on every preset. Patch 2 data is in `L1.json` and in the pasteable block below; see `CHANGES-L1.md` for the old→new list. The L1 three-body orbit (Dawn Hearth and the Western Gaze) is in `ORBIT-L1.md` — keep it as data on `def.suns` / rooms / events / marks; do not retune the Act 3 windows.
 
 ### Engine Needs Beyond Promised Terrain Schema
 1. **`groundAt(x, z)` in `findGround`, `expAt`, `sunExposure`, `evilAt`, `startLamp`, and `solver.js`:**
@@ -24,6 +24,16 @@ Fairness locked: `drainMul` 1.5, shade 14, evil 40, telegraphs 2.75 s, `startF` 
      // { id, once: true, when: { f?, zMin?, lamp?, goal? }, fx: { skyTint?, fogColor?, birds?, dread?, counterSunMode?, bloomPulse? } }
      ```
    - Add 3 tiny hooks to `audio-hooks.js` / `audio.js`: `setAmbienceGain(level, fadeSec)` (cuts meadow birds to `0` in `1.5 s`), `setDreadMotif(level, fadeSec)` (fades low detuned dread bed `0..1`), and `onRelightResolve()` (warm bloom chord over lingering quiet drone).
+
+6. **Camera must ignore lamp and shrine colliders** (`main.js` live box ray ~3254 and `captureCamDist`):
+   - Skip `colCyl` on `Lamp_Post` (`r = 0.18`) and `Lamp_Shrine` (`r = 0.85`), and mesh-raycasts of those art meshes, in both the live camera and `?capture`. Extend the existing box `noCam` flag (or a small lamp-ignore list). Do not ignore gameplay walls.
+   - Why: the live camera does not test cyls, so a shrine or post on the look ray leaves the camera at 7 m inside the mesh (Foto hidden). `captureCamDist` *does* test cyls and those meshes, pulling to ≈ 1.64 m at the shrine and ≈ 1.94 m at a post. L1 data already moves spawn off the Dawn Shrine axis (`offset: [1.4, 0.4]`); Crestwatch and every other x=0 post still need the engine skip. Full diagnosis is in `ORBIT-L1.md` Coder note A.
+7. **Rest at safe light patches** (`scanSpotStaysSun` in `main.js`):
+   - Include `W.v7.lightInfoAt` / `target.kind === 'light'` / `safe: true` (value > 0.62), not only `sunExposure` + `def.light`.
+   - Do not clear an off-lamp wait on a safe patch with `waiting && !lampNear`.
+   - Why: “Hold Rest in this light” at `driftSunPatch` currently does nothing. The L1 prompt no longer asks for Rest there; the engine should still accept it. Details in `ORBIT-L1.md` Coder note B.
+8. **Water volumes** from `def.colBoxes` (existing `K.colBox` only; `occlude: false`, `noCam: true`). Do **not** also add meshed `def.walls` for these, or collision doubles and a blockout slab appears. Tops sit ~0.65 m above the banks (above `stepHeight` 0.5, under a 0.8 m log jump). A missed jump must be able to jump or walk out. Banks stay ≤ 20° / 0.5 m lips.
+9. **Inverse-light look** for `suns.evil` (optional one-field hook `suns.evil.look = { kind: 'inverse', bloom: false }`, default when `effect === 'drain'`): the disc is a dark-violet hole, not an additive glow; the DirectionalLight must not fill the scene as a second key. Drain, sector, and tint stay as they are. See `ORBIT-L1.md`.
 
 ### Pasteable L1 Data & Generation Rules
 
@@ -115,7 +125,7 @@ const L1_FIRST_LIGHT = {
   rules: { shade: 14, night: 14, dapple: 3, sun: 30, wall: 50, evil: 40 },
   swInit: () => [0, 0],
   terrain: { ...buildL1Terrain(), maxSlopeDeg: 20, stepHeight: 0.5 },
-  startLamp: { x: 0, z: 10, kind: 'shrine', name: 'Dawn Shrine', face: 0, offset: [0, 1.2] },
+  startLamp: { x: 0, z: 10, kind: 'shrine', name: 'Dawn Shrine', face: 0, offset: [1.4, 0.4] },
   lamps: [
     { x: 0, z: 82,  kind: 'post',   name: 'Stile Lamp' },
     { x: 0, z: 135, kind: 'post',   name: 'Spinegate Lamp' },
@@ -164,6 +174,10 @@ const L1_FIRST_LIGHT = {
     { id: 'driftCloud2',      audioKind: 'cloud', motion: { type: 'path', points: [[3.5, 11.0, 206], [3.5, 11.0, 178]],   period: 22, phase: 0.5, mode: 'loop' },     target: { kind: 'cloud', r: 6.5, sy: 0.35, t: 0.08, puffs: 5 } },
     { id: 'act3Cloud',        audioKind: 'cloud', motion: { type: 'path', points: [[12, 11.5, 237], [-12, 11.5, 237]],    period: 20, phase: 0.25, mode: 'pingpong' }, target: { kind: 'cloud', r: 6.5, sy: 0.35, t: 0.08, puffs: 5 } },
   ],
+  colBoxes: [
+    { id: 'brookWater',  x: 0,    y: 0.2, z: 37,  w: 20.0, h: 1.45, d: 2.2, yaw: 0, occlude: false, noCam: true, surface: 'stone' },
+    { id: 'sluiceWater', x: -8.5, y: 2.2, z: 190, w:  7.0, h: 1.45, d: 2.2, yaw: 0, occlude: false, noCam: true, surface: 'stone' },
+  ],
   suns: {
     good: { intensity: 1, effect: 'charge' },
     evil: {
@@ -175,7 +189,7 @@ const L1_FIRST_LIGHT = {
   },
   marks: [
     { f: 0.31, label: 'Crossing',      color: '#ffd98a' },
-    { f: 0.52, label: 'East Ridge', color: '#ffae6e' },
+    { f: 0.47, label: 'East Ridge', color: '#ffae6e' },
   ],
   rooms: [
     { id: 'act1_meadow', rect: [-16,   0, 16,  84], role: 'default', counterSunMode: 'hidden' },
@@ -230,3 +244,18 @@ Reuse `rooms[].counterSunMode` (`hidden` / `smudge` / `full`) and existing audio
 - `onRelightResolve()` — warm bloom chord over a lingering quiet drone
 
 Exact `def.events` triggers are in the pasteable data and in `L1.json`.
+
+
+### Wiring `def.colBoxes` in `build()`
+
+```js
+for (const b of def.colBoxes || []) {
+  K.colBox(OX + b.x, b.y, OZ + b.z, b.w, b.h, b.d, b.yaw || 0, {
+    occlude: !!b.occlude, noCam: !!b.noCam, surface: b.surface,
+  });
+}
+```
+
+Do not also spawn a meshed `box()` / `def.walls` entry for these volumes.
+
+Staged prompts (`def.triggers`) that changed this pass: `tut_sunpatch` (“Stay in this light…”), `tut_two_suns` (“Rest here until the East Ridge mark, then take the lee of the standing stone.”), `tut_red_sun` retitled **Violet Sun** (“The violet sun drinks the open ground. Shelter behind the stone, then go.”).
