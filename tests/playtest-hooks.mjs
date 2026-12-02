@@ -331,7 +331,7 @@ async function main() {
       );
       check(
         fastRes.openExp.every(v => v > 0.62) && fastRes.holdWEnd.state === 'play' && fastRes.holdWEnd.zLocal >= 52 && fastRes.holdWEnd.status === 'lamp' && fastRes.holdWEnd.minMeter >= 80,
-        `L1 opening corridor sunlit at startF=0.10 and holding W reaches Hedgegate Lamp alive (exp=${JSON.stringify(fastRes.openExp)}, holdW=${JSON.stringify(fastRes.holdWEnd)})`
+        `L1 opening corridor sunlit at start (grounded L1: startF 0.08, jumps brook+log, opens latch) and holding W reaches the next lamp alive (exp=${JSON.stringify(fastRes.openExp)}, holdW=${JSON.stringify(fastRes.holdWEnd)})`
       );
       check(
         !/rest at the lamp/i.test(fastRes.midCorridorPrompt || '') && !fastRes.midCorridorArrow,
