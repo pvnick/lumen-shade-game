@@ -1,0 +1,30 @@
+// L1 in the real First Light level: the game's own triggers drive the hooks (teleports through z=90/140/210), then the b6 call order, then a restart.
+// Usage: node audio/v7/tools/l1-level-test.mjs <v7-terrain game root with audio/v7 and patches 0001-0006 applied>
+import { serve, launch, sleep } from './harness.mjs';
+const { server, url } = await serve(process.argv[2] || '/workspace/lumen-audio/v7-test/terr/game');
+const b = await launch(); const p = await b.newPage({ viewport: { width: 960, height: 600 } });
+const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/404/.test(m.text())) errs.push(m.text()); });
+await p.goto(url + '?q=low', { waitUntil: 'load' });
+await p.waitForFunction(() => !!window.__game, { timeout: 90000 });
+await p.click('#playBtn'); await sleep(2000);
+console.log(await p.evaluate(() => __game.LEVELS.map((l, i) => i + ':' + l.id + '/' + (l.name || '')).join(' ')));
+const st = () => p.evaluate(() => { const s = __v7audio.l1; return JSON.stringify({ b: s.birds, d: s.dread, res: s.resolved, built: s.built, mot: s.motif, g: s.gains && { birds: s.gains.birds, air: s.gains.air, dread: s.gains.dread, pulse: s.gains.pulse }, ctx: __game.music.ctx.state }); });
+const log = () => p.evaluate(() => { const h = window.__lumenAudioHooks.hookLog.filter(x => /Ambience|Dread|Relight|l1Reset/.test(x.name)).map(x => x.name + '(' + (x.args || []).join(',') + ')'); window.__lumenAudioHooks.clearHookLog(); return h.join(' '); });
+const idx = await p.evaluate(() => __game.LEVELS.findIndex(l => /first light/i.test(l.name || '') || l.id === 'L1' || /first/.test(l.id)));
+console.log('L1 index', idx);
+await p.evaluate(i => { window.__lumenAudioHooks.clearHookLog(); __game.enter(i); }, idx);
+await sleep(300);
+const step = async (label, f) => { await p.evaluate(f); await sleep(1800); console.log(label.padEnd(10), await log(), '|', await st()); };
+await step('enter', () => { __game.sim(1); });
+await step('f=.1', () => { __game.setTime(0.1); __game.sim(1); });
+await step('z=90', () => { const P = __game.P; __game.teleport(P.pos.x, P.pos.y + 1, 90); __game.sim(2); });
+await step('f=.25', () => { __game.setTime(0.25); __game.sim(2); });
+await step('z=140', () => { const P = __game.P; __game.teleport(P.pos.x, P.pos.y + 1, 140); __game.sim(2); });
+await step('z=210', () => { const P = __game.P; __game.teleport(P.pos.x, P.pos.y + 1, 210); __game.sim(2); });
+await step('b6 order', () => { const h = window.__lumenAudioHooks.hooks; h.setAmbienceGain(0.35, 1.5); h.setDreadMotif(0.2, 2.0); h.onRelightResolve(); });
+await sleep(1500); console.log('b6+3.3s', await log(), '|', await st());
+await sleep(4000); console.log('b6+7s', await st());
+await step('reenter', () => { __game.enter(1); __game.sim(1); });
+await sleep(3500); console.log('after 3.5s', await log(), '|', await st());
+await step('f=.1 again', () => { __game.setTime(0.1); __game.sim(1); });
+console.log('errors', errs.slice(0, 5)); await b.close(); server.close();
