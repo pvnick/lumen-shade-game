@@ -929,10 +929,118 @@ const L5_TEMPLE_SUNDIAL = makeLevel({
   },
 });
 
+// ================================================================ L6 The Hourpipe Gallery
+const L6_ROWS = [
+  '##########################################################################',
+  '#####################..a.......c......####################################',
+  '#####################.................####################################',
+  '#SrrrrrrrrrrrrrrrrrrL.................LrrrrrrrrrrrrrrrrrrrLrrrrr........rG',
+  '#####################.................####################################',
+  '#####################......b..........####################################',
+  '##########################################################################',
+];
+const L6_POOLS = [[4, 6, 0.20], [9, 11, 0.26], [14, 16, 0.32], [41, 43, 0.54], [46, 48, 0.60], [51, 53, 0.66], [61, 63, 0.72]];
+
+const L6_HOURPIPE = makeLevel({
+  id: 'v7-hourpipe-gallery',
+  name: 'The Hourpipe Gallery',
+  sub: 'Marching sun-pipe pools, tug-of-war front and sun-braziers',
+  goalName: 'Amber Heart',
+  intro: 'March with the pools the sun-pipes pour. On the terrace the Counter-Sun holds the far side: light the braziers on the ebb, and each one wins ground for good.',
+  outro: 'Foto reached the Amber Heart.',
+  origin: [26000, 0],
+  day: 160,
+  night: 40,
+  startF: 0.18,
+  rules: R(14),
+  drainMul: 1.5,
+  floorSurface: 'stone',
+  floorColor: 0xb09674,
+  roofColor: 0x4c3c32,
+  theme: { skyTop: 0x4a526e, skyHor: 0xffb878, skyMix: 0.55, fog: 0xb88e70, fogMix: 0.52, fogNear: 65, fogFar: 250, hemi: 0.92, sun: 1.1 },
+  rows: L6_ROWS,
+  roofMode: 'zone',
+  lampNames: ['Gallery Mouth Lamp', 'Terrace Lamp', 'Pipe-Front Lamp', 'Amber Steps Lamp'],
+  swInit: [0, 0, 0],
+  marks: [
+    { f: 0.20, label: 'Pipe 1', color: '#ffd98a' },
+    { f: 0.54, label: 'Pipe 2', color: '#ffd98a' },
+    { f: 0.72, label: 'Amber', color: '#ffae6e' },
+  ],
+  rooms: [
+    { id: 'r1_gallery', cellRect: [1, 1, 20, 5], role: 'default' },
+    { id: 'r2_terrace', cellRect: [21, 1, 37, 5], role: 'default' },
+    { id: 'r3_pipefront', cellRect: [38, 1, 58, 5], role: 'combine' },
+    { id: 'r4_amber', cellRect: [59, 1, 73, 5], role: 'combine' },
+  ],
+  acts: {
+    a: { sw: 0, kind: 'set', v: 1, brazier: true, id: 'l6_brazier1', name: 'Terrace Brazier 1', label: 'light brazier 1' },
+    b: { sw: 1, kind: 'set', v: 1, brazier: true, id: 'l6_brazier2', name: 'Terrace Brazier 2', label: 'light brazier 2' },
+    c: { sw: 2, kind: 'set', v: 1, brazier: true, id: 'l6_brazier3', name: 'Terrace Brazier 3', label: 'light brazier 3' },
+  },
+  mech: H => {
+    // Marching sun-pipe pools as data-driven light movers (no flag / def.light stubs)
+    L6_POOLS.forEach(([a, b, f0], i) => {
+      const box = H.rectBox([a, 3, b, 3]);
+      H.mover({
+        id: `pool${i}`,
+        audioKind: 'pool',
+        motion: cycleKeys(H.day, H.night, [[f0, f0 + 0.12]], [box.x, 0, box.z], [box.x, OFF, box.z]),
+        target: { kind: 'light', shape: 'box', size: [box.w, 1, box.d], value: 0.75, color: 0xffd278 },
+      });
+    });
+    // Real tug-of-war front on the terrace (works with braziers lit in any order; 50/s wall)
+    H.zone({
+      id: 'terraceFront',
+      kind: 'wall',
+      audioKind: 'front',
+      mech: { type: 'front', axis: 'z', dir: -1, base: 12 * CELL, push: 5.34 * CELL, braziers: [0, 1, 2], amp: 4 * CELL, period: 24, phase: 0 },
+      shape: { type: 'band', axis: 'z' },
+      rect: H.localRect([21, 1, 37, 5]),
+      telegraph: { lead: 2.75, text: 'Dark front surging' },
+    });
+    // Breathing fronts behind Foto in R3 and R4 (50/s wall)
+    H.zone({
+      id: 'pipeFront',
+      kind: 'wall',
+      audioKind: 'front',
+      mech: { type: 'front', axis: 'z', dir: 1, base: 0, amp: 6 * CELL, period: 24, phase: 0 },
+      shape: { type: 'band', axis: 'z' },
+      rect: H.localRect([39, 3, 57, 3]),
+      telegraph: { lead: 2.75, text: 'Dark front lunging' },
+    });
+    H.zone({
+      id: 'amberFront',
+      kind: 'wall',
+      audioKind: 'front',
+      mech: { type: 'front', axis: 'z', dir: 1, base: -2 * CELL, amp: 4 * CELL, period: 24, phase: 0 },
+      shape: { type: 'band', axis: 'z' },
+      rect: H.localRect([59, 3, 73, 3]),
+      telegraph: { lead: 2.75, text: 'Dark front surging' },
+    });
+    // Amber louvres (real shutter zone, 1.00 s 'louvre' telegraph, exposed in w.v7.fx.shutters)
+    const segsZ = list => list.map(([a, b]) => [H.lz(a) - CELL / 2, H.lz(b) + CELL / 2]);
+    H.zone({
+      id: 'amberLouvre',
+      kind: 'wall',
+      audioKind: 'louvre',
+      mech: { type: 'shutter', axis: 'z', segs: segsZ([[64, 67], [68, 71]]), period: 14, open: 7, step: 2.86, phase: 0 },
+      shape: { type: 'band', axis: 'z' },
+      rect: H.localRect([64, 3, 71, 3]),
+    });
+  },
+  extraBuild: (K, w, B) => {
+    for (const [a, b] of L6_POOLS) {
+      B.placeArt(K, w, 'Sun_Pipe_Mouth', B.OX + B.lx(3), 3.6, B.OZ + (B.lz(a) + B.lz(b)) * 0.5, { s: 1.0, cast: false });
+    }
+  },
+});
+
 export const V7_LEVELS = [
   L1_FIRST_LIGHT,
   L2_ELDER_CANOPY,
   L3_GLOAMCAP,
   L4_PRISM_HOLLOW,
   L5_TEMPLE_SUNDIAL,
+  L6_HOURPIPE,
 ];
