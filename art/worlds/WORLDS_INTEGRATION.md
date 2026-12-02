@@ -113,10 +113,16 @@ Walkable slope rejection (`slope > 22°`, `|∇h| > 0.404` per `CODER-L1.md` §3
 
 ---
 
-## 5. Slope-Aware Shading & Greyscale Tier Contract
+## 5. Slope-Aware Shading & Greyscale Tier Contract (Measured on `v7-terrain`)
 
 - `makeGroundMaterial` blends the terrain shading normal toward world-UP (`slopeFlatWalk = 0.78` for slopes `≤ 35°`, easing to `0.48` on steep cliff walls) and applies triplanar/side-projected UVs on steep banks (`bank_earth.webp`) so vertical cuts never stretch.
-- **Result:** Lit walkable slopes up to 35° stay in the **~175–190** greyscale tier (never collapsing toward ordinary shade `50–60`), real shadow-mapped shade stays in **50–60**, umbral `W` zones read near-black (**3–10**) with bright violet-grey rims, and `v7fx.evilTint` burns unmistakably red-violet on the terrain across **all 3 acts** on Mobile and Low.
+- `acts.js` compensates `hemiMul` on `mobile`/`high` (where `main.js` `GradeShader` adds mid-shadow purple lift) and `art/worlds/patches/v7t-grade-blackfloor.patch` (1-line `GradeShader` hunk: `smoothstep(0.03, 0.16, l)`) keeps near-black umbral walls from getting lifted to purple-grey `22–40` on Mobile.
+- **Measured real-game tiers (`v7t-run`, ACES, all 3 acts, `grey_probe_l1.py`):**
+  - **Sunlit flat ground:** `165.1–179.3 / 255` (Low), `165.6–186.3 / 255` (Mobile).
+  - **Sunlit sloped bank (15°–25°):** `141.8–178.3 / 255` (Low), `155.8–171.1 / 255` (Mobile).
+  - **Ordinary shade (all 3 acts):** Act 1 `56.4 / 56.0`, Act 2 `52.6 / 55.5`, Act 3 `50.8 / 54.3` (Low / Mobile — every act squarely inside **50–60**).
+  - **Umbral `W` walls (slab interior):** `1.0 / 255` (Low), `1.0–2.0 / 255` (Mobile) with bright violet-white rims (`~150–180`).
+  - **Live `v7fx.evilTint` on grounded terrain (Act 3):** `+50..+56` red-violet index swing vs sunlit grass (`rv = +30.0` Low, `+27.0` Mobile vs grass `-20..-29`).
 
 ---
 

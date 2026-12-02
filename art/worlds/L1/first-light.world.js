@@ -29,11 +29,11 @@ export const L1_THEME = Object.freeze({
   skyHor: 0xffe0c0,
   skyMix: 0.54,
   fog: 0xc6dfd2,
-  fogMix: 0.52,
-  fogNear: 78,
-  fogFar: 278,
-  hemi: 1.02,
-  sun: 1.06,
+  fogMix: 0.44,
+  fogNear: 125,
+  fogFar: 420,
+  hemi: 0.96,
+  sun: 1.08,
 });
 
 export const L1_BIOME = Object.freeze({
@@ -528,6 +528,7 @@ export function buildWorld(K, w, B, opts = {}) {
       const st = evalL1Acts(THREE, prog.progress, prog.pushback);
       actCtx.lastState = st;
       applyL1Acts(THREE, {
+        quality: K.rawQuality || K.quality || quality,
         theme: w.theme,
         skyU: skyCtx.skyU,
         fog: skyCtx.fog,
