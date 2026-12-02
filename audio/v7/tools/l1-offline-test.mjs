@@ -21,7 +21,13 @@ const out = await p.evaluate(async ({ base }) => {
   at(8, () => { const s = m.default.l1; chk(s.resolved && !s.motif && s.gains.dread > 0.012 && s.gains.dread < 0.02, 'resolved: trace only ' + s.gains.dread); m.hooks.setAmbienceGain(1, 1.5); m.hooks.setDreadMotif(0, 3); });
   at(14, () => { const s = m.default.l1; chk(!s.resolved && s.gains.dread === 0 && s.gains.birds > 0.28 && !s.motif, 'restart b1: unlatched, birds back, dread 0'); m.hooks.onRelightResolve(); });
   at(15, () => { chk(m.default.l1.resolved, 'second run can resolve again'); m.hooks.l1Reset(0.3); });
-  at(22, () => { chk(m.default.l1.gains.birds === 0 && m.default.l1.gains.dread === 0, 'silent after l1Reset (teardown timer is wall-clock, covered by the live test)'); });
+  // rest-role duck: the L1 beds follow the music's rest dip (0.62/0.85) instead of stepping up to it
+  at(16, () => { m.hooks.setAmbienceGain(1, 0.2); m.hooks.setDreadMotif(0, 0); m.hooks.setRoomRole('default'); });
+  at(17, () => { chk(Math.abs(m.default.l1.gains.atmos - 1) < 0.02, 'atmos gain 1 in the default room role: ' + m.default.l1.gains.atmos); m.hooks.setRoomRole('rest'); });
+  at(19, () => { chk(Math.abs(m.default.l1.gains.atmos - 0.78) < 0.02, 'atmos gain 0.78 in the rest role: ' + m.default.l1.gains.atmos); m.hooks.setRoomRole('default'); });
+  at(21, () => { chk(Math.abs(m.default.l1.gains.atmos - 1) < 0.02, 'atmos gain back to 1 after rest: ' + m.default.l1.gains.atmos); });
+  at(21.5, () => { m.hooks.l1Reset(0.3); });
+  at(23, () => { chk(m.default.l1.gains.birds === 0 && m.default.l1.gains.dread === 0, 'silent after l1Reset (teardown timer is wall-clock, covered by the live test)'); });
   const buf = await ctx.startRendering(); const a = buf.getChannelData(0); let nan = 0, pk = 0; for (const v of a) { if (!isFinite(v)) nan++; pk = Math.max(pk, Math.abs(v)); }
   chk(nan === 0 && pk < 0.6, 'render NaN-free, peak ' + pk.toFixed(3));
   return r;

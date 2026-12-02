@@ -370,6 +370,7 @@ function applyMusicShape(tauOverride) {
   ramp(musicInsert.lpf.frequency, lp, tau);
   ramp(musicInsert.shelf.gain, shelf, tau);
   ramp(musicInsert.peak.gain, peak, tau);
+  if (L1.nodes && L1.nodes.atmos) ramp(L1.nodes.atmos.gain, role === 'rest' ? L1_REST_DUCK : 1, tau);
 }
 
 function pulseHeartbeat() {
@@ -931,6 +932,7 @@ const L1_BIRD_GAIN = 0.29;     // birds file (gated chirps, peaks -4 dBFS) -> ab
 const L1_AIR_GAIN = 0.17;      // vale meadow air, HPF 450 / LPF 5500 -> about -14 dB under the music
 const L1_DREAD_MAX = 0.052;    // dread master at level 1.0 (about -3 dB under the music); level^0.75 keeps the first rise audible on a phone
 const L1_TRACE_GAIN = 0.017;   // the faint trace that lingers after the relight (about -14 dB under the music), settles 18% lower over 20 s
+const L1_REST_DUCK = 0.78;     // while the room role is 'rest' the day music drops to 0.62/0.85 = -2.7 dB; the L1 beds follow by -2.2 dB so they don't step up to the music (measured: beds within ~2 LU of the music at the Dawn Shrine, ~5 LU in the sun)
 const L1_MOTIF_S = 9.6;        // one creeping phrase: Eb4 -> D4 -> Ab3 (+ Eb5 ghost) and a breath of silence
 const L1_BED_RATE = 1.0435;    // l1-dread-bed's glass tone is ~796 Hz: +74 cents lands it on Ab5 (830.6 Hz), the octave-double of the Ab3 root
 const L1_RESOLVE_DIP_S = 1.85; // the dread stays dipped this long so the relight chord blooms cleanly
@@ -1016,7 +1018,7 @@ function buildL1() { // stage 1: volume bus, birds, meadow air
   if (L1.nodes || !ctx || !bedBus) return L1.nodes;
   const n = L1.nodes = { oscs: [], lastBirds: 0, dreadBuilt: false, tensionBuilt: false };
   n.vol = l1g(readMusicVol()); n.vol.connect(bedBus);
-  n.atmos = l1g(1); n.atmos.connect(n.vol);
+  n.atmos = l1g(role === 'rest' ? L1_REST_DUCK : 1); n.atmos.connect(n.vol);
   // birds: loop (or synth chirps) -> LPF closes as they go quiet -> gain
   n.birdsLpf = l1bq('lowpass', 12000, 0.6); n.birdsGain = l1g(0); n.birdsLpf.connect(n.birdsGain); n.birdsGain.connect(n.atmos);
   // meadow air (vale ambience): thins and darkens as the birds leave
@@ -1719,7 +1721,7 @@ const api = {
     return {
       birds: L1.birds, dread: L1.dread, resolved: L1.resolved, built: !!n, motif: L1.motifOn, birdsSample: !!L1.birdsSrc,
       stages: n ? [true, n.dreadBuilt, n.tensionBuilt] : null,
-      gains: n ? { vol: r(n.vol.gain), birds: r(n.birdsGain.gain), birdsLpf: Math.round(n.birdsLpf.frequency.value), air: r(n.airGain.gain),
+      gains: n ? { vol: r(n.vol.gain), atmos: r(n.atmos.gain), birds: r(n.birdsGain.gain), birdsLpf: Math.round(n.birdsLpf.frequency.value), air: r(n.airGain.gain),
         under: n.dreadBuilt ? r(n.underGain.gain) : 0, dread: n.dreadBuilt ? r(n.dreadMaster.gain) : 0, dreadLpf: n.dreadBuilt ? Math.round(n.dreadLpf.frequency.value) : 0,
         v2: n.dreadBuilt ? r(n.v2.gain) : 0, v3: n.dreadBuilt ? r(n.v3Level.gain) : 0,
         pulse: n.tensionBuilt ? r(n.pulseGain.gain) : 0, tAir: n.tensionBuilt ? r(n.airTGain.gain) : 0 } : null,

@@ -8,4 +8,10 @@ for base in origin/release-v7 origin/main origin/v7-terrain; do
     (cd $T && git apply "/workspace/lumen-audio-repo/$p" 2>&1 | head -3 | sed "s|^|[$base] $p: |")
   done
   rm -rf $T
+done
+# 0007 (L1 bell + gate cues) is for the grounded-L1 builds that already carry 0001-0006
+for base in origin/main origin/v7-terrain; do
+  T=$(mktemp -d); git archive $base game | tar -x -C $T
+  (cd $T && git apply --check /workspace/lumen-audio-repo/audio/v7/patches/v7-terrain/0007-*.patch 2>&1 | head -3 | sed "s|^|[$base] 0007: |")
+  rm -rf $T
 done; echo checked
