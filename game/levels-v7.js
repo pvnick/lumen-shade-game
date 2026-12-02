@@ -1205,6 +1205,148 @@ const L7_DRIFTING_ISLES = makeLevel({
   },
 });
 
+// ================================================================ L8 The Rimeglass Crevasse (finale)
+const RIME_PILLARS = [[4, 4], [9, 4], [14, 4], [18, 4], [7, 7], [12, 7], [16, 2], [43, 5], [51, 6], [55, 4]];
+
+function rimeRows() {
+  const g = Array.from({ length: 11 }, () => Array(78).fill('#'));
+  const S = (x, z, c) => { g[z][x] = c; };
+  const F = (x0, z0, x1, z1, c) => { for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) S(x, z, c); };
+  F(1, 2, 19, 8, '.'); S(1, 5, 'S'); for (let z = 2; z <= 8; z++) if (z !== 5) S(1, z, '#');
+  for (const [x, z] of RIME_PILLARS) S(x, z, '#');
+  F(20, 5, 39, 5, '.'); S(20, 5, 'L'); S(23, 5, 'a'); F(28, 5, 33, 5, '=');
+  F(40, 3, 59, 7, '.'); S(40, 5, 'L'); F(40, 3, 40, 4, '#'); F(40, 6, 40, 7, '#');
+  S(44, 3, 'b'); S(48, 7, 'c'); S(52, 3, 'd'); S(48, 5, 'L');
+  F(60, 3, 77, 7, '.'); S(60, 5, 'L'); F(60, 3, 60, 4, '#'); F(60, 6, 60, 7, '#');
+  F(62, 4, 75, 4, 'W'); F(62, 6, 75, 6, 'W'); S(77, 5, 'G'); F(77, 3, 77, 4, '#'); F(77, 6, 77, 7, '#');
+  return g.map(r => r.join(''));
+}
+
+const L8_RIMEGLASS = makeLevel({
+  id: 'v7-rimeglass-crevasse',
+  name: 'The Rimeglass Crevasse',
+  sub: 'Counter-Sun gaze, prism bridge, rim braziers, and the last eclipse',
+  goalName: 'Rime Lantern',
+  intro: 'The Counter-Sun\'s gaze sweeps the ice: move from pillar lee to pillar lee. Turn the prism to the bridge anchor, light the braziers on the ebb, and outlast the last eclipse.',
+  outro: 'Foto relit the Rime Lantern.',
+  origin: [28000, 0],
+  day: 160,
+  night: 40,
+  startF: 0.12,
+  rules: R(16, { evil: 45 }),
+  drainMul: 1.5,
+  floorSurface: 'ice',
+  floorColor: 0xa8c8dc,
+  theme: { skyTop: 0x203252, skyHor: 0xa6c4dc, skyMix: 0.55, fog: 0x7c9cb8, fogMix: 0.52, fogNear: 65, fogFar: 250, hemi: 0.9, sun: 1.05 },
+  rows: rimeRows(),
+  pitChars: '=',
+  roofMode: 'zone',
+  rimeLantern: true,
+  lampNames: ['Rime Gate Lamp', 'Mid-Shelf Lamp', 'Rim Lamp', 'Brazier Ring Lamp', 'Lantern Steps Lamp'],
+  swInit: [0, 0, 0, 0],
+  eclipse: { windows: [[0.53, 0.57]], swell: 4, dim: 'dapple', lead: 2.75 },
+  marks: [
+    { f: 0.30, label: 'Bridge', color: '#8ad8ff' },
+    { f: 0.53, label: 'Eclipse', color: '#b478ff' },
+    { f: 0.57, label: 'Clear', color: '#ffd98a' },
+  ],
+  rooms: [
+    { id: 'r1_shelf', cellRect: [1, 2, 19, 8], role: 'default', from: 180 },
+    { id: 'r2_bridge', cellRect: [20, 4, 39, 6], role: 'combine', from: 180 },
+    { id: 'r3_rim', cellRect: [40, 3, 59, 7], role: 'combine', from: 180 },
+    { id: 'r4_lantern', cellRect: [60, 3, 77, 7], role: 'combine', from: 180 },
+  ],
+  acts: {
+    a: { sw: 0, kind: 'set', v: 1, label: 'turn the prism to the anchor', prop: 'Prism_Base', say: 'The prism beam locks onto the rime bridge anchor.' },
+    b: { sw: 1, kind: 'set', v: 1, brazier: true, id: 'l8_brazier1', name: 'Rim Brazier 1', label: 'light brazier 1' },
+    c: { sw: 2, kind: 'set', v: 1, brazier: true, id: 'l8_brazier2', name: 'Rim Brazier 2', label: 'light brazier 2' },
+    d: { sw: 3, kind: 'set', v: 1, brazier: true, id: 'l8_brazier3', name: 'Rim Brazier 3', label: 'light brazier 3' },
+  },
+  gates: {
+    '=': { name: 'rime bridge', open: w => w.v7.near('rimeBridge', 0, 30.5 * CELL, 2, { y: [-1.5, 1] }) },
+  },
+  // Gap 7: Counter-Sun gaze as a sweeping sector (not the whole sky), low in the west with 35% gap between sweeps
+  suns: {
+    good: { intensity: 1, effect: 'charge' },
+    evil: {
+      color: 0xa040ff,
+      intensity: 1,
+      effect: 'drain',
+      rate: 45,
+      threshold: 0.26,
+      window: [0.04, 0.96],
+      motion: (() => {
+        const el = 22 * Math.PI / 180;
+        const A = 44 * Math.PI / 180;
+        const d = a => [-Math.cos(a) * Math.cos(el), Math.sin(el), Math.sin(a) * Math.cos(el)];
+        const uo = 0.35;
+        return {
+          type: 'keys', period: 16, unit: 'f', mode: 'pingpong',
+          keys: [
+            { at: 0, p: d(-A), i: 0 },
+            { at: uo - 0.01, p: d(-A + 2 * A * (uo - 0.01)), i: 0 },
+            { at: uo, p: d(-A + 2 * A * uo), i: 1 },
+            { at: 1, p: d(A), i: 1 },
+          ],
+        };
+      })(),
+      sector: [
+        { pivot: [-36, 40], halfAngle: 20, rect: [-18, 0, 18, 82], from: 180 },
+        { pivot: [-50, 160], halfAngle: 24, rect: [-14, 78, 14, 240], from: 180 },
+      ],
+    },
+  },
+  // Rime walls west of the bridge run and the rim: shelter from the low western gaze while good sun reaches over them
+  extraWalls: [{ height: 5, thick: 0.8, color: 0xa8c8d8, segments: [[-2.6, 27.5 * CELL, -2.6, 39.5 * CELL], [-10.6, 40.5 * CELL, -10.6, 59.5 * CELL]] }],
+  mech: H => {
+    // Rime bridge: lives while prism sw 0 is turned and sun-eye window [0.30, 0.55] is open
+    {
+      const b = H.rectBox([28, 5, 33, 5]);
+      const m = cycleKeys(H.day, H.night, [[0.30, 0.55]], [b.x, -0.5, b.z], [b.x, -8, b.z]);
+      m.trigger = { sw: 0, on: 1, rest: 0 };
+      H.mover({ id: 'rimeBridge', audioKind: 'bridge', motion: m, target: { kind: 'platform', size: [CELL, 0.5, b.d], color: 0x9ad0e8 } });
+    }
+    // Real tug-of-war rim front (50/s wall, order-independent braziers 1, 2, 3)
+    H.zone({
+      id: 'rimFront',
+      kind: 'wall',
+      audioKind: 'front',
+      mech: { type: 'front', axis: 'z', dir: -1, base: 13 * CELL, push: 6 * CELL, braziers: [1, 2, 3], amp: 4 * CELL, period: 24, phase: 0 },
+      shape: { type: 'band', axis: 'z' },
+      rect: H.localRect([41, 3, 59, 7]),
+      telegraph: { lead: 2.75, text: 'Rim front surging' },
+    });
+    // Real Rime Lantern finale front (OPT1/1C tuning from port-out.md & proposal §9: base 0, amp 8, period 28, eclipsePush 6)
+    H.zone({
+      id: 'lanternFront',
+      kind: 'wall',
+      audioKind: 'front',
+      mech: { type: 'front', axis: 'z', dir: 1, base: 0, amp: 8 * CELL, period: 28, phase: 0, eclipsePush: 6 * CELL },
+      shape: { type: 'band', axis: 'z' },
+      rect: H.localRect([61, 3, 76, 7]),
+      telegraph: { lead: 2.75, text: 'Lantern front surging' },
+    });
+  },
+  extraBuild: (K, w, B) => {
+    const m = new K.THREE.MeshStandardMaterial({ color: 0xc8e8f8, roughness: 0.3 });
+    const pGeos = [];
+    for (const [x, z] of RIME_PILLARS) {
+      const px = B.OX + B.lx(z), pz = B.OZ + B.lz(x);
+      K.colBox(px, 0, pz, 2.4, 6, 2.4, 0, { occlude: true });
+      const g = K.boxGeo(2.4, 6, 2.4, 3);
+      g.translate(px, 3, pz);
+      pGeos.push(g);
+      B.placeArt(K, w, 'Crystal_Cluster_C', px, 0, pz, { s: 0.9, cast: false });
+    }
+    if (pGeos.length) {
+      const mesh = new K.THREE.Mesh(K.mergeGeos(pGeos), m);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      w.group.add(mesh);
+    }
+  },
+});
+
 export const V7_LEVELS = [
   L1_FIRST_LIGHT,
   L2_ELDER_CANOPY,
@@ -1213,4 +1355,5 @@ export const V7_LEVELS = [
   L5_TEMPLE_SUNDIAL,
   L6_HOURPIPE,
   L7_DRIFTING_ISLES,
+  L8_RIMEGLASS,
 ];
