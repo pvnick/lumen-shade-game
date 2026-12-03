@@ -1,0 +1,108 @@
+{
+  "base": "https://lumen-shade-game-preview.pvnick.workers.dev/",
+  "quality": "high",
+  "mobile": false,
+  "viewport": {
+    "width": 1280,
+    "height": 720
+  },
+  "cell": 1,
+  "levels": {
+    "1": {
+      "ok": true,
+      "levelName": "v7-first-light",
+      "outPath": "/workspace/lumen-playtest/preview923/collision/c7_L1.json",
+      "routeResult": "PASS",
+      "deaths": 0,
+      "deathCauses": [],
+      "minMeter": 38.58,
+      "sweepCounts": {
+        "inside": 171,
+        "hole-drop": 513,
+        "float-nomesh": 2,
+        "clip": 146,
+        "float": 119
+      },
+      "coplanarCount": 565,
+      "colliderSummary": {
+        "tested": 29,
+        "pen": 0,
+        "stepPopGt03": 0,
+        "jitGt2": 0
+      },
+      "insideConfirmed": {
+        "confirmed": 127,
+        "total": 184
+      },
+      "walkIntoSummary": {
+        "tested": 75,
+        "insideVisual": 44,
+        "vrayInside": 4,
+        "hits": 44
+      },
+      "slopeStepSummary": {
+        "tested": 18,
+        "stuck": 7,
+        "fallThrough": 0
+      },
+      "topSpots": [
+        {
+          "level": 1,
+          "x": 21000,
+          "y": 2.1,
+          "z": 167.96,
+          "kind": "walk-inside",
+          "amount": 2.04,
+          "shot": "/workspace/lumen-playtest/preview923/collision/shots/L1_walk-inside_1.png"
+        },
+        {
+          "level": 1,
+          "x": 21007.47,
+          "y": 2.5,
+          "z": 171,
+          "kind": "walk-inside",
+          "amount": 2,
+          "shot": "/workspace/lumen-playtest/preview923/collision/shots/L1_walk-inside_2.png"
+        },
+        {
+          "level": 1,
+          "x": 20992.5,
+          "y": 2,
+          "z": 163,
+          "kind": "walk-inside",
+          "amount": 1.999,
+          "shot": "/workspace/lumen-playtest/preview923/collision/shots/L1_walk-inside_3.png"
+        },
+        {
+          "level": 1,
+          "x": 20994.66,
+          "y": 3.5,
+          "z": 229,
+          "kind": "walk-inside",
+          "amount": 1.34,
+          "shot": "/workspace/lumen-playtest/preview923/collision/shots/L1_walk-inside_4.png"
+        },
+        {
+          "level": 1,
+          "x": 20996.03,
+          "y": 3,
+          "z": 197.29,
+          "kind": "slope-stuck",
+          "amount": 2.8,
+          "shot": "/workspace/lumen-playtest/preview923/collision/shots/L1_slope-stuck_5.png"
+        },
+        {
+          "level": 1,
+          "x": 20993.54,
+          "y": 2,
+          "z": 96.17,
+          "kind": "walk-inside",
+          "amount": 0.352,
+          "shot": "/workspace/lumen-playtest/preview923/collision/shots/L1_walk-inside_6.png"
+        }
+      ],
+      "pageErrors": 0,
+      "elapsedMs": 116619
+    }
+  }
+}

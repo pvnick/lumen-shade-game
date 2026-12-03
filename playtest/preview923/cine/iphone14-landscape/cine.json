@@ -1,0 +1,732 @@
+{
+ "dev": "iphone14-landscape",
+ "full": [
+  {
+   "cineT": 0.07,
+   "active": true,
+   "done": false,
+   "hint": "Stile Lamp: Foto will rekindle here. Tap Rest to wait for the sun to move.",
+   "prompt": "Tap Jump to skip",
+   "f": 0.209,
+   "z": 77.7,
+   "meter": 100,
+   "st": "siiiii",
+   "sfx": [
+    "footstep-grass",
+    "footstep-grass",
+    "footstep-grass"
+   ]
+  },
+  {
+   "cineT": 0.27,
+   "active": true,
+   "done": false,
+   "hint": "Stile Lamp: Foto will rekindle here. Tap Rest to wait for the sun to move.",
+   "prompt": "Tap Jump to skip",
+   "f": 0.2102,
+   "z": 77.7,
+   "meter": 100,
+   "st": "siiiii",
+   "sfx": [
+    "footstep-grass",
+    "footstep-grass",
+    "footstep-grass"
+   ]
+  },
+  {
+   "cineT": 0.47,
+   "active": true,
+   "done": false,
+   "hint": "Stile Lamp: Foto will rekindle here. Tap Rest to wait for the sun to move.",
+   "prompt": "Tap Jump to skip",
+   "f": 0.2115,
+   "z": 77.7,
+   "meter": 100,
+   "st": "siiiii",
+   "sfx": [
+    "footstep-grass",
+    "footstep-grass",
+    "footstep-grass"
+   ]
+  },
+  {
+   "cineT": 0.67,
+   "active": true,
+   "done": false,
+   "hint": "Stile Lamp: Foto will rekindle here. Tap Rest to wait for the sun to move.",
+   "prompt": "Tap Jump to skip",
+   "f": 0.2127,
+   "z": 77.7,
+   "meter": 100,
+   "st": "siiiii",
+   "sfx": [
+    "footstep-grass",
+    "footstep-grass",
+    "footstep-grass"
+   ]
+  },
+  {
+   "cineT": 0.87,
+   "active": true,
+   "done": false,
+   "hint": "Stile Lamp: Foto will rekindle here. Tap Rest to wait for the sun to move.",
+   "prompt": "Tap Jump to skip",
+   "f": 0.214,
+   "z": 77.7,
+   "meter": 100,
+   "st": "siiiii",
+   "sfx": [
+    "footstep-grass",
+    "footstep-grass",
+    "footstep-grass"
+   ]
+  },
+  {
+   "cineT": 1.07,
+   "active": true,
+   "done": false,
+   "hint": "Stile Lamp: Foto will rekindle here. Tap Rest to wait for the sun to move.",
+   "prompt": "Tap Jump to skip",
+   "f": 0.2152,
+   "z": 77.7,
+   "meter": 100,
+   "st": "siiiii",
+   "sfx": [
+    "footstep-grass",
+    "footstep-grass",
+    "footstep-grass"
+   ]
+  },
+  {
+   "cineT": 1.27,
+   "active": true,
+   "done": false,
+   "hint": "Stile Lamp: Foto will rekindle here. Tap Rest to wait for the sun to move.",
+   "prompt": "Tap Jump to skip",
+   "f": 0.2165,
+   "z": 77.7,
+   "meter": 100,
+   "st": "siiiii",
+   "sfx": [
+    "footstep-grass",
+    "footstep-grass",
+    "footstep-grass"
+   ]
+  },
+  {
+   "cineT": 1.47,
+   "active": true,
+   "done": false,
+   "hint": "Stile Lamp: Foto will rekindle here. Tap Rest to wait for the sun to move.",
+   "prompt": "Tap Jump to skip",
+   "f": 0.2177,
+   "z": 77.7,
+   "meter": 100,
+   "st": "siiiii",
+   "sfx": [
+    "footstep-grass",
+    "footstep-grass",
+    "footstep-grass"
+   ]
+  },
+  {
+   "cineT": 1.67,
+   "active": true,
+   "done": false,
+   "hint": "Stile Lamp: Foto will rekindle here. Tap Rest to wait for the sun to move.",
+   "prompt": "Tap Jump to skip",
+   "f": 0.219,
+   "z": 77.7,
+   "meter": 100,
+   "st": "siiiii",
+   "sfx": [
+    "footstep-grass",
+    "footstep-grass",
+    "footstep-grass"
+   ]
+  },
+  {
+   "cineT": 1.87,
+   "active": true,
+   "done": false,
+   "hint": "Stile Lamp: Foto will rekindle here. Tap Rest to wait for the sun to move.",
+   "prompt": "Tap Jump to skip",
+   "f": 0.2202,
+   "z": 77.7,
+   "meter": 100,
+   "st": "siiiii",
+   "sfx": [
+    "footstep-grass",
+    "footstep-grass",
+    "footstep-grass"
+   ]
+  },
+  {
+   "cineT": 2.07,
+   "active": true,
+   "done": false,
+   "hint": "Stile Lamp: Foto will rekindle here. Tap Rest to wait for the sun to move.",
+   "prompt": "Tap Jump to skip",
+   "f": 0.2215,
+   "z": 77.7,
+   "meter": 100,
+   "st": "siiiii",
+   "sfx": [
+    "footstep-grass",
+    "footstep-grass",
+    "footstep-grass"
+   ]
+  },
+  {
+   "cineT": 2.27,
+   "active": true,
+   "done": false,
+   "hint": "Stile Lamp: Foto will rekindle here. Tap Rest to wait for the sun to move.",
+   "prompt": "Tap Jump to skip",
+   "f": 0.2227,
+   "z": 77.7,
+   "meter": 100,
+   "st": "siiiii",
+   "sfx": [
+    "footstep-grass",
+    "footstep-grass",
+    "footstep-grass"
+   ]
+  },
+  {
+   "cineT": 2.47,
+   "active": true,
+   "done": false,
+   "hint": "Stile Lamp: Foto will rekindle here. Tap Rest to wait for the sun to move.",
+   "prompt": "Tap Jump to skip",
+   "f": 0.224,
+   "z": 77.7,
+   "meter": 100,
+   "st": "siiiii",
+   "sfx": [
+    "footstep-grass",
+    "footstep-grass",
+    "footstep-grass"
+   ]
+  },
+  {
+   "cineT": 2.67,
+   "active": true,
+   "done": false,
+   "hint": "Stile Lamp: Foto will rekindle here. Tap Rest to wait for the sun to move.",
+   "prompt": "Tap Jump to skip",
+   "f": 0.2252,
+   "z": 77.7,
+   "meter": 100,
+   "st": "siiiii",
+   "sfx": [
+    "footstep-grass",
+    "footstep-grass",
+    "creep"
+   ]
+  },
+  {
+   "cineT": 2.87,
+   "active": true,
+   "done": false,
+   "hint": "Stile Lamp: Foto will rekindle here. Tap Rest to wait for the sun to move.",
+   "prompt": "Tap Jump to skip",
+   "f": 0.2265,
+   "z": 77.7,
+   "meter": 100,
+   "st": "siiiii",
+   "sfx": [
+    "footstep-grass",
+    "footstep-grass",
+    "creep"
+   ]
+  },
+  {
+   "cineT": 3.07,
+   "active": true,
+   "done": false,
+   "hint": "Stile Lamp: Foto will rekindle here. Tap Rest to wait for the sun to move.",
+   "prompt": "Tap Jump to skip",
+   "f": 0.2277,
+   "z": 77.7,
+   "meter": 100,
+   "st": "siiiii",
+   "sfx": [
+    "footstep-grass",
+    "footstep-grass",
+    "creep"
+   ]
+  },
+  {
+   "cineT": 3.27,
+   "active": true,
+   "done": false,
+   "hint": "Stile Lamp: Foto will rekindle here. Tap Rest to wait for the sun to move.",
+   "prompt": "Tap Jump to skip",
+   "f": 0.229,
+   "z": 77.7,
+   "meter": 100,
+   "st": "siiiii",
+   "sfx": [
+    "footstep-grass",
+    "footstep-grass",
+    "creep"
+   ]
+  },
+  {
+   "cineT": 3.47,
+   "active": true,
+   "done": false,
+   "hint": "Stile Lamp: Foto will rekindle here. Tap Rest to wait for the sun to move.",
+   "prompt": "Tap Jump to skip",
+   "f": 0.2302,
+   "z": 77.7,
+   "meter": 100,
+   "st": "siiiii",
+   "sfx": [
+    "footstep-grass",
+    "footstep-grass",
+    "creep"
+   ]
+  },
+  {
+   "cineT": 3.67,
+   "active": true,
+   "done": false,
+   "hint": "",
+   "prompt": "Tap Jump to skip",
+   "f": 0.2315,
+   "z": 77.7,
+   "meter": 100,
+   "st": "siiiii",
+   "sfx": [
+    "footstep-grass",
+    "footstep-grass",
+    "creep"
+   ]
+  },
+  {
+   "cineT": 3.87,
+   "active": true,
+   "done": false,
+   "hint": "",
+   "prompt": "Tap Jump to skip",
+   "f": 0.2327,
+   "z": 77.7,
+   "meter": 100,
+   "st": "siiiii",
+   "sfx": [
+    "footstep-grass",
+    "footstep-grass",
+    "creep"
+   ]
+  },
+  {
+   "cineT": 4.07,
+   "active": true,
+   "done": false,
+   "hint": "",
+   "prompt": "Tap Jump to skip",
+   "f": 0.234,
+   "z": 77.7,
+   "meter": 100,
+   "st": "siiiii",
+   "sfx": [
+    "footstep-grass",
+    "footstep-grass",
+    "creep"
+   ]
+  },
+  {
+   "cineT": 4.27,
+   "active": true,
+   "done": false,
+   "hint": "",
+   "prompt": "Tap Jump to skip",
+   "f": 0.2352,
+   "z": 77.7,
+   "meter": 100,
+   "st": "siiiii",
+   "sfx": [
+    "footstep-grass",
+    "footstep-grass",
+    "creep"
+   ]
+  },
+  {
+   "cineT": 4.47,
+   "active": true,
+   "done": false,
+   "hint": "",
+   "prompt": "Tap Jump to skip",
+   "f": 0.2365,
+   "z": 77.7,
+   "meter": 100,
+   "st": "siiiii",
+   "sfx": [
+    "footstep-grass",
+    "footstep-grass",
+    "creep"
+   ]
+  },
+  {
+   "cineT": 4.67,
+   "active": true,
+   "done": false,
+   "hint": "",
+   "prompt": "Tap Jump to skip",
+   "f": 0.2377,
+   "z": 77.7,
+   "meter": 100,
+   "st": "siiiii",
+   "sfx": [
+    "footstep-grass",
+    "footstep-grass",
+    "creep"
+   ]
+  },
+  {
+   "cineT": 4.87,
+   "active": true,
+   "done": false,
+   "hint": "",
+   "prompt": "Tap Jump to skip",
+   "f": 0.239,
+   "z": 77.7,
+   "meter": 100,
+   "st": "siiiii",
+   "sfx": [
+    "footstep-grass",
+    "footstep-grass",
+    "creep"
+   ]
+  },
+  {
+   "cineT": 5.07,
+   "active": true,
+   "done": false,
+   "hint": "",
+   "prompt": "Tap Jump to skip",
+   "f": 0.2402,
+   "z": 77.7,
+   "meter": 100,
+   "st": "siiiii",
+   "sfx": [
+    "footstep-grass",
+    "footstep-grass",
+    "creep"
+   ]
+  },
+  {
+   "cineT": 5.27,
+   "active": true,
+   "done": false,
+   "hint": "",
+   "prompt": "Tap Jump to skip",
+   "f": 0.2415,
+   "z": 77.7,
+   "meter": 100,
+   "st": "siiiii",
+   "sfx": [
+    "footstep-grass",
+    "footstep-grass",
+    "creep"
+   ]
+  },
+  {
+   "cineT": 5.47,
+   "active": true,
+   "done": false,
+   "hint": "",
+   "prompt": "Tap Jump to skip",
+   "f": 0.2427,
+   "z": 77.7,
+   "meter": 100,
+   "st": "siiiii",
+   "sfx": [
+    "footstep-grass",
+    "footstep-grass",
+    "creep"
+   ]
+  },
+  {
+   "cineT": 5.67,
+   "active": true,
+   "done": false,
+   "hint": "",
+   "prompt": "Tap Jump to skip",
+   "f": 0.244,
+   "z": 77.7,
+   "meter": 100,
+   "st": "siiiii",
+   "sfx": [
+    "footstep-grass",
+    "footstep-grass",
+    "creep"
+   ]
+  },
+  {
+   "cineT": 5.87,
+   "active": true,
+   "done": false,
+   "hint": "",
+   "prompt": "Tap Jump to skip",
+   "f": 0.2452,
+   "z": 77.7,
+   "meter": 100,
+   "st": "siiiii",
+   "sfx": [
+    "footstep-grass",
+    "footstep-grass",
+    "creep"
+   ]
+  },
+  {
+   "cineT": 6.07,
+   "active": true,
+   "done": false,
+   "hint": "",
+   "prompt": "Tap Jump to skip",
+   "f": 0.2465,
+   "z": 77.7,
+   "meter": 100,
+   "st": "siiiii",
+   "sfx": [
+    "footstep-grass",
+    "footstep-grass",
+    "creep"
+   ]
+  },
+  {
+   "cineT": 6.27,
+   "active": true,
+   "done": false,
+   "hint": "",
+   "prompt": "Tap Jump to skip",
+   "f": 0.2477,
+   "z": 77.7,
+   "meter": 100,
+   "st": "siiiii",
+   "sfx": [
+    "footstep-grass",
+    "footstep-grass",
+    "creep"
+   ]
+  },
+  {
+   "cineT": 6.47,
+   "active": true,
+   "done": false,
+   "hint": "",
+   "prompt": "Tap Jump to skip",
+   "f": 0.249,
+   "z": 77.7,
+   "meter": 100,
+   "st": "siiiii",
+   "sfx": [
+    "footstep-grass",
+    "footstep-grass",
+    "creep"
+   ]
+  },
+  {
+   "cineT": 6.67,
+   "active": true,
+   "done": false,
+   "hint": "",
+   "prompt": "Tap Jump to skip",
+   "f": 0.2502,
+   "z": 77.7,
+   "meter": 100,
+   "st": "siiiii",
+   "sfx": [
+    "footstep-grass",
+    "footstep-grass",
+    "creep"
+   ]
+  },
+  {
+   "cineT": 6.83,
+   "active": false,
+   "done": true,
+   "hint": "The shade has woken. If Foto lingers by a shadow, it reaches for him. Keep moving.",
+   "prompt": "Tap Rest: wait here (hold Rest to skip)",
+   "f": 0.2515,
+   "z": 77.7,
+   "meter": 100,
+   "st": "riiiii",
+   "sfx": [
+    "footstep-grass",
+    "footstep-grass",
+    "creep"
+   ]
+  },
+  {
+   "cineT": 6.83,
+   "active": false,
+   "done": true,
+   "hint": "The shade has woken. If Foto lingers by a shadow, it reaches for him. Keep moving.",
+   "prompt": "Tap Rest: wait here (hold Rest to skip)",
+   "f": 0.2546,
+   "z": 77.7,
+   "meter": 100,
+   "st": "riiiii",
+   "sfx": [
+    "footstep-grass",
+    "footstep-grass",
+    "creep"
+   ]
+  },
+  {
+   "cineT": 6.83,
+   "active": false,
+   "done": true,
+   "hint": "The shade has woken. If Foto lingers by a shadow, it reaches for him. Keep moving.",
+   "prompt": "Tap Rest: wait here (hold Rest to skip)",
+   "f": 0.2577,
+   "z": 77.7,
+   "meter": 100,
+   "st": "riiiii",
+   "sfx": [
+    "footstep-grass",
+    "footstep-grass",
+    "creep"
+   ]
+  },
+  {
+   "cineT": 6.83,
+   "active": false,
+   "done": true,
+   "hint": "The shade has woken. If Foto lingers by a shadow, it reaches for him. Keep moving.",
+   "prompt": "Tap Rest: wait here (hold Rest to skip)",
+   "f": 0.2608,
+   "z": 77.7,
+   "meter": 100,
+   "st": "ciiiii",
+   "sfx": [
+    "footstep-grass",
+    "footstep-grass",
+    "creep"
+   ]
+  },
+  {
+   "cineT": 6.83,
+   "active": false,
+   "done": true,
+   "hint": "The shade has woken. If Foto lingers by a shadow, it reaches for him. Keep moving.",
+   "prompt": "Tap Rest: wait here (hold Rest to skip)",
+   "f": 0.264,
+   "z": 77.7,
+   "meter": 100,
+   "st": "ciiiii",
+   "sfx": [
+    "footstep-grass",
+    "footstep-grass",
+    "creep"
+   ]
+  },
+  {
+   "cineT": 6.83,
+   "active": false,
+   "done": true,
+   "hint": "The shade has woken. If Foto lingers by a shadow, it reaches for him. Keep moving.",
+   "prompt": "Tap Rest: wait here (hold Rest to skip)",
+   "f": 0.2671,
+   "z": 77.7,
+   "meter": 100,
+   "st": "ciiiii",
+   "sfx": [
+    "footstep-grass",
+    "footstep-grass",
+    "creep"
+   ]
+  },
+  {
+   "cineT": 6.83,
+   "active": false,
+   "done": true,
+   "hint": "The shade has woken. If Foto lingers by a shadow, it reaches for him. Keep moving.",
+   "prompt": "Tap Rest: wait here (hold Rest to skip)",
+   "f": 0.2702,
+   "z": 77.7,
+   "meter": 100,
+   "st": "ciiiii",
+   "sfx": [
+    "footstep-grass",
+    "footstep-grass",
+    "creep"
+   ]
+  }
+ ],
+ "afterDeath": {
+  "cineT": 6.83,
+  "active": false,
+  "done": true,
+  "hint": "",
+  "prompt": "Tap Rest: wait here (hold Rest to skip)",
+  "f": 0.2771,
+  "z": 81.5,
+  "meter": 100,
+  "st": "iiiiii",
+  "sfx": [
+   "footstep-grass",
+   "footstep-grass",
+   "footstep-grass"
+  ]
+ },
+ "afterRestart": {
+  "cineT": 0.07,
+  "active": true,
+  "done": false,
+  "hint": "Stile Lamp: Foto will rekindle here. Tap Rest to wait for the sun to move.",
+  "prompt": "Tap Jump to skip",
+  "f": 0.209,
+  "z": 77.7,
+  "meter": 100,
+  "st": "siiiii",
+  "sfx": [
+   "footstep-grass",
+   "footstep-grass",
+   "footstep-grass"
+  ]
+ },
+ "jumpBtn": [
+  782,
+  334
+ ],
+ "skip": {
+  "before": {
+   "cineT": 1.07,
+   "active": true,
+   "done": false,
+   "hint": "Stile Lamp: Foto will rekindle here. Tap Rest to wait for the sun to move.",
+   "prompt": "Tap Jump to skip",
+   "f": 0.2152,
+   "z": 77.7,
+   "meter": 100,
+   "st": "siiiii",
+   "sfx": [
+    "footstep-grass",
+    "footstep-grass",
+    "footstep-grass"
+   ]
+  },
+  "after": {
+   "cineT": 1.1,
+   "active": false,
+   "done": true,
+   "hint": "The shade has woken. If Foto lingers by a shadow, it reaches for him. Keep moving.",
+   "prompt": "Tap Rest: wait here (hold Rest to skip)",
+   "f": 0.2158,
+   "z": 77.7,
+   "meter": 100,
+   "st": "riiiii",
+   "sfx": [
+    "footstep-grass",
+    "footstep-grass",
+    "footstep-grass"
+   ]
+  }
+ },
+ "errs": []
+}

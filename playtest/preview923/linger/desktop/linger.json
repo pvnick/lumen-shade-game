@@ -1,0 +1,1035 @@
+{
+ "dev": "desktop",
+ "cal": [
+  [
+   0,
+   0,
+   -5.57
+  ],
+  [
+   1.5707963267948966,
+   -5.57,
+   -0.01
+  ],
+  [
+   3.141592653589793,
+   -0.01,
+   5.57
+  ]
+ ],
+ "speed": 5.57,
+ "oaks": {
+  "stileOak": {
+   "spot": [
+    5.433676586644227,
+    77.53616297520554,
+    3.391592653589793,
+    4.3
+   ],
+   "idle": [],
+   "react": {
+    "0.3@1": {
+     "stirAfter": 3,
+     "atGo": {
+      "st": "stir",
+      "meter": 100,
+      "grab": false
+     },
+     "touched": false,
+     "meterLoss": 0,
+     "fingerLoss": 0,
+     "endState": "play",
+     "moved": 17.9,
+     "firstTouchAt": -1,
+     "end": {
+      "t": 39.43,
+      "x": -11.64,
+      "z": 72.07,
+      "meter": 100,
+      "status": "sun",
+      "state": "play",
+      "hit": null,
+      "grab": false,
+      "st": "cool:0 idle:0 idle:0 idle:0 idle:0 idle:0",
+      "hint": ""
+     }
+    },
+    "1@1": {
+     "stirAfter": 3,
+     "atGo": {
+      "st": "stir",
+      "meter": 100,
+      "grab": false
+     },
+     "touched": false,
+     "meterLoss": 0,
+     "fingerLoss": 0,
+     "endState": "play",
+     "moved": 17.8,
+     "firstTouchAt": -1,
+     "end": {
+      "t": 40.13,
+      "x": -11.64,
+      "z": 72.04,
+      "meter": 100,
+      "status": "sun",
+      "state": "play",
+      "hit": null,
+      "grab": false,
+      "st": "cool:0 idle:0 idle:0 idle:0 idle:0 idle:0",
+      "hint": ""
+     }
+    },
+    "1.8@1": {
+     "stirAfter": 3,
+     "atGo": {
+      "st": "stir",
+      "meter": 100,
+      "grab": false
+     },
+     "touched": false,
+     "meterLoss": 0,
+     "fingerLoss": 0,
+     "endState": "play",
+     "moved": 17.8,
+     "firstTouchAt": -1,
+     "end": {
+      "t": 40.93,
+      "x": -11.64,
+      "z": 72.04,
+      "meter": 100,
+      "status": "sun",
+      "state": "play",
+      "hit": null,
+      "grab": false,
+      "st": "retract:0 idle:0 idle:0 idle:0 idle:0 idle:0",
+      "hint": ""
+     }
+    },
+    "2.3@1": {
+     "stirAfter": 3,
+     "atGo": {
+      "st": "stir",
+      "meter": 100,
+      "grab": false
+     },
+     "touched": false,
+     "meterLoss": 0,
+     "fingerLoss": 0,
+     "endState": "play",
+     "moved": 17.8,
+     "firstTouchAt": -1,
+     "end": {
+      "t": 41.43,
+      "x": -11.64,
+      "z": 72.04,
+      "meter": 100,
+      "status": "sun",
+      "state": "play",
+      "hit": null,
+      "grab": false,
+      "st": "cool:0 idle:0 idle:0 idle:0 idle:0 idle:0",
+      "hint": ""
+     }
+    },
+    "2.8@1": {
+     "stirAfter": 3,
+     "atGo": {
+      "st": "close",
+      "meter": 99.3,
+      "grab": true
+     },
+     "touched": false,
+     "meterLoss": 0,
+     "fingerLoss": 0,
+     "endState": "play",
+     "moved": 17.8,
+     "firstTouchAt": -1,
+     "end": {
+      "t": 41.93,
+      "x": -11.64,
+      "z": 72.04,
+      "meter": 100,
+      "status": "sun",
+      "state": "play",
+      "hit": null,
+      "grab": false,
+      "st": "cool:0 idle:0 idle:0 idle:0 idle:0 idle:0",
+      "hint": ""
+     }
+    },
+    "3.4@1": {
+     "stirAfter": 3,
+     "atGo": {
+      "st": "hold",
+      "meter": 86.69999999999995,
+      "grab": true
+     },
+     "touched": true,
+     "meterLoss": 15.9,
+     "fingerLoss": 0,
+     "endState": "play",
+     "moved": 17.8,
+     "firstTouchAt": 0,
+     "end": {
+      "t": 42.53,
+      "x": -11.64,
+      "z": 72.04,
+      "meter": 100,
+      "status": "sun",
+      "state": "play",
+      "hit": null,
+      "grab": false,
+      "st": "cool:0 idle:0 idle:0 idle:0 idle:0 idle:0",
+      "hint": ""
+     }
+    },
+    "1@0.85": {
+     "stirAfter": 3,
+     "atGo": {
+      "st": "stir",
+      "meter": 100,
+      "grab": false
+     },
+     "touched": false,
+     "meterLoss": 0,
+     "fingerLoss": 0,
+     "endState": "play",
+     "moved": 17.6,
+     "firstTouchAt": -1,
+     "end": {
+      "t": 40.13,
+      "x": -11.64,
+      "z": 72.84,
+      "meter": 100,
+      "status": "sun",
+      "state": "play",
+      "hit": null,
+      "grab": false,
+      "st": "cool:0 idle:0 idle:0 idle:0 idle:0 idle:0",
+      "hint": ""
+     }
+    },
+    "1.8@0.85": {
+     "stirAfter": 3,
+     "atGo": {
+      "st": "stir",
+      "meter": 100,
+      "grab": false
+     },
+     "touched": false,
+     "meterLoss": 0,
+     "fingerLoss": 0,
+     "endState": "play",
+     "moved": 17.6,
+     "firstTouchAt": -1,
+     "end": {
+      "t": 40.93,
+      "x": -11.64,
+      "z": 72.85,
+      "meter": 100,
+      "status": "sun",
+      "state": "play",
+      "hit": null,
+      "grab": false,
+      "st": "retract:0 idle:0 idle:0 idle:0 idle:0 idle:0",
+      "hint": ""
+     }
+    },
+    "2.3@0.85": {
+     "stirAfter": 3,
+     "atGo": {
+      "st": "stir",
+      "meter": 100,
+      "grab": false
+     },
+     "touched": false,
+     "meterLoss": 0,
+     "fingerLoss": 0,
+     "endState": "play",
+     "moved": 17.6,
+     "firstTouchAt": -1,
+     "end": {
+      "t": 41.43,
+      "x": -11.64,
+      "z": 72.85,
+      "meter": 100,
+      "status": "sun",
+      "state": "play",
+      "hit": null,
+      "grab": false,
+      "st": "cool:0 idle:0 idle:0 idle:0 idle:0 idle:0",
+      "hint": ""
+     }
+    }
+   },
+   "fullGrabCost": {
+    "loss": 58.7,
+    "dead": false
+   }
+  },
+  "spineOak": {
+   "spot": [
+    -6.026394983871398,
+    110.06152981599807,
+    0.5,
+    4.3
+   ],
+   "idle": [],
+   "react": {
+    "0.3@1": {
+     "stirAfter": 3,
+     "atGo": {
+      "st": "stir",
+      "meter": 100,
+      "grab": false
+     },
+     "touched": false,
+     "meterLoss": 62.9,
+     "fingerLoss": 0,
+     "endState": "play",
+     "moved": 13.6,
+     "firstTouchAt": -1,
+     "end": {
+      "t": 39.43,
+      "x": 2.44,
+      "z": 120.65,
+      "meter": 37.1,
+      "status": "shade",
+      "state": "play",
+      "hit": null,
+      "grab": false,
+      "st": "idle:0 cool:0 idle:0 idle:0 idle:0 idle:0",
+      "hint": "Foto is going dark! Get into the light!"
+     }
+    },
+    "1@1": {
+     "stirAfter": 3,
+     "atGo": {
+      "st": "stir",
+      "meter": 100,
+      "grab": false
+     },
+     "touched": false,
+     "meterLoss": 62.8,
+     "fingerLoss": 0,
+     "endState": "play",
+     "moved": 13.5,
+     "firstTouchAt": -1,
+     "end": {
+      "t": 40.13,
+      "x": 2.44,
+      "z": 120.71,
+      "meter": 37.2,
+      "status": "shade",
+      "state": "play",
+      "hit": null,
+      "grab": false,
+      "st": "idle:0 cool:0 idle:0 idle:0 idle:0 idle:0",
+      "hint": "Foto is going dark! Get into the light!"
+     }
+    },
+    "1.8@1": {
+     "stirAfter": 3,
+     "atGo": {
+      "st": "stir",
+      "meter": 100,
+      "grab": false
+     },
+     "touched": false,
+     "meterLoss": 62.1,
+     "fingerLoss": 0,
+     "endState": "play",
+     "moved": 13.5,
+     "firstTouchAt": -1,
+     "end": {
+      "t": 40.93,
+      "x": 2.44,
+      "z": 120.71,
+      "meter": 37.9,
+      "status": "shade",
+      "state": "play",
+      "hit": null,
+      "grab": false,
+      "st": "idle:0 retract:0 idle:0 idle:0 idle:0 idle:0",
+      "hint": "Foto is going dark! Get into the light!"
+     }
+    },
+    "2.3@1": {
+     "stirAfter": 3,
+     "atGo": {
+      "st": "stir",
+      "meter": 100,
+      "grab": false
+     },
+     "touched": false,
+     "meterLoss": 62.1,
+     "fingerLoss": 0,
+     "endState": "play",
+     "moved": 13.5,
+     "firstTouchAt": -1,
+     "end": {
+      "t": 41.43,
+      "x": 2.44,
+      "z": 120.71,
+      "meter": 37.9,
+      "status": "shade",
+      "state": "play",
+      "hit": null,
+      "grab": false,
+      "st": "idle:0 cool:0 idle:0 idle:0 idle:0 idle:0",
+      "hint": "Foto is going dark! Get into the light!"
+     }
+    },
+    "2.8@1": {
+     "stirAfter": 3,
+     "atGo": {
+      "st": "close",
+      "meter": 99.3,
+      "grab": true
+     },
+     "touched": false,
+     "meterLoss": 61.4,
+     "fingerLoss": 0,
+     "endState": "play",
+     "moved": 13.5,
+     "firstTouchAt": -1,
+     "end": {
+      "t": 41.93,
+      "x": 2.44,
+      "z": 120.71,
+      "meter": 38.6,
+      "status": "shade",
+      "state": "play",
+      "hit": null,
+      "grab": false,
+      "st": "idle:0 cool:0 idle:0 idle:0 idle:0 idle:0",
+      "hint": "Foto is going dark! Get into the light!"
+     }
+    },
+    "3.4@1": {
+     "stirAfter": 3,
+     "atGo": {
+      "st": "hold",
+      "meter": 86.69999999999995,
+      "grab": true
+     },
+     "touched": true,
+     "meterLoss": 61.4,
+     "fingerLoss": 0,
+     "endState": "play",
+     "moved": 13.5,
+     "firstTouchAt": 0,
+     "end": {
+      "t": 42.53,
+      "x": 2.44,
+      "z": 120.71,
+      "meter": 38.6,
+      "status": "shade",
+      "state": "play",
+      "hit": null,
+      "grab": false,
+      "st": "idle:0 cool:0 idle:0 idle:0 idle:0 idle:0",
+      "hint": "Foto is going dark! Get into the light!"
+     }
+    },
+    "1@0.85": {
+     "stirAfter": 3,
+     "atGo": {
+      "st": "stir",
+      "meter": 100,
+      "grab": false
+     },
+     "touched": false,
+     "meterLoss": 60.7,
+     "fingerLoss": 0,
+     "endState": "play",
+     "moved": 12.3,
+     "firstTouchAt": -1,
+     "end": {
+      "t": 40.13,
+      "x": 2.44,
+      "z": 119.17,
+      "meter": 39.3,
+      "status": "shade",
+      "state": "play",
+      "hit": null,
+      "grab": false,
+      "st": "idle:0 cool:0 idle:0 idle:0 idle:0 idle:0",
+      "hint": "Foto is going dark! Get into the light!"
+     }
+    },
+    "1.8@0.85": {
+     "stirAfter": 3,
+     "atGo": {
+      "st": "stir",
+      "meter": 100,
+      "grab": false
+     },
+     "touched": false,
+     "meterLoss": 60,
+     "fingerLoss": 0,
+     "endState": "play",
+     "moved": 12.4,
+     "firstTouchAt": -1,
+     "end": {
+      "t": 40.93,
+      "x": 2.44,
+      "z": 119.14,
+      "meter": 40,
+      "status": "shade",
+      "state": "play",
+      "hit": null,
+      "grab": false,
+      "st": "idle:0 retract:0 idle:0 idle:0 idle:0 idle:0",
+      "hint": "Foto is going dark! Get into the light!"
+     }
+    },
+    "2.3@0.85": {
+     "stirAfter": 3,
+     "atGo": {
+      "st": "stir",
+      "meter": 100,
+      "grab": false
+     },
+     "touched": false,
+     "meterLoss": 59.3,
+     "fingerLoss": 0,
+     "endState": "play",
+     "moved": 12.4,
+     "firstTouchAt": -1,
+     "end": {
+      "t": 41.43,
+      "x": 2.44,
+      "z": 119.14,
+      "meter": 40.7,
+      "status": "shade",
+      "state": "play",
+      "hit": null,
+      "grab": false,
+      "st": "idle:0 cool:0 idle:0 idle:0 idle:0 idle:0",
+      "hint": "Foto is going dark! Get into the light!"
+     }
+    }
+   },
+   "fullGrabCost": {
+    "loss": 66.7,
+    "dead": false
+   }
+  },
+  "introOak": {
+   "spot": [
+    -9.204161149807188,
+    147.08463119086795,
+    0.8,
+    4.3
+   ],
+   "idle": [],
+   "react": {
+    "0.3@1": {
+     "stirAfter": 3,
+     "atGo": {
+      "st": "stir",
+      "meter": 100,
+      "grab": false
+     },
+     "touched": false,
+     "meterLoss": 25,
+     "fingerLoss": 0,
+     "endState": "play",
+     "moved": 20.9,
+     "firstTouchAt": -1,
+     "end": {
+      "t": 39.43,
+      "x": 5.38,
+      "z": 162.1,
+      "meter": 75,
+      "status": "shade",
+      "state": "play",
+      "hit": null,
+      "grab": false,
+      "st": "idle:0 idle:0 cool:0 idle:0 idle:0 idle:0",
+      "hint": "⚠ Moving shade approaching"
+     }
+    },
+    "1@1": {
+     "stirAfter": 3,
+     "atGo": {
+      "st": "stir",
+      "meter": 100,
+      "grab": false
+     },
+     "touched": true,
+     "meterLoss": 25,
+     "fingerLoss": 1.4,
+     "endState": "play",
+     "moved": 20.9,
+     "firstTouchAt": 7,
+     "end": {
+      "t": 40.13,
+      "x": 5.43,
+      "z": 162.15,
+      "meter": 75,
+      "status": "shade",
+      "state": "play",
+      "hit": null,
+      "grab": false,
+      "st": "idle:0 idle:0 cool:0 idle:0 idle:0 idle:0",
+      "hint": "⚠ Moving shade approaching"
+     }
+    },
+    "1.8@1": {
+     "stirAfter": 3,
+     "atGo": {
+      "st": "stir",
+      "meter": 100,
+      "grab": false
+     },
+     "touched": false,
+     "meterLoss": 25,
+     "fingerLoss": 0,
+     "endState": "play",
+     "moved": 20.9,
+     "firstTouchAt": -1,
+     "end": {
+      "t": 40.93,
+      "x": 5.43,
+      "z": 162.15,
+      "meter": 75,
+      "status": "shade",
+      "state": "play",
+      "hit": null,
+      "grab": false,
+      "st": "idle:0 idle:0 retract:0 idle:0 idle:0 idle:0",
+      "hint": "⚠ Moving shade approaching"
+     }
+    },
+    "2.3@1": {
+     "stirAfter": 3,
+     "atGo": {
+      "st": "stir",
+      "meter": 100,
+      "grab": false
+     },
+     "touched": false,
+     "meterLoss": 25,
+     "fingerLoss": 0,
+     "endState": "play",
+     "moved": 20.9,
+     "firstTouchAt": -1,
+     "end": {
+      "t": 41.43,
+      "x": 5.43,
+      "z": 162.15,
+      "meter": 75,
+      "status": "shade",
+      "state": "play",
+      "hit": null,
+      "grab": false,
+      "st": "idle:0 idle:0 cool:0 idle:0 idle:0 idle:0",
+      "hint": "⚠ Moving shade approaching"
+     }
+    },
+    "2.8@1": {
+     "stirAfter": 3,
+     "atGo": {
+      "st": "close",
+      "meter": 99.3,
+      "grab": true
+     },
+     "touched": false,
+     "meterLoss": 25,
+     "fingerLoss": 0,
+     "endState": "play",
+     "moved": 20.9,
+     "firstTouchAt": -1,
+     "end": {
+      "t": 41.93,
+      "x": 5.43,
+      "z": 162.15,
+      "meter": 75,
+      "status": "shade",
+      "state": "play",
+      "hit": null,
+      "grab": false,
+      "st": "idle:0 idle:0 cool:0 idle:0 idle:0 idle:0",
+      "hint": "⚠ Moving shade approaching"
+     }
+    },
+    "3.4@1": {
+     "stirAfter": 3,
+     "atGo": {
+      "st": "hold",
+      "meter": 86.69999999999995,
+      "grab": true
+     },
+     "touched": true,
+     "meterLoss": 25,
+     "fingerLoss": 0,
+     "endState": "play",
+     "moved": 20.9,
+     "firstTouchAt": 0,
+     "end": {
+      "t": 42.53,
+      "x": 5.43,
+      "z": 162.15,
+      "meter": 75,
+      "status": "shade",
+      "state": "play",
+      "hit": null,
+      "grab": false,
+      "st": "idle:0 idle:0 cool:0 idle:0 idle:0 idle:0",
+      "hint": "⚠ Moving shade approaching"
+     }
+    },
+    "1@0.85": {
+     "stirAfter": 3,
+     "atGo": {
+      "st": "stir",
+      "meter": 100,
+      "grab": false
+     },
+     "touched": true,
+     "meterLoss": 2.8,
+     "fingerLoss": 0.7,
+     "endState": "play",
+     "moved": 18.9,
+     "firstTouchAt": 8,
+     "end": {
+      "t": 40.13,
+      "x": 3.99,
+      "z": 160.67,
+      "meter": 100,
+      "status": "sun",
+      "state": "play",
+      "hit": null,
+      "grab": false,
+      "st": "idle:0 idle:0 cool:0 idle:0 idle:0 idle:0",
+      "hint": "⚠ Moving shade approaching"
+     }
+    },
+    "1.8@0.85": {
+     "stirAfter": 3,
+     "atGo": {
+      "st": "stir",
+      "meter": 100,
+      "grab": false
+     },
+     "touched": false,
+     "meterLoss": 0,
+     "fingerLoss": 0,
+     "endState": "play",
+     "moved": 18.9,
+     "firstTouchAt": -1,
+     "end": {
+      "t": 40.93,
+      "x": 3.99,
+      "z": 160.67,
+      "meter": 100,
+      "status": "sun",
+      "state": "play",
+      "hit": null,
+      "grab": false,
+      "st": "idle:0 idle:0 retract:0 idle:0 idle:0 idle:0",
+      "hint": "⚠ Moving shade approaching"
+     }
+    },
+    "2.3@0.85": {
+     "stirAfter": 3,
+     "atGo": {
+      "st": "stir",
+      "meter": 100,
+      "grab": false
+     },
+     "touched": false,
+     "meterLoss": 0,
+     "fingerLoss": 0,
+     "endState": "play",
+     "moved": 18.9,
+     "firstTouchAt": -1,
+     "end": {
+      "t": 41.43,
+      "x": 3.99,
+      "z": 160.67,
+      "meter": 100,
+      "status": "sun",
+      "state": "play",
+      "hit": null,
+      "grab": false,
+      "st": "idle:0 idle:0 cool:0 idle:0 idle:0 idle:0",
+      "hint": "⚠ Moving shade approaching"
+     }
+    }
+   },
+   "fullGrabCost": {
+    "loss": 66.8,
+    "dead": false
+   }
+  },
+  "meadowOak": {
+   "spot": [
+    9.026394983871398,
+    148.93847018400191,
+    3.641592653589793,
+    4.3
+   ],
+   "idle": [],
+   "react": {
+    "0.3@1": {
+     "stirAfter": 3,
+     "atGo": {
+      "st": "stir",
+      "meter": 100,
+      "grab": false
+     },
+     "touched": false,
+     "meterLoss": 3.8,
+     "fingerLoss": 0,
+     "endState": "play",
+     "moved": 22.1,
+     "firstTouchAt": -1,
+     "end": {
+      "t": 39.43,
+      "x": -10.36,
+      "z": 138.36,
+      "meter": 100,
+      "status": "sun",
+      "state": "play",
+      "hit": null,
+      "grab": false,
+      "st": "idle:0 idle:0 idle:1.07 cool:0 idle:0 idle:0",
+      "hint": ""
+     }
+    },
+    "1@1": {
+     "stirAfter": 3,
+     "atGo": {
+      "st": "stir",
+      "meter": 100,
+      "grab": false
+     },
+     "touched": false,
+     "meterLoss": 4.4,
+     "fingerLoss": 0,
+     "endState": "play",
+     "moved": 22,
+     "firstTouchAt": -1,
+     "end": {
+      "t": 40.13,
+      "x": -10.46,
+      "z": 138.36,
+      "meter": 100,
+      "status": "sun",
+      "state": "play",
+      "hit": null,
+      "grab": false,
+      "st": "idle:0 idle:0 idle:1.07 cool:0 idle:0 idle:0",
+      "hint": ""
+     }
+    },
+    "1.8@1": {
+     "stirAfter": 3,
+     "atGo": {
+      "st": "stir",
+      "meter": 100,
+      "grab": false
+     },
+     "touched": false,
+     "meterLoss": 4.4,
+     "fingerLoss": 0,
+     "endState": "play",
+     "moved": 22,
+     "firstTouchAt": -1,
+     "end": {
+      "t": 40.93,
+      "x": -10.46,
+      "z": 138.36,
+      "meter": 100,
+      "status": "sun",
+      "state": "play",
+      "hit": null,
+      "grab": false,
+      "st": "idle:0 idle:0 idle:1.07 cool:0 idle:0 idle:0",
+      "hint": ""
+     }
+    },
+    "2.3@1": {
+     "stirAfter": 3,
+     "atGo": {
+      "st": "stir",
+      "meter": 100,
+      "grab": false
+     },
+     "touched": false,
+     "meterLoss": 4.4,
+     "fingerLoss": 0,
+     "endState": "play",
+     "moved": 22,
+     "firstTouchAt": -1,
+     "end": {
+      "t": 41.43,
+      "x": -10.46,
+      "z": 138.36,
+      "meter": 100,
+      "status": "sun",
+      "state": "play",
+      "hit": null,
+      "grab": false,
+      "st": "idle:0 idle:0 idle:1.07 cool:0 idle:0 idle:0",
+      "hint": ""
+     }
+    },
+    "2.8@1": {
+     "stirAfter": 3,
+     "atGo": {
+      "st": "close",
+      "meter": 99.3,
+      "grab": true
+     },
+     "touched": false,
+     "meterLoss": 4.4,
+     "fingerLoss": 0,
+     "endState": "play",
+     "moved": 22,
+     "firstTouchAt": -1,
+     "end": {
+      "t": 41.93,
+      "x": -10.46,
+      "z": 138.36,
+      "meter": 100,
+      "status": "sun",
+      "state": "play",
+      "hit": null,
+      "grab": false,
+      "st": "idle:0 idle:0 idle:1.07 cool:0 idle:0 idle:0",
+      "hint": ""
+     }
+    },
+    "3.4@1": {
+     "stirAfter": 3,
+     "atGo": {
+      "st": "hold",
+      "meter": 86.69999999999995,
+      "grab": true
+     },
+     "touched": true,
+     "meterLoss": 15.9,
+     "fingerLoss": 0,
+     "endState": "play",
+     "moved": 22,
+     "firstTouchAt": 0,
+     "end": {
+      "t": 42.53,
+      "x": -10.46,
+      "z": 138.36,
+      "meter": 100,
+      "status": "sun",
+      "state": "play",
+      "hit": null,
+      "grab": false,
+      "st": "idle:0 idle:0 idle:1.07 cool:0 idle:0 idle:0",
+      "hint": ""
+     }
+    },
+    "1@0.85": {
+     "stirAfter": 3,
+     "atGo": {
+      "st": "stir",
+      "meter": 100,
+      "grab": false
+     },
+     "touched": false,
+     "meterLoss": 4.5,
+     "fingerLoss": 0,
+     "endState": "play",
+     "moved": 18.9,
+     "firstTouchAt": -1,
+     "end": {
+      "t": 40.13,
+      "x": -7.65,
+      "z": 139.83,
+      "meter": 100,
+      "status": "sun",
+      "state": "play",
+      "hit": null,
+      "grab": false,
+      "st": "idle:0 idle:0 idle:0.57 cool:0 idle:0 idle:0",
+      "hint": ""
+     }
+    },
+    "1.8@0.85": {
+     "stirAfter": 3,
+     "atGo": {
+      "st": "stir",
+      "meter": 100,
+      "grab": false
+     },
+     "touched": false,
+     "meterLoss": 4.4,
+     "fingerLoss": 0,
+     "endState": "play",
+     "moved": 18.9,
+     "firstTouchAt": -1,
+     "end": {
+      "t": 40.93,
+      "x": -7.59,
+      "z": 139.86,
+      "meter": 100,
+      "status": "sun",
+      "state": "play",
+      "hit": null,
+      "grab": false,
+      "st": "idle:0 idle:0 idle:0.57 retract:0 idle:0 idle:0",
+      "hint": ""
+     }
+    },
+    "2.3@0.85": {
+     "stirAfter": 3,
+     "atGo": {
+      "st": "stir",
+      "meter": 100,
+      "grab": false
+     },
+     "touched": false,
+     "meterLoss": 4.4,
+     "fingerLoss": 0,
+     "endState": "play",
+     "moved": 18.9,
+     "firstTouchAt": -1,
+     "end": {
+      "t": 41.43,
+      "x": -7.59,
+      "z": 139.86,
+      "meter": 100,
+      "status": "sun",
+      "state": "play",
+      "hit": null,
+      "grab": false,
+      "st": "idle:0 idle:0 idle:0.57 cool:0 idle:0 idle:0",
+      "hint": ""
+     }
+    }
+   },
+   "fullGrabCost": {
+    "loss": 61.9,
+    "dead": false
+   }
+  },
+  "act3S": {
+   "spot": null
+  }
+ },
+ "walkby": {
+  "full": {
+   "stirred": false,
+   "firstStir": -1,
+   "meterMin": 81.7
+  },
+  "half": {
+   "stirred": false,
+   "firstStir": -1,
+   "meterMin": 72.1
+  }
+ },
+ "errs": []
+}
