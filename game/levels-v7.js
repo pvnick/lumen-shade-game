@@ -621,9 +621,9 @@ const L1_FIRST_LIGHT = {
     // l1-shade-fingers: umbralIntro / act3UmbralS / act3UmbralN are now shade-finger hands (shape type 'tris', filled in
     // build() by l1-fingers.js from the same triangles the mesh draws). Drain = ordinary shade (one level, Paul 12/2).
     {"id": "umbralIntro", "kind": "shade", "mech": "static", "telegraph": {"lead": 2.75}, "shape": {"type": "tris"}},
-    {"id": "hedgeS", "kind": "wall", "mech": "static", "telegraph": {"lead": 2.75}, "shape": {"type": "box", "x": -7.5, "z": 167, "w": 9.0, "d": 12.0}},
-    {"id": "hedgeN", "kind": "wall", "mech": "static", "telegraph": {"lead": 2.75}, "shape": {"type": "box", "x": 7.5, "z": 167, "w": 9.0, "d": 12.0}},
-    {"id": "driftHedgeW", "kind": "wall", "mech": "static", "telegraph": {"lead": 2.75}, "shape": {"type": "box", "x": -8.0, "z": 180.5, "w": 6.0, "d": 5.0}},
+    {"id": "hedgeS", "kind": "wall", "mech": "static", "visual": false, "telegraph": {"lead": 2.75}, "shape": {"type": "box", "x": -7.5, "z": 167, "w": 9.0, "d": 12.0}},
+    {"id": "hedgeN", "kind": "wall", "mech": "static", "visual": false, "telegraph": {"lead": 2.75}, "shape": {"type": "box", "x": 7.5, "z": 167, "w": 9.0, "d": 12.0}},
+    {"id": "driftHedgeW", "kind": "wall", "mech": "static", "visual": false, "telegraph": {"lead": 2.75}, "shape": {"type": "box", "x": -8.0, "z": 180.5, "w": 6.0, "d": 5.0}},
     {"id": "driftCloudFront", "kind": "wall", "audioKind": "cloud", "telegraph": {"lead": 2.75}, "mech": {"type": "cloud", "axis": "z", "from": 208, "dir": -1, "speed": 2.0, "len": 16, "period": 32, "phase": 22, "count": 1}, "shape": {"type": "band", "axis": "z"}, "rect": [-14.5, 179.5, 14.5, 206.5]},
     {"id": "act3UmbralS", "kind": "shade", "mech": "static", "telegraph": {"lead": 2.75}, "shape": {"type": "tris"}},
     {"id": "act3UmbralN", "kind": "shade", "mech": "static", "telegraph": {"lead": 2.75}, "shape": {"type": "tris"}},
@@ -662,7 +662,7 @@ const L1_FIRST_LIGHT = {
     swap: {},
     organicTint: true,   // Art: burn tint drawn as ragged violet darkening, not a flat magenta 2 m grid (playtest v7.1)
   },
-  // l1-shade-fingers: the remaining wall bands (hedges, drift front, ridge gate) are recoloured lilac -> deep grey-green
+  // l1-shade-fingers: the remaining wall bands (drift front, ridge gate; NOT the three hedges, which have no base) are recoloured lilac -> deep grey-green
   // shade-recolour (Paul, Dec 3): L1 keeps the LIGHTER grey-green shade (the fingers' / oak shadow's colour); the darker violet
   // belongs to later levels. Bands: a lighter green-grey ink (readable as shade, not a black slab) with a pale grey-green rim
   // line so the edge still reads on Mobile/Low. shade: the moving-cloud decal; wall: the fallback wall plane.

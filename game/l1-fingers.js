@@ -29,6 +29,17 @@ export const L1_FINGER_SOURCES = [
     rocks: [[-14.2, 219.2], [-14.2, 221.0]] },
   { id: 'act3N',     kind: 'wall', origin: [5.7, 238], palmR: 1.9, linger: false, zone: 'act3UmbralN',
     rest: { dir: PI, palmLen: 1.9, palmW: 1.6, back: 0.6, splay: 0.22, fw: 1.15, lens: [6.4, 8.0, 8.6, 8.0, 6.4], curl: 0.5 } },
+  // The three Inked Crossing hedges (hedgeS / hedgeN / driftHedgeW) are dressed like the hero oaks: leafy kit bushes sitting
+  // straight on the terrain, NO umbral slab / rim / veil under them (zone visual:false). What they cast is an ordinary shadow
+  // hand that starts at the hedge face (the hedge box itself is an obstacle, so a hand never covers or passes through the
+  // bushes) and reaches into the corridor; it lingers toward Foto when he stands still, exactly like an oak's.
+  // The hedge zones themselves stay kind 'wall' (drain, solver and telegraph unchanged); these hands are extra ordinary shade.
+  { id: 'hedgeShadeS',  kind: 'hedge', origin: [-2.45, 165.4], palmR: 1.9, reachR: 5.0, linger: true, zone: 'fingersHedgeS',
+    rest: { dir: 0,  palmLen: 1.5, palmW: 2.6, back: 0.55, splay: 0.5, fw: 1.25, lens: [2.0, 2.4, 2.6, 2.4, 2.0], curl: 1.2 } },
+  { id: 'hedgeShadeN',  kind: 'hedge', origin: [2.45, 168.6], palmR: 1.9, reachR: 5.0, linger: true, zone: 'fingersHedgeN',
+    rest: { dir: PI, palmLen: 1.5, palmW: 2.6, back: 0.55, splay: 0.5, fw: 1.25, lens: [2.0, 2.4, 2.6, 2.4, 2.0], curl: 1.2 } },
+  { id: 'driftHedgeShade', kind: 'hedge', origin: [-8.0, 177.55], palmR: 1.9, reachR: 5.0, linger: true, zone: 'fingersDriftHedgeW',
+    rest: { dir: -PI / 2, palmLen: 1.4, palmW: 2.4, back: 0.5, splay: 0.5, fw: 1.2, lens: [1.8, 2.2, 2.4, 2.2, 1.8], curl: 1.1 } },
 ];
 // full hand params (centre + own trunk / rocks ignored: a tree's shadow starts at its own bark, no ring around it)
 export function restPose(s) {
