@@ -1,0 +1,24 @@
+L1 (v7-first-light) bake {"tris":49902,"cells":11101,"meshes":31,"propBoxes":154,"walkBounds":[20986,21014,7,257],"worldBounds":[20986,21014,0,264]} 13689 ms
+L1 sweep 508 {"inside":36,"hole-drop":387,"float-nomesh":2,"clip":29,"float":54} coplanar 64 13772 ms
+L1 done: route=PASS deaths=0 minMeter=31.67 pen=0 pop=0 jit=0 insideConf=36/45 walkInside=21/49 slopeStuck=8 slopeFall=0/18 topShots=6 34564ms
+L2 (v7-elder-canopy) bake {"tris":27163,"cells":2453,"meshes":30,"propBoxes":17,"walkBounds":[21984,22016,-4,288],"worldBounds":[21978,22022,-8,296]} 6680 ms
+L2 sweep 10382 {"float-nomesh":9715,"hole-drop":471,"float":196} coplanar 3 6839 ms
+L2 done: route=PASS deaths=0 minMeter=35 pen=0 pop=0 jit=0 insideConf=0/0 walkInside=0/27 slopeStuck=0 slopeFall=0/4 topShots=6 13955ms
+L3 (v7-gloamcap-hollow) bake {"tris":22368,"cells":2201,"meshes":49,"propBoxes":27,"walkBounds":[22988,23012,-4,227],"worldBounds":[22978,23022,-8,304]} 6014 ms
+L3 sweep 6214 {"float-nomesh":5660,"hole-drop":448,"clip":106} coplanar 19 6085 ms
+L3 done: route=PASS deaths=0 minMeter=14.67 pen=0 pop=0 jit=0 insideConf=68/68 walkInside=0/15 slopeStuck=0 slopeFall=0/0 topShots=6 10664ms
+L4 (v7-prism-hollow) bake {"tris":7192,"cells":3536,"meshes":28,"propBoxes":22,"walkBounds":[23976,24024,-4,268],"worldBounds":[23970,24030,-8,276]} 5631 ms
+L4 sweep 14535 {"float-nomesh":12097,"hole-drop":2068,"clip":349,"inside":21} coplanar 0 5831 ms
+L4 done: route=PASS deaths=0 minMeter=34.75 pen=0 pop=0 jit=0 insideConf=201/201 walkInside=6/33 slopeStuck=0 slopeFall=0/0 topShots=6 18848ms
+L5 (v7-temple-sundial) bake {"tris":7692,"cells":2737,"meshes":40,"propBoxes":21,"walkBounds":[24984,25016,-4,352],"worldBounds":[24978,25022,-8,360]} 5365 ms
+L5 sweep 12356 {"float-nomesh":11888,"float":8,"hole-drop":460} coplanar 8 5531 ms
+L5 done: route=PASS deaths=0 minMeter=66 pen=1 pop=0 jit=0 insideConf=0/0 walkInside=1/16 slopeStuck=0 slopeFall=0/0 topShots=6 8690ms
+L6 (v7-hourpipe-gallery) bake {"tris":8222,"cells":2803,"meshes":35,"propBoxes":29,"walkBounds":[25984,26016,-4,235],"worldBounds":[25978,26022,-8,304]} 5425 ms
+L6 sweep 8192 {"float-nomesh":6890,"float":64,"hole-drop":940,"inside":30,"clip":268} coplanar 840 5506 ms
+L6 done: route=PASS deaths=0 minMeter=33.05 pen=0 pop=0 jit=0 insideConf=157/157 walkInside=6/15 slopeStuck=0 slopeFall=0/0 topShots=6 12823ms
+L7 (v7-drifting-isles) bake {"tris":6180,"cells":2452,"meshes":26,"propBoxes":20,"walkBounds":[26988,27016,-4,296],"worldBounds":[26978,27022,-8,304]} 3256 ms
+L7 sweep 8871 {"float-nomesh":8571,"hole-drop":284,"clip":13,"inside":3} coplanar 3 3383 ms
+L7 done: route=PASS deaths=0 minMeter=70 pen=2 pop=0 jit=0 insideConf=14/14 walkInside=5/32 slopeStuck=3 slopeFall=1/8 topShots=6 6376ms
+L8 (v7-rimeglass-crevasse) bake {"tris":12524,"cells":5743,"meshes":31,"propBoxes":44,"walkBounds":[27980,28020,-4,312],"worldBounds":[27970,28030,-8,320]} 16883 ms
+L8 sweep 9832 {"float-nomesh":9668,"float":64,"hole-drop":80,"inside":16,"clip":4} coplanar 1252 17047 ms
+L8 done: route=PASS deaths=0 minMeter=23.08 pen=0 pop=0 jit=0 insideConf=4/5 walkInside=8/38 slopeStuck=0 slopeFall=0/4 topShots=6 33791ms

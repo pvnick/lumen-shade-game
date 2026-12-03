@@ -1,0 +1,107 @@
+[
+ {
+  "name": "desktop click Play (L1 deep link)",
+  "st0": {
+   "state": "start",
+   "hidden": "flex"
+  },
+  "clickMs": 101,
+  "err": null,
+  "playMs": 435,
+  "after": {
+   "state": "play",
+   "pos": [
+    1.4,
+    10.4
+   ],
+   "ac": null,
+   "cardVisible": "none"
+  },
+  "movedZ": 0,
+  "errs": []
+ },
+ {
+  "name": "desktop Enter (L1 deep link)",
+  "st0": {
+   "state": "start",
+   "hidden": "flex"
+  },
+  "clickMs": 19,
+  "err": null,
+  "playMs": 161,
+  "after": {
+   "state": "play",
+   "pos": [
+    1.4,
+    10.4
+   ],
+   "ac": null,
+   "cardVisible": "none"
+  },
+  "movedZ": 0,
+  "errs": []
+ },
+ {
+  "name": "desktop click Play (plain title)",
+  "st0": {
+   "state": "start",
+   "hidden": "flex"
+  },
+  "clickMs": 35,
+  "err": null,
+  "playMs": 161,
+  "after": {
+   "state": "play",
+   "pos": [
+    1.4,
+    10.4
+   ],
+   "ac": null,
+   "cardVisible": "none"
+  },
+  "movedZ": 0,
+  "errs": []
+ },
+ {
+  "name": "desktop Enter (plain title)",
+  "st0": {
+   "state": "start",
+   "hidden": "flex"
+  },
+  "clickMs": 27,
+  "err": null,
+  "playMs": 197,
+  "after": {
+   "state": "play",
+   "pos": [
+    1.4,
+    10.4
+   ],
+   "ac": null,
+   "cardVisible": "none"
+  },
+  "movedZ": 0,
+  "errs": []
+ },
+ {
+  "name": "phone tap Play",
+  "st0": {
+   "state": "start",
+   "hidden": "flex"
+  },
+  "clickMs": 80,
+  "err": null,
+  "playMs": 273,
+  "after": {
+   "state": "play",
+   "pos": [
+    1.4,
+    10.4
+   ],
+   "ac": null,
+   "cardVisible": "none"
+  },
+  "movedZ": 0,
+  "errs": []
+ }
+]

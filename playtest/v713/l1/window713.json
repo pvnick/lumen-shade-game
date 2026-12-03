@@ -1,0 +1,2106 @@
+[
+ {
+  "label": "walk",
+  "f0": 0.355,
+  "from": [
+   -2,
+   184
+  ],
+  "sprint": false,
+  "log": [
+   [
+    "ditch_s",
+    0.362,
+    68,
+    "ok"
+   ],
+   [
+    "ditch jump",
+    0.368,
+    "ok",
+    192.3
+   ],
+   [
+    "bell",
+    0.371,
+    1
+   ]
+  ],
+  "minM": 22,
+  "state": "dead",
+  "cause": "shade"
+ },
+ {
+  "label": "sprint",
+  "f0": 0.355,
+  "from": [
+   -2,
+   184
+  ],
+  "sprint": true,
+  "log": [
+   [
+    "ditch_s",
+    0.36,
+    80,
+    "ok"
+   ],
+   [
+    "ditch jump",
+    0.365,
+    "ok",
+    192.4
+   ],
+   [
+    "bell",
+    0.368,
+    1
+   ],
+   [
+    "g_-4_196",
+    0.37,
+    0,
+    "DEAD:shade"
+   ]
+  ],
+  "minM": 0,
+  "state": "dead",
+  "cause": "shade"
+ },
+ {
+  "label": "walk",
+  "f0": 0.36,
+  "from": [
+   -2,
+   184
+  ],
+  "sprint": false,
+  "log": [
+   [
+    "ditch_s",
+    0.367,
+    68,
+    "ok"
+   ],
+   [
+    "ditch jump",
+    0.373,
+    "ok",
+    192.3
+   ],
+   [
+    "bell",
+    0.376,
+    1
+   ]
+  ],
+  "minM": 22,
+  "state": "dead",
+  "cause": "shade"
+ },
+ {
+  "label": "sprint",
+  "f0": 0.36,
+  "from": [
+   -2,
+   184
+  ],
+  "sprint": true,
+  "log": [
+   [
+    "ditch_s",
+    0.365,
+    80,
+    "ok"
+   ],
+   [
+    "ditch jump",
+    0.37,
+    "ok",
+    192.4
+   ],
+   [
+    "bell",
+    0.373,
+    1
+   ],
+   [
+    "g_-4_196",
+    0.375,
+    0,
+    "DEAD:shade"
+   ]
+  ],
+  "minM": 0,
+  "state": "dead",
+  "cause": "shade"
+ },
+ {
+  "label": "walk",
+  "f0": 0.365,
+  "from": [
+   -2,
+   184
+  ],
+  "sprint": false,
+  "log": [
+   [
+    "ditch_s",
+    0.372,
+    68,
+    "ok"
+   ],
+   [
+    "ditch jump",
+    0.378,
+    "ok",
+    192.3
+   ],
+   [
+    "bell",
+    0.381,
+    1
+   ]
+  ],
+  "minM": 22,
+  "state": "dead",
+  "cause": "shade"
+ },
+ {
+  "label": "sprint",
+  "f0": 0.365,
+  "from": [
+   -2,
+   184
+  ],
+  "sprint": true,
+  "log": [
+   [
+    "ditch_s",
+    0.37,
+    80,
+    "ok"
+   ],
+   [
+    "ditch jump",
+    0.375,
+    "ok",
+    192.4
+   ],
+   [
+    "bell",
+    0.378,
+    1
+   ],
+   [
+    "g_-4_196",
+    0.38,
+    0,
+    "DEAD:shade"
+   ]
+  ],
+  "minM": 0,
+  "state": "dead",
+  "cause": "shade"
+ },
+ {
+  "label": "walk",
+  "f0": 0.37,
+  "from": [
+   -2,
+   184
+  ],
+  "sprint": false,
+  "log": [
+   [
+    "ditch_s",
+    0.377,
+    68,
+    "ok"
+   ],
+   [
+    "ditch jump",
+    0.383,
+    "ok",
+    192.3
+   ],
+   [
+    "bell",
+    0.386,
+    1
+   ]
+  ],
+  "minM": 22,
+  "state": "dead",
+  "cause": "shade"
+ },
+ {
+  "label": "sprint",
+  "f0": 0.37,
+  "from": [
+   -2,
+   184
+  ],
+  "sprint": true,
+  "log": [
+   [
+    "ditch_s",
+    0.375,
+    80,
+    "ok"
+   ],
+   [
+    "ditch jump",
+    0.38,
+    "ok",
+    192.4
+   ],
+   [
+    "bell",
+    0.383,
+    1
+   ],
+   [
+    "g_-4_196",
+    0.385,
+    0,
+    "DEAD:shade"
+   ]
+  ],
+  "minM": 0,
+  "state": "dead",
+  "cause": "shade"
+ },
+ {
+  "label": "walk",
+  "f0": 0.375,
+  "from": [
+   -2,
+   184
+  ],
+  "sprint": false,
+  "log": [
+   [
+    "ditch_s",
+    0.382,
+    68,
+    "ok"
+   ],
+   [
+    "ditch jump",
+    0.388,
+    "ok",
+    192.3
+   ],
+   [
+    "bell",
+    0.391,
+    1
+   ]
+  ],
+  "minM": 22,
+  "state": "dead",
+  "cause": "shade"
+ },
+ {
+  "label": "sprint",
+  "f0": 0.375,
+  "from": [
+   -2,
+   184
+  ],
+  "sprint": true,
+  "log": [
+   [
+    "ditch_s",
+    0.38,
+    80,
+    "ok"
+   ],
+   [
+    "ditch jump",
+    0.385,
+    "ok",
+    192.4
+   ],
+   [
+    "bell",
+    0.388,
+    1
+   ],
+   [
+    "g_-4_196",
+    0.392,
+    8,
+    "ok"
+   ],
+   [
+    "sgate",
+    0.396,
+    23,
+    "ok"
+   ],
+   [
+    "crest",
+    0.403,
+    43,
+    "ok"
+   ]
+  ],
+  "minM": 8,
+  "state": "play",
+  "cause": null
+ },
+ {
+  "label": "walk",
+  "f0": 0.38,
+  "from": [
+   -2,
+   184
+  ],
+  "sprint": false,
+  "log": [
+   [
+    "ditch_s",
+    0.387,
+    68,
+    "ok"
+   ],
+   [
+    "ditch jump",
+    0.393,
+    "ok",
+    192.3
+   ],
+   [
+    "bell",
+    0.396,
+    1
+   ],
+   [
+    "g_-4_196",
+    0.402,
+    41,
+    "ok"
+   ],
+   [
+    "sgate",
+    0.409,
+    68,
+    "ok"
+   ],
+   [
+    "crest",
+    0.42,
+    100,
+    "ok"
+   ]
+  ],
+  "minM": 23,
+  "state": "play",
+  "cause": null
+ },
+ {
+  "label": "sprint",
+  "f0": 0.38,
+  "from": [
+   -2,
+   184
+  ],
+  "sprint": true,
+  "log": [
+   [
+    "ditch_s",
+    0.385,
+    80,
+    "ok"
+   ],
+   [
+    "ditch jump",
+    0.39,
+    "ok",
+    192.4
+   ],
+   [
+    "bell",
+    0.393,
+    1
+   ],
+   [
+    "g_-4_196",
+    0.397,
+    45,
+    "ok"
+   ],
+   [
+    "sgate",
+    0.401,
+    63,
+    "ok"
+   ],
+   [
+    "crest",
+    0.408,
+    83,
+    "ok"
+   ]
+  ],
+  "minM": 42,
+  "state": "play",
+  "cause": null
+ },
+ {
+  "label": "walk",
+  "f0": 0.385,
+  "from": [
+   -2,
+   184
+  ],
+  "sprint": false,
+  "log": [
+   [
+    "ditch_s",
+    0.392,
+    68,
+    "ok"
+   ],
+   [
+    "ditch jump",
+    0.398,
+    "ok",
+    192.3
+   ],
+   [
+    "bell",
+    0.401,
+    1
+   ],
+   [
+    "g_-4_196",
+    0.407,
+    57,
+    "ok"
+   ],
+   [
+    "sgate",
+    0.414,
+    84,
+    "ok"
+   ],
+   [
+    "crest",
+    0.425,
+    100,
+    "ok"
+   ]
+  ],
+  "minM": 33,
+  "state": "play",
+  "cause": null
+ },
+ {
+  "label": "sprint",
+  "f0": 0.385,
+  "from": [
+   -2,
+   184
+  ],
+  "sprint": true,
+  "log": [
+   [
+    "ditch_s",
+    0.39,
+    80,
+    "ok"
+   ],
+   [
+    "ditch jump",
+    0.395,
+    "ok",
+    192.4
+   ],
+   [
+    "bell",
+    0.398,
+    1
+   ],
+   [
+    "g_-4_196",
+    0.402,
+    64,
+    "ok"
+   ],
+   [
+    "sgate",
+    0.406,
+    82,
+    "ok"
+   ],
+   [
+    "crest",
+    0.413,
+    100,
+    "ok"
+   ]
+  ],
+  "minM": 45,
+  "state": "play",
+  "cause": null
+ },
+ {
+  "label": "walk",
+  "f0": 0.39,
+  "from": [
+   -2,
+   184
+  ],
+  "sprint": false,
+  "log": [
+   [
+    "ditch_s",
+    0.397,
+    68,
+    "ok"
+   ],
+   [
+    "ditch jump",
+    0.403,
+    "ok",
+    192.3
+   ],
+   [
+    "bell",
+    0.406,
+    1
+   ],
+   [
+    "g_-4_196",
+    0.412,
+    63,
+    "ok"
+   ],
+   [
+    "sgate",
+    0.419,
+    90,
+    "ok"
+   ],
+   [
+    "crest",
+    0.43,
+    100,
+    "ok"
+   ]
+  ],
+  "minM": 37,
+  "state": "play",
+  "cause": null
+ },
+ {
+  "label": "sprint",
+  "f0": 0.39,
+  "from": [
+   -2,
+   184
+  ],
+  "sprint": true,
+  "log": [
+   [
+    "ditch_s",
+    0.395,
+    80,
+    "ok"
+   ],
+   [
+    "ditch jump",
+    0.4,
+    "ok",
+    192.4
+   ],
+   [
+    "bell",
+    0.403,
+    1
+   ],
+   [
+    "g_-4_196",
+    0.407,
+    77,
+    "ok"
+   ],
+   [
+    "sgate",
+    0.411,
+    95,
+    "ok"
+   ],
+   [
+    "crest",
+    0.418,
+    100,
+    "ok"
+   ]
+  ],
+  "minM": 53,
+  "state": "play",
+  "cause": null
+ },
+ {
+  "label": "walk",
+  "f0": 0.395,
+  "from": [
+   -2,
+   184
+  ],
+  "sprint": false,
+  "log": [
+   [
+    "ditch_s",
+    0.402,
+    68,
+    "ok"
+   ],
+   [
+    "ditch jump",
+    0.408,
+    "ok",
+    192.3
+   ],
+   [
+    "bell",
+    0.411,
+    1
+   ],
+   [
+    "g_-4_196",
+    0.417,
+    81,
+    "ok"
+   ],
+   [
+    "sgate",
+    0.424,
+    100,
+    "ok"
+   ],
+   [
+    "crest",
+    0.435,
+    100,
+    "ok"
+   ]
+  ],
+  "minM": 48,
+  "state": "play",
+  "cause": null
+ },
+ {
+  "label": "sprint",
+  "f0": 0.395,
+  "from": [
+   -2,
+   184
+  ],
+  "sprint": true,
+  "log": [
+   [
+    "ditch_s",
+    0.4,
+    80,
+    "ok"
+   ],
+   [
+    "ditch jump",
+    0.405,
+    "ok",
+    192.4
+   ],
+   [
+    "bell",
+    0.408,
+    1
+   ],
+   [
+    "g_-4_196",
+    0.412,
+    88,
+    "ok"
+   ],
+   [
+    "sgate",
+    0.416,
+    100,
+    "ok"
+   ],
+   [
+    "crest",
+    0.423,
+    100,
+    "ok"
+   ]
+  ],
+  "minM": 60,
+  "state": "play",
+  "cause": null
+ },
+ {
+  "label": "walk",
+  "f0": 0.4,
+  "from": [
+   -2,
+   184
+  ],
+  "sprint": false,
+  "log": [
+   [
+    "ditch_s",
+    0.407,
+    68,
+    "ok"
+   ],
+   [
+    "ditch jump",
+    0.413,
+    "ok",
+    192.3
+   ],
+   [
+    "bell",
+    0.416,
+    1
+   ],
+   [
+    "g_-4_196",
+    0.422,
+    97,
+    "ok"
+   ],
+   [
+    "sgate",
+    0.429,
+    100,
+    "ok"
+   ],
+   [
+    "crest",
+    0.44,
+    93,
+    "ok"
+   ]
+  ],
+  "minM": 58,
+  "state": "play",
+  "cause": null
+ },
+ {
+  "label": "sprint",
+  "f0": 0.4,
+  "from": [
+   -2,
+   184
+  ],
+  "sprint": true,
+  "log": [
+   [
+    "ditch_s",
+    0.405,
+    80,
+    "ok"
+   ],
+   [
+    "ditch jump",
+    0.41,
+    "ok",
+    192.4
+   ],
+   [
+    "bell",
+    0.413,
+    1
+   ],
+   [
+    "g_-4_196",
+    0.417,
+    100,
+    "ok"
+   ],
+   [
+    "sgate",
+    0.421,
+    100,
+    "ok"
+   ],
+   [
+    "crest",
+    0.428,
+    100,
+    "ok"
+   ]
+  ],
+  "minM": 68,
+  "state": "play",
+  "cause": null
+ },
+ {
+  "label": "walk",
+  "f0": 0.405,
+  "from": [
+   -2,
+   184
+  ],
+  "sprint": false,
+  "log": [
+   [
+    "ditch_s",
+    0.412,
+    73,
+    "ok"
+   ],
+   [
+    "ditch jump",
+    0.418,
+    "ok",
+    192.3
+   ],
+   [
+    "bell",
+    0.421,
+    1
+   ],
+   [
+    "g_-4_196",
+    0.427,
+    100,
+    "ok"
+   ],
+   [
+    "sgate",
+    0.434,
+    100,
+    "ok"
+   ],
+   [
+    "crest",
+    0.445,
+    83,
+    "ok"
+   ]
+  ],
+  "minM": 73,
+  "state": "play",
+  "cause": null
+ },
+ {
+  "label": "sprint",
+  "f0": 0.405,
+  "from": [
+   -2,
+   184
+  ],
+  "sprint": true,
+  "log": [
+   [
+    "ditch_s",
+    0.41,
+    80,
+    "ok"
+   ],
+   [
+    "ditch jump",
+    0.415,
+    "ok",
+    192.4
+   ],
+   [
+    "bell",
+    0.418,
+    1
+   ],
+   [
+    "g_-4_196",
+    0.422,
+    100,
+    "ok"
+   ],
+   [
+    "sgate",
+    0.426,
+    100,
+    "ok"
+   ],
+   [
+    "crest",
+    0.433,
+    100,
+    "ok"
+   ]
+  ],
+  "minM": 78,
+  "state": "play",
+  "cause": null
+ },
+ {
+  "label": "walk",
+  "f0": 0.41,
+  "from": [
+   -2,
+   184
+  ],
+  "sprint": false,
+  "log": [
+   [
+    "ditch_s",
+    0.417,
+    92,
+    "ok"
+   ],
+   [
+    "ditch jump",
+    0.423,
+    "ok",
+    192.3
+   ],
+   [
+    "bell",
+    0.426,
+    1
+   ],
+   [
+    "g_-4_196",
+    0.432,
+    100,
+    "ok"
+   ],
+   [
+    "sgate",
+    0.439,
+    100,
+    "ok"
+   ],
+   [
+    "crest",
+    0.45,
+    73,
+    "ok"
+   ]
+  ],
+  "minM": 73,
+  "state": "play",
+  "cause": null
+ },
+ {
+  "label": "sprint",
+  "f0": 0.41,
+  "from": [
+   -2,
+   184
+  ],
+  "sprint": true,
+  "log": [
+   [
+    "ditch_s",
+    0.415,
+    90,
+    "ok"
+   ],
+   [
+    "ditch jump",
+    0.42,
+    "ok",
+    192.4
+   ],
+   [
+    "bell",
+    0.423,
+    1
+   ],
+   [
+    "g_-4_196",
+    0.427,
+    100,
+    "ok"
+   ],
+   [
+    "sgate",
+    0.431,
+    100,
+    "ok"
+   ],
+   [
+    "crest",
+    0.438,
+    97,
+    "ok"
+   ]
+  ],
+  "minM": 90,
+  "state": "play",
+  "cause": null
+ },
+ {
+  "label": "walk",
+  "f0": 0.415,
+  "from": [
+   -2,
+   184
+  ],
+  "sprint": false,
+  "log": [
+   [
+    "ditch_s",
+    0.422,
+    100,
+    "ok"
+   ],
+   [
+    "ditch jump",
+    0.428,
+    "ok",
+    192.3
+   ],
+   [
+    "bell",
+    0.431,
+    1
+   ],
+   [
+    "g_-4_196",
+    0.437,
+    100,
+    "ok"
+   ],
+   [
+    "sgate",
+    0.444,
+    100,
+    "ok"
+   ],
+   [
+    "crest",
+    0.455,
+    62,
+    "ok"
+   ]
+  ],
+  "minM": 62,
+  "state": "play",
+  "cause": null
+ },
+ {
+  "label": "sprint",
+  "f0": 0.415,
+  "from": [
+   -2,
+   184
+  ],
+  "sprint": true,
+  "log": [
+   [
+    "ditch_s",
+    0.42,
+    100,
+    "ok"
+   ],
+   [
+    "ditch jump",
+    0.425,
+    "ok",
+    192.4
+   ],
+   [
+    "bell",
+    0.428,
+    1
+   ],
+   [
+    "g_-4_196",
+    0.432,
+    100,
+    "ok"
+   ],
+   [
+    "sgate",
+    0.436,
+    100,
+    "ok"
+   ],
+   [
+    "crest",
+    0.443,
+    90,
+    "ok"
+   ]
+  ],
+  "minM": 90,
+  "state": "play",
+  "cause": null
+ },
+ {
+  "label": "walk",
+  "f0": 0.42,
+  "from": [
+   -2,
+   184
+  ],
+  "sprint": false,
+  "log": [
+   [
+    "ditch_s",
+    0.427,
+    100,
+    "ok"
+   ],
+   [
+    "ditch jump",
+    0.433,
+    "ok",
+    192.3
+   ],
+   [
+    "bell",
+    0.436,
+    1
+   ],
+   [
+    "g_-4_196",
+    0.442,
+    100,
+    "ok"
+   ],
+   [
+    "sgate",
+    0.449,
+    100,
+    "ok"
+   ],
+   [
+    "crest",
+    0.46,
+    52,
+    "ok"
+   ]
+  ],
+  "minM": 52,
+  "state": "play",
+  "cause": null
+ },
+ {
+  "label": "sprint",
+  "f0": 0.42,
+  "from": [
+   -2,
+   184
+  ],
+  "sprint": true,
+  "log": [
+   [
+    "ditch_s",
+    0.425,
+    100,
+    "ok"
+   ],
+   [
+    "ditch jump",
+    0.43,
+    "ok",
+    192.4
+   ],
+   [
+    "bell",
+    0.433,
+    1
+   ],
+   [
+    "g_-4_196",
+    0.437,
+    100,
+    "ok"
+   ],
+   [
+    "sgate",
+    0.441,
+    100,
+    "ok"
+   ],
+   [
+    "crest",
+    0.448,
+    83,
+    "ok"
+   ]
+  ],
+  "minM": 83,
+  "state": "play",
+  "cause": null
+ },
+ {
+  "label": "walk",
+  "f0": 0.425,
+  "from": [
+   -2,
+   184
+  ],
+  "sprint": false,
+  "log": [
+   [
+    "ditch_s",
+    0.432,
+    100,
+    "ok"
+   ],
+   [
+    "ditch jump",
+    0.438,
+    "ok",
+    192.3
+   ],
+   [
+    "bell",
+    0.441,
+    1
+   ],
+   [
+    "g_-4_196",
+    0.447,
+    100,
+    "ok"
+   ],
+   [
+    "sgate",
+    0.454,
+    93,
+    "ok"
+   ],
+   [
+    "crest",
+    0.465,
+    40,
+    "ok"
+   ]
+  ],
+  "minM": 40,
+  "state": "play",
+  "cause": null
+ },
+ {
+  "label": "sprint",
+  "f0": 0.425,
+  "from": [
+   -2,
+   184
+  ],
+  "sprint": true,
+  "log": [
+   [
+    "ditch_s",
+    0.43,
+    100,
+    "ok"
+   ],
+   [
+    "ditch jump",
+    0.435,
+    "ok",
+    192.4
+   ],
+   [
+    "bell",
+    0.438,
+    1
+   ],
+   [
+    "g_-4_196",
+    0.442,
+    100,
+    "ok"
+   ],
+   [
+    "sgate",
+    0.446,
+    100,
+    "ok"
+   ],
+   [
+    "crest",
+    0.453,
+    75,
+    "ok"
+   ]
+  ],
+  "minM": 75,
+  "state": "play",
+  "cause": null
+ },
+ {
+  "label": "walk",
+  "f0": 0.43,
+  "from": [
+   -2,
+   184
+  ],
+  "sprint": false,
+  "log": [
+   [
+    "ditch_s",
+    0.437,
+    100,
+    "ok"
+   ],
+   [
+    "ditch jump",
+    0.443,
+    "ok",
+    192.3
+   ],
+   [
+    "bell",
+    0.446,
+    1
+   ],
+   [
+    "g_-4_196",
+    0.452,
+    100,
+    "ok"
+   ],
+   [
+    "sgate",
+    0.459,
+    82,
+    "ok"
+   ],
+   [
+    "crest",
+    0.47,
+    28,
+    "ok"
+   ]
+  ],
+  "minM": 28,
+  "state": "play",
+  "cause": null
+ },
+ {
+  "label": "sprint",
+  "f0": 0.43,
+  "from": [
+   -2,
+   184
+  ],
+  "sprint": true,
+  "log": [
+   [
+    "ditch_s",
+    0.435,
+    100,
+    "ok"
+   ],
+   [
+    "ditch jump",
+    0.44,
+    "ok",
+    192.4
+   ],
+   [
+    "bell",
+    0.443,
+    1
+   ],
+   [
+    "g_-4_196",
+    0.447,
+    100,
+    "ok"
+   ],
+   [
+    "sgate",
+    0.451,
+    100,
+    "ok"
+   ],
+   [
+    "crest",
+    0.458,
+    68,
+    "ok"
+   ]
+  ],
+  "minM": 68,
+  "state": "play",
+  "cause": null
+ },
+ {
+  "label": "walk",
+  "f0": 0.435,
+  "from": [
+   -2,
+   184
+  ],
+  "sprint": false,
+  "log": [
+   [
+    "ditch_s",
+    0.442,
+    100,
+    "ok"
+   ],
+   [
+    "ditch jump",
+    0.448,
+    "ok",
+    192.3
+   ],
+   [
+    "bell",
+    0.451,
+    1
+   ],
+   [
+    "g_-4_196",
+    0.457,
+    100,
+    "ok"
+   ],
+   [
+    "sgate",
+    0.464,
+    63,
+    "ok"
+   ],
+   [
+    "crest",
+    0.475,
+    10,
+    "ok"
+   ]
+  ],
+  "minM": 10,
+  "state": "play",
+  "cause": null
+ },
+ {
+  "label": "sprint",
+  "f0": 0.435,
+  "from": [
+   -2,
+   184
+  ],
+  "sprint": true,
+  "log": [
+   [
+    "ditch_s",
+    0.44,
+    100,
+    "ok"
+   ],
+   [
+    "ditch jump",
+    0.445,
+    "ok",
+    192.4
+   ],
+   [
+    "bell",
+    0.448,
+    1
+   ],
+   [
+    "g_-4_196",
+    0.452,
+    100,
+    "ok"
+   ],
+   [
+    "sgate",
+    0.456,
+    92,
+    "ok"
+   ],
+   [
+    "crest",
+    0.463,
+    60,
+    "ok"
+   ]
+  ],
+  "minM": 60,
+  "state": "play",
+  "cause": null
+ },
+ {
+  "label": "walk",
+  "f0": 0.44,
+  "from": [
+   -2,
+   184
+  ],
+  "sprint": false,
+  "log": [
+   [
+    "ditch_s",
+    0.447,
+    100,
+    "ok"
+   ],
+   [
+    "ditch jump",
+    0.453,
+    "ok",
+    192.3
+   ],
+   [
+    "bell",
+    0.456,
+    1
+   ],
+   [
+    "g_-4_196",
+    0.462,
+    100,
+    "ok"
+   ],
+   [
+    "sgate",
+    0.469,
+    50,
+    "ok"
+   ],
+   [
+    "crest",
+    0.475,
+    0,
+    "DEAD:shade"
+   ]
+  ],
+  "minM": 0,
+  "state": "dead",
+  "cause": "shade"
+ },
+ {
+  "label": "sprint",
+  "f0": 0.44,
+  "from": [
+   -2,
+   184
+  ],
+  "sprint": true,
+  "log": [
+   [
+    "ditch_s",
+    0.445,
+    100,
+    "ok"
+   ],
+   [
+    "ditch jump",
+    0.45,
+    "ok",
+    192.4
+   ],
+   [
+    "bell",
+    0.453,
+    1
+   ],
+   [
+    "g_-4_196",
+    0.457,
+    100,
+    "ok"
+   ],
+   [
+    "sgate",
+    0.461,
+    80,
+    "ok"
+   ],
+   [
+    "crest",
+    0.468,
+    48,
+    "ok"
+   ]
+  ],
+  "minM": 48,
+  "state": "play",
+  "cause": null
+ },
+ {
+  "label": "walk",
+  "f0": 0.445,
+  "from": [
+   -2,
+   184
+  ],
+  "sprint": false,
+  "log": [
+   [
+    "ditch_s",
+    0.452,
+    100,
+    "ok"
+   ],
+   [
+    "ditch jump",
+    0.458,
+    "ok",
+    192.3
+   ],
+   [
+    "bell",
+    0.461,
+    1
+   ],
+   [
+    "g_-4_196",
+    0.467,
+    88,
+    "ok"
+   ],
+   [
+    "sgate",
+    0.474,
+    35,
+    "ok"
+   ],
+   [
+    "crest",
+    0.478,
+    0,
+    "DEAD:shade"
+   ]
+  ],
+  "minM": 0,
+  "state": "dead",
+  "cause": "shade"
+ },
+ {
+  "label": "sprint",
+  "f0": 0.445,
+  "from": [
+   -2,
+   184
+  ],
+  "sprint": true,
+  "log": [
+   [
+    "ditch_s",
+    0.45,
+    100,
+    "ok"
+   ],
+   [
+    "ditch jump",
+    0.455,
+    "ok",
+    192.4
+   ],
+   [
+    "bell",
+    0.458,
+    1
+   ],
+   [
+    "g_-4_196",
+    0.462,
+    100,
+    "ok"
+   ],
+   [
+    "sgate",
+    0.466,
+    68,
+    "ok"
+   ],
+   [
+    "crest",
+    0.473,
+    37,
+    "ok"
+   ]
+  ],
+  "minM": 37,
+  "state": "play",
+  "cause": null
+ },
+ {
+  "label": "walk",
+  "f0": 0.45,
+  "from": [
+   -2,
+   184
+  ],
+  "sprint": false,
+  "log": [
+   [
+    "ditch_s",
+    0.457,
+    100,
+    "ok"
+   ],
+   [
+    "ditch jump",
+    0.463,
+    "ok",
+    192.3
+   ],
+   [
+    "bell",
+    0.466,
+    1
+   ],
+   [
+    "g_-4_196",
+    0.472,
+    75,
+    "ok"
+   ],
+   [
+    "sgate",
+    0.479,
+    22,
+    "ok"
+   ],
+   [
+    "crest",
+    0.481,
+    0,
+    "DEAD:shade"
+   ]
+  ],
+  "minM": 0,
+  "state": "dead",
+  "cause": "shade"
+ },
+ {
+  "label": "sprint",
+  "f0": 0.45,
+  "from": [
+   -2,
+   184
+  ],
+  "sprint": true,
+  "log": [
+   [
+    "ditch_s",
+    0.455,
+    100,
+    "ok"
+   ],
+   [
+    "ditch jump",
+    0.46,
+    "ok",
+    192.4
+   ],
+   [
+    "bell",
+    0.463,
+    1
+   ],
+   [
+    "g_-4_196",
+    0.467,
+    92,
+    "ok"
+   ],
+   [
+    "sgate",
+    0.471,
+    58,
+    "ok"
+   ],
+   [
+    "crest",
+    0.478,
+    27,
+    "ok"
+   ]
+  ],
+  "minM": 27,
+  "state": "play",
+  "cause": null
+ },
+ {
+  "label": "walk",
+  "f0": 0.455,
+  "from": [
+   -2,
+   184
+  ],
+  "sprint": false,
+  "log": [
+   [
+    "ditch_s",
+    0.462,
+    100,
+    "ok"
+   ],
+   [
+    "ditch jump",
+    0.468,
+    "ok",
+    192.3
+   ],
+   [
+    "bell",
+    0.471,
+    1
+   ],
+   [
+    "g_-4_196",
+    0.477,
+    60,
+    "ok"
+   ],
+   [
+    "sgate",
+    0.484,
+    7,
+    "ok"
+   ],
+   [
+    "crest",
+    0.485,
+    0,
+    "DEAD:shade"
+   ]
+  ],
+  "minM": 0,
+  "state": "dead",
+  "cause": "shade"
+ },
+ {
+  "label": "sprint",
+  "f0": 0.455,
+  "from": [
+   -2,
+   184
+  ],
+  "sprint": true,
+  "log": [
+   [
+    "ditch_s",
+    0.46,
+    100,
+    "ok"
+   ],
+   [
+    "ditch jump",
+    0.465,
+    "ok",
+    192.4
+   ],
+   [
+    "bell",
+    0.468,
+    1
+   ],
+   [
+    "g_-4_196",
+    0.472,
+    80,
+    "ok"
+   ],
+   [
+    "sgate",
+    0.476,
+    47,
+    "ok"
+   ],
+   [
+    "crest",
+    0.483,
+    15,
+    "ok"
+   ]
+  ],
+  "minM": 15,
+  "state": "play",
+  "cause": null
+ },
+ {
+  "label": "walk",
+  "f0": 0.46,
+  "from": [
+   -2,
+   184
+  ],
+  "sprint": false,
+  "log": [
+   [
+    "ditch_s",
+    0.467,
+    100,
+    "ok"
+   ],
+   [
+    "ditch jump",
+    0.473,
+    "ok",
+    192.3
+   ],
+   [
+    "bell",
+    0.476,
+    1
+   ],
+   [
+    "g_-4_196",
+    0.482,
+    30,
+    "ok"
+   ],
+   [
+    "sgate",
+    0.486,
+    0,
+    "DEAD:shade"
+   ]
+  ],
+  "minM": 0,
+  "state": "dead",
+  "cause": "shade"
+ },
+ {
+  "label": "sprint",
+  "f0": 0.46,
+  "from": [
+   -2,
+   184
+  ],
+  "sprint": true,
+  "log": [
+   [
+    "ditch_s",
+    0.465,
+    100,
+    "ok"
+   ],
+   [
+    "ditch jump",
+    0.47,
+    "ok",
+    192.4
+   ],
+   [
+    "bell",
+    0.473,
+    1
+   ],
+   [
+    "g_-4_196",
+    0.477,
+    62,
+    "ok"
+   ],
+   [
+    "sgate",
+    0.481,
+    28,
+    "ok"
+   ],
+   [
+    "crest",
+    0.484,
+    0,
+    "DEAD:shade"
+   ]
+  ],
+  "minM": 0,
+  "state": "dead",
+  "cause": "shade"
+ },
+ {
+  "label": "walk",
+  "f0": 0.465,
+  "from": [
+   -2,
+   184
+  ],
+  "sprint": false,
+  "log": [
+   [
+    "ditch_s",
+    0.472,
+    100,
+    "ok"
+   ],
+   [
+    "ditch jump",
+    0.478,
+    "ok",
+    192.3
+   ],
+   [
+    "bell",
+    0.481,
+    1
+   ],
+   [
+    "g_-4_196",
+    0.487,
+    16,
+    "ok"
+   ],
+   [
+    "sgate",
+    0.489,
+    0,
+    "DEAD:shade"
+   ]
+  ],
+  "minM": 0,
+  "state": "dead",
+  "cause": "shade"
+ },
+ {
+  "label": "sprint",
+  "f0": 0.465,
+  "from": [
+   -2,
+   184
+  ],
+  "sprint": true,
+  "log": [
+   [
+    "ditch_s",
+    0.47,
+    100,
+    "ok"
+   ],
+   [
+    "ditch jump",
+    0.475,
+    "ok",
+    192.4
+   ],
+   [
+    "bell",
+    0.478,
+    1
+   ],
+   [
+    "g_-4_196",
+    0.482,
+    41,
+    "ok"
+   ],
+   [
+    "sgate",
+    0.486,
+    8,
+    "ok"
+   ],
+   [
+    "crest",
+    0.487,
+    0,
+    "DEAD:shade"
+   ]
+  ],
+  "minM": 0,
+  "state": "dead",
+  "cause": "shade"
+ }
+]

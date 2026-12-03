@@ -1,0 +1,24 @@
+{
+ "bell_pre_2s": -25.4,
+ "bell_0-1.2s": -20.8,
+ "bell_1.2-3.3s (open chime over tail)": -23.2,
+ "bell_post_tail 3.3-5.3": -22.4,
+ "latch_pre_2s": -28.6,
+ "latch_0-0.35": -70.0,
+ "latch_0.34-1.7 (open)": -21.4,
+ "latch_post": -31.4,
+ "latch_peak_rms_dB (peak,rms)": {
+  "pre(-1..0)": [
+   -17.7,
+   -32.4
+  ],
+  "lever 0-0.34": [
+   -13.1,
+   -34.4
+  ],
+  "open 0.34-0.8": [
+   -11.4,
+   -24.6
+  ]
+ }
+}

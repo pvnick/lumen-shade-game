@@ -1,0 +1,26 @@
+{
+ "events": [
+  [
+   "lever.mp3",
+   41.856
+  ],
+  [
+   "open.mp3",
+   42.197
+  ],
+  [
+   "bell.mp3",
+   54.656
+  ],
+  [
+   "open.mp3",
+   55.744
+  ]
+ ],
+ "spec_lever_s": 0.35,
+ "spec_bell_s": 1.1,
+ "lever_to_open_s": 0.341,
+ "lever_to_open_wall_s": 0.344,
+ "bell_to_open_s": 1.088,
+ "bell_to_open_wall_s": 1.096
+}

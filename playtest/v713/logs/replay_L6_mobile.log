@@ -1,0 +1,5 @@
+REPLAY {"ok":true,"state":"levelwon","deaths":0,"causes":[],"minM":33,"minAt":"walk>64,3 f=0.715","timeSec":91.63,"lvl":6,"q":"mobile","f":0.753,"wallSec":9.42}
+   act light brazier 1 @f=0.367 m=100
+   act light brazier 2 @f=0.401 m=100
+ERRORS []
+RESULT PASS
