@@ -1,0 +1,77 @@
+{
+ "078f108 (0013)": {
+  "t": {
+   "stir": 32.928,
+   "close": 35.32,
+   "hold": 36.021,
+   "retract": 38.027,
+   "cool": 39.221
+  },
+  "bed_300_4k": -32.099998474121094,
+  "bed_400_2k_rms": -40.599998474121094,
+  "stir_peak": -29.600000381469727,
+  "bump_before_close(1.0s before)": -33.900001525878906,
+  "last_0.5s_of_stir": -34.0,
+  "close_peak(0-1.0s)": -35.099998474121094,
+  "close_minus_bump_dB": -1.2000000476837158,
+  "stir_tail_minus_stir_peak_dB": -4.400000095367432,
+  "hold_peak_300_4k": -35.900001525878906,
+  "hold_400_2k_rms": -40.20000076293945,
+  "hold_minus_bed_400_2k_dB": 0.4000000059604645,
+  "prestir_400_2k_rms": -39.099998474121094,
+  "hold_minus_prestir_bed_dB": -1.100000023841858,
+  "release_peak(0-1.2s)": -32.900001525878906,
+  "peak_dBFS_take": -8.99,
+  "clip_ge_0.999": 0
+ },
+ "ae537b4 (0014)": {
+  "t": {
+   "stir": 32.789,
+   "close": 35.189,
+   "hold": 35.893,
+   "retract": 37.899,
+   "cool": 39.083
+  },
+  "bed_300_4k": -32.5,
+  "bed_400_2k_rms": -39.0,
+  "stir_peak": -31.0,
+  "bump_before_close(1.0s before)": -31.799999237060547,
+  "last_0.5s_of_stir": -37.099998474121094,
+  "close_peak(0-1.0s)": -30.899999618530273,
+  "close_minus_bump_dB": 0.8999999761581421,
+  "stir_tail_minus_stir_peak_dB": -6.099999904632568,
+  "hold_peak_300_4k": -34.70000076293945,
+  "hold_400_2k_rms": -38.70000076293945,
+  "hold_minus_bed_400_2k_dB": 0.30000001192092896,
+  "prestir_400_2k_rms": -40.400001525878906,
+  "hold_minus_prestir_bed_dB": 1.7000000476837158,
+  "release_peak(0-1.2s)": -30.5,
+  "peak_dBFS_take": -9.22,
+  "clip_ge_0.999": 0
+ },
+ "6d95468 (0015)": {
+  "t": {
+   "stir": 34.517,
+   "close": 36.907,
+   "hold": 37.611,
+   "retract": 39.627,
+   "cool": 40.821
+  },
+  "bed_300_4k": -33.79999923706055,
+  "bed_400_2k_rms": -42.70000076293945,
+  "stir_peak": -31.100000381469727,
+  "bump_before_close(1.0s before)": -36.5,
+  "last_0.5s_of_stir": -40.400001525878906,
+  "close_peak(0-1.0s)": -29.5,
+  "close_minus_bump_dB": 7.0,
+  "stir_tail_minus_stir_peak_dB": -9.300000190734863,
+  "hold_peak_300_4k": -33.5,
+  "hold_400_2k_rms": -35.900001525878906,
+  "hold_minus_bed_400_2k_dB": 6.800000190734863,
+  "prestir_400_2k_rms": -34.400001525878906,
+  "hold_minus_prestir_bed_dB": -1.5,
+  "release_peak(0-1.2s)": -30.399999618530273,
+  "peak_dBFS_take": -8.9,
+  "clip_ge_0.999": 0
+ }
+}

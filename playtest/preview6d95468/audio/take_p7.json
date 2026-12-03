@@ -1,0 +1,1115 @@
+{
+ "dev": "pixel7-portrait",
+ "ctxState": {
+  "n": 1,
+  "st": [
+   "running"
+  ],
+  "sr": 48000,
+  "ready": true,
+  "chunks": 23
+ },
+ "spot": [
+  -6.076090763726914,
+  110.15
+ ],
+ "final": {
+  "hooks": [
+   {
+    "ct": 34.507,
+    "ph": "stir",
+    "pan": -0.7
+   },
+   {
+    "ct": 36.907,
+    "ph": "close",
+    "pan": -0.7
+   },
+   {
+    "ct": 39.627,
+    "ph": "release",
+    "pan": -0.7
+   },
+   {
+    "ct": 47.445,
+    "ph": "stir",
+    "pan": -0.7
+   },
+   {
+    "ct": 49.301,
+    "ph": "release",
+    "pan": -0.7
+   }
+  ],
+  "trans": [
+   {
+    "ct": 1.056,
+    "id": "stileOak",
+    "st": "idle",
+    "lg": 0
+   },
+   {
+    "ct": 1.056,
+    "id": "spineOak",
+    "st": "idle",
+    "lg": 0
+   },
+   {
+    "ct": 1.056,
+    "id": "introOak",
+    "st": "idle",
+    "lg": 0
+   },
+   {
+    "ct": 1.056,
+    "id": "meadowOak",
+    "st": "idle",
+    "lg": 0
+   },
+   {
+    "ct": 1.056,
+    "id": "act3S",
+    "st": "idle",
+    "lg": 0
+   },
+   {
+    "ct": 1.056,
+    "id": "act3N",
+    "st": "idle",
+    "lg": 0
+   },
+   {
+    "ct": 34.517,
+    "id": "spineOak",
+    "st": "stir",
+    "lg": 0
+   },
+   {
+    "ct": 36.907,
+    "id": "spineOak",
+    "st": "close",
+    "lg": 0
+   },
+   {
+    "ct": 37.611,
+    "id": "spineOak",
+    "st": "hold",
+    "lg": 0
+   },
+   {
+    "ct": 39.627,
+    "id": "spineOak",
+    "st": "retract",
+    "lg": 0
+   },
+   {
+    "ct": 40.821,
+    "id": "spineOak",
+    "st": "cool",
+    "lg": 0
+   },
+   {
+    "ct": 44.331,
+    "id": "spineOak",
+    "st": "idle",
+    "lg": 0
+   },
+   {
+    "ct": 47.456,
+    "id": "spineOak",
+    "st": "stir",
+    "lg": 0
+   },
+   {
+    "ct": 49.312,
+    "id": "spineOak",
+    "st": "retract",
+    "lg": 0
+   },
+   {
+    "ct": 50.507,
+    "id": "spineOak",
+    "st": "cool",
+    "lg": 0
+   },
+   {
+    "ct": 54.005,
+    "id": "spineOak",
+    "st": "idle",
+    "lg": 0
+   }
+  ],
+  "marks": [
+   {
+    "ct": 1.013,
+    "m": "bed_start"
+   },
+   {
+    "ct": 5.013,
+    "m": "sfx:creep"
+   },
+   {
+    "ct": 8.416,
+    "m": "sfx:warn"
+   },
+   {
+    "ct": 11.829,
+    "m": "sfx:lamp-rest"
+   },
+   {
+    "ct": 15.243,
+    "m": "sfx:rekindle"
+   },
+   {
+    "ct": 18.645,
+    "m": "sfx:tick"
+   },
+   {
+    "ct": 22.048,
+    "m": "sfx:land"
+   },
+   {
+    "ct": 25.451,
+    "m": "sfx:die"
+   },
+   {
+    "ct": 28.864,
+    "m": "sfx:footsteps"
+   },
+   {
+    "ct": 31.499,
+    "m": "grab1_idle_begin"
+   },
+   {
+    "ct": 40.939,
+    "m": "grab1_end"
+   },
+   {
+    "ct": 44.747,
+    "m": "grab2_escape_begin"
+   },
+   {
+    "ct": 54.187,
+    "m": "grab2_end"
+   }
+  ],
+  "starts": [
+   {
+    "ct": 0.011,
+    "at": 0,
+    "name": "buf:2.00",
+    "rate": 1,
+    "loop": true
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "name": "buf:2.00",
+    "rate": 1,
+    "loop": true
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "name": "buf:2.00",
+    "rate": 1,
+    "loop": true
+   },
+   {
+    "ct": 0.096,
+    "at": 0,
+    "name": "buf:1.78",
+    "rate": 1,
+    "loop": true
+   },
+   {
+    "ct": 0.096,
+    "at": 0,
+    "name": "buf:1.55",
+    "rate": 1,
+    "loop": true
+   },
+   {
+    "ct": 0.171,
+    "at": 0,
+    "name": "/audio/ambience/first-light.mp3",
+    "rate": 1,
+    "loop": true
+   },
+   {
+    "ct": 0.213,
+    "at": 0,
+    "name": "/audio/shade.mp3",
+    "rate": 1,
+    "loop": true
+   },
+   {
+    "ct": 0.245,
+    "at": 0,
+    "name": "/audio/music/first-light.mp3",
+    "rate": 1,
+    "loop": true
+   },
+   {
+    "ct": 0.416,
+    "at": 0,
+    "name": "/audio/night.mp3",
+    "rate": 1,
+    "loop": true
+   },
+   {
+    "ct": 1.045,
+    "at": 0,
+    "name": "buf:2.00",
+    "rate": 1,
+    "loop": true
+   },
+   {
+    "ct": 1.045,
+    "at": 0,
+    "name": "buf:1.78",
+    "rate": 0.92,
+    "loop": true
+   },
+   {
+    "ct": 1.045,
+    "at": 0,
+    "name": "buf:2.00",
+    "rate": 1,
+    "loop": true
+   },
+   {
+    "ct": 1.12,
+    "at": 0,
+    "name": "buf:20.00",
+    "rate": 1,
+    "loop": true
+   },
+   {
+    "ct": 1.12,
+    "at": 0,
+    "name": "buf:20.60",
+    "rate": 1,
+    "loop": true
+   },
+   {
+    "ct": 5.013,
+    "at": 0,
+    "name": "/audio/sfx/creep.mp3",
+    "rate": 1,
+    "loop": false
+   },
+   {
+    "ct": 7.413,
+    "at": 0,
+    "name": "buf:2.00",
+    "rate": 1,
+    "loop": true
+   },
+   {
+    "ct": 7.413,
+    "at": 0,
+    "name": "buf:14.50",
+    "rate": 1.043,
+    "loop": true
+   },
+   {
+    "ct": 8.416,
+    "at": 0,
+    "name": "/audio/sfx/warn.mp3",
+    "rate": 1,
+    "loop": false
+   },
+   {
+    "ct": 11.829,
+    "at": 0,
+    "name": "/audio/sfx/lamp-rest.mp3",
+    "rate": 1,
+    "loop": false
+   },
+   {
+    "ct": 15.243,
+    "at": 0,
+    "name": "/audio/sfx/rekindle.mp3",
+    "rate": 1,
+    "loop": false
+   },
+   {
+    "ct": 18.645,
+    "at": 0,
+    "name": "/audio/sfx/tick.mp3",
+    "rate": 1,
+    "loop": false
+   },
+   {
+    "ct": 22.048,
+    "at": 0,
+    "name": "/audio/sfx/land.mp3",
+    "rate": 0.946,
+    "loop": false
+   },
+   {
+    "ct": 25.451,
+    "at": 0,
+    "name": "/audio/sfx/death.mp3",
+    "rate": 1,
+    "loop": false
+   },
+   {
+    "ct": 28.864,
+    "at": 0,
+    "name": "/audio/sfx/footstep-grass.mp3",
+    "rate": 1.031,
+    "loop": false
+   },
+   {
+    "ct": 29.291,
+    "at": 0,
+    "name": "/audio/sfx/footstep-grass.mp3",
+    "rate": 0.919,
+    "loop": false
+   },
+   {
+    "ct": 29.707,
+    "at": 0,
+    "name": "/audio/sfx/footstep-grass.mp3",
+    "rate": 1.093,
+    "loop": false
+   },
+   {
+    "ct": 30.123,
+    "at": 0,
+    "name": "/audio/sfx/footstep-grass.mp3",
+    "rate": 0.978,
+    "loop": false
+   },
+   {
+    "ct": 34.507,
+    "at": 34.50666666666667,
+    "name": "buf:1.78",
+    "rate": 0.88,
+    "loop": false
+   },
+   {
+    "ct": 36.907,
+    "at": 36.906666666666666,
+    "name": "buf:2.00",
+    "rate": 1,
+    "loop": false
+   },
+   {
+    "ct": 36.907,
+    "at": 36.906666666666666,
+    "name": "buf:0.45",
+    "rate": 0.92,
+    "loop": false
+   },
+   {
+    "ct": 36.907,
+    "at": 37.60666666666667,
+    "name": "buf:2.00",
+    "rate": 1,
+    "loop": true
+   },
+   {
+    "ct": 38.091,
+    "at": 38.090666666666664,
+    "name": "buf:2.00",
+    "rate": 1,
+    "loop": false
+   },
+   {
+    "ct": 38.947,
+    "at": 38.946666666666665,
+    "name": "buf:2.00",
+    "rate": 1,
+    "loop": false
+   },
+   {
+    "ct": 39.627,
+    "at": 39.626666666666665,
+    "name": "buf:2.10",
+    "rate": 0.72,
+    "loop": false
+   },
+   {
+    "ct": 39.701,
+    "at": 39.70133333333333,
+    "name": "buf:2.00",
+    "rate": 1,
+    "loop": false
+   },
+   {
+    "ct": 40.363,
+    "at": 40.36266666666667,
+    "name": "buf:2.00",
+    "rate": 1,
+    "loop": false
+   },
+   {
+    "ct": 47.445,
+    "at": 47.44533333333333,
+    "name": "buf:1.78",
+    "rate": 0.88,
+    "loop": false
+   },
+   {
+    "ct": 48.811,
+    "at": 0,
+    "name": "/audio/sfx/footstep-grass.mp3",
+    "rate": 1.081,
+    "loop": false
+   },
+   {
+    "ct": 49.163,
+    "at": 0,
+    "name": "/audio/sfx/footstep-grass.mp3",
+    "rate": 1.015,
+    "loop": false
+   },
+   {
+    "ct": 49.301,
+    "at": 49.30133333333333,
+    "name": "buf:2.10",
+    "rate": 0.72,
+    "loop": false
+   },
+   {
+    "ct": 49.515,
+    "at": 0,
+    "name": "/audio/sfx/footstep-grass.mp3",
+    "rate": 1.078,
+    "loop": false
+   },
+   {
+    "ct": 49.867,
+    "at": 0,
+    "name": "/audio/sfx/footstep-grass.mp3",
+    "rate": 0.99,
+    "loop": false
+   },
+   {
+    "ct": 50.219,
+    "at": 0,
+    "name": "/audio/sfx/footstep-grass.mp3",
+    "rate": 1.018,
+    "loop": false
+   },
+   {
+    "ct": 50.336,
+    "at": 50.336,
+    "name": "buf:2.00",
+    "rate": 1,
+    "loop": false
+   },
+   {
+    "ct": 50.571,
+    "at": 0,
+    "name": "/audio/sfx/footstep-grass.mp3",
+    "rate": 0.924,
+    "loop": false
+   },
+   {
+    "ct": 50.923,
+    "at": 0,
+    "name": "/audio/sfx/footstep-grass.mp3",
+    "rate": 1.04,
+    "loop": false
+   },
+   {
+    "ct": 51.2,
+    "at": 51.2,
+    "name": "buf:2.00",
+    "rate": 1,
+    "loop": false
+   },
+   {
+    "ct": 51.968,
+    "at": 51.968,
+    "name": "buf:2.00",
+    "rate": 1,
+    "loop": false
+   },
+   {
+    "ct": 52.629,
+    "at": 52.629333333333335,
+    "name": "buf:2.00",
+    "rate": 1,
+    "loop": false
+   },
+   {
+    "ct": 53.216,
+    "at": 53.216,
+    "name": "buf:2.00",
+    "rate": 1,
+    "loop": false
+   },
+   {
+    "ct": 53.717,
+    "at": 53.717333333333336,
+    "name": "buf:2.00",
+    "rate": 1,
+    "loop": false
+   },
+   {
+    "ct": 54.155,
+    "at": 54.154666666666664,
+    "name": "buf:2.00",
+    "rate": 1,
+    "loop": false
+   }
+  ],
+  "osc": [
+   {
+    "ct": 0.011,
+    "at": 0,
+    "type": "sawtooth",
+    "f": 55
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "type": "sawtooth",
+    "f": 55.7
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "type": "triangle",
+    "f": 82.4
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "type": "sine",
+    "f": 36.7
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "type": "sine",
+    "f": 0.2
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "type": "triangle",
+    "f": 185
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "type": "triangle",
+    "f": 277.5
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "type": "sawtooth",
+    "f": 370
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "type": "sine",
+    "f": 0.3
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "type": "sine",
+    "f": 311
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "type": "sine",
+    "f": 316
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "type": "sawtooth",
+    "f": 622
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "type": "sawtooth",
+    "f": 659
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "type": "triangle",
+    "f": 420
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "type": "sawtooth",
+    "f": 420
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "type": "sine",
+    "f": 196
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "type": "triangle",
+    "f": 392
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "type": "sine",
+    "f": 588
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "type": "sine",
+    "f": 0.2
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "type": "triangle",
+    "f": 293.7
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "type": "sine",
+    "f": 293.7
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "type": "triangle",
+    "f": 440
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "type": "sine",
+    "f": 440
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "type": "triangle",
+    "f": 659.3
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "type": "sine",
+    "f": 659.3
+   },
+   {
+    "ct": 1.035,
+    "at": 1.0546666666666666,
+    "type": "sine",
+    "f": 440
+   },
+   {
+    "ct": 1.035,
+    "at": 1.0546666666666666,
+    "type": "sine",
+    "f": 36.1
+   },
+   {
+    "ct": 1.035,
+    "at": 1.227291704634158,
+    "type": "sine",
+    "f": 440
+   },
+   {
+    "ct": 1.035,
+    "at": 1.227291704634158,
+    "type": "sine",
+    "f": 36.8
+   },
+   {
+    "ct": 1.035,
+    "at": 1.4427529534790478,
+    "type": "sine",
+    "f": 440
+   },
+   {
+    "ct": 1.035,
+    "at": 1.4427529534790478,
+    "type": "sine",
+    "f": 34.8
+   },
+   {
+    "ct": 1.035,
+    "at": 1.0546666666666666,
+    "type": "sine",
+    "f": 440
+   },
+   {
+    "ct": 1.035,
+    "at": 1.0546666666666666,
+    "type": "sine",
+    "f": 33.3
+   },
+   {
+    "ct": 1.035,
+    "at": 1.2717189509541846,
+    "type": "sine",
+    "f": 440
+   },
+   {
+    "ct": 1.035,
+    "at": 1.2717189509541846,
+    "type": "sine",
+    "f": 28
+   },
+   {
+    "ct": 1.035,
+    "at": 1.4374195949417405,
+    "type": "sine",
+    "f": 440
+   },
+   {
+    "ct": 1.035,
+    "at": 1.4374195949417405,
+    "type": "sine",
+    "f": 35
+   },
+   {
+    "ct": 1.045,
+    "at": 0,
+    "type": "sine",
+    "f": 311.1
+   },
+   {
+    "ct": 1.045,
+    "at": 0,
+    "type": "sine",
+    "f": 277.2
+   },
+   {
+    "ct": 7.413,
+    "at": 0,
+    "type": "triangle",
+    "f": 207.6
+   },
+   {
+    "ct": 7.413,
+    "at": 0,
+    "type": "sine",
+    "f": 208.4
+   },
+   {
+    "ct": 7.413,
+    "at": 0,
+    "type": "triangle",
+    "f": 293.7
+   },
+   {
+    "ct": 7.413,
+    "at": 0,
+    "type": "sine",
+    "f": 292.8
+   },
+   {
+    "ct": 7.413,
+    "at": 0,
+    "type": "sine",
+    "f": 311.1
+   },
+   {
+    "ct": 7.413,
+    "at": 0,
+    "type": "sawtooth",
+    "f": 311.1
+   },
+   {
+    "ct": 7.413,
+    "at": 0,
+    "type": "sine",
+    "f": 622.3
+   },
+   {
+    "ct": 7.413,
+    "at": 0,
+    "type": "sine",
+    "f": 415.3
+   },
+   {
+    "ct": 7.413,
+    "at": 0,
+    "type": "sine",
+    "f": 370
+   },
+   {
+    "ct": 34.507,
+    "at": 34.50666666666667,
+    "type": "sine",
+    "f": 440
+   },
+   {
+    "ct": 36.907,
+    "at": 36.906666666666666,
+    "type": "triangle",
+    "f": 440
+   },
+   {
+    "ct": 36.907,
+    "at": 36.93666666666667,
+    "type": "sine",
+    "f": 440
+   },
+   {
+    "ct": 36.907,
+    "at": 37.60666666666667,
+    "type": "sine",
+    "f": 440
+   },
+   {
+    "ct": 38.091,
+    "at": 38.090666666666664,
+    "type": "triangle",
+    "f": 440
+   },
+   {
+    "ct": 38.091,
+    "at": 38.22566666666666,
+    "type": "triangle",
+    "f": 440
+   },
+   {
+    "ct": 38.944,
+    "at": 38.944,
+    "type": "triangle",
+    "f": 440
+   },
+   {
+    "ct": 38.947,
+    "at": 39.079,
+    "type": "triangle",
+    "f": 440
+   },
+   {
+    "ct": 39.627,
+    "at": 39.626666666666665,
+    "type": "sine",
+    "f": 440
+   },
+   {
+    "ct": 39.701,
+    "at": 39.70133333333333,
+    "type": "triangle",
+    "f": 440
+   },
+   {
+    "ct": 39.701,
+    "at": 39.83633333333333,
+    "type": "triangle",
+    "f": 440
+   },
+   {
+    "ct": 40.363,
+    "at": 40.36266666666667,
+    "type": "triangle",
+    "f": 440
+   },
+   {
+    "ct": 40.363,
+    "at": 40.49766666666667,
+    "type": "triangle",
+    "f": 440
+   },
+   {
+    "ct": 47.445,
+    "at": 47.44533333333333,
+    "type": "sine",
+    "f": 440
+   },
+   {
+    "ct": 49.301,
+    "at": 49.30133333333333,
+    "type": "sine",
+    "f": 440
+   },
+   {
+    "ct": 50.336,
+    "at": 50.336,
+    "type": "triangle",
+    "f": 440
+   },
+   {
+    "ct": 50.336,
+    "at": 50.471,
+    "type": "triangle",
+    "f": 440
+   },
+   {
+    "ct": 51.2,
+    "at": 51.2,
+    "type": "triangle",
+    "f": 440
+   },
+   {
+    "ct": 51.2,
+    "at": 51.335,
+    "type": "triangle",
+    "f": 440
+   },
+   {
+    "ct": 51.968,
+    "at": 51.968,
+    "type": "triangle",
+    "f": 440
+   },
+   {
+    "ct": 51.968,
+    "at": 52.103,
+    "type": "triangle",
+    "f": 440
+   },
+   {
+    "ct": 52.629,
+    "at": 52.629333333333335,
+    "type": "triangle",
+    "f": 440
+   },
+   {
+    "ct": 52.629,
+    "at": 52.76433333333333,
+    "type": "triangle",
+    "f": 440
+   },
+   {
+    "ct": 53.216,
+    "at": 53.216,
+    "type": "triangle",
+    "f": 440
+   },
+   {
+    "ct": 53.216,
+    "at": 53.351,
+    "type": "triangle",
+    "f": 440
+   },
+   {
+    "ct": 53.717,
+    "at": 53.717333333333336,
+    "type": "triangle",
+    "f": 440
+   },
+   {
+    "ct": 53.717,
+    "at": 53.852333333333334,
+    "type": "triangle",
+    "f": 440
+   },
+   {
+    "ct": 54.155,
+    "at": 54.154666666666664,
+    "type": "triangle",
+    "f": 440
+   },
+   {
+    "ct": 54.155,
+    "at": 54.28966666666666,
+    "type": "triangle",
+    "f": 440
+   }
+  ],
+  "sr": 48000,
+  "t0": 0.096,
+  "sfxLog": [
+   "creep",
+   "warn",
+   "lamp-rest",
+   "rekindle",
+   "tick",
+   "land",
+   "die",
+   "footstep-grass",
+   "footstep-grass",
+   "footstep-grass",
+   "footstep-grass",
+   "footstep-grass",
+   "footstep-grass",
+   "footstep-grass",
+   "footstep-grass",
+   "footstep-grass",
+   "footstep-grass",
+   "footstep-grass"
+  ],
+  "hookLog": [
+   {
+    "name": "onShadeFinger",
+    "args": [
+     "stir",
+     -0.7
+    ]
+   },
+   {
+    "name": "onShadeFinger",
+    "args": [
+     "close",
+     -0.7
+    ]
+   },
+   {
+    "name": "onShadeFinger",
+    "args": [
+     "release",
+     -0.7
+    ]
+   },
+   {
+    "name": "onShadeFinger",
+    "args": [
+     "stir",
+     -0.7
+    ]
+   },
+   {
+    "name": "onShadeFinger",
+    "args": [
+     "release",
+     -0.7
+    ]
+   }
+  ],
+  "nchunks": 1270
+ },
+ "chunkTimes": [
+  0.096,
+  2.2186666666666666,
+  4.352,
+  6.485333333333333,
+  8.618666666666666,
+  10.752,
+  12.885333333333334,
+  15.018666666666666,
+  17.152,
+  19.285333333333334,
+  21.418666666666667,
+  23.552,
+  25.685333333333332,
+  27.818666666666665,
+  29.952,
+  32.08533333333333,
+  34.218666666666664,
+  36.349333333333334,
+  38.48533333333334,
+  40.61866666666667,
+  42.752,
+  44.885333333333335,
+  47.01866666666667,
+  49.152,
+  51.285333333333334,
+  53.41866666666667
+ ]
+}

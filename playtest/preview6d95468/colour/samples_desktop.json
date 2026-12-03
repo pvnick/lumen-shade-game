@@ -1,0 +1,376 @@
+{
+ "stileOak_5_hold": {
+  "sunlit grass": {
+   "before": [
+    140,
+    162,
+    108
+   ],
+   "after": [
+    139,
+    162,
+    106
+   ]
+  },
+  "fingers lobe A": {
+   "before": [
+    110,
+    124,
+    79
+   ],
+   "after": [
+    109,
+    123,
+    76
+   ]
+  },
+  "fingers lobe B": {
+   "before": [
+    96,
+    120,
+    75
+   ],
+   "after": [
+    95,
+    120,
+    71
+   ]
+  },
+  "oak cast shadow (trunk base)": {
+   "before": [
+    104,
+    118,
+    74
+   ],
+   "after": [
+    103,
+    118,
+    71
+   ]
+  },
+  "stone wall shadow (lower right)": {
+   "before": [
+    56,
+    57,
+    62
+   ],
+   "after": [
+    87,
+    95,
+    54
+   ]
+  },
+  "wall shadow (top)": {
+   "before": [
+    49,
+    51,
+    56
+   ],
+   "after": [
+    76,
+    85,
+    48
+   ]
+  }
+ },
+ "hedge_f44": {
+  "hedge cast shadow (big blob, left)": {
+   "before": [
+    50,
+    35,
+    73
+   ],
+   "after": [
+    98,
+    93,
+    50
+   ]
+  },
+  "hedge cast shadow (left, 2)": {
+   "before": [
+    49,
+    36,
+    73
+   ],
+   "after": [
+    97,
+    95,
+    51
+   ]
+  },
+  "sunlit ground": {
+   "before": [
+    190,
+    189,
+    125
+   ],
+   "after": [
+    187,
+    187,
+    122
+   ]
+  },
+  "hedge slab/base right edge": {
+   "before": [
+    159,
+    159,
+    118
+   ],
+   "after": [
+    155,
+    160,
+    107
+   ]
+  }
+ },
+ "lee_f55": {
+  "cloud-shade decal (cloud shadow)": {
+   "before": [
+    56,
+    38,
+    81
+   ],
+   "after": [
+    107,
+    93,
+    59
+   ]
+  },
+  "cloud-shade decal 2": {
+   "before": [
+    62,
+    41,
+    79
+   ],
+   "after": [
+    117,
+    98,
+    60
+   ]
+  },
+  "ridge lee light shaft": {
+   "before": [
+    229,
+    220,
+    192
+   ],
+   "after": [
+    229,
+    220,
+    192
+   ]
+  },
+  "right wall shadow sliver on ground": {
+   "before": [
+    61,
+    45,
+    100
+   ],
+   "after": [
+    104,
+    110,
+    88
+   ]
+  },
+  "wall face (left)": {
+   "before": [
+    26,
+    13,
+    34
+   ],
+   "after": [
+    32,
+    33,
+    17
+   ]
+  }
+ },
+ "crest_f30": {
+  "umbral band ground": {
+   "before": [
+    22,
+    12,
+    53
+   ],
+   "after": [
+    74,
+    99,
+    79
+   ]
+  },
+  "umbral band ground 2": {
+   "before": [
+    160,
+    129,
+    82
+   ],
+   "after": [
+    170,
+    152,
+    93
+   ]
+  },
+  "wall face (left)": {
+   "before": [
+    9,
+    5,
+    4
+   ],
+   "after": [
+    22,
+    22,
+    10
+   ]
+  },
+  "grass lit": {
+   "before": [
+    124,
+    111,
+    82
+   ],
+   "after": [
+    125,
+    113,
+    82
+   ]
+  }
+ },
+ "wall_f20": {
+  "wall shadow on ground (cast by wall)": {
+   "before": [
+    50,
+    36,
+    64
+   ],
+   "after": [
+    95,
+    85,
+    52
+   ]
+  },
+  "wall shadow on ground 2": {
+   "before": [
+    45,
+    32,
+    57
+   ],
+   "after": [
+    87,
+    76,
+    47
+   ]
+  },
+  "sunlit ground": {
+   "before": [
+    160,
+    145,
+    112
+   ],
+   "after": [
+    158,
+    143,
+    109
+   ]
+  },
+  "wall face (shaded, left)": {
+   "before": [
+    11,
+    11,
+    11
+   ],
+   "after": [
+    32,
+    37,
+    21
+   ]
+  }
+ },
+ "umbral_f30": {
+  "umbral band ground (mottled)": {
+   "before": [
+    104,
+    71,
+    80
+   ],
+   "after": [
+    125,
+    111,
+    78
+   ]
+  },
+  "umbral band ground 2": {
+   "before": [
+    55,
+    22,
+    83
+   ],
+   "after": [
+    112,
+    101,
+    78
+   ]
+  },
+  "cloud/oak shadow ground (right)": {
+   "before": [
+    67,
+    56,
+    92
+   ],
+   "after": [
+    79,
+    90,
+    77
+   ]
+  },
+  "ink spike (violet base)": {
+   "before": [
+    47,
+    17,
+    65
+   ],
+   "after": [
+    48,
+    23,
+    47
+   ]
+  }
+ },
+ "meadowOak_5_hold": {
+  "fingers": {
+   "before": [
+    110,
+    126,
+    79
+   ],
+   "after": [
+    110,
+    128,
+    78
+   ]
+  },
+  "oak shadow": {
+   "before": [
+    85,
+    104,
+    70
+   ],
+   "after": [
+    84,
+    108,
+    62
+   ]
+  },
+  "sun grass": {
+   "before": [
+    136,
+    152,
+    98
+   ],
+   "after": [
+    138,
+    155,
+    98
+   ]
+  }
+ }
+}

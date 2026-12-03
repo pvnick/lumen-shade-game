@@ -1,0 +1,9 @@
+BUILD v7.2.3 · 6d95468 live
+v7.2.3 · 6d95468 iphone14-portrait stileOak pre prompt: "" | per state (frames, prompt shown, hint shown): id:60/46/0 st:72/0/72 cl:21/0/21 ho:60/0/60 re:36/36/18 co:20/20/0
+   hint during stir/close/hold: ["The shade is reaching for Foto. Keep moving!","The shade is drinking Foto's light...","Foto is going dark! Get into the light!"]  prompt texts in those states: [""]  prompt after (re/co/id): ["Hold Rest: skip to the next sun window"]
+v7.2.3 · 6d95468 iphone14-portrait spineOak pre prompt: "" | per state (frames, prompt shown, hint shown): id:60/46/0 st:72/0/0 cl:21/0/8 ho:60/0/60 re:36/36/27 co:20/20/0
+   hint during stir/close/hold: ["","The shade is drinking Foto's light...","Foto is going dark! Get into the light!"]  prompt texts in those states: [""]  prompt after (re/co/id): ["Hold Rest: skip to the next sun window"]
+v7.2.3 · 6d95468 iphone14-portrait introOak pre prompt: "" | per state (frames, prompt shown, hint shown): id:60/46/60 st:72/0/1 cl:21/0/8 ho:60/0/60 re:36/36/28 co:20/20/0
+   hint during stir/close/hold: ["⚠ Moving shade approaching","","The shade is drinking Foto's light...","Foto is going dark! Get into the light!"]  prompt texts in those states: [""]  prompt after (re/co/id): ["Hold Rest: skip to the next sun window"]
+v7.2.3 · 6d95468 iphone14-portrait meadowOak pre prompt: "" | per state (frames, prompt shown, hint shown): id:60/46/50 st:72/0/0 cl:21/0/8 ho:60/0/60 re:36/36/23 co:20/20/0
+   hint during stir/close/hold: ["","The shade is drinking Foto's light...","Foto is going dark! Get into the light!"]  prompt texts in those states: [""]  prompt after (re/co/id): ["Hold Rest: skip to the next sun window"]

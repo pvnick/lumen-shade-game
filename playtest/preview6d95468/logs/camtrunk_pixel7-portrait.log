@@ -1,0 +1,17 @@
+BUILD v7.2.3 · 6d95468 live
+v7.2.3 · 6d95468 stileOak spot [ 5.4, 77.5 ] {"playState":"play","frames":240,"occludedFrames":0,"camDistMin":3.03,"camDistAtHold":3.03,"occludedDuringCloseHold":0,"meterEnd":49,"states":"id,st,cl,ho,re,co"}
+v7.2.3 · 6d95468 stileOak swing {"1":{"occludedFrames":0,"occludedSec":0,"minCd":0.19,"maxCd":3.36},"6":{"occludedFrames":0,"occludedSec":0,"minCd":2.73,"maxCd":6.35},"15":{"occludedFrames":0,"occludedSec":0,"minCd":3.03,"maxCd":6.52}}
+v7.2.3 · 6d95468 stileOak strafe {"walk3":{"occludedFrames":0,"occludedSec":0,"minCd":2.4,"maxCd":6.55,"occAtZ":""},"run5.6":{"occludedFrames":0,"occludedSec":0,"minCd":2.61,"maxCd":6.56,"occAtZ":""}}
+v7.2.3 · 6d95468 spineOak spot [ -6.1, 110.2 ] {"playState":"play","frames":240,"occludedFrames":0,"camDistMin":3.03,"camDistAtHold":3.03,"occludedDuringCloseHold":0,"meterEnd":39,"states":"id,st,cl,ho,re,co"}
+v7.2.3 · 6d95468 spineOak swing {"1":{"occludedFrames":0,"occludedSec":0,"minCd":0.19,"maxCd":3.36},"6":{"occludedFrames":0,"occludedSec":0,"minCd":2.73,"maxCd":6.35},"15":{"occludedFrames":0,"occludedSec":0,"minCd":3.03,"maxCd":6.52}}
+v7.2.3 · 6d95468 spineOak strafe {"walk3":{"occludedFrames":0,"occludedSec":0,"minCd":2.4,"maxCd":6.55,"occAtZ":""},"run5.6":{"occludedFrames":0,"occludedSec":0,"minCd":2.61,"maxCd":6.56,"occAtZ":""}}
+v7.2.3 · 6d95468 introOak spot [ -9.2, 147 ] {"playState":"play","frames":240,"occludedFrames":0,"camDistMin":3.03,"camDistAtHold":3.03,"occludedDuringCloseHold":0,"meterEnd":36,"states":"id,st,cl,ho,re,co"}
+v7.2.3 · 6d95468 introOak swing {"1":{"occludedFrames":0,"occludedSec":0,"minCd":0.19,"maxCd":3.36},"6":{"occludedFrames":0,"occludedSec":0,"minCd":2.73,"maxCd":6.35},"15":{"occludedFrames":0,"occludedSec":0,"minCd":3.03,"maxCd":6.52}}
+v7.2.3 · 6d95468 introOak strafe {"walk3":{"occludedFrames":0,"occludedSec":0,"minCd":2.4,"maxCd":6.55,"occAtZ":""},"run5.6":{"occludedFrames":0,"occludedSec":0,"minCd":2.61,"maxCd":6.56,"occAtZ":""}}
+v7.2.3 · 6d95468 meadowOak spot [ 9.1, 153.2 ] {"playState":"play","frames":240,"occludedFrames":0,"camDistMin":3.03,"camDistAtHold":3.03,"occludedDuringCloseHold":0,"meterEnd":46,"states":"id,st,cl,ho,re,co"}
+v7.2.3 · 6d95468 meadowOak swing {"1":{"occludedFrames":0,"occludedSec":0,"minCd":0.19,"maxCd":3.36},"6":{"occludedFrames":0,"occludedSec":0,"minCd":2.73,"maxCd":6.35},"15":{"occludedFrames":0,"occludedSec":0,"minCd":3.03,"maxCd":6.52}}
+v7.2.3 · 6d95468 meadowOak strafe {"walk3":{"occludedFrames":0,"occludedSec":0,"minCd":2.4,"maxCd":6.55,"occAtZ":""},"run5.6":{"occludedFrames":0,"occludedSec":0,"minCd":2.61,"maxCd":6.73,"occAtZ":""}}
+v7.2.3 · 6d95468 lastOak spot [ -8.9, 220 ] {"playState":"play","frames":360,"occludedFrames":0,"camDistMin":3.03,"camDistAtHold":null,"occludedDuringCloseHold":0,"meterEnd":100,"states":"id"}
+v7.2.3 · 6d95468 lastOak swing {"1":{"occludedFrames":0,"occludedSec":0,"minCd":0.19,"maxCd":3.36},"6":{"occludedFrames":0,"occludedSec":0,"minCd":2.73,"maxCd":6.35},"15":{"occludedFrames":0,"occludedSec":0,"minCd":3.03,"maxCd":6.52}}
+v7.2.3 · 6d95468 lastOak strafe {"walk3":{"occludedFrames":0,"occludedSec":0,"minCd":6.55,"maxCd":6.55,"occAtZ":""},"run5.6":{"occludedFrames":0,"occludedSec":0,"minCd":6.55,"maxCd":6.55,"occAtZ":""}}
+0

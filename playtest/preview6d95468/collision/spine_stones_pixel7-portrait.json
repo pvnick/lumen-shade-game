@@ -1,0 +1,974 @@
+{
+ "dev": "pixel7-portrait",
+ "ver": "v7.2.3 · 6d95468",
+ "tries": [
+  {
+   "rock": [
+    -11,
+    107.2
+   ],
+   "d": 1.5,
+   "deg": 0,
+   "valid": false,
+   "why": "pushed 1.88"
+  },
+  {
+   "rock": [
+    -11,
+    107.2
+   ],
+   "d": 1.5,
+   "deg": 22.5,
+   "valid": false,
+   "why": "pushed 2.05"
+  },
+  {
+   "rock": [
+    -11,
+    107.2
+   ],
+   "d": 1.5,
+   "deg": 45,
+   "valid": false,
+   "why": "pushed 2.38"
+  },
+  {
+   "rock": [
+    -11,
+    107.2
+   ],
+   "d": 1.5,
+   "deg": 67.5,
+   "valid": false,
+   "why": "pushed 2.81"
+  },
+  {
+   "rock": [
+    -11,
+    107.2
+   ],
+   "d": 1.5,
+   "deg": 90,
+   "valid": false,
+   "why": "pushed 3.42"
+  },
+  {
+   "rock": [
+    -11,
+    107.2
+   ],
+   "d": 1.5,
+   "deg": 112.5,
+   "valid": false,
+   "why": "pushed 3.95"
+  },
+  {
+   "rock": [
+    -11,
+    107.2
+   ],
+   "d": 1.5,
+   "deg": 135,
+   "valid": false,
+   "why": "pushed 4.44"
+  },
+  {
+   "rock": [
+    -11,
+    107.2
+   ],
+   "d": 1.5,
+   "deg": 157.5,
+   "valid": false,
+   "why": "pushed 4.77"
+  },
+  {
+   "rock": [
+    -11,
+    107.2
+   ],
+   "d": 1.5,
+   "deg": 180,
+   "valid": false,
+   "why": "pushed 4.88"
+  },
+  {
+   "rock": [
+    -11,
+    107.2
+   ],
+   "d": 1.5,
+   "deg": 202.5,
+   "valid": false,
+   "why": "pushed 4.77"
+  },
+  {
+   "rock": [
+    -11,
+    107.2
+   ],
+   "d": 1.5,
+   "deg": 225,
+   "valid": false,
+   "why": "pushed 4.44"
+  },
+  {
+   "rock": [
+    -11,
+    107.2
+   ],
+   "d": 1.5,
+   "deg": 247.5,
+   "valid": false,
+   "why": "pushed 3.95"
+  },
+  {
+   "rock": [
+    -11,
+    107.2
+   ],
+   "d": 1.5,
+   "deg": 270,
+   "valid": true,
+   "minD": 1.5,
+   "maxRel": 0.05
+  },
+  {
+   "rock": [
+    -11,
+    107.2
+   ],
+   "d": 1.5,
+   "deg": 292.5,
+   "valid": true,
+   "minD": 1.5,
+   "maxRel": 0.05
+  },
+  {
+   "rock": [
+    -11,
+    107.2
+   ],
+   "d": 1.5,
+   "deg": 315,
+   "valid": false,
+   "why": "pushed 2.32"
+  },
+  {
+   "rock": [
+    -11,
+    107.2
+   ],
+   "d": 1.5,
+   "deg": 337.5,
+   "valid": false,
+   "why": "pushed 1.99"
+  },
+  {
+   "rock": [
+    -11,
+    107.2
+   ],
+   "d": 2,
+   "deg": 0,
+   "valid": false,
+   "why": "pushed 1.38"
+  },
+  {
+   "rock": [
+    -11,
+    107.2
+   ],
+   "d": 2,
+   "deg": 22.5,
+   "valid": false,
+   "why": "pushed 1.53"
+  },
+  {
+   "rock": [
+    -11,
+    107.2
+   ],
+   "d": 2,
+   "deg": 45,
+   "valid": false,
+   "why": "pushed 1.98"
+  },
+  {
+   "rock": [
+    -11,
+    107.2
+   ],
+   "d": 2,
+   "deg": 67.5,
+   "valid": false,
+   "why": "pushed 2.61"
+  },
+  {
+   "rock": [
+    -11,
+    107.2
+   ],
+   "d": 2,
+   "deg": 90,
+   "valid": false,
+   "why": "pushed 3.43"
+  },
+  {
+   "rock": [
+    -11,
+    107.2
+   ],
+   "d": 2,
+   "deg": 112.5,
+   "valid": false,
+   "why": "pushed 4.15"
+  },
+  {
+   "rock": [
+    -11,
+    107.2
+   ],
+   "d": 2,
+   "deg": 135,
+   "valid": false,
+   "why": "pushed 4.79"
+  },
+  {
+   "rock": [
+    -11,
+    107.2
+   ],
+   "d": 2,
+   "deg": 157.5,
+   "valid": false,
+   "why": "pushed 5.23"
+  },
+  {
+   "rock": [
+    -11,
+    107.2
+   ],
+   "d": 2,
+   "deg": 180,
+   "valid": false,
+   "why": "pushed 5.38"
+  },
+  {
+   "rock": [
+    -11,
+    107.2
+   ],
+   "d": 2,
+   "deg": 202.5,
+   "valid": false,
+   "why": "pushed 5.23"
+  },
+  {
+   "rock": [
+    -11,
+    107.2
+   ],
+   "d": 2,
+   "deg": 225,
+   "valid": false,
+   "why": "pushed 4.79"
+  },
+  {
+   "rock": [
+    -11,
+    107.2
+   ],
+   "d": 2,
+   "deg": 247.5,
+   "valid": false,
+   "why": "pushed 4.15"
+  },
+  {
+   "rock": [
+    -11,
+    107.2
+   ],
+   "d": 2,
+   "deg": 270,
+   "valid": true,
+   "minD": 2,
+   "maxRel": 0.05
+  },
+  {
+   "rock": [
+    -11,
+    107.2
+   ],
+   "d": 2,
+   "deg": 292.5,
+   "valid": true,
+   "minD": 2,
+   "maxRel": 0.05
+  },
+  {
+   "rock": [
+    -11,
+    107.2
+   ],
+   "d": 2,
+   "deg": 315,
+   "valid": false,
+   "why": "pushed 1.97"
+  },
+  {
+   "rock": [
+    -11,
+    107.2
+   ],
+   "d": 2,
+   "deg": 337.5,
+   "valid": false,
+   "why": "pushed 1.53"
+  },
+  {
+   "rock": [
+    -11,
+    107.2
+   ],
+   "d": 2.8,
+   "deg": 0,
+   "valid": false,
+   "why": "pushed 0.58"
+  },
+  {
+   "rock": [
+    -11,
+    107.2
+   ],
+   "d": 2.8,
+   "deg": 22.5,
+   "valid": false,
+   "why": "pushed 0.79"
+  },
+  {
+   "rock": [
+    -11,
+    107.2
+   ],
+   "d": 2.8,
+   "deg": 45,
+   "valid": false,
+   "why": "pushed 1.40"
+  },
+  {
+   "rock": [
+    -11,
+    107.2
+   ],
+   "d": 2.8,
+   "deg": 67.5,
+   "valid": false,
+   "why": "pushed 2.31"
+  },
+  {
+   "rock": [
+    -11,
+    107.2
+   ],
+   "d": 2.8,
+   "deg": 90,
+   "valid": false,
+   "why": "pushed 3.38"
+  },
+  {
+   "rock": [
+    -11,
+    107.2
+   ],
+   "d": 2.8,
+   "deg": 112.5,
+   "valid": false,
+   "why": "pushed 4.45"
+  },
+  {
+   "rock": [
+    -11,
+    107.2
+   ],
+   "d": 2.8,
+   "deg": 135,
+   "valid": false,
+   "why": "pushed 5.36"
+  },
+  {
+   "rock": [
+    -11,
+    107.2
+   ],
+   "d": 2.8,
+   "deg": 157.5,
+   "valid": false,
+   "why": "pushed 5.97"
+  },
+  {
+   "rock": [
+    -11,
+    107.2
+   ],
+   "d": 2.8,
+   "deg": 180,
+   "valid": false,
+   "why": "pushed 6.18"
+  },
+  {
+   "rock": [
+    -11,
+    107.2
+   ],
+   "d": 2.8,
+   "deg": 202.5,
+   "valid": false,
+   "why": "pushed 5.97"
+  },
+  {
+   "rock": [
+    -11,
+    107.2
+   ],
+   "d": 2.8,
+   "deg": 225,
+   "valid": false,
+   "why": "pushed 5.36"
+  },
+  {
+   "rock": [
+    -11,
+    107.2
+   ],
+   "d": 2.8,
+   "deg": 247.5,
+   "valid": false,
+   "why": "pushed 4.45"
+  },
+  {
+   "rock": [
+    -11,
+    107.2
+   ],
+   "d": 2.8,
+   "deg": 270,
+   "valid": false,
+   "why": "pushed 3.38"
+  },
+  {
+   "rock": [
+    -11,
+    107.2
+   ],
+   "d": 2.8,
+   "deg": 292.5,
+   "valid": false,
+   "why": "pushed 2.31"
+  },
+  {
+   "rock": [
+    -11,
+    107.2
+   ],
+   "d": 2.8,
+   "deg": 315,
+   "valid": false,
+   "why": "pushed 1.40"
+  },
+  {
+   "rock": [
+    -11,
+    107.2
+   ],
+   "d": 2.8,
+   "deg": 337.5,
+   "valid": false,
+   "why": "pushed 0.79"
+  },
+  {
+   "rock": [
+    -10.9,
+    109.1
+   ],
+   "d": 1.5,
+   "deg": 0,
+   "valid": false,
+   "why": "pushed 1.78"
+  },
+  {
+   "rock": [
+    -10.9,
+    109.1
+   ],
+   "d": 1.5,
+   "deg": 22.5,
+   "valid": false,
+   "why": "pushed 1.89"
+  },
+  {
+   "rock": [
+    -10.9,
+    109.1
+   ],
+   "d": 1.5,
+   "deg": 45,
+   "valid": false,
+   "why": "pushed 2.22"
+  },
+  {
+   "rock": [
+    -10.9,
+    109.1
+   ],
+   "d": 1.5,
+   "deg": 67.5,
+   "valid": false,
+   "why": "pushed 2.71"
+  },
+  {
+   "rock": [
+    -10.9,
+    109.1
+   ],
+   "d": 1.5,
+   "deg": 90,
+   "valid": false,
+   "why": "pushed 3.28"
+  },
+  {
+   "rock": [
+    -10.9,
+    109.1
+   ],
+   "d": 1.5,
+   "deg": 112.5,
+   "valid": false,
+   "why": "pushed 3.85"
+  },
+  {
+   "rock": [
+    -10.9,
+    109.1
+   ],
+   "d": 1.5,
+   "deg": 135,
+   "valid": false,
+   "why": "pushed 4.34"
+  },
+  {
+   "rock": [
+    -10.9,
+    109.1
+   ],
+   "d": 1.5,
+   "deg": 157.5,
+   "valid": false,
+   "why": "pushed 4.67"
+  },
+  {
+   "rock": [
+    -10.9,
+    109.1
+   ],
+   "d": 1.5,
+   "deg": 180,
+   "valid": false,
+   "why": "pushed 4.78"
+  },
+  {
+   "rock": [
+    -10.9,
+    109.1
+   ],
+   "d": 1.5,
+   "deg": 202.5,
+   "valid": false,
+   "why": "pushed 4.67"
+  },
+  {
+   "rock": [
+    -10.9,
+    109.1
+   ],
+   "d": 1.5,
+   "deg": 225,
+   "valid": true,
+   "minD": 1.5,
+   "maxRel": 0.05
+  },
+  {
+   "rock": [
+    -10.9,
+    109.1
+   ],
+   "d": 1.5,
+   "deg": 247.5,
+   "valid": true,
+   "minD": 1.5,
+   "maxRel": 0.05
+  },
+  {
+   "rock": [
+    -10.9,
+    109.1
+   ],
+   "d": 1.5,
+   "deg": 270,
+   "valid": false,
+   "why": "pushed 3.32"
+  },
+  {
+   "rock": [
+    -10.9,
+    109.1
+   ],
+   "d": 1.5,
+   "deg": 292.5,
+   "valid": false,
+   "why": "pushed 2.71"
+  },
+  {
+   "rock": [
+    -10.9,
+    109.1
+   ],
+   "d": 1.5,
+   "deg": 315,
+   "valid": false,
+   "why": "pushed 2.30"
+  },
+  {
+   "rock": [
+    -10.9,
+    109.1
+   ],
+   "d": 1.5,
+   "deg": 337.5,
+   "valid": false,
+   "why": "pushed 1.91"
+  },
+  {
+   "rock": [
+    -10.9,
+    109.1
+   ],
+   "d": 2,
+   "deg": 0,
+   "valid": false,
+   "why": "pushed 1.28"
+  },
+  {
+   "rock": [
+    -10.9,
+    109.1
+   ],
+   "d": 2,
+   "deg": 22.5,
+   "valid": false,
+   "why": "pushed 1.43"
+  },
+  {
+   "rock": [
+    -10.9,
+    109.1
+   ],
+   "d": 2,
+   "deg": 45,
+   "valid": false,
+   "why": "pushed 1.87"
+  },
+  {
+   "rock": [
+    -10.9,
+    109.1
+   ],
+   "d": 2,
+   "deg": 67.5,
+   "valid": false,
+   "why": "pushed 2.51"
+  },
+  {
+   "rock": [
+    -10.9,
+    109.1
+   ],
+   "d": 2,
+   "deg": 90,
+   "valid": false,
+   "why": "pushed 3.28"
+  },
+  {
+   "rock": [
+    -10.9,
+    109.1
+   ],
+   "d": 2,
+   "deg": 112.5,
+   "valid": false,
+   "why": "pushed 4.05"
+  },
+  {
+   "rock": [
+    -10.9,
+    109.1
+   ],
+   "d": 2,
+   "deg": 135,
+   "valid": false,
+   "why": "pushed 4.69"
+  },
+  {
+   "rock": [
+    -10.9,
+    109.1
+   ],
+   "d": 2,
+   "deg": 157.5,
+   "valid": false,
+   "why": "pushed 5.13"
+  },
+  {
+   "rock": [
+    -10.9,
+    109.1
+   ],
+   "d": 2,
+   "deg": 180,
+   "valid": false,
+   "why": "pushed 5.28"
+  },
+  {
+   "rock": [
+    -10.9,
+    109.1
+   ],
+   "d": 2,
+   "deg": 202.5,
+   "valid": false,
+   "why": "pushed 5.13"
+  },
+  {
+   "rock": [
+    -10.9,
+    109.1
+   ],
+   "d": 2,
+   "deg": 225,
+   "valid": false,
+   "why": "pushed 4.69"
+  },
+  {
+   "rock": [
+    -10.9,
+    109.1
+   ],
+   "d": 2,
+   "deg": 247.5,
+   "valid": false,
+   "why": "pushed 4.05"
+  },
+  {
+   "rock": [
+    -10.9,
+    109.1
+   ],
+   "d": 2,
+   "deg": 270,
+   "valid": false,
+   "why": "pushed 3.33"
+  },
+  {
+   "rock": [
+    -10.9,
+    109.1
+   ],
+   "d": 2,
+   "deg": 292.5,
+   "valid": false,
+   "why": "pushed 2.52"
+  },
+  {
+   "rock": [
+    -10.9,
+    109.1
+   ],
+   "d": 2,
+   "deg": 315,
+   "valid": false,
+   "why": "pushed 1.89"
+  },
+  {
+   "rock": [
+    -10.9,
+    109.1
+   ],
+   "d": 2,
+   "deg": 337.5,
+   "valid": false,
+   "why": "pushed 1.43"
+  },
+  {
+   "rock": [
+    -10.9,
+    109.1
+   ],
+   "d": 2.8,
+   "deg": 0,
+   "valid": true,
+   "minD": 2.8,
+   "maxRel": 0.05
+  },
+  {
+   "rock": [
+    -10.9,
+    109.1
+   ],
+   "d": 2.8,
+   "deg": 22.5,
+   "valid": true,
+   "minD": 2.8,
+   "maxRel": 0.05
+  },
+  {
+   "rock": [
+    -10.9,
+    109.1
+   ],
+   "d": 2.8,
+   "deg": 45,
+   "valid": false,
+   "why": "pushed 1.30"
+  },
+  {
+   "rock": [
+    -10.9,
+    109.1
+   ],
+   "d": 2.8,
+   "deg": 67.5,
+   "valid": false,
+   "why": "pushed 2.21"
+  },
+  {
+   "rock": [
+    -10.9,
+    109.1
+   ],
+   "d": 2.8,
+   "deg": 90,
+   "valid": false,
+   "why": "pushed 3.28"
+  },
+  {
+   "rock": [
+    -10.9,
+    109.1
+   ],
+   "d": 2.8,
+   "deg": 112.5,
+   "valid": false,
+   "why": "pushed 4.35"
+  },
+  {
+   "rock": [
+    -10.9,
+    109.1
+   ],
+   "d": 2.8,
+   "deg": 135,
+   "valid": false,
+   "why": "pushed 5.26"
+  },
+  {
+   "rock": [
+    -10.9,
+    109.1
+   ],
+   "d": 2.8,
+   "deg": 157.5,
+   "valid": false,
+   "why": "pushed 5.87"
+  },
+  {
+   "rock": [
+    -10.9,
+    109.1
+   ],
+   "d": 2.8,
+   "deg": 180,
+   "valid": false,
+   "why": "pushed 6.08"
+  },
+  {
+   "rock": [
+    -10.9,
+    109.1
+   ],
+   "d": 2.8,
+   "deg": 202.5,
+   "valid": false,
+   "why": "pushed 5.87"
+  },
+  {
+   "rock": [
+    -10.9,
+    109.1
+   ],
+   "d": 2.8,
+   "deg": 225,
+   "valid": false,
+   "why": "pushed 5.26"
+  },
+  {
+   "rock": [
+    -10.9,
+    109.1
+   ],
+   "d": 2.8,
+   "deg": 247.5,
+   "valid": false,
+   "why": "pushed 4.35"
+  },
+  {
+   "rock": [
+    -10.9,
+    109.1
+   ],
+   "d": 2.8,
+   "deg": 270,
+   "valid": false,
+   "why": "pushed 3.28"
+  },
+  {
+   "rock": [
+    -10.9,
+    109.1
+   ],
+   "d": 2.8,
+   "deg": 292.5,
+   "valid": false,
+   "why": "pushed 2.21"
+  },
+  {
+   "rock": [
+    -10.9,
+    109.1
+   ],
+   "d": 2.8,
+   "deg": 315,
+   "valid": false,
+   "why": "pushed 1.30"
+  },
+  {
+   "rock": [
+    -10.9,
+    109.1
+   ],
+   "d": 2.8,
+   "deg": 337.5,
+   "valid": false,
+   "why": "pushed 0.69"
+  }
+ ]
+}

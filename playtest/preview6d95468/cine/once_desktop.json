@@ -1,0 +1,83 @@
+{
+ "dev": "desktop",
+ "ver": "v7.2.3 · 6d95468",
+ "first_walk": {
+  "cutsceneStarted": true,
+  "hints": [
+   "Something stirs in the west…",
+   "The shade has woken. If Foto lingers by a shadow, it reaches"
+  ],
+  "cards": [
+   "Light",
+   "Lamps"
+  ],
+  "end": {
+   "a": false,
+   "d": true,
+   "en": true,
+   "armed": true,
+   "z": 81.5
+  }
+ },
+ "afterFirst": {
+  "done": true,
+  "armed": true
+ },
+ "after_death_respawn": {
+  "cutsceneStarted": false,
+  "hints": [
+   "Foto rekindles at the Stile Lamp (the gate, the bell and the"
+  ],
+  "cards": [],
+  "end": {
+   "a": false,
+   "d": true,
+   "en": true,
+   "armed": true,
+   "z": 81.5
+  }
+ },
+ "after_restart_enter1": {
+  "cutsceneStarted": false,
+  "hints": [],
+  "cards": [
+   "Walk"
+  ],
+  "end": {
+   "a": false,
+   "d": false,
+   "en": false,
+   "armed": false,
+   "z": 81.5
+  }
+ },
+ "after_reenter_via_L2": {
+  "cutsceneStarted": false,
+  "hints": [
+   "Stile Lamp: Foto will rekindle here. Press E to wait for the"
+  ],
+  "cards": [],
+  "end": {
+   "a": false,
+   "d": false,
+   "en": false,
+   "armed": false,
+   "z": 81.5
+  }
+ },
+ "after_R_key": {
+  "cutsceneStarted": false,
+  "hints": [
+   "Stile Lamp: Foto will rekindle here. Press E to wait for the"
+  ],
+  "cards": [],
+  "end": {
+   "a": false,
+   "d": false,
+   "en": false,
+   "armed": false,
+   "z": 81.5
+  }
+ },
+ "errs": []
+}

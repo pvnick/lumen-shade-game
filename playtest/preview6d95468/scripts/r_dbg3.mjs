@@ -1,0 +1,5 @@
+import {open} from './r8lib.mjs'; const L=await open('desktop',{cine:false}); const {p}=L; await p.evaluate(()=>__game.hideCard()); await L.step(5);
+const r=await p.evaluate(()=>{const G=__game,OX=21000; const tx=-13.2,tz=220,side=1; G.world.fingers.reset(); G.setTime(0.3); G.teleport(21000,G.groundAt(21000,10)+0.05,10); G.step(1/30,40); G.teleport(21000,G.groundAt(21000,95)+0.05,95); G.step(1/30,4);
+ const fx=tx+side*3.6, fz=tz-4.2; G.teleport(OX+fx,G.groundAt(OX+fx,fz)+0.05,fz); G.P.vel.set(0,0,0); G.yaw=Math.atan2(-side,0); G.pitch=0.36; G.dist=7; G.step(1/30,40);
+ const o=[]; G.keys.KeyD=true; for(let i=0;i<60;i++){G.step(1/30,1); if(i%6==0){const c=G.cam; o.push([+(G.P.pos.x-OX).toFixed(1),+G.P.pos.z.toFixed(1),+Math.hypot(c.pos.x-G.P.pos.x,c.pos.z-G.P.pos.z).toFixed(1),G.state]);}} G.keys.KeyD=false; return {start:[fx,fz],o,cyl:G.K.cyls.filter(c=>Math.abs(c.x-OX-tx)<2&&Math.abs(c.z-tz)<2).map(c=>({r:c.r,cp:c.camPull,nc:c.noCam}))};});
+console.log(JSON.stringify(r)); await L.b.close();

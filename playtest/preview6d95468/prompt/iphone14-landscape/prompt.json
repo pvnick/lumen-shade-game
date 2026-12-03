@@ -1,0 +1,328 @@
+{
+ "dev": "iphone14-landscape",
+ "ver": "v7.2.3 · 6d95468",
+ "oaks": {
+  "stileOak": {
+   "pre": {
+    "prompt": "",
+    "promptVis": false,
+    "hint": "",
+    "hintVis": false
+   },
+   "sum": {
+    "id": {
+     "frames": 60,
+     "promptShown": 46,
+     "promptTexts": [
+      "",
+      "Hold Rest: skip to the next sun window"
+     ],
+     "hintShown": 0,
+     "hintTexts": [
+      ""
+     ]
+    },
+    "st": {
+     "frames": 72,
+     "promptShown": 0,
+     "promptTexts": [
+      ""
+     ],
+     "hintShown": 72,
+     "hintTexts": [
+      "The shade is reaching for Foto. Keep moving!"
+     ]
+    },
+    "cl": {
+     "frames": 21,
+     "promptShown": 0,
+     "promptTexts": [
+      ""
+     ],
+     "hintShown": 21,
+     "hintTexts": [
+      "The shade is reaching for Foto. Keep moving!",
+      "The shade is drinking Foto's light..."
+     ]
+    },
+    "ho": {
+     "frames": 60,
+     "promptShown": 0,
+     "promptTexts": [
+      ""
+     ],
+     "hintShown": 60,
+     "hintTexts": [
+      "The shade is drinking Foto's light...",
+      "Foto is going dark! Get into the light!"
+     ]
+    },
+    "re": {
+     "frames": 36,
+     "promptShown": 36,
+     "promptTexts": [
+      "Hold Rest: skip to the next sun window"
+     ],
+     "hintShown": 18,
+     "hintTexts": [
+      "Foto is going dark! Get into the light!",
+      ""
+     ]
+    },
+    "co": {
+     "frames": 20,
+     "promptShown": 20,
+     "promptTexts": [
+      "Hold Rest: skip to the next sun window"
+     ],
+     "hintShown": 0,
+     "hintTexts": [
+      ""
+     ]
+    }
+   }
+  },
+  "spineOak": {
+   "pre": {
+    "prompt": "",
+    "promptVis": false,
+    "hint": "",
+    "hintVis": false
+   },
+   "sum": {
+    "id": {
+     "frames": 60,
+     "promptShown": 46,
+     "promptTexts": [
+      "",
+      "Hold Rest: skip to the next sun window"
+     ],
+     "hintShown": 0,
+     "hintTexts": [
+      ""
+     ]
+    },
+    "st": {
+     "frames": 72,
+     "promptShown": 0,
+     "promptTexts": [
+      ""
+     ],
+     "hintShown": 0,
+     "hintTexts": [
+      ""
+     ]
+    },
+    "cl": {
+     "frames": 21,
+     "promptShown": 0,
+     "promptTexts": [
+      ""
+     ],
+     "hintShown": 8,
+     "hintTexts": [
+      "",
+      "The shade is drinking Foto's light..."
+     ]
+    },
+    "ho": {
+     "frames": 60,
+     "promptShown": 0,
+     "promptTexts": [
+      ""
+     ],
+     "hintShown": 60,
+     "hintTexts": [
+      "The shade is drinking Foto's light...",
+      "Foto is going dark! Get into the light!"
+     ]
+    },
+    "re": {
+     "frames": 36,
+     "promptShown": 36,
+     "promptTexts": [
+      "Hold Rest: skip to the next sun window"
+     ],
+     "hintShown": 27,
+     "hintTexts": [
+      "Foto is going dark! Get into the light!",
+      ""
+     ]
+    },
+    "co": {
+     "frames": 20,
+     "promptShown": 20,
+     "promptTexts": [
+      "Hold Rest: skip to the next sun window"
+     ],
+     "hintShown": 0,
+     "hintTexts": [
+      ""
+     ]
+    }
+   }
+  },
+  "introOak": {
+   "pre": {
+    "prompt": "",
+    "promptVis": false,
+    "hint": "⚠ Moving shade approaching",
+    "hintVis": true
+   },
+   "sum": {
+    "id": {
+     "frames": 60,
+     "promptShown": 46,
+     "promptTexts": [
+      "",
+      "Hold Rest: skip to the next sun window"
+     ],
+     "hintShown": 60,
+     "hintTexts": [
+      "⚠ Moving shade approaching"
+     ]
+    },
+    "st": {
+     "frames": 72,
+     "promptShown": 0,
+     "promptTexts": [
+      ""
+     ],
+     "hintShown": 1,
+     "hintTexts": [
+      "⚠ Moving shade approaching",
+      ""
+     ]
+    },
+    "cl": {
+     "frames": 21,
+     "promptShown": 0,
+     "promptTexts": [
+      ""
+     ],
+     "hintShown": 8,
+     "hintTexts": [
+      "",
+      "The shade is drinking Foto's light..."
+     ]
+    },
+    "ho": {
+     "frames": 60,
+     "promptShown": 0,
+     "promptTexts": [
+      ""
+     ],
+     "hintShown": 60,
+     "hintTexts": [
+      "The shade is drinking Foto's light...",
+      "Foto is going dark! Get into the light!"
+     ]
+    },
+    "re": {
+     "frames": 36,
+     "promptShown": 36,
+     "promptTexts": [
+      "Hold Rest: skip to the next sun window"
+     ],
+     "hintShown": 28,
+     "hintTexts": [
+      "Foto is going dark! Get into the light!",
+      ""
+     ]
+    },
+    "co": {
+     "frames": 20,
+     "promptShown": 20,
+     "promptTexts": [
+      "Hold Rest: skip to the next sun window"
+     ],
+     "hintShown": 0,
+     "hintTexts": [
+      ""
+     ]
+    }
+   }
+  },
+  "meadowOak": {
+   "pre": {
+    "prompt": "",
+    "promptVis": false,
+    "hint": "⚠ Moving shade approaching",
+    "hintVis": true
+   },
+   "sum": {
+    "id": {
+     "frames": 60,
+     "promptShown": 46,
+     "promptTexts": [
+      "",
+      "Hold Rest: skip to the next sun window"
+     ],
+     "hintShown": 50,
+     "hintTexts": [
+      "⚠ Moving shade approaching",
+      ""
+     ]
+    },
+    "st": {
+     "frames": 72,
+     "promptShown": 0,
+     "promptTexts": [
+      ""
+     ],
+     "hintShown": 0,
+     "hintTexts": [
+      ""
+     ]
+    },
+    "cl": {
+     "frames": 21,
+     "promptShown": 0,
+     "promptTexts": [
+      ""
+     ],
+     "hintShown": 8,
+     "hintTexts": [
+      "",
+      "The shade is drinking Foto's light..."
+     ]
+    },
+    "ho": {
+     "frames": 60,
+     "promptShown": 0,
+     "promptTexts": [
+      ""
+     ],
+     "hintShown": 60,
+     "hintTexts": [
+      "The shade is drinking Foto's light...",
+      "Foto is going dark! Get into the light!"
+     ]
+    },
+    "re": {
+     "frames": 36,
+     "promptShown": 36,
+     "promptTexts": [
+      "Hold Rest: skip to the next sun window"
+     ],
+     "hintShown": 23,
+     "hintTexts": [
+      "Foto is going dark! Get into the light!",
+      ""
+     ]
+    },
+    "co": {
+     "frames": 20,
+     "promptShown": 20,
+     "promptTexts": [
+      "Hold Rest: skip to the next sun window"
+     ],
+     "hintShown": 0,
+     "hintTexts": [
+      ""
+     ]
+    }
+   }
+  }
+ }
+}

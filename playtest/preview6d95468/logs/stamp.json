@@ -1,0 +1,62 @@
+{
+ "desktop": {
+  "title": {
+   "t": "v7.2.3 · 6d95468",
+   "vis": true
+  },
+  "hud": {
+   "t": "v7.2.3 · 6d95468",
+   "vis": true
+  },
+  "state": "play",
+  "errs": []
+ },
+ "pixel7-portrait": {
+  "title": {
+   "t": "v7.2.3 · 6d95468",
+   "vis": true
+  },
+  "hud": {
+   "t": "v7.2.3 · 6d95468",
+   "vis": true
+  },
+  "state": "play",
+  "errs": []
+ },
+ "pixel7-landscape": {
+  "title": {
+   "t": "v7.2.3 · 6d95468",
+   "vis": true
+  },
+  "hud": {
+   "t": "v7.2.3 · 6d95468",
+   "vis": true
+  },
+  "state": "play",
+  "errs": []
+ },
+ "iphone14-portrait": {
+  "title": {
+   "t": "v7.2.3 · 6d95468",
+   "vis": true
+  },
+  "hud": {
+   "t": "v7.2.3 · 6d95468",
+   "vis": true
+  },
+  "state": "play",
+  "errs": []
+ },
+ "iphone14-landscape": {
+  "title": {
+   "t": "v7.2.3 · 6d95468",
+   "vis": true
+  },
+  "hud": {
+   "t": "v7.2.3 · 6d95468",
+   "vis": true
+  },
+  "state": "play",
+  "errs": []
+ }
+}

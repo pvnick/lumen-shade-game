@@ -1,0 +1,650 @@
+{
+ "desktop/stileOak_5_hold": {
+  "before": {
+   "n": 12.3,
+   "rgb": [
+    91,
+    84,
+    72
+   ],
+   "R_G": 1.08,
+   "B_G": 0.86,
+   "violet_px": 13.7
+  },
+  "after": {
+   "n": 13.5,
+   "rgb": [
+    89,
+    99,
+    59
+   ],
+   "R_G": 0.9,
+   "B_G": 0.6,
+   "violet_px": 0.0
+  }
+ },
+ "desktop/introOak_5_hold": {
+  "before": {
+   "n": 27.1,
+   "rgb": [
+    38,
+    48,
+    49
+   ],
+   "R_G": 0.79,
+   "B_G": 1.02,
+   "violet_px": 3.1
+  },
+  "after": {
+   "n": 14.7,
+   "rgb": [
+    83,
+    109,
+    59
+   ],
+   "R_G": 0.76,
+   "B_G": 0.54,
+   "violet_px": 0.0
+  }
+ },
+ "desktop/meadowOak_5_hold": {
+  "before": {
+   "n": 5.1,
+   "rgb": [
+    88,
+    104,
+    70
+   ],
+   "R_G": 0.85,
+   "B_G": 0.67,
+   "violet_px": 16.9
+  },
+  "after": {
+   "n": 6.5,
+   "rgb": [
+    87,
+    107,
+    62
+   ],
+   "R_G": 0.81,
+   "B_G": 0.58,
+   "violet_px": 0.0
+  }
+ },
+ "desktop/hedge_f44": {
+  "before": {
+   "n": 32.0,
+   "rgb": [
+    45,
+    34,
+    68
+   ],
+   "R_G": 1.32,
+   "B_G": 2.0,
+   "violet_px": 52.8
+  },
+  "after": {
+   "n": 42.4,
+   "rgb": [
+    69,
+    89,
+    47
+   ],
+   "R_G": 0.78,
+   "B_G": 0.53,
+   "violet_px": 0.3
+  }
+ },
+ "desktop/lee_f55": {
+  "before": {
+   "n": 19.7,
+   "rgb": [
+    53,
+    34,
+    71
+   ],
+   "R_G": 1.56,
+   "B_G": 2.09,
+   "violet_px": 84.4
+  },
+  "after": {
+   "n": 21.0,
+   "rgb": [
+    78,
+    74,
+    51
+   ],
+   "R_G": 1.05,
+   "B_G": 0.69,
+   "violet_px": 0.1
+  }
+ },
+ "desktop/crest_f30": {
+  "before": {
+   "n": 43.3,
+   "rgb": [
+    53,
+    26,
+    73
+   ],
+   "R_G": 2.04,
+   "B_G": 2.81,
+   "violet_px": 67.5
+  },
+  "after": {
+   "n": 34.9,
+   "rgb": [
+    79,
+    87,
+    73
+   ],
+   "R_G": 0.91,
+   "B_G": 0.84,
+   "violet_px": 6.2
+  }
+ },
+ "desktop/wall_f20": {
+  "before": {
+   "n": 31.3,
+   "rgb": [
+    53,
+    45,
+    66
+   ],
+   "R_G": 1.18,
+   "B_G": 1.47,
+   "violet_px": 55.3
+  },
+  "after": {
+   "n": 55.6,
+   "rgb": [
+    47,
+    53,
+    35
+   ],
+   "R_G": 0.89,
+   "B_G": 0.66,
+   "violet_px": 0.0
+  }
+ },
+ "desktop/wall_f40": {
+  "before": {
+   "n": 31.3,
+   "rgb": [
+    81,
+    69,
+    70
+   ],
+   "R_G": 1.17,
+   "B_G": 1.01,
+   "violet_px": 25.4
+  },
+  "after": {
+   "n": 32.7,
+   "rgb": [
+    76,
+    71,
+    51
+   ],
+   "R_G": 1.07,
+   "B_G": 0.72,
+   "violet_px": 0.0
+  }
+ },
+ "desktop/umbral_f30": {
+  "before": {
+   "n": 44.2,
+   "rgb": [
+    38,
+    17,
+    73
+   ],
+   "R_G": 2.24,
+   "B_G": 4.29,
+   "violet_px": 95.0
+  },
+  "after": {
+   "n": 32.5,
+   "rgb": [
+    66,
+    78,
+    70
+   ],
+   "R_G": 0.85,
+   "B_G": 0.9,
+   "violet_px": 3.6
+  }
+ },
+ "pixel7-portrait/stileOak_5_hold": {
+  "before": {
+   "n": 20.7,
+   "rgb": [
+    65,
+    61,
+    64
+   ],
+   "R_G": 1.07,
+   "B_G": 1.05,
+   "violet_px": 11.6
+  },
+  "after": {
+   "n": 20.6,
+   "rgb": [
+    73,
+    77,
+    54
+   ],
+   "R_G": 0.95,
+   "B_G": 0.7,
+   "violet_px": 0.0
+  }
+ },
+ "pixel7-portrait/introOak_5_hold": {
+  "before": {
+   "n": 23.6,
+   "rgb": [
+    47,
+    57,
+    52
+   ],
+   "R_G": 0.82,
+   "B_G": 0.91,
+   "violet_px": 0.1
+  },
+  "after": {
+   "n": 16.4,
+   "rgb": [
+    74,
+    97,
+    62
+   ],
+   "R_G": 0.76,
+   "B_G": 0.64,
+   "violet_px": 0.0
+  }
+ },
+ "pixel7-portrait/meadowOak_5_hold": {
+  "before": {
+   "n": 9.6,
+   "rgb": [
+    78,
+    87,
+    68
+   ],
+   "R_G": 0.9,
+   "B_G": 0.78,
+   "violet_px": 0.1
+  },
+  "after": {
+   "n": 9.7,
+   "rgb": [
+    79,
+    90,
+    66
+   ],
+   "R_G": 0.88,
+   "B_G": 0.73,
+   "violet_px": 0.0
+  }
+ },
+ "pixel7-portrait/hedge_f44": {
+  "before": {
+   "n": 14.2,
+   "rgb": [
+    82,
+    86,
+    69
+   ],
+   "R_G": 0.95,
+   "B_G": 0.8,
+   "violet_px": 24.6
+  },
+  "after": {
+   "n": 29.4,
+   "rgb": [
+    54,
+    74,
+    48
+   ],
+   "R_G": 0.73,
+   "B_G": 0.65,
+   "violet_px": 0.3
+  }
+ },
+ "pixel7-portrait/lee_f55": {
+  "before": {
+   "n": 29.2,
+   "rgb": [
+    61,
+    61,
+    73
+   ],
+   "R_G": 1.0,
+   "B_G": 1.2,
+   "violet_px": 31.5
+  },
+  "after": {
+   "n": 29.5,
+   "rgb": [
+    93,
+    88,
+    64
+   ],
+   "R_G": 1.06,
+   "B_G": 0.73,
+   "violet_px": 0.0
+  }
+ },
+ "pixel7-portrait/crest_f30": {
+  "before": {
+   "n": 52.4,
+   "rgb": [
+    72,
+    61,
+    64
+   ],
+   "R_G": 1.18,
+   "B_G": 1.05,
+   "violet_px": 36.8
+  },
+  "after": {
+   "n": 42.0,
+   "rgb": [
+    82,
+    78,
+    63
+   ],
+   "R_G": 1.05,
+   "B_G": 0.81,
+   "violet_px": 3.7
+  }
+ },
+ "pixel7-portrait/wall_f20": {
+  "before": {
+   "n": 51.4,
+   "rgb": [
+    49,
+    52,
+    63
+   ],
+   "R_G": 0.94,
+   "B_G": 1.21,
+   "violet_px": 24.5
+  },
+  "after": {
+   "n": 64.3,
+   "rgb": [
+    70,
+    78,
+    53
+   ],
+   "R_G": 0.9,
+   "B_G": 0.68,
+   "violet_px": 0.0
+  }
+ },
+ "pixel7-portrait/wall_f40": {
+  "before": {
+   "n": 23.6,
+   "rgb": [
+    67,
+    64,
+    68
+   ],
+   "R_G": 1.05,
+   "B_G": 1.06,
+   "violet_px": 8.5
+  },
+  "after": {
+   "n": 29.9,
+   "rgb": [
+    70,
+    74,
+    55
+   ],
+   "R_G": 0.95,
+   "B_G": 0.74,
+   "violet_px": 0.0
+  }
+ },
+ "pixel7-portrait/umbral_f30": {
+  "before": {
+   "n": 64.5,
+   "rgb": [
+    45,
+    23,
+    65
+   ],
+   "R_G": 1.96,
+   "B_G": 2.83,
+   "violet_px": 65.5
+  },
+  "after": {
+   "n": 49.1,
+   "rgb": [
+    93,
+    89,
+    71
+   ],
+   "R_G": 1.04,
+   "B_G": 0.8,
+   "violet_px": 6.3
+  }
+ },
+ "iphone14-landscape/stileOak_5_hold": {
+  "before": {
+   "n": 20.0,
+   "rgb": [
+    82,
+    85,
+    73
+   ],
+   "R_G": 0.96,
+   "B_G": 0.86,
+   "violet_px": 6.5
+  },
+  "after": {
+   "n": 20.8,
+   "rgb": [
+    82,
+    88,
+    68
+   ],
+   "R_G": 0.93,
+   "B_G": 0.77,
+   "violet_px": 0.0
+  }
+ },
+ "iphone14-landscape/introOak_5_hold": {
+  "before": {
+   "n": 28.1,
+   "rgb": [
+    41,
+    51,
+    52
+   ],
+   "R_G": 0.8,
+   "B_G": 1.02,
+   "violet_px": 3.0
+  },
+  "after": {
+   "n": 19.3,
+   "rgb": [
+    78,
+    88,
+    65
+   ],
+   "R_G": 0.89,
+   "B_G": 0.74,
+   "violet_px": 0.0
+  }
+ },
+ "iphone14-landscape/meadowOak_5_hold": {
+  "before": {
+   "n": 15.3,
+   "rgb": [
+    80,
+    79,
+    66
+   ],
+   "R_G": 1.01,
+   "B_G": 0.84,
+   "violet_px": 5.5
+  },
+  "after": {
+   "n": 16.0,
+   "rgb": [
+    80,
+    80,
+    64
+   ],
+   "R_G": 1.0,
+   "B_G": 0.8,
+   "violet_px": 0.0
+  }
+ },
+ "iphone14-landscape/hedge_f44": {
+  "before": {
+   "n": 35.3,
+   "rgb": [
+    45,
+    34,
+    68
+   ],
+   "R_G": 1.32,
+   "B_G": 2.0,
+   "violet_px": 46.5
+  },
+  "after": {
+   "n": 44.3,
+   "rgb": [
+    75,
+    87,
+    50
+   ],
+   "R_G": 0.86,
+   "B_G": 0.57,
+   "violet_px": 0.0
+  }
+ },
+ "iphone14-landscape/lee_f55": {
+  "before": {
+   "n": 26.8,
+   "rgb": [
+    55,
+    41,
+    67
+   ],
+   "R_G": 1.34,
+   "B_G": 1.63,
+   "violet_px": 57.3
+  },
+  "after": {
+   "n": 29.4,
+   "rgb": [
+    68,
+    64,
+    55
+   ],
+   "R_G": 1.06,
+   "B_G": 0.86,
+   "violet_px": 0.1
+  }
+ },
+ "iphone14-landscape/crest_f30": {
+  "before": {
+   "n": 46.6,
+   "rgb": [
+    50,
+    37,
+    71
+   ],
+   "R_G": 1.35,
+   "B_G": 1.92,
+   "violet_px": 54.6
+  },
+  "after": {
+   "n": 41.7,
+   "rgb": [
+    75,
+    83,
+    72
+   ],
+   "R_G": 0.9,
+   "B_G": 0.87,
+   "violet_px": 3.8
+  }
+ },
+ "iphone14-landscape/wall_f20": {
+  "before": {
+   "n": 33.7,
+   "rgb": [
+    54,
+    51,
+    64
+   ],
+   "R_G": 1.06,
+   "B_G": 1.25,
+   "violet_px": 37.9
+  },
+  "after": {
+   "n": 60.3,
+   "rgb": [
+    48,
+    52,
+    38
+   ],
+   "R_G": 0.92,
+   "B_G": 0.73,
+   "violet_px": 0.0
+  }
+ },
+ "iphone14-landscape/wall_f40": {
+  "before": {
+   "n": 37.1,
+   "rgb": [
+    83,
+    74,
+    72
+   ],
+   "R_G": 1.12,
+   "B_G": 0.97,
+   "violet_px": 16.2
+  },
+  "after": {
+   "n": 39.5,
+   "rgb": [
+    78,
+    75,
+    58
+   ],
+   "R_G": 1.04,
+   "B_G": 0.77,
+   "violet_px": 0.0
+  }
+ },
+ "iphone14-landscape/umbral_f30": {
+  "before": {
+   "n": 47.8,
+   "rgb": [
+    38,
+    17,
+    70
+   ],
+   "R_G": 2.24,
+   "B_G": 4.12,
+   "violet_px": 85.2
+  },
+  "after": {
+   "n": 36.1,
+   "rgb": [
+    65,
+    76,
+    69
+   ],
+   "R_G": 0.86,
+   "B_G": 0.91,
+   "violet_px": 3.2
+  }
+ }
+}

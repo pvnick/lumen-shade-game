@@ -1,0 +1,12 @@
+BUILD v7.2.3 · 6d95468 live
+{"dev":"pixel7-portrait","seed":1,"persona":"slow","gameSec":47.3,"stirs":[],"grabs":0,"fingerLoss":0,"maxLinger":{"stileOak":0,"spineOak":0,"introOak":0,"meadowOak":0,"act3S":0,"act3N":0},"deaths":0,"errs":4,"wall":30,"idle":9}
+BUILD v7.2.3 · 6d95468 live
+{"dev":"pixel7-portrait","seed":2,"persona":"slow","gameSec":60.7,"stirs":["spineOak@30.1"],"grabs":1,"fingerLoss":10.5,"maxLinger":{"stileOak":0,"spineOak":2.9,"introOak":0,"meadowOak":0,"act3S":0,"act3N":0},"deaths":0,"errs":4,"wall":41,"idle":14}
+BUILD v7.2.3 · 6d95468 live
+{"dev":"pixel7-portrait","seed":3,"persona":"slow","gameSec":54.1,"stirs":["spineOak@39.6"],"grabs":1,"fingerLoss":0.7,"maxLinger":{"stileOak":0,"spineOak":2.9,"introOak":0,"meadowOak":0,"act3S":0,"act3N":0},"deaths":0,"errs":4,"wall":47,"idle":10}
+BUILD v7.2.3 · 6d95468 live
+{"dev":"pixel7-portrait","seed":4,"persona":"slow","gameSec":50.7,"stirs":["spineOak@28.8"],"grabs":1,"fingerLoss":2.1,"maxLinger":{"stileOak":0,"spineOak":2.9,"introOak":0,"meadowOak":0,"act3S":0,"act3N":0},"deaths":0,"errs":4,"wall":44,"idle":11}
+BUILD v7.2.3 · 6d95468 live
+{"dev":"pixel7-portrait","seed":5,"persona":"slow","gameSec":48.4,"stirs":[],"grabs":0,"fingerLoss":0,"maxLinger":{"stileOak":0,"spineOak":2.9,"introOak":0,"meadowOak":0,"act3S":0,"act3N":0},"deaths":0,"errs":4,"wall":31,"idle":11}
+BUILD v7.2.3 · 6d95468 live
+{"dev":"pixel7-portrait","seed":6,"persona":"slow","gameSec":45.2,"stirs":[],"grabs":0,"fingerLoss":0,"maxLinger":{"stileOak":0,"spineOak":0,"introOak":0,"meadowOak":0,"act3S":0,"act3N":0},"deaths":0,"errs":4,"wall":27,"idle":9}
