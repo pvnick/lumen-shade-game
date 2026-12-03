@@ -193,7 +193,7 @@ async function main() {
               // coverage of the disc around him (rings 0.3 / 0.6 / 0.9, 12 points each), up to 0.3 m past his feet
               let n = 0, m = 0, sum = al(0, 0), cnt = 1, minInner = sum, minDisc = sum;
               for (const r of [0.3, 0.6, 0.9]) for (let k = 0; k < 12; k++) {
-                const a = Math.cos(k / 12 * 6.2832) * r, t = Math.sin(k / 12 * 6.2832) * r; if (a > 0.3) continue;
+                const a = Math.cos(k / 12 * 6.2832) * r, t = Math.sin(k / 12 * 6.2832) * r; if (a > 0.05) continue;
                 m++; const v = al(a, t); if (v > 0) n++; sum += v; cnt++; minDisc = Math.min(minDisc, v); if (r <= 0.6) minInner = Math.min(minInner, v);
               }
               log.holdCover = +(n / m).toFixed(3); log.footD = +dd.toFixed(2);
@@ -209,6 +209,10 @@ async function main() {
               // no tail / bulb past him: farthest covered point beyond his feet (|t| <= 3 m)
               let farA = 0; for (let a = 0.05; a <= 2.5; a += 0.05) for (let t = -3; t <= 3.0001; t += 0.1) if (al(a, t) > 0) farA = a;
               log.belowFeet = +farA.toFixed(2);
+              // five finger lobes along the outline: the far edge of the shadow beyond his feet, across the hand, has >= 5 separate bumps
+              { const e = []; for (let t = -1.8; t <= 1.8001; t += 0.02) { let m2 = null; for (let a = 2.5; a >= -0.6; a -= 0.02) if (al(a, t) > 0) { m2 = a; break; } e.push(m2 == null ? -1 : m2); }
+                let lobes = 0; for (let i = 1; i < e.length - 1; i++) { if (e[i] < e[i - 1] || e[i] < e[i + 1]) continue; let l = i, r = i; let dl = 0, dr = 0; while (l > 0 && e[l - 1] <= e[i]) { l--; dl = Math.max(dl, e[i] - e[l]); if (e[l] > e[i] - 0) break; } while (r < e.length - 1 && e[r + 1] <= e[i]) { r++; dr = Math.max(dr, e[i] - e[r]); } if (i > 0 && e[i] === e[i - 1]) continue; if (dl >= 0.04 && dr >= 0.04) lobes++; }
+                log.lobes = lobes; log.edge = e.filter((_, i) => i % 5 === 0).map(v => +v.toFixed(2)).join(','); }
               // five countable fingers: lit slits (>= 5 cm) across the hand 2.4 m above his feet
               { const row = []; for (let t = -5; t <= 5.0001; t += 0.05) row.push(al(-2.4, t) > 0); const first = row.indexOf(true), last = row.lastIndexOf(true); let run = 0, slits = 0;
                 for (let k = first; k >= 0 && k <= last; k++) { if (!row[k]) run++; else { if (run >= 1) slits++; run = 0; } } log.slits24 = slits; }
@@ -276,7 +280,8 @@ async function main() {
       check(L.closeAt != null && L.closeAt - L.stirAt >= 2.3, `${k}: hand closes only after a >= 2.3 s visible stir (close at ${L.closeAt} s)`);
       check(L.stirTouchedFoto === 0, `${k}: the stirring hand never touches Foto (${L.stirTouchedFoto} frames)`);
       check(L.statusInClosed === 'shade', `${k}: closed hand puts Foto in shade (status ${L.statusInClosed})`);
-      check(L.holdCover >= 0.97, `${k}: closed hand is one continuous shadow over the ground Foto stands on (covered ${L.holdCover} of the 0.9 m disc around him, up to 0.3 m past his feet)`);
+      check(L.lobes >= 5, `${k}: five finger lobes read along the outline beneath him (${L.lobes} bumps)`);
+      check(L.holdCover >= 0.97, `${k}: closed hand is one continuous shadow over the ground Foto stands on (covered ${L.holdCover} of the 0.9 m disc around him, up to his feet; past his feet the five lobes end it)`);
       check(L.belowFeet <= 0.7, `${k}: the shadow ends just beneath his feet, no bulb or tail (farthest covered point ${L.belowFeet} m past his feet)`);
       check(L.slits24 >= 4, `${k}: five fingers stay countable (${L.slits24} lit slits across the hand 2.4 m above his feet)`);
       check(L.widestGap <= 0.5, `${k}: lit gaps beside Foto in the lower half are slits (widest lit run inside the hand 0.4-1.4 m above his feet: ${L.widestGap} m)`);

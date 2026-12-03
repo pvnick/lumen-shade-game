@@ -192,7 +192,7 @@ function fingerFree(pts, w0, obst, ignore, full = 1) {
   }
   return 1;
 }
-function buildFinger2(out, sx, sz, a, len, w0, curl, obst, ignore, sh, tight = false, full = 1) {
+function buildFinger2(out, sx, sz, a, len, w0, curl, obst, ignore, sh, tight = false, full = 1, rcap = false) {
   const ds = 0.3;
   let L = len, pts = null;
   if (tight) {
@@ -221,6 +221,23 @@ function buildFinger2(out, sx, sz, a, len, w0, curl, obst, ignore, sh, tight = f
   let [lx, lz, rx, rz] = col(pts[0]);
   for (let k = 1; k < pts.length; k++) {
     const [x0, z0] = pts[k - 1], [x, z] = pts[k];
+    if (k === pts.length - 1 && rcap) {
+      // closed hand: a real round end (half-ellipse, as wide as the finger is there) instead of one long triangle that
+      // ends in a point (those read as teeth under Foto)
+      const h = pts[k][2], nx = -Math.sin(h), nz = Math.cos(h), hw = Math.hypot(lx - rx, lz - rz) / 2, CAP = 6;
+      let px = x0, pz = z0;
+      for (let j = 1; j <= CAP; j++) {
+        const q = j / CAP, cx = x0 + (x - x0) * q, cz = z0 + (z - z0) * q, w = hw * Math.sqrt(Math.max(0, 1 - q * q));
+        const nlx = cx + nx * w, nlz = cz + nz * w, nrx = cx - nx * w, nrz = cz - nz * w;
+        pushTri(out, lx, lz, 0, px, pz, 1, cx, cz, 1, sh);
+        pushTri(out, lx, lz, 0, cx, cz, 1, nlx, nlz, 0, sh);
+        pushTri(out, px, pz, 1, rx, rz, 0, nrx, nrz, 0, sh);
+        pushTri(out, px, pz, 1, nrx, nrz, 0, cx, cz, 1, sh);
+        lx = nlx; lz = nlz; rx = nrx; rz = nrz; px = cx; pz = cz;
+      }
+      out.tips.push(x, z);
+      break;
+    }
     if (k === pts.length - 1) {   // rounded cap ends in a point of zero width: one fan triangle pair
       pushTri(out, lx, lz, 0, x0, z0, 1, x, z, 0, sh);
       pushTri(out, x0, z0, 1, rx, rz, 0, x, z, 0, sh);
@@ -253,6 +270,57 @@ export function handFingers(P) {
   }
   return F;
 }
+// Closed-hand finger: a quadratic curve from its base to an explicit end point (so each fingertip can be placed
+// exactly: the five tips fan out just beneath Foto as separate round lobes). bow = sideways bulge of the curve (m, away
+// from the hand's axis). Re-fitted shorter (toward the base) if the ground / an obstacle gets in the way.
+function bezPath(bx, bz, ex, ez, bow, latSign, dir, N = 16) {
+  const dx = ex - bx, dz = ez - bz, L = Math.hypot(dx, dz) || 1;
+  let nx = -dz / L, nz = dx / L;
+  // bow > 0 bulges away from the hand's axis (latSign = which side of the axis the base is on), < 0 toward it
+  const out = (nx * -Math.sin(dir) + nz * Math.cos(dir)) * latSign < 0 ? -1 : 1; nx *= out; nz *= out;
+  const cx = (bx + ex) / 2 + nx * bow * 2, cz = (bz + ez) / 2 + nz * bow * 2;   // control point; the curve bulges by ~bow
+  const pts = []; let px = bx, pz = bz;
+  for (let k = 0; k <= N; k++) {
+    const u = k / N, x = (1 - u) * (1 - u) * bx + 2 * u * (1 - u) * cx + u * u * ex, z = (1 - u) * (1 - u) * bz + 2 * u * (1 - u) * cz + u * u * ez;
+    const h = k === 0 ? Math.atan2(2 * (cz - bz), 2 * (cx - bx)) : Math.atan2(z - pz, x - px);
+    pts.push([x, z, h, u]); px = x; pz = z;
+  }
+  return pts;
+}
+function buildFingerBez(out, f, e, bow, latSign, dir, w0, obst, ignore, sh, full) {
+  let pts = null, k = 1;
+  for (let it = 0; it < 7; it++) {
+    pts = bezPath(f.bx, f.bz, f.bx + (e[0] - f.bx) * k, f.bz + (e[1] - f.bz) * k, bow * k, latSign, dir);
+    const fr = fingerFree(pts, w0, obst, ignore, full);
+    if (fr >= 1) break;
+    if (fr <= 0) return false;
+    k = Math.max(0.25, k * fr - 0.05); if (it === 6) return false;
+  }
+  out.L = (out.L || 0) + 1;
+  const col = (p) => { const [x, z, h, u] = p, w = w0 * tipWidth(u, full), nx = -Math.sin(h), nz = Math.cos(h); return [x + nx * w / 2, z + nz * w / 2, x - nx * w / 2, z - nz * w / 2]; };
+  let [lx, lz, rx, rz] = col(pts[0]);
+  for (let i = 1; i < pts.length; i++) {
+    const [x0, z0] = pts[i - 1], [x, z] = pts[i];
+    if (i === pts.length - 1) {   // round end (half-ellipse as wide as the finger there)
+      const h = pts[i][2], nx = -Math.sin(h), nz = Math.cos(h), hw = Math.hypot(lx - rx, lz - rz) / 2, CAP = 6, len = Math.hypot(x - x0, z - z0);
+      let px = x0, pz = z0;
+      for (let j = 1; j <= CAP; j++) {
+        const q = j / CAP, cx = x0 + (x - x0) * q, cz = z0 + (z - z0) * q, w = hw * Math.sqrt(Math.max(0, 1 - q * q));
+        const nlx = cx + nx * w, nlz = cz + nz * w, nrx = cx - nx * w, nrz = cz - nz * w;
+        pushTri(out, lx, lz, 0, px, pz, 1, cx, cz, 1, sh); pushTri(out, lx, lz, 0, cx, cz, 1, nlx, nlz, 0, sh);
+        pushTri(out, px, pz, 1, rx, rz, 0, nrx, nrz, 0, sh); pushTri(out, px, pz, 1, nrx, nrz, 0, cx, cz, 1, sh);
+        lx = nlx; lz = nlz; rx = nrx; rz = nrz; px = cx; pz = cz;
+      }
+      out.tips.push(x, z);
+      break;
+    }
+    const [nlx, nlz, nrx, nrz] = col(pts[i]);
+    pushTri(out, lx, lz, 0, x0, z0, 1, x, z, 1, sh); pushTri(out, lx, lz, 0, x, z, 1, nlx, nlz, 0, sh);
+    pushTri(out, x0, z0, 1, rx, rz, 0, nrx, nrz, 0, sh); pushTri(out, x0, z0, 1, nrx, nrz, 0, x, z, 1, sh);
+    lx = nlx; lz = nlz; rx = nrx; rz = nrz;
+  }
+  return true;
+}
 export function buildHand2(out, P, obst) {
   const sh = P.shade ?? 0;
   const a = P.palmLen, b = P.palmW, back = P.back ?? 0.9;
@@ -261,7 +329,8 @@ export function buildHand2(out, P, obst) {
     const ax = c >= 0 ? a : back, bw = c >= 0 ? b * (1 - 0.12 * c) : b * 0.7;
     return 1 / Math.sqrt((c / ax) * (c / ax) + (s / bw) * (s / bw));
   }, obst, P.ignore || null, sh, 36, 0);
-  for (const f of handFingers(P)) if (f.len > 0.3) buildFinger2(out, f.bx, f.bz, f.a, f.len, f.w, f.curl, obst, P.ignore || null, sh, !!P.tight, P.full || 1);
+  if (P.bez) { handFingers(P).forEach((f, i) => { const T = P.bez.tips[i]; if (T) buildFingerBez(out, f, T, P.bez.bows[i], i === 2 ? 0 : (i < 2 ? -1 : 1), P.dir, f.w, obst, P.ignore || null, sh, P.full || 1); }); unionEdges(out); return out; }
+  for (const f of handFingers(P)) if (f.len > 0.3) buildFinger2(out, f.bx, f.bz, f.a, f.len, f.w, f.curl, obst, P.ignore || null, sh, !!P.tight, P.full || 1, !!P.rcap);
   unionEdges(out);
   return out;
 }
@@ -298,13 +367,32 @@ function unionEdges(out) {
     for (const t of a) if (Ly[t * 3] !== my && inside(t * 6, x, z)) { E[v] = 1; break; }
   }
 }
+// The end point + sideways bulge of each curl-hand finger, in the form the closed-hand builder takes (so a curl hand can
+// morph into / out of the closed hand without a jump).
+export function curlSpec(P) {
+  const tips = [], bows = [];
+  handFingers(P).forEach((f, i) => {
+    const pts = fingerPath(f.bx, f.bz, f.a, f.len, f.curl, 0.3), e = pts[pts.length - 1], m = pts[Math.floor(pts.length / 2)];
+    const dx = e[0] - f.bx, dz = e[1] - f.bz, L = Math.hypot(dx, dz) || 1, nx = -dz / L, nz = dx / L;
+    const off = (m[0] - (f.bx + e[0]) / 2) * nx + (m[1] - (f.bz + e[1]) / 2) * nz;      // signed (left normal)
+    const latSign = i === 2 ? 0 : (i < 2 ? -1 : 1), out = (nx * -Math.sin(P.dir) + nz * Math.cos(P.dir)) * latSign < 0 ? -1 : 1;
+    tips.push([e[0], e[1]]); bows.push(off * out);
+  });
+  return { tips, bows };
+}
+// Fingertip targets in Foto's frame (a = metres past his feet along oak -> Foto, t = across, left finger first) -> world
+export function bezTips(dir, tgt, at, bows) {
+  const ux = Math.cos(dir), uz = Math.sin(dir);
+  return { tips: at.map(([a, t]) => [tgt[0] + ux * a - uz * t, tgt[1] + uz * a + ux * t]), bows };
+}
+function lerpBez(A, B, k) { return { tips: A.tips.map((t, i) => [t[0] + (B.tips[i][0] - t[0]) * k, t[1] + (B.tips[i][1] - t[1]) * k]), bows: A.bows.map((v, i) => v + (B.bows[i] - v) * k) }; }
 export function lerpHand(A, B, k) {
   const L = (x, y) => x + (y - x) * k;
   let dd = B.dir - A.dir; while (dd > Math.PI) dd -= 2 * Math.PI; while (dd < -Math.PI) dd += 2 * Math.PI;
   return { ...A, dir: A.dir + dd * k, palmLen: L(A.palmLen, B.palmLen), palmW: L(A.palmW, B.palmW), back: L(A.back ?? 0.9, B.back ?? 0.9), splay: L(A.splay, B.splay), fw: L(A.fw, B.fw),
     curl: L(A.curl, B.curl), midCurl: L(A.midCurl || 0, B.midCurl || 0), lens: A.lens.map((v, i) => L(v, B.lens[i])),
     full: L(A.full || 1, B.full || 1), cm: (A.cm || B.cm) ? [0, 1, 2, 3, 4].map(i => L((A.cm && A.cm[i]) ?? 1, (B.cm && B.cm[i]) ?? 1)) : null,
-    tight: !!(A.tight || B.tight), stop: B.stop || A.stop || null,
+    tight: !!(A.tight || B.tight), rcap: !!(A.rcap || B.rcap), bez: (A.bez || B.bez) ? ((k > 0.985 && !B.bez) || (k <= 0 && !A.bez) ? null : lerpBez(A.bez || curlSpec(A), B.bez || curlSpec(B), k)) : null, stop: B.stop || A.stop || null,
     ws: (A.ws || B.ws) ? [0, 1, 2, 3, 4].map(i => L((A.ws && A.ws[i]) || A.fw * (1 - 0.16 * Math.abs(i / 2 - 1)), (B.ws && B.ws[i]) || B.fw * (1 - 0.16 * Math.abs(i / 2 - 1)))) : null };
 }
 
@@ -518,8 +606,12 @@ export function createShadeFingers(K, w, cfg) {
     // (constants tuned with a top-down raster over four hands and Foto at 4-7.5 m: five fingers readable, the 0.9 m disc around Foto covered)
     const k = Math.min(1.15, Math.max(0.97, R.fw / 1.55));
     const lens = [reach + 3.14, reach + 1.63, reach + 0.99, reach + 1.63, reach + 3.14];
-    return { ...R, dir, splay: 0.364, lens, ws: [1.467, 0.9, 0.7, 0.9, 1.467].map(v => v * k), fw: R.fw, full: 3.72, cm: [0.742, 0.974, 1, 0.974, 0.742],
-      curl: 3.06, midCurl: 0, palmLen: R.palmLen + 0.146, palmW: R.palmW * 1.023, shade: 0.35 };
+    // The five fingertips are placed explicitly (Foto's frame, metres: a past his feet, t across): mid finger to his feet,
+    // inner two beside him, outer two curling in from the sides. Each finger ends in its own round lobe, so the outline
+    // reads as five fingers closing just beneath him, with narrow slits between them and no tail past his feet.
+    return { ...R, dir, splay: 0.364, lens, ws: [1.1, 0.8, 0.9, 0.8, 1.1].map(v => v * k), fw: R.fw, full: 10, cm: [0.742, 0.974, 1, 0.974, 0.742],
+      curl: 3.06, midCurl: 0, palmLen: R.palmLen + 0.146, palmW: R.palmW * 1.023, shade: 0.35,
+      bez: bezTips(dir, tgt, [[0.1, -1.1], [0.2, -0.62], [0.35, 0], [0.2, 0.62], [0.1, 1.1]], [1.0, 0.3, 0, 0.3, 1.0]) };
   }
   // cutscene reach (concept L1-B): five distinct fingers stretch across the grass toward Foto, tips stopping just short
   function cinePose(s, tgt) {
@@ -584,7 +676,8 @@ export function createShadeFingers(K, w, cfg) {
       // hand closes over him, as before
       const q = lerpHand(A, B, Math.pow(ease(clamp01(s.p)), 1.5));
       pose.ws = q.ws; pose.full = q.full; pose.palmW = q.palmW;
-      pose.lens = lerpHand(A, B, Math.pow(ease(clamp01(s.p)), 0.6)).lens;
+      const g6 = lerpHand(A, B, Math.pow(ease(clamp01(s.p)), 0.52));
+      pose.lens = g6.lens; pose.bez = g6.bez;
     }
     else if (s.st === 'hold') pose = closePose(s, s.target);
     else if (s.st === 'retract') {
@@ -594,8 +687,8 @@ export function createShadeFingers(K, w, cfg) {
       // released at the same moment as before (drain timing unchanged)
       // (a far Foto lets go a little later than a near one: the long reach keeps the same drain window as before)
       const dT = s.target ? Math.hypot(s.target[0] - s.rest.cx, s.target[1] - s.rest.cz) : 6.2;
-      const r = lerpHand(A, s.rest, ease(clamp01(s.p * (1.85 - 1.35 * clamp01((dT - 6.2) / 1.2)))));
-      pose.lens = r.lens; pose.palmLen = r.palmLen; pose.palmW = r.palmW; pose.curl = r.curl; pose.splay = r.splay; pose.ws = r.ws; pose.full = r.full; pose.cm = r.cm;
+      const r = lerpHand(A, s.rest, ease(clamp01(s.p * Math.min(1.85, 1.5 - 0.664 * (dT - 6.04)))));
+      pose.lens = r.lens; pose.palmLen = r.palmLen; pose.palmW = r.palmW; pose.curl = r.curl; pose.splay = r.splay; pose.ws = r.ws; pose.full = r.full; pose.cm = r.cm; pose.bez = r.bez;
     }
     else pose = s.rest;
     s.cur = pose;
