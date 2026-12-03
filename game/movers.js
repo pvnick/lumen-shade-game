@@ -3,7 +3,7 @@
 import { createZones, evalZoneHit } from './zones.js';
 import { callAudioHook, VALID_TELEGRAPH_KINDS } from './audio-hooks.js';
 import { createTriggerSystem } from './triggers.js';
-import { moverModelSpec, artModel, artBatchPart, artFitGeo } from './art-hooks.js';
+import { moverModelSpec, artModel, artBatchPart, artFitGeo, softCloudMat } from './art-hooks.js';
 import { compileOrbit, evalSunOrbitU, conjunctionWindows, sepDeg, dirToBearingEl, bearingElDir, LEGACY_GOOD_ORBIT } from './orbits.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -931,7 +931,7 @@ export function attachV7(K, w) {
         // visible cloud shadow is what tells the player where the (unchanged) occluding puffs are
         const key = `art|${cloudMs.node}|${sy}|${cloudMs.cast ?? true}`;
         let cb = cloudBatches.get(key);
-        if (!cb) cloudBatches.set(key, cb = { sy, puffs, color: col, list: [], art: { part: cloudPart, node: cloudMs.node, cast: cloudMs.cast ?? true } });
+        if (!cb) cloudBatches.set(key, cb = { sy, puffs, color: col, list: [], art: { part: cloudPart, node: cloudMs.node, cast: cloudMs.cast ?? true, soft: cloudMs.soft } });
         cb.list.push({ m, r, tg });
         m.artModel = 'Art_' + cloudMs.node;
       } else if (cloudMdl) {
@@ -1071,7 +1071,7 @@ export function attachV7(K, w) {
   const _cPos = new THREE.Vector3(), _cQuat = new THREE.Quaternion(), _cScale = new THREE.Vector3(), _cUp = new THREE.Vector3(0, 1, 0), _cMat = new THREE.Matrix4();
   for (const cb of cloudBatches.values()) {
     if (cb.art) {
-      const im = new THREE.InstancedMesh(artFitGeo(K, cb.art.part, [2, cb.sy * 2, 2], 'center'), cb.art.part.mat, cb.list.length);
+      const im = new THREE.InstancedMesh(artFitGeo(K, cb.art.part, [2, cb.sy * 2, 2], 'center'), (cb.art.soft === true || (cb.art.soft !== false && cb.art.node === 'Cloud_Puff')) ? softCloudMat(K, cb.art.part.mat) : cb.art.part.mat, cb.list.length);   // soft rim + camera fade: no hard flat slab
       im.castShadow = cb.art.cast;
       im.receiveShadow = false;
       im.frustumCulled = false;

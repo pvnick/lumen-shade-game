@@ -13,7 +13,7 @@ import {
 } from '../../terrain/terrain-gen.js';
 import { buildGroundcover } from '../groundcover.js';
 import { buildSkyline } from '../skyline.js';
-import { artSwapName, artModel } from '../../../art-hooks.js';
+import { artSwapName, artModel, liftL1LeafUndersides } from '../../../art-hooks.js';
 import { placeCluster, buildMergedDressing } from '../dressing.js';
 import {
   L1_ACT_TRIGGERS,
@@ -721,6 +721,7 @@ export function buildWorld(K, w, B, opts = {}) {
       });
       const st = evalL1Acts(THREE, prog.progress, prog.pushback);
       actCtx.lastState = st;
+      liftL1LeafUndersides(THREE, w.group);   // L1 only (this hook); clones Leaves_* so the shared pack stays put. Cheap after the first frame (already-tagged mats are skipped), and it still catches hero oaks flushed after the first tick.
       applyL1Acts(THREE, {
         quality: K.rawQuality || K.quality || quality,
         theme: w.theme,

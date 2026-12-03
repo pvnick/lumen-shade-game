@@ -67,6 +67,59 @@ export function artBatchPart(K, node, lodTiers = ['low']) {
   return { geo, mat: parts[0].mat, box: geo.boundingBox.clone() };
 }
 
+// softCloudMat(K, mat, o) -> a CLONE of a model's standard material that fades out softly (same draw call, same geometry):
+//   * silhouette: alpha follows |N.V| (smoothstep 0..edge), so a puff's rim dissolves into the sky instead of ending in a
+//     hard polygon edge (the old Cloud_Puff read as a flat, hard-edged octagon when seen from below);
+//   * camera: alpha follows the view distance (near0..near1, floor minA), so a cloud the follow-camera is under or inside
+//     thins to a haze instead of filling the top of the frame as a flat slab.
+// Transparent + depthWrite off; castShadow is unaffected (the shadow pass uses the depth material, not this one), so the
+// visible cloud shadow still matches the occluding puffs. Clouds only (callers: movers.js art cloud batches).
+export function softCloudMat(K, mat, o = {}) {
+  if (!mat || !mat.isMeshStandardMaterial) return mat;
+  const f = v => (+v).toFixed(3);
+  const edge = f(o.edge ?? 0.55), n0 = f(o.near0 ?? 3.5), n1 = f(o.near1 ?? 11), minA = f(o.minA ?? 0.1);
+  const m = mat.clone();
+  m.transparent = true; m.depthWrite = false; m.userData.softCloud = true;
+  m.onBeforeCompile = sh => {
+    sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `{
+        float cNV = abs(dot(normalize(normal), normalize(vViewPosition)));
+        diffuseColor.a *= smoothstep(0.0, ${edge}, cNV) * mix(${minA}, 1.0, smoothstep(${n0}, ${n1}, length(vViewPosition)));
+      }
+      #include <opaque_fragment>`);
+  };
+  m.customProgramCacheKey = () => `softCloud|${edge}|${n0}|${n1}|${minA}`;
+  return m;
+}
+
+// liftL1LeafUndersides(THREE, root) -> clones Leaves_* materials under root and raises their emissive so L1 oak
+// undersides read green from below (playtest 56a7053). The shared lumen-trees pack is left alone, so L2-L8 are
+// unchanged; one clone per source material keeps the merged dressing / instanced oaks at the same draw-call count.
+export function liftL1LeafUndersides(THREE, root, rgb = [0.06, 0.09, 0.055]) {
+  if (!root) return 0;
+  const clones = new Map();
+  let n = 0;
+  root.traverse(o => {
+    const mats = o.material == null ? [] : (Array.isArray(o.material) ? o.material : [o.material]);
+    let changed = false;
+    const next = mats.map(m => {
+      if (!m || !/Leaves/i.test(m.name || '')) return m;
+      if (m.userData && m.userData.l1LeafLift) return m;
+      let c = clones.get(m.uuid);
+      if (!c) {
+        c = m.clone();
+        c.emissive.setRGB(rgb[0], rgb[1], rgb[2]);
+        c.userData.l1LeafLift = 1;
+        c.needsUpdate = true;
+        clones.set(m.uuid, c);
+      }
+      changed = true;
+      return c;
+    });
+    if (changed) { o.material = next.length === 1 ? next[0] : next; n++; }
+  });
+  return n;
+}
+
 // artFitGeo(K, part, size, base) -> geometry fitted to size [x, y, z] (fit 'box'), footprint centred, base at y = 0
 // (base 'center': the box centre at the origin). Same placement rule as artModel, baked into the vertices.
 export function artFitGeo(K, part, size, base) {
