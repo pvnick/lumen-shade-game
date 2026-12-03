@@ -340,8 +340,9 @@ function buildMusicInsert() {
   const shelf = ctx.createBiquadFilter(); shelf.type = 'highshelf'; shelf.frequency.value = 2800; shelf.gain.value = 0;
   const peak = ctx.createBiquadFilter(); peak.type = 'peaking'; peak.frequency.value = 700; peak.Q.value = 1.1; peak.gain.value = 0;
   const gain = ctx.createGain(); gain.gain.value = 0.85;
-  input.connect(lpf); lpf.connect(shelf); shelf.connect(peak); peak.connect(gain);
-  musicInsert = { input, output: gain, lpf, shelf, peak, gain };
+  const cueDuck = ctx.createGain(); cueDuck.gain.value = 1;
+  input.connect(lpf); lpf.connect(shelf); shelf.connect(peak); peak.connect(gain); gain.connect(cueDuck);
+  musicInsert = { input, output: cueDuck, lpf, shelf, peak, gain, cueDuck };
   applyMusicShape();
   return musicInsert;
 }
@@ -383,7 +384,7 @@ function applyMusicShape(tauOverride) {
   ramp(musicInsert.peak.gain, peak, tau);
   const restMul = role === 'rest' ? L1_REST_DUCK : 1;
   if (L1.nodes && L1.nodes.atmos) ramp(L1.nodes.atmos.gain, restMul, tau);
-  duckMixerAmbience(restMul, tau);
+  duckMixerAmbience(restMul * currentCloseDuckMul(), tau);
 }
 
 
@@ -1018,7 +1019,7 @@ function buildOrbit() {
   if (ORBIT.nodes || !ctx || !bedBus) return ORBIT.nodes;
   const n = ORBIT.nodes = { oscs: [] };
   n.pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
-  n.vol = ctx.createGain(); n.vol.gain.value = readMusicVol(); n.vol.connect(bedBus);
+  n.vol = ctx.createGain(); n.vol.gain.value = readMusicVol(); n.vol.connect(ensureBedCueDuck());
   if (n.pan) { n.pan.pan.value = -0.75; n.pan.connect(n.vol); }
   const dest = n.pan || n.vol;
   n.master = ctx.createGain(); n.master.gain.value = 0; n.master.connect(dest);
@@ -1123,6 +1124,77 @@ function stopFingerHold() {
   fingerHoldNodes = null;
 }
 
+// Short duck of the L1 beds and day-music insert under the close sting. A dedicated gain sits
+// after L1/orbit volume (mute / #vol) and after the rest-role atmos duck, and the music insert's
+// cueDuck sits after the shape gain and before audio.js's shade muffler (bus.gain / low-pass)
+// and master volume/mute. music.ambience is composed as restMul * closeDuck via setAmbienceDuck,
+// which already does not write bus.gain or master.gain.
+const CLOSE_BED_DUCK = 0.668;        // -3.5 dB
+const CLOSE_BED_DUCK_ATTACK = 0.10;
+const CLOSE_BED_DUCK_HOLD = 0.38;
+const CLOSE_BED_DUCK_REL = 0.20;     // total 0.68 s, about 0.6 s under the close
+let bedCueDuck = null;
+let closeDuckUntil = 0;
+let closeDuckTimer = 0;
+
+function ensureBedCueDuck() {
+  if (bedCueDuck && ctx) return bedCueDuck;
+  const g = ctx.createGain();
+  g.gain.value = 1;
+  g.connect(bedBus);
+  bedCueDuck = g;
+  return g;
+}
+
+function currentCloseDuckMul() {
+  if (ctx && closeDuckUntil && now() < closeDuckUntil) return CLOSE_BED_DUCK;
+  return 1;
+}
+
+function releaseCloseBedDuck(tau) {
+  closeDuckUntil = 0;
+  if (closeDuckTimer) { clearTimeout(closeDuckTimer); closeDuckTimer = 0; }
+  const t = ctx ? now() : 0;
+  const fade = (tau != null && tau >= 0) ? tau : 0.08;
+  for (const g of [bedCueDuck, musicInsert && musicInsert.cueDuck]) {
+    if (!g || !ctx) continue;
+    try {
+      g.gain.cancelScheduledValues(t);
+      g.gain.setTargetAtTime(1, t, fade);
+    } catch (e) {}
+  }
+  const restMul = role === 'rest' ? L1_REST_DUCK : 1;
+  duckMixerAmbience(restMul, fade);
+}
+
+function scheduleCloseBedDuck() {
+  if (!ctx) return;
+  const t = now();
+  closeDuckUntil = t + CLOSE_BED_DUCK_ATTACK + CLOSE_BED_DUCK_HOLD;
+  ensureBedCueDuck();
+  const nodes = [bedCueDuck, musicInsert && musicInsert.cueDuck].filter(Boolean);
+  for (const g of nodes) {
+    try {
+      const cur = g.gain.value;
+      g.gain.cancelScheduledValues(t);
+      g.gain.setValueAtTime(cur, t);
+      g.gain.linearRampToValueAtTime(CLOSE_BED_DUCK, t + CLOSE_BED_DUCK_ATTACK);
+      g.gain.setValueAtTime(CLOSE_BED_DUCK, t + CLOSE_BED_DUCK_ATTACK + CLOSE_BED_DUCK_HOLD);
+      g.gain.linearRampToValueAtTime(1, t + CLOSE_BED_DUCK_ATTACK + CLOSE_BED_DUCK_HOLD + CLOSE_BED_DUCK_REL);
+    } catch (e) {}
+  }
+  const restMul = role === 'rest' ? L1_REST_DUCK : 1;
+  duckMixerAmbience(restMul * CLOSE_BED_DUCK, CLOSE_BED_DUCK_ATTACK);
+  if (closeDuckTimer) { clearTimeout(closeDuckTimer); closeDuckTimer = 0; }
+  if (!isOffline()) {
+    closeDuckTimer = setTimeout(() => {
+      closeDuckTimer = 0;
+      closeDuckUntil = 0;
+      duckMixerAmbience(role === 'rest' ? L1_REST_DUCK : 1, CLOSE_BED_DUCK_REL);
+    }, Math.round((CLOSE_BED_DUCK_ATTACK + CLOSE_BED_DUCK_HOLD) * 1000));
+  }
+}
+
 function startFingerHold(pan) {
   stopFingerHold();
   if (!ctx || !sfxBus) return;
@@ -1131,19 +1203,20 @@ function startFingerHold(pan) {
   const g = ctx.createGain();
   g.gain.setValueAtTime(0.0001, t0);
   g.gain.setValueAtTime(0.0001, t);
-  g.gain.linearRampToValueAtTime(0.070, t + 0.28);
-  g.gain.setValueAtTime(0.070, t + 1.85);
+  g.gain.linearRampToValueAtTime(0.16, t + 0.28);
+  g.gain.setValueAtTime(0.16, t + 1.85);
   g.gain.linearRampToValueAtTime(0.0001, t + 2.15);
+  // Narrower mid band (~1.3 kHz) so the shimmer clears the bed's 400–500 Hz mud, ~3–4 dB over the bed in 400 Hz–2 kHz.
   const bp = ctx.createBiquadFilter();
-  bp.type = 'bandpass'; bp.frequency.value = 820; bp.Q.value = 0.85;
+  bp.type = 'bandpass'; bp.frequency.value = 1280; bp.Q.value = 1.7;
   const src = noiseSrc(true);
   src.connect(bp); bp.connect(g); g.connect(panned(sfxBus, pan || 0));
   const o = ctx.createOscillator();
   o.type = 'sine';
-  o.frequency.setValueAtTime(415, t);
-  o.frequency.exponentialRampToValueAtTime(349, t + 2.1);
+  o.frequency.setValueAtTime(1245, t);
+  o.frequency.exponentialRampToValueAtTime(1047, t + 2.1);
   const og = ctx.createGain();
-  og.gain.value = 0.032;
+  og.gain.value = 0.07;
   o.connect(og); og.connect(g);
   src.start(t); o.start(t);
   src.stop(t + 2.25); o.stop(t + 2.25);
@@ -1174,11 +1247,12 @@ function cueFingerStir(pan) {
 function cueFingerClose(pan) {
   const p = pan || 0;
   duckFingerStir(0.035);                        // kill any remaining stir tail so it cannot mask the sting
-  // +8 dB vs 0013 / 078f108 isolated peak (−31.0 → about −23, in line with old creep −23.6)
-  playNoiseBurst({ peak: 0.30, attack: 0.004, decay: 0.09, pan: p, f: 1600, Q: 3.2 });
-  playTone({ type: 'triangle', f0: 311, f1: 233, peak: 0.226, attack: 0.006, decay: 0.32, pan: p, filt: { type: 'bandpass', f: 700, Q: 1.6 } });
-  playTone({ type: 'sine', f0: 466, f1: 392, peak: 0.126, attack: 0.008, decay: 0.28, delay: 0.03, pan: p });
-  playBuffer('orrery-tick', 0.35, p, 0.92);
+  scheduleCloseBedDuck();                       // -3.5 dB on L1 beds + day music + rest-composed ambience, ~0.6 s
+  // +10 dB vs 0013 / 078f108 isolated close (0014 was +8; another +2 so it reads over the ducked bed)
+  playNoiseBurst({ peak: 0.378, attack: 0.004, decay: 0.09, pan: p, f: 1600, Q: 3.2 });
+  playTone({ type: 'triangle', f0: 311, f1: 233, peak: 0.284, attack: 0.006, decay: 0.32, pan: p, filt: { type: 'bandpass', f: 700, Q: 1.6 } });
+  playTone({ type: 'sine', f0: 466, f1: 392, peak: 0.158, attack: 0.008, decay: 0.28, delay: 0.03, pan: p });
+  playBuffer('orrery-tick', 0.44, p, 0.92);
   startFingerHold(p);
 }
 
@@ -1324,7 +1398,7 @@ function buildL1() { // stage 1: volume bus, birds, meadow air
   if (L1.teardownTimer) { clearTimeout(L1.teardownTimer); L1.teardownTimer = 0; }
   if (L1.nodes || !ctx || !bedBus) return L1.nodes;
   const n = L1.nodes = { oscs: [], lastBirds: 0, dreadBuilt: false, tensionBuilt: false };
-  n.vol = l1g(readMusicVol()); n.vol.connect(bedBus);
+  n.vol = l1g(readMusicVol()); n.vol.connect(ensureBedCueDuck());
   n.atmos = l1g(role === 'rest' ? L1_REST_DUCK : 1); n.atmos.connect(n.vol);
   // birds: loop (or synth chirps) -> LPF closes as they go quiet -> gain
   n.birdsLpf = l1bq('lowpass', 12000, 0.6); n.birdsGain = l1g(0); n.birdsLpf.connect(n.birdsGain); n.birdsGain.connect(n.atmos);
@@ -1579,6 +1653,7 @@ function l1Reset(fadeSec) {
   const fade = fadeSec == null ? 0.6 : clamp(num(fadeSec, 0.6), 0, 10);
   const was = l1Active();
   l1Log('l1Reset', [fade], was);
+  releaseCloseBedDuck(fade);
   L1.birds = 0; L1.dread = 0; L1.resolved = false; L1.resolveAt = -1e9;
   ORBIT.mode = 'hidden'; ORBIT.intensity = 0; ORBIT.inLee = false;
   if (!was || !ensureReady()) return;
@@ -1848,6 +1923,9 @@ export function init(context, out, opts = {}) {
   musicMuteOverride = null;
   fingerStirBus = null;
   fingerHoldNodes = null;
+  if (closeDuckTimer) { clearTimeout(closeDuckTimer); closeDuckTimer = 0; }
+  closeDuckUntil = 0;
+  bedCueDuck = null;
   paused = false;
   heartbeatRaf = null;
   buildSfxChain(sfxOut);
@@ -2020,8 +2098,11 @@ const api = {
       gains: n ? { vol: r(n.vol.gain), atmos: r(n.atmos.gain), birds: r(n.birdsGain.gain), birdsLpf: Math.round(n.birdsLpf.frequency.value), air: r(n.airGain.gain),
         under: n.dreadBuilt ? r(n.underGain.gain) : 0, dread: n.dreadBuilt ? r(n.dreadMaster.gain) : 0, dreadLpf: n.dreadBuilt ? Math.round(n.dreadLpf.frequency.value) : 0,
         v2: n.dreadBuilt ? r(n.v2.gain) : 0, v3: n.dreadBuilt ? r(n.v3Level.gain) : 0,
-        pulse: n.tensionBuilt ? r(n.pulseGain.gain) : 0, tAir: n.tensionBuilt ? r(n.airTGain.gain) : 0 } : null,
-      musicInsert: musicInsert ? { lpf: Math.round(musicInsert.lpf.frequency.value), gain: r(musicInsert.gain.gain) } : null,
+        pulse: n.tensionBuilt ? r(n.pulseGain.gain) : 0, tAir: n.tensionBuilt ? r(n.airTGain.gain) : 0,
+        bedDuck: bedCueDuck ? r(bedCueDuck.gain) : 1 } : null,
+      musicInsert: musicInsert ? { lpf: Math.round(musicInsert.lpf.frequency.value), gain: r(musicInsert.gain.gain), cueDuck: musicInsert.cueDuck ? r(musicInsert.cueDuck.gain) : 1 } : null,
+      closeDuck: currentCloseDuckMul(),
+      bedDuck: bedCueDuck ? r(bedCueDuck.gain) : 1,
       orbit: { mode: ORBIT.mode, intensity: +ORBIT.intensity.toFixed(3), az: ORBIT.az, u: ORBIT.u, inLee: ORBIT.inLee, built: !!ORBIT.nodes,
         drain: ORBIT.nodes ? r(ORBIT.nodes.master.gain) : 0, warm: ORBIT.nodes ? r(ORBIT.nodes.warm.gain) : 0, vol: ORBIT.nodes && ORBIT.nodes.vol ? r(ORBIT.nodes.vol.gain) : 0,
         pan: ORBIT.nodes && ORBIT.nodes.pan ? r(ORBIT.nodes.pan.pan) : 0,

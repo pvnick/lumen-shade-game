@@ -109,7 +109,7 @@ Prefer an explicit kind (`hourgate-close`, `bridge-fade`, `pool-leave`, `bough-h
 | `setGazePan(pan)` | If you have a pan value separate from `setGaze`. `onMoverTelegraph` already pans one-shots from `dir`. |
 | `setOrbit(mode, intensity, az, u)` | L1 orbit-phase bed, ~10 Hz. `mode` is `'hidden'`, `'smudge'` or `'full'`; `intensity` 0..1; `az` degrees (0=east, 90=north, 180=west); `u` 0..1 along the current motion leg. No-op on every other level (until First Light hooks have run). Patch `0008`. |
 | `onSundialMark(label, f)` | Once when the clock crosses a `def.marks` `f`. East Ridge stays keyed off `/ridge/i` (`orrery-tick`, patch `0008`). After `0011`, `Clear` gets a quieter Crossing-family tick and `Go` a softer tick plus a soft veil release; Crossing and Lee stay silent. |
-| `onShadeFinger(phase, pan?)` | L1 linger-hand grab (and the Stile cutscene reach). `phase` is `'stir'`, `'close'` or `'release'`. Optional `pan` −1..1. Patch `0013`; mix pass `0014` (close +8 dB, release +4 dB, stir tail ducked, quiet hold shimmer scheduled 0.70 s after close — no new hook). |
+| `onShadeFinger(phase, pan?)` | L1 linger-hand grab (and the Stile cutscene reach). `phase` is `'stir'`, `'close'` or `'release'`. Optional `pan` −1..1. Patch `0013`; mix passes `0014` and `0015` (close +10 dB vs 0013, a −3.5 dB / ~0.6 s duck of L1 beds and day music under the close, hold shimmer ~3–4 dB over the bed in 400 Hz–2 kHz). |
 
 ## Files in this folder
 
@@ -162,7 +162,7 @@ Nothing here needs game code except the patches listed under "Game patches". Cop
 | `0004-ios-unlock-latch.patch` | `touch.js` | The one-shot unlock no longer latches before the context really runs (iOS needs `touchend` or `click`). |
 | `0005-footstep-surfaces-no-repeat.patch` | `sfx.js` | `sfx.footstep(surface)` takes any terrain name (`meadow, flowers, dirt, path, sand, moss, gravel, cobble, bridge, log, puddle, ...`), maps it onto the five footstep files with its own pitch, level and tone, and never repeats the previous variation. `sfxLog` still records `footstep-<file>`. Unknown names play grass. |
 
-`audio/v7/patches/v7-terrain/` holds the same five rebased on `origin/v7-terrain`, where `main.js` and `audio-hooks.js` have moved, plus `0008-l1-orbit-phase-hooks.patch` and `0007-l1-sluice-bell-toll-and-gate-open-cues.patch` (v7-terrain/main only, see below) and `0006-l1-reset-on-trigger-reset.patch` (v7-terrain only): `triggers.js` `reset()` calls `callAudioHook('l1Reset')` and `audio-hooks.js` gets the `l1Reset` no-op default, so a level restart (`reset()` clears `fired`) ends the First Light beds before `b1_dawn` fires again. Verified live on origin/v7-terrain 2436086 with 0001-0006: entering L1 logs `l1Reset() setAmbienceGain(1,1.5) setDreadMotif(0,2)`, and the triggers at z=90, 140, 210 fire `(0,1.5)+(0.35,3)`, `(0.65,2)`, `(0.9,1.5)` as specified. `tools/check-patches.sh` applies every set in order to pristine `origin/release-v7`, `origin/main` and `origin/v7-terrain`, and checks `0009` against `origin/l1-orbit` / 7714cb6 and `0010`/`0011`/`0012` against `origin/main` and `0013`/`0014` against `origin/l1-shade-fingers`, and prints any failure (none at the time of writing). Patch `0009-rest-duck-atmos-and-ambience.patch` is written against `origin/l1-orbit` 7714cb6 (which already has 0007 and 0008). At the time of writing it also applies to current `origin/l1-orbit` and `origin/main` (same `v7audio.js` / `audio.js` context; `bedsBuilt` is preserved).
+`audio/v7/patches/v7-terrain/` holds the same five rebased on `origin/v7-terrain`, where `main.js` and `audio-hooks.js` have moved, plus `0008-l1-orbit-phase-hooks.patch` and `0007-l1-sluice-bell-toll-and-gate-open-cues.patch` (v7-terrain/main only, see below) and `0006-l1-reset-on-trigger-reset.patch` (v7-terrain only): `triggers.js` `reset()` calls `callAudioHook('l1Reset')` and `audio-hooks.js` gets the `l1Reset` no-op default, so a level restart (`reset()` clears `fired`) ends the First Light beds before `b1_dawn` fires again. Verified live on origin/v7-terrain 2436086 with 0001-0006: entering L1 logs `l1Reset() setAmbienceGain(1,1.5) setDreadMotif(0,2)`, and the triggers at z=90, 140, 210 fire `(0,1.5)+(0.35,3)`, `(0.65,2)`, `(0.9,1.5)` as specified. `tools/check-patches.sh` applies every set in order to pristine `origin/release-v7`, `origin/main` and `origin/v7-terrain`, and checks `0009` against `origin/l1-orbit` / 7714cb6 and `0010`/`0011`/`0012` against `origin/main` and `0013`/`0014`/`0015` against `origin/l1-shade-fingers`, and prints any failure (none at the time of writing). Patch `0009-rest-duck-atmos-and-ambience.patch` is written against `origin/l1-orbit` 7714cb6 (which already has 0007 and 0008). At the time of writing it also applies to current `origin/l1-orbit` and `origin/main` (same `v7audio.js` / `audio.js` context; `bedsBuilt` is preserved).
 
 
 ---
@@ -324,6 +324,35 @@ The designed stir envelope is already short (iso audible 0.66–0.89 s), so at +
 Apply at the repo root on `l1-shade-fingers` (0013 already applied): `git apply audio/v7/patches/v7-terrain/0014-l1-shade-finger-mix.patch`. Because `game/audio/v7` is a symlink, that is enough. Tests: `tools/l1-offline-test.mjs` checks stir decay before close, the lifted close and release stay under −6 dBFS, and the hold shimmer is audible but quieter than the close, all with music muted.
 
 Measured offline after 0014 (sfx bus, 150 Hz HPF, music muted): stir RMS −34.2 dBFS / peak −18.0 (shorter envelope than 0013; peak about the same); close −26.8 / −14.6 (exactly +8.0 dB RMS vs 0013's −34.8 / −22.5); hold shimmer −43.0 / −30.7 (about 16 dB under the close, mid-band, enough to tint the drain without competing); release −33.5 / −19.0 (about +3 to +4 dB vs 0013's −36.7 / −22.7). Render peak −10.2 dBFS. All stay under −6 dBFS. The stir tail before close is −91 dBFS (down from the stir body by more than 50 dB).
+
+## L1 shade-finger mix pass: patch `0015`
+
+**Playtest finding (preview `l1-shade-fingers` @ ae537b4, Pixel 7 recapture of 0014, report on `playtest` 2d130e9):** timing intact, no doubles or clips, take peak −9.2 dBFS (ffmpeg true peak −9.6). In the 300 Hz–4 kHz band of the real grab, close went from −35.1 to −30.9 dBFS (+4.2 vs 078f108) and only +0.9 dB over the bump before it. Isolated close +7.0 dB, release +3.8 dB. The hold shimmer existed but sat under the bed and was effectively inaudible.
+
+`game/audio/v7` is still a symlink to `../../audio/v7`, so this is a `v7audio.js`-only change (no new hooks). Patch `0015` is written against current `origin/l1-shade-fingers` (ae537b4 / stamp `3ed5c02`, which already has 0014).
+
+ffmpeg of `playtest/preview56a7053/audio/mix.wav` (10.304 s, 48 kHz stereo, one idle grab at the spine oak, master-bus tap). Integrated −27.0 LUFS, LRA 1.5 LU, true peak −9.6 dBFS. Mix local time, stir hook ≈ 1.50 s (left-panned mid onset), close 3.90, hold 4.61, release 6.60.
+
+| Phase window | Momentary LUFS | RMS dBFS | 300 Hz–4 kHz | 400 Hz–2 kHz |
+|---|---|---|---|---|
+| Bed (0.20–1.20) | −32.2 | −36.7 | −40.7 | −41.0 |
+| Stir attack | −24.7 | −27.1 | −34.7 | −36.2 |
+| Stir tail (last 0.5 s) | −29.9 | −34.0 | −39.0 | −39.3 |
+| Close attack (0–0.35 s) | −25.6 | −27.0 | −29.9 | −30.3 |
+| Hold mid | −27.7 | −28.3 | −38.2 | −38.7 (+2.3 dB over the bed; not a clear mid cue) |
+| Release attack | −26.5 | −26.7 | −33.1 | −39.6 |
+
+Playtesting's 300 ms peak figures (300 Hz–4 kHz) are the ones to compare against 078f108: close −30.9, bump −31.8 (+0.9), hold −34.7. The close already cleared the designed stir tail (last 0.5 s of stir is −6.1 dB under the stir peak). The remaining problem is the bed under the sting, and a shimmer that does not clear the bed's 400–500 Hz energy.
+
+| Patch | Files | What |
+|---|---|---|
+| `v7-terrain/0015-l1-shade-finger-close-duck.patch` (against `origin/l1-shade-fingers` ae537b4 / current tip). Does not apply to `origin/main`. | `audio/v7/v7audio.js` only | Close sting +2 dB on top of 0014 (about +10 dB vs 0013). A dedicated `bedCueDuck` / music-insert `cueDuck` ramps the L1 beds and day theme −3.5 dB for ~0.6 s under the close (0.10 s in, 0.38 s hold, 0.20 s back), sitting after music volume/mute and the rest-role atmos duck, and before the shade muffler. `music.ambience` is composed as `restMul * closeDuck` via `setAmbienceDuck` (does not write `bus.gain` or `master.gain`). Hold shimmer moved to a narrower ~1.3 kHz band and lifted to sit about 3–4 dB over the bed in 400 Hz–2 kHz. No new assets, no ElevenLabs spend, no new hook. |
+
+Apply at the repo root on `l1-shade-fingers` (0014 already applied): `git apply audio/v7/patches/v7-terrain/0015-l1-shade-finger-close-duck.patch`. Because `game/audio/v7` is a symlink, that is enough.
+
+Measured offline after 0015 (sfx bus, 150 Hz HPF): close RMS −24.9 dBFS / peak −12.6 (exactly +2.0 dB vs 0014's −26.8 / −14.6); in context with L1 beds up, close peak −12.3 dBFS, under −6. Isolated hold shimmer 400 Hz–2 kHz −38.6 dBFS; with L1 beds it sits **+3.9 dB** over the bed in that band (hold −35.5, bed −39.4). The −3.5 dB bed duck is 0.668 during the close window and returns to 1 as hold begins; mute stays down; rest-role atmos stays 0.78 and ambience is `0.78 × 0.668`. Render peak −9.7 dBFS.
+
+Predicted in-grab 300 Hz–4 kHz close (using playtest bed −32.5 and isolated close −31.7, then +2 dB on the cue and −3.5 dB on the bed): combined about −28.8 dBFS, **+3.0 dB** over the unducked bump (−31.8) and **+7.2 dB** over the ducked bed, vs 0014's +0.9 dB close-vs-bump. Predicted hold 400 Hz–2 kHz on the recapture bed (−41.0) is about **+4.4 dB**.
 
 ## Level 1 (First Light): `setAmbienceGain`, `setDreadMotif`, `onRelightResolve`
 

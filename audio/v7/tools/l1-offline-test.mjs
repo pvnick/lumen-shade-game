@@ -16,8 +16,12 @@ const out = await p.evaluate(async ({ base }) => {
   chk(m.default.l1.orbit.mode === 'full' && m.default.l1.orbit.intensity === 0.8, 'pre-init setOrbit keeps state');
   m.hooks.setDreadMotif(0, 0); m.hooks.setAmbienceGain(0, 0); m.hooks.l1Reset();
   m.hooks.setAmbienceGain(1, 1); m.hooks.setDreadMotif(0.65, 2);
-  const ctx = new OfflineAudioContext(1, SR * 46, SR); let pan146 = 0, played0 = 0; const bus = ctx.createGain(); bus.connect(ctx.destination);
+  const ctx = new OfflineAudioContext(1, SR * 52, SR); let pan146 = 0, played0 = 0; const bus = ctx.createGain(); bus.connect(ctx.destination);
   m.init(ctx, bus); await m.loadSamples(base + 'audio/v7/'); await m.loadL1Samples();
+  const insert = m.getMusicInsert();
+  if (insert && insert.output) {
+    const silent = ctx.createGain(); silent.gain.value = 0; insert.output.connect(silent); silent.connect(ctx.destination);
+  }
   const at = (t, f) => ctx.suspend(t).then(() => { f(); ctx.resume(); });
   at(0.5, () => { const s = m.default.l1; chk(s.built && s.stages[1] && s.stages[2], 'init rebuilds from pre-init state, all three stages at dread 0.65'); });
   at(3, () => { m.hooks.setDreadMotif(0.9, 0); m.hooks.onRelightResolve(); m.hooks.setAmbienceGain(0.35, 1); m.hooks.setDreadMotif(0.2, 2); });
@@ -118,12 +122,56 @@ const out = await p.evaluate(async ({ base }) => {
     played0 = m.default.stats.played;
     m.hooks.onShadeFinger('close', -0.4);
   });
-  at(33.3, () => { chk(m.default.stats.played > played0, 'finger close sting plays'); });
+  at(33.3, () => {
+    chk(m.default.stats.played > played0, 'finger close sting plays');
+    const s = m.default.l1;
+    chk(Math.abs(s.bedDuck - 0.668) < 0.05, 'close ducks beds -3.5 dB even while music is muted: ' + s.bedDuck);
+    chk(s.orbit.vol < 0.02, 'close duck does not lift mute (orbit vol stays 0): ' + s.orbit.vol);
+  });
+  at(33.95, () => {
+    chk(m.default.l1.bedDuck > 0.95, 'bed cue-duck has returned to 1 after the close window (muted): ' + m.default.l1.bedDuck);
+  });
   at(35.30, () => {
     played0 = m.default.stats.played;
     m.hooks.onShadeFinger('release', -0.4);
   });
   at(35.45, () => { chk(m.default.stats.played > played0, 'finger release exhale plays'); });
+  at(37.0, () => {
+    m.default.setMusicMute(false);
+    m.hooks.setOrbit('hidden', 0, 180, 0);
+    m.hooks.setAmbienceGain(1, 0);
+    m.hooks.setDreadMotif(0.35, 0);
+    m.hooks.setRoomRole('default');
+  });
+  at(38.0, () => {
+    const s = m.default.l1;
+    chk(s.gains.vol > 0.9, 'music unmute restores L1 vol before the close-duck-in-context test: ' + s.gains.vol);
+    chk(Math.abs(s.gains.atmos - 1) < 0.05, 'atmos is unducked before close: ' + s.gains.atmos);
+    chk(s.bedDuck > 0.95, 'bed cue-duck is 1 before close: ' + s.bedDuck);
+    m.hooks.onShadeFinger('close', 0);
+  });
+  at(38.20, () => {
+    const s = m.default.l1;
+    chk(Math.abs(s.bedDuck - 0.668) < 0.05, 'close ducks L1 beds by -3.5 dB in context: ' + s.bedDuck);
+    chk(s.musicInsert && Math.abs(s.musicInsert.cueDuck - 0.668) < 0.05, 'close ducks the day-music insert by -3.5 dB: ' + JSON.stringify(s.musicInsert));
+    chk(Math.abs(s.gains.atmos - 1) < 0.05, 'close duck does not write the rest-role atmos gain: ' + s.gains.atmos);
+    chk(s.gains.vol > 0.9, 'close duck does not write music volume/mute: ' + s.gains.vol);
+  });
+  at(39.10, () => {
+    chk(m.default.l1.bedDuck > 0.95, 'bed cue-duck returns to 1 as hold begins: ' + m.default.l1.bedDuck);
+  });
+  at(41.0, () => { m.hooks.setRoomRole('rest'); });
+  at(42.6, () => {
+    chk(Math.abs(m.default.l1.gains.atmos - 0.78) < 0.03, 'rest duck is 0.78 before a close during rest: ' + m.default.l1.gains.atmos);
+    m.hooks.onShadeFinger('close', 0);
+  });
+  at(42.75, () => {
+    const s = m.default.l1;
+    chk(Math.abs(s.gains.atmos - 0.78) < 0.02, 'close duck leaves the rest-role atmos at 0.78: ' + s.gains.atmos);
+    chk(Math.abs(s.bedDuck - 0.668) < 0.05, 'close still ducks beds during rest: ' + s.bedDuck);
+    const last = ducks[ducks.length - 1];
+    chk(last && Math.abs(last[0] - 0.78 * 0.668) < 0.02, 'ambience duck composes rest * close (-3.5 dB): ' + JSON.stringify(ducks.slice(-3)));
+  });
   const buf = await ctx.startRendering(); const a = buf.getChannelData(0); let nan = 0, pk = 0; for (const v of a) { if (!isFinite(v)) nan++; pk = Math.max(pk, Math.abs(v)); }
   chk(nan === 0 && pk < 0.6, 'render NaN-free, peak ' + pk.toFixed(3));
   const rms = (t0, t1) => { let s = 0, n = 0, pk = 0; const a0 = Math.floor(t0 * SR), a1 = Math.min(a.length, Math.floor(t1 * SR)); for (let i = a0; i < a1; i++) { const v = a[i]; s += v * v; n++; pk = Math.max(pk, Math.abs(v)); } return { rms: n ? Math.sqrt(s / n) : 0, peak: pk }; };
@@ -138,6 +186,35 @@ const out = await p.evaluate(async ({ base }) => {
   chk(closeR.rms > 1e-3 && closeR.peak > 0.04 && closeR.peak < 0.5, 'finger close sting audible and under -6 dBFS: RMS ' + closeR.rms.toFixed(6) + ' (' + db(closeR.rms) + ' dBFS), peak ' + db(closeR.peak) + ' dBFS');
   chk(holdR.rms > muted.rms * 8 && holdR.rms < closeR.rms / 2, 'quiet hold shimmer on the sfx bus while music is muted: RMS ' + holdR.rms.toFixed(6) + ' (' + db(holdR.rms) + ' dBFS), peak ' + db(holdR.peak) + ' dBFS');
   chk(relR.rms > 8e-4 && relR.peak < 0.5, 'finger release exhale audible and under -6 dBFS: RMS ' + relR.rms.toFixed(6) + ' (' + db(relR.rms) + ' dBFS), peak ' + db(relR.peak) + ' dBFS');
+  const biquad = (type, f, Q) => {
+    const w = 2 * Math.PI * f / SR, a = Math.sin(w) / (2 * Q), c = Math.cos(w);
+    if (type === 'hp') return { b0: (1 + c) / 2, b1: -(1 + c), b2: (1 + c) / 2, a1: -2 * c, a2: 1 - a, a0: 1 + a };
+    return { b0: (1 - c) / 2, b1: 1 - c, b2: (1 - c) / 2, a1: -2 * c, a2: 1 - a, a0: 1 + a };
+  };
+  const applyBiquad = (x, c) => {
+    let x1 = 0, x2 = 0, y1 = 0, y2 = 0; const y = new Float32Array(x.length);
+    for (let i = 0; i < x.length; i++) {
+      const yn = (c.b0 * x[i] + c.b1 * x1 + c.b2 * x2 - c.a1 * y1 - c.a2 * y2) / c.a0;
+      x2 = x1; x1 = x[i]; y2 = y1; y1 = yn; y[i] = yn;
+    }
+    return y;
+  };
+  const bandRms = (t0, t1, fLo, fHi) => {
+    const a0 = Math.max(0, Math.floor(t0 * SR)), a1 = Math.min(a.length, Math.floor(t1 * SR));
+    const sl = a.slice(a0, a1);
+    const y = applyBiquad(applyBiquad(sl, biquad('hp', fLo, 0.7)), biquad('lp', fHi, 0.7));
+    let s = 0; for (const v of y) s += v * v;
+    return s && y.length ? Math.sqrt(s / y.length) : 0;
+  };
+  const holdBand = bandRms(34.10, 34.90, 400, 2000);
+  chk(holdBand > 2e-3, 'isolated hold shimmer is mid-band (400 Hz–2 kHz): RMS ' + holdBand.toFixed(6) + ' (' + db(holdBand) + ' dBFS)');
+  const bedBand = bandRms(37.50, 37.95, 400, 2000);
+  const holdCtx = bandRms(39.20, 40.00, 400, 2000);
+  const over = bedBand > 1e-6 ? 20 * Math.log10(holdCtx / bedBand) : 0;
+  chk(bedBand > 1e-4, 'L1 beds audible in 400 Hz–2 kHz before close: ' + db(bedBand) + ' dBFS');
+  chk(over >= 2.0 && over <= 8.0, 'hold shimmer sits about 3–4 dB over the bed in 400 Hz–2 kHz: ' + over.toFixed(1) + ' dB (hold ' + db(holdCtx) + ', bed ' + db(bedBand) + ')');
+  const closeCtx = rms(38.05, 38.50);
+  chk(closeCtx.peak < 0.5, 'close in context stays under -6 dBFS: peak ' + db(closeCtx.peak) + ' dBFS, RMS ' + db(closeCtx.rms) + ' dBFS');
   return r;
 }, { base: url });
 await b.close(); server.close();

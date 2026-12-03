@@ -5,7 +5,7 @@ for base in origin/release-v7 origin/main origin/v7-terrain; do
   PD=audio/v7/patches; [ $base = origin/v7-terrain ] && PD=audio/v7/patches/v7-terrain
   T=$(mktemp -d); git archive $base game | tar -x -C $T; (cd $T && git init -q .)
   for p in $PD/*.patch; do
-    case "$p" in *0009-*|*0010-*|*0011-*|*0012-*|*0013-*|*0014-*) continue;; esac   # 0009 is l1-orbit; 0010-0012 are origin/main; 0013/0014 are l1-shade-fingers (see below)
+    case "$p" in *0009-*|*0010-*|*0011-*|*0012-*|*0013-*|*0014-*|*0015-*) continue;; esac   # 0009 is l1-orbit; 0010-0012 are origin/main; 0013-0015 are l1-shade-fingers (see below)
     (cd $T && git apply "/workspace/lumen-audio-repo/$p" 2>&1 | head -3 | sed "s|^|[$base] $p: |")
   done
   rm -rf $T
@@ -39,9 +39,15 @@ for base in 923870b c2efc99; do
   (cd $T && git apply --check /workspace/lumen-audio-repo/audio/v7/patches/v7-terrain/0013-*.patch 2>&1 | head -3 | sed "s|^|[$base] 0013: |")
   rm -rf $T
 done
-# 0014 (shade-finger mix pass) is against current origin/l1-shade-fingers (078f108 / tip).
-for base in origin/l1-shade-fingers 078f108; do
+# 0014 (shade-finger mix pass) is against the pre-0014 preview (078f108). Current tip already has 0014 (ae537b4).
+for base in 078f108; do
   T=$(mktemp -d); git archive $base audio game | tar -x -C $T
   (cd $T && git apply --check /workspace/lumen-audio-repo/audio/v7/patches/v7-terrain/0014-*.patch 2>&1 | head -3 | sed "s|^|[$base] 0014: |")
+  rm -rf $T
+done
+# 0015 (close-bed duck + shimmer lift) is against current origin/l1-shade-fingers (ae537b4 / tip).
+for base in origin/l1-shade-fingers ae537b4; do
+  T=$(mktemp -d); git archive $base audio game | tar -x -C $T
+  (cd $T && git apply --check /workspace/lumen-audio-repo/audio/v7/patches/v7-terrain/0015-*.patch 2>&1 | head -3 | sed "s|^|[$base] 0015: |")
   rm -rf $T
 done; echo checked
