@@ -66,9 +66,10 @@ for (const s of r1) {
   check(!s.csVisible, `L1 f=${s.f}: fixed Counter-Sun prop hidden`);
   check(s.dev < 2e-3, `L1 f=${s.f}: sky bad-sun direction == orbitAt (dev ${s.dev.toExponential(1)})`);
 }
-// anti-light: negative while draining
-const al = await p.evaluate(() => { const G = __game; G.clockT = 0.55 * G.DAY; G.step(1 / 60, 1); let l = null; G.world.group.traverse(n => { if (n.isDirectionalLight && n.intensity < 0) l = n.intensity; }); return { neg: l, active: G.world.v7.antiSun.active }; });
-check(!al.active || (al.neg !== null && al.neg < 0), `L1 anti-light subtracts while the bad sun drains (intensity ${al.neg})`);
+// inverse bad sun (v7.2.3): no negative scene light any more; a violet GradeShader shade eases in while it drains
+const al = await p.evaluate(() => { const G = __game; G.clockT = 0.55 * G.DAY; G.step(1 / 60, 150); let l = null; G.world.group.traverse(n => { if (n.isDirectionalLight && n.intensity < 0) l = n.intensity; }); return { neg: l, active: G.world.v7.antiSun.active, shade: G.world.v7.antiSun.shade }; });
+check(al.neg === null, `L1 has no negative (subtractive) light (found ${al.neg})`);
+check(!al.active || al.shade > 0.5, `L1 violet shade is up while the bad sun drains (shade ${al.shade.toFixed(2)})`);
 // Act 1 light samples (gameplay intensity 0): identical to the 7714cb6 / v7.1 baseline. Visual disc only.
 const ACT1_LIGHT = [
   { f: 0.08, lx: 0, lz: 20, rate: 30, good: 1, evil: 0, extra: 0, expG: 1, expE: 0 },
