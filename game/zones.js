@@ -970,6 +970,13 @@ export function createZones(K, w, zoneSpecs, origin, ctx, umbralWallBoxes = [], 
           if (z._terrainY) staticWallItems.push({ id: z.id, rect: [cx, cz, bw, bd, yaw, z.visY, 0.12] });
           else if (z.visY === 0) staticWallItems.push({ id: z.id, rect: [cx, cz, bw, bd, yaw] });
           else staticWallItems.push({ id: z.id, rect: [cx, cz, bw, bd, yaw, z.visY, 0.12] });
+        } else if (z.windows.length === 1 && z.id === 'act3RidgeGate') {
+          // act3RidgeGate only: merge into the shared umbralBand (0 extra draw calls). act3LateGate stays
+          // on the existing window-band-fx + setOn path (it is a much larger 30x38 m rect).
+          // Visibility is the rect's win0..win1, driven by setF(ck.f) from inDayWindows' inclusive rule.
+          const [w0, w1] = z.windows[0];
+          staticWallItems.push({ id: z.id, rect: [cx, cz, bw, bd, yaw, z.visY, 0.12, w0, w1] });
+          z.visKind = 'merged-window-band';
         } else {
           const band = fx.umbralBand([[cx, cz, bw, bd, yaw]], { y: z.visY, h: 0.12, veil: 1.5, motes: true, groundAt: z._terrainY && w.terrain ? (x, zz) => w.terrain.groundAt(x, zz) : null });
           w.group.add(band.object);
@@ -1096,6 +1103,7 @@ export function createZones(K, w, zoneSpecs, origin, ctx, umbralWallBoxes = [], 
       const r = it.rect;
       recordVis(it.id, r[0], r[1], r[2], r[3], r[4] || 0, 'slab');
     }
+    if (staticWallBand.setF) staticWallBand.setF(w.startF ?? 0);
   }
 
   function clockAt(t, eclipse) {
@@ -1148,6 +1156,7 @@ export function createZones(K, w, zoneSpecs, origin, ctx, umbralWallBoxes = [], 
   function updateVisuals(t, sw, eclipse = false, swell = 0) {
     const ck = clockAt(t, eclipse);
     const tw = ck.tw;
+    if (staticWallBand && staticWallBand.setF) staticWallBand.setF(ck.f);
 
     for (let i = 0; i < list.length; i++) {
       const z = list[i];

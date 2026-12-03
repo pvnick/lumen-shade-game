@@ -432,6 +432,7 @@ export function makeWallExtras(K, w, quality, { zones = [], waters = [], edges =
     };
     for (const z of zones) {
       if (z.kind !== 'wall' || z.mech !== 'static' || !z.shape || z.shape.type !== 'box') continue;
+      if (z.id === 'act3RidgeGate') continue;   // ART-L1.md v7.1.4: no dressing on the ridge-gate footprint
       const { x, z: zc, w: zw, d: zd } = z.shape, hx = zw / 2, hz = zd / 2;
       const isHedge = /hedge/i.test(z.id);
       if (isHedge) {

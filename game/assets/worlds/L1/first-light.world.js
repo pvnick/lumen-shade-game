@@ -432,6 +432,39 @@ export function applyDriftHedgeV713(zones) {
   });
 }
 
+
+// v7.1.4 (design/levels af78c98, ART-L1.md): inject act3RidgeGate so the merged umbralBand can draw it
+// even if w.def still has a stale zone list. Idempotent. Also syncs driftCloudFront mech (veil already follows len).
+export const ACT3_RIDGE_GATE_V714 = Object.freeze({
+  id: 'act3RidgeGate', kind: 'wall', mech: 'static', windows: [[0, 0.52]],
+  telegraph: { lead: 2.75 }, shape: { type: 'box', x: 0, z: 241, w: 24.0, d: 9.0 },
+});
+export const DRIFT_CLOUD_V714 = Object.freeze({ type: 'cloud', axis: 'z', from: 208, dir: -1, speed: 2.0, len: 16, period: 32, phase: 22, count: 1 });
+export function applyL1ArtV714(zones) {
+  let list = applyDriftHedgeV713(zones || []);
+  const want = ACT3_RIDGE_GATE_V714;
+  const i = list.findIndex((z) => z.id === 'act3RidgeGate');
+  if (i < 0) {
+    const at = list.findIndex((z) => z.id === 'act3LateGate');
+    list = list.slice();
+    list.splice(at < 0 ? list.length : at, 0, { ...want, shape: { ...want.shape }, windows: want.windows.map((w) => w.slice()), telegraph: { ...want.telegraph } });
+  } else {
+    const z = list[i], s = z.shape || {};
+    const ok = s.x === want.shape.x && s.z === want.shape.z && s.w === want.shape.w && s.d === want.shape.d
+      && Array.isArray(z.windows) && z.windows.length === 1 && z.windows[0][0] === 0 && z.windows[0][1] === 0.52;
+    if (!ok) {
+      list = list.slice();
+      list[i] = { ...z, kind: 'wall', mech: z.mech || 'static', windows: [[0, 0.52]], shape: { ...s, type: 'box', x: 0, z: 241, w: 24.0, d: 9.0 } };
+    }
+  }
+  return list.map((z) => {
+    if (z.id !== 'driftCloudFront' || !z.mech) return z;
+    const m = z.mech;
+    if (m.len === 16 && m.period === 32) return z;
+    return { ...z, mech: { ...m, ...DRIFT_CLOUD_V714 } };
+  });
+}
+
 export function buildWorld(K, w, B, opts = {}) {
   const { THREE } = K;
   const quality = opts.quality || K.rawQuality || (typeof window !== 'undefined' && window.__game?.quality) || K.quality || 'high';
@@ -439,7 +472,7 @@ export function buildWorld(K, w, B, opts = {}) {
   const OX = B?.OX ?? spec?.origin?.[0] ?? w.def?.origin?.[0] ?? 21000;
   const OZ = B?.OZ ?? spec?.origin?.[1] ?? w.def?.origin?.[1] ?? 0;
   // Move stale driftHedgeW before attachV7/createZones (which reads w.def.zones) so the merged umbral band is honest.
-  if (w.def && w.def.zones) w.def.zones = applyDriftHedgeV713(w.def.zones);
+  if (w.def && w.def.zones) w.def.zones = applyL1ArtV714(w.def.zones);
 
   // 1) Exact heightfield + bounds + metadata from L1.json (or legacy grid fallback)
   let builtData;
@@ -590,7 +623,7 @@ export function buildWorld(K, w, B, opts = {}) {
   //     gates / clouds / latch are swapped once attachV7 has built them (first tick). Colliders are untouched.
   const wallHook = makeWallHook(K, w, quality);
   w.artWallGeo = wallHook;
-  const wallExtras = makeWallExtras(K, w, quality, { zones: applyDriftHedgeV713(spec?.zones || w.def?.zones || []), waters: L1_WATERS, edges: waterEdges, origin: [OX, OZ] });
+  const wallExtras = makeWallExtras(K, w, quality, { zones: applyL1ArtV714(spec?.zones || w.def?.zones || []), waters: L1_WATERS, edges: waterEdges, origin: [OX, OZ] });
   w.artWallExtra = wallExtras;
   let propsUpgraded = null;
 

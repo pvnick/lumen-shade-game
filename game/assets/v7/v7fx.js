@@ -91,14 +91,19 @@ export class V7FX {
   // Edge contract (pass 2): the slab covers exactly the rect (plus fx.umbral.uSwell on every face during an eclipse), the bright
   // rim line sits 0.03-0.11 m INSIDE the edge, the veil stands on the edge and leans 0.18 m inward at its top, and lamp-ward
   // circles are cut out. So the visible wall is never narrower than the drain and never shows dark outside it.
-  // Returns { object, setOn(k) } — setOn(0..1) fades a moving wall in/out (louvre span closed/open, etc.).
+  // Returns { object, setOn(k), setF(f) } — setOn(0..1) fades a moving wall in/out (louvre span closed/open, etc.).
+  // setF(f) is the day fraction (or -1 at night). A rect may end with win0, win1; those verts are visible only while
+  // win0 <= f <= win1 (same rule as inDayWindows). Always-on rects omit the window (stored as -1). One merged band can
+  // therefore dissolve a windowed wall (act3RidgeGate) with no extra draw calls.
   // Mobile: 1 draw call for the slab + 1 for the veil + 1 for motes, per call (merge many rects into one call).
   umbralBand(rects, o = {}) {
     const T = this.T, y0 = o.y ?? 0, h = o.h ?? 0.12, vh = o.veil ?? 1.5, gAt = o.groundAt || null;
     const P = [], OUT = [], LOC = [], UP = [], IDX = [], VP = [], VOUT = [], VUP = [], VIDX = [], MOTE = [];
     const pushV = (arrP, arrO, arrU, x, y, z, ox, oz, up) => { arrP.push(x, y, z); arrO.push(ox, oz); arrU.push(up); };
+    const WIN = [], VWIN = [], MWIN = [];
     for (const r of rects) {
-      const [cx, cz, w, d, yaw = 0, ry = y0, rh = h] = r, hx = w / 2, hz = d / 2, c = Math.cos(yaw), s = Math.sin(yaw);
+      const [cx, cz, w, d, yaw = 0, ry = y0, rh = h, win0 = -1, win1 = -1] = r, hx = w / 2, hz = d / 2, c = Math.cos(yaw), s = Math.sin(yaw);
+      const w0 = (win0 == null ? -1 : win0), w1 = (win1 == null ? -1 : win1);
       // local (lx, lz) -> world: x = cx + lx c + lz s ; z = cz - lx s + lz c   (three.js rotation.y = yaw convention)
       const W = (lx, lz) => [cx + lx * c + lz * s, cz - lx * s + lz * c];
       const O = (sx, sz) => [sx * c + sz * s, -sx * s + sz * c];
@@ -114,7 +119,7 @@ export class V7FX {
         for (let iu = 0; iu <= nU; iu++) {
           const sx = -1 + 2 * iu / nU, sz = -1 + 2 * jv / nV;
           const [x, z] = W(sx * hx, sz * hz), [ox, oz] = O(Math.abs(sx) > 0.999 ? Math.sign(sx) : 0, Math.abs(sz) > 0.999 ? Math.sign(sz) : 0);
-          pushV(P, OUT, UP, x, baseAt(x, z) + rh, z, ox, oz, 1); LOC.push(sx * hx, sz * hz, hx, hz);
+          pushV(P, OUT, UP, x, baseAt(x, z) + rh, z, ox, oz, 1); LOC.push(sx * hx, sz * hz, hx, hz); WIN.push(w0, w1);
         }
       }
       for (let jv = 0; jv < nV; jv++) for (let iu = 0; iu < nU; iu++) {
@@ -134,14 +139,14 @@ export class V7FX {
             const [x, z] = W(sx * hx, sz * hz);
             const isC = Math.abs(sx) > 0.999 && Math.abs(sz) > 0.999, [ox, oz] = isC ? O(sx, sz) : eo;
             const gy = baseAt(x, z);
-            pushV(P, OUT, UP, x, up ? gy + rh : gy - skirt, z, ox, oz, up); LOC.push(sx * hx, sz * hz, hx, hz);
+            pushV(P, OUT, UP, x, up ? gy + rh : gy - skirt, z, ox, oz, up); LOC.push(sx * hx, sz * hz, hx, hz); WIN.push(w0, w1);
           }
           IDX.push(b, b + 1, b + 2, b, b + 2, b + 3);
           if (vh > 0) {   // veil: a soft dark curtain standing on the slab edge, so the band reads as a wall from a tilted camera
             const vb = VP.length / 3;
             for (const [sx, sz, up] of [[p0[0], p0[1], 0], [p1[0], p1[1], 0], [p1[0], p1[1], 1], [p0[0], p0[1], 1]]) {
               const isC = Math.abs(sx) > 0.999 && Math.abs(sz) > 0.999, [ox, oz] = isC ? O(sx, sz) : eo;
-              const ins = up * 0.18, [x, z] = W(sx * (hx - ins), sz * (hz - ins)); pushV(VP, VOUT, VUP, x, baseAt(x, z) + rh + up * vh, z, ox, oz, up);
+              const ins = up * 0.18, [x, z] = W(sx * (hx - ins), sz * (hz - ins)); pushV(VP, VOUT, VUP, x, baseAt(x, z) + rh + up * vh, z, ox, oz, up); VWIN.push(w0, w1);
             }
             VIDX.push(vb, vb + 1, vb + 2, vb, vb + 2, vb + 3);
           }
@@ -150,40 +155,43 @@ export class V7FX {
       if (o.motes !== false) {   // motes drifting inward from the edges
         const n = Math.min(this.low ? 24 : 80, Math.ceil(w * d / (this.low ? 7 : 2.5)));
         const cy = baseAt(cx, cz) + rh;
-        for (let i = 0; i < n; i++) MOTE.push(cx, cz, hx, hz, yaw, Math.random(), cy);
+        for (let i = 0; i < n; i++) { MOTE.push(cx, cz, hx, hz, yaw, Math.random(), cy); MWIN.push(w0, w1); }
       }
     }
     const g = new T.BufferGeometry();
     g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('aOut', new T.Float32BufferAttribute(OUT, 2));
-    g.setAttribute('aLoc', new T.Float32BufferAttribute(LOC, 4)); g.setAttribute('aUp', new T.Float32BufferAttribute(UP, 1)); g.setIndex(IDX);
+    g.setAttribute('aLoc', new T.Float32BufferAttribute(LOC, 4)); g.setAttribute('aUp', new T.Float32BufferAttribute(UP, 1));
+    g.setAttribute('aWin', new T.Float32BufferAttribute(WIN, 2)); g.setIndex(IDX);
     g.computeBoundingSphere(); g.boundingSphere.radius += 6;
-    const on = { value: 1 };
-    const uni = { ...this.umbral, ...this._fogU(), uOn: on, uH: { value: h } };
+    const on = { value: 1 }, uF = { value: 0 };
+    const uni = { ...this.umbral, ...this._fogU(), uOn: on, uH: { value: h }, uF };
     if (o.swell === false) uni.uSwell = { value: 0 };   // e.g. the front: its position already includes the rule's eclipse push
     const slabMat = new T.ShaderMaterial({ uniforms: uni, fog: true,
       vertexShader: /* glsl */`
-        uniform float uSwell; uniform float uOn; uniform float uH;
-        attribute vec2 aOut; attribute vec4 aLoc; attribute float aUp;
-        varying vec2 vLoc; varying vec2 vHalf; varying float vUp; varying vec3 vW;
+        uniform float uSwell; uniform float uOn; uniform float uH; uniform float uF;
+        attribute vec2 aOut; attribute vec4 aLoc; attribute float aUp; attribute vec2 aWin;
+        varying vec2 vLoc; varying vec2 vHalf; varying float vUp; varying vec3 vW; varying float vOn;
         #include <fog_pars_vertex>
         void main(){
-          vec3 transformed = position; transformed.xz += aOut * uSwell; transformed.y -= (1.0 - uOn) * aUp * uH;
+          float win = (aWin.x < -0.5) ? 1.0 : step(aWin.x, uF) * step(uF, aWin.y);
+          vOn = uOn * win;
+          vec3 transformed = position; transformed.xz += aOut * uSwell; transformed.y -= (1.0 - vOn) * aUp * uH;
           vLoc = aLoc.xy + sign(aLoc.xy) * uSwell; vHalf = aLoc.zw + uSwell; vUp = aUp;
           vec4 wp = modelMatrix * vec4(transformed, 1.0); vW = wp.xyz;
           vec4 mvPosition = viewMatrix * wp; gl_Position = projectionMatrix * mvPosition;
           #include <fog_vertex>
         }`,
       fragmentShader: /* glsl */`
-        uniform float uOn;
-        varying vec2 vLoc; varying vec2 vHalf; varying float vUp; varying vec3 vW;
+        varying vec2 vLoc; varying vec2 vHalf; varying float vUp; varying vec3 vW; varying float vOn;
         ${GLSL_UMBRAL}
         #include <fog_pars_fragment>
         void main(){
+          if (vOn < 0.001) discard;
           float edge = min(vHalf.x - abs(vLoc.x), vHalf.y - abs(vLoc.y));
           float lg = lampGap(vW.xz); if (lg < 0.0) discard; edge = min(edge, lg);   // ward circles stay clear, with a rim along them
           vec3 c = umbralSurface(vW.xz, edge);
           c = mix(c * 0.8, c + uRimCol * 0.25, smoothstep(0.75, 1.0, vUp) * (1.0 - step(0.999, vUp)));   // top lip on the sides
-          gl_FragColor = vec4(c, uOn);
+          gl_FragColor = vec4(c, vOn);
           #include <fog_fragment>
         }`,
       transparent: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
@@ -192,25 +200,27 @@ export class V7FX {
     if (vh > 0 && VP.length) {
       const vg = new T.BufferGeometry();
       vg.setAttribute('position', new T.Float32BufferAttribute(VP, 3)); vg.setAttribute('aOut', new T.Float32BufferAttribute(VOUT, 2));
-      vg.setAttribute('aUp', new T.Float32BufferAttribute(VUP, 1)); vg.setIndex(VIDX); vg.computeBoundingSphere(); vg.boundingSphere.radius += 6;
+      vg.setAttribute('aUp', new T.Float32BufferAttribute(VUP, 1)); vg.setAttribute('aWin', new T.Float32BufferAttribute(VWIN, 2)); vg.setIndex(VIDX); vg.computeBoundingSphere(); vg.boundingSphere.radius += 6;
       const veilMat = new T.ShaderMaterial({ uniforms: uni, fog: true, transparent: true, depthWrite: false, side: T.DoubleSide,
         vertexShader: /* glsl */`
-          uniform float uSwell; uniform float uOn; uniform float uTime; attribute vec2 aOut; attribute float aUp; varying float vUp; varying vec3 vW;
+          uniform float uSwell; uniform float uOn; uniform float uTime; uniform float uF; attribute vec2 aOut; attribute float aUp; attribute vec2 aWin; varying float vUp; varying vec3 vW; varying float vOn;
           #include <fog_pars_vertex>
-          void main(){ vec3 transformed = position; transformed.xz += aOut * uSwell;
-            transformed.y -= aUp * (1.0 - uOn) * 1.4;
+          void main(){ float win = (aWin.x < -0.5) ? 1.0 : step(aWin.x, uF) * step(uF, aWin.y); vOn = uOn * win;
+            vec3 transformed = position; transformed.xz += aOut * uSwell;
+            transformed.y -= aUp * (1.0 - vOn) * 1.4;
             vUp = aUp; vec4 wp = modelMatrix * vec4(transformed, 1.0); vW = wp.xyz;
             vec4 mvPosition = viewMatrix * wp; gl_Position = projectionMatrix * mvPosition;
             #include <fog_vertex>
           }`,
         fragmentShader: /* glsl */`
-          uniform float uOn; varying float vUp; varying vec3 vW;
+          varying float vUp; varying vec3 vW; varying float vOn;
           ${GLSL_UMBRAL}
           #include <fog_pars_fragment>
           void main(){
+            if (vOn < 0.001) discard;
             if (lampGap(vW.xz) < 0.0) discard;
             float n = v7n(vec2(vW.x + vW.z, vW.y * 2.0 - uTime * 0.6) * 1.3);
-            float a = pow(1.0 - vUp, 2.0) * (0.75 + 0.25 * n) * uOn;
+            float a = pow(1.0 - vUp, 2.0) * (0.75 + 0.25 * n) * vOn;
             vec3 c = uInkCol * 0.9;
             gl_FragColor = vec4(c, a);
             #include <fog_fragment>
@@ -222,12 +232,13 @@ export class V7FX {
       mg.setAttribute('position', new T.Float32BufferAttribute(new Float32Array(n * 3), 3));
       mg.setAttribute('aRect', new T.Float32BufferAttribute(MOTE.filter((_, i) => i % 7 < 4), 4));
       mg.setAttribute('aYS', new T.Float32BufferAttribute(MOTE.filter((_, i) => i % 7 >= 4), 3));
+      mg.setAttribute('aWin', new T.Float32BufferAttribute(MWIN, 2));
       mg.boundingSphere = g.boundingSphere.clone();
       const mm = new T.ShaderMaterial({ uniforms: { ...uni, uPx: { value: this.low ? 26 : 34 } }, transparent: true, depthWrite: false,
         blending: T.AdditiveBlending,
         vertexShader: /* glsl */`
-          uniform float uTime; uniform float uSwell; uniform float uPx; uniform float uOn; uniform float uPulse; uniform vec4 uLamps[8];
-          attribute vec4 aRect; attribute vec3 aYS; varying float vA;
+          uniform float uTime; uniform float uSwell; uniform float uPx; uniform float uOn; uniform float uPulse; uniform float uF; uniform vec4 uLamps[8];
+          attribute vec4 aRect; attribute vec3 aYS; attribute vec2 aWin; varying float vA;
           float hh(float x){ return fract(sin(x * 91.7) * 43758.5); }
           void main(){
             float s = aYS.y, sp = 0.09 + 0.05 * hh(s * 7.0) + 0.12 * uPulse;
@@ -242,7 +253,8 @@ export class V7FX {
             vec3 wpos = vec3(aRect.x + lp.x * c + lp.y * sn, aYS.z + 0.05 + t * 0.9, aRect.y - lp.x * sn + lp.y * c);
             vec4 mv = viewMatrix * modelMatrix * vec4(wpos, 1.0); gl_Position = projectionMatrix * mv;
             gl_PointSize = uPx * (0.5 + hh(s)) / max(1.0, -mv.z) * 6.0;
-            vA = sin(t * 3.14159) * uOn;
+            float win = (aWin.x < -0.5) ? 1.0 : step(aWin.x, uF) * step(uF, aWin.y);
+            vA = sin(t * 3.14159) * uOn * win;
             for (int i = 0; i < 8; i++) { vec4 L = uLamps[i]; if (L.z > 0.0 && length(wpos.xz - L.xy) < L.z) vA = 0.0; }
           }`,
         fragmentShader: /* glsl */`
@@ -251,7 +263,7 @@ export class V7FX {
             gl_FragColor = vec4(uRimCol * 0.9 * vA * (1.0 - d * 4.0), 1.0); }` });
       const motes = new T.Points(mg, mm); motes.name = 'UmbralBand_Motes'; motes.renderOrder = 3; grp.add(motes);
     }
-    return { object: grp, setOn: k => { on.value = sat(k); grp.visible = on.value > 0.001; } };
+    return { object: grp, setOn: k => { on.value = sat(k); grp.visible = on.value > 0.001; }, setF: f => { uF.value = (f == null || Number.isNaN(f)) ? -1 : f; } };
   }
 
   // umbralWrap(object): re-skin real geometry (Bush/Bush_Flowers hedges, Wall_Block bands, black-twin puffs) in the wall look.
