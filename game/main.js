@@ -3408,7 +3408,13 @@ function animate(dt) {
   // toward a dim ember while he is under it. Cosmetic only (meter / drain untouched).
   grabDim += (((W.fingers && W.fingers.grabbedWorld && state === 'play' && W.fingers.grabbedWorld(P.pos.x, P.pos.z)) ? 0.08 : 1) - grabDim) * Math.min(1, (dt || 0) * 4);
   const mg = m * lampGlowDim * grabDim;
-  if (foto) { foto.setLuminescence(mg, flick); animateFoto(dt, spd); }
+  if (foto) {
+    foto.setLuminescence(mg, flick); animateFoto(dt, spd);
+    // l1-shade-fingers: under a closed hand his body itself is dimmed a further step (setLuminescence rewrites these every
+    // frame, so this never compounds). Cosmetic only.
+    const gk = clamp((1 - grabDim) / 0.92, 0, 1), bm = foto.mats && foto.mats.body;
+    if (gk > 0.001 && bm) { bm.color.multiplyScalar(1 - 0.3 * gk); bm.emissiveIntensity *= 1 - 0.4 * gk; }
+  }
   else {
     fotoMat.emissive.copy(fotoDim).lerp(fotoBright, Math.pow(m, 0.8));
     fotoMat.emissiveIntensity = (0.04 + 1.4 * m) * flick;

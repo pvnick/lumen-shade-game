@@ -544,9 +544,18 @@ export function createShadeFingers(K, w, cfg) {
     const lx = P.pos.x - OX, lz = P.pos.z - OZ;
     let pose;
     if (s.st === 'stir') pose = lerpHand(s.rest, (cine && cine.src === s ? cinePose : stirPose)(s, s.aim), ease(clamp01(s.p)));
-    else if (s.st === 'close') pose = lerpHand(stirPose(s, s.target), closePose(s, s.target), ease(clamp01(s.p)));
+    else if (s.st === 'close') {
+      pose = lerpHand(stirPose(s, s.target), closePose(s, s.target), ease(clamp01(s.p)));
+      // the pool under Foto only fills in as the fingers arrive (last 40 % of the close), so he is covered when the hand
+      // closes over him, not before: the moment Foto goes into shade stays where it was
+      if (pose.pool) pose.pool = { ...pose.pool, r: pose.pool.r * ease(clamp01((s.p - 0.6) / 0.4)) };
+    }
     else if (s.st === 'hold') pose = closePose(s, s.target);
-    else if (s.st === 'retract') pose = lerpHand(s.from || s.rest, s.rest, ease(clamp01(s.p)));
+    else if (s.st === 'retract') {
+      pose = lerpHand(s.from || s.rest, s.rest, ease(clamp01(s.p)));
+      // the pool under Foto lifts off at once (first third of the retract), so release timing is the fingers' as before
+      if (pose.pool) pose.pool = { ...pose.pool, r: pose.pool.r * (1 - ease(clamp01(s.p / 0.3))) };
+    }
     else pose = s.rest;
     s.cur = pose;
     let g = (pose === s.rest) ? s.restGeo : build(pose);

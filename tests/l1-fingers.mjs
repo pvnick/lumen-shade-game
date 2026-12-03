@@ -273,7 +273,24 @@ async function main() {
       out.reachTris = W.fingers.state().find(q => q.id === 'stileOak').tris;
       out.fotoTouched = !!W.fingers.dynHitWorld(G.P.pos.x, G.P.pos.z);
       out.meterDuring = G.meter;
-      G.step(1 / 30, 30 * 4);
+      // pass 4: at full reach (cine t ~ 5.3 s) the fingers run to the VISIBLE edge of the lamp's light and not into it
+      G.step(1 / 30, 40);
+      {
+        const lamp = W.lamps.find(l => l.name === 'Stile Lamp'), LX = lamp.pos.x - OX, LZ = lamp.pos.z, RING = lamp.r;
+        const T = W.fingers.parts().find(q => q.src === 'stileOak').tris, src = W.fingers.sources.find(q => q.id === 'stileOak');
+        const sd = (px, pz, ax, az, bx, bz) => { const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz, t = l2 > 1e-12 ? Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / l2)) : 0; return Math.hypot(px - ax - dx * t, pz - az - dz * t); };
+        let minD = 1e9;
+        for (let i = 0; i < T.length; i += 6) {
+          const ax = T[i], az = T[i + 1], bx = T[i + 2], bz = T[i + 3], cx = T[i + 4], cz = T[i + 5];
+          const d1 = (LX - bx) * (az - bz) - (ax - bx) * (LZ - bz), d2 = (LX - cx) * (bz - cz) - (bx - cx) * (LZ - cz), d3 = (LX - ax) * (cz - az) - (cx - ax) * (LZ - az);
+          const inside = !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0));
+          minD = Math.min(minD, inside ? 0 : Math.min(sd(LX, LZ, ax, az, bx, bz), sd(LX, LZ, bx, bz, cx, cz), sd(LX, LZ, cx, cz, ax, az)));
+        }
+        const tips = src.geo.tips || [];
+        const gaps = []; for (let i = 0; i < tips.length; i += 2) gaps.push(+(Math.hypot(tips[i] - LX, tips[i + 1] - LZ) - RING).toFixed(3));
+        out.ring = { RING, minD: +minD.toFixed(3), tipGaps: gaps, midTipGap: gaps[2], tris: T.length / 6 };
+      }
+      G.step(1 / 30, 30 * 4 - 40);
       out.done = W.cine.done; out.activeAfter = W.cine.active; out.armedAfter = W.fingers.armed;
       // replays never: leave and come back
       G.teleport(OX, G.groundAt(OX, 70) + 0.05, 70); G.step(1 / 30, 10);
@@ -291,6 +308,8 @@ async function main() {
     check(S.started === true, 'reaching the Stile Lamp starts the cutscene');
     check(S.lockedMove < 0.05, `Foto is held still during the cutscene (moved ${S.lockedMove.toFixed(3)} m)`);
     check(S.reachTris > 0 && !S.fotoTouched, `the oak's shadow reaches toward Foto in the cutscene (${S.reachTris} tris) without touching him (lamp ward)`);
+    check(S.ring.tris > 0 && S.ring.minD >= S.ring.RING - 1e-3, `cutscene: no finger triangle enters the lamp's visible light (closest ${S.ring.minD} m vs ring ${S.ring.RING} m)`);
+    check(S.ring.midTipGap >= 0 && S.ring.midTipGap <= 0.15, `cutscene: the middle finger tip meets the visible ring edge (gap ${S.ring.midTipGap} m; tips ${JSON.stringify(S.ring.tipGaps)})`);
     check(S.done && !S.activeAfter && S.armedAfter, 'cutscene ends by itself (~6.8 s) and wakes the fingers');
     check(S.replayed === false, 'cutscene plays once');
     check(S.restarted && S.skipped, 'cutscene is skippable (jump / use / confirm)');
