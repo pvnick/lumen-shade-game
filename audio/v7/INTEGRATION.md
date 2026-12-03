@@ -161,7 +161,7 @@ Nothing here needs game code except the patches listed under "Game patches". Cop
 | `0004-ios-unlock-latch.patch` | `touch.js` | The one-shot unlock no longer latches before the context really runs (iOS needs `touchend` or `click`). |
 | `0005-footstep-surfaces-no-repeat.patch` | `sfx.js` | `sfx.footstep(surface)` takes any terrain name (`meadow, flowers, dirt, path, sand, moss, gravel, cobble, bridge, log, puddle, ...`), maps it onto the five footstep files with its own pitch, level and tone, and never repeats the previous variation. `sfxLog` still records `footstep-<file>`. Unknown names play grass. |
 
-`audio/v7/patches/v7-terrain/` holds the same five rebased on `origin/v7-terrain`, where `main.js` and `audio-hooks.js` have moved, plus `0008-l1-orbit-phase-hooks.patch` and `0007-l1-sluice-bell-toll-and-gate-open-cues.patch` (v7-terrain/main only, see below) and `0006-l1-reset-on-trigger-reset.patch` (v7-terrain only): `triggers.js` `reset()` calls `callAudioHook('l1Reset')` and `audio-hooks.js` gets the `l1Reset` no-op default, so a level restart (`reset()` clears `fired`) ends the First Light beds before `b1_dawn` fires again. Verified live on origin/v7-terrain 2436086 with 0001-0006: entering L1 logs `l1Reset() setAmbienceGain(1,1.5) setDreadMotif(0,2)`, and the triggers at z=90, 140, 210 fire `(0,1.5)+(0.35,3)`, `(0.65,2)`, `(0.9,1.5)` as specified. `tools/check-patches.sh` applies every set in order to pristine `origin/release-v7`, `origin/main` and `origin/v7-terrain`, and checks `0009` against `origin/l1-orbit` / 7714cb6 and `0010`/`0011` against `origin/main`, and prints any failure (none at the time of writing). Patch `0009-rest-duck-atmos-and-ambience.patch` is written against `origin/l1-orbit` 7714cb6 (which already has 0007 and 0008). At the time of writing it also applies to current `origin/l1-orbit` and `origin/main` (same `v7audio.js` / `audio.js` context; `bedsBuilt` is preserved).
+`audio/v7/patches/v7-terrain/` holds the same five rebased on `origin/v7-terrain`, where `main.js` and `audio-hooks.js` have moved, plus `0008-l1-orbit-phase-hooks.patch` and `0007-l1-sluice-bell-toll-and-gate-open-cues.patch` (v7-terrain/main only, see below) and `0006-l1-reset-on-trigger-reset.patch` (v7-terrain only): `triggers.js` `reset()` calls `callAudioHook('l1Reset')` and `audio-hooks.js` gets the `l1Reset` no-op default, so a level restart (`reset()` clears `fired`) ends the First Light beds before `b1_dawn` fires again. Verified live on origin/v7-terrain 2436086 with 0001-0006: entering L1 logs `l1Reset() setAmbienceGain(1,1.5) setDreadMotif(0,2)`, and the triggers at z=90, 140, 210 fire `(0,1.5)+(0.35,3)`, `(0.65,2)`, `(0.9,1.5)` as specified. `tools/check-patches.sh` applies every set in order to pristine `origin/release-v7`, `origin/main` and `origin/v7-terrain`, and checks `0009` against `origin/l1-orbit` / 7714cb6 and `0010`/`0011`/`0012` against `origin/main`, and prints any failure (none at the time of writing). Patch `0009-rest-duck-atmos-and-ambience.patch` is written against `origin/l1-orbit` 7714cb6 (which already has 0007 and 0008). At the time of writing it also applies to current `origin/l1-orbit` and `origin/main` (same `v7audio.js` / `audio.js` context; `bedsBuilt` is preserved).
 
 
 ---
@@ -266,6 +266,21 @@ Optional SOUND-L1 items (design/levels `729c9c4` v7.1.2 and `af78c98` v7.1.4). C
 | `v7-terrain/0011-l1-sundial-clear-and-go-ticks.patch` (against `origin/main` 82606ad; also applies to `origin/audio` `v7audio.js`) | `audio/v7/v7audio.js` | The optional Clear and Go cues above. |
 
 Apply at the repo root on `main`: `git apply audio/v7/patches/v7-terrain/0011-l1-sundial-clear-and-go-ticks.patch`. No new audio files. Tests: `tools/l1-offline-test.mjs` covers Crossing silent, East Ridge tick, Clear tick, Lee silent, Go tick.
+
+
+## Orbit beds follow music volume and mute: patch `0012`
+
+**Playtest finding (v7.2):** the post-win orbit trace bed played through Mute. It measured about −54 dBFS while muted, against −92 dB in v7.1.3.
+
+**Root cause (v7audio.js, not a missing hook):** `buildOrbit()` connected the drain master (via the panner) and the warm layer straight to `bedBus`. The L1 layers go through `L1.nodes.vol`, which `readMusicVol()` / `updateL1Vol()` drive from the volume slider and Mute (same `volume^2` curve as `audio.js`). The orbit drain, the post-win trace, and the warm lee air never saw that gain, so they kept speaking at full bed level. Level-menu pause (`bedBus.gain`) and the 150 Hz phone-band HPF were already downstream and still apply.
+
+The game build on `origin/main` (v7.2.1) does not keep a separate copy of this file: `game/audio/v7` is a symlink to `../../audio/v7`. The patch still goes against that tree so Coder can apply it without merging all of `audio`.
+
+| Patch | Files | What |
+|---|---|---|
+| `v7-terrain/0012-orbit-beds-follow-music-mute.patch` (against `origin/main` 82606ad / v7.2.1; applies on top of 0011) | `audio/v7/v7audio.js` | Dedicated `ORBIT.nodes.vol` after the drain panner and the warm layer, before `bedBus`. `updateL1Vol()` ramps it with the L1 vol node. Mute is honored even in an OfflineAudioContext (`setMusicMute` for tests). Shade muffling and pause are unchanged. |
+
+Apply at the repo root on `main`: `git apply audio/v7/patches/v7-terrain/0012-orbit-beds-follow-music-mute.patch`. No new audio files, no ElevenLabs spend. Tests: `tools/l1-offline-test.mjs` mutes a parked post-win orbit trace and checks the render is silent in that window.
 
 ## Level 1 (First Light): `setAmbienceGain`, `setDreadMotif`, `onRelightResolve`
 

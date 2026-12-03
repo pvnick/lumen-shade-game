@@ -86,9 +86,31 @@ const out = await p.evaluate(async ({ base }) => {
     chk(s.drain > 0.03 && s.drain < 0.07, 'after relight the drain stays faintly parked west: ' + s.drain);
     m.hooks.l1Reset(0.3);
   });
-  at(27, () => { chk(m.default.l1.gains.birds === 0 && m.default.l1.orbit.drain < 0.01, 'silent after l1Reset (beds and drain; teardown timer is wall-clock, covered by the live test)'); });
+  at(27, () => { chk(m.default.l1.gains.birds === 0 && m.default.l1.orbit.drain < 0.01, 'silent after l1Reset (beds and drain; teardown timer is wall-clock, covered by the live test)');
+    // Restart L1 just enough to allow setOrbit (L1-only), keep the L1 layers down, raise the orbit drain/trace path.
+    // A tiny dread keeps the wall-clock l1Reset teardown from pulling the orbit graph down mid-render.
+    m.hooks.setGaze(0, false); m.hooks.setUmbral(0, false); m.hooks.setEclipse(0); m.hooks.setBurning(false);
+    m.hooks.setDreadMotif(0.001, 0);
+    m.hooks.setOrbit('full', 1, 180, 0.4);
+    m.hooks.setAmbienceGain(0, 0);
+  });
+  at(28.4, () => {
+    const s = m.default.l1.orbit;
+    chk(s.drain > 0.07 && s.drain < 0.16, 'orbit drain/trace path is up before mute: ' + s.drain);
+    chk(s.vol > 0.9, 'orbit vol follows music (unmuted) before mute: ' + s.vol);
+    m.default.setMusicMute(true);
+  });
+  at(29.0, () => {
+    const s = m.default.l1.orbit;
+    chk(s.vol < 0.02, 'orbit vol ramps to 0 when muted: ' + s.vol);
+    chk(s.drain > 0.07, 'orbit drain target stays up while muted (vol is what silences it): ' + s.drain);
+  });
   const buf = await ctx.startRendering(); const a = buf.getChannelData(0); let nan = 0, pk = 0; for (const v of a) { if (!isFinite(v)) nan++; pk = Math.max(pk, Math.abs(v)); }
   chk(nan === 0 && pk < 0.6, 'render NaN-free, peak ' + pk.toFixed(3));
+  const rms = (t0, t1) => { let s = 0, n = 0; const a0 = Math.floor(t0 * SR), a1 = Math.min(a.length, Math.floor(t1 * SR)); for (let i = a0; i < a1; i++) { s += a[i] * a[i]; n++; } return n ? Math.sqrt(s / n) : 0; };
+  const pre = rms(27.8, 28.4), muted = rms(29.2, 31.0);
+  chk(pre > 1e-4, 'orbit bed audible before mute: RMS ' + pre.toFixed(6));
+  chk(muted < 8e-5 && muted < pre / 20, 'orbit bed silent while muted: RMS ' + muted.toFixed(6) + ' (' + (muted > 0 ? (20 * Math.log10(muted)).toFixed(1) : '-inf') + ' dBFS), unmuted ' + pre.toFixed(6));
   return r;
 }, { base: url });
 await b.close(); server.close();

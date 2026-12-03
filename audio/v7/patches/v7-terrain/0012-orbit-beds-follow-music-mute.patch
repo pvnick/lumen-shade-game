@@ -1,0 +1,98 @@
+diff --git a/audio/v7/v7audio.js b/audio/v7/v7audio.js
+index bfadfa6..83c79c0 100644
+--- a/audio/v7/v7audio.js
++++ b/audio/v7/v7audio.js
+@@ -981,6 +981,7 @@ function teardownOrbit() {
+   if (n.oscs) for (const o of n.oscs) { try { o.stop(); } catch (e) {} }
+   try { n.master && n.master.disconnect(); } catch (e) {}
+   try { n.warm && n.warm.disconnect(); } catch (e) {}
++  try { n.vol && n.vol.disconnect(); } catch (e) {}
+   ORBIT.nodes = null;
+ }
+ 
+@@ -988,8 +989,9 @@ function buildOrbit() {
+   if (ORBIT.nodes || !ctx || !bedBus) return ORBIT.nodes;
+   const n = ORBIT.nodes = { oscs: [] };
+   n.pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+-  if (n.pan) { n.pan.pan.value = -0.75; n.pan.connect(bedBus); }
+-  const dest = n.pan || bedBus;
++  n.vol = ctx.createGain(); n.vol.gain.value = readMusicVol(); n.vol.connect(bedBus);
++  if (n.pan) { n.pan.pan.value = -0.75; n.pan.connect(n.vol); }
++  const dest = n.pan || n.vol;
+   n.master = ctx.createGain(); n.master.gain.value = 0; n.master.connect(dest);
+   n.hpf = ctx.createBiquadFilter(); n.hpf.type = 'highpass'; n.hpf.frequency.value = 180; n.hpf.Q.value = 0.7;
+   n.bp = ctx.createBiquadFilter(); n.bp.type = 'bandpass'; n.bp.frequency.value = 720; n.bp.Q.value = 1.1;
+@@ -1014,7 +1016,7 @@ function buildOrbit() {
+   n.warm = ctx.createGain(); n.warm.gain.value = 0;
+   n.warmHpf = ctx.createBiquadFilter(); n.warmHpf.type = 'highpass'; n.warmHpf.frequency.value = 280;
+   n.warmLp = ctx.createBiquadFilter(); n.warmLp.type = 'lowpass'; n.warmLp.frequency.value = 2600;
+-  n.warm.connect(n.warmHpf); n.warmHpf.connect(n.warmLp); n.warmLp.connect(bedBus);
++  n.warm.connect(n.warmHpf); n.warmHpf.connect(n.warmLp); n.warmLp.connect(n.vol);
+   const wn = noiseSrc(true); n.oscs.push(wn);
+   const wg = ctx.createGain(); wg.gain.value = 0.55; wn.connect(wg); wg.connect(n.warm);
+   try { wn.start(0, isOffline() ? 0 : Math.random()); } catch (e) {}
+@@ -1099,17 +1101,31 @@ function l1Log(fn, args, applied) {
+ }
+ const num = (v, d = 0) => { const x = +v; return Number.isFinite(x) ? x : d; };
+ 
++let musicMuteOverride = null; // null = follow #muteBtn / localStorage; set by setMusicMute() (offline tests)
++
+ function readMusicVol() { // same curve as audio.js: master = volume^2 (0.36 at the default 0.6), 0 when muted
+-  if (isOffline()) return 1;
+   let v = 0.6, m = false;
+-  try { const x = parseFloat(localStorage.getItem('lumenMusicVol')); if (!isNaN(x)) v = x; m = localStorage.getItem('lumenMusicMuted') === '1'; } catch (e) {}
+-  if (typeof document !== 'undefined') {
+-    const el = document.getElementById('vol'); if (el && el.value !== '') { const x = Number(el.value) / 100; if (!isNaN(x)) v = x; }
+-    const b = document.getElementById('muteBtn'); if (b) m = b.classList.contains('off');
++  if (musicMuteOverride != null) m = !!musicMuteOverride;
++  else {
++    try { const x = parseFloat(localStorage.getItem('lumenMusicVol')); if (!isNaN(x)) v = x; m = localStorage.getItem('lumenMusicMuted') === '1'; } catch (e) {}
++    if (typeof document !== 'undefined') {
++      const el = document.getElementById('vol'); if (el && el.value !== '') { const x = Number(el.value) / 100; if (!isNaN(x)) v = x; }
++      const b = document.getElementById('muteBtn'); if (b) m = b.classList.contains('off');
++    }
+   }
+-  return m ? 0 : clamp(v * v / 0.36, 0, 3);
++  if (m) return 0;
++  if (isOffline()) return 1;
++  return clamp(v * v / 0.36, 0, 3);
++}
++function updateL1Vol() {
++  const v = readMusicVol();
++  if (L1.nodes && ctx) ramp(L1.nodes.vol.gain, v, 0.05);
++  if (ORBIT.nodes && ORBIT.nodes.vol && ctx) ramp(ORBIT.nodes.vol.gain, v, 0.05);
++}
++function setMusicMute(on) {
++  musicMuteOverride = on == null ? null : !!on;
++  updateL1Vol();
+ }
+-function updateL1Vol() { if (L1.nodes && ctx) ramp(L1.nodes.vol.gain, readMusicVol(), 0.05); }
+ 
+ // linear move of a param that can start after a delay (the meadow air drains after the birds are gone)
+ function l1To(param, value, dur, delay = 0) {
+@@ -1696,6 +1712,7 @@ export function init(context, out, opts = {}) {
+   const sfxOut = (out && out.connect) ? out : (out && out.sfxOut);
+   if (!sfxOut) throw new Error('v7audio.init requires an output AudioNode (the sfx bus)');
+   teardownLifecycle();
++  musicMuteOverride = null;
+   paused = false;
+   heartbeatRaf = null;
+   buildSfxChain(sfxOut);
+@@ -1887,7 +1904,7 @@ const api = {
+         pulse: n.tensionBuilt ? r(n.pulseGain.gain) : 0, tAir: n.tensionBuilt ? r(n.airTGain.gain) : 0 } : null,
+       musicInsert: musicInsert ? { lpf: Math.round(musicInsert.lpf.frequency.value), gain: r(musicInsert.gain.gain) } : null,
+       orbit: { mode: ORBIT.mode, intensity: +ORBIT.intensity.toFixed(3), az: ORBIT.az, u: ORBIT.u, inLee: ORBIT.inLee, built: !!ORBIT.nodes,
+-        drain: ORBIT.nodes ? r(ORBIT.nodes.master.gain) : 0, warm: ORBIT.nodes ? r(ORBIT.nodes.warm.gain) : 0,
++        drain: ORBIT.nodes ? r(ORBIT.nodes.master.gain) : 0, warm: ORBIT.nodes ? r(ORBIT.nodes.warm.gain) : 0, vol: ORBIT.nodes && ORBIT.nodes.vol ? r(ORBIT.nodes.vol.gain) : 0,
+         pan: ORBIT.nodes && ORBIT.nodes.pan ? r(ORBIT.nodes.pan.pan) : 0,
+         bp: ORBIT.nodes ? Math.round(ORBIT.nodes.bp.frequency.value) : 0 },
+     };
+@@ -1901,6 +1918,8 @@ const api = {
+   getMusicInsert,
+   connectAudioHooks,
+   pulseHeartbeat,
++  setMusicMute,
++  updateMusicVol: updateL1Vol,
+ };
+ 
+ export default api;
