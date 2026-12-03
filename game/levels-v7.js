@@ -613,7 +613,7 @@ const L1_FIRST_LIGHT = {
     {"id": "umbralIntro", "kind": "wall", "mech": "static", "telegraph": {"lead": 2.75}, "shape": {"type": "box", "x": -2.5, "z": 144, "w": 7, "d": 2.4}},
     {"id": "hedgeS", "kind": "wall", "mech": "static", "telegraph": {"lead": 2.75}, "shape": {"type": "box", "x": -7.5, "z": 167, "w": 9.0, "d": 12.0}},
     {"id": "hedgeN", "kind": "wall", "mech": "static", "telegraph": {"lead": 2.75}, "shape": {"type": "box", "x": 7.5, "z": 167, "w": 9.0, "d": 12.0}},
-    {"id": "driftHedgeW", "kind": "wall", "mech": "static", "telegraph": {"lead": 2.75}, "shape": {"type": "box", "x": -3.5, "z": 191, "w": 3.2, "d": 11.0}},
+    {"id": "driftHedgeW", "kind": "wall", "mech": "static", "telegraph": {"lead": 2.75}, "shape": {"type": "box", "x": -8.0, "z": 180.5, "w": 6.0, "d": 5.0}},
     {"id": "driftCloudFront", "kind": "wall", "audioKind": "cloud", "telegraph": {"lead": 2.75}, "mech": {"type": "cloud", "axis": "z", "from": 208, "dir": -1, "speed": 2.0, "len": 26, "period": 26, "phase": 10, "count": 1}, "shape": {"type": "band", "axis": "z"}, "rect": [-14.5, 179.5, 14.5, 206.5]},
     {"id": "act3UmbralS", "kind": "wall", "mech": "static", "telegraph": {"lead": 2.75}, "shape": {"type": "box", "x": -5.5, "z": 220, "w": 17.0, "d": 2.4}},
     {"id": "act3UmbralN", "kind": "wall", "mech": "static", "telegraph": {"lead": 2.75}, "shape": {"type": "box", "x": 5.5, "z": 238, "w": 17.0, "d": 2.4}},
@@ -788,6 +788,8 @@ const L1_FIRST_LIGHT = {
       [-11, 37.0, 11, 37.0, 1.1],
       [-15, 190.0, 15, 190.0, 1.1],
       [-10.5, 246.0, 5.0, 246.0, 0.85],
+      // v7.1.3 LD 5a5fa01: driftHedgeW on the south-bank plateau (solver must loop it)
+      [-11, 180.5, -5, 180.5, 2.5],
     ];
     const segDist2 = (px, pz, ax, az, bx, bz) => {
       const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz;
@@ -834,7 +836,7 @@ const L1_FIRST_LIGHT = {
       ['knoll_s', 0, 245], ['knoll_n', 0, 248],
       // Direct/rush center nodes so solver & naiveCheck can test straight-through umbral cuts
       ['rush_umbral', -2.0, 144], ['rush_hedgeS', -2.0, 163], ['rush_hedgeN', 2.0, 171],
-      ['rush_drift', -3.5, 191], ['rush_act3S', -1.5, 220], ['rush_act3N', 2.0, 238],
+      ['rush_drift', -8.0, 180.5], ['rush_act3S', -1.5, 220], ['rush_act3N', 2.0, 238],
     ];
     for (const [nm, lx, lz, ex] of anchors) addNode(nm, lx, lz, ex || {});
 

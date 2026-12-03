@@ -1711,6 +1711,8 @@ function playerSurface() {
 // a short landing inside the footprint is pushed to the nearest edge (ties: take-off side).
 // water:true plays a splash + once-per-life "Too deep to wade. Jump." on a grounded face push.
 let waterWadeHint = false;
+let waterSplashArmed = true;
+let waterFaceContact = false;
 let lastGapTakeoff = null;
 let waterSplashT = 0;
 function boxLocalXZ(b, x, z) {
@@ -1722,7 +1724,9 @@ function insideGapXZ(b, x, z, pad = 0) {
   return Math.abs(lx) <= b.hw + pad && Math.abs(lz) <= b.hd + pad;
 }
 function emitWaterSplash(x, y, z) {
-  if (waterSplashT > 0) return;
+  waterFaceContact = true;
+  if (!waterSplashArmed) return;
+  waterSplashArmed = false;
   waterSplashT = 0.35;
   sfx('splash');
   for (let i = 0; i < 10; i++) {
@@ -1830,6 +1834,15 @@ function sundialEvents(w = W) {
   const raw = w && (w.events || (w.def && w.def.events)) || [];
   return raw.filter(e => e && eventFrac(e) != null);
 }
+function isSkipMark(m) {
+  if (!m || typeof m.f !== 'number') return false;
+  if (m.go === true || m.safe === true || m.skip === true) return true;
+  if (m.go === false || m.safe === false || m.skip === false) return false;
+  const lab = (m.label || '').toLowerCase();
+  if (/\b(eclipse|dusk|night|close|fall|shade)\b/.test(lab)) return false;
+  // L1: Crossing 0.31, Lee 0.49, Go 0.52 — not place marks like East Ridge 0.47
+  return /\b(go|lee|crossing|window|gate|porch|dawn|clear|open|safe|noon)\b/.test(lab);
+}
 function nextGoGap() {
   if (!W.def) return 1e9;
   let gGo = 1e9;
@@ -1839,6 +1852,8 @@ function nextGoGap() {
     if (g > 0 && g < gGo) gGo = g;
   };
   for (const e of sundialEvents(W)) if (isGo(e)) consider(eventFrac(e));
+  const marks = (W.def && W.def.marks) || [];
+  for (const m of marks) if (isSkipMark(m)) consider(m.f);
   return gGo;
 }
 addEventListener('keydown', e => {
@@ -2178,13 +2193,13 @@ function startGame(level, opts = {}) {
     updateTouchVisibility();
     lockPointer();
   };
-  // Interactive Play must return from the click/key handler immediately: building L1 (and the first
-  // 3D frame, plus requestPointerLock) on the same turn blocked Playwright for >8s under 4x/20x throttle
-  // once the L1 pack and modelled walls were in the boot path. Tests / autoplay stay synchronous.
-  // Default is synchronous (__game.startGame, autoplay, ?fast). Defer only from the title Play/Enter
-  // DOM handlers so Playwright's click can finish before L1 decode/build/pointer-lock.
+  // Title Play/Enter must return immediately so Playwright's #playBtn click can resolve
+  // before the first heavy L1 frame. __game.startGame, autoplay, and ?fast stay synchronous.
+  // On top of that defer, decode the prefetched L1 GLBs after the click yields, then rAF finish.
   if (opts.defer && !FAST && !CAPTURE && opts.gesture !== false) {
-    setTimeout(() => { Promise.resolve(loadL1PacksIfNeeded()).catch(() => {}).then(finish); }, 0);
+    setTimeout(() => {
+      Promise.resolve(loadL1PacksIfNeeded()).catch(() => {}).then(() => requestAnimationFrame(finish));
+    }, 0);
     return;
   }
   finish();
@@ -2232,7 +2247,7 @@ function respawn() {
   // v6.1: a mistake never forces a restart. Levers, crystals and the clock stay as they are; Foto rekindles at the last lamp
   // he touched, or at the maze entrance if he has touched none. If the entrance cannot lead to the goal from this time of
   // day (def.startOK says so), time moves on to the next dawn instead of rewinding: progress is never lost.
-  clearAll(); floorGloomT = 0; lowWarnLatched = false; lampPromptT = 0; lampHoldT = 0; spotSkipCache.wid = -1; waterWadeHint = false; lastGapTakeoff = null;
+  clearAll(); floorGloomT = 0; lowWarnLatched = false; lampPromptT = 0; lampHoldT = 0; spotSkipCache.wid = -1; waterWadeHint = false; waterSplashArmed = true; waterFaceContact = false; lastGapTakeoff = null;
   let c = checkpoint;
   const hasLevers = !!(W.sw && W.sw.length);
   // v7.1.1: grounded L1's switches are a latch and a bell, not levers — wording must match what the player sees
@@ -2576,7 +2591,7 @@ function enterWorld(i, opts = {}) {
   const lt = params.get('lt');
   clockT = DAY * (w === W0 ? (params.has('t') ? parseFloat(params.get('t')) : 0.13) : (lt !== null ? parseFloat(lt) : w.startF));
   dayNum = 1; meter = 100; resting = false; waiting = false; sunSkip = false; shadeTime = 0; deaths = 0; playTime = 0; expSmooth = 1; shadeAmt = 0;
-  deathCause = null; floorGloomT = 0; refillSfxT = 0; celT = 0; nudgeT = 0; nudgeSlowT = 0; lowWarnLatched = false; lastWarnLead = null; waterWadeHint = false; lastGapTakeoff = null;
+  deathCause = null; floorGloomT = 0; refillSfxT = 0; celT = 0; nudgeT = 0; nudgeSlowT = 0; lowWarnLatched = false; lastWarnLead = null; waterWadeHint = false; waterSplashArmed = true; waterFaceContact = false; lastGapTakeoff = null;
   sunSkipInfo = { active: false, until: null, reason: null, atLamp: false, _rem: 0 }; sunSkipHintLatched = false; skipDoneLatch = false; lampBeaconT = 0; lampBeacon.visible = false; lampPromptT = 0; lampHoldT = 0; spotSkipCache.wid = -1;
   queuedCues.clear(); queuedHint = null; hintTimer = 0; hintOverride = '';
   if (bloom) { const b = quality === 'mobile' ? MOBILE_PRESET.bloom : { strength: BLOOM_STR, threshold: BLOOM_THR }; bloom.strength = b.strength; bloom.threshold = b.threshold; }
@@ -2901,6 +2916,8 @@ function update(dt) {
   if (W.def) W.def.tick(W, K, introHold ? 0 : simDt, clockT, introHold ? 0 : dt);
   if (state === 'play' && !introHold && !resting && !waiting) updatePlayer(simDt);
   if (waterSplashT > 0) waterSplashT = Math.max(0, waterSplashT - (introHold ? 0 : simDt));
+  if (!waterFaceContact) waterSplashArmed = true;
+  waterFaceContact = false;
 
   const lampNear = nearLamp(P.pos);
   // V7 ENGINE

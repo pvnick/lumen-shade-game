@@ -393,6 +393,7 @@ async function main() {
       __game.input.restHeld = false;
 
       // (b) First Light start at f=0.15 (falls into shade before west window opens -> refuses non-lamp skip, shows lamp arrow)
+      // (v62 loads ?legacy; this is the maze First Light, not v7 L1. Skip marks on v7 L1 do not apply here.)
       __game.enter(1);
       __game.setTime(0.15);
       __game.frame(4, false);
