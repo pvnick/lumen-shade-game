@@ -1,0 +1,372 @@
+From fd8e1e9fb7bbc414aeffa5bf7171fe2633265b71 Mon Sep 17 00:00:00 2001
+From: Lumen-Art-Bot <art-bot@lumen.local>
+Date: Thu, 3 Dec 2026 18:47:59 -0500
+Subject: [PATCH] L1 shade: smooth two-sun resting shadows for hero oaks +
+ act3N, hedge tongues, latched evil-sun gate
+
+- oakSunShade: each hero oak (stile, spine, intro, meadow, act3S) and act3N rests as one smooth soft
+  capsule from its trunk along the two-sun offset o (twoSunOffset, shared with hedgeSunShade; per-room
+  counter-sun ladder), old resting coverage at |o|=1.5, run scaled 0.5..1.5x with |o|. One shader mesh
+  (+1 draw call); the same capsule is the drain (w.extraShade -> zoneId 'oakSunShade'), drawn == drain.
+- Oak / act3N rest hands shrink to a small hidden palm (no fingers, no pool); reach keeps the old palm + lens.
+- Hedge reach: narrower soft tongues (splay .42, fw .9, stirFw .6, curl .5) and a 'tongues' closed pose
+  (straight tongues to Foto instead of the wrap-around claws).
+- evilUp is latched per day/run (reset at night, new day, or clock rewind/restart).
+- movers zoneAt: extraShade may return a zone id string.
+- tests/l1-fingers: oakSunShade treated like hedgeSunShade (not a finger hand).
+---
+ game/fingers.js      |   8 ++
+ game/l1-fingers.js   | 200 ++++++++++++++++++++++++++++++++++++-------
+ game/main.js         |  10 ++-
+ game/movers.js       |   4 +-
+ tests/l1-fingers.mjs |   2 +-
+ 5 files changed, 188 insertions(+), 36 deletions(-)
+
+diff --git a/game/fingers.js b/game/fingers.js
+index 185eedd..c73e441 100644
+--- a/game/fingers.js
++++ b/game/fingers.js
+@@ -609,6 +609,14 @@ export function createShadeFingers(K, w, cfg) {
+     // swing wide and hook back in over him, the outer two sweep widest and hook in below. The tips converge and overlap
+     // right around / just below Foto, so the ground he stands on is under one continuous shadow. Nothing runs on past him.
+     // (constants tuned with a top-down raster over four hands and Foto at 4-7.5 m: five fingers readable, the 0.9 m disc around Foto covered)
++    if (R.tongues) {
++      // hedge hands (Paul, Dec 3 6:31 PM): no wrap-around claws. Five soft tongues grow straight out of the shade under the
++      // bushes toward Foto, the middle one running on under him (so the 0.9 m disc he stands on is covered), the others
++      // shorter and converging a little, all still joined in the palm that sits in the hedge's baseline shade.
++      const L = reach + 1.6;
++      return { ...R, dir, lens: [L * 0.62, L * 0.84, L, L * 0.84, L * 0.62], ws: [0.75, 0.95, 1.35, 0.95, 0.75].map(v => v * R.fw),
++        splay: R.splay * 0.8, curl: R.curl, midCurl: 0, full: 1, shade: 0.35 };
++    }
+     const k = Math.min(1.15, Math.max(0.97, R.fw / 1.55));
+     const lens = [reach + 3.14, reach + 1.63, reach + 0.99, reach + 1.63, reach + 3.14];
+     // The five fingertips are placed explicitly (Foto's frame, metres: a past his feet, t across): mid finger to his feet,
+diff --git a/game/l1-fingers.js b/game/l1-fingers.js
+index ac301b6..f90537e 100644
+--- a/game/l1-fingers.js
++++ b/game/l1-fingers.js
+@@ -13,27 +13,33 @@ const PI = Math.PI;
+ export const L1_FINGER_SOURCES = [
+   // rest: hand params for buildHand2 (palm from the trunk, five fingers). palmR + reachR = how near Foto must linger.
+   { id: 'stileOak',  kind: 'oak',  trunk: [9.6, 78.6, 0.55], palmR: 2.3, reachR: 5.0, linger: true, zone: 'fingersStileOak',
+-    rest: { dir: PI - 0.3, palmLen: 2.8, palmW: 2.1, back: 1.1, splay: 0.6, fw: 1.5, lens: [0, 0, 0, 0, 0], pool: { r: 3.1 }, curl: 1.5 },
+-    reach: { lens: [3.4, 4.0, 4.3, 4.0, 3.4] },
++    rest: { dir: PI - 0.3, palmLen: 1.0, palmW: 1.0, back: 0.6, splay: 0.6, fw: 1.5, lens: [0, 0, 0, 0, 0], curl: 1.5 },
++    reach: { palmLen: 2.8, palmW: 2.1, back: 1.1, lens: [3.4, 4.0, 4.3, 4.0, 3.4] },
++    shadow: { r: 2.5, s: 4.6 },
+     rocks: [[10.8, 78.0], [10.3, 79.7]] },
+   { id: 'spineOak',  kind: 'oak',  trunk: [-9.8, 108, 0.55], palmR: 2.4, reachR: 5.2, linger: true, zone: 'fingersSpineOak',
+-    rest: { dir: 0.05, palmLen: 2.9, palmW: 2.2, back: 1.1, splay: 0.6, fw: 1.55, lens: [0, 0, 0, 0, 0], pool: { r: 3.1 }, curl: 1.5 },
+-    reach: { lens: [3.6, 4.3, 4.6, 4.3, 3.6] },
++    rest: { dir: 0.05, palmLen: 1.0, palmW: 1.0, back: 0.6, splay: 0.6, fw: 1.55, lens: [0, 0, 0, 0, 0], curl: 1.5 },
++    reach: { palmLen: 2.9, palmW: 2.2, back: 1.1, lens: [3.6, 4.3, 4.6, 4.3, 3.6] },
++    shadow: { r: 2.6, s: 4.9 },
+     rocks: [[-11.0, 107.2], [-10.9, 109.1]] },
+   { id: 'introOak',  kind: 'oak',  trunk: [-12.2, 144, 0.55], palmR: 2.5, reachR: 5.0, linger: true, zone: 'umbralIntro',
+-    rest: { dir: 0, palmLen: 2.6, palmW: 1.8, back: 1.0, splay: 0.36, fw: 1.25, lens: [0, 0, 0, 0, 0], pool: { r: 3.1 }, curl: 0.75 },
+-    reach: { lens: [9.0, 11.4, 12.6, 11.4, 9.0] },
++    rest: { dir: 0, palmLen: 1.0, palmW: 1.0, back: 0.6, splay: 0.36, fw: 1.25, lens: [0, 0, 0, 0, 0], curl: 0.75 },
++    reach: { palmLen: 2.6, palmW: 1.8, back: 1.0, lens: [9.0, 11.4, 12.6, 11.4, 9.0] },
++    shadow: { r: 3.5, s: 11.7 },
+     rocks: [[-13.4, 143.3], [-13.3, 145.0]] },
+   { id: 'meadowOak', kind: 'oak',  trunk: [12.8, 151, 0.55], palmR: 2.2, reachR: 5.0, linger: true, zone: 'fingersMeadowOak',
+-    rest: { dir: PI, palmLen: 2.8, palmW: 2.1, back: 1.1, splay: 0.6, fw: 1.5, lens: [0, 0, 0, 0, 0], pool: { r: 3.1 }, curl: 1.5 },
+-    reach: { lens: [3.4, 4.1, 4.5, 4.1, 3.4] },
++    rest: { dir: PI, palmLen: 1.0, palmW: 1.0, back: 0.6, splay: 0.6, fw: 1.5, lens: [0, 0, 0, 0, 0], curl: 1.5 },
++    reach: { palmLen: 2.8, palmW: 2.1, back: 1.1, lens: [3.4, 4.1, 4.5, 4.1, 3.4] },
++    shadow: { r: 2.5, s: 4.6 },
+     rocks: [[13.9, 150.3], [13.9, 151.9]] },
+   { id: 'act3S',     kind: 'oak',  trunk: [-13.2, 220, 0.55], palmR: 2.4, reachR: 5.0, linger: true, zone: 'act3UmbralS',
+-    rest: { dir: 0, palmLen: 2.5, palmW: 1.7, back: 1.0, splay: 0.16, fw: 1.2, lens: [0, 0, 0, 0, 0], pool: { r: 3.1 }, curl: 0.45 },
+-    reach: { lens: [12.0, 14.6, 15.6, 14.6, 12.0] },
++    rest: { dir: 0, palmLen: 1.0, palmW: 1.0, back: 0.6, splay: 0.16, fw: 1.2, lens: [0, 0, 0, 0, 0], curl: 0.45 },
++    reach: { palmLen: 2.5, palmW: 1.7, back: 1.0, lens: [12.0, 14.6, 15.6, 14.6, 12.0] },
++    shadow: { r: 3.0, s: 15.6 },
+     rocks: [[-14.2, 219.2], [-14.2, 221.0]] },
+   { id: 'act3N',     kind: 'wall', origin: [5.7, 238], palmR: 1.9, linger: false, zone: 'act3UmbralN',
+-    rest: { dir: PI, palmLen: 1.9, palmW: 1.6, back: 0.6, splay: 0.22, fw: 1.15, lens: [6.4, 8.0, 8.6, 8.0, 6.4], curl: 0.5 } },
++    rest: { dir: PI, palmLen: 1.0, palmW: 1.0, back: 0.5, splay: 0.22, fw: 1.15, lens: [0, 0, 0, 0, 0], curl: 0.5 },
++    shadow: { r: 2.5, s: 8.1 } },
+   // The three Inked Crossing hedges (hedgeS / hedgeN / driftHedgeW) are dressed like the hero oaks: leafy kit bushes sitting
+   // straight on the terrain, NO umbral slab / rim / veil under them (zone visual:false). Their everyday shadow is the
+   // two-sun baseline shade (hedgeSunShade below: good sun throws it away from itself, the evil sun pulls it toward itself).
+@@ -44,13 +50,13 @@ export const L1_FINGER_SOURCES = [
+   // Hands still stop at every OTHER obstacle (the other hedge, lamp wards, rocks). The hedge zones themselves stay kind 'wall'.
+   { id: 'hedgeShadeS',  kind: 'hedge', origin: [-2.8, 165.4], palmR: 1.9, reachR: 5.0, linger: true, zone: 'fingersHedgeS',
+     rest: { dir: 0,  palmLen: 0.45, palmW: 1.1, back: 0.2, splay: 0.5, fw: 1.25, lens: [0, 0, 0, 0, 0], curl: 1.2 },
+-    reach: { cx: -4.6, cz: 165.4, ignore: ['hedgeS'], palmLen: 1.2, palmW: 1.4, back: 0.4, splay: 0.7, fw: 1.1, stirFw: 0.7, lens: [2.6, 3.0, 3.2, 3.0, 2.6], curl: 1.4 } },
++    reach: { cx: -4.6, cz: 165.4, ignore: ['hedgeS'], palmLen: 1.6, palmW: 1.6, back: 0.4, splay: 0.42, fw: 0.9, stirFw: 0.6, lens: [2.4, 2.9, 3.1, 2.9, 2.4], curl: 0.5, tongues: true } },
+   { id: 'hedgeShadeN',  kind: 'hedge', origin: [2.8, 168.6], palmR: 1.9, reachR: 5.0, linger: true, zone: 'fingersHedgeN',
+     rest: { dir: PI, palmLen: 0.45, palmW: 1.1, back: 0.2, splay: 0.5, fw: 1.25, lens: [0, 0, 0, 0, 0], curl: 1.2 },
+-    reach: { cx: 4.6, cz: 168.6, ignore: ['hedgeN'], palmLen: 1.2, palmW: 1.4, back: 0.4, splay: 0.7, fw: 1.1, stirFw: 0.7, lens: [2.6, 3.0, 3.2, 3.0, 2.6], curl: 1.4 } },
++    reach: { cx: 4.6, cz: 168.6, ignore: ['hedgeN'], palmLen: 1.6, palmW: 1.6, back: 0.4, splay: 0.42, fw: 0.9, stirFw: 0.6, lens: [2.4, 2.9, 3.1, 2.9, 2.4], curl: 0.5, tongues: true } },
+   { id: 'driftHedgeShade', kind: 'hedge', origin: [-8.0, 177.8], palmR: 1.9, reachR: 5.0, linger: true, zone: 'fingersDriftHedgeW',
+     rest: { dir: -PI / 2, palmLen: 0.45, palmW: 1.1, back: 0.2, splay: 0.5, fw: 1.2, lens: [0, 0, 0, 0, 0], curl: 1.1 },
+-    reach: { cx: -8.0, cz: 179.6, ignore: ['driftHedgeW'], palmLen: 1.2, palmW: 1.4, back: 0.4, splay: 0.7, fw: 1.1, stirFw: 0.7, lens: [2.6, 3.0, 3.2, 3.0, 2.6], curl: 1.4 } },
++    reach: { cx: -8.0, cz: 179.6, ignore: ['driftHedgeW'], palmLen: 1.6, palmW: 1.6, back: 0.4, splay: 0.42, fw: 0.9, stirFw: 0.6, lens: [2.4, 2.9, 3.1, 2.9, 2.4], curl: 0.5, tongues: true } },
+ ];
+ // full hand params (centre + own trunk / rocks ignored: a tree's shadow starts at its own bark, no ring around it)
+ export function restPose(s) {
+@@ -163,6 +169,9 @@ export function attachL1Fingers(K, w, def) {
+   // the hedges' baseline cast shade: follows the sun every tick, drawn under (never over) the linger hands
+   const sunShade = hedgeSunShade(K, w, def, runtime);
+   if (sunShade) { const tick0 = runtime.tick; runtime.tick = (dt, P, opts) => { sunShade.update(); return tick0(dt, P, opts); }; runtime.sunShade = sunShade; }
++  // the hero oaks' (and act3N's) resting shadow: one smooth two-sun capsule each, drawn + drained from the same shape
++  const oakShade = oakSunShade(K, w, def, runtime);
++  if (oakShade) { const tick1 = runtime.tick; runtime.tick = (dt, P, opts) => { oakShade.update(); return tick1(dt, P, opts); }; runtime.oakShade = oakShade; }
+   runtime.dynHitWorld = (x, z) => runtime.dynHit(x - OX, z - OZ);
+   runtime.alphaAtWorld = (x, z) => runtime.alphaAt(x - OX, z - OZ);
+   runtime.grabbedWorld = (x, z) => runtime.grabbed(x - OX, z - OZ);
+@@ -178,6 +187,33 @@ export function attachL1Fingers(K, w, def) {
+ // redrawn only when the sun has moved) and drawn on ONE terrain-hugging grid with the same colour / alpha uniforms as the
+ // ShadeFingers mesh (the oaks' ordinary grey-green shadow). It sits just under the finger hands and is depth-tested
+ // against them, so a linger hand on top never double-darkens. It drains as ordinary shade through the SAME capsules (hit() below).
++// ---- shared two-sun offset (Paul, Dec 3 4:58 PM; physics approved 5:02 PM). Per metre of caster height:
++//   o = w_g * (-G_xz / G_y) + w_e * (E_xz / E_y)     G = K.sunDir (good sun), E = w.v7.evilSun.dir (evil sun)
++//   w_g = smoothstep(0.02, 0.14, G.y);  w_e = ladder * evilState.curIntensity * smoothstep(0.04, 0.14, E.y) while evilState.active.
++//   ladder = how present the counter-sun is in the caster's room (the sky's ladder: hidden 0, faint 0.2, smudge 0.45, full 1).
++// y is floored in each denominator (0.12 / 0.3) so a grazing sun fades instead of exploding; |o| is capped at maxRun.
++// Returns { o: [ox, oz], wg, we } or null when neither sun is present (night, both down).
++const G_Y_MIN = 0.12, E_Y_MIN = 0.3;
++const LADDER = { hidden: 0, faint: 0.2, smudge: 0.45, full: 1 };
++const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
++export function roomLadder(def, lx, lz) {
++  const rm = (def.rooms || []).find(r => lx >= r.rect[0] && lx <= r.rect[2] && lz >= r.rect[1] && lz <= r.rect[3]);
++  const m = rm && LADDER[rm.counterSunMode];
++  return m === undefined ? 1 : m;
++}
++export function twoSunOffset(K, w, ladder, maxRun) {
++  const g = K.sunDir, ev = w.v7 && w.v7.evilSun;
++  const wg = sm(0.02, 0.14, g.y);
++  const we = (ev && ev.active && ev.curIntensity > 0) ? ladder * Math.min(1, ev.curIntensity) * sm(0.04, 0.14, ev.dir.y) : 0;
++  if (wg <= 0 && we <= 0) return null;
++  let ox = 0, oz = 0;
++  if (wg > 0) { const gy = Math.max(g.y, G_Y_MIN); ox += wg * (-g.x / gy); oz += wg * (-g.z / gy); }
++  if (we > 0) { const ey = Math.max(ev.dir.y, E_Y_MIN); ox += we * (ev.dir.x / ey); oz += we * (ev.dir.z / ey); }
++  const L = Math.hypot(ox, oz);
++  if (L > maxRun) { ox *= maxRun / L; oz *= maxRun / L; }
++  return { o: [ox, oz], wg, we };
++}
++
+ export const HEDGE_SUN_SHADE = { zones: ['hedgeS', 'hedgeN', 'driftHedgeW'], pxPerM: 4, maxRun: 3.6, margin: 1.0, grid: 1.25, evilLadder: undefined };   // evilLadder: override the room ladder (undefined = def.rooms counterSunMode)
+ export function hedgeSunShade(K, w, def, runtime, cfg = HEDGE_SUN_SHADE) {
+   const { THREE } = K;
+@@ -253,32 +289,19 @@ export function hedgeSunShade(K, w, def, runtime, cfg = HEDGE_SUN_SHADE) {
+   //         0.20, smudge 0.45, full 1 (def.rooms counterSunMode; the hedges sit in act2_hedges = 'smudge' -> 0.45)
+   // A sun's y in the denominator is floored (G_Y_MIN / E_Y_MIN) so a grazing sun fades (its weight is already ~0 there) instead of
+   // exploding, and the total run per metre is capped at cfg.maxRun. Returns { o:[ox,oz], wg, we } or null when neither sun is present.
+-  const G_Y_MIN = 0.12, E_Y_MIN = 0.3;
+-  const LADDER = { hidden: 0, faint: 0.2, smudge: 0.45, full: 1 };
+   let ladder = null;
+   function evilLadder() {   // static per hedge group: the room its footprints sit in (same ladder as main.js draws the counter-sun with)
+     if (ladder !== null) return ladder;
+     const f0 = footprints();
+     if (!f0.length) return 1;
+     const cx = (bbox[0] + bbox[2]) / 2, cz = (bbox[1] + bbox[3]) / 2;
+-    const rm = (def.rooms || []).find(r => cx >= r.rect[0] && cx <= r.rect[2] && cz >= r.rect[1] && cz <= r.rect[3]);
+-    const m = cfg.evilLadder ?? (rm && LADDER[rm.counterSunMode]);
+-    return (ladder = m === undefined ? 1 : m);
++    return (ladder = cfg.evilLadder ?? roomLadder(def, cx, cz));
+   }
+-  const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+   let lastW = { wg: 0, we: 0, o: [0, 0] };
+   function run() {
+-    const g = K.sunDir, ev = w.v7 && w.v7.evilSun;
+-    const wg = sm(0.02, 0.14, g.y);
+-    const we = (ev && ev.active && ev.curIntensity > 0) ? evilLadder() * Math.min(1, ev.curIntensity) * sm(0.04, 0.14, ev.dir.y) : 0;
+-    if (wg <= 0 && we <= 0) { lastW = { wg: 0, we: 0, o: [0, 0] }; return null; }
+-    let ox = 0, oz = 0;
+-    if (wg > 0) { const gy = Math.max(g.y, G_Y_MIN); ox += wg * (-g.x / gy); oz += wg * (-g.z / gy); }
+-    if (we > 0) { const ey = Math.max(ev.dir.y, E_Y_MIN); ox += we * (ev.dir.x / ey); oz += we * (ev.dir.z / ey); }
+-    const L = Math.hypot(ox, oz);
+-    if (L > cfg.maxRun) { ox *= cfg.maxRun / L; oz *= cfg.maxRun / L; }
+-    lastW = { wg, we, o: [ox, oz] };
+-    return [ox, oz];
++    const r = twoSunOffset(K, w, evilLadder(), cfg.maxRun);
++    lastW = r || { wg: 0, we: 0, o: [0, 0] };
++    return r ? r.o : null;
+   }
+   function paint(o) {
+     const { ctx, W, H, x0, z0, x1, z1, fps } = st;
+@@ -335,7 +358,7 @@ export function hedgeSunShade(K, w, def, runtime, cfg = HEDGE_SUN_SHADE) {
+     }
+     return false;
+   }
+-  w.extraShade = (px, pz) => hit(px - OX, pz - OZ);
++  w.extraShade = (px, pz) => hit(px - OX, pz - OZ) ? 'hedgeSunShade' : null;
+ 
+   function update() {
+     if (!st) { if (tries++ > 600 || !init()) return; }
+@@ -348,6 +371,119 @@ export function hedgeSunShade(K, w, def, runtime, cfg = HEDGE_SUN_SHADE) {
+   return { update, hit, hitWorld: (x, z) => hit(x - OX, z - OZ), get mesh() { return st && st.mesh; }, get weights() { return lastW; }, get offset() { return run(); }, get state() { return st ? { n: st.fps.length, rect: [st.x0, st.z0, st.x1, st.z1], px: [st.W, st.H], key: lastKey } : null; } };
+ }
+ 
++// ------------------------------------------------------------------ hero-oak resting shadows (two-sun driven; drawn + drains)
++// Paul, Dec 3 5:55 PM: "All shade should be normal except when you get close it should start to extend tendrils to you".
++// Every L1 shade source with a `shadow` ({ r: half width, s: run at the reference sun }) rests as ONE smooth soft shadow:
++// a stadium (capsule) from its trunk / origin along the two-sun offset o of its room (twoSunOffset), radius r, run
++// s * clamp(|o| / OAK_OREF, 0.5, 1.5) (longer when the suns are low, shorter at noon). No finger lobes, no tips. Its size
++// at the reference sun matches the old five-finger resting hand (intro ~15 x 7 m, act3S ~18 x 6, act3N ~10.5 x 5).
++// Drawn by one shader mesh (one terrain-hugging patch per source, the oaks' grey-green from the finger uniforms) that
++// evaluates the SAME capsule as hit() below, so drawn == drain; hit() feeds w.extraShade (movers.js zoneAt) as ordinary shade.
++export const OAK_SUN_SHADE = { maxRun: 3.6, oref: 1.5, kMin: 0.5, kMax: 1.5, grid: 1.5, soft: 0.9 };
++export function oakSunShade(K, w, def, runtime, sources = L1_FINGER_SOURCES, cfg = OAK_SUN_SHADE) {
++  const { THREE } = K;
++  const [OX, OZ] = def.origin;
++  const C = sources.filter(s => s.shadow).map(s => {
++    const [bx, bz] = s.trunk || s.origin;
++    return { id: s.id, bx, bz, r: s.shadow.r, s: s.shadow.s, ladder: roomLadder(def, bx, bz), ax: bx, az: bz, ex: bx, ez: bz, on: 0 };
++  });
++  if (!C.length) return null;
++  // the capsule of every source for the CURRENT suns (cached on the sun state, so the solver's time-shifted queries recompute)
++  const key = [0, 0, 0, 0, 0, 0, 0, 0];
++  let kk = null;
++  function shapes() {
++    const g = K.sunDir, ev = w.v7 && w.v7.evilSun, e = ev && ev.active ? ev : null;
++    key[0] = g.x; key[1] = g.y; key[2] = g.z; key[3] = e ? e.curIntensity : 0; key[4] = e ? e.dir.x : 0; key[5] = e ? e.dir.y : 0; key[6] = e ? e.dir.z : 0; key[7] = ev && ev.active ? 1 : 0;
++    if (kk && key.every((v, i) => v === kk[i])) return C;
++    kk = key.slice();
++    const byL = new Map();
++    for (const c of C) {
++      let r = byL.get(c.ladder);
++      if (r === undefined) { r = twoSunOffset(K, w, c.ladder, cfg.maxRun); byL.set(c.ladder, r); }
++      if (!r) { c.on = 0; c.ex = c.ax; c.ez = c.az; continue; }
++      const L = Math.hypot(r.o[0], r.o[1]);
++      const run = c.s * Math.max(cfg.kMin, Math.min(cfg.kMax, L / cfg.oref));
++      const ux = L > 1e-6 ? r.o[0] / L : 0, uz = L > 1e-6 ? r.o[1] / L : 0;
++      c.ex = c.ax + ux * run; c.ez = c.az + uz * run; c.on = Math.max(r.wg, r.we);
++    }
++    return C;
++  }
++  function hit(lx, lz) {
++    const cs = shapes();
++    for (const c of cs) {
++      if (!c.on) continue;
++      const dx = c.ex - c.ax, dz = c.ez - c.az, l2 = dx * dx + dz * dz;
++      const t = l2 > 1e-9 ? Math.max(0, Math.min(1, ((lx - c.ax) * dx + (lz - c.az) * dz) / l2)) : 0;
++      const qx = lx - (c.ax + dx * t), qz = lz - (c.az + dz * t);
++      if (qx * qx + qz * qz < c.r * c.r) return c.id;   // drain edge = the drawn edge's midpoint (d = 0, m = 0.5)
++    }
++    return null;
++  }
++  const prev = w.extraShade;
++  w.extraShade = (px, pz) => (prev && prev(px, pz)) || (hit(px - OX, pz - OZ) ? 'oakSunShade' : null);
++  if (!THREE || typeof document === 'undefined') return { hit, shapes, update() {} };
++  // ---- one mesh: a terrain-hugging square patch per source; per-vertex capsule attributes (rewritten when the suns move)
++  const uni = runtime.mesh.material.uniforms;
++  const pos = [], seg = [], rad = [], idx = [], ranges = [];
++  for (const c of C) {
++    const E = c.s * cfg.kMax + c.r + 1.0, n = Math.max(2, Math.ceil(2 * E / cfg.grid)), v0 = pos.length / 3;
++    for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) {
++      const lx = c.bx - E + 2 * E * i / n, lz = c.bz - E + 2 * E * j / n;
++      pos.push(OX + lx, K.groundAt(OX + lx, OZ + lz) + 0.05, OZ + lz); seg.push(0, 0, 0, 0); rad.push(c.r, 0);
++      if (i < n && j < n) { const a = v0 + j * (n + 1) + i, b = a + 1, cc = a + n + 1, d = cc + 1; idx.push(a, cc, b, b, cc, d); }
++    }
++    ranges.push([v0, pos.length / 3]);
++  }
++  const geo = new THREE.BufferGeometry();
++  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
++  const segA = new THREE.Float32BufferAttribute(seg, 4), radA = new THREE.Float32BufferAttribute(rad, 2);
++  segA.setUsage(THREE.DynamicDrawUsage); radA.setUsage(THREE.DynamicDrawUsage);
++  geo.setAttribute('aSeg', segA); geo.setAttribute('aRad', radA); geo.setIndex(idx); geo.computeBoundingSphere();
++  const su = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uSoft: { value: cfg.soft }, uOrigin: { value: new THREE.Vector2(OX, OZ) } }]);
++  su.uCol = uni.uCol; su.uA = uni.uA; su.uEdge = uni.uEdge;   // the finger hands' colour, alpha and outline
++  const mat = new THREE.ShaderMaterial({
++    uniforms: su, fog: true, transparent: true, depthWrite: false, depthTest: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
++    vertexShader: /* glsl */`
++      attribute vec4 aSeg; attribute vec2 aRad; varying vec4 vSeg; varying vec2 vRad; varying vec2 vXZ;
++      #include <fog_pars_vertex>
++      void main(){ vSeg = aSeg; vRad = aRad; vXZ = position.xz; vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mvPosition;
++        #include <fog_vertex>
++      }`,
++    fragmentShader: /* glsl */`
++      uniform vec3 uCol; uniform float uA; uniform float uEdge; uniform float uSoft; uniform vec2 uOrigin; varying vec4 vSeg; varying vec2 vRad; varying vec2 vXZ;
++      #include <fog_pars_fragment>
++      void main(){
++        if (vRad.y <= 0.001) discard;
++        vec2 p = vXZ - uOrigin, a = vSeg.xy, d = vSeg.zw - a;
++        float l2 = dot(d, d), t = l2 > 1e-9 ? clamp(dot(p - a, d) / l2, 0.0, 1.0) : 0.0;
++        float dist = length(p - (a + d * t)) - vRad.x;            // < 0 inside the capsule (the drain test: dist < 0)
++        float m = clamp(0.5 - dist / uSoft, 0.0, 1.0);            // 0.5 exactly on the drain edge
++        if (m < 0.02) discard;
++        float al = uA * mix(uEdge, 1.0, smoothstep(0.15, 0.85, m)) * smoothstep(0.02, 0.22, m) * vRad.y;
++        gl_FragColor = vec4(uCol, clamp(al, 0.0, 0.9));
++        #include <tonemapping_fragment>
++        #include <colorspace_fragment>
++        #include <fog_fragment>
++      }`,
++  });
++  const mesh = new THREE.Mesh(geo, mat);
++  mesh.name = 'OakSunShade'; mesh.renderOrder = 2; mesh.frustumCulled = false; mesh.castShadow = false; mesh.receiveShadow = false;
++  w.group.add(mesh);
++  let lastKey = null;
++  function update() {
++    const cs = shapes();
++    const k = cs.map(c => `${Math.round(c.ex * 20)},${Math.round(c.ez * 20)},${Math.round(c.on * 50)}`).join('|');
++    if (k === lastKey) return;
++    lastKey = k;
++    cs.forEach((c, i) => {
++      const [v0, v1] = ranges[i];
++      for (let v = v0; v < v1; v++) { segA.setXYZW(v, c.ax, c.az, c.ex, c.ez); radA.setXY(v, c.r, c.on); }
++    });
++    segA.needsUpdate = true; radA.needsUpdate = true;
++  }
++  return { update, hit, shapes, mesh, hitWorld: (x, z) => hit(x - OX, z - OZ) };
++}
++
+ // Cutscene-only sky sprites (concept L1-B): the evil sun as a black disc with a thin violet rim and a few sharp dark
+ // rays, drawn over the sky and clouds, plus a golden good sun in the same frame. The real suns sit ~128 deg apart at the
+ // Stile, so the golden one is a cinematic placement (cutscene only; gameplay suns are untouched).
+diff --git a/game/main.js b/game/main.js
+index 77b3ed9..8351872 100644
+--- a/game/main.js
++++ b/game/main.js
+@@ -3004,7 +3004,15 @@ function update(dt) {
+       alive: state === 'play' && !introHold && !(W.cine && W.cine.active), lamp: !!lampNear, resting: resting || waiting,
+       // tendrils only grow once the bad sun has appeared: its gameplay window is open, its intensity is up and it is above the horizon
+       // (the same fields evilAt() and the sky use). Without it every shade stays a plain pool, however close Foto stands.
+-      evilUp: (() => { const ev = W.v7 && W.v7.evilSun; return !!(sky.isDay && ev && ev.active && ev.curIntensity > 0 && ev.dir.y > 0.04); })(), arm: armNow,
++      evilUp: (() => {
++        // latched per day / run (Paul, Dec 3 6:31 PM): once the evil sun has been up today, the shade may reach for Foto, also in
++        // the pendulum's later dips. Reset at night, and whenever the clock jumps back (level restart / new run). Never before it rose.
++        const ev = W.v7 && W.v7.evilSun;
++        if (!sky.isDay || W._evilLatchDay !== dayNum || (W._evilLatchT != null && clockT < W._evilLatchT - 3)) W._evilLatch = false;
++        W._evilLatchT = clockT; W._evilLatchDay = dayNum;
++        if (sky.isDay && ev && ev.active && ev.curIntensity > 0 && ev.dir.y > 0.04) W._evilLatch = true;
++        return !!(sky.isDay && W._evilLatch);
++      })(), arm: armNow,
+       onStir: (s, first) => { if (first) flashHint('The shade is reaching for Foto. Keep moving!', 3); callAudioHook('onShadeFinger', 'stir', fingerPan(s)); },
+       onClose: (s) => { callAudioHook('onShadeFinger', 'close', fingerPan(s)); },
+       onRelease: (s) => { callAudioHook('onShadeFinger', 'release', fingerPan(s)); },
+diff --git a/game/movers.js b/game/movers.js
+index 7b4af64..3e1acf9 100644
+--- a/game/movers.js
++++ b/game/movers.js
+@@ -2507,9 +2507,9 @@ export function attachV7(K, w) {
+     const ecl = eclipseAt(t);
+     const z1 = zones ? zones.query(p, t, sw, ecl, ecl ? eclipseSwell : 0) : null;
+     const z2 = drainZoneMovers.length ? drainZoneAt(p, t) : null;
+-    // l1-shade-fingers: the hedges' sun-driven baseline shade (w.extraShade, l1-fingers.js) is ordinary shade like an oak's
++    // l1-shade-fingers: the two-sun resting shade of the hedges and hero oaks (w.extraShade, l1-fingers.js) is ordinary shade
+     // drawn shadow; any zone (wall, shade, drain mover) at the same point wins.
+-    if (!z1 && !z2 && w.extraShade && w.extraShade(p.x, p.z)) return { hit: 'shade', staticWall: false, zoneId: 'hedgeSunShade' };
++    if (!z1 && !z2 && w.extraShade) { const es = w.extraShade(p.x, p.z); if (es) return { hit: 'shade', staticWall: false, zoneId: typeof es === 'string' ? es : 'hedgeSunShade' }; }
+     if (!z1) return z2;
+     if (!z2) return z1;
+     if (z1.hit === 'wall') {
+diff --git a/tests/l1-fingers.mjs b/tests/l1-fingers.mjs
+index 08e2b83..baee0ba 100644
+--- a/tests/l1-fingers.mjs
++++ b/tests/l1-fingers.mjs
+@@ -128,7 +128,7 @@ async function main() {
+       const zoneDrain = (x, z) => {
+         const p = { x: OX + x, y: G.groundAt(OX + x, z) + 0.5, z };
+         const h = W.v7.zoneAt(p, G.clockT, W.sw);
+-        if (h && h.zoneId === 'hedgeSunShade') return false;   // the hedges' baseline cast shade (w.extraShade) is not a finger hand: it is only reached where no hand zone owns the point
++        if (h && (h.zoneId === 'hedgeSunShade' || h.zoneId === 'oakSunShade')) return false;   // the hedges' baseline cast shade (w.extraShade) is not a finger hand: it is only reached where no hand zone owns the point
+         if (h && !fingerZoneIds.has(h.zoneId)) return 'skip';   // another zone (hedge / cloud front / ridge) owns this point
+         return !!(h && h.hit === 'shade');
+       };
+-- 
+2.47.3
+

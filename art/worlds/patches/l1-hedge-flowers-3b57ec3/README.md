@@ -122,3 +122,34 @@ On 0003 (`25e1984`): `tests/orbit-sky.mjs` RESULT PASS (0 FAIL, zero page/consol
 - The kit blooms are individual 5-petal flower cards, not tight azalea flower-heads, so from the far corridor they read as a scatter of pink / rose blooms on the hedge rather than solid mounds of blossom.
 - A minority of blooms are the warmer coral-rose (every fourth bloom) so the hedge is not a single flat pink; a few can look a touch redder than a pure pink azalea.
 - (superseded by 0003: the umbral rim and slab under the hedges are gone.)
+
+## 0007: smooth two-sun resting shadows for the oaks, hedge tongues, latched evil-sun gate (game fd8e1e9)
+
+Follows Paul's Dec 3 6:31 PM review of 0005/0006. Apply 0001–0007 in order on 3b57ec3 with `git am`. The result is checked to be identical to fd8e1e9.
+
+- **Oak resting shade (fixes 1 and 2).** Each hero oak (stile, spine, intro, meadow, act3S) and act3N rests as one smooth, soft capsule. It has no lobes, tips or pool. It starts at the trunk/origin and runs along the same two-sun offset `o` as the hedges (`twoSunOffset`, shared code), using each room's counter-sun ladder. Its size matches the old resting coverage at |o| = 1.5:
+  - intro: r 3.5, run 11.7
+  - act3S: r 3.0, run 15.6
+  - act3N: r 2.5, run 8.1
+  - stile/meadow: r 2.5, run 4.6
+  - spine: r 2.6, run 4.9
+
+  The run scales 0.5–1.5× with |o|, so the shade is longer at low sun and its direction follows `o`. One shader mesh draws it (+1 draw call, +6.6k tris on both tiers). The same capsule is the drain (`w.extraShade`, zoneId `oakSunShade`). Drawn == drain was checked at 8 times of day: 0 drawn-not-drain and 0 drain-not-drawn. The oak and act3N rest hands are now a small hidden palm; `reach` keeps the old palm and finger lengths.
+- **Southwest claws (fix 4).** These were meadowOak's resting five-finger hand (trunk (12.8, 151), with two rocks and a log). In the yaw-π overhead shots it sits at the bottom left and its fingers point −x (screen right). It is now the smooth capsule: see `rest-corridor-top-*`.
+- **Hedge tendrils (fix 3).** The reach is narrower (splay .42, fw .9, stirFw .6, curl .5). The closed pose is now five straight soft tongues from the shade under the bushes to Foto, replacing the wrap-around crescent claws.
+- **Evil-sun gate (fix 5).** `evilUp` is latched: once the evil sun has been active today, tendrils may start, also during later pendulum dips (see `latch-f0.50-*`, where the evil sun is inactive). The latch resets at night, on a new day, or when the clock rewinds (restart).
+- **Shots:** `preview/hedge-corridor/rest-shade-0007/`
+  1. Resting shade, no tendrils.
+  2. Close with the bad sun up, including the latch case.
+  3. Close at the stile oak at f 0.20 before the bad sun has risen. The hand is forced armed, so only the evil-sun gate is holding it back, and it stays idle.
+  4. Resting shade at f 0.20 vs 0.80.
+  5. Logs.
+- **Tests:** l1-fingers ALL PASS; orbit-sky PASS; movers PASS. Hedge consistency is 0/0 at all 8 times; the hedge finger drains at −21/s.
+
+  | solver | default | margin 10 | margin 25 |
+  |---|---|---|---|
+  | base be0b476 | 10 | 20 | 25 |
+  | 0006 | 5 | 13 | 33 |
+  | 0007 | 10 | 20 | 33 |
+
+  End f for 0007 is 0.543 / 0.541 / 0.546.

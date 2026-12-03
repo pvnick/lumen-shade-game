@@ -1,0 +1,10 @@
+latch at f: true
+oak rest: evil act=true i=1.00 y=0.36 | stileOak:idle meadowOak:idle hedgeShadeS:idle hedgeShadeN:idle
+hedge rest: evil act=true i=1.00 y=0.36 | stileOak:idle meadowOak:idle hedgeShadeS:idle hedgeShadeN:idle
+oak t=2s: evil act=true i=1.00 y=0.36 | stileOak:idle meadowOak:idle hedgeShadeS:idle hedgeShadeN:idle
+oak t=5.3s: evil act=true i=1.00 y=0.36 | stileOak:idle meadowOak:close hedgeShadeS:idle hedgeShadeN:idle
+oak t=7.3s: evil act=true i=1.00 y=0.36 | stileOak:idle meadowOak:hold hedgeShadeS:idle hedgeShadeN:idle
+oak t=11s: evil act=true i=1.00 y=0.36 | stileOak:idle meadowOak:cool hedgeShadeS:idle hedgeShadeN:idle
+hedge t=2s: evil act=true i=1.00 y=0.36 | stileOak:idle meadowOak:idle hedgeShadeS:idle hedgeShadeN:idle
+hedge t=5.3s: evil act=true i=1.00 y=0.36 | stileOak:idle meadowOak:idle hedgeShadeS:stir hedgeShadeN:stir
+hedge t=7.3s: evil act=true i=1.00 y=0.36 | stileOak:idle meadowOak:idle hedgeShadeS:hold hedgeShadeN:hold

@@ -1,0 +1,6 @@
+INFO: pre-wired LD/Art model names {"gate":"Gate_Pasture","cloud":"Cloud_Puff","fence":"Fence_Meadow","hedge":"Hedge_Row","cloudBank":"Cloud_Bank"} loaded: [true,true,true]
+PASS: zero page/console errors (0) 
+RESULT: PASS
+PASS: Zero pageerrors (0)
+PASS: Zero console errors (0)
+RESULT: PASS
