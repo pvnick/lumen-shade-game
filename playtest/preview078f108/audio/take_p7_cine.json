@@ -1,0 +1,526 @@
+{
+ "dev": "pixel7-portrait",
+ "ctxState": {
+  "n": 1,
+  "st": [
+   "running"
+  ],
+  "sr": 48000,
+  "ready": true,
+  "chunks": 1
+ },
+ "final": {
+  "hooks": [
+   {
+    "ct": 3.989,
+    "ph": "stir",
+    "pan": 0.45
+   },
+   {
+    "ct": 8.181,
+    "ph": "release",
+    "pan": 0.6857142857142857
+   }
+  ],
+  "trans": [
+   {
+    "ct": 0.107,
+    "id": "stileOak",
+    "st": "idle",
+    "lg": 0
+   },
+   {
+    "ct": 0.107,
+    "id": "spineOak",
+    "st": "idle",
+    "lg": 0
+   },
+   {
+    "ct": 0.107,
+    "id": "introOak",
+    "st": "idle",
+    "lg": 0
+   },
+   {
+    "ct": 0.107,
+    "id": "meadowOak",
+    "st": "idle",
+    "lg": 0
+   },
+   {
+    "ct": 0.107,
+    "id": "act3S",
+    "st": "idle",
+    "lg": 0
+   },
+   {
+    "ct": 0.107,
+    "id": "act3N",
+    "st": "idle",
+    "lg": 0
+   },
+   {
+    "ct": 1.419,
+    "id": "stileOak",
+    "st": "stir",
+    "lg": 0
+   },
+   {
+    "ct": 8.192,
+    "id": "stileOak",
+    "st": "retract",
+    "lg": 0
+   },
+   {
+    "ct": 9.376,
+    "id": "stileOak",
+    "st": "cool",
+    "lg": 0
+   }
+  ],
+  "marks": [
+   {
+    "ct": 0.085,
+    "m": "cine_begin"
+   },
+   {
+    "ct": 10.752,
+    "m": "cine_end"
+   }
+  ],
+  "starts": [
+   {
+    "ct": 0.011,
+    "at": 0,
+    "name": "buf:2.00",
+    "rate": 1,
+    "loop": true
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "name": "buf:2.00",
+    "rate": 1,
+    "loop": true
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "name": "buf:2.00",
+    "rate": 1,
+    "loop": true
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "name": "buf:1.78",
+    "rate": 1,
+    "loop": true
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "name": "buf:1.55",
+    "rate": 1,
+    "loop": true
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "name": "/audio/ambience/first-light.mp3",
+    "rate": 1,
+    "loop": true
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "name": "/audio/shade.mp3",
+    "rate": 1,
+    "loop": true
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "name": "/audio/music/first-light.mp3",
+    "rate": 1,
+    "loop": true
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "name": "/audio/night.mp3",
+    "rate": 1,
+    "loop": true
+   },
+   {
+    "ct": 0.096,
+    "at": 0,
+    "name": "buf:2.00",
+    "rate": 1,
+    "loop": true
+   },
+   {
+    "ct": 0.107,
+    "at": 0,
+    "name": "buf:2.00",
+    "rate": 1,
+    "loop": true
+   },
+   {
+    "ct": 0.107,
+    "at": 0,
+    "name": "buf:1.78",
+    "rate": 0.92,
+    "loop": true
+   },
+   {
+    "ct": 0.107,
+    "at": 0,
+    "name": "buf:2.00",
+    "rate": 1,
+    "loop": true
+   },
+   {
+    "ct": 0.181,
+    "at": 0,
+    "name": "buf:20.00",
+    "rate": 1,
+    "loop": true
+   },
+   {
+    "ct": 0.181,
+    "at": 0,
+    "name": "buf:20.60",
+    "rate": 1,
+    "loop": true
+   },
+   {
+    "ct": 0.181,
+    "at": 0,
+    "name": "buf:14.50",
+    "rate": 1.043,
+    "loop": true
+   },
+   {
+    "ct": 3.989,
+    "at": 3.989333333333333,
+    "name": "buf:1.78",
+    "rate": 0.88,
+    "loop": false
+   },
+   {
+    "ct": 8.181,
+    "at": 8.181333333333333,
+    "name": "buf:2.10",
+    "rate": 0.72,
+    "loop": false
+   }
+  ],
+  "osc": [
+   {
+    "ct": 0,
+    "at": 0,
+    "type": "sawtooth",
+    "f": 55
+   },
+   {
+    "ct": 0,
+    "at": 0,
+    "type": "sawtooth",
+    "f": 55.7
+   },
+   {
+    "ct": 0,
+    "at": 0,
+    "type": "triangle",
+    "f": 82.4
+   },
+   {
+    "ct": 0,
+    "at": 0,
+    "type": "sine",
+    "f": 36.7
+   },
+   {
+    "ct": 0,
+    "at": 0,
+    "type": "sine",
+    "f": 0.2
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "type": "triangle",
+    "f": 185
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "type": "triangle",
+    "f": 277.5
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "type": "sawtooth",
+    "f": 370
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "type": "sine",
+    "f": 0.3
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "type": "sine",
+    "f": 311
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "type": "sine",
+    "f": 316
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "type": "sawtooth",
+    "f": 622
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "type": "sawtooth",
+    "f": 659
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "type": "triangle",
+    "f": 420
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "type": "sawtooth",
+    "f": 420
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "type": "sine",
+    "f": 196
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "type": "triangle",
+    "f": 392
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "type": "sine",
+    "f": 588
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "type": "sine",
+    "f": 0.2
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "type": "triangle",
+    "f": 293.7
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "type": "sine",
+    "f": 293.7
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "type": "triangle",
+    "f": 440
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "type": "sine",
+    "f": 440
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "type": "triangle",
+    "f": 659.3
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "type": "sine",
+    "f": 659.3
+   },
+   {
+    "ct": 0.096,
+    "at": 0.116,
+    "type": "sine",
+    "f": 440
+   },
+   {
+    "ct": 0.096,
+    "at": 0.116,
+    "type": "sine",
+    "f": 36.9
+   },
+   {
+    "ct": 0.096,
+    "at": 0.26029958550770754,
+    "type": "sine",
+    "f": 440
+   },
+   {
+    "ct": 0.096,
+    "at": 0.26029958550770754,
+    "type": "sine",
+    "f": 28.3
+   },
+   {
+    "ct": 0.096,
+    "at": 0.116,
+    "type": "sine",
+    "f": 440
+   },
+   {
+    "ct": 0.096,
+    "at": 0.116,
+    "type": "sine",
+    "f": 36.6
+   },
+   {
+    "ct": 0.096,
+    "at": 0.2817688729558554,
+    "type": "sine",
+    "f": 440
+   },
+   {
+    "ct": 0.096,
+    "at": 0.2817688729558554,
+    "type": "sine",
+    "f": 28.3
+   },
+   {
+    "ct": 0.096,
+    "at": 0,
+    "type": "triangle",
+    "f": 207.6
+   },
+   {
+    "ct": 0.096,
+    "at": 0,
+    "type": "sine",
+    "f": 208.4
+   },
+   {
+    "ct": 0.096,
+    "at": 0,
+    "type": "triangle",
+    "f": 293.7
+   },
+   {
+    "ct": 0.096,
+    "at": 0,
+    "type": "sine",
+    "f": 292.8
+   },
+   {
+    "ct": 0.096,
+    "at": 0,
+    "type": "sine",
+    "f": 311.1
+   },
+   {
+    "ct": 0.096,
+    "at": 0,
+    "type": "sawtooth",
+    "f": 311.1
+   },
+   {
+    "ct": 0.096,
+    "at": 0,
+    "type": "sine",
+    "f": 622.3
+   },
+   {
+    "ct": 0.096,
+    "at": 0,
+    "type": "sine",
+    "f": 415.3
+   },
+   {
+    "ct": 0.096,
+    "at": 0,
+    "type": "sine",
+    "f": 370
+   },
+   {
+    "ct": 0.107,
+    "at": 0,
+    "type": "sine",
+    "f": 311.1
+   },
+   {
+    "ct": 0.107,
+    "at": 0,
+    "type": "sine",
+    "f": 277.2
+   },
+   {
+    "ct": 3.989,
+    "at": 3.989333333333333,
+    "type": "sine",
+    "f": 440
+   },
+   {
+    "ct": 8.181,
+    "at": 8.181333333333333,
+    "type": "sine",
+    "f": 440
+   }
+  ],
+  "sr": 48000,
+  "t0": 0.08533333333333333,
+  "sfxLog": [],
+  "hookLog": [
+   {
+    "name": "onShadeFinger",
+    "args": [
+     "stir",
+     0.45
+    ]
+   },
+   {
+    "name": "onShadeFinger",
+    "args": [
+     "release",
+     0.6857142857142857
+    ]
+   }
+  ],
+  "nchunks": 252
+ },
+ "chunkTimes": [
+  0.08533333333333333,
+  2.2186666666666666,
+  4.352,
+  6.488,
+  8.621333333333334,
+  10.752
+ ]
+}

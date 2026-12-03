@@ -1,0 +1,141 @@
+BUILD v7.2.3 · 078f108 live
+{
+ "dev": "desktop",
+ "skip": true,
+ "timeline": [
+  "0.03-0.87 (0.9s) z=72.07 CARD:LIGHT Shade drains your light. Sunlight refills it. × | PROMPT:Hold E: skip to the next sun window",
+  "0.90-5.90 (5.1s) z=76.73 CARD:LAMPS Lamps refill your light and save your place. Hold E to rest. ×",
+  "5.93-6.40 (0.6s) z=79.28 (clear)",
+  "6.43-7.60 (1.3s) z=79.28 CINE | HINT:Something stirs in the west… | PROMPT:Space / Enter / E: skip",
+  "7.63-8.03 (0.5s) z=79.28 (clear)",
+  "8.07-13.07 (5.1s) z=79.28 HINT:The shade has woken. If Foto lingers by a shadow, it reaches for him. Lamps and sunlit patches are safe.",
+  "13.10-20.10 (7.1s) z=79.28 PROMPT:Press E: wait here (hold E to skip)"
+ ],
+ "hudDuringCine": [
+  ""
+ ],
+ "promptDuringCards": [
+  "LIGHT Shade |prompt=Hold E: skip to the next sun window",
+  "LAMPS Lamps |prompt="
+ ],
+ "afterWalk": [
+  [
+   81.46,
+   "Press E: wait here (hold E to skip)",
+   "",
+   "chip"
+  ],
+  [
+   81.46,
+   "Press E: wait here (hold E to skip)",
+   "",
+   "chip"
+  ],
+  [
+   81.46,
+   "Press E: wait here (hold E to skip)",
+   "",
+   "chip"
+  ],
+  [
+   81.46,
+   "Press E: wait here (hold E to skip)",
+   "",
+   "chip"
+  ],
+  [
+   81.46,
+   "Press E: wait here (hold E to skip)",
+   "",
+   "chip"
+  ],
+  [
+   81.46,
+   "Press E: wait here (hold E to skip)",
+   "",
+   "chip"
+  ],
+  [
+   81.46,
+   "Press E: wait here (hold E to skip)",
+   "",
+   "chip"
+  ],
+  [
+   81.46,
+   "Press E: wait here (hold E to skip)",
+   "",
+   "chip"
+  ],
+  [
+   81.46,
+   "Press E: wait here (hold E to skip)",
+   "",
+   "chip"
+  ],
+  [
+   81.46,
+   "Press E: wait here (hold E to skip)",
+   "",
+   "chip"
+  ]
+ ],
+ "chip": {
+  "evLine": "Next: window in 3 min · press E to wait",
+  "clock": "Morning"
+ },
+ "pre": {
+  "hud": "meterWrap,status,sunDial,goalCallout,dist,qual,ver,music,evLine,clock,dialMarks,sunDot,trigPrompt,prompt"
+ },
+ "hudRects": {
+  "hudBottom": {
+   "x": 520,
+   "y": 622,
+   "w": 241,
+   "h": 72
+  },
+  "prompt": {
+   "x": 535,
+   "y": 622,
+   "w": 211,
+   "h": 36
+  },
+  "hint": {
+   "x": 520,
+   "y": 664,
+   "w": 241,
+   "h": 30
+  },
+  "touch": {
+   "x": 0,
+   "y": 0,
+   "w": 0,
+   "h": 0
+  },
+  "stick": {
+   "x": 0,
+   "y": 0,
+   "w": 0,
+   "h": 0
+  },
+  "tJump": {
+   "x": 0,
+   "y": 0,
+   "w": 0,
+   "h": 0
+  },
+  "meterWrap": {
+   "x": 24,
+   "y": 22,
+   "w": 242,
+   "h": 37
+  },
+  "sunDial": {
+   "x": 1120,
+   "y": 14,
+   "w": 140,
+   "h": 119
+  }
+ },
+ "errs": 0
+}

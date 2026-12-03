@@ -1,0 +1,4 @@
+BUILD v7.2.3 · 078f108 live
+ctx {"n":1,"st":["running"],"sr":48000,"ready":true,"chunks":2}
+saved 1246 chunks [{"ct":0.139,"id":"stileOak","st":"idle","lg":0},{"ct":0.139,"id":"spineOak","st":"idle","lg":0},{"ct":0.139,"id":"introOak","st":"idle","lg":0},{"ct":0.139,"id":"meadowOak","st":"idle","lg":0},{"ct":0.139,"id":"act3S","st":"idle","lg":0},{"ct":0.139,"id":"act3N","st":"idle","lg":0}]
+errs 0

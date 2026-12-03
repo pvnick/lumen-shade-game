@@ -1,0 +1,600 @@
+{
+ "dev": "desktop",
+ "hasRockA": true,
+ "rows": [
+  {
+   "id": "stileOak",
+   "rock": [
+    10.8,
+    78
+   ],
+   "tries": [
+    {
+     "deg": 0,
+     "valid": false,
+     "off": 1.83
+    },
+    {
+     "deg": 45,
+     "valid": false,
+     "off": 1.16
+    },
+    {
+     "deg": 90,
+     "valid": true,
+     "minD": 0.97,
+     "maxRel": 0,
+     "crossed": true
+    },
+    {
+     "deg": 135,
+     "valid": true,
+     "minD": 2.06,
+     "maxRel": 0,
+     "crossed": false
+    },
+    {
+     "deg": 180,
+     "valid": true,
+     "minD": 0.97,
+     "maxRel": 0,
+     "crossed": true
+    },
+    {
+     "deg": 225,
+     "valid": true,
+     "minD": 0.97,
+     "maxRel": 0,
+     "crossed": false
+    },
+    {
+     "deg": 270,
+     "valid": true,
+     "minD": 0.97,
+     "maxRel": 0,
+     "crossed": false
+    },
+    {
+     "deg": 315,
+     "valid": false,
+     "off": 1.16
+    }
+   ],
+   "valid": 5,
+   "blocked": 3,
+   "walkthrough": 0
+  },
+  {
+   "id": "stileOak",
+   "rock": [
+    10.3,
+    79.7
+   ],
+   "tries": [
+    {
+     "deg": 0,
+     "valid": false,
+     "off": 1.48
+    },
+    {
+     "deg": 45,
+     "valid": false,
+     "off": 0.66
+    },
+    {
+     "deg": 90,
+     "valid": true,
+     "minD": 0.97,
+     "maxRel": 0,
+     "crossed": false
+    },
+    {
+     "deg": 135,
+     "valid": true,
+     "minD": 0.97,
+     "maxRel": 0,
+     "crossed": false
+    },
+    {
+     "deg": 180,
+     "valid": true,
+     "minD": 0.97,
+     "maxRel": 0,
+     "crossed": false
+    },
+    {
+     "deg": 225,
+     "valid": true,
+     "minD": 2.8,
+     "maxRel": 0.05,
+     "crossed": false
+    },
+    {
+     "deg": 270,
+     "valid": true,
+     "minD": 2.02,
+     "maxRel": 0,
+     "crossed": false
+    },
+    {
+     "deg": 315,
+     "valid": false,
+     "off": 0.67
+    }
+   ],
+   "valid": 5,
+   "blocked": 5,
+   "walkthrough": 0
+  },
+  {
+   "id": "spineOak",
+   "rock": [
+    -11,
+    107.2
+   ],
+   "tries": [
+    {
+     "deg": 0,
+     "valid": false,
+     "off": 0.58
+    },
+    {
+     "deg": 45,
+     "valid": false,
+     "off": 1.4
+    },
+    {
+     "deg": 90,
+     "valid": false,
+     "off": 3.38
+    },
+    {
+     "deg": 135,
+     "valid": false,
+     "off": 5.36
+    },
+    {
+     "deg": 180,
+     "valid": false,
+     "off": 6.18
+    },
+    {
+     "deg": 225,
+     "valid": false,
+     "off": 5.36
+    },
+    {
+     "deg": 270,
+     "valid": false,
+     "off": 3.38
+    },
+    {
+     "deg": 315,
+     "valid": false,
+     "off": 1.4
+    }
+   ],
+   "valid": 0,
+   "blocked": 0,
+   "walkthrough": 0
+  },
+  {
+   "id": "spineOak",
+   "rock": [
+    -10.9,
+    109.1
+   ],
+   "tries": [
+    {
+     "deg": 0,
+     "valid": false,
+     "off": 0.48
+    },
+    {
+     "deg": 45,
+     "valid": false,
+     "off": 1.3
+    },
+    {
+     "deg": 90,
+     "valid": false,
+     "off": 3.28
+    },
+    {
+     "deg": 135,
+     "valid": false,
+     "off": 5.26
+    },
+    {
+     "deg": 180,
+     "valid": false,
+     "off": 6.08
+    },
+    {
+     "deg": 225,
+     "valid": false,
+     "off": 5.26
+    },
+    {
+     "deg": 270,
+     "valid": false,
+     "off": 3.28
+    },
+    {
+     "deg": 315,
+     "valid": false,
+     "off": 1.3
+    }
+   ],
+   "valid": 0,
+   "blocked": 0,
+   "walkthrough": 0
+  },
+  {
+   "id": "introOak",
+   "rock": [
+    -13.4,
+    143.3
+   ],
+   "tries": [
+    {
+     "deg": 0,
+     "valid": true,
+     "minD": 0.97,
+     "maxRel": 0,
+     "crossed": true
+    },
+    {
+     "deg": 45,
+     "valid": true,
+     "minD": 1.92,
+     "maxRel": 0,
+     "crossed": false
+    },
+    {
+     "deg": 90,
+     "valid": true,
+     "minD": 2.62,
+     "maxRel": 0,
+     "crossed": false
+    },
+    {
+     "deg": 135,
+     "valid": false,
+     "off": 1.85
+    },
+    {
+     "deg": 180,
+     "valid": false,
+     "off": 2.56
+    },
+    {
+     "deg": 225,
+     "valid": false,
+     "off": 1.74
+    },
+    {
+     "deg": 270,
+     "valid": true,
+     "minD": 0.97,
+     "maxRel": 0,
+     "crossed": false
+    },
+    {
+     "deg": 315,
+     "valid": true,
+     "minD": 0.97,
+     "maxRel": 0,
+     "crossed": false
+    }
+   ],
+   "valid": 5,
+   "blocked": 4,
+   "walkthrough": 0
+  },
+  {
+   "id": "introOak",
+   "rock": [
+    -13.3,
+    145
+   ],
+   "tries": [
+    {
+     "deg": 0,
+     "valid": true,
+     "minD": 0.97,
+     "maxRel": 0,
+     "crossed": false
+    },
+    {
+     "deg": 45,
+     "valid": true,
+     "minD": 0.97,
+     "maxRel": 0,
+     "crossed": false
+    },
+    {
+     "deg": 90,
+     "valid": true,
+     "minD": 0.97,
+     "maxRel": 0,
+     "crossed": false
+    },
+    {
+     "deg": 135,
+     "valid": false,
+     "off": 1.64
+    },
+    {
+     "deg": 180,
+     "valid": false,
+     "off": 2.46
+    },
+    {
+     "deg": 225,
+     "valid": false,
+     "off": 1.77
+    },
+    {
+     "deg": 270,
+     "valid": true,
+     "minD": 2.06,
+     "maxRel": 0,
+     "crossed": false
+    },
+    {
+     "deg": 315,
+     "valid": true,
+     "minD": 2.06,
+     "maxRel": 0,
+     "crossed": false
+    }
+   ],
+   "valid": 5,
+   "blocked": 5,
+   "walkthrough": 0
+  },
+  {
+   "id": "meadowOak",
+   "rock": [
+    13.9,
+    150.3
+   ],
+   "tries": [
+    {
+     "deg": 0,
+     "valid": true,
+     "minD": 2.8,
+     "maxRel": 0.05,
+     "crossed": false
+    },
+    {
+     "deg": 45,
+     "valid": true,
+     "minD": 9,
+     "maxRel": 0.05,
+     "crossed": true
+    },
+    {
+     "deg": 90,
+     "valid": true,
+     "minD": 1.87,
+     "maxRel": 0,
+     "crossed": false
+    },
+    {
+     "deg": 135,
+     "valid": true,
+     "minD": 1.87,
+     "maxRel": 0,
+     "crossed": false
+    },
+    {
+     "deg": 180,
+     "valid": true,
+     "minD": 2.8,
+     "maxRel": 0.05,
+     "crossed": false
+    },
+    {
+     "deg": 225,
+     "valid": false,
+     "off": 138.32
+    },
+    {
+     "deg": 270,
+     "valid": true,
+     "minD": 0.97,
+     "maxRel": 0,
+     "crossed": false
+    },
+    {
+     "deg": 315,
+     "valid": false,
+     "off": 2.26
+    }
+   ],
+   "valid": 6,
+   "blocked": 5,
+   "walkthrough": 0
+  },
+  {
+   "id": "meadowOak",
+   "rock": [
+    13.9,
+    151.9
+   ],
+   "tries": [
+    {
+     "deg": 0,
+     "valid": false,
+     "off": 3.08
+    },
+    {
+     "deg": 45,
+     "valid": false,
+     "off": 2.29
+    },
+    {
+     "deg": 90,
+     "valid": false,
+     "off": 0.91
+    },
+    {
+     "deg": 135,
+     "valid": true,
+     "minD": 0.97,
+     "maxRel": 0,
+     "crossed": false
+    },
+    {
+     "deg": 180,
+     "valid": true,
+     "minD": 0.97,
+     "maxRel": 0,
+     "crossed": false
+    },
+    {
+     "deg": 225,
+     "valid": true,
+     "minD": 2.03,
+     "maxRel": 0,
+     "crossed": false
+    },
+    {
+     "deg": 270,
+     "valid": true,
+     "minD": 2.03,
+     "maxRel": 0,
+     "crossed": false
+    },
+    {
+     "deg": 315,
+     "valid": false,
+     "off": 2.59
+    }
+   ],
+   "valid": 4,
+   "blocked": 4,
+   "walkthrough": 0
+  },
+  {
+   "id": "lastOak",
+   "rock": [
+    -14.2,
+    219.2
+   ],
+   "tries": [
+    {
+     "deg": 0,
+     "valid": true,
+     "minD": 2.8,
+     "maxRel": 0,
+     "crossed": false
+    },
+    {
+     "deg": 45,
+     "valid": true,
+     "minD": 2.8,
+     "maxRel": 0.05,
+     "crossed": true
+    },
+    {
+     "deg": 90,
+     "valid": false,
+     "off": 0.56
+    },
+    {
+     "deg": 135,
+     "valid": false,
+     "off": 2.9
+    },
+    {
+     "deg": 180,
+     "valid": false,
+     "off": 3.77
+    },
+    {
+     "deg": 225,
+     "valid": false,
+     "off": 2.54
+    },
+    {
+     "deg": 270,
+     "valid": false,
+     "off": 0.56
+    },
+    {
+     "deg": 315,
+     "valid": true,
+     "minD": 2.8,
+     "maxRel": 0.05,
+     "crossed": false
+    }
+   ],
+   "valid": 3,
+   "blocked": 2,
+   "walkthrough": 0
+  },
+  {
+   "id": "lastOak",
+   "rock": [
+    -14.2,
+    221
+   ],
+   "tries": [
+    {
+     "deg": 0,
+     "valid": true,
+     "minD": 9,
+     "maxRel": 0.05,
+     "crossed": false
+    },
+    {
+     "deg": 45,
+     "valid": true,
+     "minD": 0.97,
+     "maxRel": 0,
+     "crossed": false
+    },
+    {
+     "deg": 90,
+     "valid": true,
+     "minD": 2.8,
+     "maxRel": 0.05,
+     "crossed": true
+    },
+    {
+     "deg": 135,
+     "valid": false,
+     "off": 2.54
+    },
+    {
+     "deg": 180,
+     "valid": false,
+     "off": 3.77
+    },
+    {
+     "deg": 225,
+     "valid": false,
+     "off": 2.9
+    },
+    {
+     "deg": 270,
+     "valid": false,
+     "off": 0.56
+    },
+    {
+     "deg": 315,
+     "valid": true,
+     "minD": 2.8,
+     "maxRel": 0,
+     "crossed": false
+    }
+   ],
+   "valid": 4,
+   "blocked": 3,
+   "walkthrough": 0
+  }
+ ]
+}

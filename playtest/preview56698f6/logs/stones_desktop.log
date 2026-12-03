@@ -1,0 +1,12 @@
+BUILD v7.2.3 · 56698f6 http://127.0.0.1:8782/
+desktop stileOak 10.8,78 valid 5 blocked 3 walkthrough/crossed 0 minD range 0.97..2.06 maxRel 0
+desktop stileOak 10.3,79.7 valid 5 blocked 5 walkthrough/crossed 0 minD range 0.97..2.8 maxRel 0.05
+desktop spineOak -11,107.2 valid 0 blocked 0 walkthrough/crossed 0 minD range - maxRel -
+desktop spineOak -10.9,109.1 valid 0 blocked 0 walkthrough/crossed 0 minD range - maxRel -
+desktop introOak -13.4,143.3 valid 5 blocked 4 walkthrough/crossed 0 minD range 0.97..2.62 maxRel 0
+desktop introOak -13.3,145 valid 5 blocked 5 walkthrough/crossed 0 minD range 0.97..2.06 maxRel 0
+desktop meadowOak 13.9,150.3 valid 6 blocked 5 walkthrough/crossed 0 minD range 0.97..9 maxRel 0.05
+desktop meadowOak 13.9,151.9 valid 4 blocked 4 walkthrough/crossed 0 minD range 0.97..2.03 maxRel 0
+desktop lastOak -14.2,219.2 valid 3 blocked 2 walkthrough/crossed 0 minD range 2.8..2.8 maxRel 0.05
+desktop lastOak -14.2,221 valid 4 blocked 3 walkthrough/crossed 0 minD range 0.97..9 maxRel 0.05
+RockA true

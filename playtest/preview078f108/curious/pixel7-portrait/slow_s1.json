@@ -1,0 +1,593 @@
+{
+ "dev": "pixel7-portrait",
+ "seed": 1,
+ "persona": "slow",
+ "defl": 0.5,
+ "gameSec": 47.3,
+ "final": {
+  "t": 73.08,
+  "x": -3.99,
+  "z": 139.7,
+  "meter": 100,
+  "state": "play",
+  "status": "sun",
+  "yaw": 3.92,
+  "cam": [
+   -8.35,
+   6.29,
+   135.12
+  ],
+  "cd": 7,
+  "hint": "",
+  "prompt": "Hold Rest: skip to the next sun window",
+  "card": "",
+  "st": "id0 id0 id0 id0 id0 id0",
+  "cine": false,
+  "rt": 47.3
+ },
+ "stirs": [],
+ "grabs": [],
+ "trace": [
+  {
+   "rt": 0.1,
+   "x": 0,
+   "z": 70.16,
+   "st": "id0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": true
+  },
+  {
+   "rt": 0.2,
+   "x": 0,
+   "z": 70.43,
+   "st": "id0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": true
+  },
+  {
+   "rt": 0.3,
+   "x": 0,
+   "z": 70.72,
+   "st": "id0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": true
+  },
+  {
+   "rt": 0.4,
+   "x": 0,
+   "z": 70.99,
+   "st": "id0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": true
+  },
+  {
+   "rt": 0.5,
+   "x": 0,
+   "z": 71.28,
+   "st": "id0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": true
+  },
+  {
+   "rt": 0.6,
+   "x": 0,
+   "z": 71.57,
+   "st": "id0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": true
+  },
+  {
+   "rt": 0.7,
+   "x": 0,
+   "z": 71.86,
+   "st": "id0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": true
+  },
+  {
+   "rt": 0.8,
+   "x": 0,
+   "z": 72.16,
+   "st": "id0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": true
+  },
+  {
+   "rt": 0.9,
+   "x": 0,
+   "z": 72.43,
+   "st": "id0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": true
+  },
+  {
+   "rt": 1,
+   "x": 0,
+   "z": 72.71,
+   "st": "id0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": true
+  },
+  {
+   "rt": 1.1,
+   "x": 0,
+   "z": 72.99,
+   "st": "id0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": true
+  },
+  {
+   "rt": 1.2,
+   "x": 0.01,
+   "z": 73.25,
+   "st": "id0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": true
+  },
+  {
+   "rt": 1.3,
+   "x": 0.01,
+   "z": 73.51,
+   "st": "id0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": true
+  },
+  {
+   "rt": 1.4,
+   "x": 0,
+   "z": 73.76,
+   "st": "id0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": true
+  },
+  {
+   "rt": 1.5,
+   "x": 0,
+   "z": 74.02,
+   "st": "id0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": true
+  },
+  {
+   "rt": 1.6,
+   "x": 0,
+   "z": 74.3,
+   "st": "id0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": true
+  },
+  {
+   "rt": 1.7,
+   "x": 0.01,
+   "z": 74.56,
+   "st": "id0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": true
+  },
+  {
+   "rt": 1.8,
+   "x": 0,
+   "z": 74.83,
+   "st": "id0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": true
+  },
+  {
+   "rt": 1.9,
+   "x": 0,
+   "z": 75.11,
+   "st": "id0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": true
+  },
+  {
+   "rt": 10.5,
+   "x": -3.83,
+   "z": 89.09,
+   "st": "re0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 10.6,
+   "x": -3.83,
+   "z": 89.09,
+   "st": "re0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 10.7,
+   "x": -3.83,
+   "z": 89.09,
+   "st": "re0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 10.8,
+   "x": -3.83,
+   "z": 89.09,
+   "st": "re0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 10.9,
+   "x": -3.83,
+   "z": 89.09,
+   "st": "re0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 11,
+   "x": -3.84,
+   "z": 89.26,
+   "st": "re0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": true
+  },
+  {
+   "rt": 11.1,
+   "x": -3.84,
+   "z": 89.35,
+   "st": "re0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 11.2,
+   "x": -3.84,
+   "z": 89.37,
+   "st": "re0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 11.3,
+   "x": -3.84,
+   "z": 89.38,
+   "st": "re0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 11.4,
+   "x": -3.84,
+   "z": 89.38,
+   "st": "co0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 11.5,
+   "x": -3.84,
+   "z": 89.38,
+   "st": "co0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 11.6,
+   "x": -3.84,
+   "z": 89.38,
+   "st": "co0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 11.7,
+   "x": -3.84,
+   "z": 89.38,
+   "st": "co0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 11.8,
+   "x": -3.84,
+   "z": 89.38,
+   "st": "co0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 11.9,
+   "x": -3.84,
+   "z": 89.38,
+   "st": "co0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 12,
+   "x": -3.84,
+   "z": 89.38,
+   "st": "co0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 12.1,
+   "x": -3.84,
+   "z": 89.38,
+   "st": "co0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 12.2,
+   "x": -3.84,
+   "z": 89.38,
+   "st": "co0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 12.3,
+   "x": -3.84,
+   "z": 89.38,
+   "st": "co0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 12.4,
+   "x": -3.84,
+   "z": 89.38,
+   "st": "co0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 12.5,
+   "x": -3.84,
+   "z": 89.38,
+   "st": "co0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 12.6,
+   "x": -3.84,
+   "z": 89.38,
+   "st": "co0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 12.7,
+   "x": -3.84,
+   "z": 89.38,
+   "st": "co0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 12.8,
+   "x": -3.84,
+   "z": 89.38,
+   "st": "co0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 12.9,
+   "x": -3.84,
+   "z": 89.38,
+   "st": "co0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 13,
+   "x": -3.84,
+   "z": 89.38,
+   "st": "co0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 13.1,
+   "x": -3.84,
+   "z": 89.38,
+   "st": "co0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 13.2,
+   "x": -3.84,
+   "z": 89.38,
+   "st": "co0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  }
+ ],
+ "camStat": {
+  "frames": 465,
+  "through": {},
+  "minAGL": 99,
+  "maxJump": 5.25
+ },
+ "fingerLoss": 0,
+ "maxLinger": {
+  "stileOak": 0,
+  "spineOak": 0,
+  "introOak": 0,
+  "meadowOak": 0,
+  "act3S": 0,
+  "act3N": 0
+ },
+ "deaths": 0,
+ "events": [
+  {
+   "k": "text",
+   "rt": 0.1,
+   "x": 0,
+   "z": 70.16,
+   "txt": "|Hold Rest: skip to the next sun window|",
+   "nearOaks": []
+  },
+  {
+   "k": "idle",
+   "why": "look-around",
+   "sec": 2.8687680433504283
+  },
+  {
+   "k": "idle",
+   "why": "look-around",
+   "sec": 0.546773289795965
+  },
+  {
+   "k": "text",
+   "rt": 11,
+   "x": -3.84,
+   "z": 89.26,
+   "txt": "The shade has woken. If Foto lingers by a shadow, it reaches for him. ",
+   "nearOaks": []
+  },
+  {
+   "k": "idle",
+   "why": "read: The shade has woken. If Foto lingers by a shadow, ",
+   "sec": 5.5246635905932635
+  },
+  {
+   "k": "text",
+   "rt": 16.6,
+   "x": -3.84,
+   "z": 89.54,
+   "txt": "|Hold Rest: skip to the next sun window|",
+   "nearOaks": []
+  },
+  {
+   "k": "idle",
+   "why": "look-around",
+   "sec": 2.9602396436966956
+  },
+  {
+   "k": "idle",
+   "why": "look-around",
+   "sec": 0.8135807593353093
+  },
+  {
+   "k": "text",
+   "rt": 27.2,
+   "x": -4.01,
+   "z": 108.22,
+   "txt": "The shade is drinking Foto's light...|Hold Rest: skip to the next sun ",
+   "nearOaks": [
+    "spineOak"
+   ]
+  },
+  {
+   "k": "text",
+   "rt": 27.3,
+   "x": -4.01,
+   "z": 108.5,
+   "txt": "|Hold Rest: skip to the next sun window|",
+   "nearOaks": [
+    "spineOak"
+   ]
+  },
+  {
+   "k": "idle",
+   "why": "look-around",
+   "sec": 3.013297268655151
+  },
+  {
+   "k": "idle",
+   "why": "look-around",
+   "sec": 1.337518077576533
+  },
+  {
+   "k": "text",
+   "rt": 40.5,
+   "x": -3.99,
+   "z": 132.99,
+   "txt": "Spinegate Lamp: Foto will rekindle here. Tap Rest to wait for the sun ",
+   "nearOaks": []
+  },
+  {
+   "k": "idle",
+   "why": "look-around",
+   "sec": 2.9462207090109587
+  },
+  {
+   "k": "idle",
+   "why": "look-around",
+   "sec": 1.3071667945478112
+  },
+  {
+   "k": "text",
+   "rt": 45.9,
+   "x": -3.99,
+   "z": 135.79,
+   "txt": "|Tap Rest: wait here (hold Rest to skip)|",
+   "nearOaks": []
+  },
+  {
+   "k": "text",
+   "rt": 46.4,
+   "x": -3.99,
+   "z": 137.11,
+   "txt": "|Hold Rest: skip to the next sun window|",
+   "nearOaks": []
+  }
+ ],
+ "errs": [
+  "EncodingError: Unable to decode audio data",
+  "EncodingError: Unable to decode audio data",
+  "EncodingError: Unable to decode audio data",
+  "EncodingError: Unable to decode audio data"
+ ],
+ "wall": 17
+}

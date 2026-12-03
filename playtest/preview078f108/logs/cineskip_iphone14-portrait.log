@@ -1,0 +1,141 @@
+BUILD v7.2.3 · 078f108 live
+{
+ "dev": "iphone14-portrait",
+ "skip": true,
+ "timeline": [
+  "0.03-0.90 (1.0s) z=72.07 CARD:LIGHT Shade drains your light. Sunlight refills it. × | PROMPT:Hold Rest: skip to the next sun window",
+  "0.93-5.93 (5.1s) z=76.72 CARD:LAMPS Lamps refill your light and save your place. Hold Rest to wait. ×",
+  "5.97-6.43 (0.6s) z=78.99 (clear)",
+  "6.47-7.70 (1.3s) z=78.99 CINE | HINT:Something stirs in the west… | PROMPT:Tap to skip",
+  "7.73-8.20 (0.6s) z=78.99 (clear)",
+  "8.23-13.23 (5.1s) z=78.99 HINT:The shade has woken. If Foto lingers by a shadow, it reaches for him. Lamps and sunlit patches are safe.",
+  "13.27-20.30 (7.1s) z=78.99 PROMPT:Tap Rest: wait here (hold Rest to skip)"
+ ],
+ "hudDuringCine": [
+  ""
+ ],
+ "promptDuringCards": [
+  "LIGHT Shade |prompt=Hold Rest: skip to the next sun window",
+  "LAMPS Lamps |prompt="
+ ],
+ "afterWalk": [
+  [
+   81.46,
+   "Tap Rest: wait here (hold Rest to skip)",
+   "",
+   "chip"
+  ],
+  [
+   81.46,
+   "Tap Rest: wait here (hold Rest to skip)",
+   "",
+   "chip"
+  ],
+  [
+   81.46,
+   "Tap Rest: wait here (hold Rest to skip)",
+   "",
+   "chip"
+  ],
+  [
+   81.46,
+   "Tap Rest: wait here (hold Rest to skip)",
+   "",
+   "chip"
+  ],
+  [
+   81.46,
+   "Tap Rest: wait here (hold Rest to skip)",
+   "",
+   "chip"
+  ],
+  [
+   81.46,
+   "Tap Rest: wait here (hold Rest to skip)",
+   "",
+   "chip"
+  ],
+  [
+   81.46,
+   "Tap Rest: wait here (hold Rest to skip)",
+   "",
+   "chip"
+  ],
+  [
+   81.46,
+   "Tap Rest: wait here (hold Rest to skip)",
+   "",
+   "chip"
+  ],
+  [
+   81.46,
+   "Tap Rest: wait here (hold Rest to skip)",
+   "",
+   "chip"
+  ],
+  [
+   81.46,
+   "Tap Rest: wait here (hold Rest to skip)",
+   "",
+   "chip"
+  ]
+ ],
+ "chip": {
+  "evLine": "Next: window in 3 min · tap Rest to wait",
+  "clock": "Morning"
+ },
+ "pre": {
+  "hud": "meterWrap,status,sunDial,dist,qual,ver,music,touch,stick,tJump,tSprint,tRest,tUse,tMenu,evLine,clock,dialMarks,sunDot,trigPrompt,prompt"
+ },
+ "hudRects": {
+  "hudBottom": {
+   "x": 98,
+   "y": 558,
+   "w": 195,
+   "h": 82
+  },
+  "prompt": {
+   "x": 144,
+   "y": 558,
+   "w": 102,
+   "h": 32
+  },
+  "hint": {
+   "x": 98,
+   "y": 596,
+   "w": 195,
+   "h": 44
+  },
+  "touch": {
+   "x": 0,
+   "y": 0,
+   "w": 0,
+   "h": 0
+  },
+  "stick": {
+   "x": 0,
+   "y": 0,
+   "w": 0,
+   "h": 0
+  },
+  "tJump": {
+   "x": 0,
+   "y": 0,
+   "w": 0,
+   "h": 0
+  },
+  "meterWrap": {
+   "x": 14,
+   "y": 12,
+   "w": 162,
+   "h": 36
+  },
+  "sunDial": {
+   "x": 266,
+   "y": 8,
+   "w": 112,
+   "h": 84
+  }
+ },
+ "errs": 4
+}

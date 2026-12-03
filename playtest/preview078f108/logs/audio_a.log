@@ -1,0 +1,10 @@
+BUILD v7.2.3 · 078f108 live
+ctx {"n":1,"st":["running"],"sr":48000,"ready":true,"chunks":0}
+spot [ -6.076090763726914, 110.15 ]
+t 0.0 id id id id id id 100
+t 2.0 id id id id id id 100
+t 4.0 id st id id id id 100
+t 6.0 id ho id id id id 89.6
+t 8.0 id re id id id id 47.3
+saved 1229 chunks [{"ct":0.011,"id":"stileOak","st":"idle","lg":0},{"ct":0.011,"id":"spineOak","st":"idle","lg":0},{"ct":0.011,"id":"introOak","st":"idle","lg":0},{"ct":0.011,"id":"meadowOak","st":"idle","lg":0},{"ct":0.011,"id":"act3S","st":"idle","lg":0},{"ct":0.011,"id":"act3N","st":"idle","lg":0},{"ct":32.928,"id":"spineOak","st":"stir","lg":0},{"ct":35.32,"id":"spineOak","st":"close","lg":0},{"ct":36.021,"id":"spineOak","st":"hold","lg":0},{"ct":38.027,"id":"spineOak","st":"retract","lg":0},{"ct":39.221,"id":"spineOak","st":"cool","lg":0},{"ct":42.731,"id":"spineOak","st":"idle","lg":0},{"ct":45.792,"id":"spineOak","st":"stir","lg":0},{"ct":47.616,"id":"spineOak","st":"retract","lg":0},{"ct":48.811,"id":"spineOak","st":"cool","lg":0},{"ct":52.309,"id":"spineOak","st":"idle","lg":0}]
+errs 0

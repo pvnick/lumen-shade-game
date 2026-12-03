@@ -1,0 +1,73 @@
+BUILD v7.2.3 · 56698f6 http://127.0.0.1:8782/
+{
+ "dev": "pixel7-portrait",
+ "skip": false,
+ "timeline": [
+  "0.03-0.90 (1.0s) z=72.07 CARD:LIGHT Shade drains your light. Sunlight refills it. × | PROMPT:Hold Rest: skip to the next sun window",
+  "0.93-1.07 (0.2s) z=76.72 CARD:LAMPS Lamps refill your light and save your place. Hold Rest to wait. × | PROMPT:Hold Rest: skip to the next sun window",
+  "1.10-5.93 (4.9s) z=77.61 CARD:LAMPS Lamps refill your light and save your place. Hold Rest to wait. ×",
+  "5.97-6.43 (0.6s) z=78.99 (clear)",
+  "6.47-8.83 (2.5s) z=78.99 CINE | HINT:Something stirs in the west… | PROMPT:Tap to skip",
+  "8.87-13.23 (4.5s) z=78.99 CINE | PROMPT:Tap to skip",
+  "13.27-13.73 (0.6s) z=78.99 (clear)",
+  "13.77-18.77 (5.1s) z=78.99 HINT:The shade has woken. If Foto lingers by a shadow, it reaches for him. Lamps and sunlit patches are safe.",
+  "18.80-20.80 (2.1s) z=78.99 PROMPT:Tap Rest: wait here (hold Rest to skip)"
+ ],
+ "hudDuringCine": [
+  ""
+ ],
+ "pre": {
+  "hud": "meterWrap,status,sunDial,dist,qual,ver,music,touch,stick,tJump,tSprint,tRest,tUse,tMenu,trigPrompt,prompt"
+ },
+ "hudRects": {
+  "hudBottom": {
+   "x": 103,
+   "y": 629,
+   "w": 206,
+   "h": 82
+  },
+  "prompt": {
+   "x": 155,
+   "y": 629,
+   "w": 102,
+   "h": 32
+  },
+  "hint": {
+   "x": 103,
+   "y": 667,
+   "w": 206,
+   "h": 44
+  },
+  "touch": {
+   "x": 0,
+   "y": 0,
+   "w": 0,
+   "h": 0
+  },
+  "stick": {
+   "x": 0,
+   "y": 0,
+   "w": 0,
+   "h": 0
+  },
+  "tJump": {
+   "x": 0,
+   "y": 0,
+   "w": 0,
+   "h": 0
+  },
+  "meterWrap": {
+   "x": 14,
+   "y": 12,
+   "w": 162,
+   "h": 36
+  },
+  "sunDial": {
+   "x": 288,
+   "y": 8,
+   "w": 112,
+   "h": 84
+  }
+ },
+ "errs": 0
+}

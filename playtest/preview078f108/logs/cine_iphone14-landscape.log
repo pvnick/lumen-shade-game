@@ -1,0 +1,142 @@
+BUILD v7.2.3 · 078f108 live
+{
+ "dev": "iphone14-landscape",
+ "skip": false,
+ "timeline": [
+  "0.03-0.90 (1.0s) z=72.07 CARD:LIGHT Shade drains your light. Sunlight refills it. × | PROMPT:Hold Rest: skip to the next sun window",
+  "0.93-5.93 (5.1s) z=76.72 CARD:LAMPS Lamps refill your light and save your place. Hold Rest to wait. ×",
+  "5.97-6.43 (0.6s) z=78.99 (clear)",
+  "6.47-8.83 (2.5s) z=78.99 CINE | HINT:Something stirs in the west… | PROMPT:Tap to skip",
+  "8.87-13.23 (4.5s) z=78.99 CINE | PROMPT:Tap to skip",
+  "13.27-13.73 (0.6s) z=78.99 (clear)",
+  "13.77-18.77 (5.1s) z=78.99 HINT:The shade has woken. If Foto lingers by a shadow, it reaches for him. Lamps and sunlit patches are safe.",
+  "18.80-25.80 (7.1s) z=78.99 PROMPT:Tap Rest: wait here (hold Rest to skip)"
+ ],
+ "hudDuringCine": [
+  ""
+ ],
+ "promptDuringCards": [
+  "LIGHT Shade |prompt=Hold Rest: skip to the next sun window",
+  "LAMPS Lamps |prompt="
+ ],
+ "afterWalk": [
+  [
+   81.46,
+   "Tap Rest: wait here (hold Rest to skip)",
+   "",
+   "chip"
+  ],
+  [
+   81.46,
+   "Tap Rest: wait here (hold Rest to skip)",
+   "",
+   "chip"
+  ],
+  [
+   81.46,
+   "Tap Rest: wait here (hold Rest to skip)",
+   "",
+   "chip"
+  ],
+  [
+   81.46,
+   "Tap Rest: wait here (hold Rest to skip)",
+   "",
+   "chip"
+  ],
+  [
+   81.46,
+   "Tap Rest: wait here (hold Rest to skip)",
+   "",
+   "chip"
+  ],
+  [
+   81.46,
+   "Tap Rest: wait here (hold Rest to skip)",
+   "",
+   "chip"
+  ],
+  [
+   81.46,
+   "Tap Rest: wait here (hold Rest to skip)",
+   "",
+   "chip"
+  ],
+  [
+   81.46,
+   "Tap Rest: wait here (hold Rest to skip)",
+   "",
+   "chip"
+  ],
+  [
+   81.46,
+   "Tap Rest: wait here (hold Rest to skip)",
+   "",
+   "chip"
+  ],
+  [
+   81.46,
+   "Tap Rest: wait here (hold Rest to skip)",
+   "",
+   "chip"
+  ]
+ ],
+ "chip": {
+  "evLine": "Next: window in 3 min · tap Rest to wait",
+  "clock": "Morning"
+ },
+ "pre": {
+  "hud": "meterWrap,status,sunDial,dist,qual,ver,music,touch,stick,tJump,tSprint,tRest,tUse,tMenu,evLine,clock,dialMarks,sunDot,trigPrompt,prompt"
+ },
+ "hudRects": {
+  "hudBottom": {
+   "x": 315,
+   "y": 293,
+   "w": 214,
+   "h": 63
+  },
+  "prompt": {
+   "x": 369,
+   "y": 293,
+   "w": 105,
+   "h": 32
+  },
+  "hint": {
+   "x": 315,
+   "y": 329,
+   "w": 214,
+   "h": 27
+  },
+  "touch": {
+   "x": 0,
+   "y": 0,
+   "w": 0,
+   "h": 0
+  },
+  "stick": {
+   "x": 0,
+   "y": 0,
+   "w": 0,
+   "h": 0
+  },
+  "tJump": {
+   "x": 0,
+   "y": 0,
+   "w": 0,
+   "h": 0
+  },
+  "meterWrap": {
+   "x": 16,
+   "y": 8,
+   "w": 158,
+   "h": 35
+  },
+  "sunDial": {
+   "x": 720,
+   "y": 6,
+   "w": 108,
+   "h": 79
+  }
+ },
+ "errs": 4
+}

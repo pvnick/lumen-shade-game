@@ -1,0 +1,37 @@
+BUILD v7.2.3 · 56698f6 http://127.0.0.1:8782/
+stileOak   far9         camAGL 3.47 camToTrunk 15.55 seg 9  lum 144.2 white 0.0217 {"state":"play","meter":100,"status":"lamp"}
+stileOak   mid5         camAGL 3.47 camToTrunk 11.55 seg 5  lum 144.6 white 0.007 {"state":"play","meter":100,"status":"sun"}
+stileOak   near2.2      camAGL 3.47 camToTrunk 8.75 seg 2.2  lum 129.3 white 0.0048 {"state":"play","meter":86,"status":"shade"}
+stileOak   behind2.2    camAGL 3.2 camToTrunk 4.35 seg 0.01 THROUGH-TRUNK lum 118.6 white 0.0034 {"state":"play","meter":86,"status":"shade"}
+stileOak   under1.6     camAGL 7.39 camToTrunk 4.46 seg 1.6  lum 129 white 0.0033 {"state":"play","meter":86,"status":"shade"}
+stileOak   wide3_p0.8   camAGL 10.33 camToTrunk 12.06 seg 3  lum 142 white 0.0034 {"state":"play","meter":86,"status":"shade"}
+stileOak   side2.6      camAGL 2.91 camToTrunk 7.03 seg 2.6  lum 127.7 white 0.0041 {"state":"play","meter":86,"status":"shade"}
+spineOak   far9         camAGL 2.25 camToTrunk 12.32 seg 9  lum 158.1 white 0.0232 {"state":"play","meter":100,"status":"sun"}
+spineOak   mid5         camAGL 3.47 camToTrunk 11.55 seg 5  lum 143.8 white 0.0038 {"state":"play","meter":86,"status":"shade"}
+spineOak   near2.2      camAGL 3.47 camToTrunk 8.75 seg 2.2  lum 135 white 0.0039 {"state":"play","meter":86,"status":"shade"}
+spineOak   behind2.2    camAGL 0.46 camToTrunk 4.34 seg 0.01 THROUGH-TRUNK lum 86.6 white 0.0034 {"state":"play","meter":86,"status":"shade"}
+spineOak   under1.6     camAGL 7.39 camToTrunk 5.04 seg 2.18  lum 133.2 white 0.0041 {"state":"play","meter":86,"status":"shade"}
+spineOak   wide3_p0.8   camAGL 10.32 camToTrunk 12.06 seg 3  lum 148.7 white 0.0038 {"state":"play","meter":86,"status":"shade"}
+spineOak   side2.6      camAGL 3.47 camToTrunk 7.08 seg 2.6  lum 142.9 white 0.0037 {"state":"play","meter":86,"status":"shade"}
+introOak   far9         camAGL 3.47 camToTrunk 15.55 seg 9  lum 129.1 white 0.0033 {"state":"play","meter":86,"status":"shade"}
+introOak   mid5         camAGL 3.47 camToTrunk 11.55 seg 5  lum 119.8 white 0.0033 {"state":"play","meter":86,"status":"shade"}
+introOak   near2.2      camAGL 3.47 camToTrunk 8.75 seg 2.2  lum 113.8 white 0.003 {"state":"play","meter":86,"status":"shade"}
+introOak   behind2.2    camAGL 2.43 camToTrunk 4.34 seg 0.01 THROUGH-TRUNK lum 100.9 white 0.0035 {"state":"play","meter":86,"status":"shade"}
+introOak   under1.6     camAGL 7.39 camToTrunk 4.46 seg 1.6  lum 135.3 white 0.0038 {"state":"play","meter":86,"status":"shade"}
+introOak   wide3_p0.8   camAGL 10.32 camToTrunk 12.06 seg 3  lum 137.5 white 0.0035 {"state":"play","meter":86,"status":"shade"}
+introOak   side2.6      camAGL 3.36 camToTrunk 7.09 seg 2.6  lum 131.4 white 0.0038 {"state":"play","meter":86,"status":"shade"}
+meadowOak  far9         camAGL 3.47 camToTrunk 15.55 seg 9  lum 140.8 white 0.0049 {"state":"play","meter":100,"status":"sun"}
+meadowOak  mid5         camAGL 3.47 camToTrunk 11.55 seg 5  lum 127.7 white 0.0035 {"state":"play","meter":86,"status":"shade"}
+meadowOak  near2.2      camAGL 3.47 camToTrunk 8.75 seg 2.2  lum 119.6 white 0.0034 {"state":"play","meter":86,"status":"shade"}
+meadowOak  behind2.2    camAGL 2.56 camToTrunk 4.34 seg 0.01 THROUGH-TRUNK lum 111.5 white 0.0027 {"state":"play","meter":86,"status":"shade"}
+meadowOak  under1.6     camAGL 7.39 camToTrunk 4.46 seg 1.6  lum 117.2 white 0.003 {"state":"play","meter":86,"status":"shade"}
+meadowOak  wide3_p0.8   camAGL 10.32 camToTrunk 12.06 seg 3  lum 141.4 white 0.0045 {"state":"play","meter":86,"status":"shade"}
+meadowOak  side2.6      camAGL 3.28 camToTrunk 7.01 seg 2.6  lum 134.7 white 0.0031 {"state":"play","meter":86,"status":"shade"}
+act3S      far9         camAGL 3.47 camToTrunk 15.55 seg 9  lum 115.5 white 0.0033 {"state":"play","meter":63,"status":"shade"}
+act3S      mid5         camAGL 3.47 camToTrunk 11.55 seg 5  lum 117.6 white 0.0036 {"state":"play","meter":59,"status":"shade"}
+act3S      near2.2      camAGL 3.47 camToTrunk 8.76 seg 2.2  lum 119.3 white 0.0038 {"state":"play","meter":56,"status":"shade"}
+act3S      behind2.2    camAGL 3.38 camToTrunk 4.34 seg 0.02 THROUGH-TRUNK lum 53.3 white 0.0032 {"state":"play","meter":52,"status":"shade"}
+act3S      under1.6     camAGL 7.39 camToTrunk 4.46 seg 1.6  lum 120.4 white 0.0041 {"state":"play","meter":48,"status":"shade"}
+act3S      wide3_p0.8   camAGL 10.32 camToTrunk 12.06 seg 3  lum 105.2 white 0.0037 {"state":"play","meter":45,"status":"shade"}
+act3S      side2.6      camAGL 3.47 camToTrunk 7.11 seg 2.6  lum 96.6 white 0.0036 {"state":"play","meter":41,"status":"shade"}
+0

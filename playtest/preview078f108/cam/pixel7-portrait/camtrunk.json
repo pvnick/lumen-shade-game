@@ -1,0 +1,271 @@
+{
+ "dev": "pixel7-portrait",
+ "ver": "v7.2.3 · 078f108",
+ "oaks": {
+  "stileOak": {
+   "spot": [
+    5.4,
+    77.5
+   ],
+   "lit": true,
+   "steady": {
+    "playState": "play",
+    "frames": 240,
+    "occludedFrames": 0,
+    "camDistMin": 3.03,
+    "camDistAtHold": 3.03,
+    "occludedDuringCloseHold": 0,
+    "meterEnd": 49,
+    "states": "id,st,cl,ho,re,co"
+   },
+   "swing": {
+    "1": {
+     "occludedFrames": 0,
+     "occludedSec": 0,
+     "minCd": 0.19,
+     "maxCd": 3.36
+    },
+    "6": {
+     "occludedFrames": 0,
+     "occludedSec": 0,
+     "minCd": 2.73,
+     "maxCd": 6.35
+    },
+    "15": {
+     "occludedFrames": 0,
+     "occludedSec": 0,
+     "minCd": 3.03,
+     "maxCd": 6.52
+    }
+   },
+   "strafe": {
+    "walk3": {
+     "occludedFrames": 0,
+     "occludedSec": 0,
+     "minCd": 2.4,
+     "maxCd": 6.55,
+     "occAtZ": ""
+    },
+    "run5.6": {
+     "occludedFrames": 0,
+     "occludedSec": 0,
+     "minCd": 2.61,
+     "maxCd": 6.56,
+     "occAtZ": ""
+    }
+   }
+  },
+  "spineOak": {
+   "spot": [
+    -6.1,
+    110.2
+   ],
+   "lit": true,
+   "steady": {
+    "playState": "play",
+    "frames": 240,
+    "occludedFrames": 0,
+    "camDistMin": 3.03,
+    "camDistAtHold": 3.03,
+    "occludedDuringCloseHold": 0,
+    "meterEnd": 39,
+    "states": "id,st,cl,ho,re,co"
+   },
+   "swing": {
+    "1": {
+     "occludedFrames": 0,
+     "occludedSec": 0,
+     "minCd": 0.19,
+     "maxCd": 3.36
+    },
+    "6": {
+     "occludedFrames": 0,
+     "occludedSec": 0,
+     "minCd": 2.73,
+     "maxCd": 6.35
+    },
+    "15": {
+     "occludedFrames": 0,
+     "occludedSec": 0,
+     "minCd": 3.03,
+     "maxCd": 6.52
+    }
+   },
+   "strafe": {
+    "walk3": {
+     "occludedFrames": 0,
+     "occludedSec": 0,
+     "minCd": 2.4,
+     "maxCd": 6.55,
+     "occAtZ": ""
+    },
+    "run5.6": {
+     "occludedFrames": 0,
+     "occludedSec": 0,
+     "minCd": 2.61,
+     "maxCd": 6.56,
+     "occAtZ": ""
+    }
+   }
+  },
+  "introOak": {
+   "spot": [
+    -9.2,
+    147
+   ],
+   "lit": true,
+   "steady": {
+    "playState": "play",
+    "frames": 240,
+    "occludedFrames": 0,
+    "camDistMin": 3.03,
+    "camDistAtHold": 3.03,
+    "occludedDuringCloseHold": 0,
+    "meterEnd": 36,
+    "states": "id,st,cl,ho,re,co"
+   },
+   "swing": {
+    "1": {
+     "occludedFrames": 0,
+     "occludedSec": 0,
+     "minCd": 0.19,
+     "maxCd": 3.36
+    },
+    "6": {
+     "occludedFrames": 0,
+     "occludedSec": 0,
+     "minCd": 2.73,
+     "maxCd": 6.35
+    },
+    "15": {
+     "occludedFrames": 0,
+     "occludedSec": 0,
+     "minCd": 3.03,
+     "maxCd": 6.52
+    }
+   },
+   "strafe": {
+    "walk3": {
+     "occludedFrames": 0,
+     "occludedSec": 0,
+     "minCd": 2.4,
+     "maxCd": 6.55,
+     "occAtZ": ""
+    },
+    "run5.6": {
+     "occludedFrames": 0,
+     "occludedSec": 0,
+     "minCd": 2.61,
+     "maxCd": 6.56,
+     "occAtZ": ""
+    }
+   }
+  },
+  "meadowOak": {
+   "spot": [
+    9.1,
+    153.2
+   ],
+   "lit": true,
+   "steady": {
+    "playState": "play",
+    "frames": 240,
+    "occludedFrames": 0,
+    "camDistMin": 3.03,
+    "camDistAtHold": 3.03,
+    "occludedDuringCloseHold": 0,
+    "meterEnd": 46,
+    "states": "id,st,cl,ho,re,co"
+   },
+   "swing": {
+    "1": {
+     "occludedFrames": 0,
+     "occludedSec": 0,
+     "minCd": 0.19,
+     "maxCd": 3.36
+    },
+    "6": {
+     "occludedFrames": 0,
+     "occludedSec": 0,
+     "minCd": 2.73,
+     "maxCd": 6.35
+    },
+    "15": {
+     "occludedFrames": 0,
+     "occludedSec": 0,
+     "minCd": 3.03,
+     "maxCd": 6.52
+    }
+   },
+   "strafe": {
+    "walk3": {
+     "occludedFrames": 0,
+     "occludedSec": 0,
+     "minCd": 2.4,
+     "maxCd": 6.55,
+     "occAtZ": ""
+    },
+    "run5.6": {
+     "occludedFrames": 0,
+     "occludedSec": 0,
+     "minCd": 2.61,
+     "maxCd": 6.73,
+     "occAtZ": ""
+    }
+   }
+  },
+  "lastOak": {
+   "spot": [
+    -8.9,
+    220
+   ],
+   "lit": false,
+   "steady": {
+    "playState": "play",
+    "frames": 360,
+    "occludedFrames": 0,
+    "camDistMin": 3.03,
+    "camDistAtHold": null,
+    "occludedDuringCloseHold": 0,
+    "meterEnd": 100,
+    "states": "id"
+   },
+   "swing": {
+    "1": {
+     "occludedFrames": 0,
+     "occludedSec": 0,
+     "minCd": 0.19,
+     "maxCd": 3.36
+    },
+    "6": {
+     "occludedFrames": 0,
+     "occludedSec": 0,
+     "minCd": 2.73,
+     "maxCd": 6.35
+    },
+    "15": {
+     "occludedFrames": 0,
+     "occludedSec": 0,
+     "minCd": 3.03,
+     "maxCd": 6.52
+    }
+   },
+   "strafe": {
+    "walk3": {
+     "occludedFrames": 0,
+     "occludedSec": 0,
+     "minCd": 6.55,
+     "maxCd": 6.55,
+     "occAtZ": ""
+    },
+    "run5.6": {
+     "occludedFrames": 0,
+     "occludedSec": 0,
+     "minCd": 6.55,
+     "maxCd": 6.55,
+     "occAtZ": ""
+    }
+   }
+  }
+ }
+}
