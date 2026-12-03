@@ -4,6 +4,7 @@
 // Linger hands (dynamic) reach for Foto only when he idles near a source, with a visible stir before they close.
 import { makeObstacles, makeOut, buildHand2, indexTris, createShadeFingers } from './fingers.js';
 import { L1_BEATS } from './assets/worlds/L1/first-light.world.js';
+import { callAudioHook } from './audio-hooks.js';
 
 const PI = Math.PI;
 
@@ -94,6 +95,7 @@ export function prepareL1Fingers(def, groundAt) {
 }
 
 // ------------------------------------------------------------------ runtime + Stile cutscene
+export const STONE_R = 1.45, STONE_H = 2.1;   // Rock_A collider at scale 1 (levels.js rockSpec)
 export function attachL1Fingers(K, w, def) {
   const [OX, OZ] = def.origin;
   const prep = prepareL1Fingers(def, (lx, lz) => K.groundAt(OX + lx, OZ + lz));
@@ -114,7 +116,12 @@ export function attachL1Fingers(K, w, def) {
     }
     for (const r of s.rocks || []) {
       const rx = OX + r[0], rz = OZ + r[1];
-      if (K.lib && K.lib.has('Rock_A')) K.artInst('Rock_A', { x: rx, y: K.groundAt(rx, rz), z: rz, yaw: r[0] * 3.1, s: 0.42 }, { cast: false });
+      if (K.lib && K.lib.has('Rock_A')) {
+        const ry = K.groundAt(rx, rz);
+        K.artInst('Rock_A', { x: rx, y: ry, z: rz, yaw: r[0] * 3.1, s: 0.42 }, { cast: false });
+        // a collider that matches the visible stone (Rock_A footprint radius 1.45, height 2.1 at scale 1, as the other rocks)
+        K.colCyl(rx, rz, 0.42 * STONE_R, ry - 0.2, ry + 0.42 * STONE_H, { surface: 'stone' });
+      }
     }
     K.colCyl(x, z, s.trunk[2], y, y + 6, { noCam: true, surface: 'bark' });
   }
@@ -192,17 +199,21 @@ function makeCineSuns(THREE, group) {
 }
 
 // Stile cutscene: ~6.8 s, skippable. Returns a controller main.js reads via W.cine { active, cam:{pos,look}, skip }.
+// It plays once per page session: a level restart or a level-menu re-entry does not replay it (the fingers then wake
+// past the Stile, as when cutscenes are off).
+let stilePlayedThisPage = false;
+const isPortrait = () => typeof innerWidth !== 'undefined' && innerWidth < innerHeight;
 export function makeStileCutscene(K, w, def, fingers) {
   const [OX, OZ] = def.origin;
   const { THREE } = K;
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
-  const ctl = { active: false, done: false, skip: false, t: 0, cam: null, dur: 6.8, ownsEvilSun: true };
+  const ctl = { active: false, done: false, skip: false, t: 0, cam: null, dur: 6.8, ownsEvilSun: true, enabled: !stilePlayedThisPage, pending: false, clearT: 0, post: null };
   const smooth = u => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
   let suns = null;
   ctl.start = () => {
     if (ctl.done || ctl.active) return;
     const P = K.P;
-    ctl.active = true; ctl.t = 0; ctl.skip = false;
+    ctl.active = true; ctl.t = 0; ctl.skip = false; ctl.pending = false; stilePlayedThisPage = true;
     ctl.foto = V(P.pos.x, P.pos.y, P.pos.z);
     fingers.startCine('stileOak', [P.pos.x - OX, P.pos.z - OZ]);
     const ev = w.v7 && w.v7.orbitAt ? w.v7.orbitAt().evil : null;
@@ -229,7 +240,16 @@ export function makeStileCutscene(K, w, def, fingers) {
     const toOak = V(oak.x - g.x, 0, oak.z - g.z).normalize(), sideB = V(-toOak.z, 0, toOak.x);
     ctl.shotB = { pos: V(g.x, g.y + 6.4, g.z).addScaledVector(toOak, CAMA).addScaledVector(sideB, CAMB),
       look: V(g.x, g.y + 0.4, g.z).addScaledVector(toOak, 4.6) };
+    // Portrait phones (narrow, ~29 deg wide view): the two suns stack instead of sitting side by side (the golden one is
+    // a cinematic placement anyway), and shot B looks from behind Foto toward the oak, so Foto and the lamp ring sit low in
+    // the frame and the hand reaches down the screen at him. Landscape keeps the shots above.
+    ctl.goodSkyP = sky(eAz + side * 0.1, eEl + 0.42);
+    const midP = sky(eAz + side * 0.05, eEl + 0.1);   // evil sun just below centre, golden one in the upper third, both clear of the captions
+    ctl.shotAP = { pos: ctl.shotA.pos.clone(), look: ctl.shotA.pos.clone().addScaledVector(midP, 60) };
+    ctl.shotBP = { pos: V(g.x, g.y + 8.8, g.z).addScaledVector(toOak, -4.8),
+      look: V(g.x, g.y + 0.3, g.z).addScaledVector(toOak, 2.5) };
     ctl.cam = { pos: ctl.shotA.pos.clone(), look: ctl.shotA.look.clone() };
+    if (isPortrait()) { ctl.cam.pos.copy(ctl.shotAP.pos); ctl.cam.look.copy(ctl.shotAP.look); }
     if (K.flashHint) K.flashHint('Something stirs in the west…', 2.4);
   };
   ctl.tick = (dt) => {
@@ -239,17 +259,17 @@ export function makeStileCutscene(K, w, def, fingers) {
     if (ctl.skip || t >= ctl.dur) { ctl.end(); return; }
     // A (0-2.3 s): look west as the smudge rises into the evil sun. B (2.3-6.0 s): high angle, the oak's shadow
     // reaches for Foto and pulls pale wisps out of him. 6.0-6.8 s: settle, then the follow camera takes over.
-    const kAB = smooth((t - 2.0) / 1.2);
-    ctl.cam.pos.copy(ctl.shotA.pos).lerp(ctl.shotB.pos, kAB);
-    ctl.cam.look.copy(ctl.shotA.look).lerp(ctl.shotB.look, kAB);
+    const kAB = smooth((t - 2.0) / 1.2), por = isPortrait(), A = por ? ctl.shotAP : ctl.shotA, B = por ? ctl.shotBP : ctl.shotB;
+    ctl.cam.pos.copy(A.pos).lerp(B.pos, kAB);
+    ctl.cam.look.copy(A.look).lerp(B.look, kAB);
     fingers.setCineReach(smooth((t - 2.6) / 2.4));
     if (suns) {
       const fade = smooth(t / 0.5) * (1 - smooth((t - 3.4) / 0.8)), D = 300, cp = ctl.cam.pos;
       suns.evil.visible = suns.good.visible = fade > 0.001;
       suns.evil.position.copy(cp).addScaledVector(ctl.evilSky, D); suns.evil.scale.setScalar(D * 0.3); suns.evil.material.opacity = fade;
-      suns.good.position.copy(cp).addScaledVector(ctl.goodSky, D); suns.good.scale.setScalar(D * 0.26); suns.good.material.opacity = fade;
+      suns.good.position.copy(cp).addScaledVector(por ? ctl.goodSkyP : ctl.goodSky, D); suns.good.scale.setScalar(D * 0.26); suns.good.material.opacity = fade;
     }
-    if (t > 2.6 && !ctl._creep) { ctl._creep = true; if (K.sfx) K.sfx('creep'); }
+    if (t > 2.6 && !ctl._creep) { ctl._creep = true; callAudioHook('onShadeFinger', 'stir', 0.45); }
   };
   ctl.end = () => {
     if (!ctl.active) return;
@@ -257,8 +277,11 @@ export function makeStileCutscene(K, w, def, fingers) {
     if (suns) suns.evil.visible = suns.good.visible = false;
     fingers.endCine();
     fingers.arm();
-    if (K.flashHint) K.flashHint('The shade has woken. If Foto lingers by a shadow, it reaches for him. Keep moving.', 4.5);
+    ctl.post = { t: 0, shown: false };   // main.js shows the shade line after a short clear gap (one message at a time)
   };
-  ctl.reset = () => { if (suns) suns.evil.visible = suns.good.visible = false; if (ctl.active) { ctl.active = false; fingers.endCine(); } ctl.cam = null; ctl.done = false; ctl._creep = false; };
+  ctl.shadeLine = 'The shade has woken. If Foto lingers by a shadow, it reaches for him. Lamps and sunlit patches are safe.';
+  ctl.busy = () => !!(ctl.pending || ctl.active || ctl.post);
+  ctl.reset = () => { if (suns) suns.evil.visible = suns.good.visible = false; if (ctl.active) { ctl.active = false; fingers.endCine(); } ctl.cam = null; ctl.done = false; ctl._creep = false;
+    ctl.enabled = !stilePlayedThisPage; ctl.pending = false; ctl.clearT = 0; ctl.post = null; };
   return ctl;
 }

@@ -149,12 +149,12 @@ async function main() {
       for (const b of def.colBoxes || []) indep.push((x, z) => Math.abs(x - b.x) < b.w / 2 && Math.abs(z - b.z) < b.d / 2 ? b.id : null);
       for (const c of W.cyls) indep.push((x, z) => Math.hypot(x - (c.x - OX), z - c.z) < c.r ? 'cyl' : null);
       for (const l of W.lamps) indep.push((x, z) => Math.hypot(x - (l.pos.x - OX), z - l.pos.z) < l.r - 0.05 ? 'lampWard:' + l.name : null);
-      // a tree's shadow starts at its own bark: only the source's OWN trunk cylinder and rocks are exempt
+      // a tree's shadow starts at its own bark: only the source's OWN trunk cylinder and rocks (stone colliders) are exempt
       const srcOf = id => F.sources.find(q => q.id === id);
       const checkObjects = (t, srcId) => {
         const hits = {}; let pts = 0;
         const S = srcId ? srcOf(srcId) : null, own = S && S.trunk ? S.trunk : null;
-        const ownCyl = (x, z) => own && Math.hypot(x - own[0], z - own[1]) < own[2] + 0.5;
+        const ownCyl = (x, z) => (own && Math.hypot(x - own[0], z - own[1]) < own[2] + 0.5) || (S && (S.rocks || []).some(r => Math.hypot(x - r[0], z - r[1]) < 0.7));   // and its own stones (colliders since the stones fix)
         const test = (x, z) => { pts++; const mine = ownCyl(x, z); for (const f of indep) { const id = f(x, z); if (id && !(id === 'cyl' && mine)) { hits[id] = (hits[id] || 0) + 1; return; } } const o = F.obstacles.hitId(x, z, 0); if (o && !(srcId && (o === srcId + '_trunk' || o === srcId + '_rock'))) hits['obst:' + o] = (hits['obst:' + o] || 0) + 1; };
         for (let i = 0; i < t.length; i += 6) {
           const P = [[t[i], t[i + 1]], [t[i + 2], t[i + 3]], [t[i + 4], t[i + 5]]];
@@ -304,7 +304,8 @@ async function main() {
       const W = G.world; const out = {};
       out.armedBefore = W.fingers.armed;
       G.teleport(OX + 0.5, G.groundAt(OX + 0.5, 79) + 0.05, 79); G.P.vel.set(0, 0, 0);
-      G.step(1 / 30, 2);
+      // the lamp card shows first; the cutscene follows ~0.5 s after it clears (one message at a time)
+      for (let i = 0; i < 45 && !W.cine.active; i++) { if (G.v7.prompt) G.v7.dismissPrompt(); G.step(1 / 30, 1); }
       out.started = W.cine.active;
       const p0 = [G.P.pos.x, G.P.pos.z];
       G.yaw = Math.PI; G.keys.KeyW = true; G.step(1 / 30, 60); G.keys.KeyW = false;
@@ -339,7 +340,8 @@ async function main() {
       out.replayed = W.cine.active;
       // skip: a fresh controller, any confirm / use / jump ends it at once
       W.cine.done = false; G.teleport(OX, G.groundAt(OX, 70) + 0.05, 70); G.step(1 / 30, 5);
-      G.teleport(OX + 0.5, G.groundAt(OX + 0.5, 79) + 0.05, 79); G.step(1 / 30, 3);
+      G.teleport(OX + 0.5, G.groundAt(OX + 0.5, 79) + 0.05, 79);
+      for (let i = 0; i < 45 && !W.cine.active; i++) { if (G.v7.prompt) G.v7.dismissPrompt(); G.step(1 / 30, 1); }
       out.restarted = W.cine.active;
       G.press('jump'); G.step(1 / 30, 2);
       out.skipped = !W.cine.active && W.cine.done;

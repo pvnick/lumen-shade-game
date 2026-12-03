@@ -160,3 +160,9 @@ button.alt{background:rgba(255,255,255,.14);color:#e9fbff;box-shadow:0 0 12px rg
 }
 #goalCallout{position:fixed;left:50%;top:calc(18px + env(safe-area-inset-top));transform:translateX(-50%);pointer-events:none;z-index:18;padding:6px 16px;border-radius:18px;background:rgba(8,12,28,.82);border:1px solid rgba(255,224,138,.44);color:#fff4d2;font-size:15px;letter-spacing:.5px;text-shadow:0 1px 4px #000;white-space:nowrap;max-width:88vw;overflow:hidden;text-overflow:ellipsis;transition:opacity .4s}
 #fpsOverlay{position:fixed;left:50%;top:calc(6px + env(safe-area-inset-top));transform:translateX(-50%);pointer-events:none;z-index:100;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px;line-height:1.25;padding:3px 9px;border-radius:8px;background:rgba(0,0,0,.62);color:#e9fbff;text-shadow:0 1px 2px #000;white-space:nowrap;border:1px solid rgba(180,230,255,.25)}
+
+/* l1-shade-fingers: clean cutscene frame. Only the skip prompt and the cutscene line (#hudBottom) stay on screen. */
+body.cine-on #meterWrap, body.cine-on #status, body.cine-on #sunDial, body.cine-on #goalCallout, body.cine-on #trigPrompt,
+body.cine-on #lampArrowWrap, body.cine-on #dist, body.cine-on #qual, body.cine-on #ver, body.cine-on #music,
+body.cine-on #fpsOverlay, body.cine-on #touch { visibility: hidden !important; }
+body.cine-on #touch, body.cine-on #touch * { display: none !important; pointer-events: none !important; }

@@ -704,12 +704,17 @@ export function createShadeFingers(K, w, cfg) {
     setGeo(s, g);
   }
 
+  let lastOpts = {};
   function setState(s, st) {
+    const prev = s.st;
     if (st === 'retract') s.from = s.cur;
     s.st = st; s.t = 0; s.p = 0;
+    // release fires when the hand lets go (hold ended) or Foto escapes during the stir
+    if (st === 'retract' && prev !== 'retract' && lastOpts.onRelease) lastOpts.onRelease(s);
   }
 
   function tick(dt, P, opts = {}) {
+    lastOpts = opts;
     uni.uTime.value += dt;
     const lx = P.pos.x - OX, lz = P.pos.z - OZ;
     if (!armed && opts.arm) armed = true;

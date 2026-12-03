@@ -2171,7 +2171,7 @@ function updateTouchVisibility() {
   document.body.classList.toggle('modal-open', modalOpen);
   const elT = $('touch');
   const activeTouch = !!(touch.isTouch || isTouch);
-  if (modalOpen || !activeTouch) {
+  if (modalOpen || !activeTouch || document.body.classList.contains('cine-on')) {
     if (elT) elT.classList.add('hidden');
     if (modalOpen && (!wasOpen || touch.move.x || touch.move.y || touch.hold.down || touch.sprintDown)) {
       touch.clear();
@@ -2189,7 +2189,20 @@ if (typeof MutationObserver !== 'undefined') {
     if (el) modalObs.observe(el, { attributes: true, attributeFilter: ['class'] });
   }
 }
+// l1-shade-fingers: on touch screens the controls hide during the cutscene, so any tap skips it
+if (typeof document !== 'undefined') document.addEventListener('pointerdown', e => {
+  if (state === 'play' && W.cine && W.cine.active && (e.pointerType === 'touch' || touch.isTouch || isTouch)) W.cine.skip = true;
+}, true);
+// l1-shade-fingers: the Stile sequence (lamp card -> cutscene -> shade line) owns the message area while it runs
+function stileSeqBusy() { return !!(W.cine && W.cine.busy && W.cine.busy()); }
+function stileSeqOwns(lamp) {
+  return !!(W.cine && lamp && lamp.name === W.cine.lamp && (stileSeqBusy() || (!W.cine.done && CINE_OK && W.cine.enabled !== false)));
+}
 // MOBILE v6.2
+function fingerPan(s) {
+  const x = s && s.rest && isFinite(+s.rest.cx) ? +s.rest.cx : 0;
+  return Math.max(-0.7, Math.min(0.7, x / 14));
+}
 function flashHint(t, s = 3) {
   const msg = touch.rewriteHint(t);
   if (isIntroHold() || cardVisible()) { queuedHint = { text: msg, dur: s }; return; }
@@ -2953,10 +2966,24 @@ function update(dt) {
   const v7SafeLight = !!(v7LightInfo && v7LightInfo.safe);
   let v7Zone = (!lampNear && !v7SafeLight && W.v7 && W.v7.zoneAt) ? W.v7.zoneAt(P.pos, clockT, W.sw) : null;
   // l1-shade-fingers: Stile cutscene + linger hands. The live hit is the same triangle list the fingers mesh draws.
+  // One message at a time at the Stile: the lamp card first, then (after ~0.5 s of clear screen) the cutscene with its
+  // own line, then (after another clear gap) the shade line. Lamp hints and wait prompts stay hidden until it is over.
   if (W.cine && state === 'play' && !introHold) {
-    if (!W.cine.done && !W.cine.active && CINE_OK && W.cine.enabled !== false
-      && ((lampNear && lampNear.name === W.cine.lamp) || (W.def && W.def.origin && P.pos.z - W.def.origin[1] > 84 && P.pos.z - W.def.origin[1] < 90))) W.cine.start();
+    const cineCan = !W.cine.done && !W.cine.active && CINE_OK && W.cine.enabled !== false;
+    if (cineCan && ((lampNear && lampNear.name === W.cine.lamp) || (W.def && W.def.origin && P.pos.z - W.def.origin[1] > 84 && P.pos.z - W.def.origin[1] < 90))) W.cine.pending = true;
+    if (cineCan && W.cine.pending) {
+      W.cine.clearT = (promptCtrl.state || cardVisible()) ? 0 : (W.cine.clearT || 0) + dt;
+      if (W.cine.clearT >= 0.5) W.cine.start();
+    }
     W.cine.tick(dt);
+    const po = W.cine.post;
+    if (po && !W.cine.active) {
+      if (!po.shown) {
+        if (po.t === 0) hintTimer = 0;   // the cutscene line (if still up after a skip) clears first
+        po.t = (promptCtrl.state || cardVisible()) ? 1e-6 : po.t + dt;
+        if (po.t >= 0.5) { po.shown = true; flashHint(W.cine.shadeLine, 5); }
+      } else if (hintTimer <= 0) W.cine.post = null;
+    }
   }
   if (W.fingers) {
     const lzF = P.pos.z - ((W.def && W.def.origin) ? W.def.origin[1] : 0);
@@ -2964,7 +2991,9 @@ function update(dt) {
     W.fingers.tick(introHold ? 0 : simDt, P, {
       alive: state === 'play' && !introHold && !(W.cine && W.cine.active), lamp: !!lampNear, resting: resting || waiting,
       evilUp: sky.isDay, arm: armNow,
-      onStir: (s, first) => { if (first) flashHint('The shade is reaching for Foto. Keep moving!', 3); sfx('creep'); },
+      onStir: (s, first) => { if (first) flashHint('The shade is reaching for Foto. Keep moving!', 3); callAudioHook('onShadeFinger', 'stir', fingerPan(s)); },
+      onClose: (s) => { callAudioHook('onShadeFinger', 'close', fingerPan(s)); },
+      onRelease: (s) => { callAudioHook('onShadeFinger', 'release', fingerPan(s)); },
     });
     if (!v7Zone && !lampNear && !v7SafeLight && state === 'play') {
       const fid = W.fingers.dynHitWorld(P.pos.x, P.pos.z);
@@ -3023,7 +3052,7 @@ function update(dt) {
         const prevM = meter;
         meter = Math.min(100, meter + 40 * simDt);
         if (meter > prevM + 0.01 && prevM < 99.5 && refillSfxT <= 0) { refillSfxT = 0.38; sfx.refill(meter / 100); }
-        if (checkpoint !== lampNear) { checkpoint = lampNear; const L = ctl(); flashHint(`${lampNear.name}: Foto will rekindle here.${W === W0 ? '' : ` ${L.act} ${L.rest} to wait for the sun to move.`}`, 3.5); }
+        if (checkpoint !== lampNear) { checkpoint = lampNear; const L = ctl(); if (!stileSeqOwns(lampNear)) flashHint(`${lampNear.name}: Foto will rekindle here.${W === W0 ? '' : ` ${L.act} ${L.rest} to wait for the sun to move.`}`, 3.5); }
       } else if (status === 'sun' && sky.isDay) meter = Math.min(100, meter + W.rules.sun * simDt);
       else if (baseDrainRate > 0) meter -= baseDrainRate * simDt;
     }
@@ -3266,6 +3295,13 @@ function updateParticles(dt, sky) {
 }
 
 function updateHUD(sky, lampNear) {
+  // l1-shade-fingers: a clean cutscene frame: HUD and touch controls hide, only the skip prompt (and the cutscene line) stay
+  const cineNow = !!(W.cine && W.cine.active && state === 'play');
+  if (document.body.classList.contains('cine-on') !== cineNow) {
+    document.body.classList.toggle('cine-on', cineNow);
+    if (cineNow) { touch.clear(); release('sprint'); release('restHeld'); }
+    updateTouchVisibility();
+  }
   ui.fill.style.width = clamp(meter, 0, 100).toFixed(1) + '%';
   ui.fill.style.background = meter < 30 ? 'linear-gradient(90deg,#8a5cc8,#ff9a70)' : '';
   const inGoal = state === 'levelwon' || state === 'won' || !!(W.inGoalGlow && W.inGoalGlow(P.pos));
@@ -3296,6 +3332,7 @@ function updateHUD(sky, lampNear) {
   let hint = '';
   if (!cardUp) {
     if (hintTimer > 0) { hint = hintOverride; hintTimer -= hudDt; }
+    else if (stileSeqBusy()) hint = '';
     else if (resting) hint = 'Foto rests by the lamp until dawn...';
     else if (!sky.isDay && !lampNear && !inGoal) hint = 'Night has fallen. Get Foto to a lamp!';
     else if (hudStatus === 'shade' || hudOnFloor) hint = hudWarn ? 'Foto is going dark! Get into the light!' : 'The shade is drinking Foto\'s light...';
@@ -3334,7 +3371,8 @@ function updateHUD(sky, lampNear) {
         : `${L.act} ${L.rest}: wait here (hold ${L.rest} to skip)`;
     ui.prompt.textContent = deadBanner || (it ? `${L.act} ${L.use}: ${it.label()}` : (lampNear && state === 'play' && !cardUp ? lampWaitPrompt : sunSkipPrompt));
     showLampArrow = !deadBanner && !it && needLampSkip && !!nearL;
-    if (W.cine && W.cine.active) { ui.prompt.textContent = L.touch ? 'Tap Jump to skip' : 'Space / Enter / E: skip'; showLampArrow = false; }   // l1-shade-fingers
+    if (W.cine && W.cine.active) { ui.prompt.textContent = L.touch ? 'Tap to skip' : 'Space / Enter / E: skip'; showLampArrow = false; }   // l1-shade-fingers (touch controls are hidden in the cutscene: any tap skips)
+    else if (!deadBanner && stileSeqBusy()) { ui.prompt.textContent = ''; showLampArrow = false; }
     ui.dist.textContent = `${W.def.name} · ${W.def.goalName}: ${Math.round(Math.hypot(P.pos.x - W.goal.x, P.pos.z - W.goal.z))} m · ${L.touch ? 'Menu for levels' : 'R: restart · L: levels'}`;
   }
   if (ui.lampArrowWrap) {

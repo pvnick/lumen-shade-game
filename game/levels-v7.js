@@ -812,6 +812,8 @@ const L1_FIRST_LIGHT = {
       [-11, 180.5, -5, 180.5, 2.5],
       // l1-shade-fingers hero oak trunks
       ...L1_FINGER_SOURCES.filter(f => f.trunk).map(f => [f.trunk[0], f.trunk[1], f.trunk[0], f.trunk[1], 1.3]),
+      // and the two stones beside each (colliders 0.61 m)
+      ...L1_FINGER_SOURCES.flatMap(f => (f.rocks || []).map(r => [r[0], r[1], r[0], r[1], 1.35])),
     ];
     const segDist2 = (px, pz, ax, az, bx, bz) => {
       const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz;
