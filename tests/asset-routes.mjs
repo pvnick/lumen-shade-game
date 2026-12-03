@@ -93,6 +93,8 @@ function assetV7Paths() {
       if (fn.endsWith('.webp') || fn.endsWith('.png')) out.add('/assets/worlds/tex/' + fn);
     }
   }
+  const l1 = ['Gate_Pasture','Gate_Sluice','Cloud_Puff','Fence_Meadow','Log_Oak','Hedge_Row','Cloud_Bank'];
+  for (const n of l1) out.add('/assets/packs/' + n + '.glb');
   return out;
 }
 const v7Files = assetV7Paths();
@@ -101,7 +103,11 @@ function routed(p) {
   if (p.startsWith('/assets/v7/') || p.startsWith('/audio/v7/') || p.startsWith('/assets/worlds/tex/')) return v7Files.has(p) ? 'ASSET_V7' : null;
   if (p === '/assets/foto.glb') return 'ASSET_FOTO';
   if (p.startsWith('/assets/vines/')) return 'ASSET_FOREST';
-  if (p.startsWith('/assets/packs/')) return 'ASSET_PACKS';
+  if (p.startsWith('/assets/packs/')) {
+    const base = p.slice('/assets/packs/'.length);
+    if (v7Files.has(p)) return 'ASSET_V7';
+    return 'ASSET_PACKS';
+  }
   if (p.startsWith('/audio/music/')) return 'ASSET_MUSIC';
   if (p.startsWith('/audio/ambience/') || p.startsWith('/audio/sfx/')) return 'ASSET_AUDIO';
   if (p === '/audio/day.mp3' || p.startsWith('/audio/day/')) return 'AUDIO_DAY';
@@ -123,7 +129,7 @@ check(uncovered.length === 0, `Worker routes cover every referenced asset (uncov
 const payload = path.join(ROOT, 'deploy/_payloads/deploy-asset-v7.js');
 if (fs.existsSync(payload)) {
   const body = fs.readFileSync(payload, 'utf8');
-  const need = [...refs].filter(r => r.startsWith('/assets/v7/') || r.startsWith('/assets/worlds/tex/') || r.startsWith('/audio/v7/'));
+  const need = [...refs].filter(r => r.startsWith('/assets/v7/') || r.startsWith('/assets/worlds/tex/') || r.startsWith('/audio/v7/') || (r.startsWith('/assets/packs/') && v7Files.has(r)));
   const missing = need.filter(r => !body.includes(r));
   check(missing.length === 0, `deploy-asset-v7.js payload lists every v7/tex/audio-v7 asset (missing ${missing.length}${missing.length ? ': ' + missing.join(', ') : ''})`);
 } else {

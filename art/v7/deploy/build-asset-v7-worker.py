@@ -20,6 +20,14 @@ if os.path.isdir(tex_dir):
             fp = os.path.join(tex_dir, fn)
             table['/assets/worlds/tex/' + fn] = [MIME['.webp'], base64.b64encode(open(fp, 'rb').read()).decode()]
             raw += os.path.getsize(fp)
+# v7.2: L1 orbit art packs -> /assets/packs/*.glb (the six shared packs stay on forest/nature/world)
+L1_PACKS = ['Gate_Pasture', 'Gate_Sluice', 'Cloud_Puff', 'Fence_Meadow', 'Log_Oak', 'Hedge_Row', 'Cloud_Bank']
+packs_dir = os.path.join(ROOT, 'game', 'assets', 'packs')
+for n in L1_PACKS:
+    fp = os.path.join(packs_dir, n + '.glb')
+    if os.path.isfile(fp):
+        table['/assets/packs/' + n + '.glb'] = [MIME['.glb'], base64.b64encode(open(fp, 'rb').read()).decode()]
+        raw += os.path.getsize(fp)
 audio_v7 = os.path.join(ROOT, 'audio', 'v7')
 if os.path.isdir(audio_v7):
     for sub in ('', 'sfx'):
