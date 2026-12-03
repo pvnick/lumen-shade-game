@@ -1,0 +1,103 @@
+{
+ "note": "calls/tris from G.info(); before = 7714cb6+0001..0005 with L1.json 729c9c4 (old driftHedgeW); after = +0006 with L1.json 5a5fa01 (new box). Both use the same terrain. Draw calls unchanged in every placement; tris slightly down because the new 6x5 m box is smaller than the old 3.2x11 m box.",
+ "before": {
+  "hedge-east-high": {
+   "calls": 73,
+   "tris": 265924
+  },
+  "hedge-east-mobile": {
+   "calls": 64,
+   "tris": 127940
+  },
+  "hedge-east-low": {
+   "calls": 48,
+   "tris": 111491
+  },
+  "hedge-se-high": {
+   "calls": 86,
+   "tris": 267110
+  },
+  "hedge-se-mobile": {
+   "calls": 77,
+   "tris": 129126
+  },
+  "hedge-se-low": {
+   "calls": 61,
+   "tris": 112677
+  },
+  "bell-bank-high": {
+   "calls": 69,
+   "tris": 266142
+  },
+  "bell-bank-mobile": {
+   "calls": 60,
+   "tris": 128158
+  },
+  "bell-bank-low": {
+   "calls": 44,
+   "tris": 111709
+  },
+  "ditch-side-high": {
+   "calls": 83,
+   "tris": 267098
+  },
+  "ditch-side-mobile": {
+   "calls": 74,
+   "tris": 129114
+  },
+  "ditch-side-low": {
+   "calls": 58,
+   "tris": 112665
+  }
+ },
+ "after": {
+  "hedge-east-high": {
+   "calls": 73,
+   "tris": 265752
+  },
+  "hedge-east-mobile": {
+   "calls": 64,
+   "tris": 127660
+  },
+  "hedge-east-low": {
+   "calls": 48,
+   "tris": 111347
+  },
+  "hedge-se-high": {
+   "calls": 86,
+   "tris": 266938
+  },
+  "hedge-se-mobile": {
+   "calls": 77,
+   "tris": 128846
+  },
+  "hedge-se-low": {
+   "calls": 61,
+   "tris": 112533
+  },
+  "bell-bank-high": {
+   "calls": 69,
+   "tris": 265970
+  },
+  "bell-bank-mobile": {
+   "calls": 60,
+   "tris": 127878
+  },
+  "bell-bank-low": {
+   "calls": 44,
+   "tris": 111565
+  },
+  "ditch-side-high": {
+   "calls": 83,
+   "tris": 266926
+  },
+  "ditch-side-mobile": {
+   "calls": 74,
+   "tris": 128834
+  },
+  "ditch-side-low": {
+   "calls": 58,
+   "tris": 112521
+  }
+ }
+}

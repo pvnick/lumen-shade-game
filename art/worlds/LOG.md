@@ -31,3 +31,7 @@ Scope (Paul, 10:17 PM ET Dec 1): L1 First Light is tonight's vertical slice (daw
 
 ## 2026-12-02 evening - L1 water readability (LD 729c9c4) -> patch 0005
 Full-lane ditch ribbon, deep teal 0.9, foam bands on both faces (same mesh), Rock_A/B edge stones (merged Rocks bucket) + Grass_Tall reeds (walls mesh), 0 extra draw calls on Low/Mobile/High; tris +16k/+19k/+29k. Stones low-profile (<=0.7 m) for hazard visibility. Shots and perf in preview/water/. See patches/l1-orbit-7714cb6/README.md.
+
+
+## 2026-12-02 evening - L1 drift hedge (LD 5a5fa01) -> patch 0006
+Moved stale driftHedgeW onto the south-bank 6×5 m plateau so the existing merged umbralBand draws it as the same 1.5 m purple veil as hedgeS/hedgeN (0 extra draw calls); leftover black slab by the Sluice Bell is gone. Ditch-break dressing removed. Shots and perf in preview/drift-hedge/. See patches/l1-orbit-7714cb6/README.md.

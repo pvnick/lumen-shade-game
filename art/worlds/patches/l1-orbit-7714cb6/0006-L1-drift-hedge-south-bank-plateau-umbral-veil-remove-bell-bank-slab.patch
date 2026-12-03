@@ -1,0 +1,95 @@
+From 4ab9b117dd4a46782be7dbb28a1fc0e574f75e94 Mon Sep 17 00:00:00 2001
+From: Lumen-Art-Bot <art-bot@lumen.local>
+Date: Wed, 2 Dec 2026 20:22:24 -0500
+Subject: [PATCH] L1 drift hedge (design/levels 5a5fa01): move driftHedgeW onto
+ the south-bank 6x5 m plateau as the same merged umbralBand veil as
+ hedgeS/hedgeN; drop the leftover north-bank slab by the Sluice Bell
+
+- L1_FIRST_LIGHT.zones: driftHedgeW is now { x:-8, z:180.5, w:6, d:5 } (x -11..-5, z 178..183, visY 3.0). The existing merged fx.umbralBand (1.5 m veil, motes, violet-white rim, 0 extra calls) draws it like hedgeS/hedgeN; nothing remains at z 193-196, x -5..-2.
+- applyDriftHedgeV713() rewrites w.def.zones and the dressing zone list at build time, so a stale L1_SPEC cannot resurrect the slab.
+- makeWallExtras: the ditch-break hedgeRow (z 188.4/191.6) is gone; kit bushes sit 0.7 m outside the new box, same as the other hedges. Water pass 0005 is unchanged. Colliders and def.walls untouched.
+---
+ game/assets/worlds/L1/first-light.world.js | 19 ++++++++++++++++++-
+ game/assets/worlds/props.js                |  8 ++++----
+ game/levels-v7.js                          |  2 +-
+ 3 files changed, 23 insertions(+), 6 deletions(-)
+
+diff --git a/game/assets/worlds/L1/first-light.world.js b/game/assets/worlds/L1/first-light.world.js
+index d93f347..c7ec7f4 100644
+--- a/game/assets/worlds/L1/first-light.world.js
++++ b/game/assets/worlds/L1/first-light.world.js
+@@ -417,12 +417,29 @@ function polishL1Lamps(K, w, quality) {
+ }
+ 
+ // Build grounded Level 1 world against LD's final L1.json (with legacy grid fallback if opts.rows supplied without terrain)
++
++// v7.1.3 (design/levels 5a5fa01, ART-L1.md "Drift hedge"): move stale driftHedgeW onto the south-bank plateau
++// so the existing merged fx.umbralBand (veil 1.5, motes, violet-white rim — same path as hedgeS/hedgeN) draws the
++// new 6 x 5 m box and the leftover north-bank slab by the Sluice Bell goes away. 0 extra draw calls. Idempotent.
++export const DRIFT_HEDGE_V713 = Object.freeze({ x: -8.0, z: 180.5, w: 6.0, d: 5.0 });
++export function applyDriftHedgeV713(zones) {
++  if (!zones || !zones.length) return zones || [];
++  return zones.map((z) => {
++    if (z.id !== 'driftHedgeW' || !z.shape || z.shape.type !== 'box') return z;
++    const s = z.shape, t = DRIFT_HEDGE_V713;
++    if (s.x === t.x && s.z === t.z && s.w === t.w && s.d === t.d) return z;
++    return { ...z, shape: { ...s, type: 'box', x: t.x, z: t.z, w: t.w, d: t.d } };
++  });
++}
++
+ export function buildWorld(K, w, B, opts = {}) {
+   const { THREE } = K;
+   const quality = opts.quality || K.rawQuality || (typeof window !== 'undefined' && window.__game?.quality) || K.quality || 'high';
+   const spec = opts.l1Spec || (opts.useLegacyGrid ? null : L1_SPEC);
+   const OX = B?.OX ?? spec?.origin?.[0] ?? w.def?.origin?.[0] ?? 21000;
+   const OZ = B?.OZ ?? spec?.origin?.[1] ?? w.def?.origin?.[1] ?? 0;
++  // Move stale driftHedgeW before attachV7/createZones (which reads w.def.zones) so the merged umbral band is honest.
++  if (w.def && w.def.zones) w.def.zones = applyDriftHedgeV713(w.def.zones);
+ 
+   // 1) Exact heightfield + bounds + metadata from L1.json (or legacy grid fallback)
+   let builtData;
+@@ -556,7 +573,7 @@ export function buildWorld(K, w, B, opts = {}) {
+   //     gates / clouds / latch are swapped once attachV7 has built them (first tick). Colliders are untouched.
+   const wallHook = makeWallHook(K, w, quality);
+   w.artWallGeo = wallHook;
+-  const wallExtras = makeWallExtras(K, w, quality, { zones: spec?.zones || [], waters: L1_WATERS, edges: waterEdges, origin: [OX, OZ] });
++  const wallExtras = makeWallExtras(K, w, quality, { zones: applyDriftHedgeV713(spec?.zones || w.def?.zones || []), waters: L1_WATERS, edges: waterEdges, origin: [OX, OZ] });
+   w.artWallExtra = wallExtras;
+   let propsUpgraded = null;
+ 
+diff --git a/game/assets/worlds/props.js b/game/assets/worlds/props.js
+index fd6a03f..a44109e 100644
+--- a/game/assets/worlds/props.js
++++ b/game/assets/worlds/props.js
+@@ -435,11 +435,11 @@ export function makeWallExtras(K, w, quality, { zones = [], waters = [], edges =
+       const { x, z: zc, w: zw, d: zd } = z.shape, hx = zw / 2, hz = zd / 2;
+       const isHedge = /hedge/i.test(z.id);
+       if (isHedge) {
+-        // the hedge stands on the side away from the lane; its ink pools toward the lane
++        // Kit bushes just outside the box, same for hedgeS / hedgeN / driftHedgeW (ART-L1.md v7.1.3).
++        // driftHedgeW now sits entirely on the south-bank plateau (x -11..-5, z 178..183); do not split around the ditch
++        // or place dressing on the veil footprint. The west/east row stands 0.7 m outside the box, inkEdge rings the faces.
+         const side = x < 0 ? -1 : 1, hxOut = x + side * (hx + 0.7);
+-        if (/drift/i.test(z.id)) {   // west of the drift lane, broken where the sluice ditch crosses (z 189..191)
+-          hedgeRow(hxOut, zc - hz, hxOut, 188.4); hedgeRow(hxOut, 191.6, hxOut, zc + hz);
+-        } else hedgeRow(hxOut, zc - hz, hxOut, zc + hz);
++        hedgeRow(hxOut, zc - hz, hxOut, zc + hz);
+       }
+       inkEdge(x - hx, zc - hz, x + hx, zc - hz, [0, -1]); inkEdge(x - hx, zc + hz, x + hx, zc + hz, [0, 1]);
+       inkEdge(x - hx, zc - hz, x - hx, zc + hz, [-1, 0]); inkEdge(x + hx, zc - hz, x + hx, zc + hz, [1, 0]);
+diff --git a/game/levels-v7.js b/game/levels-v7.js
+index 1cf4d6d..6bf6220 100644
+--- a/game/levels-v7.js
++++ b/game/levels-v7.js
+@@ -651,7 +651,7 @@ const L1_FIRST_LIGHT = {
+     {"id": "umbralIntro", "kind": "wall", "mech": "static", "telegraph": {"lead": 2.75}, "shape": {"type": "box", "x": -2.5, "z": 144, "w": 7, "d": 2.4}},
+     {"id": "hedgeS", "kind": "wall", "mech": "static", "telegraph": {"lead": 2.75}, "shape": {"type": "box", "x": -7.5, "z": 167, "w": 9.0, "d": 12.0}},
+     {"id": "hedgeN", "kind": "wall", "mech": "static", "telegraph": {"lead": 2.75}, "shape": {"type": "box", "x": 7.5, "z": 167, "w": 9.0, "d": 12.0}},
+-    {"id": "driftHedgeW", "kind": "wall", "mech": "static", "telegraph": {"lead": 2.75}, "shape": {"type": "box", "x": -3.5, "z": 191, "w": 3.2, "d": 11.0}},
++    {"id": "driftHedgeW", "kind": "wall", "mech": "static", "telegraph": {"lead": 2.75}, "shape": {"type": "box", "x": -8.0, "z": 180.5, "w": 6.0, "d": 5.0}},
+     {"id": "driftCloudFront", "kind": "wall", "audioKind": "cloud", "telegraph": {"lead": 2.75}, "mech": {"type": "cloud", "axis": "z", "from": 208, "dir": -1, "speed": 2.0, "len": 26, "period": 26, "phase": 10, "count": 1}, "shape": {"type": "band", "axis": "z"}, "rect": [-14.5, 179.5, 14.5, 206.5]},
+     {"id": "act3UmbralS", "kind": "wall", "mech": "static", "telegraph": {"lead": 2.75}, "shape": {"type": "box", "x": -5.5, "z": 220, "w": 17.0, "d": 2.4}},
+     {"id": "act3UmbralN", "kind": "wall", "mech": "static", "telegraph": {"lead": 2.75}, "shape": {"type": "box", "x": 5.5, "z": 238, "w": 17.0, "d": 2.4}},
+-- 
+2.47.3
+
