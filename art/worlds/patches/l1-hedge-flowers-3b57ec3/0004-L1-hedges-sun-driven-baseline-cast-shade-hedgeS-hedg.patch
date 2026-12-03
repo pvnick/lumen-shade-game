@@ -1,0 +1,212 @@
+From 4fd3da39bfc12f09bac3d95a81d154bda3607d0a Mon Sep 17 00:00:00 2001
+From: Lumen-Art-Bot <art-bot@lumen.local>
+Date: Thu, 3 Dec 2026 16:48:28 -0500
+Subject: [PATCH] L1 hedges: sun-driven baseline cast shade
+ (hedgeS/hedgeN/driftHedgeW only)
+
+Every kit bush of the three hedges casts a soft capsule from its base along -sunDir.xz, as long as its top would throw it
+(h / tan(elevation), capped at 3.6 m per metre of height for a grazing sun), so the shade falls opposite the sun and
+stretches when it is low. One mask canvas (repainted only when the sun moves) on one terrain-hugging grid, sharing the
+ShadeFingers colour / alpha / outline uniforms (the oaks' grey-green shadow), depth-tested under the linger hands.
+Visual only: not a zone, no drain. The hedge linger hands now rest as a small palm at the hedge face (no fixed-direction
+fingers fighting the sun shadow) and still reach for Foto when he stands still. zones.js records scatter footprints.
+---
+ game/l1-fingers.js | 137 +++++++++++++++++++++++++++++++++++++++++----
+ game/zones.js      |   8 ++-
+ 2 files changed, 133 insertions(+), 12 deletions(-)
+
+diff --git a/game/l1-fingers.js b/game/l1-fingers.js
+index 6ea18b0..fffd231 100644
+--- a/game/l1-fingers.js
++++ b/game/l1-fingers.js
+@@ -30,16 +30,17 @@ export const L1_FINGER_SOURCES = [
+   { id: 'act3N',     kind: 'wall', origin: [5.7, 238], palmR: 1.9, linger: false, zone: 'act3UmbralN',
+     rest: { dir: PI, palmLen: 1.9, palmW: 1.6, back: 0.6, splay: 0.22, fw: 1.15, lens: [6.4, 8.0, 8.6, 8.0, 6.4], curl: 0.5 } },
+   // The three Inked Crossing hedges (hedgeS / hedgeN / driftHedgeW) are dressed like the hero oaks: leafy kit bushes sitting
+-  // straight on the terrain, NO umbral slab / rim / veil under them (zone visual:false). What they cast is an ordinary shadow
+-  // hand that starts at the hedge face (the hedge box itself is an obstacle, so a hand never covers or passes through the
+-  // bushes) and reaches into the corridor; it lingers toward Foto when he stands still, exactly like an oak's.
+-  // The hedge zones themselves stay kind 'wall' (drain, solver and telegraph unchanged); these hands are extra ordinary shade.
+-  { id: 'hedgeShadeS',  kind: 'hedge', origin: [-2.45, 165.4], palmR: 1.9, reachR: 5.0, linger: true, zone: 'fingersHedgeS',
+-    rest: { dir: 0,  palmLen: 1.5, palmW: 2.6, back: 0.55, splay: 0.5, fw: 1.25, lens: [2.0, 2.4, 2.6, 2.4, 2.0], curl: 1.2 } },
+-  { id: 'hedgeShadeN',  kind: 'hedge', origin: [2.45, 168.6], palmR: 1.9, reachR: 5.0, linger: true, zone: 'fingersHedgeN',
+-    rest: { dir: PI, palmLen: 1.5, palmW: 2.6, back: 0.55, splay: 0.5, fw: 1.25, lens: [2.0, 2.4, 2.6, 2.4, 2.0], curl: 1.2 } },
+-  { id: 'driftHedgeShade', kind: 'hedge', origin: [-8.0, 177.55], palmR: 1.9, reachR: 5.0, linger: true, zone: 'fingersDriftHedgeW',
+-    rest: { dir: -PI / 2, palmLen: 1.4, palmW: 2.4, back: 0.5, splay: 0.5, fw: 1.2, lens: [1.8, 2.2, 2.4, 2.2, 1.8], curl: 1.1 } },
++  // straight on the terrain, NO umbral slab / rim / veil under them (zone visual:false). Their everyday shadow is the
++  // sun-driven baseline shade (hedgeSunShade below: direction and length follow K.sunDir). These linger hands rest as a
++  // small palm tucked against the hedge face (hidden under the bushes' overhang and the baseline shade) and only grow
++  // fingers toward Foto when he stands still, exactly like an oak's. The hedge box is an obstacle, so a hand never covers
++  // or passes through the bushes. The hedge zones themselves stay kind 'wall' (drain, solver and telegraph unchanged).
++  { id: 'hedgeShadeS',  kind: 'hedge', origin: [-2.8, 165.4], palmR: 1.9, reachR: 5.0, linger: true, zone: 'fingersHedgeS',
++    rest: { dir: 0,  palmLen: 0.45, palmW: 1.1, back: 0.2, splay: 0.5, fw: 1.25, lens: [0, 0, 0, 0, 0], curl: 1.2 } },
++  { id: 'hedgeShadeN',  kind: 'hedge', origin: [2.8, 168.6], palmR: 1.9, reachR: 5.0, linger: true, zone: 'fingersHedgeN',
++    rest: { dir: PI, palmLen: 0.45, palmW: 1.1, back: 0.2, splay: 0.5, fw: 1.25, lens: [0, 0, 0, 0, 0], curl: 1.2 } },
++  { id: 'driftHedgeShade', kind: 'hedge', origin: [-8.0, 177.8], palmR: 1.9, reachR: 5.0, linger: true, zone: 'fingersDriftHedgeW',
++    rest: { dir: -PI / 2, palmLen: 0.45, palmW: 1.1, back: 0.2, splay: 0.5, fw: 1.2, lens: [0, 0, 0, 0, 0], curl: 1.1 } },
+ ];
+ // full hand params (centre + own trunk / rocks ignored: a tree's shadow starts at its own bark, no ring around it)
+ export function restPose(s) {
+@@ -149,6 +150,9 @@ export function attachL1Fingers(K, w, def) {
+     ...(K.quality !== 'high' ? { alpha: 0.5, color: 0x34453a, deep: 0x1c2a22 } : {}),
+   });
+   w.fingers = runtime;
++  // the hedges' baseline cast shade: follows the sun every tick, drawn under (never over) the linger hands
++  const sunShade = hedgeSunShade(K, w, def, runtime);
++  if (sunShade) { const tick0 = runtime.tick; runtime.tick = (dt, P, opts) => { sunShade.update(); return tick0(dt, P, opts); }; runtime.sunShade = sunShade; }
+   runtime.dynHitWorld = (x, z) => runtime.dynHit(x - OX, z - OZ);
+   runtime.alphaAtWorld = (x, z) => runtime.alphaAt(x - OX, z - OZ);
+   runtime.grabbedWorld = (x, z) => runtime.grabbed(x - OX, z - OZ);
+@@ -156,6 +160,119 @@ export function attachL1Fingers(K, w, def) {
+ }
+ 
+ 
++// ------------------------------------------------------------------ hedge baseline shade (sun-driven, visual only)
++// Paul, Dec 3 4:17 PM: "there should be a baseline level shade from the bushes based on where the sun is".
++// Every kit bush of hedgeS / hedgeN / driftHedgeW casts a soft capsule from its base along -sunDir.xz, as long as its top
++// would throw it (h / tan(elevation), capped for a grazing sun), so the union is a scalloped shadow attached to the
++// bushes that falls opposite the sun and stretches when the sun is low. It is painted into a small mask (one canvas,
++// redrawn only when the sun has moved) and drawn on ONE terrain-hugging grid with the same colour / alpha uniforms as the
++// ShadeFingers mesh (the oaks' ordinary grey-green shadow). It sits just under the finger hands and is depth-tested
++// against them, so a linger hand on top never double-darkens. Visual only: it is not a zone and does not drain.
++export const HEDGE_SUN_SHADE = { zones: ['hedgeS', 'hedgeN', 'driftHedgeW'], pxPerM: 4, maxRun: 3.6, margin: 1.0, grid: 1.25 };
++export function hedgeSunShade(K, w, def, runtime, cfg = HEDGE_SUN_SHADE) {
++  const { THREE } = K;
++  if (!THREE || typeof document === 'undefined' || !K.sunDir) return null;
++  const [OX, OZ] = def.origin;
++  let st = null, lastKey = null, tries = 0;
++  const uni = runtime.mesh.material.uniforms;
++  function init() {
++    const fps = (w.zoneScatterFootprints || []).filter(f => cfg.zones.includes(f.zone));
++    if (!fps.length) return false;
++    const hMax = Math.max(...fps.map(f => f.h)), rMax = Math.max(...fps.map(f => f.r));
++    const reach = hMax * cfg.maxRun + rMax + cfg.margin;
++    let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
++    for (const f of fps) { x0 = Math.min(x0, f.x); x1 = Math.max(x1, f.x); z0 = Math.min(z0, f.z); z1 = Math.max(z1, f.z); }
++    x0 -= reach; z0 -= reach; x1 += reach; z1 += reach;
++    const W = Math.min(256, Math.ceil((x1 - x0) * cfg.pxPerM)), H = Math.min(256, Math.ceil((z1 - z0) * cfg.pxPerM));
++    const canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H;
++    const ctx = canvas.getContext('2d');
++    const tex = new THREE.CanvasTexture(canvas);
++    tex.minFilter = THREE.LinearFilter; tex.magFilter = THREE.LinearFilter; tex.generateMipmaps = false; tex.flipY = false;   // row 0 = z0 = uv.v 0
++    // terrain-hugging grid over the mask rect (uv = mask uv)
++    const nx = Math.max(2, Math.ceil((x1 - x0) / cfg.grid)), nz = Math.max(2, Math.ceil((z1 - z0) / cfg.grid));
++    const pos = new Float32Array((nx + 1) * (nz + 1) * 3), uv = new Float32Array((nx + 1) * (nz + 1) * 2), idx = [];
++    for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
++      const k = j * (nx + 1) + i, lx = x0 + (x1 - x0) * i / nx, lz = z0 + (z1 - z0) * j / nz;
++      pos[k * 3] = OX + lx; pos[k * 3 + 1] = K.groundAt(OX + lx, OZ + lz) + 0.045; pos[k * 3 + 2] = OZ + lz;
++      uv[k * 2] = i / nx; uv[k * 2 + 1] = j / nz;
++      if (i < nx && j < nz) { const a = k, b = k + 1, c = k + nx + 1, d = k + nx + 2; idx.push(a, c, b, b, c, d); }
++    }
++    const geo = new THREE.BufferGeometry();
++    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setIndex(idx);
++    const su = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uSun: { value: 1 } }]);
++    su.uMask = { value: tex };   // not through merge(): it clones textures, and the repainted canvas must be the one bound
++    su.uCol = uni.uCol; su.uA = uni.uA; su.uEdge = uni.uEdge;   // shared with the finger hands: same colour, alpha, outline
++    const mat = new THREE.ShaderMaterial({
++      uniforms: su, fog: true, transparent: true, depthWrite: false, depthTest: true,
++      polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
++      vertexShader: /* glsl */`
++        varying vec2 vUv;
++        #include <fog_pars_vertex>
++        void main(){ vUv = uv; vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mvPosition;
++          #include <fog_vertex>
++        }`,
++      fragmentShader: /* glsl */`
++        uniform sampler2D uMask; uniform vec3 uCol; uniform float uA; uniform float uEdge; uniform float uSun; varying vec2 vUv;
++        #include <fog_pars_fragment>
++        void main(){
++          float m = texture2D(uMask, vUv).r;
++          if (m < 0.02) discard;
++          // the finger hands' profile: a soft outline (uEdge of full strength) rising to one even tone inside
++          float a = uA * mix(uEdge, 1.0, smoothstep(0.15, 0.85, m)) * smoothstep(0.02, 0.22, m) * uSun;
++          gl_FragColor = vec4(uCol, clamp(a, 0.0, 0.9));
++          #include <tonemapping_fragment>
++          #include <colorspace_fragment>
++          #include <fog_fragment>
++        }`,
++    });
++    const mesh = new THREE.Mesh(geo, mat);
++    mesh.name = 'HedgeSunShade'; mesh.renderOrder = 2; mesh.frustumCulled = true; mesh.castShadow = false; mesh.receiveShadow = false;
++    geo.computeBoundingSphere();
++    w.group.add(mesh);
++    st = { fps, canvas, ctx, tex, mesh, mat, x0, z0, x1, z1, W, H };
++    return true;
++  }
++  // offset per metre of height (ground XZ), or null when the sun is down / grazing below ~6 degrees
++  function run() {
++    const s = K.sunDir, y = s.y;
++    if (!(y > 0.02)) return null;
++    let ox = -s.x / y, oz = -s.z / y;
++    const L = Math.hypot(ox, oz);
++    if (L > cfg.maxRun) { ox *= cfg.maxRun / L; oz *= cfg.maxRun / L; }
++    return [ox, oz];
++  }
++  function paint(o) {
++    const { ctx, W, H, x0, z0, x1, z1, fps } = st;
++    const sx = W / (x1 - x0), sz = H / (z1 - z0);
++    ctx.clearRect(0, 0, W, H);
++    if (!o) { st.tex.needsUpdate = true; return; }
++    ctx.lineCap = 'round';
++    // two passes: a slightly wider faint rim then the solid body, so the linear-filtered mask has a soft outline
++    for (const [grow, col] of [[0.35, 'rgb(110,110,110)'], [0, 'rgb(255,255,255)']]) {
++      ctx.strokeStyle = col; ctx.fillStyle = col;
++      for (const f of fps) {
++        const bx = (f.x - x0) * sx, bz = (f.z - z0) * sz;
++        // a bush is a mound: its shadow runs from the base out to where the crown top lands (about 0.85 of the top)
++        const ex = (f.x + o[0] * f.h * 0.85 - x0) * sx, ez = (f.z + o[1] * f.h * 0.85 - z0) * sz;
++        const r = (f.r * 0.92 + grow) * sx;
++        ctx.lineWidth = 2 * r;
++        ctx.beginPath(); ctx.moveTo(bx, bz); ctx.lineTo(ex + 0.01, ez); ctx.stroke();
++      }
++    }
++    st.tex.needsUpdate = true;
++  }
++  function update() {
++    if (!st) { if (tries++ > 600 || !init()) return; }
++    const o = run();
++    const y = K.sunDir.y;
++    st.mat.uniforms.uSun.value = Math.min(1, Math.max(0, (y - 0.02) / 0.1));
++    const key = o ? `${Math.round(o[0] * 40)},${Math.round(o[1] * 40)}` : 'down';   // repaint only when the tip moved ~5 cm per m
++    if (key === lastKey) return;
++    lastKey = key; paint(o);
++  }
++  return { update, get mesh() { return st && st.mesh; }, get state() { return st ? { n: st.fps.length, rect: [st.x0, st.z0, st.x1, st.z1], px: [st.W, st.H], key: lastKey } : null; } };
++}
++
+ // Cutscene-only sky sprites (concept L1-B): the evil sun as a black disc with a thin violet rim and a few sharp dark
+ // rays, drawn over the sky and clouds, plus a golden good sun in the same frame. The real suns sit ~128 deg apart at the
+ // Stile, so the golden one is a cinematic placement (cutscene only; gameplay suns are untouched).
+diff --git a/game/zones.js b/game/zones.js
+index 67ea07c..9d324b2 100644
+--- a/game/zones.js
++++ b/game/zones.js
+@@ -662,8 +662,8 @@ function placeZoneScatter(K, w, z, sc, OX, OZ, wdt, dpt, lx, lz) {
+     const ux = nx > 1 ? i / (nx - 1) - 0.5 : 0, uz = nz > 1 ? j / (nz - 1) - 0.5 : 0;
+     const x = lx + ux * spanX + (rnd() - 0.5) * 2 * jit, zz = lz + uz * spanZ + (rnd() - 0.5) * 2 * jit;
+     const s = s0 + rnd() * (s1 - s0);
+-    items.push({ x, z: zz, s, yaw: rnd() * Math.PI * 2, dy: 0, t: t0 + rnd() * (t1 - t0), flower: true });
+-    if (sc.upper && rnd() < sc.upper) items.push({ x: x + (rnd() - 0.5) * 0.7, z: zz + (rnd() - 0.5) * 0.7, s: s * (0.7 + rnd() * 0.15), yaw: rnd() * Math.PI * 2, dy: (sc.upperLift ?? 0.6) * s, t: t0 + rnd() * (t1 - t0), flower: !!sc.flowerUpper });
++    items.push({ x, z: zz, s, yaw: rnd() * Math.PI * 2, dy: 0, t: t0 + rnd() * (t1 - t0), flower: true, zone: z.id });
++    if (sc.upper && rnd() < sc.upper) items.push({ x: x + (rnd() - 0.5) * 0.7, z: zz + (rnd() - 0.5) * 0.7, s: s * (0.7 + rnd() * 0.15), yaw: rnd() * Math.PI * 2, dy: (sc.upperLift ?? 0.6) * s, t: t0 + rnd() * (t1 - t0), flower: !!sc.flowerUpper, zone: z.id });
+   }
+   const share = sc.share !== false;
+   const key = (share ? node : z.id) + '@' + q;
+@@ -678,10 +678,14 @@ function placeZoneScatter(K, w, z, sc, OX, OZ, wdt, dpt, lx, lz) {
+ function flushZoneScatter(K, w) {
+   const batches = w._zoneScatter; if (!batches) return;
+   const THREE = K.THREE, dummy = new THREE.Object3D(), col = new THREE.Color();
++  w.zoneScatterFootprints = [];
+   for (const batch of Object.values(batches)) {
+     const { sc, node, prepared, items, OX, OZ } = batch;
+     if (!items.length || !prepared.length) continue;
+     const tc = sc.tone || [1, 1, 1], fc = sc.flowerTone || [1, 1, 1];
++    // footprints for the sun-driven baseline shade (l1-fingers.js hedgeSunShade): bush radius / top from the leaf part box
++    { const lb = (prepared.find(p => !p.isFlower) || prepared[0]).box, rad = 0.5 * Math.max(lb.max.x - lb.min.x, lb.max.z - lb.min.z), top = lb.max.y - lb.min.y;
++      (w.zoneScatterFootprints ??= []).push(...items.map(it => ({ zone: it.zone, x: it.x, z: it.z, r: rad * it.s, h: top * it.s + it.dy - 0.1 }))); }
+     for (const part of prepared) {
+       const list = part.isFlower ? items.filter(it => it.flower) : items;
+       if (!list.length) continue;
+-- 
+2.47.3
+

@@ -1,6 +1,6 @@
-# L1 hedges: leafy bushes, pink azaleas, no base + cast shade + linger fingers (patches 0001 + 0002 + 0003)
+# L1 hedges: leafy bushes, pink azaleas, no base + linger fingers, sun-driven baseline shade (patches 0001 to 0004)
 
-A `git format-patch` stack on `origin/l1-shade-fingers` `3b57ec3` (stamp of preview `6d95468`, which already has the shade recolour and oak/cloud). Apply 0001, 0002, then 0003. `git apply --check` of 0001 is clean on 3b57ec3; 0002 is clean on 0001; 0003 is clean on 0002 (checked; the result equals commit 85ef8cf). Do **not** push these to `l1-shade-fingers`, `main`, or live — Coder puts them on the preview.
+A `git format-patch` stack on `origin/l1-shade-fingers` `3b57ec3` (stamp of preview `6d95468`, which already has the shade recolour and oak/cloud). Apply 0001, 0002, 0003, then 0004. `git apply --check` of 0001 is clean on 3b57ec3; 0002 is clean on 0001; 0003 is clean on 0002 (result = commit 85ef8cf); 0004 is clean on 0003 (result = commit 4fd3da3). Do **not** push these to `l1-shade-fingers`, `main`, or live — Coder puts them on the preview.
 
 0001 is the same patch as `l1-hedge-bushes-3b57ec3/0001` (the leafy 3D Bush scatter Paul already reviewed, art commit `a4a0e62`). 0002 is the darker green + pink azalea pass (art `ee952c5`). 0003 removes the umbral base under the hedges and gives them oak-style cast shade with linger fingers. **0003 replaces the earlier tan-ground 0003 (art 41da198 / 25e1984), which Paul rejected; that patch is deleted from this folder, not stacked with an undo.**
 
@@ -40,6 +40,40 @@ Paul (Dec 3, 3:29 PM America/New_York): "Why are you making weird colored bases?
 ### 0003 tests (on `85ef8cf`)
 
 `tests/orbit-sky.mjs` RESULT PASS; `tests/movers.mjs` RESULT PASS; `tests/l1-fingers.mjs` ALL PASS. Logs in `nobase/`.
+
+## Change (0004, 2 files) — sun-driven baseline shade from the hedges
+
+Paul (Dec 3, 4:17 PM America/New_York): "It looks good but there should be a baseline level shade from the bushes based on where the sun is."
+
+The no-base look stays: no slab, rim, pad, platform or curtain comes back, and the flowering bushes are untouched.
+
+**What the baseline shade is.** `hedgeSunShade` in `game/l1-fingers.js`. Each kit bush of `hedgeS`, `hedgeN` and `driftHedgeW` (93 bushes on High) casts a soft capsule. It starts at the bush base with the bush's radius and runs along `-sunDir.xz` for `0.85 × top height / tan(sun elevation)`. The run is capped at 3.6 m per metre of height for a grazing sun, and the shade fades out below about 6° and at night. The union of the capsules is a scalloped shadow attached to the bushes. It falls on the side away from the sun and is long when the sun is low: at f 0.13 (sun east-south-east, 20° up) it runs about 3.5 to 5.5 m west and a little north; at midday (f 0.40, 56° up) it is a short lip about 1 to 1.4 m north-west of the bushes. The capsules are painted into one 180 × 171 canvas mask over the hedge area, repainted only when the sun has moved. The mask is drawn on one terrain-hugging grid that shares the `ShadeFingers` uniforms (`uCol`, `uA`, `uEdge`), so it has exactly the oaks' grey-green colour, alpha and soft outline on each tier. It sits 2.5 cm under the finger hands and is depth-tested against them, so a linger hand on top never double-darkens. `zones.js` `flushZoneScatter` records `w.zoneScatterFootprints` (position, radius and top of each scatter bush) for this. Nothing else in zones changed.
+
+**Why this approach.**
+- **Reorienting the rest hand:** not used. The rest hand is a drain zone the solver reads, so rotating it each frame would change gameplay.
+- **Bush shadow-map casting:** compared in `sunshade/shadowmap-compare/` and rejected. The leaf-card bushes cast only faint, speckled shadows. The colour is the scene's shadow-map shadow, not the oaks' drawn shade. It only exists on tiers that render shadow maps, and it costs the bush instances again in the shadow pass.
+
+**Linger fingers.** The three hedge hands still linger and reach for Foto when he stands still (3.0 s linger, stir, close, hold, release; verified at (0, 163.4) and (-6.8, 174.4) on Mobile and High). Their rest pose is now a small palm (0.45 m) tucked against the hedge face instead of 0003's fixed-direction five-finger hand, which pointed the wrong way for most of the day next to a sun-driven shadow. The fingers grow out of the baseline shade when they reach.
+
+**Gameplay.**
+- **The baseline shade is visual only.** It is not a zone and does not occlude the sun. Points inside it, outside the hedge boxes, read `zoneAt = null` and sun exposure 1.0, so it does not drain.
+- **The hedge zones are unchanged lethal walls**, and the corridor `hedgeVeil` gate is untouched. The L1 solver still solves at margins 10 and 25 with the same end time (0.54 / 0.544).
+- **Mismatch with "drawn = drain":** Foto can stand in drawn baseline shade at full sun.
+- **0003's rest hands shrank:** 0003's always-on hedge rest hands were ordinary shade 14 /s. Shrinking them to palms shrinks that small static drain area back to a strip at the hedge face; the solver is unaffected.
+
+### 0004 shots, perf, tests
+
+`art/worlds/preview/hedge-corridor/sunshade/`:
+- `after/`: corridor and close views (cameras as before), Mobile and High, at a low sun (f 0.13) and midday (f 0.40).
+- `decal-hidden/`: the same frames with the baseline hidden.
+- `top/`: overhead pairs at both sun times on Mobile and High, where the shift is easiest to see.
+- `linger/`: Foto standing still, with the fingers stirring, closing, plus the drift hedge and the oak comparison.
+- `shadowmap-compare/`: the rejected alternative.
+- `contact_sunshade.jpg`: side-by-side sheet.
+
+From the corridor and close cameras, which look north, the sun is behind the camera at both times, so most of the baseline falls behind the hedges and is hard to see; the overhead shots show it clearly. The overhead shots hide the moving cloud so its shadow doesn't cover the hedges. Linger shots are at midday with the cloud hidden and the meter pinned.
+
+Perf: +1 draw call and +2,520 tris in every view and tier (`perf_compare.md`). Tests on `4fd3da3`: `tests/orbit-sky.mjs` RESULT PASS, `tests/movers.mjs` RESULT PASS, `tests/l1-fingers.mjs` ALL PASS.
 
 ## Asset and license
 

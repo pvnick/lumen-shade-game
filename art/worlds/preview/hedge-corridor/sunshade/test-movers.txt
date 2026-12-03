@@ -1,0 +1,185 @@
+Serving game/ at: http://127.0.0.1:41795/
+PASS: Normal URL exposes hidden Vale + 8 v7-* levels and hides sandbox (len=9, ids=vale,v7-first-light,v7-elder-canopy,v7-gloamcap-hollow,v7-prism-hollow,v7-temple-sundial,v7-hourpipe-gallery,v7-drifting-isles,v7-rimeglass-crevasse)
+PASS: W0 backdrop has W.v7 === undefined
+PASS: Level menu hides Vale, numbers 1..8, and ignores legacy save keys (1. First Light, 2. The Elder Canopy, 3. Gloamcap Hollow, 4. Prism Hollow, 5. Temple of the Sundial, 6. The Hourpipe Gallery, 7. The Drifting Isles, 8. The Rimeglass Crevasse)
+PASS: Play enters v7 First Light as Level 1 ({"lvl":1,"id":"v7-first-light","cardN":"Level 1 · Tutorial"})
+PASS: ?level=7 opens v7-drifting-isles ({"level":7,"id":"v7-drifting-isles"})
+PASS: Isles cloud warning deduped to one warn per approach ({"level":7,"id":"v7-drifting-isles","skyCount":3,"skyMinGap":29.87,"finCount":4,"finMinGap":11.2,"twinHooks":3,"twinHooksMinGap":29.86,"twinTeles":3,"twinWarnEdges":3,"twinMaxSimultaneous":1})
+PASS: Sandbox loaded via ?level=sandbox-movers&autoplay (idx=9, cur=9)
+PASS: Foto starts at startLamp ({"near":true,"cp":"Dawn Bastion"})
+PASS: drainMul applied to w.rules copy (shade=21, def=14, L1=14)
+PASS: Sandbox draw calls on high < 150 (got 74)
+PASS: Determinism: mover poses at t=12.3 identical before/after other times
+PASS: evalMotion path loop (2.5, 2.5)
+PASS: evalMotion path pingpong (10, 5)
+PASS: evalMotion path once clamps at end (10)
+PASS: evalMotion orbit ([6,2,3] -> [1.0000000000000002,2,8])
+PASS: evalMotion keys clamp ({"p":[8,0,0],"yaw":0,"u":0.9,"i":1})
+PASS: evalMotion trigger rest vs active (off=2, on=5)
+PASS: Cloud casts real shade at (0,0,10) (min=0 @ t=26.5s, max=1 @ t=22s)
+PASS: Evil sun exposure: yard(evil=1, good=1) vs cover(evil=0, good=1)
+PASS: Meter drains in evil-lit sunny yard (43.7) while charging in good-sun-only cover (100)
+PASS: Live update uses W.v7.light.goodIntensity while __game.expAt stays legacy ({"legacyExp":1,"v7Exp":0.4,"liveExp":0.4,"liveStatus":"dapple","endMeter":54.1})
+PASS: Moving gate wall closes/opens & collider moves ({"boxIdx":11,"clear15":false,"clear31":true,"boxX15":9000,"boxX31":9009.5})
+PASS: Platform carries Foto smoothly ({"fx0":9010.57,"fx1":9004.34,"df":-6.23,"px0":9010.5,"px1":9004.27,"dp":-6.23,"fy":0})
+Sandbox solver results: {
+  "normal": {
+    "ok": true,
+    "tEnd": 37.3,
+    "minMeter": "91",
+    "expansions": 272,
+    "ms": 54,
+    "steps": [
+      "start:start@12(100%)",
+      "walk:cloud_spot@13.8(100%)",
+      "walk:pre_gate@15(100%)",
+      "walk:cloud_spot@16.3(100%)",
+      "walk:pre_gate@17.5(100%)",
+      "wait:pre_gate@23.5(100%)",
+      "walk:post_gate@24.6(95%)",
+      "walk:cover_s@25.8(100%)",
+      "walk:cover@27.8(100%)",
+      "walk:cover_n@29.4(100%)",
+      "walk:pit_s@30.6(100%)",
+      "wait:pit_s@34.6(100%)",
+      "walk:pit_n@36.4(91%)",
+      "walk:goal@37.3(100%)"
+    ]
+  },
+  "margin25": {
+    "ok": true,
+    "tEnd": 37.3,
+    "minMeter": "91",
+    "expansions": 259,
+    "ms": 31,
+    "steps": [
+      "start:start@12(100%)",
+      "walk:cloud_spot@13.8(100%)",
+      "walk:pre_gate@15(100%)",
+      "walk:cloud_spot@16.3(100%)",
+      "walk:pre_gate@17.5(100%)",
+      "wait:pre_gate@23.5(100%)",
+      "walk:post_gate@24.6(95%)",
+      "walk:cover_s@25.8(100%)",
+      "walk:cover@27.8(100%)",
+      "walk:cover_n@29.4(100%)",
+      "walk:pit_s@30.6(100%)",
+      "wait:pit_s@34.6(100%)",
+      "walk:pit_n@36.4(91%)",
+      "walk:goal@37.3(100%)"
+    ]
+  },
+  "noWait": {
+    "ok": false,
+    "expansions": 3,
+    "ms": 1,
+    "steps": null
+  },
+  "banCover": {
+    "ok": false,
+    "expansions": 1396,
+    "ms": 113,
+    "steps": null
+  }
+}
+PASS: Solver sandbox {}: ok (tEnd=37.3s, minM=91%)
+PASS: Solver sandbox {margin:25}: ok (tEnd=37.3s, minM=91%)
+PASS: Solver sandbox {wait:false}: fails as required (ok=false)
+PASS: Solver sandbox {ban:['cover']}: fails as required (ok=false)
+PASS: ?legacy restores [vale, LT, L1..L4] and Prologue in menu (ids=vale,first-light,elder-canopy,prism-hollow,sundial-temple,drifting-isles)
+PASS: Legacy W0 has W.v7 === undefined
+PASS: Legacy L1 (first-light): W.v7=undefined, solve ok (tEnd=95.8s), margin:25 ok (tEnd=96.7s)
+PASS: Legacy L2 (elder-canopy): W.v7=undefined, solve ok (tEnd=96.8s), margin:25 ok (tEnd=98.1s)
+PASS: Legacy L3 (prism-hollow): W.v7=undefined, solve ok (tEnd=78.8s), margin:25 ok (tEnd=79.3s)
+PASS: Legacy L4 (sundial-temple): W.v7=undefined, solve ok (tEnd=105.9s), margin:25 ok (tEnd=105.9s)
+PASS: Legacy L5 (drifting-isles): W.v7=undefined, solve ok (tEnd=84.9s), margin:25 ok (tEnd=84.9s)
+Sandbox real-physics replay: {"ok":true,"state":"levelwon","clockT":36.83,"planEnd":37.3,"minM":82,"minAt":"walk>cover_s t=25.07s f=0.209","deaths":0}
+   walk>cloud_spot @t=13.70s m=100
+   walk>pre_gate @t=14.97s m=100
+   walk>cloud_spot @t=16.07s m=100
+   walk>pre_gate @t=17.17s m=100
+   wait@pre_gate until t=23.50s (target 23.5s) m=100
+   walk>post_gate @t=24.57s m=92
+   walk>cover_s @t=25.67s m=98
+   walk>cover @t=27.67s m=100
+   walk>cover_n @t=29.27s m=100
+   walk>pit_s @t=30.40s m=100
+   wait@pit_s until t=34.60s (target 34.6s) m=100
+   walk>pit_n @t=36.33s m=100
+   walk>goal @t=36.83s m=100
+PASS: Sandbox real-physics replay wins with 0 deaths (state=levelwon, t=36.83s, minM=82%, deaths=0)
+PASS: Piece 1: good & evil exposure at fixed points identical across high/mobile/low
+PASS: Piece 6: burning v7 status + HUD override + red meter rim ({"v7St":"burning","legSt":"shade","hudText":"🔥 BURNING"})
+PASS: Piece 6: 'burn' cue logged in sfxLog on entering burning
+PASS: Piece 6: evil ground tint InstancedMesh active ({"count":69,"vis":true})
+PASS: Piece 6: burning death keeps cause='shade' with Counter-Sun death line (shade: The Counter-Sun burned away Foto's light. Foto will rekindle at the Dawn Bastion.)
+PASS: Piece 5: approaching evil sun sets creepOwn and fires onTelegraph('evil') ({"own":true,"logs":[{"kind":"evil","id":"evil_sun","inSec":2.5,"text":"Counter-Sun approaching"}]})
+PASS: Piece 6: mobile evil ground tint active in 1 draw call ({"calls":54,"tintCount":68,"tintVisible":true})
+PASS: Piece 2: zone box + eclipse swell
+PASS: Piece 2: zone static band
+PASS: Piece 2: zone poly + swell
+PASS: Piece 2: zone sway
+PASS: Piece 2: zone cloud train + mirror wall
+PASS: Piece 2: zone rotor
+PASS: Piece 2: zone gaze + pillar lee
+PASS: Piece 2: zone tide day vs nightRise
+PASS: Piece 2: zone shutter
+PASS: Piece 2: zone front + braziers
+PASS: Piece 7: lowLightWarnDue unit checks (4s threshold, immediate wall entry, latch)
+PASS: Piece 8: sandbox-zones startLamp lamp-name reference ({"ok":true,"dist":1.3,"maxDist":1.5,"lamp":"Zone Hearth","inRing":true,"warned":false})
+PASS: Piece 4: evalMotion swOffset shifts base by lit count ({"off0":[10,0,0],"off2":[2,0,4]})
+PASS: Piece 2: wall drain=50, static drag=0.5, moving drag=1 ({"st":{"rate":-50,"drag":0.5,"zone":{"hit":"wall","staticWall":true,"zoneId":"staticBand"},"evil":0,"evilExtra":0,"good":1,"eclipse":false},"mv":{"rate":-50,"drag":1,"zone":{"hit":"wall","staticWall":false,"zoneId":"swayBand"},"evil":0,"evilExtra":0,"good":1,"eclipse":false}})
+PASS: Piece 2: live static wall half-speed drag (2.8 vs 5.59 m/s) and 50/s drain (1s meter=50)
+PASS: Piece 6: umbral wall status, HUD, and death line (▮ UMBRAL WALL / The umbral wall swallowed Foto's light. Foto will rekindle at the Zone Hearth.)
+PASS: Piece 7: time-based warn fires immediately on wall entry and at ~4s in shade (warnEarly=false, warnAtMeter=69.8 -> 3.99s)
+PASS: Piece 3: eclipse caps good sun to dapple ({"outRate":30,"inRate":-3.75})
+PASS: Piece 3: eclipse swells wall zones AND umbral def.walls by 4m
+PASS: Piece 2/3: lamp is absolute (+40, no drag) during eclipse
+PASS: Piece 3: auto-generated Eclipse begins / Eclipse ends in w.events
+PASS: Piece 3/5: onTelegraph fires 2.5-3s ahead for eclipse & moving wall + w.warns ([{"kind":"eclipse","id":"eclipse_0","inSec":2.73,"f0":0.4,"f1":0.47,"text":"Eclipse begins"},{"kind":"wall","id":"swayBand","inSec":1.65,"text":"Swaying umbral band approaching","pos":[9400,0,29]}])
+PASS: Piece 4: brazier permanent set moves front back & reset restores swInit
+PASS: Piece 9: sandbox-zones solver ({} ok=true, m25 ok=true, noWait=false, banBrazier=false, banDetour=false)
+PASS: Piece 9: sandbox-zones real-physics replay wins ({"ok":true,"state":"levelwon","deaths":0,"minM":45,"err":null})
+PASS: Piece 9: sandbox-zones draw calls on high < 150 (got 89)
+PASS: Piece 8: startLamp dev assert warns via console.warn when dist > 1.5m ({"ok":false,"dist":8.485,"maxDist":1.5,"lamp":"Zone Hearth","inRing":false,"warned":true})
+PASS: Piece 11: game/audio-hooks.js exports all 15 hooks (no-op defaults) & window.__lumenAudioHooks
+PASS: Piece 11: solver fires ZERO audio hooks (calls=0)
+PASS: Piece 11: onLampArrive debounced ~2s + onLampRest (spawn=0, walkIn=1, deb=1, rest=1)
+PASS: Piece 11: setFastForward toggles true/false ([true,false])
+PASS: Piece 11: setRoomRole fires rest, default, and combine ({"z":["rest","default","rest","default","rest","default","rest","default"],"s":["combine","default"]})
+PASS: Piece 11: setUmbral proximity 0..1 & inside bool ({"mid":[0.5,false],"inside":[1,true]})
+PASS: Piece 11: setTimeToDark finite <=4s while draining and Infinity at lamp ([26.63,5.59,"Inf",1.97,1.77,1.63])
+PASS: Piece 11: setEclipse ramps 0 -> approach -> 1 -> 0 ({"n":53,"max":1,"last":0})
+PASS: Piece 11: setBrazierChord increments on lighting brazier ([1])
+PASS: Piece 11: setGaze(near, inLee) + setGazePan ({"exp":[[0.656,false],[0.686,false],[0.715,false]],"lee":[1,true],"pans":2})
+PASS: Piece 11: shutter louvre telegraph fires ~1s before open with kind 'louvre' ([["wall",[0,0,-1],1,"louvre"]])
+PASS: Piece 11: onMoverTelegraph fires eclipse, bough-hiss, bough-creak, orrery ([["wall",[-0.7054,0,0.7088],0,"bough-creak"],["eclipse",null,2.73],["wall",[0,0,1],0,"bough-creak"],["wall",[0.7071,0,0.7071],1.65,"bough-hiss"],["wall",[0,0,1],0,"bough-creak"],["wall",[0.7071,0,0.7071],2.75,"bough-hiss"],["wall",[0,0,1],0,"bough-creak"],["wall",[0,0,1],2.2,"orrery"]])
+PASS: Piece 11: onLevelResolved, onRimeLanternRelight (suppressing resolve), and __game.v7.hookLog (163 entries)
+PASS: Piece 11: setBurning(true/false) on evil-sun exposure ([true,false])
+PASS: Piece 11: onMoverTelegraph fires cloud, platform docking, and plain evil ([["cloud",[-0.7071,0,0.7071],0.55,"cloud"],["evil",[-1,0.0004,-0.0005],2.75,"gaze-pulse"],["platform",[0.8277,-0.0558,0.5584],2.75],["evil",[-0.9119,0.2738,-0.3057],2.5]])
+PASS: Piece 12: w.v7.expAt / makeExpAt does not disturb live sunDir, evilSun, mover poses, occluders, or meshes
+PASS: Piece 12: expAt inside lamp returns { good: 2, evil: 0 } ({"good":2,"evil":0})
+PASS: Piece 12: expAt(x, z, t + 2.75) detects approaching evil-sun threshold crossing ({"t":15.5,"e0":0,"e1":0.333})
+PASS: Piece 12: expAt(x, z, t + 2.75) evaluates moving cloud shade at future time ({"t":23,"g0":1,"g1":0.385})
+PASS: Piece 12: w.v7.fx exposes lamps ({pos, r, name}) & eclipse windows in seconds ({"z":{"lampCount":3,"lampNames":["Zone Hearth","Plaza Lamp","Terrace Lamp"],"lampsHavePosR":true,"eclipseWindows":[[48,56.4]],"eclipseWindowsAlias":[[48,56.4]]},"art":[[69.6,75.6]]})
+PASS: Piece 12: w.v7.fx.rooms / roomAt exposes per-room Counter-Sun 'from' bearing (r2=180, r3=-90)
+PASS: Piece 12: w.v7.fx.shutters exposes mech + opens schedule ([[0,7],[2.86,9.86],[5.72,12.72]])
+PASS: Piece 12: shutter 1.00 s pre-open telegraph fires once per span at exact tOpen-1.00s ([{"t":15,"eta":1,"kind":"louvre"},{"t":17.867,"eta":1,"kind":"louvre"},{"t":20.733,"eta":1,"kind":"louvre"}])
+PASS: Piece 12: w.v7.fx.gazes exposes mech + rect + from (explicit & room-inherited) ({"g0":180,"g1":-90})
+PASS: Piece 12: moonpetal pools have r=3.0 and PointLight distance capped at <= 1.3*r ([{"id":"petalDefault","r":3,"lightRange":3.9,"lightDist":3.9},{"id":"petalCapped","r":3,"lightRange":3.9,"lightDist":3.9},{"id":"petalExplicitLight","r":3,"lightRange":3.9,"lightDist":3.9}])
+PASS: Piece 12: moonpetal +12/s dusk/night light strictly inside r (wins over tide) ({"day":-50,"inR":12,"dusk":12,"outR":-50,"liveIn":62,"liveOut":55})
+PASS: Gap 5: light mover target {kind:'light', safe:true} drives lightAt & beats umbral wall ({"lOff":0,"rOffRate":-50,"lOn":0.75,"rOnRate":30,"rOnDrag":1,"lbOff":false,"lbColOffY":-80,"lbOn":true,"lbColOnY":-0.5,"evIn":1,"evOutAng":0,"evOutRect":0,"nearUp":true,"nearDown2D":true,"nearDownY":false,"solOk":true,"solActs":1,"solNoActOk":false})
+PASS: Gap 6: platform enabledBy:{exposureAt, min} toggles collider & w.v7.enabled() (off=false/-80, on=true/-0.5)
+PASS: Gap 7: suns.evil.sector confines evilAt to sweeping sector & rect (in=1, outAng=0, outRect=0)
+PASS: Gap 8: near(id, x, z, r, {y:[lo,hi]}) filters by height (up=true, down2D=true, downY=false)
+PASS: Gap 4-8 solver integration: one-way 'set' act + light mover + enabledBy bridge + near(y) solves cleanly (ok=true, acts=1, noAct=false)
+PERF sandbox-zones: drawCalls(high=89, mobile=89), sim4x(mobile=0.86ms)
+PASS: sandbox-zones mobile perf ok (calls=89, sim4x=0.86ms)
+PERF sandbox-movers: drawCalls(high=74, mobile=74), sim4x(mobile=3.06ms, low=2.6ms)
+PASS: Sandbox draw calls on mobile < 150 (got 74)
+PASS: Sandbox sim at 4x CPU throttle on mobile < 16 ms avg (got 3.06 ms)
+PASS: Sandbox sim at 4x CPU throttle on low < 16 ms avg (got 2.6 ms)
+PASS: Zero pageerrors (0)
+PASS: Zero console errors (0)
+RESULT: PASS
+exit 0
