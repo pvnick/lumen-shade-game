@@ -1,0 +1,62 @@
+{
+ "corridor-mobile": {
+  "before": {
+   "calls": 94,
+   "tris": 231730
+  },
+  "after": {
+   "calls": 93,
+   "tris": 247784
+  }
+ },
+ "close-mobile": {
+  "before": {
+   "calls": 98,
+   "tris": 231382
+  },
+  "after": {
+   "calls": 97,
+   "tris": 247436
+  }
+ },
+ "corridor-low": {
+  "before": {
+   "calls": 78,
+   "tris": 214133
+  },
+  "after": {
+   "calls": 77,
+   "tris": 230831
+  }
+ },
+ "close-low": {
+  "before": {
+   "calls": 82,
+   "tris": 213785
+  },
+  "after": {
+   "calls": 81,
+   "tris": 230483
+  }
+ },
+ "corridor-high": {
+  "before": {
+   "calls": 99,
+   "tris": 395725
+  },
+  "after": {
+   "calls": 98,
+   "tris": 427879
+  }
+ },
+ "close-high": {
+  "before": {
+   "calls": 103,
+   "tris": 401423
+  },
+  "after": {
+   "calls": 102,
+   "tris": 433577
+  }
+ }
+}

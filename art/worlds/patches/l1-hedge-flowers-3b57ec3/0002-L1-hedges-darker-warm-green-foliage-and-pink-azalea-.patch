@@ -1,0 +1,258 @@
+From 695f5d79d1fe6f1e047366d9ecbe7e0449f88f61 Mon Sep 17 00:00:00 2001
+From: Lumen-Art-Bot <art-bot@lumen.local>
+Date: Thu, 3 Dec 2026 14:20:40 -0500
+Subject: [PATCH] L1 hedges: darker warm green foliage and pink azalea blooms
+ (kit Bush_Flowers)
+
+Paul (Dec 3, 2:11 PM): likes the leafy 3D hedges but wants a darker green, with flowers, more like blooming pink azaleas or roses.
+
+- Switch the scatter node from Bush to Bush_Flowers (CC0 Quaternius Stylized Nature MegaKit, already in lumen-foliage; fallback Bush). Leaves use the warmer Leaves_Oak_Dream texture, instanced at tone [0.55, 0.70, 0.38] (richer, deeper green than the pale mint, still pastel, warm like L1 grass).
+- The kit blooms are authored against the lavender 3-lobe in Flowers_Dream. pinkAzaleaFlowers remaps each bloom onto the 5-petal peach / mid-pink / coral-rose in the same atlas (pink dominates), grown 1.22x about its centre so they read from the corridor. Cloned flower material, emissive 0xa45d6a, instance tone [1.04, 0.80, 0.92]. Flowers on the base bushes only, not the smaller upper mounds. Mobile/Low keep 75%/80% of whole blooms.
+- placeZoneScatter now handles multi-material models and flushes all three hedges into one InstancedMesh per material (1 leaf + 1 flower = 2 draws, one fewer than the three Bush meshes). Cast false, no collider/occluder.
+Placement, umbral slab/rim, fingers, drain, shade colours and L2-L8 are unchanged.
+---
+ game/art-hooks.js |  59 ++++++++++++++++++++++++++
+ game/levels-v7.js |  11 +++--
+ game/zones.js     | 106 +++++++++++++++++++++++++++++++++-------------
+ 3 files changed, 143 insertions(+), 33 deletions(-)
+
+diff --git a/game/art-hooks.js b/game/art-hooks.js
+index ca214f1..3ca68ed 100644
+--- a/game/art-hooks.js
++++ b/game/art-hooks.js
+@@ -161,6 +161,65 @@ export function thinLeafCards(THREE, geo, keep = 0.5, grow = 1.25) {
+   return out;
+ }
+ 
++// pinkAzaleaFlowers(THREE, geo, keep) -> geometry whose bloom cards, authored against the lavender
++// 3-lobe in Flowers_Dream (top-right), are remapped onto the 5-petal peach / mid-pink / coral-rose
++// flowers in the same atlas, so a kit Bush_Flowers reads as a pink azalea. `keep` (0..1) drops a
++// spread of whole blooms (not triangles) for Mobile/Low. The source geometry is not mutated.
++export function pinkAzaleaFlowers(THREE, geo, keep = 1) {
++  const I = geo.index, U = geo.attributes.uv, P = geo.attributes.position;
++  if (!I || !U || !P) return geo;
++  const nV = P.count, parent = new Uint32Array(nV);
++  for (let i = 0; i < nV; i++) parent[i] = i;
++  const find = (i) => (parent[i] === i ? i : (parent[i] = find(parent[i])));
++  const uni = (a, b) => { a = find(a); b = find(b); if (a !== b) parent[a] = b; };
++  let u0 = 1, u1 = 0, v0 = 1, v1 = 0;
++  for (let t = 0; t < I.count; t += 3) {
++    const a = I.getX(t), b = I.getX(t + 1), c = I.getX(t + 2);
++    uni(a, b); uni(b, c);
++    for (const i of [a, b, c]) { const u = U.getX(i), v = U.getY(i); if (u < u0) u0 = u; if (u > u1) u1 = u; if (v < v0) v0 = v; if (v > v1) v1 = v; }
++  }
++  const groups = new Map();
++  for (let t = 0; t < I.count; t += 3) {
++    const a = I.getX(t), r = find(a);
++    let g = groups.get(r); if (!g) groups.set(r, g = []);
++    g.push(t);
++  }
++  // drop 1-tri debris; keep a spread of the real blooms (typically 13-tri cards)
++  const blooms = [...groups.values()].filter(g => g.length >= 3);
++  const kept = []; let acc = 0;
++  const k = Math.max(0, Math.min(1, keep));
++  for (let i = 0; i < blooms.length; i++) { acc += k; if (acc >= 1 - 1e-6) { acc -= 1; kept.push(blooms[i]); } }
++  // Flowers_Dream atlas (flipY false, v = 0 at the top of the PNG): peach, mid-pink, coral-rose.
++  // Inset slightly so remapped UVs stay on the petal and off the neighbouring flower.
++  // peach, mid-pink, mid-pink, coral-rose — pink dominates, a few warmer roses
++  const dests = [
++    { u0: 0.030, v0: 0.025, u1: 0.440, v1: 0.425 },
++    { u0: 0.365, v0: 0.365, u1: 0.670, v1: 0.665 },
++    { u0: 0.365, v0: 0.365, u1: 0.670, v1: 0.665 },
++    { u0: 0.025, v0: 0.590, u1: 0.415, v1: 0.970 },
++  ];
++  const su = u1 - u0 || 1, sv = v1 - v0 || 1, grow = 1.22;
++  const out = floatGeo(THREE, geo);
++  const U2 = out.attributes.uv, P2 = out.attributes.position;
++  const I2 = new Uint32Array(kept.reduce((n, g) => n + g.length, 0) * 3);
++  let io = 0;
++  for (let bi = 0; bi < kept.length; bi++) {
++    const d = dests[bi % dests.length], du = d.u1 - d.u0, dv = d.v1 - d.v0;
++    const vis = [], used = new Uint8Array(nV);
++    for (const t of kept[bi]) for (let k = 0; k < 3; k++) {
++      const i = I.getX(t + k); I2[io++] = i;
++      if (!used[i]) { used[i] = 1; vis.push(i); U2.setXY(i, d.u0 + (U.getX(i) - u0) / su * du, d.v0 + (U.getY(i) - v0) / sv * dv); }
++    }
++    let cx = 0, cy = 0, cz = 0;
++    for (const i of vis) { cx += P2.getX(i); cy += P2.getY(i); cz += P2.getZ(i); }
++    const n = vis.length || 1; cx /= n; cy /= n; cz /= n;
++    for (const i of vis) P2.setXYZ(i, cx + (P2.getX(i) - cx) * grow, cy + (P2.getY(i) - cy) * grow, cz + (P2.getZ(i) - cz) * grow);
++  }
++  out.setIndex(new THREE.BufferAttribute(I2, 1));
++  out.computeBoundingBox(); out.computeBoundingSphere();
++  return out;
++}
++
+ // artFitGeo(K, part, size, base) -> geometry fitted to size [x, y, z] (fit 'box'), footprint centred, base at y = 0
+ // (base 'center': the box centre at the origin). Same placement rule as artModel, baked into the vertices.
+ export function artFitGeo(K, part, size, base) {
+diff --git a/game/levels-v7.js b/game/levels-v7.js
+index 82b385e..09afebe 100644
+--- a/game/levels-v7.js
++++ b/game/levels-v7.js
+@@ -577,10 +577,13 @@ const L1_EVIL_MOTION = (() => {
+ const L1_WALKABLE_POLY = [[-12, 0], [12, 0], [12, 34], [10, 34], [10, 56], [12, 56], [12, 86], [8, 86], [8, 138], [14, 138], [14, 154], [8, 158], [8, 174], [14, 178], [14, 246], [10, 246], [10, 264], [-10, 264], [-10, 246], [-14, 246], [-14, 178], [-8, 174], [-8, 158], [-14, 154], [-14, 138], [-8, 138], [-8, 86], [-12, 86], [-12, 56], [-10, 56], [-10, 34], [-12, 34]
+ ];
+ 
+-// Kit Bush grid for the L1 hedges (zones.js placeZoneScatter): ~2 m cells, scale 1.0-1.3, random yaw, a smaller bush riding on
+-// some of them for a bumpy skyline. Mobile / Low keep a thinned copy of the leaf cards (same silhouette, fewer triangles).
+-const L1_HEDGE_BUSHES = { node: 'Bush', cell: { high: 2.1, low: 2.4, mobile: 2.4 }, inset: 0.8, jitter: 0.28, scale: [1.0, 1.3], upper: 0.35, upperLift: 0.55, tint: [0.85, 1.08], tone: [0.74, 0.9, 0.62],
+-  thin: { high: [0.8, 1.12], low: [0.5, 1.3], mobile: [0.5, 1.3] } };
++// Kit Bush_Flowers grid for the L1 hedges (zones.js placeZoneScatter): same placement as the leafy Bush pass, but the
++// foliage is a darker warm green and the blooms are remapped onto the pink / peach / coral-rose 5-petal flowers in the
++// Flowers_Dream atlas (azalea / rose, not the authored lavender 3-lobe). Flowers sit on the base bushes only (not the
++// smaller upper mounds), so the silhouette stays leafy. Mobile / Low keep a thinned leaf card + a spread of whole blooms.
++const L1_HEDGE_BUSHES = { node: 'Bush_Flowers', fallback: 'Bush', cell: { high: 2.1, low: 2.4, mobile: 2.4 }, inset: 0.8, jitter: 0.28, scale: [1.0, 1.3], upper: 0.35, upperLift: 0.55, tint: [0.88, 1.06],
++  tone: [0.55, 0.70, 0.38], flowerTone: [1.04, 0.80, 0.92], flowerEmissive: 0xa45d6a, flowerUpper: false,
++  flowerKeep: { high: 1, low: 0.8, mobile: 0.75 }, thin: { high: [0.8, 1.12], low: [0.5, 1.3], mobile: [0.5, 1.3] } };
+ const L1_FIRST_LIGHT = {
+   id: 'v7-first-light',
+   name: 'First Light',
+diff --git a/game/zones.js b/game/zones.js
+index d61c567..67ea07c 100644
+--- a/game/zones.js
++++ b/game/zones.js
+@@ -1,7 +1,7 @@
+ // Lumen v7 exact-volume zones: static umbral walls and moving shade/wall shapes.
+ // All coordinates are local XZ metres relative to def.origin; every query is pure in (p, t, sw, eclipse).
+ import { VALID_TELEGRAPH_KINDS } from './audio-hooks.js';
+-import { artModel, artBatchPart, artFitGeo, thinLeafCards, floatGeo } from './art-hooks.js';
++import { artModel, artBatchPart, artFitGeo, thinLeafCards, floatGeo, pinkAzaleaFlowers } from './art-hooks.js';
+ import { pointInTris, pointInTrisIdx, trisDist } from './fingers.js';
+ 
+ const TWO_PI = Math.PI * 2;
+@@ -618,22 +618,41 @@ function buildSectorGeo(THREE, r0, r1, arms, armW) {
+ }
+ 
+ 
+-// Art hook (def.art.zones[id].scatter): dress a zone's box with a grid of leaf-card bushes (kit Bush) instead of one stretched
+-// hedge model. ONE InstancedMesh per zone (single-material model, 0 extra draws vs the old skin). Dress only: cast false, no collider.
+-//   scatter: { node, cell (m), inset (m, centre margin from the box edge), jitter (m), scale [min, max], upper (0..1 chance of a
+-//   second, smaller bush riding on a base bush), tint [min, max] (per-bush brightness), tone [r, g, b] (instance colour multiplier), thin: { low: [keep, grow], mobile: [keep, grow] } }
+-// Returns the instance count, or 0 when the node is missing (the caller then falls back to the section model).
++// Art hook (def.art.zones[id].scatter): dress a zone's box with a grid of leaf-card bushes (kit Bush
++// or Bush_Flowers) instead of one stretched hedge model. Dress only: cast false, no collider. Instances
++// that share the same scatter node are flushed into ONE InstancedMesh per material (see flushZoneScatter),
++// so a 2-material Bush_Flowers hedge is 1 leaf draw + 1 flower draw across all three L1 hedges.
++//   scatter: { node, fallback, cell (m), inset, jitter, scale [min, max], upper, tint, tone [r,g,b],
++//   flowerKeep { quality: 0..1 }, flowerTone, flowerEmissive, flowerUpper, thin }
++// Returns the instance count, or 0 when the node (and fallback) is missing (caller uses the section model).
++function scatterNode(K, sc) {
++  if (sc && sc.node && K.lib && K.lib.has(sc.node)) return sc.node;
++  if (sc && sc.fallback && K.lib && K.lib.has(sc.fallback)) return sc.fallback;
++  return null;
++}
++
++function prepareScatterParts(K, sc, q, node) {
++  const THREE = K.THREE, parts = K.lib._parts(node), out = [];
++  for (const part of parts) {
++    if (!part.mat || Array.isArray(part.mat)) return [];
++    const isFlower = /flower/i.test(part.mat.name || '');
++    let geo = floatGeo(THREE, part.geo).applyMatrix4(part.local);
++    if (isFlower) geo = pinkAzaleaFlowers(THREE, geo, (sc.flowerKeep && (sc.flowerKeep[q] ?? sc.flowerKeep.all)) ?? 1);
++    else { const th = sc.thin && sc.thin[q]; if (th) geo = thinLeafCards(THREE, geo, th[0], th[1]); }
++    geo.computeBoundingBox();
++    out.push({ geo, mat: part.mat, isFlower, box: geo.boundingBox.clone() });
++  }
++  let minY = Infinity; for (const p of out) if (p.box.min.y < minY) minY = p.box.min.y;
++  for (const p of out) { p.geo.translate(0, -minY, 0); p.geo.computeBoundingBox(); p.geo.computeBoundingSphere(); }
++  return out;
++}
++
+ function placeZoneScatter(K, w, z, sc, OX, OZ, wdt, dpt, lx, lz) {
+-  if (!sc || !sc.node || !K.lib || !K.lib.has(sc.node) || !K.lib._parts) return 0;
+-  const parts = K.lib._parts(sc.node);
+-  if (parts.length !== 1 || Array.isArray(parts[0].mat)) return 0;
+-  const THREE = K.THREE, q = K.rawQuality || K.quality || 'high', part = parts[0];
+-  let geo = floatGeo(THREE, part.geo).applyMatrix4(part.local);
+-  const th = sc.thin && sc.thin[q];
+-  if (th) geo = thinLeafCards(THREE, geo, th[0], th[1]);
+-  geo.computeBoundingBox(); geo.translate(0, -geo.boundingBox.min.y, 0); geo.computeBoundingBox(); geo.computeBoundingSphere();   // base at y = 0
++  const node = scatterNode(K, sc);
++  if (!node || !K.lib._parts) return 0;
++  const THREE = K.THREE, q = K.rawQuality || K.quality || 'high';
+   const cell = (sc.cell && (sc.cell[q] ?? sc.cell.all)) ?? (typeof sc.cell === 'number' ? sc.cell : 2.0), inset = sc.inset ?? 0.9, jit = sc.jitter ?? 0.3;
+-  const [s0, s1] = sc.scale || [0.9, 1.3], [t0, t1] = sc.tint || [0.9, 1.1], tc = sc.tone || [1, 1, 1];
++  const [s0, s1] = sc.scale || [0.9, 1.3], [t0, t1] = sc.tint || [0.9, 1.1];
+   let seed = 0x9e3779b1; for (let i = 0; i < z.id.length; i++) seed = Math.imul(seed ^ z.id.charCodeAt(i), 0x85ebca6b) >>> 0;
+   const rnd = () => { seed = (seed + 0x6d2b79f5) >>> 0; let t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+   const spanX = Math.max(0, wdt - 2 * inset), spanZ = Math.max(0, dpt - 2 * inset);
+@@ -643,25 +662,53 @@ function placeZoneScatter(K, w, z, sc, OX, OZ, wdt, dpt, lx, lz) {
+     const ux = nx > 1 ? i / (nx - 1) - 0.5 : 0, uz = nz > 1 ? j / (nz - 1) - 0.5 : 0;
+     const x = lx + ux * spanX + (rnd() - 0.5) * 2 * jit, zz = lz + uz * spanZ + (rnd() - 0.5) * 2 * jit;
+     const s = s0 + rnd() * (s1 - s0);
+-    items.push({ x, z: zz, s, yaw: rnd() * Math.PI * 2, dy: 0, t: t0 + rnd() * (t1 - t0) });
+-    if (sc.upper && rnd() < sc.upper) items.push({ x: x + (rnd() - 0.5) * 0.7, z: zz + (rnd() - 0.5) * 0.7, s: s * (0.7 + rnd() * 0.15), yaw: rnd() * Math.PI * 2, dy: (sc.upperLift ?? 0.6) * s, t: t0 + rnd() * (t1 - t0) });
++    items.push({ x, z: zz, s, yaw: rnd() * Math.PI * 2, dy: 0, t: t0 + rnd() * (t1 - t0), flower: true });
++    if (sc.upper && rnd() < sc.upper) items.push({ x: x + (rnd() - 0.5) * 0.7, z: zz + (rnd() - 0.5) * 0.7, s: s * (0.7 + rnd() * 0.15), yaw: rnd() * Math.PI * 2, dy: (sc.upperLift ?? 0.6) * s, t: t0 + rnd() * (t1 - t0), flower: !!sc.flowerUpper });
+   }
+-  const im = new THREE.InstancedMesh(geo, part.mat, items.length);
+-  im.castShadow = false; im.receiveShadow = true; im.name = 'Art_' + sc.node + '_scatter';
+-  const d = K.lib._depthFor && K.lib._depthFor(part.mat); if (d) im.customDepthMaterial = d;
+-  const dummy = new THREE.Object3D(), col = new THREE.Color();
+-  items.forEach((it, k) => {
+-    const px = OX + it.x, pz = OZ + it.z, gy = w.terrain ? w.terrain.groundAt(px, pz) : (z.visY || 0);
+-    dummy.position.set(px, gy - 0.1 + it.dy, pz); dummy.rotation.set(0, it.yaw, 0); dummy.scale.setScalar(it.s); dummy.updateMatrix();
+-    im.setMatrixAt(k, dummy.matrix); col.setRGB(it.t * tc[0], it.t * tc[1], it.t * tc[2]); im.setColorAt(k, col);
+-  });
+-  im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true;
+-  im.computeBoundingSphere(); im.frustumCulled = true;
+-  w.group.add(im);
++  const share = sc.share !== false;
++  const key = (share ? node : z.id) + '@' + q;
++  const batch = (w._zoneScatter ??= {})[key] ??= { sc, node, q, OX, OZ, prepared: prepareScatterParts(K, sc, q, node), items: [] };
++  if (!batch.prepared.length) return 0;
++  batch.items.push(...items);
+   z.artSkins = items.length; z.artScatter = true;
+   return items.length;
+ }
+ 
++// Flush shared scatter batches (one InstancedMesh per material). Called after every zone has queued its bushes.
++function flushZoneScatter(K, w) {
++  const batches = w._zoneScatter; if (!batches) return;
++  const THREE = K.THREE, dummy = new THREE.Object3D(), col = new THREE.Color();
++  for (const batch of Object.values(batches)) {
++    const { sc, node, prepared, items, OX, OZ } = batch;
++    if (!items.length || !prepared.length) continue;
++    const tc = sc.tone || [1, 1, 1], fc = sc.flowerTone || [1, 1, 1];
++    for (const part of prepared) {
++      const list = part.isFlower ? items.filter(it => it.flower) : items;
++      if (!list.length) continue;
++      let mat = part.mat;
++      if (part.isFlower) {
++        mat = mat.clone();
++        if (sc.flowerEmissive != null) mat.emissive.setHex(sc.flowerEmissive);
++        mat.userData.l1HedgeFlower = 1; mat.needsUpdate = true;
++      }
++      const im = new THREE.InstancedMesh(part.geo, mat, list.length);
++      im.castShadow = false; im.receiveShadow = true;
++      im.name = 'Art_' + node + '_scatter' + (part.isFlower ? '_flowers' : '');
++      const d = K.lib._depthFor && K.lib._depthFor(mat); if (d) im.customDepthMaterial = d;
++      const tone = part.isFlower ? fc : tc;
++      list.forEach((it, k) => {
++        const px = OX + it.x, pz = OZ + it.z, gy = w.terrain ? w.terrain.groundAt(px, pz) : (it.visY || 0);
++        dummy.position.set(px, gy - 0.1 + it.dy, pz); dummy.rotation.set(0, it.yaw, 0); dummy.scale.setScalar(it.s); dummy.updateMatrix();
++        im.setMatrixAt(k, dummy.matrix); col.setRGB(it.t * tone[0], it.t * tone[1], it.t * tone[2]); im.setColorAt(k, col);
++      });
++      im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true;
++      im.computeBoundingSphere(); im.frustumCulled = true;
++      w.group.add(im);
++    }
++  }
++  w._zoneScatter = null;
++}
++
+ // Art hook (def.art.zones[id]): tile a section model over a zone's box (Hedge_Row on L1 hedges). The umbral
+ // visual and the shade/wall rules stay as authored; the model is dress only and is skipped when the node is missing.
+ function placeZoneArt(K, w, z, art, OX, OZ) {
+@@ -1618,6 +1665,7 @@ export function createZones(K, w, zoneSpecs, origin, ctx, umbralWallBoxes = [],
+ 
+   if (art && art.zones) {
+     for (const z of list) placeZoneArt(K, w, z, art, OX, OZ);
++    flushZoneScatter(K, w);
+   }
+ 
+   return {
+-- 
+2.47.3
+
