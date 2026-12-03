@@ -1,0 +1,66 @@
+From 85ef8cf72df0d4fe167a9818aaa49c8bef8b9a1e Mon Sep 17 00:00:00 2001
+From: Lumen-Art-Bot <art-bot@lumen.local>
+Date: Thu, 3 Dec 2026 15:55:22 -0500
+Subject: [PATCH] L1 hedges: no umbral base, cast shade + linger fingers like
+ the hero oaks (hedgeS/hedgeN/driftHedgeW only)
+
+The three Inked Crossing hedges now sit straight on the terrain like the oaks: zone visual:false drops the UmbralBand
+slab, rim, veil and motes under them (zones stay kind wall: drain, solver, telegraph and colliders unchanged).
+What they cast is an ordinary shade-finger hand (L1_FINGER_SOURCES hedgeShadeS/N, driftHedgeShade) starting at the
+hedge face, reaching into the corridor, lingering toward Foto when he stands still. Replaces the tan-ground patch.
+---
+ game/l1-fingers.js | 11 +++++++++++
+ game/levels-v7.js  |  8 ++++----
+ 2 files changed, 15 insertions(+), 4 deletions(-)
+
+diff --git a/game/l1-fingers.js b/game/l1-fingers.js
+index 9e66d42..6ea18b0 100644
+--- a/game/l1-fingers.js
++++ b/game/l1-fingers.js
+@@ -29,6 +29,17 @@ export const L1_FINGER_SOURCES = [
+     rocks: [[-14.2, 219.2], [-14.2, 221.0]] },
+   { id: 'act3N',     kind: 'wall', origin: [5.7, 238], palmR: 1.9, linger: false, zone: 'act3UmbralN',
+     rest: { dir: PI, palmLen: 1.9, palmW: 1.6, back: 0.6, splay: 0.22, fw: 1.15, lens: [6.4, 8.0, 8.6, 8.0, 6.4], curl: 0.5 } },
++  // The three Inked Crossing hedges (hedgeS / hedgeN / driftHedgeW) are dressed like the hero oaks: leafy kit bushes sitting
++  // straight on the terrain, NO umbral slab / rim / veil under them (zone visual:false). What they cast is an ordinary shadow
++  // hand that starts at the hedge face (the hedge box itself is an obstacle, so a hand never covers or passes through the
++  // bushes) and reaches into the corridor; it lingers toward Foto when he stands still, exactly like an oak's.
++  // The hedge zones themselves stay kind 'wall' (drain, solver and telegraph unchanged); these hands are extra ordinary shade.
++  { id: 'hedgeShadeS',  kind: 'hedge', origin: [-2.45, 165.4], palmR: 1.9, reachR: 5.0, linger: true, zone: 'fingersHedgeS',
++    rest: { dir: 0,  palmLen: 1.5, palmW: 2.6, back: 0.55, splay: 0.5, fw: 1.25, lens: [2.0, 2.4, 2.6, 2.4, 2.0], curl: 1.2 } },
++  { id: 'hedgeShadeN',  kind: 'hedge', origin: [2.45, 168.6], palmR: 1.9, reachR: 5.0, linger: true, zone: 'fingersHedgeN',
++    rest: { dir: PI, palmLen: 1.5, palmW: 2.6, back: 0.55, splay: 0.5, fw: 1.25, lens: [2.0, 2.4, 2.6, 2.4, 2.0], curl: 1.2 } },
++  { id: 'driftHedgeShade', kind: 'hedge', origin: [-8.0, 177.55], palmR: 1.9, reachR: 5.0, linger: true, zone: 'fingersDriftHedgeW',
++    rest: { dir: -PI / 2, palmLen: 1.4, palmW: 2.4, back: 0.5, splay: 0.5, fw: 1.2, lens: [1.8, 2.2, 2.4, 2.2, 1.8], curl: 1.1 } },
+ ];
+ // full hand params (centre + own trunk / rocks ignored: a tree's shadow starts at its own bark, no ring around it)
+ export function restPose(s) {
+diff --git a/game/levels-v7.js b/game/levels-v7.js
+index 09afebe..57314b1 100644
+--- a/game/levels-v7.js
++++ b/game/levels-v7.js
+@@ -621,9 +621,9 @@ const L1_FIRST_LIGHT = {
+     // l1-shade-fingers: umbralIntro / act3UmbralS / act3UmbralN are now shade-finger hands (shape type 'tris', filled in
+     // build() by l1-fingers.js from the same triangles the mesh draws). Drain = ordinary shade (one level, Paul 12/2).
+     {"id": "umbralIntro", "kind": "shade", "mech": "static", "telegraph": {"lead": 2.75}, "shape": {"type": "tris"}},
+-    {"id": "hedgeS", "kind": "wall", "mech": "static", "telegraph": {"lead": 2.75}, "shape": {"type": "box", "x": -7.5, "z": 167, "w": 9.0, "d": 12.0}},
+-    {"id": "hedgeN", "kind": "wall", "mech": "static", "telegraph": {"lead": 2.75}, "shape": {"type": "box", "x": 7.5, "z": 167, "w": 9.0, "d": 12.0}},
+-    {"id": "driftHedgeW", "kind": "wall", "mech": "static", "telegraph": {"lead": 2.75}, "shape": {"type": "box", "x": -8.0, "z": 180.5, "w": 6.0, "d": 5.0}},
++    {"id": "hedgeS", "kind": "wall", "mech": "static", "visual": false, "telegraph": {"lead": 2.75}, "shape": {"type": "box", "x": -7.5, "z": 167, "w": 9.0, "d": 12.0}},
++    {"id": "hedgeN", "kind": "wall", "mech": "static", "visual": false, "telegraph": {"lead": 2.75}, "shape": {"type": "box", "x": 7.5, "z": 167, "w": 9.0, "d": 12.0}},
++    {"id": "driftHedgeW", "kind": "wall", "mech": "static", "visual": false, "telegraph": {"lead": 2.75}, "shape": {"type": "box", "x": -8.0, "z": 180.5, "w": 6.0, "d": 5.0}},
+     {"id": "driftCloudFront", "kind": "wall", "audioKind": "cloud", "telegraph": {"lead": 2.75}, "mech": {"type": "cloud", "axis": "z", "from": 208, "dir": -1, "speed": 2.0, "len": 16, "period": 32, "phase": 22, "count": 1}, "shape": {"type": "band", "axis": "z"}, "rect": [-14.5, 179.5, 14.5, 206.5]},
+     {"id": "act3UmbralS", "kind": "shade", "mech": "static", "telegraph": {"lead": 2.75}, "shape": {"type": "tris"}},
+     {"id": "act3UmbralN", "kind": "shade", "mech": "static", "telegraph": {"lead": 2.75}, "shape": {"type": "tris"}},
+@@ -662,7 +662,7 @@ const L1_FIRST_LIGHT = {
+     swap: {},
+     organicTint: true,   // Art: burn tint drawn as ragged violet darkening, not a flat magenta 2 m grid (playtest v7.1)
+   },
+-  // l1-shade-fingers: the remaining wall bands (hedges, drift front, ridge gate) are recoloured lilac -> deep grey-green
++  // l1-shade-fingers: the remaining wall bands (drift front, ridge gate; NOT the three hedges, which have no base) are recoloured lilac -> deep grey-green
+   // shade-recolour (Paul, Dec 3): L1 keeps the LIGHTER grey-green shade (the fingers' / oak shadow's colour); the darker violet
+   // belongs to later levels. Bands: a lighter green-grey ink (readable as shade, not a black slab) with a pale grey-green rim
+   // line so the edge still reads on Mobile/Low. shade: the moving-cloud decal; wall: the fallback wall plane.
+-- 
+2.47.3
+

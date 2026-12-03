@@ -1,0 +1,487 @@
+PASS: L1 world has the shade-fingers runtime
+PASS: umbralIntro / act3UmbralS / act3UmbralN are shade-finger hands (tris, kind shade), not umbral boxes
+PASS: GPU buffer == zone triangles, vertex for vertex ({"zoneTriVerts":12498,"drawnVerts":12498,"maxErr":0.0009765625})
+PASS: drawn == drain, fingersStileOak: 3999 agree, 1 on an edge (<5 mm), 0 skipped (other zone owns point), mismatches []
+PASS: drawn == drain, fingersSpineOak: 4000 agree, 0 on an edge (<5 mm), 0 skipped (other zone owns point), mismatches []
+PASS: drawn == drain, umbralIntro: 4000 agree, 0 on an edge (<5 mm), 0 skipped (other zone owns point), mismatches []
+PASS: drawn == drain, fingersMeadowOak: 4000 agree, 0 on an edge (<5 mm), 0 skipped (other zone owns point), mismatches []
+PASS: drawn == drain, act3UmbralS: 3467 agree, 0 on an edge (<5 mm), 533 skipped (other zone owns point), mismatches []
+PASS: drawn == drain, act3UmbralN: 3798 agree, 1 on an edge (<5 mm), 201 skipped (other zone owns point), mismatches []
+PASS: drawn == drain, fingersHedgeS: 3203 agree, 1 on an edge (<5 mm), 796 skipped (other zone owns point), mismatches []
+PASS: drawn == drain, fingersHedgeN: 3238 agree, 1 on an edge (<5 mm), 761 skipped (other zone owns point), mismatches []
+PASS: drawn == drain, fingersDriftHedgeW: 3200 agree, 1 on an edge (<5 mm), 799 skipped (other zone owns point), mismatches []
+PASS: static fingers never cover an object (41660 points; hits {})
+PASS: lingerSpine: lingering ~3 s starts the stir telegraph (stir at 2.97 s)
+PASS: lingerSpine: hand closes only after a >= 2.3 s visible stir (close at 5.37 s)
+PASS: lingerSpine: the stirring hand never touches Foto (0 frames)
+PASS: lingerSpine: closed hand puts Foto in shade (status shade)
+PASS: lingerSpine: five finger lobes read along the outline beneath him (5 bumps)
+PASS: lingerSpine: closed hand is one continuous shadow over the ground Foto stands on (covered 1 of the 0.9 m disc around him, up to his feet; past his feet the five lobes end it)
+PASS: lingerSpine: the shadow ends just beneath his feet, no bulb or tail (farthest covered point 0.35 m past his feet)
+PASS: lingerSpine: five fingers stay countable (4 lit slits across the hand 2.4 m above his feet)
+PASS: lingerSpine: lit gaps beside Foto in the lower half are slits (widest lit run inside the hand 0.4-1.4 m above his feet: 0.05 m)
+PASS: lingerSpine: the shadow is rendered strongly on the ground at his feet (mean 0.871 of full ink over the 0.9 m disc, weakest point within 0.6 m 0.551, within 0.9 m 0.551)
+PASS: lingerSpine: live drawn == drain on the dynamic buffer (2200 samples, 0 on an edge (<5 mm), 0 mismatches [])
+PASS: lingerSpine: dynamic fingers never cover an object (0 hits)
+PASS: lingerSpine: dynamic hand stays cheap (518 tris)
+PASS: lingerSpine: standing still through a full grab is survivable (min meter 38.6%)
+PASS: lingerIntro: lingering ~3 s starts the stir telegraph (stir at 2.97 s)
+PASS: lingerIntro: hand closes only after a >= 2.3 s visible stir (close at 5.37 s)
+PASS: lingerIntro: the stirring hand never touches Foto (0 frames)
+PASS: lingerIntro: closed hand puts Foto in shade (status shade)
+PASS: lingerIntro: five finger lobes read along the outline beneath him (5 bumps)
+PASS: lingerIntro: closed hand is one continuous shadow over the ground Foto stands on (covered 1 of the 0.9 m disc around him, up to his feet; past his feet the five lobes end it)
+PASS: lingerIntro: the shadow ends just beneath his feet, no bulb or tail (farthest covered point 0.35 m past his feet)
+PASS: lingerIntro: five fingers stay countable (4 lit slits across the hand 2.4 m above his feet)
+PASS: lingerIntro: lit gaps beside Foto in the lower half are slits (widest lit run inside the hand 0.4-1.4 m above his feet: 0.1 m)
+PASS: lingerIntro: the shadow is rendered strongly on the ground at his feet (mean 0.895 of full ink over the 0.9 m disc, weakest point within 0.6 m 0.555, within 0.9 m 0.555)
+PASS: lingerIntro: live drawn == drain on the dynamic buffer (2200 samples, 0 on an edge (<5 mm), 0 mismatches [])
+PASS: lingerIntro: dynamic fingers never cover an object (0 hits)
+PASS: lingerIntro: dynamic hand stays cheap (810 tris)
+PASS: lingerIntro: standing still through a full grab is survivable (min meter 37.5%)
+PASS: dodge: stepping away during the stir makes the hand let go, no finger ever touches Foto (closed=false, finger frames 0)
+PASS: walking down the spine past the oak never triggers a hand
+PASS: hold spot [0,82]: 12 s still, no hand stirs or touches Foto
+PASS: hold spot [0,135]: 12 s still, no hand stirs or touches Foto
+PASS: hold spot [0,150]: 12 s still, no hand stirs or touches Foto
+PASS: hold spot [0,160]: 12 s still, no hand stirs or touches Foto
+PASS: hold spot [-2,184]: 12 s still, no hand stirs or touches Foto
+PASS: hold spot [0,178]: 12 s still, no hand stirs or touches Foto
+PASS: hold spot [0,210]: 12 s still, no hand stirs or touches Foto
+PASS: hold spot [0,229]: 12 s still, no hand stirs or touches Foto
+PASS: no page errors ()
+PASS: walking past the spine oak never stirs it, even at 0.8 m/s ({"walk0.8":false,"walk1.5":false,"walk2.8":false,"walk3.3":false,"walk4.5":false})
+PASS: sun-skip prompt test reached a live hand (97 frames)
+PASS: bottom sun-skip prompt is empty while a finger is in stir/close/hold (leaks []; idle mid-path prompt was "")
+PASS: stir hint stays visible during the stir ("The shade is reaching for Foto. Keep moving!")
+PASS: fingers are asleep before the Stile (Act 1 shadows are just shadows)
+PASS: reaching the Stile Lamp starts the cutscene
+PASS: Foto is held still during the cutscene (moved 0.000 m)
+PASS: the oak's shadow reaches toward Foto in the cutscene (422 tris) without touching him (lamp ward)
+PASS: cutscene: no finger triangle enters the lamp's visible light (closest 4.553 m vs ring 4.5 m)
+PASS: cutscene: the middle finger tip meets the visible ring edge (gap 0.053 m; tips [0.054,0.053,0.053,1.106,3.19])
+PASS: cutscene ends by itself (~6.8 s) and wakes the fingers
+PASS: cutscene plays once
+PASS: cutscene is skippable (jump / use / confirm)
+PASS: no page errors in cutscene run ()
+{
+ "R": {
+  "hasFingers": true,
+  "fingerZones": [
+   "umbralIntro",
+   "act3UmbralS",
+   "act3UmbralN",
+   "fingersStileOak",
+   "fingersSpineOak",
+   "fingersMeadowOak",
+   "fingersHedgeS",
+   "fingersHedgeN",
+   "fingersDriftHedgeW"
+  ],
+  "oldWallBoxesGone": true,
+  "staticBuffer": {
+   "zoneTriVerts": 12498,
+   "drawnVerts": 12498,
+   "maxErr": 0.0009765625
+  },
+  "staticSamples": [
+   [
+    "fingersStileOak",
+    3999,
+    0
+   ],
+   [
+    "fingersSpineOak",
+    4000,
+    0
+   ],
+   [
+    "umbralIntro",
+    4000,
+    0
+   ],
+   [
+    "fingersMeadowOak",
+    4000,
+    0
+   ],
+   [
+    "act3UmbralS",
+    3467,
+    533
+   ],
+   [
+    "act3UmbralN",
+    3798,
+    201
+   ],
+   [
+    "fingersHedgeS",
+    3203,
+    796
+   ],
+   [
+    "fingersHedgeN",
+    3238,
+    761
+   ],
+   [
+    "fingersDriftHedgeW",
+    3200,
+    799
+   ]
+  ],
+  "staticObjects": {
+   "pts": 41660,
+   "hits": {}
+  },
+  "lingerSpine": {
+   "armed": true,
+   "stirAt": 2.97,
+   "closeAt": 5.37,
+   "stirTouchedFoto": 0,
+   "statusInClosed": "shade",
+   "maxDynTris": 518,
+   "mismatch": 0,
+   "samples": 2200,
+   "objHits": 0,
+   "minMeter": 38.6,
+   "dodged": null,
+   "fingerFrames": 86,
+   "holdFrames": 60,
+   "holdCover": 1,
+   "footD": 7.2,
+   "feetAlphaMean": 0.871,
+   "feetAlphaMinInner": 0.551,
+   "feetAlphaMinDisc": 0.551,
+   "widestGap": 0.05,
+   "belowFeet": 0.35,
+   "lobes": 5,
+   "edge": "-0.24,-0.14,-0.02,0.08,0.12,0.14,0.12,0.1,-0.04,0.04,0.14,0.18,0.18,0.1,-0.34,0.06,0.26,0.3,0.34,0.3,0.26,0.06,-0.34,0.1,0.18,0.18,0.14,0.04,-0.04,0.1,0.12,0.14,0.12,0.08,-0.02,-0.14,-0.24",
+   "slits24": 4,
+   "final": "cool",
+   "state": "play"
+  },
+  "lingerIntro": {
+   "armed": true,
+   "stirAt": 2.97,
+   "closeAt": 5.37,
+   "stirTouchedFoto": 0,
+   "statusInClosed": "shade",
+   "maxDynTris": 810,
+   "mismatch": 0,
+   "samples": 2200,
+   "objHits": 0,
+   "minMeter": 37.5,
+   "dodged": null,
+   "fingerFrames": 88,
+   "holdFrames": 60,
+   "holdCover": 1,
+   "footD": 6.04,
+   "feetAlphaMean": 0.895,
+   "feetAlphaMinInner": 0.555,
+   "feetAlphaMinDisc": 0.555,
+   "widestGap": 0.1,
+   "belowFeet": 0.35,
+   "lobes": 5,
+   "edge": "-0.18,-0.1,0,0.1,0.14,0.16,0.12,0.1,-0.04,0.06,0.16,0.18,0.18,0.12,-0.28,0.04,0.26,0.32,0.34,0.32,0.26,0.04,-0.28,0.12,0.18,0.18,0.16,0.06,-0.04,0.1,0.12,0.16,0.14,0.1,0,-0.1,-0.18",
+   "slits24": 4,
+   "final": "cool",
+   "state": "play"
+  },
+  "dodgeSpine": {
+   "armed": true,
+   "stirAt": 2.97,
+   "closeAt": null,
+   "stirTouchedFoto": 0,
+   "statusInClosed": null,
+   "maxDynTris": 422,
+   "mismatch": 0,
+   "samples": 2200,
+   "objHits": 0,
+   "minMeter": 66.3,
+   "dodged": true,
+   "trace": [
+    [
+     0,
+     "idle",
+     "sun",
+     100,
+     -2.6,
+     108
+    ],
+    [
+     0.5,
+     "idle",
+     "sun",
+     100,
+     -2.6,
+     108
+    ],
+    [
+     1,
+     "idle",
+     "sun",
+     100,
+     -2.6,
+     108
+    ],
+    [
+     1.5,
+     "idle",
+     "sun",
+     100,
+     -2.6,
+     108
+    ],
+    [
+     2,
+     "idle",
+     "sun",
+     100,
+     -2.6,
+     108
+    ],
+    [
+     2.5,
+     "idle",
+     "sun",
+     100,
+     -2.6,
+     108
+    ],
+    [
+     3,
+     "stir",
+     "sun",
+     100,
+     -2.6,
+     108
+    ],
+    [
+     3.5,
+     "stir",
+     "sun",
+     100,
+     -2.6,
+     108
+    ],
+    [
+     4,
+     "stir",
+     "sun",
+     100,
+     -2.6,
+     108
+    ],
+    [
+     4.5,
+     "retract",
+     "sun",
+     100,
+     -0.11,
+     108
+    ],
+    [
+     5,
+     "retract",
+     "shade",
+     94.5,
+     0.76,
+     108
+    ],
+    [
+     5.5,
+     "cool",
+     "shade",
+     84,
+     0.76,
+     108
+    ],
+    [
+     6,
+     "cool",
+     "dapple",
+     77.9,
+     0.76,
+     108
+    ],
+    [
+     6.5,
+     "cool",
+     "dapple",
+     75.6,
+     0.76,
+     108
+    ],
+    [
+     7,
+     "cool",
+     "dapple",
+     73.4,
+     0.76,
+     108
+    ],
+    [
+     7.5,
+     "cool",
+     "dapple",
+     71.1,
+     0.76,
+     108
+    ],
+    [
+     8,
+     "cool",
+     "dapple",
+     68.9,
+     0.76,
+     108
+    ],
+    [
+     8.5,
+     "cool",
+     "dapple",
+     66.6,
+     0.76,
+     108
+    ],
+    [
+     9,
+     "idle",
+     "sun",
+     79.3,
+     0.76,
+     108
+    ],
+    [
+     9.5,
+     "idle",
+     "sun",
+     94.3,
+     0.76,
+     108
+    ],
+    [
+     10,
+     "idle",
+     "sun",
+     100,
+     0.76,
+     108
+    ],
+    [
+     10.5,
+     "idle",
+     "sun",
+     100,
+     0.76,
+     108
+    ]
+   ],
+   "dodgeStarted": true,
+   "final": "idle",
+   "state": "play",
+   "endPos": [
+    0.76,
+    108
+   ]
+  },
+  "walkPastStir": false,
+  "holds": [
+   {
+    "at": [
+     0,
+     82
+    ],
+    "stir": false,
+    "dyn": false
+   },
+   {
+    "at": [
+     0,
+     135
+    ],
+    "stir": false,
+    "dyn": false
+   },
+   {
+    "at": [
+     0,
+     150
+    ],
+    "stir": false,
+    "dyn": false
+   },
+   {
+    "at": [
+     0,
+     160
+    ],
+    "stir": false,
+    "dyn": false
+   },
+   {
+    "at": [
+     -2,
+     184
+    ],
+    "stir": false,
+    "dyn": false
+   },
+   {
+    "at": [
+     0,
+     178
+    ],
+    "stir": false,
+    "dyn": false
+   },
+   {
+    "at": [
+     0,
+     210
+    ],
+    "stir": false,
+    "dyn": false
+   },
+   {
+    "at": [
+     0,
+     229
+    ],
+    "stir": false,
+    "dyn": false
+   }
+  ]
+ },
+ "S": {
+  "armedBefore": false,
+  "started": true,
+  "lockedMove": 0,
+  "reachTris": 422,
+  "fotoTouched": false,
+  "meterDuring": 100,
+  "ring": {
+   "RING": 4.5,
+   "minD": 4.553,
+   "tipGaps": [
+    0.054,
+    0.053,
+    0.053,
+    1.106,
+    3.19
+   ],
+   "midTipGap": 0.053,
+   "tris": 426
+  },
+  "done": true,
+  "activeAfter": false,
+  "armedAfter": true,
+  "replayed": false,
+  "restarted": true,
+  "skipped": true
+ }
+}
+ALL PASS
+done-lf

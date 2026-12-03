@@ -1,0 +1,20 @@
+{
+ "corridor-mobile": {
+  "calls": 93,
+  "tris": 247506
+ },
+ "close-mobile": {
+  "calls": 97,
+  "tris": 247158
+ },
+ "errs-mobile": [],
+ "corridor-high": {
+  "calls": 98,
+  "tris": 427601
+ },
+ "close-high": {
+  "calls": 102,
+  "tris": 433299
+ },
+ "errs-high": []
+}

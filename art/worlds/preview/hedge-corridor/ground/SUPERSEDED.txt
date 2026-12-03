@@ -1,0 +1,1 @@
+SUPERSEDED: Paul rejected the tan base (Dec 3, 3:29 PM). These are the 'before' shots for ../nobase/. Patch 0003 (tan) was replaced by the no-base patch; see art/worlds/patches/l1-hedge-flowers-3b57ec3/README.md.
