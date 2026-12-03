@@ -517,9 +517,9 @@ export function createShadeFingers(K, w, cfg) {
     // right around / just below Foto, so the ground he stands on is under one continuous shadow. Nothing runs on past him.
     // (constants tuned with a top-down raster over four hands and Foto at 4-7.5 m: five fingers readable, the 0.9 m disc around Foto covered)
     const k = Math.min(1.15, Math.max(0.97, R.fw / 1.55));
-    const lens = [reach + 3.03, reach + 4.21, reach + 1.3, reach + 4.21, reach + 3.03];
-    return { ...R, dir, splay: 0.742, lens, ws: [0.99, 1.35, 0.80, 1.35, 0.99].map(v => v * k), fw: R.fw, full: 3.6, cm: [0.58, 2.44, 1, 2.44, 0.58],
-      curl: 3.31, midCurl: 0, palmLen: R.palmLen + 0.62, palmW: R.palmW * 1.006, shade: 0.35 };
+    const lens = [reach + 4.63, reach + 2.5, reach + 1.35, reach + 2.5, reach + 4.63];
+    return { ...R, dir, splay: 0.477, lens, ws: [0.74, 1.38, 0.92, 1.38, 0.74].map(v => v * k), fw: R.fw, full: 5, cm: [0.77, 1.08, 1, 1.08, 0.77],
+      curl: 3.83, midCurl: 0, palmLen: R.palmLen + 0.36, palmW: R.palmW * 1.63, shade: 0.35 };
   }
   // cutscene reach (concept L1-B): five distinct fingers stretch across the grass toward Foto, tips stopping just short
   function cinePose(s, tgt) {
@@ -584,7 +584,7 @@ export function createShadeFingers(K, w, cfg) {
       // hand closes over him, as before
       const q = lerpHand(A, B, Math.pow(ease(clamp01(s.p)), 1.5));
       pose.ws = q.ws; pose.full = q.full; pose.palmW = q.palmW;
-      pose.lens = lerpHand(A, B, Math.pow(ease(clamp01(s.p)), 1.7)).lens;
+      pose.lens = lerpHand(A, B, Math.pow(ease(clamp01(s.p)), 0.9)).lens;
     }
     else if (s.st === 'hold') pose = closePose(s, s.target);
     else if (s.st === 'retract') {
@@ -592,7 +592,9 @@ export function createShadeFingers(K, w, cfg) {
       pose = lerpHand(A, s.rest, ease(clamp01(s.p)));
       // the closed hand is longer / more curled than the old one: its grip lets go a little ahead of the draw-back, so Foto is
       // released at the same moment as before (drain timing unchanged)
-      const r = lerpHand(A, s.rest, ease(clamp01(s.p * 1.6)));
+      // (a far Foto lets go a little later than a near one: the long reach keeps the same drain window as before)
+      const dT = s.target ? Math.hypot(s.target[0] - s.rest.cx, s.target[1] - s.rest.cz) : 6.2;
+      const r = lerpHand(A, s.rest, ease(clamp01(s.p * (1.6 - 0.3 * clamp01((dT - 6.2) / 1.2)))));
       pose.lens = r.lens; pose.palmLen = r.palmLen; pose.palmW = r.palmW; pose.curl = r.curl; pose.splay = r.splay; pose.ws = r.ws; pose.full = r.full; pose.cm = r.cm;
     }
     else pose = s.rest;
@@ -665,6 +667,30 @@ export function createShadeFingers(K, w, cfg) {
     return null;
   }
 
+  // Rendered shadow strength at (lx, lz): the same alpha the shader gives the top-most layer there (the decal is depth
+  // resolved, so overlapping fingers darken each pixel once). 0 where no live hand covers the point. Read-only, for tests.
+  function alphaAt(lx, lz) {
+    const sm = (e) => { const t = Math.min(1, Math.max(0, e / 0.7)); return t * t * (3 - 2 * t); };
+    let best = -1, bl = 99;
+    for (const s of sources) {
+      if (s.st === 'idle' || s.st === 'cool') continue;
+      const g = s.geo, T = g.tris;
+      for (let i = 0; i < T.length / 6; i++) {
+        const ax = T[i * 6], az = T[i * 6 + 1], bx = T[i * 6 + 2], bz = T[i * 6 + 3], cx = T[i * 6 + 4], cz = T[i * 6 + 5];
+        const d = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz);
+        if (Math.abs(d) < 1e-12) continue;
+        const u = ((bz - cz) * (lx - cx) + (cx - bx) * (lz - cz)) / d, v = ((cz - az) * (lx - cx) + (ax - cx) * (lz - cz)) / d, w = 1 - u - v;
+        if (u < -1e-9 || v < -1e-9 || w < -1e-9) continue;
+        const lay = (g.lay && g.lay[i * 3]) || 0;
+        const e = u * (g.edge[i * 3] ?? 1) + v * (g.edge[i * 3 + 1] ?? 1) + w * (g.edge[i * 3 + 2] ?? 1);
+        const al = uni.uA.value * (uni.uEdge.value + (1 - uni.uEdge.value) * sm(e));
+        if (lay < bl || (lay === bl && al > best)) { bl = lay; best = al; }
+      }
+    }
+    return Math.max(0, best);
+  }
+  const alphaFull = () => uni.uA.value;
+
   // ---------------- Stile cutscene reach (scripted: same builder, same zone, same drain test)
   function startCine(srcId, foto) {
     const s = sources.find(q => q.id === srcId);
@@ -713,7 +739,7 @@ export function createShadeFingers(K, w, cfg) {
   }
 
   return {
-    mesh, sources, obstacles: obst, tick, dynHit, grabbed, reset, startCine, setCineReach, endCine,
+    mesh, sources, obstacles: obst, tick, dynHit, alphaAt, alphaFull, grabbed, reset, startCine, setCineReach, endCine,
     get armed() { return armed; }, arm() { armed = true; },
     get drawCount() { return count; },
     // test hooks: the exact triangles drawn right now (local XZ), straight from the GPU buffer, and per-hand lists

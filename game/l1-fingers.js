@@ -132,6 +132,7 @@ export function attachL1Fingers(K, w, def) {
   });
   w.fingers = runtime;
   runtime.dynHitWorld = (x, z) => runtime.dynHit(x - OX, z - OZ);
+  runtime.alphaAtWorld = (x, z) => runtime.alphaAt(x - OX, z - OZ);
   runtime.grabbedWorld = (x, z) => runtime.grabbed(x - OX, z - OZ);
   return runtime;
 }

@@ -189,6 +189,10 @@ async function main() {
               let n = 0, m = 0;
               for (const r of [0.3, 0.6, 0.9]) for (let a = 0; a < 12; a++) { m++; if (F.dynHitWorld(G.P.pos.x + Math.cos(a / 12 * 6.2832) * r, G.P.pos.z + Math.sin(a / 12 * 6.2832) * r)) n++; }
               log.holdCover = +(n / m).toFixed(3);
+              // rendered strength (shader alpha of the top layer, as a fraction of the full ink) on the ground at his feet
+              const full = F.alphaFull(), af = [F.alphaAtWorld(G.P.pos.x, G.P.pos.z) / full]; let sum = af[0], cnt = 1, minInner = af[0], minDisc = af[0];
+              for (const r of [0.3, 0.6, 0.9]) for (let a = 0; a < 12; a++) { const v = F.alphaAtWorld(G.P.pos.x + Math.cos(a / 12 * 6.2832) * r, G.P.pos.z + Math.sin(a / 12 * 6.2832) * r) / full; sum += v; cnt++; minDisc = Math.min(minDisc, v); if (r <= 0.6) minInner = Math.min(minInner, v); }
+              log.feetAlphaMean = +(sum / cnt).toFixed(3); log.feetAlphaMinInner = +minInner.toFixed(3); log.feetAlphaMinDisc = +minDisc.toFixed(3);
             }
           }
           log.maxDynTris = Math.max(log.maxDynTris, st.tris);
@@ -207,7 +211,7 @@ async function main() {
               const zr = W.v7.zoneAt({ x: OX + x, y: G.groundAt(OX + x, z) + 0.5, z }, G.clockT, W.sw);
               const dr = !!F.dynHitWorld(OX + x, z) || !!(zr && fingerZoneIds.has(zr.zoneId));
               if (zr && !fingerZoneIds.has(zr.zoneId)) continue;
-              log.samples++; if (dd !== dr) log.mismatch++;
+              log.samples++; if (dd !== dr) { if (edgeDist(d, x, z) < 0.005) log.boundary = (log.boundary || 0) + 1; else { log.mismatch++; (log.mmPts = log.mmPts || []).push([+x.toFixed(2), +z.toFixed(2), dd, dr]); } }   // on a triangle edge to the millimetre = float rounding, as in the static check
             }
             const oc = checkObjects(F.parts().find(q => q.src === src).tris, src);
             log.objHits += Object.values(oc.hits).reduce((a, b) => a + b, 0);
@@ -254,7 +258,8 @@ async function main() {
       check(L.stirTouchedFoto === 0, `${k}: the stirring hand never touches Foto (${L.stirTouchedFoto} frames)`);
       check(L.statusInClosed === 'shade', `${k}: closed hand puts Foto in shade (status ${L.statusInClosed})`);
       check(L.holdCover >= 0.97, `${k}: closed hand is one continuous shadow over the ground Foto stands on (covered ${L.holdCover} of the 0.9 m disc around him)`);
-      check(L.samples > 300 && L.mismatch === 0, `${k}: live drawn == drain on the dynamic buffer (${L.samples} samples, ${L.mismatch} mismatches)`);
+      check(L.feetAlphaMean >= 0.85 && L.feetAlphaMinInner >= 0.55, `${k}: the shadow is rendered strongly on the ground at his feet (mean ${L.feetAlphaMean} of full ink over the 0.9 m disc, weakest point within 0.6 m ${L.feetAlphaMinInner}, within 0.9 m ${L.feetAlphaMinDisc})`);
+      check(L.samples > 300 && L.mismatch === 0 && (L.boundary || 0) <= 3, `${k}: live drawn == drain on the dynamic buffer (${L.samples} samples, ${L.boundary || 0} on an edge (<5 mm), ${L.mismatch} mismatches ${JSON.stringify(L.mmPts || [])})`);
       check(L.objHits === 0, `${k}: dynamic fingers never cover an object (${L.objHits} hits)`);
       check(L.maxDynTris > 0 && L.maxDynTris < 1200, `${k}: dynamic hand stays cheap (${L.maxDynTris} tris)`);
       check(L.state === 'play', `${k}: standing still through a full grab is survivable (min meter ${L.minMeter}%)`);
