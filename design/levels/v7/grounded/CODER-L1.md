@@ -150,7 +150,7 @@ const L1_FIRST_LIGHT = {
     { id: 'umbralIntro', kind: 'wall', mech: 'static', shape: { type: 'box', x: -2.5, z: 144, w: 7.0,  d: 2.4 } },
     { id: 'hedgeS',          kind: 'wall',  mech: 'static', telegraph: { lead: 2.75 }, shape: { type: 'box', x: -7.5, z: 167, w: 9.0,  d: 12.0 } },
     { id: 'hedgeN',          kind: 'wall',  mech: 'static', telegraph: { lead: 2.75 }, shape: { type: 'box', x:  7.5, z: 167, w: 9.0,  d: 12.0 } },
-    { id: 'driftHedgeW',     kind: 'wall',  mech: 'static', telegraph: { lead: 2.75 }, shape: { type: 'box', x: -3.5, z: 191, w: 3.2,  d: 11.0 } },
+    { id: 'driftHedgeW',     kind: 'wall',  mech: 'static', telegraph: { lead: 2.75 }, shape: { type: 'box', x: -8.0, z: 180.5, w: 6.0,  d: 5.0 } },
     { id: 'driftCloudFront', kind: 'wall',  audioKind: 'cloud', telegraph: { lead: 2.75 }, mech: { type: 'cloud', axis: 'z', from: 208, dir: -1, speed: 2.0, len: 26, period: 26, phase: 10, count: 1 }, shape: { type: 'band', axis: 'z' }, rect: [-14.5, 179.5, 14.5, 206.5] },
     { id: 'act3UmbralS',     kind: 'wall',  mech: 'static', telegraph: { lead: 2.75 }, shape: { type: 'box', x: -5.5, z: 220, w: 17.0, d: 2.4 } },
     { id: 'act3UmbralN',     kind: 'wall',  mech: 'static', telegraph: { lead: 2.75 }, shape: { type: 'box', x:  5.5, z: 238, w: 17.0, d: 2.4 } },
@@ -289,3 +289,38 @@ Result: no walking on water, no wading, and a real jump from anywhere in the dip
 ### Orbit direction for later levels
 
 Paul's direction (5:22 PM, Dec 2): keep the tutorial simple, and let orbit patterns get more complex level by level. L1's orbit is unchanged and stays the simplest case. The rule is recorded as `TEMPLATE.md` item 14. No L2+ work yet.
+
+
+### v7.1.3 — `driftHedgeW` honest footprint (playtester 7a0f4bd, N1/N2)
+
+The old box `(x:-3.5, z:191, w:3.2, d:11.0)` (x −5.1..−1.9, z 185.5..196.5) crossed the full-lane sluice. `zones.js` `keepPlateauRuns` (7a0f4bd) correctly refused to paint ink over the water and the banks, and dropped the south-bank sliver (depth < 1.5 m), so only a 3.2 × ~3.4 m slab on the north bank (z ≈ 193.1–196.5) was drawn — the black rectangle by the bell. The south bank and the ditch bed stayed lethal at 50 / s with nothing on screen; a ditch jump at x −3 died on a fair take-off.
+
+**Data fix (this pass):** shrink and move the zone onto the south-bank plateau, clear of the jump:
+
+- New box: `x: -8.0, z: 180.5, w: 6.0, d: 5.0` → x −11..−5, z 178..183.
+- Fully on y = 3.0 ground (no water, no bank slope), so `keepPlateauRuns` will draw the **whole** footprint as the same 1.5 m purple umbral veil used by `hedgeS` / `hedgeN`. The north-bank slab by the bell goes away; do not leave a leftover mesh there.
+- Does not overlap the ditch jump take-off or landing (keep the corridor z 183.5–196.5 clear of static shade/wall at every x). 0.5 m gap from the hedge's north face (z 183.0) to sprint take-off (z 183.5). East face (x = −5) is 0.8 m west of `driftSunPatch` (r 2.2 at (−2, 184)) and 5.0 m west of Hedgewatch (r 4.5 at (0, 178)) — just outside the lamp ward.
+- Puzzle path is unchanged: rest in the lit patch, loop the visible hedge on the west, hop the ditch (any x, including −3), ring the bell.
+- Nav: add a walk blocker segment `[-11, 180.5, -5, 180.5, 2.5]` so the solver loops it (the 4 m lattice would otherwise walk through). Jump edge `(−7.5, 188)→(−7.5, 192)` is unchanged.
+
+Please pull `L1.json` (and this file). No new engine hook. Optional, not required: when `keepPlateauRuns` clips a static wall, warn or fail the load so a later cut cannot hide a lethal again.
+
+#### Zone audit (all L1 shade / wall zones, lab 7a0f4bd + this data)
+
+Queried with `__game.v7.zoneAt` on a 2 m corridor grid, plus dense samples around the ditch. Drawn kind is `visKind` from `zones.js`.
+
+| id | kind | Lethal XZ | Drawn? | Jump z 183.5–190.5? | Notes |
+|---|---|---|---|---|---|
+| `umbralIntro` | wall | x −6..1, z 142.8–145.2 | Yes, merged `umbralBand` on plateau (visY 2.0) | no | Honest. |
+| `hedgeS` | wall | x −12..−3, z 161–173 | Yes, same band (visY 2.05) | no | Honest. |
+| `hedgeN` | wall | x 3..12, z 161–173 | Yes, same band | no | Honest. |
+| **`driftHedgeW`** | wall | **x −11..−5, z 178–183** (was x −5.1..−1.9, z 185.5–196.5) | **Yes, full box, plateau visY 3.0** | no (north face at 183.0) | This fix. |
+| `hedgeVeil` | mover drainZone | x −3.2..3.2, z 161–173 when the mover is down | Mover vis follows the keys (up at y −10 from f 0.248–0.680) | no | XZ matches the size. Pre-existing; not retuned. |
+| `driftCloudFront` | wall (moving) | Moving band in rect [−14.5, 179.5, 14.5, 206.5] | Yes, `visKind: 'cloud'` / `fx.front`, hasMesh | **Yes, when the front is over the ditch** | Intended: this is the wait-for-the-front beat. Visual follows the lethal band. At the end of the 10 s careful wait (f ≈ 0.398) the front is leaving z 180–190; by f 0.44 it has wrapped north of the gate. Not a hidden zone. |
+| `act3UmbralS` | wall | x −14..3, z 218.8–221.2 | Yes, merged band (visY 3.5) | no | Honest. |
+| `act3UmbralN` | wall | x −3..14, z 236.8–239.2 | Yes, merged band | no | Honest. |
+| `act3RidgeShade` | shade | x −15..15, z 211.5–249.5, windows `[[0,0.52],[0.62,0.84]]` | `visKind: 'static-box'` — one flat quad at visY 3.5 (not a draped umbral veil) | no | XZ footprint matches. The quad does not drape the knoll; that is how shade zones are drawn, not a hidden strip. Off at f 0.52–0.62 and after 0.84 (probed). |
+| `act3LateGate` | wall | same box, windows `[[0.86,0.925]]` | `visKind: 'window-band-fx'` with `groundAt` | no | Honest when the window is open. |
+| `act3WestShade` | shade | x −11..−5, z 211.5–249.5, always on | `static-box` quad at visY 3.5 | no | XZ matches; west-apron shade, same drawing as the ridge shade. |
+
+No other static wall or shade zone overlaps the ditch water (`sluiceWater` x −14.5..14.5, z 188.9–191.1) or the jump take-off/landing corridor except the moving, visible `driftCloudFront`.

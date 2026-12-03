@@ -359,3 +359,40 @@ Source: `playtest/REPORT_v7.1.1-1d08c03.md` (fixes 4, 6, 7; B11, B14). Lab: `git
 - **Art:** `ART-L1.md` “Water”: ditch ribbon at lane width, deeper water colour, foam bands, edge stones, reeds.
 - **Sound:** water contact splash; East Ridge tick unchanged (label); optional soft tick on the green mark.
 
+
+## 2026-12-02 (America/New_York, ~8:05 PM) — playtester v7.1.2 follow-up (`driftHedgeW` honest footprint)
+
+Source: `playtest/REPORT_v7.1.2-7a0f4bd.md` (fun fix 1, bugs N1 / N2). Art's water pass (art@3599137 patch 0005) is unchanged. Orbit keys, windows and Act 3 shutters are unchanged.
+
+### Decision
+
+Do **not** paint the old 11 m box over the ditch (option A). That would keep the jump at x −3 lethal, fight Coder's `keepPlateauRuns` (which already refuses to draw ink over water and bank slopes), and put a dark veil on Art's new water. Instead **shrink and move the zone** (option B) onto the south-bank plateau, west of the sun patch, entirely south of the jump, and draw it as the same purple umbral veil as `hedgeS` / `hedgeN`. The drift puzzle stays: rest in the lit patch, loop the visible hedge, hop the ditch, ring the bell. Every jump x, including −3, is now survivable.
+
+### Old → new
+
+| key | old (729c9c4 / live 7a0f4bd) | new | why |
+|---|---|---|---|
+| `zones.driftHedgeW` | box `x -3.5, z 191, w 3.2, d 11.0` (lethal x −5.1..−1.9, z 185.5..196.5) | box `x -8.0, z 180.5, w 6.0, d 5.0` (lethal x −11..−5, z 178..183) | The old box crossed the full-lane ditch. Only the north-bank leftover was drawn (3.2 × ~3.4 m black slab by the bell, z ≈ 193–196); the south bank and bed killed at 50 / s with nothing on screen, including a ditch jump at x −3. The new box sits on flat y = 3.0 ground, so the whole footprint is drawn. 0.5 m gap to sprint take-off (z 183.5); east face 0.8 m west of `driftSunPatch` and 5 m west of Hedgewatch (just outside the 4.5 m ward). |
+| nav ditch-area walk blocker | none for this hedge | segment `[-11, 180.5, -5, 180.5, 2.5]` | Solver loops the hedge instead of walking through it. |
+
+### Probe (lab 7a0f4bd + this data, `__game.v7.zoneAt`)
+
+- Old death spots are clean: (−3, 188.5) and the whole former strip x −5.1..−1.9, z 185.5..196.5 have no static wall (only the moving, visible `driftCloudFront` when it is over that z).
+- New hedge is lethal on its box (stand at (−8, 180.5): 50 / s drain) and not on the patch, the lamp ward, or the take-off.
+- Ditch jumps at x ∈ {−14, −12.5, −11, −8.5, −7.5, −6, −5, −4, −3, −2, 0, 3, 6, 10, 13}, walk take-off z 186, all land on the north bank (z 196.35), 0 deaths, including with wall rate 50 at x −3 and −7.5.
+- Full zone audit is in `CODER-L1.md` (v7.1.3). The only shade/wall that overlaps the jump corridor is `driftCloudFront`, and only while the visible front is there (the wait-for-the-front beat).
+
+### Harness (high / mobile / low **identical**)
+
+- careful31: **74.8 s, minM 46, legMax 13.7 s, 4 waits** (was 74.6 s, minM 39, 3 waits). margin25: 74.8 s, minM 31. default 68.8 s, minM 11.
+- rush FAIL, sprint-rush FAIL (full-level).
+- Puzzle legs: Bell walk/sprint no-wait FAIL, careful pass minM 53. Two Suns walk no-wait FAIL; careful pass minM 64 (waits at Crestwatch and the lee). Isolated Two Suns sprint-no-wait from the earlier crestwatch arrival (f 0.43) now survives at minM 11 — the full-level sprint-rush still fails. Inked Crossing sub-check reports `missing: spinegate_lamp` on this route (the solver took the west spine and did not stop at Spinegate; the lamp is still there for the player).
+- Audit **56 runs (7 cps × 4 sw × 2 t), 0 soft-locks, worst 188 s**. ERRORS [].
+- Lamp-to-lamp ≤ 35 s (legMax 13.7 s). peakFront 2.4; every telegraph 2.75.
+
+### What Coder, Art, and Playtester need to do
+
+- **Coder:** Pull `L1.json` and `CODER-L1.md`. Apply the new `driftHedgeW` box and the nav blocker segment. No new engine hook. The north-bank slab should disappear once the data is in, because `keepPlateauRuns` will emit the new plateau rect and nothing by the bell. Optional: fail or warn a load when `keepPlateauRuns` clips a static wall, so a later terrain cut cannot hide a lethal again.
+- **Art:** `ART-L1.md` “Drift hedge (v7.1.3)”: draw the new 6 × 5 m box as the same purple umbral veil as `hedgeS` / `hedgeN`; remove any leftover black slab by the bell. Water pass 0005 is unchanged.
+- **Playtester:** Re-test N1 / N2 / B10. Walking or jumping at x −3 should no longer die on the south bank or in the ditch. The black rectangle by the bell should be gone. The new purple hedge should be west of Hedgewatch / the sun patch, fully visible, loop-able, and the only static lethal in that approach. Ditch jumps at every x should survive once the cloud front has passed.
+

@@ -31,3 +31,11 @@ The brook and the ditch are hard collision volumes (`brookWater`, `sluiceWater`)
 4. **Edge stones:** kit `Rock_A` / `Rock_B` only, scale 0.45–0.7, rows at z 35.35 and 38.75 (brook, step 2.4 m, keep x −1.6..1.6 clear) and z 188.3 and 191.7 (ditch, step 2.7 m, keep x −8.9..−6.1 clear for the bell approach). Ground-snapped with `groundAt`, `cast: false`, `occlude: false`, **no collision**.
 5. **Reeds:** `Grass_Tall` tufts 14 along the brook edges and 18 along the ditch edges, same flags.
 Do not add colliders or `def.walls` for any of this. No new kit assets are needed. Low/Mobile: keep stones and reeds, drop the UV scroll.
+
+## Drift hedge (v7.1.3)
+`driftHedgeW` has moved. It is no longer the black rectangle on the north bank by the Sluice Bell.
+
+- **New footprint:** a 6 × 5 m umbral wall at local `(x: -8.0, z: 180.5)` (x −11..−5, z 178..183), on the south-bank plateau west of Hedgewatch and `driftSunPatch`, entirely south of the ditch. Draw it as the **same purple inverse-light umbral veil** used by `hedgeS` / `hedgeN` (`fx.umbralBand`, 1.5 m veil, motes, violet-white rim) — not a flat black slab. The box sits on flat y = 3.0 ground, so Coder's `keepPlateauRuns` will keep the whole rect.
+- **Remove the leftover north-bank slab** (the 3.2 × ~3.4 m black rectangle with a pale rim, just east of the bell around z 193–196, x −5..−2). There is no zone there any more; a leftover mesh would still look like a hole.
+- Water pass (art@3599137 patch 0005) is unchanged: ditch ribbon at full lane width, deep teal, foam bands, edge stones ≤ 0.7 m, brook ribbon z 37 w 20. Do not put dressing on the new hedge's footprint; kit bushes may dress it the same way as `hedgeS` / `hedgeN` (`cast: false`, `occlude: false`, no second collider).
+
