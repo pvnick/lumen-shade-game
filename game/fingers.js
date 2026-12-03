@@ -167,8 +167,9 @@ export function buildHand(out, H, obst) {
 // toward the knuckle line, then FIVE long fingers whose bases touch (webbing, no spider-leg splay), each tapering to
 // a ROUNDED tip and curling inward like a hand about to grab. A finger that would meet an obstacle is re-fitted to a
 // shorter length (tip still rounded) instead of being cut off flat or into a spike.
-const tipWidth = (u) => {   // width factor along a finger: broad where it leaves the pool, tapering to a soft point (concept-20)
+const tipWidth = (u, full = 1) => {   // width factor along a finger: broad where it leaves the pool, tapering to a soft point (concept-20)
   if (u >= 1) return 0;
+  if (full !== 1) u = Math.pow(u, 1 / full);   // full > 1: the finger stays broad for longer before the claw taper (closed hand)
   return Math.pow(1 - Math.pow(u, 1.35), 0.85) * (1 + 0.08 * Math.sin(u * Math.PI));
 };
 function fingerPath(sx, sz, a, len, curl, ds) {
@@ -182,41 +183,41 @@ function fingerPath(sx, sz, a, len, curl, ds) {
   }
   return pts;
 }
-function fingerFree(pts, w0, obst, ignore) {
+function fingerFree(pts, w0, obst, ignore, full = 1) {
   // returns the arc fraction (0..1] that is free of obstacles / ledges across the finger's whole width
   for (let k = 0; k < pts.length; k++) {
-    const [x, z, h, u] = pts[k], w = w0 * tipWidth(u), nx = -Math.sin(h), nz = Math.cos(h);
+    const [x, z, h, u] = pts[k], w = w0 * tipWidth(u, full), nx = -Math.sin(h), nz = Math.cos(h);
     for (const f of [-0.5, -0.25, 0, 0.25, 0.5]) if (obst.blocked(x + nx * w * f, z + nz * w * f, 0.1, ignore)) return k === 0 ? 0 : pts[k - 1][3];
     if (k > 0 && obst.steep(pts[k - 1][0], pts[k - 1][1], x, z)) return pts[k - 1][3];
   }
   return 1;
 }
-function buildFinger2(out, sx, sz, a, len, w0, curl, obst, ignore, sh, tight = false) {
+function buildFinger2(out, sx, sz, a, len, w0, curl, obst, ignore, sh, tight = false, full = 1) {
   const ds = 0.3;
   let L = len, pts = null;
   if (tight) {
     // cutscene: stretch to the exact free length (bisection, 3 cm) so the tip meets the edge of the light instead of
     // stopping a fraction of a step short; lo is always a free length, so the result never enters an obstacle
     pts = fingerPath(sx, sz, a, L, curl, ds);
-    if (fingerFree(pts, w0, obst, ignore) < 1) {
+    if (fingerFree(pts, w0, obst, ignore, full) < 1) {
       let lo = 0.5, hi = L;
-      if (fingerFree(fingerPath(sx, sz, a, lo, curl, ds), w0, obst, ignore) < 1) return false;
+      if (fingerFree(fingerPath(sx, sz, a, lo, curl, ds), w0, obst, ignore, full) < 1) return false;
       for (let it = 0; it < 12 && hi - lo > 0.01; it++) {
         const mid = (lo + hi) / 2;
-        if (fingerFree(fingerPath(sx, sz, a, mid, curl, ds), w0, obst, ignore) >= 1) lo = mid; else hi = mid;
+        if (fingerFree(fingerPath(sx, sz, a, mid, curl, ds), w0, obst, ignore, full) >= 1) lo = mid; else hi = mid;
       }
       L = lo; pts = fingerPath(sx, sz, a, L, curl, ds);
     }
   } else for (let it = 0; it < 8; it++) {
     pts = fingerPath(sx, sz, a, L, curl, ds);
-    const f = fingerFree(pts, w0, obst, ignore);
+    const f = fingerFree(pts, w0, obst, ignore, full);
     if (f >= 1) break;
     if (f <= 0) return false;
     L = Math.max(0.5, L * f - 0.1);
-    if (it === 7) { pts = fingerPath(sx, sz, a, L, curl, ds); if (fingerFree(pts, w0, obst, ignore) < 1) return false; }
+    if (it === 7) { pts = fingerPath(sx, sz, a, L, curl, ds); if (fingerFree(pts, w0, obst, ignore, full) < 1) return false; }
   }
   out.L = (out.L || 0) + 1;
-  const col = (p) => { const [x, z, h, u] = p, w = w0 * tipWidth(u), nx = -Math.sin(h), nz = Math.cos(h); return [x + nx * w / 2, z + nz * w / 2, x - nx * w / 2, z - nz * w / 2]; };
+  const col = (p) => { const [x, z, h, u] = p, w = w0 * tipWidth(u, full), nx = -Math.sin(h), nz = Math.cos(h); return [x + nx * w / 2, z + nz * w / 2, x - nx * w / 2, z - nz * w / 2]; };
   let [lx, lz, rx, rz] = col(pts[0]);
   for (let k = 1; k < pts.length; k++) {
     const [x0, z0] = pts[k - 1], [x, z] = pts[k];
@@ -260,8 +261,7 @@ export function buildHand2(out, P, obst) {
     const ax = c >= 0 ? a : back, bw = c >= 0 ? b * (1 - 0.12 * c) : b * 0.7;
     return 1 / Math.sqrt((c / ax) * (c / ax) + (s / bw) * (s / bw));
   }, obst, P.ignore || null, sh, 36, 0);
-  for (const f of handFingers(P)) if (f.len > 0.3) buildFinger2(out, f.bx, f.bz, f.a, f.len, f.w, f.curl, obst, P.ignore || null, sh, !!P.tight);
-  if (P.pool && P.pool.r > 0.2) buildLobe(out, P.pool.x, P.pool.z, () => P.pool.r, obst, null, sh, 30, 0);   // closed grab: the ground Foto stands on is covered too
+  for (const f of handFingers(P)) if (f.len > 0.3) buildFinger2(out, f.bx, f.bz, f.a, f.len, f.w, f.curl, obst, P.ignore || null, sh, !!P.tight, P.full || 1);
   unionEdges(out);
   return out;
 }
@@ -303,7 +303,7 @@ export function lerpHand(A, B, k) {
   let dd = B.dir - A.dir; while (dd > Math.PI) dd -= 2 * Math.PI; while (dd < -Math.PI) dd += 2 * Math.PI;
   return { ...A, dir: A.dir + dd * k, palmLen: L(A.palmLen, B.palmLen), palmW: L(A.palmW, B.palmW), back: L(A.back ?? 0.9, B.back ?? 0.9), splay: L(A.splay, B.splay), fw: L(A.fw, B.fw),
     curl: L(A.curl, B.curl), midCurl: L(A.midCurl || 0, B.midCurl || 0), lens: A.lens.map((v, i) => L(v, B.lens[i])),
-    pool: (A.pool || B.pool) ? { x: (B.pool || A.pool).x, z: (B.pool || A.pool).z, r: L(A.pool ? A.pool.r : 0, B.pool ? B.pool.r : 0) } : null,
+    full: L(A.full || 1, B.full || 1),
     tight: !!(A.tight || B.tight),
     ws: (A.ws || B.ws) ? [0, 1, 2, 3, 4].map(i => L((A.ws && A.ws[i]) || A.fw * (1 - 0.16 * Math.abs(i / 2 - 1)), (B.ws && B.ws[i]) || B.fw * (1 - 0.16 * Math.abs(i / 2 - 1)))) : null };
 }
@@ -413,8 +413,9 @@ export function createShadeFingers(K, w, cfg) {
   geo.setAttribute('position', posAttr); geo.setAttribute('aEdge', edgeAttr); geo.setAttribute('aShade', shadeAttr);
   const uni = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
     uCol: { value: new THREE.Color(cfg.color ?? 0x2b3a31) }, uDeep: { value: new THREE.Color(cfg.deep ?? 0x16211b) },
-    uA: { value: cfg.alpha ?? 0.62 }, uTime: { value: 0 },
+    uA: { value: cfg.alpha ?? 0.62 }, uTime: { value: 0 }, uEdge: { value: 0.55 },
   }]);
+  const baseA = uni.uA.value;
   const mat = new THREE.ShaderMaterial({
     uniforms: uni, fog: true, transparent: true, depthWrite: true, side: THREE.DoubleSide,
     polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3,
@@ -426,13 +427,13 @@ export function createShadeFingers(K, w, cfg) {
         #include <fog_vertex>
       }`,
     fragmentShader: /* glsl */`
-      uniform vec3 uCol; uniform vec3 uDeep; uniform float uA; uniform float uTime; varying float vEdge; varying float vShade; varying vec2 vXZ;
+      uniform vec3 uCol; uniform vec3 uDeep; uniform float uA; uniform float uTime; uniform float uEdge; varying float vEdge; varying float vShade; varying vec2 vXZ;
       #include <fog_pars_fragment>
       void main(){
         float pulse = vShade * (0.55 + 0.45 * sin(uTime * 6.0 - length(vXZ) * 0.9));
         vec3 c = mix(uCol, uDeep, clamp(pulse, 0.0, 1.0));
         // a soft shadow: barely lighter at the outline, one even tone inside (no rim band, no black core)
-        float a = uA * mix(0.55, 1.0, smoothstep(0.0, 0.7, vEdge)) + 0.12 * clamp(pulse, 0.0, 1.0);
+        float a = uA * mix(uEdge, 1.0, smoothstep(0.0, 0.7, vEdge)) + 0.12 * clamp(pulse, 0.0, 1.0);
         gl_FragColor = vec4(c, clamp(a, 0.0, 0.9));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -510,12 +511,13 @@ export function createShadeFingers(K, w, cfg) {
   function closePose(s, tgt) {
     const R = s.rest, dx = tgt[0] - R.cx, dz = tgt[1] - R.cz, d = Math.hypot(dx, dz), dir = Math.atan2(dz, dx);
     const reach = Math.max(1.2, d - baseDist(R));
-    const St = stirPose(s, tgt);
-    // fingers close over the ground Foto stands on: the middle finger runs under him and past, the others flank him
-    // and their tips curl in around and beyond him (concept L1-D)
-    const lens = [reach + 1.0, reach + 1.9, reach + 1.6, reach + 1.9, reach + 1.0];
-    const fw = Math.max(R.fw, 0.13 * (reach + 1.9)), ws = [0.85, 1.0, 1.3, 1.0, 0.85].map(k => k * fw);
-    return { ...R, dir, splay: Math.max(0.42, St.splay * 0.8), lens, ws, curl: Math.max(1.05, R.curl + 0.4), midCurl: 0, palmLen: R.palmLen + 0.3, shade: 0.35, pool: { x: tgt[0], z: tgt[1], r: 1.9 } };
+    // ONE continuous shadow (concept L1-D), no separate pool: the five fingers themselves run on past Foto, stay broad
+    // (full > 1) where he stands, flank him and hook in below him. Index / ring / middle are wide and close to each other
+    // around his spot, the outer two sweep wide and curl in, and only the tips thin out into claws.
+    const L = reach + 4.8, k = R.fw / 1.55;
+    const lens = [L * 0.92, L, L * 1.04, L, L * 0.92];
+    return { ...R, dir, splay: 0.38, lens, ws: [1.1, 2.5, 3.4, 2.5, 1.1].map(v => v * k), fw: R.fw, full: 1.9,
+      curl: Math.max(2.4, R.curl + 0.4), midCurl: 0, palmLen: R.palmLen + 0.6, palmW: R.palmW * 1.2, shade: 0.35 };
   }
   // cutscene reach (concept L1-B): five distinct fingers stretch across the grass toward Foto, tips stopping just short
   function cinePose(s, tgt) {
@@ -525,7 +527,10 @@ export function createShadeFingers(K, w, cfg) {
     const R = s.rest, dx = tgt[0] - R.cx, dz = tgt[1] - R.cz, d = Math.hypot(dx, dz), dir = Math.atan2(dz, dx);
     const reach = Math.max(1.2, d - baseDist(R));
     const lens = [0.9, 0.97, 1.0, 0.97, 0.9].map(k => (reach + 2.5) * k);
-    return { ...R, dir, splay: 0.5, lens, fw: Math.max(R.fw * 1.15, 0.15 * reach), curl: 1.0, midCurl: 0, palmLen: R.palmLen + 0.5, palmW: R.palmW * 1.25, back: R.back * 1.2, shade: 0.9, tight: true };
+    // five DISTINCT claws: narrower than the gameplay reach, more splay, so lit grass shows between them; they stay broad
+    // out of the pool and taper to a point (full 1.3)
+    const fw = Math.max(R.fw * 0.82, 0.1 * reach);
+    return { ...R, dir, splay: 0.6, lens, fw, ws: [0.85, 1.0, 1.1, 1.0, 0.85].map(k => k * fw), full: 1.3, curl: 1.0, midCurl: 0, palmLen: R.palmLen + 0.5, palmW: R.palmW * 1.15, back: R.back * 1.2, shade: 0.9, tight: true };
   }
   // Cutscene obstacle set: the lamp-safety 'hold' circles (r 4.8, a gameplay margin) are swapped for the VISIBLE edge of
   // each lamp's light (the golden ring decal, r = lamp.r) + 5 cm, so a cutscene finger runs right up to the light and
@@ -545,16 +550,25 @@ export function createShadeFingers(K, w, cfg) {
     let pose;
     if (s.st === 'stir') pose = lerpHand(s.rest, (cine && cine.src === s ? cinePose : stirPose)(s, s.aim), ease(clamp01(s.p)));
     else if (s.st === 'close') {
-      pose = lerpHand(stirPose(s, s.target), closePose(s, s.target), ease(clamp01(s.p)));
-      // the pool under Foto only fills in as the fingers arrive (last 40 % of the close), so he is covered when the hand
-      // closes over him, not before: the moment Foto goes into shade stays where it was
-      if (pose.pool) pose.pool = { ...pose.pool, r: pose.pool.r * ease(clamp01((s.p - 0.6) / 0.4)) };
+      const A = stirPose(s, s.target), B = closePose(s, s.target);
+      pose = lerpHand(A, B, ease(clamp01(s.p)));
+      // the fat part of the hand (finger widths, palm) fills in a little behind the fingers, so Foto goes into shade when the
+      // hand closes over him, as before
+      const q = lerpHand(A, B, Math.pow(ease(clamp01(s.p)), 1.5));
+      pose.ws = q.ws; pose.full = q.full; pose.palmW = q.palmW;
+      pose.lens = lerpHand(A, B, Math.pow(ease(clamp01(s.p)), 1.7)).lens;
     }
     else if (s.st === 'hold') pose = closePose(s, s.target);
     else if (s.st === 'retract') {
-      pose = lerpHand(s.from || s.rest, s.rest, ease(clamp01(s.p)));
-      // the pool under Foto lifts off at once (first third of the retract), so release timing is the fingers' as before
-      if (pose.pool) pose.pool = { ...pose.pool, r: pose.pool.r * (1 - ease(clamp01(s.p / 0.3))) };
+      const A = s.from || s.rest;
+      pose = lerpHand(A, s.rest, ease(clamp01(s.p)));
+      // the broad grip lets go first (first ~45 % of the retract), then the fingers draw back: Foto is released as early as before
+      const q = lerpHand(A, s.rest, ease(clamp01(s.p * 2.2)));
+      pose.ws = q.ws; pose.full = q.full; pose.palmW = q.palmW;
+      // and the long closed fingers draw in quickly at first (they are longer than the old closed hand), so the release
+      // timing stays where it was
+      const r = lerpHand(A, s.rest, ease(clamp01(s.p * 2.3)));
+      pose.lens = r.lens; pose.palmLen = r.palmLen; pose.palmW = r.palmW; pose.curl = r.curl; pose.splay = r.splay;
     }
     else pose = s.rest;
     s.cur = pose;
@@ -638,6 +652,7 @@ export function createShadeFingers(K, w, cfg) {
   }
   function setCineReach(k) { if (cine) cine.reach = clamp01(k); }
   function endCine() {
+    uni.uA.value = baseA; uni.uEdge.value = 0.55;
     if (!cine) return;
     const s = cine.src;
     setState(s, 'retract');
@@ -645,6 +660,7 @@ export function createShadeFingers(K, w, cfg) {
   }
   function tickCine(dt, P) {
     const s = cine.src;
+    uni.uA.value = Math.min(0.86, baseA * 1.2); uni.uEdge.value = 0.88;   // cutscene shadow: a little darker, crisper outline
     cine.t += dt;
     s.st = 'stir'; s.p = cine.reach; s.aim = [cine.foto[0], cine.foto[1]];
     shapeFor(s, P);
@@ -668,7 +684,7 @@ export function createShadeFingers(K, w, cfg) {
 
   function reset() {
     for (const s of sources) { s.st = 'idle'; s.t = 0; s.p = 0; s.lingerT = 0; s.target = null; s.aim = null; s.from = null; s.cur = s.rest; setGeo(s, s.restGeo); }
-    armed = false; cine = null; wisps.visible = false; flush();
+    armed = false; cine = null; wisps.visible = false; uni.uA.value = baseA; uni.uEdge.value = 0.55; flush();
   }
 
   return {

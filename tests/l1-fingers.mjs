@@ -183,6 +183,14 @@ async function main() {
           if (st.st === 'stir' && F.dynHitWorld(G.P.pos.x, G.P.pos.z)) log.stirTouchedFoto++;
           if (F.dynHitWorld(G.P.pos.x, G.P.pos.z)) log.fingerFrames = (log.fingerFrames || 0) + 1;
           if (st.st === 'hold' && log.statusInClosed == null) log.statusInClosed = G.status;
+          if (st.st === 'hold') {   // one continuous shadow: no lit gap on the ground around Foto (3 rings of 12 points, r <= 0.9 m)
+            log.holdFrames = (log.holdFrames || 0) + 1;
+            if (log.holdFrames === 30) {
+              let n = 0, m = 0;
+              for (const r of [0.3, 0.6, 0.9]) for (let a = 0; a < 12; a++) { m++; if (F.dynHitWorld(G.P.pos.x + Math.cos(a / 12 * 6.2832) * r, G.P.pos.z + Math.sin(a / 12 * 6.2832) * r)) n++; }
+              log.holdCover = +(n / m).toFixed(3);
+            }
+          }
           log.maxDynTris = Math.max(log.maxDynTris, st.tris);
           log.minMeter = Math.min(log.minMeter, G.meter);
           if (dodge && st.st === 'stir' && t - log.stirAt > 1.0 && !log.dodgeStarted) {
@@ -245,6 +253,7 @@ async function main() {
       check(L.closeAt != null && L.closeAt - L.stirAt >= 2.3, `${k}: hand closes only after a >= 2.3 s visible stir (close at ${L.closeAt} s)`);
       check(L.stirTouchedFoto === 0, `${k}: the stirring hand never touches Foto (${L.stirTouchedFoto} frames)`);
       check(L.statusInClosed === 'shade', `${k}: closed hand puts Foto in shade (status ${L.statusInClosed})`);
+      check(L.holdCover >= 0.97, `${k}: closed hand is one continuous shadow over the ground Foto stands on (covered ${L.holdCover} of the 0.9 m disc around him)`);
       check(L.samples > 300 && L.mismatch === 0, `${k}: live drawn == drain on the dynamic buffer (${L.samples} samples, ${L.mismatch} mismatches)`);
       check(L.objHits === 0, `${k}: dynamic fingers never cover an object (${L.objHits} hits)`);
       check(L.maxDynTris > 0 && L.maxDynTris < 1200, `${k}: dynamic hand stays cheap (${L.maxDynTris} tris)`);
