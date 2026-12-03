@@ -1,0 +1,144 @@
+diff --git a/audio/v7/v7audio.js b/audio/v7/v7audio.js
+index dd3cf9f..194e922 100644
+--- a/audio/v7/v7audio.js
++++ b/audio/v7/v7audio.js
+@@ -1097,39 +1097,105 @@ function setOrbit(mode, intensity, az, u) {
+ // L1 shade-fingers (linger hands). Gameplay warnings on the sfx bus: they stay audible when
+ // music is muted, pass the 150 Hz phone-band HPF, and do not write shade muffling or master volume.
+ // Existing assets only (umbral-drink, cloud-wind, orrery-tick) plus synth fallbacks. No new ElevenLabs spend.
++// 0014 (playtest 078f108): lift the close sting +8 dB and the release +4 dB, duck the stir tail
++// into the close, and hold a very quiet mid shimmer during the 2 s hold/drain. No new hook:
++// the shimmer is scheduled FINGER_TIMING.close (0.70 s) after the close sting and auto-ends
++// after the 2 s hold, or sooner on release / a new stir.
++let fingerStirBus = null;
++let fingerHoldNodes = null;
++
++function duckFingerStir(tau) {
++  if (!fingerStirBus || !ctx) return;
++  const t = now();
++  const fade = (tau != null && tau >= 0) ? tau : 0.04;
++  try {
++    fingerStirBus.gain.cancelScheduledValues(t);
++    fingerStirBus.gain.setTargetAtTime(0.0001, t, fade);
++  } catch (e) {}
++}
++
++function stopFingerHold() {
++  if (!fingerHoldNodes || !ctx) return;
++  const t = now();
++  try {
++    fingerHoldNodes.g.gain.cancelScheduledValues(t);
++    fingerHoldNodes.g.gain.setTargetAtTime(0.0001, t, 0.08);
++    if (fingerHoldNodes.src) fingerHoldNodes.src.stop(t + 0.35);
++    if (fingerHoldNodes.osc) fingerHoldNodes.osc.stop(t + 0.35);
++  } catch (e) {}
++  fingerHoldNodes = null;
++}
++
++function startFingerHold(pan) {
++  stopFingerHold();
++  if (!ctx || !sfxBus) return;
++  const t0 = now();
++  const t = t0 + 0.70;                          // FINGER_TIMING.close
++  const g = ctx.createGain();
++  g.gain.setValueAtTime(0.0001, t0);
++  g.gain.setValueAtTime(0.0001, t);
++  g.gain.linearRampToValueAtTime(0.070, t + 0.28);
++  g.gain.setValueAtTime(0.070, t + 1.85);
++  g.gain.linearRampToValueAtTime(0.0001, t + 2.15);
++  const bp = ctx.createBiquadFilter();
++  bp.type = 'bandpass'; bp.frequency.value = 820; bp.Q.value = 0.85;
++  const src = noiseSrc(true);
++  src.connect(bp); bp.connect(g); g.connect(panned(sfxBus, pan || 0));
++  const o = ctx.createOscillator();
++  o.type = 'sine';
++  o.frequency.setValueAtTime(415, t);
++  o.frequency.exponentialRampToValueAtTime(349, t + 2.1);
++  const og = ctx.createGain();
++  og.gain.value = 0.032;
++  o.connect(og); og.connect(g);
++  src.start(t); o.start(t);
++  src.stop(t + 2.25); o.stop(t + 2.25);
++  fingerHoldNodes = { g, src, osc: o };
++}
++
+ function cueFingerStir(pan) {
+   const p = pan || 0;
+-  const played = playBuffer('umbral-drink', 0.36, p, 0.88);
++  duckFingerStir(0.02);
++  stopFingerHold();
++  const bus = ctx.createGain();
++  bus.gain.value = 1;
++  bus.connect(sfxBus);
++  fingerStirBus = bus;
++  const played = playBuffer('umbral-drink', 0.36, p, 0.88, bus);
+   if (played) {
+     const t = now();
+     played.g.gain.setValueAtTime(0.36, t);
+-    played.g.gain.setTargetAtTime(0.0001, t + 0.45, 0.16);   // short unfurl, not the full 1.8 s drink
+-    playTone({ type: 'sine', f0: 392, f1: 311, peak: 0.055, attack: 0.08, decay: 0.7, pan: p, filt: { type: 'highpass', f: 180, Q: 0.7 } });
++    played.g.gain.setTargetAtTime(0.0001, t + 0.22, 0.08);   // short unfurl; dead well before the 2.4 s close
++    playTone({ type: 'sine', f0: 392, f1: 311, peak: 0.055, attack: 0.08, decay: 0.42, pan: p, dest: bus, filt: { type: 'highpass', f: 180, Q: 0.7 } });
+     return;
+   }
+-  if (playBuffer('cloud-wind', 0.20, p, 0.82)) return;
+-  playNoiseBurst({ peak: 0.12, attack: 0.12, decay: 0.7, pan: p, f: 720, Q: 1.1 });
+-  playTone({ type: 'sine', f0: 277, f1: 196, peak: 0.08, attack: 0.15, decay: 0.8, pan: p, filt: { type: 'highpass', f: 180, Q: 0.7 } });
++  if (playBuffer('cloud-wind', 0.20, p, 0.82, bus)) return;
++  playNoiseBurst({ peak: 0.12, attack: 0.12, decay: 0.45, pan: p, f: 720, Q: 1.1, dest: bus });
++  playTone({ type: 'sine', f0: 277, f1: 196, peak: 0.08, attack: 0.15, decay: 0.5, pan: p, dest: bus, filt: { type: 'highpass', f: 180, Q: 0.7 } });
+ }
+ 
+ function cueFingerClose(pan) {
+   const p = pan || 0;
+-  // soft snap / sting as the hand closes and the drain begins — a warning, not a jump scare
+-  playNoiseBurst({ peak: 0.12, attack: 0.004, decay: 0.09, pan: p, f: 1600, Q: 3.2 });
+-  playTone({ type: 'triangle', f0: 311, f1: 233, peak: 0.09, attack: 0.006, decay: 0.32, pan: p, filt: { type: 'bandpass', f: 700, Q: 1.6 } });
+-  playTone({ type: 'sine', f0: 466, f1: 392, peak: 0.05, attack: 0.008, decay: 0.28, delay: 0.03, pan: p });
+-  playBuffer('orrery-tick', 0.14, p, 0.92);
++  duckFingerStir(0.035);                        // kill any remaining stir tail so it cannot mask the sting
++  // +8 dB vs 0013 / 078f108 isolated peak (−31.0 → about −23, in line with old creep −23.6)
++  playNoiseBurst({ peak: 0.30, attack: 0.004, decay: 0.09, pan: p, f: 1600, Q: 3.2 });
++  playTone({ type: 'triangle', f0: 311, f1: 233, peak: 0.226, attack: 0.006, decay: 0.32, pan: p, filt: { type: 'bandpass', f: 700, Q: 1.6 } });
++  playTone({ type: 'sine', f0: 466, f1: 392, peak: 0.126, attack: 0.008, decay: 0.28, delay: 0.03, pan: p });
++  playBuffer('orrery-tick', 0.35, p, 0.92);
++  startFingerHold(p);
+ }
+ 
+ function cueFingerRelease(pan) {
+   const p = pan || 0;
+-  if (playBuffer('cloud-wind', 0.16, p, 0.72)) {
+-    playTone({ type: 'sine', f0: 349, f1: 220, peak: 0.04, attack: 0.08, decay: 0.7, pan: p, filt: { type: 'highpass', f: 180, Q: 0.7 } });
++  stopFingerHold();
++  // +4 dB vs 0013 / 078f108 isolated peak (−29 to −33)
++  if (playBuffer('cloud-wind', 0.254, p, 0.72)) {
++    playTone({ type: 'sine', f0: 349, f1: 220, peak: 0.063, attack: 0.08, decay: 0.7, pan: p, filt: { type: 'highpass', f: 180, Q: 0.7 } });
+     return;
+   }
+-  if (playBuffer('eclipse-release', 0.11, p, 1)) return;
+-  playNoiseBurst({ peak: 0.08, attack: 0.12, decay: 0.9, pan: p, f: 800, Q: 1.2 });
+-  playTone({ type: 'sine', f0: 330, f1: 196, peak: 0.06, attack: 0.1, decay: 0.8, pan: p, filt: { type: 'highpass', f: 180, Q: 0.7 } });
++  if (playBuffer('eclipse-release', 0.174, p, 1)) return;
++  playNoiseBurst({ peak: 0.127, attack: 0.12, decay: 0.9, pan: p, f: 800, Q: 1.2 });
++  playTone({ type: 'sine', f0: 330, f1: 196, peak: 0.095, attack: 0.1, decay: 0.8, pan: p, filt: { type: 'highpass', f: 180, Q: 0.7 } });
+ }
+ 
+ function onShadeFinger(phase, pan) {
+@@ -1793,6 +1859,8 @@ export function init(context, out, opts = {}) {
+   if (!sfxOut) throw new Error('v7audio.init requires an output AudioNode (the sfx bus)');
+   teardownLifecycle();
+   musicMuteOverride = null;
++  fingerStirBus = null;
++  fingerHoldNodes = null;
+   paused = false;
+   heartbeatRaf = null;
+   buildSfxChain(sfxOut);
+@@ -1913,7 +1981,7 @@ export const hooks = {
+   l1Reset,           // (fadeSec?): leaving L1 (also done automatically when the level card changes)
+   setOrbit,          // (mode, intensity, az, u): L1 orbit-phase bed (hidden|faint|smudge|full)
+   onSundialMark,     // (label, f): East Ridge sundial tick (orrery-tick)
+-  onShadeFinger,     // (phase, pan?): L1 linger-hand 'stir' | 'close' | 'release'
++  onShadeFinger,     // (phase, pan?): L1 linger-hand 'stir' | 'close' | 'release' (hold shimmer is scheduled from close)
+ };
+ 
+ export async function connectAudioHooks(path) {

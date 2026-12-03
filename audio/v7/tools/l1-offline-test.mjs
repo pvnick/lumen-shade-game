@@ -16,7 +16,7 @@ const out = await p.evaluate(async ({ base }) => {
   chk(m.default.l1.orbit.mode === 'full' && m.default.l1.orbit.intensity === 0.8, 'pre-init setOrbit keeps state');
   m.hooks.setDreadMotif(0, 0); m.hooks.setAmbienceGain(0, 0); m.hooks.l1Reset();
   m.hooks.setAmbienceGain(1, 1); m.hooks.setDreadMotif(0.65, 2);
-  const ctx = new OfflineAudioContext(1, SR * 42, SR); let pan146 = 0, played0 = 0; const bus = ctx.createGain(); bus.connect(ctx.destination);
+  const ctx = new OfflineAudioContext(1, SR * 46, SR); let pan146 = 0, played0 = 0; const bus = ctx.createGain(); bus.connect(ctx.destination);
   m.init(ctx, bus); await m.loadSamples(base + 'audio/v7/'); await m.loadL1Samples();
   const at = (t, f) => ctx.suspend(t).then(() => { f(); ctx.resume(); });
   at(0.5, () => { const s = m.default.l1; chk(s.built && s.stages[1] && s.stages[2], 'init rebuilds from pre-init state, all three stages at dread 0.65'); });
@@ -113,17 +113,17 @@ const out = await p.evaluate(async ({ base }) => {
     chk(m.default.stats.played === before, 'unknown shade-finger phase is a no-op');
     m.hooks.onShadeFinger('stir', -0.4);
   });
-  at(33.2, () => {
+  at(33.15, () => {
     chk(m.default.stats.played > played0, 'finger stir plays while music is muted');
     played0 = m.default.stats.played;
     m.hooks.onShadeFinger('close', -0.4);
   });
-  at(34.0, () => {
-    chk(m.default.stats.played > played0, 'finger close sting plays');
+  at(33.3, () => { chk(m.default.stats.played > played0, 'finger close sting plays'); });
+  at(35.30, () => {
     played0 = m.default.stats.played;
     m.hooks.onShadeFinger('release', -0.4);
   });
-  at(34.2, () => { chk(m.default.stats.played > played0, 'finger release exhale plays'); });
+  at(35.45, () => { chk(m.default.stats.played > played0, 'finger release exhale plays'); });
   const buf = await ctx.startRendering(); const a = buf.getChannelData(0); let nan = 0, pk = 0; for (const v of a) { if (!isFinite(v)) nan++; pk = Math.max(pk, Math.abs(v)); }
   chk(nan === 0 && pk < 0.6, 'render NaN-free, peak ' + pk.toFixed(3));
   const rms = (t0, t1) => { let s = 0, n = 0, pk = 0; const a0 = Math.floor(t0 * SR), a1 = Math.min(a.length, Math.floor(t1 * SR)); for (let i = a0; i < a1; i++) { const v = a[i]; s += v * v; n++; pk = Math.max(pk, Math.abs(v)); } return { rms: n ? Math.sqrt(s / n) : 0, peak: pk }; };
@@ -131,10 +131,13 @@ const out = await p.evaluate(async ({ base }) => {
   const pre = rms(27.8, 28.4), muted = rms(29.2, 31.0);
   chk(pre.rms > 1e-4, 'orbit bed audible before mute: RMS ' + pre.rms.toFixed(6));
   chk(muted.rms < 8e-5 && muted.rms < pre.rms / 20, 'orbit bed silent while muted: RMS ' + muted.rms.toFixed(6) + ' (' + db(muted.rms) + ' dBFS), unmuted ' + pre.rms.toFixed(6));
-  const stirR = rms(32.15, 32.95), closeR = rms(33.25, 33.7), relR = rms(34.1, 35.0);
+  const stirR = rms(32.15, 32.70), tailR = rms(32.95, 33.12), closeR = rms(33.20, 33.65);
+  const holdR = rms(34.10, 34.90), relR = rms(35.40, 36.20);
   chk(stirR.rms > 1e-3 && stirR.rms > muted.rms * 20, 'finger stir audible on the sfx bus while music is muted: RMS ' + stirR.rms.toFixed(6) + ' (' + db(stirR.rms) + ' dBFS), peak ' + db(stirR.peak) + ' dBFS');
-  chk(closeR.rms > 5e-4, 'finger close sting audible: RMS ' + closeR.rms.toFixed(6) + ' (' + db(closeR.rms) + ' dBFS), peak ' + db(closeR.peak) + ' dBFS');
-  chk(relR.rms > 5e-4, 'finger release exhale audible: RMS ' + relR.rms.toFixed(6) + ' (' + db(relR.rms) + ' dBFS), peak ' + db(relR.peak) + ' dBFS');
+  chk(tailR.rms < stirR.rms / 8, 'stir tail has decayed before close: tail RMS ' + tailR.rms.toFixed(6) + ' (' + db(tailR.rms) + ' dBFS), stir ' + db(stirR.rms) + ' dBFS');
+  chk(closeR.rms > 1e-3 && closeR.peak > 0.04 && closeR.peak < 0.5, 'finger close sting audible and under -6 dBFS: RMS ' + closeR.rms.toFixed(6) + ' (' + db(closeR.rms) + ' dBFS), peak ' + db(closeR.peak) + ' dBFS');
+  chk(holdR.rms > muted.rms * 8 && holdR.rms < closeR.rms / 2, 'quiet hold shimmer on the sfx bus while music is muted: RMS ' + holdR.rms.toFixed(6) + ' (' + db(holdR.rms) + ' dBFS), peak ' + db(holdR.peak) + ' dBFS');
+  chk(relR.rms > 8e-4 && relR.peak < 0.5, 'finger release exhale audible and under -6 dBFS: RMS ' + relR.rms.toFixed(6) + ' (' + db(relR.rms) + ' dBFS), peak ' + db(relR.peak) + ' dBFS');
   return r;
 }, { base: url });
 await b.close(); server.close();
