@@ -360,6 +360,32 @@ async function main() {
       return out;
     }, OX);
     check(Object.values(WK).every(v => v === false), `walking past the spine oak never stirs it, even at 0.8 m/s (${JSON.stringify(WK)})`);
+    // bottom sun-skip prompt stays empty while a hand is in stir / close / hold; the stir hint itself stays up
+    const PR = await C.page.evaluate((OX) => {
+      const G = __game;
+      const vis = id => (document.getElementById(id) && document.getElementById(id).textContent) || '';
+      G.enter(1); G.hideCard(); G.setTime(0.3); G.meter = 100; G.step(1 / 30, 3);
+      G.teleport(OX - 2.5, G.groundAt(OX - 2.5, 100) + 0.05, 100); G.step(1 / 30, 6);
+      G.teleport(OX, G.groundAt(OX, 96) + 0.05, 96); G.P.vel.set(0, 0, 0); G.step(1 / 30, 8);
+      const idlePath = { prompt: vis('prompt'), hint: vis('hint') };
+      G.teleport(OX - 2.6, G.groundAt(OX - 2.6, 108) + 0.05, 108); G.P.vel.set(0, 0, 0);
+      const during = [];
+      for (let i = 0; i < 30 * 10 && G.state === 'play'; i++) {
+        G.step(1 / 30, 1);
+        const st = G.world.fingers.state().find(q => q.id === 'spineOak');
+        if (st && (st.st === 'stir' || st.st === 'close' || st.st === 'hold')) {
+          during.push({ st: st.st, t: +(i / 30).toFixed(2), prompt: vis('prompt'), hint: vis('hint') });
+          if (st.st === 'hold' && during.filter(d => d.st === 'hold').length >= 4) break;
+        }
+      }
+      return { idlePath, during };
+    }, OX);
+    const skipRe = /skip to the next sun window/i;
+    check(PR.during.length > 0, `sun-skip prompt test reached a live hand (${PR.during.length} frames)`);
+    const leak = PR.during.filter(d => skipRe.test(d.prompt));
+    check(leak.length === 0, `bottom sun-skip prompt is empty while a finger is in stir/close/hold (leaks ${JSON.stringify(leak.slice(0, 3))}; idle mid-path prompt was ${JSON.stringify(PR.idlePath.prompt)})`);
+    const stirHint = PR.during.filter(d => d.st === 'stir');
+    check(stirHint.length > 0 && stirHint.every(d => /reaching for Foto/i.test(d.hint)), `stir hint stays visible during the stir (${JSON.stringify((stirHint[0] || {}).hint)})`);
     check(S.armedBefore === false, 'fingers are asleep before the Stile (Act 1 shadows are just shadows)');
     check(S.started === true, 'reaching the Stile Lamp starts the cutscene');
     check(S.lockedMove < 0.05, `Foto is held still during the cutscene (moved ${S.lockedMove.toFixed(3)} m)`);

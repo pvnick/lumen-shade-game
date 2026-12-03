@@ -2204,6 +2204,11 @@ function stileSeqBusy() {
 function stileSeqOwns(lamp) {
   return !!(W.cine && lamp && lamp.name === W.cine.lamp && (stileSeqBusy() || (!W.cine.done && CINE_OK && W.cine.enabled !== false)));
 }
+// l1-shade-fingers: hide the bottom sun-skip prompt while a hand is stirring, closing, or holding, so it does not contradict "Keep moving!"
+function fingerGrabBusy() {
+  const F = W && W.fingers;
+  return !!(F && F.state && F.state().some(s => s.st === 'stir' || s.st === 'close' || s.st === 'hold'));
+}
 // MOBILE v6.2
 function fingerPan(s) {
   const x = s && s.rest && isFinite(+s.rest.cx) ? +s.rest.cx : 0;
@@ -3379,6 +3384,7 @@ function updateHUD(sky, lampNear) {
     showLampArrow = !deadBanner && !it && needLampSkip && !!nearL;
     if (W.cine && W.cine.active) { ui.prompt.textContent = L.touch ? 'Tap to skip' : 'Space / Enter / E: skip'; showLampArrow = false; }   // l1-shade-fingers (touch controls are hidden in the cutscene: any tap skips)
     else if (!deadBanner && stileSeqBusy()) { ui.prompt.textContent = ''; showLampArrow = false; }
+    else if (!deadBanner && !it && !lampNear && fingerGrabBusy()) { ui.prompt.textContent = ''; showLampArrow = false; }   // l1-shade-fingers: no "Hold Rest: skip" while a hand is reaching
     ui.dist.textContent = `${W.def.name} · ${W.def.goalName}: ${Math.round(Math.hypot(P.pos.x - W.goal.x, P.pos.z - W.goal.z))} m · ${L.touch ? 'Menu for levels' : 'R: restart · L: levels'}`;
   }
   if (ui.lampArrowWrap) {
