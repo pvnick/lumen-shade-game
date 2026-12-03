@@ -191,10 +191,23 @@ function fingerFree(pts, w0, obst, ignore) {
   }
   return 1;
 }
-function buildFinger2(out, sx, sz, a, len, w0, curl, obst, ignore, sh) {
+function buildFinger2(out, sx, sz, a, len, w0, curl, obst, ignore, sh, tight = false) {
   const ds = 0.3;
   let L = len, pts = null;
-  for (let it = 0; it < 8; it++) {
+  if (tight) {
+    // cutscene: stretch to the exact free length (bisection, 3 cm) so the tip meets the edge of the light instead of
+    // stopping a fraction of a step short; lo is always a free length, so the result never enters an obstacle
+    pts = fingerPath(sx, sz, a, L, curl, ds);
+    if (fingerFree(pts, w0, obst, ignore) < 1) {
+      let lo = 0.5, hi = L;
+      if (fingerFree(fingerPath(sx, sz, a, lo, curl, ds), w0, obst, ignore) < 1) return false;
+      for (let it = 0; it < 12 && hi - lo > 0.01; it++) {
+        const mid = (lo + hi) / 2;
+        if (fingerFree(fingerPath(sx, sz, a, mid, curl, ds), w0, obst, ignore) >= 1) lo = mid; else hi = mid;
+      }
+      L = lo; pts = fingerPath(sx, sz, a, L, curl, ds);
+    }
+  } else for (let it = 0; it < 8; it++) {
     pts = fingerPath(sx, sz, a, L, curl, ds);
     const f = fingerFree(pts, w0, obst, ignore);
     if (f >= 1) break;
@@ -247,7 +260,8 @@ export function buildHand2(out, P, obst) {
     const ax = c >= 0 ? a : back, bw = c >= 0 ? b * (1 - 0.12 * c) : b * 0.7;
     return 1 / Math.sqrt((c / ax) * (c / ax) + (s / bw) * (s / bw));
   }, obst, P.ignore || null, sh, 36, 0);
-  for (const f of handFingers(P)) if (f.len > 0.3) buildFinger2(out, f.bx, f.bz, f.a, f.len, f.w, f.curl, obst, P.ignore || null, sh);
+  for (const f of handFingers(P)) if (f.len > 0.3) buildFinger2(out, f.bx, f.bz, f.a, f.len, f.w, f.curl, obst, P.ignore || null, sh, !!P.tight);
+  if (P.pool && P.pool.r > 0.2) buildLobe(out, P.pool.x, P.pool.z, () => P.pool.r, obst, null, sh, 30, 0);   // closed grab: the ground Foto stands on is covered too
   unionEdges(out);
   return out;
 }
@@ -289,6 +303,8 @@ export function lerpHand(A, B, k) {
   let dd = B.dir - A.dir; while (dd > Math.PI) dd -= 2 * Math.PI; while (dd < -Math.PI) dd += 2 * Math.PI;
   return { ...A, dir: A.dir + dd * k, palmLen: L(A.palmLen, B.palmLen), palmW: L(A.palmW, B.palmW), back: L(A.back ?? 0.9, B.back ?? 0.9), splay: L(A.splay, B.splay), fw: L(A.fw, B.fw),
     curl: L(A.curl, B.curl), midCurl: L(A.midCurl || 0, B.midCurl || 0), lens: A.lens.map((v, i) => L(v, B.lens[i])),
+    pool: (A.pool || B.pool) ? { x: (B.pool || A.pool).x, z: (B.pool || A.pool).z, r: L(A.pool ? A.pool.r : 0, B.pool ? B.pool.r : 0) } : null,
+    tight: !!(A.tight || B.tight),
     ws: (A.ws || B.ws) ? [0, 1, 2, 3, 4].map(i => L((A.ws && A.ws[i]) || A.fw * (1 - 0.16 * Math.abs(i / 2 - 1)), (B.ws && B.ws[i]) || B.fw * (1 - 0.16 * Math.abs(i / 2 - 1)))) : null };
 }
 
@@ -499,19 +515,31 @@ export function createShadeFingers(K, w, cfg) {
     // and their tips curl in around and beyond him (concept L1-D)
     const lens = [reach + 1.0, reach + 1.9, reach + 1.6, reach + 1.9, reach + 1.0];
     const fw = Math.max(R.fw, 0.13 * (reach + 1.9)), ws = [0.85, 1.0, 1.3, 1.0, 0.85].map(k => k * fw);
-    return { ...R, dir, splay: Math.max(0.42, St.splay * 0.8), lens, ws, curl: Math.max(1.05, R.curl + 0.4), midCurl: 0, palmLen: R.palmLen + 0.3, shade: 0.35 };
+    return { ...R, dir, splay: Math.max(0.42, St.splay * 0.8), lens, ws, curl: Math.max(1.05, R.curl + 0.4), midCurl: 0, palmLen: R.palmLen + 0.3, shade: 0.35, pool: { x: tgt[0], z: tgt[1], r: 1.9 } };
   }
   // cutscene reach (concept L1-B): five distinct fingers stretch across the grass toward Foto, tips stopping just short
   function cinePose(s, tgt) {
-    // concept L1-B: the hand aims straight down the line from the oak to Foto; every finger is given more length
-    // than it can use and the builder's obstacle refit stops it where the lamp's light begins (the safe ring), so
-    // the tips line up along the edge of the light, pointing at him.
+    // concept L1-B: one broad pool at the oak flowing into five tapering claw fingers (same family as the spine reach),
+    // aimed down the oak -> Foto line. Every finger is given more length than the ground allows; the tight fit stops each
+    // one exactly at the edge of the lamp's light.
     const R = s.rest, dx = tgt[0] - R.cx, dz = tgt[1] - R.cz, d = Math.hypot(dx, dz), dir = Math.atan2(dz, dx);
     const reach = Math.max(1.2, d - baseDist(R));
-    const lens = [0.86, 0.96, 1.0, 0.96, 0.86].map(k => Math.max(R.lens[2] * k, (reach + 1.5) * k));
-    return { ...R, dir, splay: 0.3, lens, fw: Math.max(R.fw * 1.1, 0.14 * reach), curl: 0.45, midCurl: 0, palmLen: R.palmLen + 0.3, palmW: R.palmW * 1.05, shade: 0.9 };
+    const lens = [0.9, 0.97, 1.0, 0.97, 0.9].map(k => (reach + 2.5) * k);
+    return { ...R, dir, splay: 0.5, lens, fw: Math.max(R.fw * 1.15, 0.15 * reach), curl: 1.0, midCurl: 0, palmLen: R.palmLen + 0.5, palmW: R.palmW * 1.25, back: R.back * 1.2, shade: 0.9, tight: true };
   }
-  function build(P) { const o = makeOut(); buildHand2(o, P, obst); return o; }
+  // Cutscene obstacle set: the lamp-safety 'hold' circles (r 4.8, a gameplay margin) are swapped for the VISIBLE edge of
+  // each lamp's light (the golden ring decal, r = lamp.r) + 5 cm, so a cutscene finger runs right up to the light and
+  // stops there. Never inside it. (Gameplay hands keep the wider hold circles.)
+  let cineObstSet = null;
+  function cineObst() {
+    if (cineObstSet) return cineObstSet;
+    const rings = (typeof cfg.lightRings === 'function' ? cfg.lightRings() : cfg.lightRings) || [];
+    const list = obst.list.filter(o => !(o.id === 'hold' && rings.some(r => Math.hypot(o.x - r[0], o.z - r[1]) < 0.5)))
+      .concat(rings.map(r => ({ t: 'c', x: r[0], z: r[1], r: r[2] + 0.05 - 0.1, id: 'lampLight' })));   // blocked() adds a 0.1 m pad
+    cineObstSet = makeObstacles(list, obst.groundAt, obst.maxStep);
+    return cineObstSet;
+  }
+  function build(P) { const o = makeOut(); buildHand2(o, P, P.tight ? cineObst() : obst); return o; }
   function shapeFor(s, P) {
     const lx = P.pos.x - OX, lz = P.pos.z - OZ;
     let pose;

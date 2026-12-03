@@ -3406,7 +3406,7 @@ function animate(dt) {
   lampGlowDim += ((status === 'lamp' && state === 'play' ? 0.5 : 1) - lampGlowDim) * Math.min(1, (dt || 0) * 3);
   // l1-shade-fingers: a closed shade hand puts Foto IN shade (concept L1-D): his own glow, light and halo sink
   // toward a dim ember while he is under it. Cosmetic only (meter / drain untouched).
-  grabDim += (((W.fingers && W.fingers.grabbedWorld && state === 'play' && W.fingers.grabbedWorld(P.pos.x, P.pos.z)) ? 0.2 : 1) - grabDim) * Math.min(1, (dt || 0) * 4);
+  grabDim += (((W.fingers && W.fingers.grabbedWorld && state === 'play' && W.fingers.grabbedWorld(P.pos.x, P.pos.z)) ? 0.08 : 1) - grabDim) * Math.min(1, (dt || 0) * 4);
   const mg = m * lampGlowDim * grabDim;
   if (foto) { foto.setLuminescence(mg, flick); animateFoto(dt, spd); }
   else {

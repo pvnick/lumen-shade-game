@@ -125,6 +125,7 @@ export function attachL1Fingers(K, w, def) {
     defZones: def.zones,
     sources: L1_FINGER_SOURCES.map(s => ({ ...s, rest: restPose(s) })),
     holdSpots: L1_HOLD_SPOTS,
+    lightRings: () => (w.lamps || []).map(l => [l.pos.x - OX, l.pos.z - OZ, l.r]),   // visible edge of each lamp's light (cutscene fingers stop here)
     // low / mobile render without the grade pass (which lifts shadows), so the same decal read near-black there:
     // a lighter, thinner ink keeps it the soft grey-green of the concepts on phones
     ...(K.quality !== 'high' ? { alpha: 0.5, color: 0x34453a, deep: 0x1c2a22 } : {}),
@@ -222,10 +223,11 @@ export function makeStileCutscene(K, w, def, fingers) {
     if (!suns) suns = makeCineSuns(THREE, w.group);
     // shotB: steep high view from behind Foto (concept L1-B: Foto by the lamp in front, the oak beyond,
     // the shadow hand reaching across the grass toward him), clear of the cairn eave wall south of the Stile
-    // pass 3: lower, more like the painting: behind Foto at ~6 m up, looking past the oak toward the horizon
+    // pass 4: 6.4 m up, 6.5 m to the south side of Foto, looking along the oak -> Foto line (L1-B: oak and Foto across the frame)
+    const CAMA = -3.5, CAMB = -6.5;   // pass 4: from the south side, so the oak-to-Foto line runs across the frame and the fingers read as long
     const toOak = V(oak.x - g.x, 0, oak.z - g.z).normalize(), sideB = V(-toOak.z, 0, toOak.x);
-    ctl.shotB = { pos: V(g.x, g.y + 7.4, g.z).addScaledVector(toOak, -8.0).addScaledVector(sideB, -2.6),
-      look: V(oak.x, g.y + 0.6, oak.z).addScaledVector(toOak, -0.5).addScaledVector(sideB, -0.6) };
+    ctl.shotB = { pos: V(g.x, g.y + 6.4, g.z).addScaledVector(toOak, CAMA).addScaledVector(sideB, CAMB),
+      look: V(g.x, g.y + 0.4, g.z).addScaledVector(toOak, 4.6) };
     ctl.cam = { pos: ctl.shotA.pos.clone(), look: ctl.shotA.look.clone() };
     if (K.flashHint) K.flashHint('Something stirs in the west…', 2.4);
   };
