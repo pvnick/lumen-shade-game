@@ -1,0 +1,638 @@
+[
+ {
+  "label": "walk from patch",
+  "f0": 0.385,
+  "from": [
+   -2,
+   184
+  ],
+  "sprint": false,
+  "log": [
+   [
+    "ditch_s",
+    0.392,
+    68,
+    "ok"
+   ],
+   [
+    "ditch jump",
+    0.398,
+    "ok",
+    192.3
+   ],
+   [
+    "bell",
+    0.401,
+    1
+   ],
+   [
+    "g_-4_196",
+    0.407,
+    57,
+    "ok"
+   ],
+   [
+    "sgate",
+    0.414,
+    84,
+    "ok"
+   ],
+   [
+    "crest",
+    0.425,
+    100,
+    "ok"
+   ],
+   [
+    "act3",
+    0.438,
+    35,
+    "ok"
+   ],
+   [
+    "lee",
+    0.443,
+    0,
+    "DEAD:shade"
+   ]
+  ],
+  "minM": 0,
+  "state": "dead",
+  "cause": "shade"
+ },
+ {
+  "label": "sprint from patch",
+  "f0": 0.385,
+  "from": [
+   -2,
+   184
+  ],
+  "sprint": true,
+  "log": [
+   [
+    "ditch_s",
+    0.39,
+    80,
+    "ok"
+   ],
+   [
+    "ditch jump",
+    0.395,
+    "ok",
+    192.4
+   ],
+   [
+    "bell",
+    0.398,
+    1
+   ],
+   [
+    "g_-4_196",
+    0.402,
+    64,
+    "ok"
+   ],
+   [
+    "sgate",
+    0.406,
+    82,
+    "ok"
+   ],
+   [
+    "crest",
+    0.413,
+    100,
+    "ok"
+   ],
+   [
+    "act3",
+    0.421,
+    59,
+    "ok"
+   ],
+   [
+    "lee",
+    0.429,
+    2,
+    "ok"
+   ]
+  ],
+  "minM": 2,
+  "state": "play",
+  "cause": null
+ },
+ {
+  "label": "walk from patch",
+  "f0": 0.4,
+  "from": [
+   -2,
+   184
+  ],
+  "sprint": false,
+  "log": [
+   [
+    "ditch_s",
+    0.407,
+    68,
+    "ok"
+   ],
+   [
+    "ditch jump",
+    0.413,
+    "ok",
+    192.3
+   ],
+   [
+    "bell",
+    0.416,
+    1
+   ],
+   [
+    "g_-4_196",
+    0.422,
+    97,
+    "ok"
+   ],
+   [
+    "sgate",
+    0.429,
+    100,
+    "ok"
+   ],
+   [
+    "crest",
+    0.44,
+    93,
+    "ok"
+   ],
+   [
+    "act3",
+    0.453,
+    32,
+    "ok"
+   ],
+   [
+    "lee",
+    0.455,
+    0,
+    "DEAD:shade"
+   ]
+  ],
+  "minM": 0,
+  "state": "dead",
+  "cause": "shade"
+ },
+ {
+  "label": "sprint from patch",
+  "f0": 0.4,
+  "from": [
+   -2,
+   184
+  ],
+  "sprint": true,
+  "log": [
+   [
+    "ditch_s",
+    0.405,
+    80,
+    "ok"
+   ],
+   [
+    "ditch jump",
+    0.41,
+    "ok",
+    192.4
+   ],
+   [
+    "bell",
+    0.413,
+    1
+   ],
+   [
+    "g_-4_196",
+    0.417,
+    100,
+    "ok"
+   ],
+   [
+    "sgate",
+    0.421,
+    100,
+    "ok"
+   ],
+   [
+    "crest",
+    0.428,
+    100,
+    "ok"
+   ],
+   [
+    "act3",
+    0.436,
+    59,
+    "ok"
+   ],
+   [
+    "lee",
+    0.444,
+    24,
+    "ok"
+   ]
+  ],
+  "minM": 24,
+  "state": "play",
+  "cause": null
+ },
+ {
+  "label": "walk from patch",
+  "f0": 0.43,
+  "from": [
+   -2,
+   184
+  ],
+  "sprint": false,
+  "log": [
+   [
+    "ditch_s",
+    0.437,
+    100,
+    "ok"
+   ],
+   [
+    "ditch jump",
+    0.443,
+    "ok",
+    192.3
+   ],
+   [
+    "bell",
+    0.446,
+    1
+   ],
+   [
+    "g_-4_196",
+    0.452,
+    100,
+    "ok"
+   ],
+   [
+    "sgate",
+    0.459,
+    82,
+    "ok"
+   ],
+   [
+    "crest",
+    0.47,
+    28,
+    "ok"
+   ],
+   [
+    "act3",
+    0.483,
+    59,
+    "ok"
+   ],
+   [
+    "lee",
+    0.496,
+    14,
+    "ok"
+   ]
+  ],
+  "minM": 14,
+  "state": "play",
+  "cause": null
+ },
+ {
+  "label": "sprint from patch",
+  "f0": 0.43,
+  "from": [
+   -2,
+   184
+  ],
+  "sprint": true,
+  "log": [
+   [
+    "ditch_s",
+    0.435,
+    100,
+    "ok"
+   ],
+   [
+    "ditch jump",
+    0.44,
+    "ok",
+    192.4
+   ],
+   [
+    "bell",
+    0.443,
+    1
+   ],
+   [
+    "g_-4_196",
+    0.447,
+    100,
+    "ok"
+   ],
+   [
+    "sgate",
+    0.451,
+    100,
+    "ok"
+   ],
+   [
+    "crest",
+    0.458,
+    68,
+    "ok"
+   ],
+   [
+    "act3",
+    0.466,
+    59,
+    "ok"
+   ],
+   [
+    "lee",
+    0.471,
+    0,
+    "DEAD:shade"
+   ]
+  ],
+  "minM": 0,
+  "state": "dead",
+  "cause": "shade"
+ },
+ {
+  "label": "walk from patch",
+  "f0": 0.45,
+  "from": [
+   -2,
+   184
+  ],
+  "sprint": false,
+  "log": [
+   [
+    "ditch_s",
+    0.457,
+    100,
+    "ok"
+   ],
+   [
+    "ditch jump",
+    0.463,
+    "ok",
+    192.3
+   ],
+   [
+    "bell",
+    0.466,
+    1
+   ],
+   [
+    "g_-4_196",
+    0.472,
+    75,
+    "ok"
+   ],
+   [
+    "sgate",
+    0.479,
+    22,
+    "ok"
+   ],
+   [
+    "crest",
+    0.481,
+    0,
+    "DEAD:shade"
+   ]
+  ],
+  "minM": 0,
+  "state": "dead",
+  "cause": "shade"
+ },
+ {
+  "label": "sprint from patch",
+  "f0": 0.45,
+  "from": [
+   -2,
+   184
+  ],
+  "sprint": true,
+  "log": [
+   [
+    "ditch_s",
+    0.455,
+    100,
+    "ok"
+   ],
+   [
+    "ditch jump",
+    0.46,
+    "ok",
+    192.4
+   ],
+   [
+    "bell",
+    0.463,
+    1
+   ],
+   [
+    "g_-4_196",
+    0.467,
+    92,
+    "ok"
+   ],
+   [
+    "sgate",
+    0.471,
+    58,
+    "ok"
+   ],
+   [
+    "crest",
+    0.478,
+    27,
+    "ok"
+   ],
+   [
+    "act3",
+    0.486,
+    47,
+    "ok"
+   ],
+   [
+    "lee",
+    0.494,
+    19,
+    "ok"
+   ]
+  ],
+  "minM": 19,
+  "state": "play",
+  "cause": null
+ },
+ {
+  "label": "walk from patch",
+  "f0": 0.473,
+  "from": [
+   -2,
+   184
+  ],
+  "sprint": false,
+  "log": [
+   [
+    "ditch_s",
+    0.48,
+    100,
+    "ok"
+   ],
+   [
+    "ditch jump",
+    0.486,
+    "ok",
+    192.3
+   ],
+   [
+    "bell",
+    0.489,
+    1
+   ],
+   [
+    "g_-4_196",
+    0.495,
+    10,
+    "ok"
+   ],
+   [
+    "sgate",
+    0.496,
+    0,
+    "DEAD:shade"
+   ]
+  ],
+  "minM": 0,
+  "state": "dead",
+  "cause": "shade"
+ },
+ {
+  "label": "sprint from patch",
+  "f0": 0.473,
+  "from": [
+   -2,
+   184
+  ],
+  "sprint": true,
+  "log": [
+   [
+    "ditch_s",
+    0.478,
+    100,
+    "ok"
+   ],
+   [
+    "ditch jump",
+    0.483,
+    "ok",
+    192.4
+   ],
+   [
+    "bell",
+    0.486,
+    1
+   ],
+   [
+    "g_-4_196",
+    0.49,
+    30,
+    "ok"
+   ],
+   [
+    "sgate",
+    0.493,
+    0,
+    "DEAD:shade"
+   ]
+  ],
+  "minM": 0,
+  "state": "dead",
+  "cause": "shade"
+ },
+ {
+  "label": "walk from patch",
+  "f0": 0.49,
+  "from": [
+   -2,
+   184
+  ],
+  "sprint": false,
+  "log": [
+   [
+    "ditch_s",
+    0.497,
+    82,
+    "ok"
+   ],
+   [
+    "ditch jump",
+    0.503,
+    "ok",
+    192.3
+   ],
+   [
+    "bell",
+    0.506,
+    1
+   ],
+   [
+    "g_-4_196",
+    0.508,
+    0,
+    "DEAD:shade"
+   ]
+  ],
+  "minM": 0,
+  "state": "dead",
+  "cause": "shade"
+ },
+ {
+  "label": "sprint from patch",
+  "f0": 0.49,
+  "from": [
+   -2,
+   184
+  ],
+  "sprint": true,
+  "log": [
+   [
+    "ditch_s",
+    0.495,
+    93,
+    "ok"
+   ],
+   [
+    "ditch jump",
+    0.5,
+    "ok",
+    192.4
+   ],
+   [
+    "bell",
+    0.503,
+    1
+   ],
+   [
+    "g_-4_196",
+    0.506,
+    0,
+    "DEAD:shade"
+   ]
+  ],
+  "minM": 0,
+  "state": "dead",
+  "cause": "shade"
+ }
+]

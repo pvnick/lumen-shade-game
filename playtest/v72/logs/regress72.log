@@ -1,0 +1,90 @@
+=== cam72
+desk {"spawn":{"want":7,"actual":7.41,"camY":3.47,"pitch":0.36,"yaw":3.14,"P":[1.4,1,10.4]},"shrine12":{"want":7,"actual":7.41,"camY":3.47,"pitch":0.36,"yaw":3.14,"P":[0,1,12]},"brook32":{"want":7,"actual":7.41,"camY":3.47,"pitch":0.36,"yaw":3.14,"P":[0,1,32]},"stile78":{"want":7,"actual":7.41,"camY":3.47,"pitch":0.36,"yaw":3.14,"P":[0,1.4,78]},"spine100":{"want":7,"actual":7.41,"camY":3.47,"pitch":0.36,"yaw":3.14,"P":[-2.5,2,100]},"crest212":{"want":7,"actual":7.41,"camY":3.47,"pitch":0.36,"yaw":3.14,"P":[0,3.5,212]},"lee227":{"want":7,"actual":7.41,"camY":3.47,"pitch":0.36,"yaw":3.14,"P":[0,3.5,227]},"goal250":{"want":7,"actual":7.41,"camY":3.47,"pitch":0.36,"yaw":3.14,"P":[0,4.5,250]}}
+p7p {"spawn":{"want":7,"actual":7.41,"camY":3.47,"pitch":0.36,"yaw":3.14,"P":[1.4,1,10.4]},"shrine12":{"want":7,"actual":7.41,"camY":3.47,"pitch":0.36,"yaw":3.14,"P":[0,1,12]},"brook32":{"want":7,"actual":7.41,"camY":3.47,"pitch":0.36,"yaw":3.14,"P":[0,1,32]},"stile78":{"want":7,"actual":7.41,"camY":3.47,"pitch":0.36,"yaw":3.14,"P":[0,1.4,78]},"spine100":{"want":7,"actual":7.41,"camY":3.47,"pitch":0.36,"yaw":3.14,"P":[-2.5,2,100]},"crest212":{"want":7,"actual":7.41,"camY":3.47,"pitch":0.36,"yaw":3.14,"P":[0,3.5,212]},"lee227":{"want":7,"actual":7.41,"camY":3.47,"pitch":0.36,"yaw":3.14,"P":[0,3.5,227]},"goal250":{"want":7,"actual":7.41,"camY":3.47,"pitch":0.36,"yaw":3.14,"P":[0,4.5,250]}}
+=== camlive72
+desk {"spawn":{"d":7.41,"P":[1.4,1,10.4]},"crest":{"d":7.41,"P":[0,3.5,212]},"stile":{"d":7.41,"P":[0.5,1.9,82]},"spinegate":{"d":7.41,"P":[0.5,2,135]},"hedgewatch":{"d":7.41,"P":[0.5,3,178]},"afterRespawn":{"state":"play","d":7.41,"P":[1.6,3,179.6]},"afterRespawnAtCrest":{"state":"play","cp":"Crestwatch Lamp","d":7.41,"P":[1.6,3.5,211.6]}}
+p7p {"spawn":{"d":7.41,"P":[1.4,1,10.4]},"crest":{"d":7.41,"P":[0,3.5,212]},"stile":{"d":7.41,"P":[0.5,1.9,82]},"spinegate":{"d":7.41,"P":[0.5,2,135]},"hedgewatch":{"d":7.41,"P":[0.5,3,178]},"afterRespawn":{"state":"play","d":7.41,"P":[1.6,3,179.6]},"afterRespawnAtCrest":{"state":"play","cp":"Crestwatch Lamp","d":7.41,"P":[1.6,3.5,211.6]}}
+=== prompt72
+desk [["walk",[478,62,802,118],["hud"],"WASD to walk. Move the mouse to look."],["jump",[430,62,850,137],["hud"],"Too deep to wade. Space to jump the brook, then th"],["use",[488,62,792,118],["hud"],"Press F at the latch to open the gate."],["lamps",[430,62,850,137],["hud"],"Lamps refill your light and save your place. Hold "],["rest",[430,62,850,137],["hud"],"The hedge lane is ink until the Crossing mark. Hol"],["drift",[430,62,850,137],["hud"],"A dark front sweeps the drift. Rest in the lit pat"],["ridge",[430,62,850,137],["hud"],"Rest here until the East Ridge mark, take the lee "]]
+desk1440 [["walk",[558,62,882,118],["hud"],"WASD to walk. Move the mouse to look."],["jump",[510,62,930,137],["hud"],"Too deep to wade. Space to jump the brook, then th"],["use",[568,62,872,118],["hud"],"Press F at the latch to open the gate."],["lamps",[510,62,930,137],["hud"],"Lamps refill your light and save your place. Hold "],["rest",[510,62,930,137],["hud"],"The hedge lane is ink until the Crossing mark. Hol"],["drift",[510,62,930,137],["hud"],"A dark front sweeps the drift. Rest in the lit pat"],["ridge",[510,62,930,137],["hud"],"Rest here until the East Ridge mark, take the lee "]]
+p7p [["walk",[103,214,309,289],["hud"],"Left stick to walk. Drag to look."],["jump",[103,214,309,327],["hud"],"Too deep to wade. Tap Jump to clear the brook, the"],["use",[103,214,309,289],["hud"],"Tap Use at the latch to open the gate."],["lamps",[103,214,309,327],["hud"],"Lamps refill your light and save your place. Hold "],["rest",[103,214,309,345],["hud"],"The hedge lane is ink until the Crossing mark. Hol"],["drift",[103,214,309,345],["hud"],"A dark front sweeps the drift. Rest in the lit pat"],["ridge",[103,214,309,345],["hud"],"Rest here until the East Ridge mark, take the lee "]]
+p7l [["walk",[200,10,469,66],["hud"],"Left stick to walk. Drag to look."],["jump",[200,10,575,85],["hud"],"Too deep to wade. Tap Jump to clear the brook, the"],["use",[200,10,513,66],["hud"],"Tap Use at the latch to open the gate."],["lamps",[200,10,575,85],["hud"],"Lamps refill your light and save your place. Hold "],["rest",[200,10,575,85],["hud"],"The hedge lane is ink until the Crossing mark. Hol"],["drift",[200,10,575,104],["hud"],"A dark front sweeps the drift. Rest in the lit pat"],["ridge",[200,10,575,104],["hud"],"Rest here until the East Ridge mark, take the lee "]]
+i14p [["walk",[98,214,293,289],["hud"],"Left stick to walk. Drag to look."],["jump",[98,214,293,327],["hud"],"Too deep to wade. Tap Jump to clear the brook, the"],["use",[98,214,293,308],["hud"],"Tap Use at the latch to open the gate."],["lamps",[98,214,293,327],["hud"],"Lamps refill your light and save your place. Hold "],["rest",[98,214,293,345],["hud"],"The hedge lane is ink until the Crossing mark. Hol"],["drift",[98,214,293,364],["hud"],"A dark front sweeps the drift. Rest in the lit pat"],["ridge",[98,214,293,364],["hud"],"Rest here until the East Ridge mark, take the lee "]]
+i14l [["walk",[200,10,469,66],["hud"],"Left stick to walk. Drag to look."],["jump",[200,10,504,85],["hud"],"Too deep to wade. Tap Jump to clear the brook, the"],["use",[200,10,504,85],["hud"],"Tap Use at the latch to open the gate."],["lamps",[200,10,504,85],["hud"],"Lamps refill your light and save your place. Hold "],["rest",[200,10,504,104],["hud"],"The hedge lane is ink until the Crossing mark. Hol"],["drift",[200,10,504,104],["hud"],"A dark front sweeps the drift. Rest in the lit pat"],["ridge",[200,10,504,104],["hud"],"Rest here until the East Ridge mark, take the lee "]]
+=== promptshot72
+=== patch72
+{"x":-2,"z":184,"f0":0.26,"can":true,"st0":"sun","waiting":false,"sunSkip":false,"gameSecPer2realSec":6.8,"hint":"⚠ Umbral wall approaching","m":100,"state":"play"}
+{"x":-2,"z":184,"f0":0.3,"can":false,"st0":"sun","waiting":true,"sunSkip":true,"gameSecPer2realSec":7.1,"hint":"⚠ Moving shade approaching","m":100,"state":"play"}
+{"x":-2,"z":184,"f0":0.33,"can":true,"st0":"sun","waiting":false,"sunSkip":false,"gameSecPer2realSec":22.9,"hint":"The next window is close. Foto stops waiting.","m":100,"state":"play"}
+{"x":-2,"z":184,"f0":0.36,"can":true,"st0":"sun","waiting":false,"sunSkip":false,"gameSecPer2realSec":18.5,"hint":"The next window is close. Foto stops waiting.","m":100,"state":"play"}
+{"x":-2,"z":184,"f0":0.38,"can":true,"st0":"sun","waiting":false,"sunSkip":false,"gameSecPer2realSec":15.6,"hint":"The next window is close. Foto stops waiting.","m":100,"state":"play"}
+{"x":-2,"z":184,"f0":0.4,"can":true,"st0":"sun","waiting":false,"sunSkip":false,"gameSecPer2realSec":12.6,"hint":"The next window is close. Foto stops waiting.","m":100,"state":"play"}
+{"x":-2,"z":184,"f0":0.42,"can":true,"st0":"sun","waiting":false,"sunSkip":false,"gameSecPer2realSec":9.7,"hint":"The next window is close. Foto stops waiting.","m":100,"state":"play"}
+{"x":-2,"z":184,"f0":0.44,"can":true,"st0":"sun","waiting":false,"sunSkip":false,"gameSecPer2realSec":6.8,"hint":"The next window is close. Foto stops waiting.","m":100,"state":"play"}
+{"x":0,"z":229,"f0":0.3,"can":false,"st0":"sun","waiting":true,"sunSkip":true,"gameSecPer2realSec":7.1,"hint":"Skipping to the next sun window. Foto will stop 3 seconds before it opens.","m":100,"state":"play"}
+{"x":0,"z":229,"f0":0.4,"can":true,"st0":"sun","waiting":false,"sunSkip":false,"gameSecPer2realSec":12.6,"hint":"The next window is close. Foto stops waiting.","m":100,"state":"play"}
+{"x":0,"z":229,"f0":0.46,"can":true,"st0":"sun","waiting":false,"sunSkip":false,"gameSecPer2realSec":3.8,"hint":"The next window is close. Foto stops waiting.","m":100,"state":"play"}
+{"x":0,"z":229,"f0":0.5,"can":true,"st0":"sun","waiting":false,"sunSkip":false,"gameSecPer2realSec":2.4,"hint":"The next window is close. Foto stops waiting.","m":100,"state":"play"}
+=== touchrest72
+drift patch f=0.3 {"vis":"flex","gameSec":19.1,"waiting":true,"hint":"The shade is creeping toward Foto: find the light!","prompt":"Skipping to the next sun window... (release Rest or move to stop)","m":100}
+drift patch f=0.33 {"vis":"flex","gameSec":23.9,"waiting":false,"hint":"The next window is close. Foto stops waiting.","prompt":"","m":100}
+drift patch f=0.36 {"vis":"flex","gameSec":19.5,"waiting":false,"hint":"The next window is close. Foto stops waiting.","prompt":"","m":100}
+drift patch f=0.38 {"vis":"flex","gameSec":16.6,"waiting":false,"hint":"The next window is close. Foto stops waiting.","prompt":"","m":100}
+drift patch f=0.4 {"vis":"flex","gameSec":13.6,"waiting":false,"hint":"The next window is close. Foto stops waiting.","prompt":"","m":100}
+drift patch f=0.42 {"vis":"flex","gameSec":10.7,"waiting":false,"hint":"The next window is close. Foto stops waiting.","prompt":"","m":100}
+drift patch f=0.44 {"vis":"flex","gameSec":7.8,"waiting":false,"hint":"","prompt":"","m":100}
+drift patch f=0.46 {"vis":"flex","gameSec":4.8,"waiting":false,"hint":"⚠ Moving shade approaching","prompt":"Hold Rest: skip to the next sun window","m":100}
+lee patch f=.40 {"vis":"flex","gameSec":13.6,"waiting":false,"hint":"The next window is close. Foto stops waiting.","prompt":"","m":100}
+Crestwatch lamp control {"vis":"flex","gameSec":13.6,"waiting":false,"hint":"The next window is close. Foto stops waiting.","prompt":"Tap Rest: wait here (hold Rest to skip)","m":100}
+=== hop72
+{"hop":[["brook",0,35.2,"end",61.34,1,"maxY",2.27,"maxZ",61.34,"play"],["brook-edge",9.6,35.2,"end",61.29,1,"maxY",2.27,"maxZ",61.29,"play"],["ditch",-8.5,188.8,"end",197.29,3,"maxY",4.27,"maxZ",197.29,"play"],["ditch-cross",-8,188.9,"end",197.29,3,"maxY",4.27,"maxZ",197.29,"play"]]}
+=== jump72
+[182.2,188.54,2.39,"play"],
+[182.8,188.54,2.39,"play"],
+[183.4,188.54,2.39,"play"],
+[184,188.54,2.39,"play"],
+[184.6,188.54,2.39,"play"],
+[185.2,188.54,2.39,"play"],
+[185.8,188.54,2.39,"play"],
+[186.4,188.54,2.39,"play"],
+[187,197.24,3,"play"],
+[187.6,197.24,3,"play"],
+[188.2,197.24,3,"play"],
+[188.8,197.24,3,"play"]]
+hint1 "Too deep to wade. Jump."
+sfxAfterWade []
+=== gap72
+drops [["brook center",0,37,"->",0,0.33,35.5,"play"],
+["brook south quarter",0,36.3,"->",0,0.33,35.5,"play"],
+["brook north quarter",0,37.7,"->",0,0.33,38.5,"play"],
+["brook x9.5",9.5,37,"->",10.36,0.34,37,"play"],
+["ditch center",0,190,"->",0,2.4,188.5,"play"],
+["ditch south",0,189.3,"->",0,2.4,188.5,"play"],
+["ditch north",0,190.8,"->",0,2.4,191.5,"play"],
+["ditch x12",12,190,"->",12,2.4,188.5,"play"],
+["ditch x-12",-12,190,"->",-12,2.4,188.5,"play"]]
+sfxWade1 ["footstep-grass","splash","footstep-stone","footstep-stone","footstep-stone","footstep-stone","footstep-stone","footstep-stone","footstep-stone"]
+hint1 "Too deep to wade. Jump."
+sfxWade2 ["splash"]
+hint2 ""
+hint3afterDeath "Too deep to wade. Jump."
+=== l1flow72
+{"state":"levelwon","end":[0,4.5,250.7,100,"levelwon",0.544],"deaths":0,"minM":{"v":43.7,"at":[-7.5,2.96,191.7,44,"play",0.4]},"log":[["prompt",12.8,[1.4,1,10.4,100,"play",0.08],"Walk | WASD to walk. Move the mouse to look."],["prompt",16.3,[0,1,29.3,100,"play",0.102],"Jump | Too deep to wade. Space to jump the brook, then the log."],["prompt",20.3,[0,1,51.6,100,"play",0.127],"Use | Press F at the latch to open the gate."],["prompt",24.2,[0,1,67.7,100,"play",0.151],"Light | Shade drains your light. Sunlight refills it."],["prompt",25.9,[-0.8,1.19,76.7,100,"play",0.162],"Lamps | Lamps refill your light and save your place. Hold E to rest."],["prompt",36,[-1.9,2,130.1,100,"play",0.225],"Rest |
+ERRS []
+=== skiplamp72
+{"x":0,"z":210.2,"f0":0.15,"realSec":1.9,"fEnd":0.293,"minM":100,"state":"play","waiting":false,"afterRelease":{"state":"play","m":100,"f":0.294}}
+{"x":0,"z":210.2,"f0":0.3,"realSec":100,"fEnd":0.298,"minM":100,"state":"play","waiting":true,"afterRelease":{"state":"play","m":100,"f":0.311}}
+{"x":0,"z":210.2,"f0":0.4,"realSec":1,"fEnd":0.473,"minM":100,"state":"play","waiting":false,"afterRelease":{"state":"play","m":100,"f":0.474}}
+{"x":0,"z":210.2,"f0":0.46,"realSec":0.2,"fEnd":0.473,"minM":100,"state":"play","waiting":false,"afterRelease":{"state":"play","m":100,"f":0.474}}
+{"x":0,"z":210.2,"f0":0.52,"realSec":10.6,"fEnd":0.063,"minM":100,"state":"play","waiting":false,"afterRelease":{"state":"play","m":100,"f":0.064}}
+{"x":0,"z":210.2,"f0":0.6,"realSec":9.5,"fEnd":0.063,"minM":100,"state":"play","waiting":false,"afterRelease":{"state":"play","m":100,"f":0.064}}
+{"x":0,"z":135.2,"f0":0.1,"realSec":2.6,"fEnd":0.293,"minM":100,"state":"play","waiting":false,"afterRelease":{"state":"play","m":100,"f":0.294}}
+{"x":0,"z":135.2,"f0":0.2,"realSec":1.2,"fEnd":0.293,"minM":100,"state":"play","waiting":false,"afterRelease":{"state":"play","m":100,"f":0.294}}
+=== skiplen72
+{"x":-2,"z":184,"f0":0.26,"realSec":0.4,"fEnd":0.293,"minM":100,"state":"play","waiting":false,"afterRelease":{"state":"play","m":100,"f":0.294}}
+{"x":-2,"z":184,"f0":0.33,"realSec":1.9,"fEnd":0.473,"minM":100,"state":"play","waiting":false,"afterRelease":{"state":"play","m":100,"f":0.474}}
+{"x":-2,"z":184,"f0":0.4,"realSec":1,"fEnd":0.473,"minM":100,"state":"play","waiting":false,"afterRelease":{"state":"play","m":100,"f":0.474}}
+{"x":-2,"z":184,"f0":0.44,"realSec":0.4,"fEnd":0.473,"minM":100,"state":"play","waiting":false,"afterRelease":{"state":"play","m":100,"f":0.474}}
+{"x":0,"z":229,"f0":0.3,"realSec":0.1,"fEnd":0.302,"minM":100,"state":"play","waiting":false,"afterRelease":{"state":"play","m":100,"f":0.303}}
+{"x":0,"z":229,"f0":0.4,"realSec":1,"fEnd":0.473,"minM":100,"state":"play","waiting":false,"afterRelease":{"state":"play","m":100,"f":0.474}}
+{"x":0,"z":229,"f0":0.46,"realSec":0.2,"fEnd":0.473,"minM":100,"state":"play","waiting":false,"afterRelease":{"state":"play","m":100,"f":0.474}}

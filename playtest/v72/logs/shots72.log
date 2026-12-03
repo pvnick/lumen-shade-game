@@ -1,0 +1,13 @@
+v72_spawn_desktop.png {"d":7,"x":1.4,"z":10.4,"st":"play","hint":"","prompt":"WalkWASD to walk. Move the mouse to look.×"}
+v72_ditch_south_view.png {"d":7,"x":0,"z":182,"st":"play","hint":"⚠ Moving shade approaching","prompt":"Safe LightStay in this light until the front passes, then go ring the bell.×"}
+v72_ditch_south_view_close.png {"d":7,"x":-4,"z":186.4,"st":"play","hint":"","prompt":"Safe LightStay in this light until the front passes, then go ring the bell.×"}
+v72_ditch_bell_view.png {"d":7,"x":-7.5,"z":192.4,"st":"play","hint":"","prompt":"Safe LightStay in this light until the front passes, then go ring the bell.×"}
+v72_ditch_bell_back_view.png {"d":7,"x":-6,"z":193.5,"st":"play","hint":"","prompt":"Safe LightStay in this light until the front passes, then go ring the bell.×"}
+v72_ditch_north_bank.png {"d":7,"x":2,"z":194,"st":"play","hint":"","prompt":"Safe LightStay in this light until the front passes, then go ring the bell.×"}
+v72_brook_close.png {"d":7,"x":0,"z":34.4,"st":"play","hint":"","prompt":"JumpToo deep to wade. Space to jump the brook, then the log.×"}
+v72_brook_wade_hint.png {"d":7,"x":0,"z":35.5,"st":"play","hint":"Too deep to wade. Jump.","prompt":"JumpToo deep to wade. Space to jump the brook, then the log.×"}
+v72_ditch_wade_hint.png {"d":7,"x":0,"z":188.5,"st":"play","hint":"⚠ Moving shade approaching","prompt":"DitchToo deep to wade. Jump the ditch, then ring the bell.×"}
+v72_lee_prompt.png {"d":7,"x":0,"z":227.1,"st":"play","hint":"The shade is creeping toward Foto: find the light!","prompt":"LeeSafe here. Wait for the green tick on the dial, then go.×"}
+v72_crestwatch_desktop.png {"d":7,"x":0,"z":212,"st":"play","hint":"⚠ Moving shade approaching","prompt":"RidgeRest here until the East Ridge mark, take the lee of the standing stone, then go on t"}
+v72_dial_green.png {"d":7,"x":0,"z":229,"st":"play","hint":"⚠ Moving shade approaching","prompt":"RidgeRest here until the East Ridge mark, take the lee of the standing stone, then go on t"}
+v72_patch_rest_skip.png {"d":7,"x":-2,"z":184,"st":"play","hint":"The next window is close. Foto stops waiting.","prompt":"RidgeRest here until the East Ridge mark, take the lee of the standing stone, then go on t"}

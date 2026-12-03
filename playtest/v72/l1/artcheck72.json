@@ -1,0 +1,164 @@
+{
+ "res": {
+  "has": {
+   "Gate_Pasture": true,
+   "Gate_Sluice": true,
+   "Cloud_Bank": true,
+   "Cloud_Puff": true,
+   "Fence_Meadow": true,
+   "Log_Oak": true,
+   "Hedge_Row": true
+  },
+  "nodes": {
+   "Art_Cloud_Bank": 3,
+   "Art_Gate_Pasture": 1,
+   "Art_Gate_Sluice": 1,
+   "Art_Hedge_Row": 7
+  },
+  "ms": [
+   {
+    "id": "pastureGate",
+    "art": "Art_Gate_Pasture"
+   },
+   {
+    "id": "sluiceGate",
+    "art": "Art_Gate_Sluice"
+   },
+   {
+    "id": "meadowCloudIntro",
+    "art": "Art_Cloud_Puff"
+   },
+   {
+    "id": "hedgeCloud",
+    "art": "Art_Cloud_Puff"
+   },
+   {
+    "id": "driftCloud1",
+    "art": "Art_Cloud_Puff"
+   },
+   {
+    "id": "driftCloud2",
+    "art": "Art_Cloud_Puff"
+   },
+   {
+    "id": "act3Cloud",
+    "art": "Art_Cloud_Puff"
+   }
+  ],
+  "matIssues": [],
+  "nMatIssues": 0,
+  "meshes": 73,
+  "info": {
+   "objects": 15,
+   "occluders": 30,
+   "boxes": 18,
+   "calls": 0,
+   "tris": 0
+  }
+ },
+ "bad": [],
+ "msgs": [],
+ "packs": [
+  [
+   200,
+   "/assets/packs/lumen-trees.glb",
+   0
+  ],
+  [
+   200,
+   "/assets/packs/lumen-foliage.glb",
+   0
+  ],
+  [
+   200,
+   "/assets/packs/lumen-mystic.glb",
+   0
+  ],
+  [
+   200,
+   "/assets/packs/lumen-temple.glb",
+   0
+  ],
+  [
+   200,
+   "/assets/packs/lumen-village.glb",
+   0
+  ],
+  [
+   200,
+   "/assets/packs/lumen-trees-elder.glb",
+   0
+  ],
+  [
+   200,
+   "/assets/packs/Gate_Pasture.glb",
+   0
+  ],
+  [
+   200,
+   "/assets/packs/Gate_Sluice.glb",
+   0
+  ],
+  [
+   200,
+   "/assets/packs/Cloud_Puff.glb",
+   0
+  ],
+  [
+   200,
+   "/assets/packs/Fence_Meadow.glb",
+   0
+  ],
+  [
+   200,
+   "/assets/packs/Cloud_Bank.glb",
+   0
+  ],
+  [
+   200,
+   "/assets/packs/Hedge_Row.glb",
+   0
+  ],
+  [
+   200,
+   "/assets/packs/Log_Oak.glb",
+   0
+  ],
+  [
+   200,
+   "/assets/packs/Gate_Pasture.glb",
+   0
+  ],
+  [
+   200,
+   "/assets/packs/Gate_Sluice.glb",
+   0
+  ],
+  [
+   200,
+   "/assets/packs/Cloud_Puff.glb",
+   0
+  ],
+  [
+   200,
+   "/assets/packs/Fence_Meadow.glb",
+   0
+  ],
+  [
+   200,
+   "/assets/packs/Log_Oak.glb",
+   0
+  ],
+  [
+   200,
+   "/assets/packs/Hedge_Row.glb",
+   0
+  ],
+  [
+   200,
+   "/assets/packs/Cloud_Bank.glb",
+   0
+  ]
+ ],
+ "nOk": 105
+}

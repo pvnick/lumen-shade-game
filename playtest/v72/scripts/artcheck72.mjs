@@ -1,0 +1,20 @@
+import puppeteer from 'puppeteer-core'; import fs from 'fs';
+const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:'new',protocolTimeout:0,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox']});
+const p=await b.newPage(); await p.setViewport({width:1280,height:720});
+const msgs=[],bad=[],ok=[];
+p.on('console',m=>{const t=m.text(); if(['error','warning'].includes(m.type())||/fallback|missing|procedural|failed|404/i.test(t)) msgs.push(m.type()+': '+t.slice(0,220));});
+p.on('pageerror',e=>msgs.push('pageerror '+String(e).slice(0,200)));
+p.on('response',r=>{const u=r.url().replace('https://lumen-shade-game.pvnick.workers.dev',''); (r.status()>=300?bad:ok).push([r.status(),u.slice(0,120),r.request().redirectChain().length]);});
+p.on('requestfailed',r=>bad.push(['FAILED',r.url().slice(0,120),(r.failure()||{}).errorText]));
+await p.goto('https://lumen-shade-game.pvnick.workers.dev/?v=303bfec&fast&norender&autoplay&q=high&level=v7-first-light',{waitUntil:'load',timeout:180000});
+await p.waitForFunction('window.__game&&__game.step&&__game.world&&__game.world.v7',{timeout:180000}); await new Promise(r=>setTimeout(r,3000));
+const res=await p.evaluate(()=>{const G=__game; G.hideCard(); G.step(1/60,30);
+ const names=['Gate_Pasture','Gate_Sluice','Cloud_Bank','Cloud_Puff','Fence_Meadow','Log_Oak','Hedge_Row'];
+ const lib=G.K.lib; const has=Object.fromEntries(names.map(n=>[n,!!(lib&&lib.has&&lib.has(n))]));
+ const nodes={}; const matIssues=[]; G.world.group.traverse(n=>{ if(n.name&&n.name.startsWith('Art_')){const k=n.name.replace(/_\d+$/,''); nodes[k]=(nodes[k]||0)+(n.isInstancedMesh?n.count:1);}
+   if(n.isMesh&&n.material){const ms=Array.isArray(n.material)?n.material:[n.material]; for(const m of ms){ for(const k of ['map','normalMap','roughnessMap','emissiveMap','aoMap']){ const t=m[k]; if(t&&(!t.image||(t.image.width===0)||(t.image.width===undefined&&!t.image.data))) matIssues.push([n.name,k]); } } }});
+ const ms=G.world.v7.movers.map(m=>({id:m.id,art:m.artModel||null})).filter(m=>/gate|cloud|Cloud/i.test(m.id));
+ return {has,nodes,ms,matIssues:matIssues.slice(0,12),nMatIssues:matIssues.length,meshes:(()=>{let c=0;G.world.group.traverse(n=>{if(n.isMesh)c++});return c})(), info:G.info()}; });
+console.log(JSON.stringify(res)); console.log('BAD',JSON.stringify(bad)); console.log('MSGS',JSON.stringify(msgs));
+const packs=ok.filter(r=>/packs|Gate_|Cloud_|Fence_|Hedge_|Log_/.test(r[1])); console.log('PACKS',JSON.stringify(packs));
+fs.writeFileSync('/workspace/lumen-playtest/v72/l1/artcheck72.json',JSON.stringify({res,bad,msgs,packs,nOk:ok.length},null,1)); await b.close();

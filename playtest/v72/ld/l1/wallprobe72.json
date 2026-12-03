@@ -1,0 +1,108 @@
+{
+ "lethalStatic": 1518,
+ "drawnStatic": 1518,
+ "lethalUndrawn": 0,
+ "lethalUndrawnSample": [],
+ "drawnSafe": 0,
+ "drawnSafeSample": [],
+ "extents": {
+  "umbralIntro": [
+   -6,
+   1,
+   143,
+   145,
+   75
+  ],
+  "hedgeS": [
+   -12,
+   -3,
+   161,
+   173,
+   475
+  ],
+  "hedgeN": [
+   3,
+   12,
+   161,
+   173,
+   475
+  ],
+  "driftHedgeW": [
+   -11,
+   -5,
+   178,
+   183,
+   143
+  ],
+  "act3UmbralS": [
+   -14,
+   3,
+   219,
+   221,
+   175
+  ],
+  "act3UmbralN": [
+   -3,
+   14,
+   237,
+   239,
+   175
+  ]
+ },
+ "vis": [
+  {
+   "id": "umbralIntro",
+   "x": -2.5,
+   "z": 144,
+   "w": 7,
+   "d": 2.4,
+   "yaw": 0,
+   "kind": "slab"
+  },
+  {
+   "id": "hedgeS",
+   "x": -7.5,
+   "z": 167,
+   "w": 9,
+   "d": 12,
+   "yaw": 0,
+   "kind": "slab"
+  },
+  {
+   "id": "hedgeN",
+   "x": 7.5,
+   "z": 167,
+   "w": 9,
+   "d": 12,
+   "yaw": 0,
+   "kind": "slab"
+  },
+  {
+   "id": "driftHedgeW",
+   "x": -8,
+   "z": 180.5,
+   "w": 6,
+   "d": 5,
+   "yaw": 0,
+   "kind": "slab"
+  },
+  {
+   "id": "act3UmbralS",
+   "x": -5.5,
+   "z": 220,
+   "w": 17,
+   "d": 2.4,
+   "yaw": 0,
+   "kind": "slab"
+  },
+  {
+   "id": "act3UmbralN",
+   "x": 5.5,
+   "z": 238,
+   "w": 17,
+   "d": 2.4,
+   "yaw": 0,
+   "kind": "slab"
+  }
+ ]
+}

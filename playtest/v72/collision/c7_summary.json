@@ -1,0 +1,772 @@
+{
+  "base": "https://lumen-shade-game.pvnick.workers.dev/",
+  "quality": "high",
+  "mobile": false,
+  "viewport": {
+    "width": 1280,
+    "height": 720
+  },
+  "cell": 1,
+  "levels": {
+    "1": {
+      "ok": true,
+      "levelName": "v7-first-light",
+      "outPath": "/workspace/lumen-playtest/v72/collision/c7_L1.json",
+      "routeResult": "PASS",
+      "deaths": 0,
+      "deathCauses": [],
+      "minMeter": 31.67,
+      "sweepCounts": {
+        "inside": 172,
+        "hole-drop": 508,
+        "float-nomesh": 2,
+        "clip": 145,
+        "float": 110
+      },
+      "coplanarCount": 561,
+      "colliderSummary": {
+        "tested": 24,
+        "pen": 0,
+        "stepPopGt03": 0,
+        "jitGt2": 0
+      },
+      "insideConfirmed": {
+        "confirmed": 121,
+        "total": 181
+      },
+      "walkIntoSummary": {
+        "tested": 75,
+        "insideVisual": 45,
+        "vrayInside": 3,
+        "hits": 45
+      },
+      "slopeStepSummary": {
+        "tested": 18,
+        "stuck": 8,
+        "fallThrough": 0
+      },
+      "topSpots": [
+        {
+          "level": 1,
+          "x": 21000,
+          "y": 2.1,
+          "z": 167.96,
+          "kind": "walk-inside",
+          "amount": 2.04,
+          "shot": "/workspace/lumen-playtest/v72/collision/shots/L1_walk-inside_1.png"
+        },
+        {
+          "level": 1,
+          "x": 21007.47,
+          "y": 2.5,
+          "z": 171,
+          "kind": "walk-inside",
+          "amount": 2,
+          "shot": "/workspace/lumen-playtest/v72/collision/shots/L1_walk-inside_2.png"
+        },
+        {
+          "level": 1,
+          "x": 20994.66,
+          "y": 3.5,
+          "z": 229,
+          "kind": "walk-inside",
+          "amount": 1.34,
+          "shot": "/workspace/lumen-playtest/v72/collision/shots/L1_walk-inside_3.png"
+        },
+        {
+          "level": 1,
+          "x": 20996.03,
+          "y": 3,
+          "z": 197.29,
+          "kind": "slope-stuck",
+          "amount": 2.8,
+          "shot": "/workspace/lumen-playtest/v72/collision/shots/L1_slope-stuck_4.png"
+        },
+        {
+          "level": 1,
+          "x": 20993.54,
+          "y": 2,
+          "z": 96.17,
+          "kind": "walk-inside",
+          "amount": 0.352,
+          "shot": "/workspace/lumen-playtest/v72/collision/shots/L1_walk-inside_5.png"
+        },
+        {
+          "level": 1,
+          "x": 21002.43,
+          "y": 1,
+          "z": 59.5,
+          "kind": "walk-inside",
+          "amount": 0.35,
+          "shot": "/workspace/lumen-playtest/v72/collision/shots/L1_walk-inside_6.png"
+        }
+      ],
+      "pageErrors": 0,
+      "elapsedMs": 114822
+    },
+    "2": {
+      "ok": true,
+      "levelName": "v7-elder-canopy",
+      "outPath": "/workspace/lumen-playtest/v72/collision/c7_L2.json",
+      "routeResult": "PASS",
+      "deaths": 0,
+      "deathCauses": [],
+      "minMeter": 36.67,
+      "sweepCounts": {
+        "float-nomesh": 9715,
+        "hole-drop": 471,
+        "float": 196
+      },
+      "coplanarCount": 3,
+      "colliderSummary": {
+        "tested": 49,
+        "pen": 0,
+        "stepPopGt03": 0,
+        "jitGt2": 0
+      },
+      "insideConfirmed": {
+        "confirmed": 0,
+        "total": 0
+      },
+      "walkIntoSummary": {
+        "tested": 26,
+        "insideVisual": 0,
+        "vrayInside": 0,
+        "hits": 0
+      },
+      "slopeStepSummary": {
+        "tested": 4,
+        "stuck": 0,
+        "fallThrough": 0
+      },
+      "topSpots": [
+        {
+          "level": 2,
+          "x": 21984.5,
+          "y": 13.02,
+          "z": 247.5,
+          "kind": "hole-drop",
+          "amount": 25.02,
+          "shot": "/workspace/lumen-playtest/v72/collision/shots/L2_hole-drop_1.png"
+        },
+        {
+          "level": 2,
+          "x": 21992.5,
+          "y": 10.13,
+          "z": 108.5,
+          "kind": "hole-drop",
+          "amount": 22.13,
+          "shot": "/workspace/lumen-playtest/v72/collision/shots/L2_hole-drop_2.png"
+        },
+        {
+          "level": 2,
+          "x": 22014.5,
+          "y": 9.46,
+          "z": 161.5,
+          "kind": "hole-drop",
+          "amount": 21.46,
+          "shot": "/workspace/lumen-playtest/v72/collision/shots/L2_hole-drop_3.png"
+        },
+        {
+          "level": 2,
+          "x": 21984.5,
+          "y": 7.7,
+          "z": 109.5,
+          "kind": "hole-drop",
+          "amount": 19.7,
+          "shot": "/workspace/lumen-playtest/v72/collision/shots/L2_hole-drop_4.png"
+        },
+        {
+          "level": 2,
+          "x": 21989.5,
+          "y": 7.37,
+          "z": 109.5,
+          "kind": "hole-drop",
+          "amount": 19.37,
+          "shot": "/workspace/lumen-playtest/v72/collision/shots/L2_hole-drop_5.png"
+        },
+        {
+          "level": 2,
+          "x": 21991.5,
+          "y": 6.4,
+          "z": 107.5,
+          "kind": "hole-drop",
+          "amount": 18.4,
+          "shot": "/workspace/lumen-playtest/v72/collision/shots/L2_hole-drop_6.png"
+        }
+      ],
+      "pageErrors": 0,
+      "elapsedMs": 22486
+    },
+    "3": {
+      "ok": true,
+      "levelName": "v7-gloamcap-hollow",
+      "outPath": "/workspace/lumen-playtest/v72/collision/c7_L3.json",
+      "routeResult": "PASS",
+      "deaths": 0,
+      "deathCauses": [],
+      "minMeter": 14.67,
+      "sweepCounts": {
+        "float-nomesh": 5660,
+        "hole-drop": 448,
+        "clip": 106
+      },
+      "coplanarCount": 19,
+      "colliderSummary": {
+        "tested": 14,
+        "pen": 0,
+        "stepPopGt03": 0,
+        "jitGt2": 0
+      },
+      "insideConfirmed": {
+        "confirmed": 68,
+        "total": 68
+      },
+      "walkIntoSummary": {
+        "tested": 15,
+        "insideVisual": 0,
+        "vrayInside": 0,
+        "hits": 0
+      },
+      "slopeStepSummary": {
+        "tested": 0,
+        "stuck": 0,
+        "fallThrough": 0
+      },
+      "topSpots": [
+        {
+          "level": 3,
+          "x": 22989.5,
+          "y": 9.15,
+          "z": 101.5,
+          "kind": "hole-drop",
+          "amount": 21.15,
+          "shot": "/workspace/lumen-playtest/v72/collision/shots/L3_hole-drop_1.png"
+        },
+        {
+          "level": 3,
+          "x": 23009.5,
+          "y": 9.15,
+          "z": 181.5,
+          "kind": "hole-drop",
+          "amount": 21.15,
+          "shot": "/workspace/lumen-playtest/v72/collision/shots/L3_hole-drop_2.png"
+        },
+        {
+          "level": 3,
+          "x": 22990.5,
+          "y": 6.43,
+          "z": 98.5,
+          "kind": "hole-drop",
+          "amount": 18.43,
+          "shot": "/workspace/lumen-playtest/v72/collision/shots/L3_hole-drop_3.png"
+        },
+        {
+          "level": 3,
+          "x": 23010.5,
+          "y": 6.43,
+          "z": 178.5,
+          "kind": "hole-drop",
+          "amount": 18.43,
+          "shot": "/workspace/lumen-playtest/v72/collision/shots/L3_hole-drop_4.png"
+        },
+        {
+          "level": 3,
+          "x": 22999.5,
+          "y": 11.03,
+          "z": 68.5,
+          "kind": "hole-drop",
+          "amount": 11.03,
+          "shot": "/workspace/lumen-playtest/v72/collision/shots/L3_hole-drop_5.png"
+        },
+        {
+          "level": 3,
+          "x": 22999.5,
+          "y": 11.01,
+          "z": 8.5,
+          "kind": "hole-drop",
+          "amount": 11.01,
+          "shot": "/workspace/lumen-playtest/v72/collision/shots/L3_hole-drop_6.png"
+        }
+      ],
+      "pageErrors": 0,
+      "elapsedMs": 13232
+    },
+    "4": {
+      "ok": true,
+      "levelName": "v7-prism-hollow",
+      "outPath": "/workspace/lumen-playtest/v72/collision/c7_L4.json",
+      "routeResult": "PASS",
+      "deaths": 0,
+      "deathCauses": [],
+      "minMeter": 34.75,
+      "sweepCounts": {
+        "float-nomesh": 12097,
+        "hole-drop": 2068,
+        "clip": 349,
+        "inside": 21
+      },
+      "coplanarCount": 0,
+      "colliderSummary": {
+        "tested": 71,
+        "pen": 0,
+        "stepPopGt03": 0,
+        "jitGt2": 0
+      },
+      "insideConfirmed": {
+        "confirmed": 201,
+        "total": 201
+      },
+      "walkIntoSummary": {
+        "tested": 32,
+        "insideVisual": 6,
+        "vrayInside": 6,
+        "hits": 6
+      },
+      "slopeStepSummary": {
+        "tested": 0,
+        "stuck": 0,
+        "fallThrough": 0
+      },
+      "topSpots": [
+        {
+          "level": 4,
+          "x": 24000,
+          "y": 0,
+          "z": 139.93,
+          "kind": "walk-inside",
+          "amount": 0.683,
+          "shot": "/workspace/lumen-playtest/v72/collision/shots/L4_walk-inside_1.png"
+        },
+        {
+          "level": 4,
+          "x": 24000,
+          "y": 0,
+          "z": 215.93,
+          "kind": "walk-inside",
+          "amount": 0.683,
+          "shot": "/workspace/lumen-playtest/v72/collision/shots/L4_walk-inside_2.png"
+        },
+        {
+          "level": 4,
+          "x": 23998.36,
+          "y": 0,
+          "z": 15.84,
+          "kind": "walk-inside",
+          "amount": 0.628,
+          "shot": "/workspace/lumen-playtest/v72/collision/shots/L4_walk-inside_3.png"
+        },
+        {
+          "level": 4,
+          "x": 23998.36,
+          "y": 0,
+          "z": 27.84,
+          "kind": "walk-inside",
+          "amount": 0.628,
+          "shot": "/workspace/lumen-playtest/v72/collision/shots/L4_walk-inside_4.png"
+        },
+        {
+          "level": 4,
+          "x": 23998.36,
+          "y": 0,
+          "z": 39.84,
+          "kind": "walk-inside",
+          "amount": 0.628,
+          "shot": "/workspace/lumen-playtest/v72/collision/shots/L4_walk-inside_5.png"
+        },
+        {
+          "level": 4,
+          "x": 23998.36,
+          "y": 0,
+          "z": 51.84,
+          "kind": "walk-inside",
+          "amount": 0.628,
+          "shot": "/workspace/lumen-playtest/v72/collision/shots/L4_walk-inside_6.png"
+        }
+      ],
+      "pageErrors": 0,
+      "elapsedMs": 23342
+    },
+    "5": {
+      "ok": true,
+      "levelName": "v7-temple-sundial",
+      "outPath": "/workspace/lumen-playtest/v72/collision/c7_L5.json",
+      "routeResult": "PASS",
+      "deaths": 0,
+      "deathCauses": [],
+      "minMeter": 74.33,
+      "sweepCounts": {
+        "float-nomesh": 11888,
+        "float": 8,
+        "hole-drop": 458
+      },
+      "coplanarCount": 8,
+      "colliderSummary": {
+        "tested": 26,
+        "pen": 1,
+        "stepPopGt03": 0,
+        "jitGt2": 0
+      },
+      "insideConfirmed": {
+        "confirmed": 0,
+        "total": 0
+      },
+      "walkIntoSummary": {
+        "tested": 16,
+        "insideVisual": 1,
+        "vrayInside": 1,
+        "hits": 1
+      },
+      "slopeStepSummary": {
+        "tested": 0,
+        "stuck": 0,
+        "fallThrough": 0
+      },
+      "topSpots": [
+        {
+          "level": 5,
+          "x": 25000,
+          "y": 0,
+          "z": 152,
+          "kind": "walk-inside",
+          "amount": 0.499,
+          "shot": "/workspace/lumen-playtest/v72/collision/shots/L5_walk-inside_1.png"
+        },
+        {
+          "level": 5,
+          "x": 24997.5,
+          "y": 0.05,
+          "z": 151.5,
+          "kind": "hole-drop",
+          "amount": 12.05,
+          "shot": "/workspace/lumen-playtest/v72/collision/shots/L5_hole-drop_2.png"
+        },
+        {
+          "level": 5,
+          "x": 24997.5,
+          "y": 0.05,
+          "z": 175.5,
+          "kind": "hole-drop",
+          "amount": 12.05,
+          "shot": "/workspace/lumen-playtest/v72/collision/shots/L5_hole-drop_3.png"
+        },
+        {
+          "level": 5,
+          "x": 24997.5,
+          "y": 0.05,
+          "z": 199.5,
+          "kind": "hole-drop",
+          "amount": 12.05,
+          "shot": "/workspace/lumen-playtest/v72/collision/shots/L5_hole-drop_4.png"
+        },
+        {
+          "level": 5,
+          "x": 24997.5,
+          "y": 0.05,
+          "z": 295.5,
+          "kind": "hole-drop",
+          "amount": 12.05,
+          "shot": "/workspace/lumen-playtest/v72/collision/shots/L5_hole-drop_5.png"
+        },
+        {
+          "level": 5,
+          "x": 24998.5,
+          "y": 4.15,
+          "z": 66.5,
+          "kind": "hole-drop",
+          "amount": 4.15,
+          "shot": "/workspace/lumen-playtest/v72/collision/shots/L5_hole-drop_6.png"
+        }
+      ],
+      "pageErrors": 0,
+      "elapsedMs": 12818
+    },
+    "6": {
+      "ok": true,
+      "levelName": "v7-hourpipe-gallery",
+      "outPath": "/workspace/lumen-playtest/v72/collision/c7_L6.json",
+      "routeResult": "PASS",
+      "deaths": 0,
+      "deathCauses": [],
+      "minMeter": 33.05,
+      "sweepCounts": {
+        "float-nomesh": 6890,
+        "float": 64,
+        "hole-drop": 940,
+        "inside": 30,
+        "clip": 268
+      },
+      "coplanarCount": 840,
+      "colliderSummary": {
+        "tested": 20,
+        "pen": 0,
+        "stepPopGt03": 0,
+        "jitGt2": 0
+      },
+      "insideConfirmed": {
+        "confirmed": 157,
+        "total": 157
+      },
+      "walkIntoSummary": {
+        "tested": 15,
+        "insideVisual": 3,
+        "vrayInside": 6,
+        "hits": 6
+      },
+      "slopeStepSummary": {
+        "tested": 0,
+        "stuck": 0,
+        "fallThrough": 0
+      },
+      "topSpots": [
+        {
+          "level": 6,
+          "x": 25991.88,
+          "y": 0,
+          "z": 124,
+          "kind": "walk-inside",
+          "amount": 0.6,
+          "shot": "/workspace/lumen-playtest/v72/collision/shots/L6_walk-inside_1.png"
+        },
+        {
+          "level": 6,
+          "x": 25992,
+          "y": 0,
+          "z": 91.88,
+          "kind": "walk-inside",
+          "amount": 0.483,
+          "shot": "/workspace/lumen-playtest/v72/collision/shots/L6_walk-inside_2.png"
+        },
+        {
+          "level": 6,
+          "x": 26008,
+          "y": 0,
+          "z": 107.88,
+          "kind": "walk-inside",
+          "amount": 0.483,
+          "shot": "/workspace/lumen-playtest/v72/collision/shots/L6_walk-inside_3.png"
+        },
+        {
+          "level": 6,
+          "x": 25990.5,
+          "y": 0.12,
+          "z": 150.5,
+          "kind": "hole-drop",
+          "amount": 12.12,
+          "shot": "/workspace/lumen-playtest/v72/collision/shots/L6_hole-drop_4.png"
+        },
+        {
+          "level": 6,
+          "x": 25990.5,
+          "y": 0.12,
+          "z": 153.5,
+          "kind": "hole-drop",
+          "amount": 12.12,
+          "shot": "/workspace/lumen-playtest/v72/collision/shots/L6_hole-drop_5.png"
+        },
+        {
+          "level": 6,
+          "x": 25993.5,
+          "y": 0.12,
+          "z": 150.5,
+          "kind": "hole-drop",
+          "amount": 12.12,
+          "shot": "/workspace/lumen-playtest/v72/collision/shots/L6_hole-drop_6.png"
+        }
+      ],
+      "pageErrors": 0,
+      "elapsedMs": 17281
+    },
+    "7": {
+      "ok": true,
+      "levelName": "v7-drifting-isles",
+      "outPath": "/workspace/lumen-playtest/v72/collision/c7_L7.json",
+      "routeResult": "PASS",
+      "deaths": 0,
+      "deathCauses": [],
+      "minMeter": 70,
+      "sweepCounts": {
+        "float-nomesh": 8571,
+        "hole-drop": 284,
+        "clip": 13,
+        "inside": 3
+      },
+      "coplanarCount": 3,
+      "colliderSummary": {
+        "tested": 56,
+        "pen": 2,
+        "stepPopGt03": 0,
+        "jitGt2": 0
+      },
+      "insideConfirmed": {
+        "confirmed": 14,
+        "total": 14
+      },
+      "walkIntoSummary": {
+        "tested": 32,
+        "insideVisual": 3,
+        "vrayInside": 4,
+        "hits": 5
+      },
+      "slopeStepSummary": {
+        "tested": 8,
+        "stuck": 3,
+        "fallThrough": 1
+      },
+      "topSpots": [
+        {
+          "level": 7,
+          "x": 27000,
+          "y": 0,
+          "z": 125.78,
+          "kind": "slope-stuck",
+          "amount": 6.09,
+          "shot": "/workspace/lumen-playtest/v72/collision/shots/L7_slope-stuck_1.png"
+        },
+        {
+          "level": 7,
+          "x": 27000,
+          "y": -1.83,
+          "z": 88.59,
+          "kind": "slope-stuck",
+          "amount": 6.09,
+          "shot": "/workspace/lumen-playtest/v72/collision/shots/L7_slope-stuck_2.png"
+        },
+        {
+          "level": 7,
+          "x": 27000,
+          "y": -1.83,
+          "z": 91.41,
+          "kind": "slope-stuck",
+          "amount": 6.09,
+          "shot": "/workspace/lumen-playtest/v72/collision/shots/L7_slope-stuck_3.png"
+        },
+        {
+          "level": 7,
+          "x": 27000,
+          "y": 0,
+          "z": 2.36,
+          "kind": "walk-inside",
+          "amount": 3.131,
+          "shot": "/workspace/lumen-playtest/v72/collision/shots/L7_walk-inside_4.png"
+        },
+        {
+          "level": 7,
+          "x": 27000,
+          "y": -5.68,
+          "z": 93.96,
+          "kind": "fall-through",
+          "amount": 3.11,
+          "shot": "/workspace/lumen-playtest/v72/collision/shots/L7_fall-through_5.png"
+        },
+        {
+          "level": 7,
+          "x": 26996.17,
+          "y": 0,
+          "z": 28.01,
+          "kind": "walk-inside",
+          "amount": 0.696,
+          "shot": "/workspace/lumen-playtest/v72/collision/shots/L7_walk-inside_6.png"
+        }
+      ],
+      "pageErrors": 0,
+      "elapsedMs": 10083
+    },
+    "8": {
+      "ok": true,
+      "levelName": "v7-rimeglass-crevasse",
+      "outPath": "/workspace/lumen-playtest/v72/collision/c7_L8.json",
+      "routeResult": "PASS",
+      "deaths": 0,
+      "deathCauses": [],
+      "minMeter": 24.15,
+      "sweepCounts": {
+        "float-nomesh": 9668,
+        "float": 64,
+        "hole-drop": 80,
+        "inside": 16,
+        "clip": 4
+      },
+      "coplanarCount": 1252,
+      "colliderSummary": {
+        "tested": 80,
+        "pen": 0,
+        "stepPopGt03": 0,
+        "jitGt2": 0
+      },
+      "insideConfirmed": {
+        "confirmed": 4,
+        "total": 5
+      },
+      "walkIntoSummary": {
+        "tested": 39,
+        "insideVisual": 6,
+        "vrayInside": 5,
+        "hits": 8
+      },
+      "slopeStepSummary": {
+        "tested": 4,
+        "stuck": 0,
+        "fallThrough": 0
+      },
+      "topSpots": [
+        {
+          "level": 8,
+          "x": 28000,
+          "y": 0,
+          "z": 91.93,
+          "kind": "walk-inside",
+          "amount": 0.683,
+          "shot": "/workspace/lumen-playtest/v72/collision/shots/L8_walk-inside_1.png"
+        },
+        {
+          "level": 8,
+          "x": 27992,
+          "y": 0,
+          "z": 175.88,
+          "kind": "walk-inside",
+          "amount": 0.483,
+          "shot": "/workspace/lumen-playtest/v72/collision/shots/L8_walk-inside_2.png"
+        },
+        {
+          "level": 8,
+          "x": 27992,
+          "y": 0,
+          "z": 207.88,
+          "kind": "walk-inside",
+          "amount": 0.483,
+          "shot": "/workspace/lumen-playtest/v72/collision/shots/L8_walk-inside_3.png"
+        },
+        {
+          "level": 8,
+          "x": 27997.56,
+          "y": 0,
+          "z": 220,
+          "kind": "walk-inside",
+          "amount": 0.113,
+          "shot": "/workspace/lumen-playtest/v72/collision/shots/L8_walk-inside_4.png"
+        },
+        {
+          "level": 8,
+          "x": 27998.44,
+          "y": 0,
+          "z": 172,
+          "kind": "walk-inside",
+          "amount": 0.1,
+          "shot": "/workspace/lumen-playtest/v72/collision/shots/L8_walk-inside_5.png"
+        },
+        {
+          "level": 8,
+          "x": 28002.44,
+          "y": 0,
+          "z": 204,
+          "kind": "walk-inside",
+          "amount": 0.1,
+          "shot": "/workspace/lumen-playtest/v72/collision/shots/L8_walk-inside_6.png"
+        }
+      ],
+      "pageErrors": 0,
+      "elapsedMs": 34892
+    }
+  }
+}

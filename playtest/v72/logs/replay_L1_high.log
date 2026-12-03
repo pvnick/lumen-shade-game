@@ -1,0 +1,5 @@
+REPLAY {"ok":true,"state":"levelwon","deaths":0,"causes":[],"minM":33.3,"minAt":"jump>ditch_n f=0.397","timeSec":74.17,"lvl":1,"q":"high","f":0.544,"wallSec":26.53}
+   act Open Pasture Gate @f=0.136 m=100
+   act Ring Sluice Bell @f=0.397 m=37
+ERRORS []
+RESULT PASS
