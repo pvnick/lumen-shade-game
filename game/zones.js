@@ -662,8 +662,8 @@ function placeZoneScatter(K, w, z, sc, OX, OZ, wdt, dpt, lx, lz) {
     const ux = nx > 1 ? i / (nx - 1) - 0.5 : 0, uz = nz > 1 ? j / (nz - 1) - 0.5 : 0;
     const x = lx + ux * spanX + (rnd() - 0.5) * 2 * jit, zz = lz + uz * spanZ + (rnd() - 0.5) * 2 * jit;
     const s = s0 + rnd() * (s1 - s0);
-    items.push({ x, z: zz, s, yaw: rnd() * Math.PI * 2, dy: 0, t: t0 + rnd() * (t1 - t0), flower: true });
-    if (sc.upper && rnd() < sc.upper) items.push({ x: x + (rnd() - 0.5) * 0.7, z: zz + (rnd() - 0.5) * 0.7, s: s * (0.7 + rnd() * 0.15), yaw: rnd() * Math.PI * 2, dy: (sc.upperLift ?? 0.6) * s, t: t0 + rnd() * (t1 - t0), flower: !!sc.flowerUpper });
+    items.push({ x, z: zz, s, yaw: rnd() * Math.PI * 2, dy: 0, t: t0 + rnd() * (t1 - t0), flower: true, zone: z.id });
+    if (sc.upper && rnd() < sc.upper) items.push({ x: x + (rnd() - 0.5) * 0.7, z: zz + (rnd() - 0.5) * 0.7, s: s * (0.7 + rnd() * 0.15), yaw: rnd() * Math.PI * 2, dy: (sc.upperLift ?? 0.6) * s, t: t0 + rnd() * (t1 - t0), flower: !!sc.flowerUpper, zone: z.id });
   }
   const share = sc.share !== false;
   const key = (share ? node : z.id) + '@' + q;
@@ -678,10 +678,14 @@ function placeZoneScatter(K, w, z, sc, OX, OZ, wdt, dpt, lx, lz) {
 function flushZoneScatter(K, w) {
   const batches = w._zoneScatter; if (!batches) return;
   const THREE = K.THREE, dummy = new THREE.Object3D(), col = new THREE.Color();
+  w.zoneScatterFootprints = [];
   for (const batch of Object.values(batches)) {
     const { sc, node, prepared, items, OX, OZ } = batch;
     if (!items.length || !prepared.length) continue;
     const tc = sc.tone || [1, 1, 1], fc = sc.flowerTone || [1, 1, 1];
+    // footprints for the sun-driven baseline shade (l1-fingers.js hedgeSunShade): bush radius / top from the leaf part box
+    { const lb = (prepared.find(p => !p.isFlower) || prepared[0]).box, rad = 0.5 * Math.max(lb.max.x - lb.min.x, lb.max.z - lb.min.z), top = lb.max.y - lb.min.y;
+      (w.zoneScatterFootprints ??= []).push(...items.map(it => ({ zone: it.zone, x: it.x, z: it.z, r: rad * it.s, h: top * it.s + it.dy - 0.1 }))); }
     for (const part of prepared) {
       const list = part.isFlower ? items.filter(it => it.flower) : items;
       if (!list.length) continue;
