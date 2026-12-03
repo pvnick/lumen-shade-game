@@ -577,6 +577,10 @@ const L1_EVIL_MOTION = (() => {
 const L1_WALKABLE_POLY = [[-12, 0], [12, 0], [12, 34], [10, 34], [10, 56], [12, 56], [12, 86], [8, 86], [8, 138], [14, 138], [14, 154], [8, 158], [8, 174], [14, 178], [14, 246], [10, 246], [10, 264], [-10, 264], [-10, 246], [-14, 246], [-14, 178], [-8, 174], [-8, 158], [-14, 154], [-14, 138], [-8, 138], [-8, 86], [-12, 86], [-12, 56], [-10, 56], [-10, 34], [-12, 34]
 ];
 
+// Kit Bush grid for the L1 hedges (zones.js placeZoneScatter): ~2 m cells, scale 1.0-1.3, random yaw, a smaller bush riding on
+// some of them for a bumpy skyline. Mobile / Low keep a thinned copy of the leaf cards (same silhouette, fewer triangles).
+const L1_HEDGE_BUSHES = { node: 'Bush', cell: { high: 2.1, low: 2.4, mobile: 2.4 }, inset: 0.8, jitter: 0.28, scale: [1.0, 1.3], upper: 0.35, upperLift: 0.55, tint: [0.85, 1.08], tone: [0.74, 0.9, 0.62],
+  thin: { high: [0.8, 1.12], low: [0.5, 1.3], mobile: [0.5, 1.3] } };
 const L1_FIRST_LIGHT = {
   id: 'v7-first-light',
   name: 'First Light',
@@ -645,7 +649,12 @@ const L1_FIRST_LIGHT = {
   art: {
     models: { pastureGate: 'Gate_Pasture', sluiceGate: 'Gate_Sluice', cloud: 'Cloud_Puff' },
     walls: { fences: { node: 'Fence_Meadow', section: 2.1 }, jumpLogs: { node: 'Log_Oak' } },
-    zones: { hedgeS: { node: 'Hedge_Row', section: 4.2 }, hedgeN: { node: 'Hedge_Row', section: 4.2 }, driftHedgeW: { node: 'Hedge_Row', section: 4.2 } },
+    // hedges = grids of leaf-card kit Bush (one instanced draw per hedge, dress only); Hedge_Row stays as the fallback skin if Bush is not loaded
+    zones: {
+      hedgeS: { node: 'Hedge_Row', section: 4.2, scatter: L1_HEDGE_BUSHES },
+      hedgeN: { node: 'Hedge_Row', section: 4.2, scatter: L1_HEDGE_BUSHES },
+      driftHedgeW: { node: 'Hedge_Row', section: 4.2, scatter: L1_HEDGE_BUSHES },
+    },
     sky: { cloudBank: { node: 'Cloud_Bank', fit: 'none', slots: [[-42, 26, 70], [-50, 30, 170], [38, 28, 130]] } },
     swap: {},
     organicTint: true,   // Art: burn tint drawn as ragged violet darkening, not a flat magenta 2 m grid (playtest v7.1)

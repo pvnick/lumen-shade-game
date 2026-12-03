@@ -120,6 +120,47 @@ export function liftL1LeafUndersides(THREE, root, rgb = [0.06, 0.09, 0.055]) {
   return n;
 }
 
+// floatGeo(THREE, geo) -> copy with every attribute as plain Float32 (kit meshes can be quantised / normalised, and
+// BufferAttribute.applyMatrix4 would then clamp transformed positions to the quantised range).
+export function floatGeo(THREE, geo) {
+  const out = new THREE.BufferGeometry(), get = ['getX', 'getY', 'getZ', 'getW'];
+  for (const name of Object.keys(geo.attributes)) {
+    const a = geo.attributes[name], arr = new Float32Array(a.count * a.itemSize);
+    for (let i = 0; i < a.count; i++) for (let c = 0; c < a.itemSize; c++) arr[i * a.itemSize + c] = a[get[c]](i);
+    out.setAttribute(name, new THREE.BufferAttribute(arr, a.itemSize));
+  }
+  if (geo.index) { const n = geo.index.count, ix = new Uint32Array(n); for (let i = 0; i < n; i++) ix[i] = geo.index.getX(i); out.setIndex(new THREE.BufferAttribute(ix, 1)); }
+  return out;
+}
+
+// thinLeafCards(THREE, geo, keep, grow) -> a copy of a leaf-card model (every card = 4 verts + 2 tris, e.g. kit Bush: 450 cards)
+// that keeps a fraction `keep` of the cards (evenly spread by index) and grows the kept cards by `grow` about their own
+// centres, so the silhouette stays full with fewer triangles. Used for the Mobile / Low LOD of scattered hedge bushes.
+export function thinLeafCards(THREE, geo, keep = 0.5, grow = 1.25) {
+  const P = geo.attributes.position, I = geo.index, n = Math.floor(P.count / 4);
+  if (!I || I.count !== n * 6 || keep >= 0.999) return geo;
+  const kept = []; let acc = 0;
+  for (let k = 0; k < n; k++) { acc += keep; if (acc >= 1 - 1e-6) { acc -= 1; kept.push(k); } }
+  const attrs = Object.keys(geo.attributes), out = new THREE.BufferGeometry(), m = kept.length;
+  for (const name of attrs) {
+    const a = geo.attributes[name], arr = new Float32Array(m * 4 * a.itemSize);
+    const get = ['getX', 'getY', 'getZ', 'getW'];   // accessors, not raw arrays: kit meshes may be quantised / normalised
+    for (let j = 0; j < m; j++) for (let v = 0; v < 4; v++) for (let c = 0; c < a.itemSize; c++) arr[((j * 4 + v) * a.itemSize) + c] = a[get[c]](kept[j] * 4 + v);
+    out.setAttribute(name, new THREE.BufferAttribute(arr, a.itemSize));
+  }
+  const op = out.attributes.position.array;
+  for (let j = 0; j < m; j++) {
+    let cx = 0, cy = 0, cz = 0;
+    for (let v = 0; v < 4; v++) { cx += op[(j * 4 + v) * 3]; cy += op[(j * 4 + v) * 3 + 1]; cz += op[(j * 4 + v) * 3 + 2]; }
+    cx /= 4; cy /= 4; cz /= 4;
+    for (let v = 0; v < 4; v++) { const o = (j * 4 + v) * 3; op[o] = cx + (op[o] - cx) * grow; op[o + 1] = cy + (op[o + 1] - cy) * grow; op[o + 2] = cz + (op[o + 2] - cz) * grow; }
+  }
+  const idx = new Uint32Array(m * 6);
+  for (let j = 0; j < m; j++) { const b = j * 4; idx.set([b, b + 1, b + 2, b, b + 2, b + 3], j * 6); }
+  out.setIndex(new THREE.BufferAttribute(idx, 1)); out.computeBoundingBox(); out.computeBoundingSphere();
+  return out;
+}
+
 // artFitGeo(K, part, size, base) -> geometry fitted to size [x, y, z] (fit 'box'), footprint centred, base at y = 0
 // (base 'center': the box centre at the origin). Same placement rule as artModel, baked into the vertices.
 export function artFitGeo(K, part, size, base) {

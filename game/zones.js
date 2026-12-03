@@ -1,7 +1,7 @@
 // Lumen v7 exact-volume zones: static umbral walls and moving shade/wall shapes.
 // All coordinates are local XZ metres relative to def.origin; every query is pure in (p, t, sw, eclipse).
 import { VALID_TELEGRAPH_KINDS } from './audio-hooks.js';
-import { artModel, artBatchPart, artFitGeo } from './art-hooks.js';
+import { artModel, artBatchPart, artFitGeo, thinLeafCards, floatGeo } from './art-hooks.js';
 import { pointInTris, pointInTrisIdx, trisDist } from './fingers.js';
 
 const TWO_PI = Math.PI * 2;
@@ -618,6 +618,50 @@ function buildSectorGeo(THREE, r0, r1, arms, armW) {
 }
 
 
+// Art hook (def.art.zones[id].scatter): dress a zone's box with a grid of leaf-card bushes (kit Bush) instead of one stretched
+// hedge model. ONE InstancedMesh per zone (single-material model, 0 extra draws vs the old skin). Dress only: cast false, no collider.
+//   scatter: { node, cell (m), inset (m, centre margin from the box edge), jitter (m), scale [min, max], upper (0..1 chance of a
+//   second, smaller bush riding on a base bush), tint [min, max] (per-bush brightness), tone [r, g, b] (instance colour multiplier), thin: { low: [keep, grow], mobile: [keep, grow] } }
+// Returns the instance count, or 0 when the node is missing (the caller then falls back to the section model).
+function placeZoneScatter(K, w, z, sc, OX, OZ, wdt, dpt, lx, lz) {
+  if (!sc || !sc.node || !K.lib || !K.lib.has(sc.node) || !K.lib._parts) return 0;
+  const parts = K.lib._parts(sc.node);
+  if (parts.length !== 1 || Array.isArray(parts[0].mat)) return 0;
+  const THREE = K.THREE, q = K.rawQuality || K.quality || 'high', part = parts[0];
+  let geo = floatGeo(THREE, part.geo).applyMatrix4(part.local);
+  const th = sc.thin && sc.thin[q];
+  if (th) geo = thinLeafCards(THREE, geo, th[0], th[1]);
+  geo.computeBoundingBox(); geo.translate(0, -geo.boundingBox.min.y, 0); geo.computeBoundingBox(); geo.computeBoundingSphere();   // base at y = 0
+  const cell = (sc.cell && (sc.cell[q] ?? sc.cell.all)) ?? (typeof sc.cell === 'number' ? sc.cell : 2.0), inset = sc.inset ?? 0.9, jit = sc.jitter ?? 0.3;
+  const [s0, s1] = sc.scale || [0.9, 1.3], [t0, t1] = sc.tint || [0.9, 1.1], tc = sc.tone || [1, 1, 1];
+  let seed = 0x9e3779b1; for (let i = 0; i < z.id.length; i++) seed = Math.imul(seed ^ z.id.charCodeAt(i), 0x85ebca6b) >>> 0;
+  const rnd = () => { seed = (seed + 0x6d2b79f5) >>> 0; let t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const spanX = Math.max(0, wdt - 2 * inset), spanZ = Math.max(0, dpt - 2 * inset);
+  const nx = Math.max(1, Math.round(spanX / cell) + 1), nz = Math.max(1, Math.round(spanZ / cell) + 1);
+  const items = [];
+  for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
+    const ux = nx > 1 ? i / (nx - 1) - 0.5 : 0, uz = nz > 1 ? j / (nz - 1) - 0.5 : 0;
+    const x = lx + ux * spanX + (rnd() - 0.5) * 2 * jit, zz = lz + uz * spanZ + (rnd() - 0.5) * 2 * jit;
+    const s = s0 + rnd() * (s1 - s0);
+    items.push({ x, z: zz, s, yaw: rnd() * Math.PI * 2, dy: 0, t: t0 + rnd() * (t1 - t0) });
+    if (sc.upper && rnd() < sc.upper) items.push({ x: x + (rnd() - 0.5) * 0.7, z: zz + (rnd() - 0.5) * 0.7, s: s * (0.7 + rnd() * 0.15), yaw: rnd() * Math.PI * 2, dy: (sc.upperLift ?? 0.6) * s, t: t0 + rnd() * (t1 - t0) });
+  }
+  const im = new THREE.InstancedMesh(geo, part.mat, items.length);
+  im.castShadow = false; im.receiveShadow = true; im.name = 'Art_' + sc.node + '_scatter';
+  const d = K.lib._depthFor && K.lib._depthFor(part.mat); if (d) im.customDepthMaterial = d;
+  const dummy = new THREE.Object3D(), col = new THREE.Color();
+  items.forEach((it, k) => {
+    const px = OX + it.x, pz = OZ + it.z, gy = w.terrain ? w.terrain.groundAt(px, pz) : (z.visY || 0);
+    dummy.position.set(px, gy - 0.1 + it.dy, pz); dummy.rotation.set(0, it.yaw, 0); dummy.scale.setScalar(it.s); dummy.updateMatrix();
+    im.setMatrixAt(k, dummy.matrix); col.setRGB(it.t * tc[0], it.t * tc[1], it.t * tc[2]); im.setColorAt(k, col);
+  });
+  im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true;
+  im.computeBoundingSphere(); im.frustumCulled = true;
+  w.group.add(im);
+  z.artSkins = items.length; z.artScatter = true;
+  return items.length;
+}
+
 // Art hook (def.art.zones[id]): tile a section model over a zone's box (Hedge_Row on L1 hedges). The umbral
 // visual and the shade/wall rules stay as authored; the model is dress only and is skipped when the node is missing.
 function placeZoneArt(K, w, z, art, OX, OZ) {
@@ -635,6 +679,7 @@ function placeZoneArt(K, w, z, art, OX, OZ) {
   const thick = alongZ ? wdt : dpt;
   const yaw = alongZ ? 0 : Math.PI / 2;
   const ms = typeof zm === 'string' ? { node: zm } : zm;
+  if (ms.scatter) { const sn = placeZoneScatter(K, w, z, ms.scatter, OX, OZ, wdt, dpt, lx, lz); if (sn) return sn; }
   const H = ms.height ?? 2.4;
   const n = ms.section ? Math.max(1, Math.round(len / ms.section)) : 1;
   const pieceLen = len / n;

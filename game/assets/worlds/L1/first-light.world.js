@@ -625,7 +625,10 @@ export function buildWorld(K, w, B, opts = {}) {
   w.artWallGeo = wallHook;
   // l1-shade-fingers: walls that became shade-finger hands (def zone shape 'tris') lose their ink-reed rim
   const fingerZoneIds = new Set((w.def?.zones || []).filter(z => z.shape && z.shape.type === 'tris').map(z => z.id));
-  const extrasZones = applyL1ArtV714(spec?.zones || w.def?.zones || []).filter(z => !fingerZoneIds.has(z.id));
+  // hedges dressed with the scattered kit Bush (def.art.zones[id].scatter) lose the smooth blob row and the ink reeds / flat stones
+  // (the dark spikes under the old pillows); a hedge whose Bush node is missing keeps today's dressing.
+  const bushHedgeIds = new Set(Object.entries(opts.art?.zones || {}).filter(([, v]) => v && v.scatter && v.scatter.node && K.lib && K.lib.has(v.scatter.node)).map(([id]) => id));
+  const extrasZones = applyL1ArtV714(spec?.zones || w.def?.zones || []).filter(z => !fingerZoneIds.has(z.id) && !bushHedgeIds.has(z.id));
   const wallExtras = makeWallExtras(K, w, quality, { zones: extrasZones, waters: L1_WATERS, edges: waterEdges, origin: [OX, OZ] });
   w.artWallExtra = wallExtras;
   let propsUpgraded = null;
