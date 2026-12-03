@@ -577,10 +577,13 @@ const L1_EVIL_MOTION = (() => {
 const L1_WALKABLE_POLY = [[-12, 0], [12, 0], [12, 34], [10, 34], [10, 56], [12, 56], [12, 86], [8, 86], [8, 138], [14, 138], [14, 154], [8, 158], [8, 174], [14, 178], [14, 246], [10, 246], [10, 264], [-10, 264], [-10, 246], [-14, 246], [-14, 178], [-8, 174], [-8, 158], [-14, 154], [-14, 138], [-8, 138], [-8, 86], [-12, 86], [-12, 56], [-10, 56], [-10, 34], [-12, 34]
 ];
 
-// Kit Bush grid for the L1 hedges (zones.js placeZoneScatter): ~2 m cells, scale 1.0-1.3, random yaw, a smaller bush riding on
-// some of them for a bumpy skyline. Mobile / Low keep a thinned copy of the leaf cards (same silhouette, fewer triangles).
-const L1_HEDGE_BUSHES = { node: 'Bush', cell: { high: 2.1, low: 2.4, mobile: 2.4 }, inset: 0.8, jitter: 0.28, scale: [1.0, 1.3], upper: 0.35, upperLift: 0.55, tint: [0.85, 1.08], tone: [0.74, 0.9, 0.62],
-  thin: { high: [0.8, 1.12], low: [0.5, 1.3], mobile: [0.5, 1.3] } };
+// Kit Bush_Flowers grid for the L1 hedges (zones.js placeZoneScatter): same placement as the leafy Bush pass, but the
+// foliage is a darker warm green and the blooms are remapped onto the pink / peach / coral-rose 5-petal flowers in the
+// Flowers_Dream atlas (azalea / rose, not the authored lavender 3-lobe). Flowers sit on the base bushes only (not the
+// smaller upper mounds), so the silhouette stays leafy. Mobile / Low keep a thinned leaf card + a spread of whole blooms.
+const L1_HEDGE_BUSHES = { node: 'Bush_Flowers', fallback: 'Bush', cell: { high: 2.1, low: 2.4, mobile: 2.4 }, inset: 0.8, jitter: 0.28, scale: [1.0, 1.3], upper: 0.35, upperLift: 0.55, tint: [0.88, 1.06],
+  tone: [0.55, 0.70, 0.38], flowerTone: [1.04, 0.80, 0.92], flowerEmissive: 0xa45d6a, flowerUpper: false,
+  flowerKeep: { high: 1, low: 0.8, mobile: 0.75 }, thin: { high: [0.8, 1.12], low: [0.5, 1.3], mobile: [0.5, 1.3] } };
 const L1_FIRST_LIGHT = {
   id: 'v7-first-light',
   name: 'First Light',

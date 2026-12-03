@@ -161,6 +161,65 @@ export function thinLeafCards(THREE, geo, keep = 0.5, grow = 1.25) {
   return out;
 }
 
+// pinkAzaleaFlowers(THREE, geo, keep) -> geometry whose bloom cards, authored against the lavender
+// 3-lobe in Flowers_Dream (top-right), are remapped onto the 5-petal peach / mid-pink / coral-rose
+// flowers in the same atlas, so a kit Bush_Flowers reads as a pink azalea. `keep` (0..1) drops a
+// spread of whole blooms (not triangles) for Mobile/Low. The source geometry is not mutated.
+export function pinkAzaleaFlowers(THREE, geo, keep = 1) {
+  const I = geo.index, U = geo.attributes.uv, P = geo.attributes.position;
+  if (!I || !U || !P) return geo;
+  const nV = P.count, parent = new Uint32Array(nV);
+  for (let i = 0; i < nV; i++) parent[i] = i;
+  const find = (i) => (parent[i] === i ? i : (parent[i] = find(parent[i])));
+  const uni = (a, b) => { a = find(a); b = find(b); if (a !== b) parent[a] = b; };
+  let u0 = 1, u1 = 0, v0 = 1, v1 = 0;
+  for (let t = 0; t < I.count; t += 3) {
+    const a = I.getX(t), b = I.getX(t + 1), c = I.getX(t + 2);
+    uni(a, b); uni(b, c);
+    for (const i of [a, b, c]) { const u = U.getX(i), v = U.getY(i); if (u < u0) u0 = u; if (u > u1) u1 = u; if (v < v0) v0 = v; if (v > v1) v1 = v; }
+  }
+  const groups = new Map();
+  for (let t = 0; t < I.count; t += 3) {
+    const a = I.getX(t), r = find(a);
+    let g = groups.get(r); if (!g) groups.set(r, g = []);
+    g.push(t);
+  }
+  // drop 1-tri debris; keep a spread of the real blooms (typically 13-tri cards)
+  const blooms = [...groups.values()].filter(g => g.length >= 3);
+  const kept = []; let acc = 0;
+  const k = Math.max(0, Math.min(1, keep));
+  for (let i = 0; i < blooms.length; i++) { acc += k; if (acc >= 1 - 1e-6) { acc -= 1; kept.push(blooms[i]); } }
+  // Flowers_Dream atlas (flipY false, v = 0 at the top of the PNG): peach, mid-pink, coral-rose.
+  // Inset slightly so remapped UVs stay on the petal and off the neighbouring flower.
+  // peach, mid-pink, mid-pink, coral-rose — pink dominates, a few warmer roses
+  const dests = [
+    { u0: 0.030, v0: 0.025, u1: 0.440, v1: 0.425 },
+    { u0: 0.365, v0: 0.365, u1: 0.670, v1: 0.665 },
+    { u0: 0.365, v0: 0.365, u1: 0.670, v1: 0.665 },
+    { u0: 0.025, v0: 0.590, u1: 0.415, v1: 0.970 },
+  ];
+  const su = u1 - u0 || 1, sv = v1 - v0 || 1, grow = 1.22;
+  const out = floatGeo(THREE, geo);
+  const U2 = out.attributes.uv, P2 = out.attributes.position;
+  const I2 = new Uint32Array(kept.reduce((n, g) => n + g.length, 0) * 3);
+  let io = 0;
+  for (let bi = 0; bi < kept.length; bi++) {
+    const d = dests[bi % dests.length], du = d.u1 - d.u0, dv = d.v1 - d.v0;
+    const vis = [], used = new Uint8Array(nV);
+    for (const t of kept[bi]) for (let k = 0; k < 3; k++) {
+      const i = I.getX(t + k); I2[io++] = i;
+      if (!used[i]) { used[i] = 1; vis.push(i); U2.setXY(i, d.u0 + (U.getX(i) - u0) / su * du, d.v0 + (U.getY(i) - v0) / sv * dv); }
+    }
+    let cx = 0, cy = 0, cz = 0;
+    for (const i of vis) { cx += P2.getX(i); cy += P2.getY(i); cz += P2.getZ(i); }
+    const n = vis.length || 1; cx /= n; cy /= n; cz /= n;
+    for (const i of vis) P2.setXYZ(i, cx + (P2.getX(i) - cx) * grow, cy + (P2.getY(i) - cy) * grow, cz + (P2.getZ(i) - cz) * grow);
+  }
+  out.setIndex(new THREE.BufferAttribute(I2, 1));
+  out.computeBoundingBox(); out.computeBoundingSphere();
+  return out;
+}
+
 // artFitGeo(K, part, size, base) -> geometry fitted to size [x, y, z] (fit 'box'), footprint centred, base at y = 0
 // (base 'center': the box centre at the origin). Same placement rule as artModel, baked into the vertices.
 export function artFitGeo(K, part, size, base) {
