@@ -1,0 +1,4 @@
+state hold
+zoneAt at Foto: {"hit":"shade","id":"fingersHedgeS"}
+meter 80 -> 59.0 over 30 frames, state hold
+hedge tris in hold: S=436

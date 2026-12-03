@@ -1,0 +1,54 @@
+PASS: L1 f=0.12: ladder faint (want faint)
+PASS: L1 f=0.12: Act 1 faint disc in the sky (shown=0.11, k=0.55, mode=faint)
+PASS: L1 f=0.12: fixed Counter-Sun prop hidden
+PASS: L1 f=0.12: sky bad-sun direction == orbitAt (dev 3.3e-5)
+PASS: L1 f=0.3: ladder smudge (want smudge)
+PASS: L1 f=0.3: counter-sun in the sky (shown=0.45, k=1.00)
+PASS: L1 f=0.3: fixed Counter-Sun prop hidden
+PASS: L1 f=0.3: sky bad-sun direction == orbitAt (dev 6.0e-5)
+PASS: L1 f=0.55: ladder full (want full)
+PASS: L1 f=0.55: counter-sun in the sky (shown=1.00, k=1.00)
+PASS: L1 f=0.55: fixed Counter-Sun prop hidden
+PASS: L1 f=0.55: sky bad-sun direction == orbitAt (dev 6.0e-5)
+PASS: L1 f=0.86: ladder full (want full)
+PASS: L1 f=0.86: counter-sun in the sky (shown=0.55, k=0.55)
+PASS: L1 f=0.86: fixed Counter-Sun prop hidden
+PASS: L1 f=0.86: sky bad-sun direction == orbitAt (dev 5.1e-5)
+PASS: L1 has no negative (subtractive) light (found null)
+PASS: L1 violet shade is up while the bad sun drains (shade 1.00)
+PASS: Act 1 light samples identical to v7.1 baseline (18 points, evil=0, anti-light off, 0 diffs)
+PASS: restart clears the Act 3 counter-sun event latch (faint)
+PASS: audio Act 1: setOrbit faint, intensity 0 (64 calls)
+PASS: audio Act 2: setOrbit smudge (94 calls)
+PASS: audio Act 2: no gaze-pulse telegraph
+PASS: audio Act 3: setOrbit full (339 calls)
+PASS: audio Act 3: setOrbit az follows the 180 +- 34 swing [146.1..212.5]
+PASS: audio Act 3: gaze-pulse telegraph(s) before intensity rises (4)
+PASS: audio: onSundialMark once per mark, East Ridge included (["East Ridge","Lee","Go"])
+INFO: audio Act 3 last setOrbit {"mode":"full","intensity":1,"az":157.5,"u":0.822}
+PASS: post-win: state levelwon, parked=true
+PASS: post-win: setOrbit/ladder mode faint (got faint)
+PASS: post-win: parked at west horizon az=180.0 el=20.0 (want 180, 20)
+PASS: post-win: faint disc (shown=0.11, size=0.40)
+PASS: post-win: non-draining (antiI=0, evil=0, active=false)
+PASS: post-win: setOrbit faint intensity 0 (audio={"mode":"faint","intensity":0,"az":180,"u":0}, hooks=[])
+PASS: 7 other v7 levels entered (v7-elder-canopy, v7-gloamcap-hollow, v7-prism-hollow, v7-temple-sundial, v7-hourpipe-gallery, v7-drifting-isles, v7-rimeglass-crevasse)
+PASS: v7-elder-canopy: no orbit, inverse look off
+PASS: v7-gloamcap-hollow: no orbit, inverse look off
+PASS: v7-prism-hollow: no orbit, inverse look off
+PASS: v7-temple-sundial: no orbit, inverse look off
+PASS: v7-hourpipe-gallery: no orbit, inverse look off
+PASS: v7-drifting-isles: no orbit, inverse look off
+PASS: v7-rimeglass-crevasse: no orbit, inverse look off
+PASS: art hook: pastureGate skinned by Fence (Art_Fence)
+PASS: art hook: gate collider unchanged [2.1,0.3,2.2]
+PASS: art hook: unknown cloud node falls back to procedural puffs
+PASS: art hook: Cloud_Puff is loaded and skins act3Cloud (Art_Cloud_Puff)
+PASS: art hook: fence wall segments skinned by Fence sections (23 pieces), colliders kept (18 boxes)
+PASS: art hook: hedgeS zone skinned by Fence sections (4 pieces), umbral rules kept
+PASS: art hook: unknown Cloud_Bank node falls back (no extra dressing, 0 placed)
+PASS: art hook: Hedge_Row and Cloud_Bank pre-wired (Hedge_Row, Cloud_Bank)
+INFO: pre-wired LD/Art model names {"gate":"Gate_Pasture","cloud":"Cloud_Puff","fence":"Fence_Meadow","hedge":"Hedge_Row","cloudBank":"Cloud_Bank"} loaded: [true,true,true]
+PASS: zero page/console errors (0) 
+RESULT: PASS
+exit 0

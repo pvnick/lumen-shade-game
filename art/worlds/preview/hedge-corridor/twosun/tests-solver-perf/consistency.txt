@@ -1,0 +1,8 @@
+f=0.1 wg=1.00 we=0.00 o=(-3.52,0.56) shadedBoth=6876 drawnNotDrain=0 drainNotDrawn=0 lit=22679 softEdgeSkipped=1225
+f=0.2 wg=1.00 we=0.00 o=(-1.58,0.56) shadedBoth=5411 drawnNotDrain=0 drainNotDrawn=0 lit=24137 softEdgeSkipped=1232
+f=0.3 wg=1.00 we=0.45 o=(-1.90,0.98) shadedBoth=6011 drawnNotDrain=0 drainNotDrawn=0 lit=23495 softEdgeSkipped=1274
+f=0.4 wg=1.00 we=0.45 o=(-1.52,0.42) shadedBoth=5371 drawnNotDrain=0 drainNotDrawn=0 lit=24138 softEdgeSkipped=1271
+f=0.5 wg=1.00 we=0.00 o=(0.00,0.56) shadedBoth=4388 drawnNotDrain=0 drainNotDrawn=0 lit=25184 softEdgeSkipped=1208
+f=0.6 wg=1.00 we=0.45 o=(-0.78,0.40) shadedBoth=4799 drawnNotDrain=0 drainNotDrawn=0 lit=24778 softEdgeSkipped=1203
+f=0.7 wg=1.00 we=0.45 o=(-0.23,0.96) shadedBoth=4813 drawnNotDrain=0 drainNotDrawn=0 lit=24782 softEdgeSkipped=1185
+f=0.9 wg=1.00 we=0.45 o=(2.40,0.42) shadedBoth=6137 drawnNotDrain=0 drainNotDrawn=0 lit=23320 softEdgeSkipped=1323

@@ -1,0 +1,16 @@
+corridor-high-f0.30 {"calls":102,"tris":425777,"sun":[0.588,0.705,-0.397],"key":"-76,39"}
+corridor-high-f0.30-off {"calls":101,"tris":423257,"sun":[0.588,0.705,-0.397],"key":"-76,39"}
+close-high-f0.30 {"calls":101,"tris":424657,"sun":[0.588,0.705,-0.397],"key":"-76,39"}
+close-high-f0.30-off {"calls":100,"tris":422137,"sun":[0.588,0.705,-0.397],"key":"-76,39"}
+corridor-high-f0.90 {"calls":98,"tris":427825,"sun":[-0.951,0.268,-0.151],"key":"96,17"}
+corridor-high-f0.90-off {"calls":97,"tris":425305,"sun":[-0.951,0.268,-0.151],"key":"96,17"}
+close-high-f0.90 {"calls":102,"tris":427477,"sun":[-0.951,0.268,-0.151],"key":"96,17"}
+close-high-f0.90-off {"calls":101,"tris":424957,"sun":[-0.951,0.268,-0.151],"key":"96,17"}
+corridor-mobile-f0.30 {"calls":97,"tris":239636,"sun":[0.588,0.705,-0.397],"key":"-76,39"}
+corridor-mobile-f0.30-off {"calls":96,"tris":237116,"sun":[0.588,0.705,-0.397],"key":"-76,39"}
+close-mobile-f0.30 {"calls":96,"tris":238516,"sun":[0.588,0.705,-0.397],"key":"-76,39"}
+close-mobile-f0.30-off {"calls":95,"tris":235996,"sun":[0.588,0.705,-0.397],"key":"-76,39"}
+corridor-mobile-f0.90 {"calls":93,"tris":241684,"sun":[-0.951,0.268,-0.151],"key":"96,17"}
+corridor-mobile-f0.90-off {"calls":92,"tris":239164,"sun":[-0.951,0.268,-0.151],"key":"96,17"}
+close-mobile-f0.90 {"calls":97,"tris":241336,"sun":[-0.951,0.268,-0.151],"key":"96,17"}
+close-mobile-f0.90-off {"calls":96,"tris":238816,"sun":[-0.951,0.268,-0.151],"key":"96,17"}

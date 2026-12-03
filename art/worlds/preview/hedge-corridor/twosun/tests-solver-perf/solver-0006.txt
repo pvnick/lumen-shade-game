@@ -1,0 +1,1 @@
+{"default":{"ok":true,"exp":34224,"minM":"5","endF":0.541},"margin10":{"ok":true,"exp":34016,"minM":"13","endF":0.544},"margin25":{"ok":true,"exp":33613,"minM":"33","endF":0.544},"palms":["hedgeShadeS:hedgeS","hedgeShadeN:hedgeN","driftHedgeShade:driftHedgeW"],"palmTris":["hedgeShadeS:66","hedgeShadeN:66","driftHedgeShade:66"]}

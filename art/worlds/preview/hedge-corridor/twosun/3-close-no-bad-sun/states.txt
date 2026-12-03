@@ -1,0 +1,10 @@
+oak rest: evil act=false i=0.00 y=0.34 | stileOak:idle meadowOak:idle hedgeShadeS:idle hedgeShadeN:idle
+hedge rest: evil act=false i=0.00 y=0.34 | stileOak:idle meadowOak:idle hedgeShadeS:idle hedgeShadeN:idle
+oak t=2s: evil act=false i=0.00 y=0.34 | stileOak:idle meadowOak:idle hedgeShadeS:idle hedgeShadeN:idle
+oak t=5.3s: evil act=false i=0.00 y=0.34 | stileOak:idle meadowOak:idle hedgeShadeS:idle hedgeShadeN:idle
+oak t=7.3s: evil act=false i=0.00 y=0.34 | stileOak:idle meadowOak:idle hedgeShadeS:idle hedgeShadeN:idle
+oak t=11s: evil act=false i=0.00 y=0.34 | stileOak:idle meadowOak:idle hedgeShadeS:idle hedgeShadeN:idle
+hedge t=2s: evil act=false i=0.00 y=0.34 | stileOak:idle meadowOak:idle hedgeShadeS:idle hedgeShadeN:idle
+hedge t=5.3s: evil act=false i=0.00 y=0.34 | stileOak:idle meadowOak:idle hedgeShadeS:idle hedgeShadeN:idle
+hedge t=7.3s: evil act=false i=0.00 y=0.34 | stileOak:idle meadowOak:idle hedgeShadeS:idle hedgeShadeN:idle
+[]

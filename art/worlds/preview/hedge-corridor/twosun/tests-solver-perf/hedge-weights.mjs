@@ -1,0 +1,12 @@
+import puppeteer from 'puppeteer-core';
+const [port, tier='high'] = process.argv.slice(2);
+const b = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', protocolTimeout: 300000, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] });
+const p = await b.newPage(); await p.setViewport({ width: 640, height: 360 });
+await p.goto(`http://127.0.0.1:${port}/game/?capture&q=${tier}`, { timeout: 300000 });
+await p.waitForFunction('window.__game&&__game.startGame', { timeout: 180000 });
+await p.evaluate(() => { __game.startGame(1); try { __game.hideCard() } catch (e) {} });
+await p.waitForFunction("__game.K.lib && __game.K.lib.has('Bush')", { timeout: 120000 });
+await new Promise(r => setTimeout(r, 3000));
+const rows = await p.evaluate(() => { const G=__game, W=G.world; const out=[]; const h = W.zoneScatterFootprints.filter(f=>/hedge/i.test(f.zone)); out.push('n='+h.length+' h '+[...new Set(h.map(f=>f.h.toFixed(2)))].join(',')+' r '+[...new Set(h.map(f=>f.r.toFixed(2)))].join(','));
+ for (const f of [0.1,0.2,0.26,0.3,0.4,0.5,0.6,0.7,0.8,0.9]) { G.setTime(f); G.frame(3,false); const ss=W.fingers.sunShade; ss.update(); const e=W.v7.evilSun; const wt=ss.weights; out.push(f+' G.y='+G.K.sunDir.y.toFixed(2)+' G.x='+G.K.sunDir.x.toFixed(2)+' evil act='+e.active+' int='+e.curIntensity.toFixed(2)+' E=('+e.dir.x.toFixed(2)+','+e.dir.y.toFixed(2)+','+e.dir.z.toFixed(2)+') wg='+wt.wg.toFixed(2)+' we='+wt.we.toFixed(2)+' o='+wt.o.map(v=>v.toFixed(2))); } return out; });
+console.log(rows.join('\n')); await b.close();

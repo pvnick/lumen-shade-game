@@ -1,4 +1,4 @@
-# L1 hedges: leafy bushes, pink azaleas, no base + linger fingers, sun-driven baseline shade (patches 0001 to 0004)
+# L1 hedges: leafy bushes, pink azaleas, no base + linger fingers, sun-driven baseline shade, drain, two-sun shade, plain resting pools (patches 0001 to 0006)
 
 A `git format-patch` stack on `origin/l1-shade-fingers` `3b57ec3` (stamp of preview `6d95468`, which already has the shade recolour and oak/cloud). Apply 0001, 0002, 0003, then 0004. `git apply --check` of 0001 is clean on 3b57ec3; 0002 is clean on 0001; 0003 is clean on 0002 (result = commit 85ef8cf); 0004 is clean on 0003 (result = commit 4fd3da3). Do **not** push these to `l1-shade-fingers`, `main`, or live — Coder puts them on the preview.
 
@@ -74,6 +74,30 @@ The no-base look stays: no slab, rim, pad, platform or curtain comes back, and t
 From the corridor and close cameras, which look north, the sun is behind the camera at both times, so most of the baseline falls behind the hedges and is hard to see; the overhead shots show it clearly. The overhead shots hide the moving cloud so its shadow doesn't cover the hedges. Linger shots are at midday with the cloud hidden and the meter pinned.
 
 Perf: +1 draw call and +2,520 tris in every view and tier (`perf_compare.md`). Tests on `4fd3da3`: `tests/orbit-sky.mjs` RESULT PASS, `tests/movers.mjs` RESULT PASS, `tests/l1-fingers.mjs` ALL PASS.
+
+## Change (0005, 2 files) — the baseline hedge shade drains
+
+Paul (4:56 PM): "Why doesnt it drain Foto? All shade should drain foto." 0004's baseline was a picture only (no zone). 0005 tests the SAME capsules analytically (`hedgeSunShade.hit`) and exposes them to the zone query (`w.extraShade`, `game/movers.js zoneAt`, after the real zones) as `hit: 'shade'`. Live play, `expAt` and the solver all see it: sun 0, ordinary-shade rate, exactly like an oak's drawn shadow (-21 /s at the preview's current rules, same as the oak; +28.85 /s in sun). Lamp wards and safe light never reach `zoneAt`, so they still win (measured +37.3 /s inside a lamp ward standing in hedge shade). Hedge wall zones are untouched lethal walls.
+
+## Change (0006, 4 files) — two-sun shade, plain resting pools, tendrils only close AND bad sun up
+
+Paul, Dec 3 (4:57 to 5:55 PM).
+
+**Two-sun offset** (`hedgeSunShade.run` in `game/l1-fingers.js`): `o = w_g * (-G_xz / G_y) + w_e * (E_xz / E_y)` per metre of height; a bush's capsule tip is `h * 0.85 * o` from its base; capped at `maxRun` 3.6 per metre.
+- G = `K.sunDir` (live good sun). E = `w.v7.evilSun.dir` (live evil sun, `evilState` in `game/movers.js`).
+- `w_g = smoothstep(0.02, 0.14, G.y)`. `w_e = ladder * evilState.curIntensity * smoothstep(0.04, 0.14, E.y)` when `evilState.active`, else 0. `curIntensity` and `active` are the evil sun's own window (f 0.24 to 0.96), pendulum intensity and trigger, exactly what `evilAt()` uses. `ladder` is the room ladder the sky uses for how present the counter-sun is: hidden 0, faint 0.2, smudge 0.45, full 1 (`def.rooms counterSunMode`; the hedges are in `act2_hedges` = smudge, so `w_e` tops out at 0.45 there).
+- Grazing / down suns fade through the weights, and `G_y` / `E_y` are floored at 0.12 / 0.3 in the denominator, so nothing explodes.
+- Drawn and drain use the same capsules: `hedge-consistency.mjs` compares the painted mask with `hit()` on a 0.25 m grid at 8 times of day: 0 drawn-not-drain, 0 drain-not-drawn outside the ~4% soft edge band (`tests-solver-perf/consistency.txt`). Weights and offsets by time: `weights.txt`.
+
+**Resting shade is a plain pool.** The five oaks (stile, spine, intro, meadow, act3S) rest as a round soft pool (`pool: { r: 3.1 }`, new `buildHand2` lobe) with `lens` 0; the hedges rest as the baseline shade plus a tiny hidden palm. No finger lobes at rest anywhere (except `act3N`, a wall-kind static hand with no linger; left as is).
+
+**Tendrils grow out of that shade only when Foto lingers close AND the bad sun is up.** `game/main.js` passes `evilUp = day && evilState.active && curIntensity > 0 && E.y > 0.04` (it used to be just "is day"). The stir / close / hold / retract machine and its timings are unchanged; a stir retracts if the bad sun leaves mid-grow. Five-finger hands come from a per-source `reach` pose (`game/fingers.js`: palm / finger params, root and ignore list worn while stirring / closing): the oaks reuse their old finger lengths, the hedges get an oak-style hand rooted under the bushes (own hedge box ignored) so five fingers read in the 6 m corridor.
+
+**What is not literally Paul's physics.** The tendrils reach from a fixed root toward Foto (like an oak's); only the baseline pool follows `o`. The oak pools are static (not sun-driven). The evil term is 0.45 (smudge room), not 1.
+
+**Gameplay / solver.** `tests-solver-perf/solver-*.txt`: L1 still solves at default, margin 10 and margin 25. Min meter along the found route: default 5 (base 10), margin 10 -> 13 (base 20), margin 25 -> 33 (base 25); end time f 0.541 / 0.544 / 0.544 (base 0.540 / 0.543 / 0.544). The oak pools shrink every oak's static shade footprint (old rest fingers were 3.4 to 15.6 m long; `introOak` / `act3S` were authored as long shadow walls and are now 3.1 m pools until they reach), which opens more ground. The hedge baseline and the 0005 drain move with the suns, so the solver sees time-varying shade there.
+
+**Shots** (`art/worlds/preview/hedge-corridor/twosun/`): `1-resting-no-tendrils/` (oak + hedge at rest), `2-tendrils-close-and-bad-sun-up/` (f 0.60, evil sun up: oak and hedge tendrils; `states.txt`), `3-close-no-bad-sun/` (f 0.50, Foto close and still for 11 s while the evil sun is in its off phase: nothing grows; `states.txt`), `4-two-sun-shade-high|mobile/` (corridor / close / overhead at good-sun-only f 0.20 / 0.50 and evil-present f 0.30 / 0.90; `*-red` frames paint the shade red to show its direction), `5-drain/` (HUD proof from 0005). Perf (`tests-solver-perf/perf-on-vs-off.txt`): +1 draw call and +2,520 tris versus the no-base pass, same as 0004; the mask repaint is under 1 ms CPU. Tests on 0006: `orbit-sky` PASS, `movers` PASS, `l1-fingers` ALL PASS (one assertion changed: the static drawn == drain sampling treats the baseline shade `hedgeSunShade` as not a finger zone).
 
 ## Asset and license
 

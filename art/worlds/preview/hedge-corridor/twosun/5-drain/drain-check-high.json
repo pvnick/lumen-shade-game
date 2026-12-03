@@ -1,0 +1,310 @@
+[
+ {
+  "label": "hedge f0.13",
+  "f": 0.13,
+  "before_hook_off": {
+   "at": [
+    -11.21,
+    180.79
+   ],
+   "zone": null,
+   "lamp": false,
+   "status": "sun",
+   "meter0": 62,
+   "meter1": 92,
+   "perSec": 30,
+   "state": "play",
+   "drawnHit": true,
+   "exp": 1,
+   "px": [
+    -11.21,
+    180.79
+   ]
+  },
+  "sun": [
+   0.91,
+   0.361,
+   -0.203
+  ],
+  "info": {
+   "nHit": 6800,
+   "nShadeZone": 1894,
+   "insideMargin": 3,
+   "outsideMargin": 0.5
+  },
+  "inside": {
+   "at": [
+    -11.21,
+    180.79
+   ],
+   "zone": "hedgeSunShade",
+   "lamp": false,
+   "status": "shade",
+   "meter0": 58.6,
+   "meter1": 37.6,
+   "perSec": -21,
+   "state": "play",
+   "drawnHit": true,
+   "exp": 1,
+   "px": [
+    -11.21,
+    180.79
+   ]
+  },
+  "outside": {
+   "at": [
+    -11.46,
+    177.54
+   ],
+   "zone": null,
+   "lamp": false,
+   "status": "sun",
+   "meter0": 59.7,
+   "meter1": 88.55,
+   "perSec": 28.85,
+   "state": "play",
+   "drawnHit": false,
+   "exp": 1,
+   "px": [
+    -11.46,
+    177.54
+   ]
+  },
+  "insideCell": [
+   -11.214169685706135,
+   180.78720734512842
+  ],
+  "outsideCell": [
+   -11.464169685706135,
+   177.53720734512842
+  ]
+ },
+ {
+  "label": "hedge f0.4",
+  "f": 0.4,
+  "before_hook_off": {
+   "at": [
+    2.79,
+    166.04
+   ],
+   "zone": null,
+   "lamp": false,
+   "status": "sun",
+   "meter0": 62,
+   "meter1": 92,
+   "perSec": 30,
+   "state": "play",
+   "drawnHit": true,
+   "exp": 1,
+   "px": [
+    2.79,
+    166.04
+   ]
+  },
+  "sun": [
+   0.291,
+   0.834,
+   -0.47
+  ],
+  "info": {
+   "nHit": 5822,
+   "nShadeZone": 1851,
+   "insideMargin": 2.61,
+   "outsideMargin": 0.5
+  },
+  "inside": {
+   "at": [
+    2.79,
+    166.04
+   ],
+   "zone": "hedgeSunShade",
+   "lamp": false,
+   "status": "shade",
+   "meter0": 58.6,
+   "meter1": 37.6,
+   "perSec": -21,
+   "state": "play",
+   "drawnHit": true,
+   "exp": 1,
+   "px": [
+    2.79,
+    166.04
+   ]
+  },
+  "outside": {
+   "at": [
+    0.04,
+    165.04
+   ],
+   "zone": null,
+   "lamp": false,
+   "status": "sun",
+   "meter0": 59.7,
+   "meter1": 88.55,
+   "perSec": 28.85,
+   "state": "play",
+   "drawnHit": false,
+   "exp": 1,
+   "px": [
+    0.04,
+    165.04
+   ]
+  },
+  "insideCell": [
+   2.7858303142938645,
+   166.03720734512842
+  ],
+  "outsideCell": [
+   0.03583031429386452,
+   165.03720734512842
+  ]
+ },
+ {
+  "label": "oak ordinary shade f0.40",
+  "f": 0.4,
+  "before_hook_off": null,
+  "sun": [
+   0.308,
+   0.829,
+   -0.467
+  ],
+  "info": {},
+  "inside": {
+   "at": [
+    9.04,
+    150.54
+   ],
+   "zone": "fingersMeadowOak",
+   "lamp": false,
+   "status": "shade",
+   "meter0": 58.6,
+   "meter1": 37.6,
+   "perSec": -21,
+   "state": "play",
+   "drawnHit": false,
+   "exp": 1,
+   "px": [
+    9.04,
+    150.54
+   ]
+  },
+  "outside": null,
+  "insideCell": [
+   9.035830314293865,
+   150.53720734512842
+  ],
+  "outsideCell": null
+ },
+ {
+  "label": "oak ordinary shade f0.13",
+  "f": 0.13,
+  "before_hook_off": null,
+  "sun": [
+   0.917,
+   0.347,
+   -0.195
+  ],
+  "info": {},
+  "inside": {
+   "at": [
+    9.04,
+    150.54
+   ],
+   "zone": "fingersMeadowOak",
+   "lamp": false,
+   "status": "shade",
+   "meter0": 58.6,
+   "meter1": 37.6,
+   "perSec": -21,
+   "state": "play",
+   "drawnHit": false,
+   "exp": 1,
+   "px": [
+    9.04,
+    150.54
+   ]
+  },
+  "outside": null,
+  "insideCell": [
+   9.035830314293865,
+   150.53720734512842
+  ],
+  "outsideCell": null
+ },
+ {
+  "label": "hedge shade inside lamp ward f0.85",
+  "f": 0.85,
+  "before_hook_off": null,
+  "sun": [
+   -0.892,
+   0.394,
+   -0.222
+  ],
+  "info": {
+   "nHitInLamp": 53
+  },
+  "inside": {
+   "at": [
+    -4.46,
+    178.04
+   ],
+   "zone": "hedgeSunShade",
+   "lamp": true,
+   "status": "lamp",
+   "meter0": 62.67,
+   "meter1": 100,
+   "perSec": 37.33,
+   "state": "play",
+   "drawnHit": true,
+   "exp": 2,
+   "px": [
+    -4.46,
+    178.04
+   ]
+  },
+  "outside": null,
+  "insideCell": [
+   -4.4641696857061355,
+   178.03720734512842
+  ],
+  "outsideCell": null
+ },
+ {
+  "label": "hedge shade inside lamp ward f0.80",
+  "f": 0.8,
+  "before_hook_off": null,
+  "sun": [
+   -0.81,
+   0.511,
+   -0.288
+  ],
+  "info": {
+   "nHitInLamp": 12
+  },
+  "inside": {
+   "at": [
+    -2.46,
+    174.29
+   ],
+   "zone": "hedgeSunShade",
+   "lamp": true,
+   "status": "lamp",
+   "meter0": 62.67,
+   "meter1": 100,
+   "perSec": 37.33,
+   "state": "play",
+   "drawnHit": true,
+   "exp": 2,
+   "px": [
+    -2.46,
+    174.29
+   ]
+  },
+  "outside": null,
+  "insideCell": [
+   -2.4641696857061355,
+   174.28720734512842
+  ],
+  "outsideCell": null
+ }
+]

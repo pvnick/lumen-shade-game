@@ -1,0 +1,96 @@
+From 8ec2615e0f2ce72672ee4888b670e4af39060988 Mon Sep 17 00:00:00 2001
+From: Lumen-Art-Bot <art-bot@lumen.local>
+Date: Thu, 3 Dec 2026 17:08:18 -0500
+Subject: [PATCH 5/6] L1 hedges: the sun-driven baseline shade drains Foto as
+ ordinary shade (hedgeS/hedgeN/driftHedgeW only)
+
+The painted capsules are now also tested analytically (same base -> tip segments, same body radius) and exposed to the zone query
+(w.extraShade, movers.js zoneAt) as hit 'shade', so live play, expAt and the solver all see it: sun counts 0, ordinary shade rate,
+exactly like an oak's drawn shadow. Walls, other zones and lamp / safe light still win (lamp wards never reach zoneAt).
+---
+ game/l1-fingers.js | 40 ++++++++++++++++++++++++++++++++++++++--
+ game/movers.js     |  3 +++
+ 2 files changed, 41 insertions(+), 2 deletions(-)
+
+diff --git a/game/l1-fingers.js b/game/l1-fingers.js
+index fffd231..a3539f4 100644
+--- a/game/l1-fingers.js
++++ b/game/l1-fingers.js
+@@ -168,7 +168,7 @@ export function attachL1Fingers(K, w, def) {
+ // redrawn only when the sun has moved) and drawn on ONE terrain-hugging grid with the same colour / alpha uniforms as the
+ // ShadeFingers mesh (the oaks' ordinary grey-green shadow). It sits just under the finger hands and is depth-tested
+ // against them, so a linger hand on top never double-darkens. Visual only: it is not a zone and does not drain.
+-export const HEDGE_SUN_SHADE = { zones: ['hedgeS', 'hedgeN', 'driftHedgeW'], pxPerM: 4, maxRun: 3.6, margin: 1.0, grid: 1.25 };
++export const HEDGE_SUN_SHADE = { zones: ['hedgeS', 'hedgeN', 'driftHedgeW'], pxPerM: 4, maxRun: 3.6, margin: 1.0, grid: 1.25, drainMinSun: 0.06 };
+ export function hedgeSunShade(K, w, def, runtime, cfg = HEDGE_SUN_SHADE) {
+   const { THREE } = K;
+   if (!THREE || typeof document === 'undefined' || !K.sunDir) return null;
+@@ -261,6 +261,42 @@ export function hedgeSunShade(K, w, def, runtime, cfg = HEDGE_SUN_SHADE) {
+     }
+     st.tex.needsUpdate = true;
+   }
++  // ---- drain: the SAME capsules the mask paints (body radius f.r * 0.92, base -> tip along -sunDir), tested analytically.
++  // Hooked into the world's zone query (movers.js zoneAt via w.extraShade), so live play, the solver and expAt all see the
++  // same time-varying ordinary shade (hit 'shade': sun counts as 0, rate rules.shade, exactly like an oak's drawn shadow).
++  let fpsC = null, bbox = null, hk = null, hox = 0, hoz = 0, hOn = false;
++  function footprints() {
++    if (fpsC && fpsC.length) return fpsC;
++    fpsC = (w.zoneScatterFootprints || []).filter(f => cfg.zones.includes(f.zone));
++    if (fpsC.length) {
++      let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
++      for (const f of fpsC) { x0 = Math.min(x0, f.x - f.r); x1 = Math.max(x1, f.x + f.r); z0 = Math.min(z0, f.z - f.r); z1 = Math.max(z1, f.z + f.r); }
++      const m = Math.max(...fpsC.map(f => f.h)) * cfg.maxRun + 0.5;
++      bbox = [x0 - m, z0 - m, x1 + m, z1 + m];
++    }
++    return fpsC;
++  }
++  const DRAIN_PAD = 0.12;   // the painted edge is a soft ramp just outside the body radius; drain stops at its visible middle
++  function hit(lx, lz) {
++    const f0 = footprints();
++    if (!f0.length || lx < bbox[0] || lx > bbox[2] || lz < bbox[1] || lz > bbox[3]) return false;
++    const sd = K.sunDir;
++    if (!(sd.y > cfg.drainMinSun)) return false;
++    const k = sd.x * 1e4 + sd.y * 1e2 + sd.z;
++    if (k !== hk) { hk = k; const o = run(); hOn = !!o; hox = o ? o[0] : 0; hoz = o ? o[1] : 0; }
++    if (!hOn) return false;
++    for (const f of f0) {
++      const ax = f.x, az = f.z, bx = f.x + hox * f.h * 0.85, bz = f.z + hoz * f.h * 0.85;
++      const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz;
++      const t = l2 > 1e-9 ? Math.max(0, Math.min(1, ((lx - ax) * dx + (lz - az) * dz) / l2)) : 0;
++      const r = f.r * 0.92 + DRAIN_PAD;
++      const ex = lx - (ax + dx * t), ez = lz - (az + dz * t);
++      if (ex * ex + ez * ez < r * r) return true;
++    }
++    return false;
++  }
++  w.extraShade = (px, pz) => hit(px - OX, pz - OZ);
++
+   function update() {
+     if (!st) { if (tries++ > 600 || !init()) return; }
+     const o = run();
+@@ -270,7 +306,7 @@ export function hedgeSunShade(K, w, def, runtime, cfg = HEDGE_SUN_SHADE) {
+     if (key === lastKey) return;
+     lastKey = key; paint(o);
+   }
+-  return { update, get mesh() { return st && st.mesh; }, get state() { return st ? { n: st.fps.length, rect: [st.x0, st.z0, st.x1, st.z1], px: [st.W, st.H], key: lastKey } : null; } };
++  return { update, hit, hitWorld: (x, z) => hit(x - OX, z - OZ), get mesh() { return st && st.mesh; }, get state() { return st ? { n: st.fps.length, rect: [st.x0, st.z0, st.x1, st.z1], px: [st.W, st.H], key: lastKey } : null; } };
+ }
+ 
+ // Cutscene-only sky sprites (concept L1-B): the evil sun as a black disc with a thin violet rim and a few sharp dark
+diff --git a/game/movers.js b/game/movers.js
+index c9a96b9..7b4af64 100644
+--- a/game/movers.js
++++ b/game/movers.js
+@@ -2507,6 +2507,9 @@ export function attachV7(K, w) {
+     const ecl = eclipseAt(t);
+     const z1 = zones ? zones.query(p, t, sw, ecl, ecl ? eclipseSwell : 0) : null;
+     const z2 = drainZoneMovers.length ? drainZoneAt(p, t) : null;
++    // l1-shade-fingers: the hedges' sun-driven baseline shade (w.extraShade, l1-fingers.js) is ordinary shade like an oak's
++    // drawn shadow; any zone (wall, shade, drain mover) at the same point wins.
++    if (!z1 && !z2 && w.extraShade && w.extraShade(p.x, p.z)) return { hit: 'shade', staticWall: false, zoneId: 'hedgeSunShade' };
+     if (!z1) return z2;
+     if (!z2) return z1;
+     if (z1.hit === 'wall') {
+-- 
+2.47.3
+
