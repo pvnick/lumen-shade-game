@@ -1,0 +1,14 @@
+import puppeteer from 'puppeteer-core';
+const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:'new',protocolTimeout:0,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox','--autoplay-policy=no-user-gesture-required']});
+const p=await b.newPage(); await p.goto('https://lumen-shade-game.pvnick.workers.dev/?fast&norender&autoplay&level=v7-first-light',{waitUntil:'load'}); await p.waitForFunction('window.__game&&__game.step');
+const r=await p.evaluate(()=>{const G=__game,OX=21000; G.hideCard(); const L0=(G.sfxLog||[]).length; const mark=[]; const m=s=>mark.push([s,(G.sfxLog||[]).length,+G.clockT.toFixed(1)]);
+ const tp=(x,z)=>{G.teleport(OX+x,G.groundAt(OX+x,z)+0.05,z); G.step(1/30,3);};
+ G.setTime(0.12); tp(0,33); m('brook'); G.yaw=Math.PI; G.keys.KeyW=true; G.step(1/30,8); G.jump(); G.step(1/30,40); G.keys.KeyW=false;
+ tp(0,43); m('log1'); G.keys.KeyW=true; G.step(1/30,14); G.jump(); G.step(1/30,40); G.keys.KeyW=false;
+ tp(2.4,58.3); m('latch'); G.press('interact'); G.step(1/30,90); m('latch again'); G.press('interact'); G.step(1/30,30);
+ G.world.sw[0]=1; G.setTime(0.4); tp(-7.5,192.4); m('bell'); G.press('interact'); G.step(1/30,90);
+ tp(-7.5,186.5); m('ditch jump'); G.yaw=Math.PI; G.keys.KeyW=true; G.step(1/30,8); G.jump(); G.step(1/30,40); G.keys.KeyW=false;
+ tp(0,243); m('knoll'); G.keys.KeyW=true; G.step(1/30,60); G.keys.KeyW=false; m('end');
+ const log=(G.sfxLog||[]).slice(L0).map(e=>typeof e==='object'?[e.name||e.n||e.id||JSON.stringify(e).slice(0,40), +(e.t??e.time??0).toFixed?.(2)]:e);
+ return {mark,log:log.slice(0,200), sample:(G.sfxLog||[]).slice(-2)};});
+console.log(JSON.stringify(r.mark)); console.log(JSON.stringify(r.sample)); console.log(JSON.stringify(r.log)); await b.close();

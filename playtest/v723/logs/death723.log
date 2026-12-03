@@ -1,0 +1,6 @@
+AUTO {"panel":0.6,"auto":3.517,"fromPanel":2.917,"hint":"Foto rekindles at the Dawn Shrine (the gate, the bell and the sun stay as they were). Press E to wait for the next window.","levers":false,"text":"Foto went dark The shade drank the last of his light. Foto will rekindle at the Dawn Shrine. Rekindle"}
+INPUT space {"panelAtSec":0.6,"playAtSecFromPanel":0.017,"playSteps":1,"worked":true,"hint":"Foto rekindles at the Dawn Shrine (the gate, the bell and the sun stay as they were). Press E to wait for the next window.","leverMention":false,"pos":[21001.4,10.4],"wallMsToAct":109}
+INPUT enter {"panelAtSec":0.6,"playAtSecFromPanel":0.017,"playSteps":1,"worked":true,"hint":"Foto rekindles at the Dawn Shrine (the gate, the bell and the sun stay as they were). Press E to wait for the next window.","leverMention":false,"pos":[21001.4,10.4],"wallMsToAct":15}
+INPUT tap {"panelAtSec":0.6,"playAtSecFromPanel":0,"playSteps":0,"worked":true,"hint":"The shade drank the last of his light.","leverMention":false,"pos":[21001.4,10.4],"wallMsToAct":6}
+UMBRAL {"diedAtSec":null,"panelAtSecFromDeath":null,"text":"Foto went dark The shade drank the last of his light. Foto will rekindle at the Dawn Shrine. Rekindle","hint":"","leverMention":false}
+wrote death723.json

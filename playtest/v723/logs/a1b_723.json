@@ -1,0 +1,30 @@
+{
+ "plain+clickPlay": {
+  "beforePlay": 15,
+  "total": 22,
+  "dupes": [
+   "Gate_Pasture.glb",
+   "Gate_Sluice.glb",
+   "Cloud_Puff.glb",
+   "Fence_Meadow.glb",
+   "Log_Oak.glb",
+   "Hedge_Row.glb",
+   "Cloud_Bank.glb"
+  ],
+  "state": "play"
+ },
+ "deeplink+clickPlay": {
+  "beforePlay": 15,
+  "total": 22,
+  "dupes": [
+   "Gate_Pasture.glb",
+   "Gate_Sluice.glb",
+   "Cloud_Puff.glb",
+   "Fence_Meadow.glb",
+   "Log_Oak.glb",
+   "Hedge_Row.glb",
+   "Cloud_Bank.glb"
+  ],
+  "state": "play"
+ }
+}

@@ -1,0 +1,73 @@
+{
+ "rest-linger loop 2.2-5.0": {
+  "fit": {
+   "window": [
+    2.345,
+    5.145
+   ],
+   "weights_db": {
+    "music": -14.5,
+    "amb": -20.4,
+    "air": -16.6,
+    "birds": -14.5
+   },
+   "fit_err_db_rms": 0.79
+  },
+  "stem_LUFS": {
+   "music": -37.7,
+   "amb": -43.7,
+   "air": -41.2,
+   "birds": -40.4
+  },
+  "beds_LUFS": -38.6,
+  "sum_LUFS": -35.4,
+  "measured_LUFS": -34.8,
+  "beds_minus_music_LU": -0.9
+ },
+ "hold-E rest loop 8.8-11.8": {
+  "fit": {
+   "window": [
+    8.945,
+    11.945
+   ],
+   "weights_db": {
+    "music": -13.3,
+    "amb": -20.4,
+    "air": -17.4
+   },
+   "fit_err_db_rms": 2.29
+  },
+  "stem_LUFS": {
+   "music": -34.0,
+   "amb": -43.6,
+   "air": -41.8
+  },
+  "beds_LUFS": -39.6,
+  "sum_LUFS": -34.0,
+  "measured_LUFS": -33.0,
+  "beds_minus_music_LU": -5.6
+ },
+ "walking loop 16.1-20.1": {
+  "fit": {
+   "window": [
+    16.245,
+    20.245
+   ],
+   "weights_db": {
+    "music": -11.9,
+    "amb": -12.2,
+    "birds": -29.8
+   },
+   "fit_err_db_rms": 2.69
+  },
+  "stem_LUFS": {
+   "music": -30.2,
+   "amb": -34.0,
+   "birds": -53.6
+  },
+  "beds_LUFS": -34.0,
+  "sum_LUFS": -29.8,
+  "measured_LUFS": -29.0,
+  "beds_minus_music_LU": -3.8
+ }
+}
