@@ -616,7 +616,7 @@ export function createShadeFingers(K, w, cfg) {
     const R = s.rest, dx = tgt[0] - R.cx, dz = tgt[1] - R.cz, d = Math.hypot(dx, dz), dir = Math.atan2(dz, dx);
     const reach = Math.max(1.2, d - baseDist(R));
     // the hand opens around Foto: index / ring fingers pass beside him, the middle finger stops short of him
-    const splay = Math.min(1.15, Math.max(R.splay, 2 * Math.asin(Math.min(0.95, 1.15 / reach))));
+    const splay = Math.min(R.maxSplay ?? 1.15, Math.max(R.splay, 2 * Math.asin(Math.min(0.95, 1.15 / reach))));   // maxSplay: l1-two-sun-shade hedge hands (narrow corridor), unset for every oak
     const pass = reach + 1.3, short = Math.max(1.0, reach - 1.0);
     const lens = [0, 1, 2, 3, 4].map(i => i === 2 ? short : Math.max(pass * (i === 0 || i === 4 ? 0.85 : 1), i === 2 ? 0 : R.lens[i] * 0.85));
     return { ...R, dir, splay, lens, fw: Math.max(R.fw * 1.18, 0.2 * pass), curl: Math.max(R.curl, 0.55), midCurl: 0, shade: 0.9 };

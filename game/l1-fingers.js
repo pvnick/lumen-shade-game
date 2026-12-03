@@ -30,18 +30,20 @@ export const L1_FINGER_SOURCES = [
     rocks: [[-14.2, 219.2], [-14.2, 221.0]] },
   { id: 'act3N',     kind: 'wall', origin: [5.7, 238], palmR: 1.9, linger: false, zone: 'act3UmbralN',
     rest: { dir: PI, palmLen: 1.9, palmW: 1.6, back: 0.6, splay: 0.22, fw: 1.15, lens: [6.4, 8.0, 8.6, 8.0, 6.4], curl: 0.5 } },
+  // l1-two-sun-shade: the hedge palms sit 1.4 m off the hedge face (back 1.3 reaches the bushes), so all five fingers fit
+  // in the corridor between the face, the log and the hold spots; rest pose while the suns cast shade: L1_TWO_SUN_REST.hedgeHand.
   // The three Inked Crossing hedges (hedgeS / hedgeN / driftHedgeW) are dressed like the hero oaks: leafy kit bushes sitting
   // straight on the terrain, NO umbral slab / rim / veil under them (zone visual:false). Their everyday shadow is the
   // sun-driven baseline shade (hedgeSunShade below: direction and length follow K.sunDir). These linger hands rest as a
   // small palm tucked against the hedge face (hidden under the bushes' overhang and the baseline shade) and only grow
   // fingers toward Foto when he stands still, exactly like an oak's. The hedge box is an obstacle, so a hand never covers
   // or passes through the bushes. The hedge zones themselves stay kind 'wall' (drain, solver and telegraph unchanged).
-  { id: 'hedgeShadeS',  kind: 'hedge', origin: [-2.8, 165.4], palmR: 1.9, reachR: 5.0, linger: true, zone: 'fingersHedgeS',
-    rest: { dir: 0,  palmLen: 0.45, palmW: 1.1, back: 0.2, splay: 0.5, fw: 1.25, lens: [0, 0, 0, 0, 0], curl: 1.2 } },
-  { id: 'hedgeShadeN',  kind: 'hedge', origin: [2.8, 168.6], palmR: 1.9, reachR: 5.0, linger: true, zone: 'fingersHedgeN',
-    rest: { dir: PI, palmLen: 0.45, palmW: 1.1, back: 0.2, splay: 0.5, fw: 1.25, lens: [0, 0, 0, 0, 0], curl: 1.2 } },
-  { id: 'driftHedgeShade', kind: 'hedge', origin: [-8.0, 177.8], palmR: 1.9, reachR: 5.0, linger: true, zone: 'fingersDriftHedgeW',
-    rest: { dir: -PI / 2, palmLen: 0.45, palmW: 1.1, back: 0.2, splay: 0.5, fw: 1.2, lens: [0, 0, 0, 0, 0], curl: 1.1 } },
+  { id: 'hedgeShadeS',  kind: 'hedge', origin: [-1.6, 165.4], palmR: 1.9, reachR: 5.0, linger: true, zone: 'fingersHedgeS',
+    rest: { dir: 0,  palmLen: 0.45, palmW: 1.1, back: 1.3, splay: 0.5, fw: 1.25, lens: [0, 0, 0, 0, 0], curl: 1.2 } },
+  { id: 'hedgeShadeN',  kind: 'hedge', origin: [1.6, 168.6], palmR: 1.9, reachR: 5.0, linger: true, zone: 'fingersHedgeN',
+    rest: { dir: PI, palmLen: 0.45, palmW: 1.1, back: 1.3, splay: 0.5, fw: 1.25, lens: [0, 0, 0, 0, 0], curl: 1.2 } },
+  { id: 'driftHedgeShade', kind: 'hedge', origin: [-8.0, 176.6], palmR: 1.9, reachR: 5.0, linger: true, zone: 'fingersDriftHedgeW',
+    rest: { dir: -PI / 2, palmLen: 0.45, palmW: 1.1, back: 1.3, splay: 0.5, fw: 1.2, lens: [0, 0, 0, 0, 0], curl: 1.1 } },
 ];
 // full hand params (centre + own trunk / rocks ignored: a tree's shadow starts at its own bark, no ring around it)
 export function restPose(s) {
@@ -62,7 +64,7 @@ export function restPose(s) {
 export const L1_TWO_SUN_REST = {
   oRef: 1.0, scale: [0.55, 1.45], blend: [0.12, 0.35], minPres: 0.05, qDeg: 2, qScale: 0.04,
   gates: 'follow', gateIds: ['introOak', 'act3S', 'act3N'],
-  hedgeHand: { palmLen: 0.9, palmW: 1.5, back: 0.3, splay: 0.5, fw: 1.2, lens: [2.0, 2.4, 2.6, 2.4, 2.0], curl: 1.2 },
+  hedgeHand: { palmLen: 0.9, palmW: 1.5, back: 1.3, splay: 0.5, fw: 0.9, maxSplay: 0.8, lens: [2.0, 2.4, 2.6, 2.4, 2.0], curl: 1.2 },
 };
 const smooth01 = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 // tw: { o, pres } from twoSunAt for the source's spot -> { key, pose }
@@ -79,7 +81,7 @@ export function sunRest(src, tw, cfg = L1_TWO_SUN_REST) {
   const di = Math.round((base.dir + dd * k) / q), dir = di * q;
   const sc = Math.min(cfg.scale[1], Math.max(cfg.scale[0], L / cfg.oRef));
   const si = Math.round((1 + (sc - 1) * k) / cfg.qScale), scale = si * cfg.qScale;
-  return { key: `${di}|${si}`, pose: { ...base, dir, lens: base.lens.map(v => v * scale) } };
+  return { key: `${di}|${si}|${base.cx},${base.cz}|${base.palmLen},${base.palmW},${base.fw},${base.splay}`, pose: { ...base, dir, lens: base.lens.map(v => v * scale) } };
 }
 
 // Places the tutorial teaches Foto to stand still: lamps (4.5 m ward), sun patches, puzzle waits, latch/bell.
