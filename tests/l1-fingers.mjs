@@ -102,8 +102,10 @@ async function main() {
       // 1. By construction: the GPU buffer holds exactly the zone triangles (static part, same order)
       const drawn = F.drawnTris();
       let k = 0, maxErr = 0, zoneTriVerts = 0;
-      for (const part of F.staticParts) {
+      const parts = F.parts();
+      for (const part of parts) {
         const z = W.v7.zones.list.find(q => q.id === part.id);
+        for (let i = 0; i < part.tris.length; i++) maxErr = Math.max(maxErr, Math.abs(part.tris[i] - z.shape.tris[i]));
         const zt = z.shape.tris;
         zoneTriVerts += zt.length / 2;
         for (let i = 0; i < zt.length; i++, k++) maxErr = Math.max(maxErr, Math.abs(zt[i] - drawn[k]));
@@ -130,7 +132,7 @@ async function main() {
         return !!(h && h.hit === 'shade');
       };
       out.staticSamples = [];
-      for (const part of F.staticParts) {
+      for (const part of parts) {
         const t = part.tris; let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9;
         for (let i = 0; i < t.length; i += 2) { x0 = Math.min(x0, t[i]); x1 = Math.max(x1, t[i]); z0 = Math.min(z0, t[i + 1]); z1 = Math.max(z1, t[i + 1]); }
         out.staticSamples.push(sample(part.id, 4000, (x, z) => drawnHit(drawn, x, z), zoneDrain, [x0 - 1.5, z0 - 1.5, x1 + 1.5, z1 + 1.5]));
@@ -147,9 +149,13 @@ async function main() {
       for (const b of def.colBoxes || []) indep.push((x, z) => Math.abs(x - b.x) < b.w / 2 && Math.abs(z - b.z) < b.d / 2 ? b.id : null);
       for (const c of W.cyls) indep.push((x, z) => Math.hypot(x - (c.x - OX), z - c.z) < c.r ? 'cyl' : null);
       for (const l of W.lamps) indep.push((x, z) => Math.hypot(x - (l.pos.x - OX), z - l.pos.z) < l.r - 0.05 ? 'lampWard:' + l.name : null);
-      const checkObjects = (t) => {
+      // a tree's shadow starts at its own bark: only the source's OWN trunk cylinder and rocks are exempt
+      const srcOf = id => F.sources.find(q => q.id === id);
+      const checkObjects = (t, srcId) => {
         const hits = {}; let pts = 0;
-        const test = (x, z) => { pts++; for (const f of indep) { const id = f(x, z); if (id) { hits[id] = (hits[id] || 0) + 1; return; } } const o = F.obstacles.hitId(x, z, 0); if (o) hits['obst:' + o] = (hits['obst:' + o] || 0) + 1; };
+        const S = srcId ? srcOf(srcId) : null, own = S && S.trunk ? S.trunk : null;
+        const ownCyl = (x, z) => own && Math.hypot(x - own[0], z - own[1]) < own[2] + 0.5;
+        const test = (x, z) => { pts++; const mine = ownCyl(x, z); for (const f of indep) { const id = f(x, z); if (id && !(id === 'cyl' && mine)) { hits[id] = (hits[id] || 0) + 1; return; } } const o = F.obstacles.hitId(x, z, 0); if (o && !(srcId && (o === srcId + '_trunk' || o === srcId + '_rock'))) hits['obst:' + o] = (hits['obst:' + o] || 0) + 1; };
         for (let i = 0; i < t.length; i += 6) {
           const P = [[t[i], t[i + 1]], [t[i + 2], t[i + 3]], [t[i + 4], t[i + 5]]];
           for (const p of P) test(p[0], p[1]);
@@ -159,7 +165,8 @@ async function main() {
         }
         return { pts, hits };
       };
-      out.staticObjects = checkObjects(drawn);
+      out.staticObjects = { pts: 0, hits: {} };
+      for (const part of parts) { const oc = checkObjects(part.tris, part.src); out.staticObjects.pts += oc.pts; for (const k in oc.hits) out.staticObjects.hits[part.src + '>' + k] = oc.hits[k]; }
 
       // 4. Linger: stir telegraph (never drains Foto), close (Foto in shade), and dodge (walk out during the stir)
       const lingerRun = (src, fx, fz, dodge) => {
@@ -194,7 +201,7 @@ async function main() {
               if (zr && !fingerZoneIds.has(zr.zoneId)) continue;
               log.samples++; if (dd !== dr) log.mismatch++;
             }
-            const oc = checkObjects(d.slice(F.staticParts.reduce((a, p) => a + p.tris.length, 0)));
+            const oc = checkObjects(F.parts().find(q => q.src === src).tris, src);
             log.objHits += Object.values(oc.hits).reduce((a, b) => a + b, 0);
           }
         }
@@ -204,9 +211,9 @@ async function main() {
         if (dodge) { log.dodged = log.closeAt == null; log.endPos = [+(G.P.pos.x - OX).toFixed(2), +G.P.pos.z.toFixed(2)]; log.trace = log.trace; }
         return log;
       };
-      out.lingerSpine = lingerRun('spineOak', -4.0, 108, null);
+      out.lingerSpine = lingerRun('spineOak', -2.6, 108, null);
       out.lingerIntro = lingerRun('introOak', -7.5, 147.8, null);
-      out.dodgeSpine = lingerRun('spineOak', -4.0, 108, [1.2, 108]);
+      out.dodgeSpine = lingerRun('spineOak', -2.6, 108, [1.2, 108]);
 
       // 5. Walking past at normal speed never triggers a hand
       reset(0.3); tp(-2.5, 100); G.step(1 / 30, 6); tp(-2.5, 96);
