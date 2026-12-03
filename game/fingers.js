@@ -194,13 +194,13 @@ function fingerFree(pts, w0, obst, ignore) {
 function buildFinger2(out, sx, sz, a, len, w0, curl, obst, ignore, sh) {
   const ds = 0.3;
   let L = len, pts = null;
-  for (let it = 0; it < 6; it++) {
+  for (let it = 0; it < 8; it++) {
     pts = fingerPath(sx, sz, a, L, curl, ds);
     const f = fingerFree(pts, w0, obst, ignore);
     if (f >= 1) break;
     if (f <= 0) return false;
-    L = Math.max(0.5, L * f - 0.2);
-    if (it === 5) { pts = fingerPath(sx, sz, a, L, curl, ds); if (fingerFree(pts, w0, obst, ignore) < 1) return false; }
+    L = Math.max(0.5, L * f - 0.1);
+    if (it === 7) { pts = fingerPath(sx, sz, a, L, curl, ds); if (fingerFree(pts, w0, obst, ignore) < 1) return false; }
   }
   out.L = (out.L || 0) + 1;
   const col = (p) => { const [x, z, h, u] = p, w = w0 * tipWidth(u), nx = -Math.sin(h), nz = Math.cos(h); return [x + nx * w / 2, z + nz * w / 2, x - nx * w / 2, z - nz * w / 2]; };
@@ -503,10 +503,13 @@ export function createShadeFingers(K, w, cfg) {
   }
   // cutscene reach (concept L1-B): five distinct fingers stretch across the grass toward Foto, tips stopping just short
   function cinePose(s, tgt) {
+    // concept L1-B: the hand aims straight down the line from the oak to Foto; every finger is given more length
+    // than it can use and the builder's obstacle refit stops it where the lamp's light begins (the safe ring), so
+    // the tips line up along the edge of the light, pointing at him.
     const R = s.rest, dx = tgt[0] - R.cx, dz = tgt[1] - R.cz, d = Math.hypot(dx, dz), dir = Math.atan2(dz, dx);
-    const reach = Math.max(1.2, d - baseDist(R) - 0.9);
-    const lens = [0.74, 0.92, 1.0, 0.92, 0.74].map(k => Math.max(R.lens[2] * k, reach * k));
-    return { ...R, dir, splay: Math.max(R.splay, 0.6), lens, fw: Math.max(R.fw * 1.15, 0.15 * reach), curl: Math.max(R.curl, 0.85), midCurl: 0, palmLen: R.palmLen + 0.4, palmW: R.palmW * 1.15, shade: 0.9 };
+    const reach = Math.max(1.2, d - baseDist(R));
+    const lens = [0.86, 0.96, 1.0, 0.96, 0.86].map(k => Math.max(R.lens[2] * k, (reach + 1.5) * k));
+    return { ...R, dir, splay: 0.3, lens, fw: Math.max(R.fw * 1.1, 0.14 * reach), curl: 0.45, midCurl: 0, palmLen: R.palmLen + 0.3, palmW: R.palmW * 1.05, shade: 0.9 };
   }
   function build(P) { const o = makeOut(); buildHand2(o, P, obst); return o; }
   function shapeFor(s, P) {

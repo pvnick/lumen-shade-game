@@ -222,7 +222,10 @@ export function makeStileCutscene(K, w, def, fingers) {
     if (!suns) suns = makeCineSuns(THREE, w.group);
     // shotB: steep high view from behind Foto (concept L1-B: Foto by the lamp in front, the oak beyond,
     // the shadow hand reaching across the grass toward him), clear of the cairn eave wall south of the Stile
-    ctl.shotB = { pos: V(g.x - 6.0, g.y + 14.0, g.z + 0.5), look: V((g.x + oak.x) / 2 + 0.5, g.y + 0.2, (g.z + oak.z) / 2) };
+    // pass 3: lower, more like the painting: behind Foto at ~6 m up, looking past the oak toward the horizon
+    const toOak = V(oak.x - g.x, 0, oak.z - g.z).normalize(), sideB = V(-toOak.z, 0, toOak.x);
+    ctl.shotB = { pos: V(g.x, g.y + 7.4, g.z).addScaledVector(toOak, -8.0).addScaledVector(sideB, -2.6),
+      look: V(oak.x, g.y + 0.6, oak.z).addScaledVector(toOak, -0.5).addScaledVector(sideB, -0.6) };
     ctl.cam = { pos: ctl.shotA.pos.clone(), look: ctl.shotA.look.clone() };
     if (K.flashHint) K.flashHint('Something stirs in the west…', 2.4);
   };
