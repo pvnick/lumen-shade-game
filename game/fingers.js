@@ -517,9 +517,9 @@ export function createShadeFingers(K, w, cfg) {
     // right around / just below Foto, so the ground he stands on is under one continuous shadow. Nothing runs on past him.
     // (constants tuned with a top-down raster over four hands and Foto at 4-7.5 m: five fingers readable, the 0.9 m disc around Foto covered)
     const k = Math.min(1.15, Math.max(0.97, R.fw / 1.55));
-    const lens = [reach + 2.81, reach + 2.0, reach + 1.3, reach + 2.0, reach + 2.81];
-    return { ...R, dir, splay: 0.387, lens, ws: [1.09, 1.64, 0.62, 1.64, 1.09].map(v => v * k), fw: R.fw, full: 6, cm: [0.73, 0.985, 1, 0.985, 0.73],
-      curl: 3.24, midCurl: 0, palmLen: R.palmLen + 0.295, palmW: R.palmW * 1.63, shade: 0.35 };
+    const lens = [reach + 3.14, reach + 1.63, reach + 0.99, reach + 1.63, reach + 3.14];
+    return { ...R, dir, splay: 0.364, lens, ws: [1.467, 0.9, 0.7, 0.9, 1.467].map(v => v * k), fw: R.fw, full: 3.72, cm: [0.742, 0.974, 1, 0.974, 0.742],
+      curl: 3.06, midCurl: 0, palmLen: R.palmLen + 0.146, palmW: R.palmW * 1.023, shade: 0.35 };
   }
   // cutscene reach (concept L1-B): five distinct fingers stretch across the grass toward Foto, tips stopping just short
   function cinePose(s, tgt) {
@@ -584,7 +584,7 @@ export function createShadeFingers(K, w, cfg) {
       // hand closes over him, as before
       const q = lerpHand(A, B, Math.pow(ease(clamp01(s.p)), 1.5));
       pose.ws = q.ws; pose.full = q.full; pose.palmW = q.palmW;
-      pose.lens = lerpHand(A, B, Math.pow(ease(clamp01(s.p)), 0.9)).lens;
+      pose.lens = lerpHand(A, B, Math.pow(ease(clamp01(s.p)), 0.6)).lens;
     }
     else if (s.st === 'hold') pose = closePose(s, s.target);
     else if (s.st === 'retract') {
@@ -594,7 +594,7 @@ export function createShadeFingers(K, w, cfg) {
       // released at the same moment as before (drain timing unchanged)
       // (a far Foto lets go a little later than a near one: the long reach keeps the same drain window as before)
       const dT = s.target ? Math.hypot(s.target[0] - s.rest.cx, s.target[1] - s.rest.cz) : 6.2;
-      const r = lerpHand(A, s.rest, ease(clamp01(s.p * (1.85 - 0.5 * clamp01((dT - 6.2) / 1.2)))));
+      const r = lerpHand(A, s.rest, ease(clamp01(s.p * (1.85 - 1.35 * clamp01((dT - 6.2) / 1.2)))));
       pose.lens = r.lens; pose.palmLen = r.palmLen; pose.palmW = r.palmW; pose.curl = r.curl; pose.splay = r.splay; pose.ws = r.ws; pose.full = r.full; pose.cm = r.cm;
     }
     else pose = s.rest;

@@ -183,25 +183,35 @@ async function main() {
           if (st.st === 'stir' && F.dynHitWorld(G.P.pos.x, G.P.pos.z)) log.stirTouchedFoto++;
           if (F.dynHitWorld(G.P.pos.x, G.P.pos.z)) log.fingerFrames = (log.fingerFrames || 0) + 1;
           if (st.st === 'hold' && log.statusInClosed == null) log.statusInClosed = G.status;
-          if (st.st === 'hold') {   // one continuous shadow: no lit gap on the ground around Foto (3 rings of 12 points, r <= 0.9 m)
+          if (st.st === 'hold') {   // one continuous shadow over the ground Foto stands on, ending just beneath his feet
             log.holdFrames = (log.holdFrames || 0) + 1;
             if (log.holdFrames === 30) {
-              let n = 0, m = 0;
-              for (const r of [0.3, 0.6, 0.9]) for (let a = 0; a < 12; a++) { m++; if (F.dynHitWorld(G.P.pos.x + Math.cos(a / 12 * 6.2832) * r, G.P.pos.z + Math.sin(a / 12 * 6.2832) * r)) n++; }
-              log.holdCover = +(n / m).toFixed(3);
-              // rendered strength (shader alpha of the top layer, as a fraction of the full ink) on the ground at his feet
-              const full = F.alphaFull(), af = [F.alphaAtWorld(G.P.pos.x, G.P.pos.z) / full]; let sum = af[0], cnt = 1, minInner = af[0], minDisc = af[0];
-              for (const r of [0.3, 0.6, 0.9]) for (let a = 0; a < 12; a++) { const v = F.alphaAtWorld(G.P.pos.x + Math.cos(a / 12 * 6.2832) * r, G.P.pos.z + Math.sin(a / 12 * 6.2832) * r) / full; sum += v; cnt++; minDisc = Math.min(minDisc, v); if (r <= 0.6) minInner = Math.min(minInner, v); }
-              // lit gaps beside him in the lower half: across the hand (perpendicular to oak -> Foto), 0.4 .. 1.4 m up from his feet, no
-              // lit run inside the hand's hull may be wider than a slit (0.5 m)
-              { const rs = F.sources.find(q => q.id === src).rest, fx = G.P.pos.x - OX, fz = G.P.pos.z, dd = Math.hypot(fx - rs.cx, fz - rs.cz), ux = (fx - rs.cx) / dd, uz = (fz - rs.cz) / dd; let widest = 0;
-                for (const back of [0.4, 0.8, 1.2, 1.4]) { let first = -1, last = -1, run = 0, w = 0; const row = [];
-                  for (let t = -5; t <= 5.0001; t += 0.05) row.push(F.alphaAt(fx - ux * back - uz * t, fz - uz * back + ux * t) > 0);
-                  first = row.indexOf(true); last = row.lastIndexOf(true);
-                  for (let i = first; i >= 0 && i <= last; i++) { if (!row[i]) run++; else { w = Math.max(w, run); run = 0; } }
-                  widest = Math.max(widest, w * 0.05); }
-                log.widestGap = +widest.toFixed(2); }
+              // frame: a = metres along oak -> Foto (+ = past his feet, away from the oak), t = across the hand
+              const rs = F.sources.find(q => q.id === src).rest, fx = G.P.pos.x - OX, fz = G.P.pos.z, dd = Math.hypot(fx - rs.cx, fz - rs.cz), ux = (fx - rs.cx) / dd, uz = (fz - rs.cz) / dd;
+              const L = (a, t) => [fx + ux * a - uz * t, fz + uz * a + ux * t];
+              const full = F.alphaFull(), al = (a, t) => { const q = L(a, t); return F.alphaAt(q[0], q[1]) / full; };
+              // coverage of the disc around him (rings 0.3 / 0.6 / 0.9, 12 points each), up to 0.3 m past his feet
+              let n = 0, m = 0, sum = al(0, 0), cnt = 1, minInner = sum, minDisc = sum;
+              for (const r of [0.3, 0.6, 0.9]) for (let k = 0; k < 12; k++) {
+                const a = Math.cos(k / 12 * 6.2832) * r, t = Math.sin(k / 12 * 6.2832) * r; if (a > 0.3) continue;
+                m++; const v = al(a, t); if (v > 0) n++; sum += v; cnt++; minDisc = Math.min(minDisc, v); if (r <= 0.6) minInner = Math.min(minInner, v);
+              }
+              log.holdCover = +(n / m).toFixed(3); log.footD = +dd.toFixed(2);
               log.feetAlphaMean = +(sum / cnt).toFixed(3); log.feetAlphaMinInner = +minInner.toFixed(3); log.feetAlphaMinDisc = +minDisc.toFixed(3);
+              // lit gaps beside him in the lower half: across the hand, 0.4 .. 1.4 m up from his feet, no lit run inside the hand's hull wider than a slit
+              let widest = 0;
+              for (const back of [0.4, 0.8, 1.2, 1.4]) { let run = 0, w = 0; const row = [];
+                for (let t = -5; t <= 5.0001; t += 0.05) row.push(al(-back, t) > 0);
+                const first = row.indexOf(true), last = row.lastIndexOf(true);
+                for (let k = first; k >= 0 && k <= last; k++) { if (!row[k]) run++; else { w = Math.max(w, run); run = 0; } }
+                widest = Math.max(widest, w * 0.05); }
+              log.widestGap = +widest.toFixed(2);
+              // no tail / bulb past him: farthest covered point beyond his feet (|t| <= 3 m)
+              let farA = 0; for (let a = 0.05; a <= 2.5; a += 0.05) for (let t = -3; t <= 3.0001; t += 0.1) if (al(a, t) > 0) farA = a;
+              log.belowFeet = +farA.toFixed(2);
+              // five countable fingers: lit slits (>= 5 cm) across the hand 2.4 m above his feet
+              { const row = []; for (let t = -5; t <= 5.0001; t += 0.05) row.push(al(-2.4, t) > 0); const first = row.indexOf(true), last = row.lastIndexOf(true); let run = 0, slits = 0;
+                for (let k = first; k >= 0 && k <= last; k++) { if (!row[k]) run++; else { if (run >= 1) slits++; run = 0; } } log.slits24 = slits; }
             }
           }
           log.maxDynTris = Math.max(log.maxDynTris, st.tris);
@@ -266,7 +276,9 @@ async function main() {
       check(L.closeAt != null && L.closeAt - L.stirAt >= 2.3, `${k}: hand closes only after a >= 2.3 s visible stir (close at ${L.closeAt} s)`);
       check(L.stirTouchedFoto === 0, `${k}: the stirring hand never touches Foto (${L.stirTouchedFoto} frames)`);
       check(L.statusInClosed === 'shade', `${k}: closed hand puts Foto in shade (status ${L.statusInClosed})`);
-      check(L.holdCover >= 0.97, `${k}: closed hand is one continuous shadow over the ground Foto stands on (covered ${L.holdCover} of the 0.9 m disc around him)`);
+      check(L.holdCover >= 0.97, `${k}: closed hand is one continuous shadow over the ground Foto stands on (covered ${L.holdCover} of the 0.9 m disc around him, up to 0.3 m past his feet)`);
+      check(L.belowFeet <= 0.7, `${k}: the shadow ends just beneath his feet, no bulb or tail (farthest covered point ${L.belowFeet} m past his feet)`);
+      check(L.slits24 >= 4, `${k}: five fingers stay countable (${L.slits24} lit slits across the hand 2.4 m above his feet)`);
       check(L.widestGap <= 0.5, `${k}: lit gaps beside Foto in the lower half are slits (widest lit run inside the hand 0.4-1.4 m above his feet: ${L.widestGap} m)`);
       check(L.feetAlphaMean >= 0.85 && L.feetAlphaMinInner >= 0.55, `${k}: the shadow is rendered strongly on the ground at his feet (mean ${L.feetAlphaMean} of full ink over the 0.9 m disc, weakest point within 0.6 m ${L.feetAlphaMinInner}, within 0.9 m ${L.feetAlphaMinDisc})`);
       check(L.samples > 300 && L.mismatch === 0 && (L.boundary || 0) <= 3, `${k}: live drawn == drain on the dynamic buffer (${L.samples} samples, ${L.boundary || 0} on an edge (<5 mm), ${L.mismatch} mismatches ${JSON.stringify(L.mmPts || [])})`);
