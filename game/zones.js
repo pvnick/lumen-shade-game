@@ -650,7 +650,12 @@ export function createZones(K, w, zoneSpecs, origin, ctx, umbralWallBoxes = []) 
   unitQuadGeo.rotateX(-Math.PI / 2);
   const dummy = new THREE.Object3D();
   const fx = K.v7fx || null;
-  const staticWallRects = [];
+  const staticWallItems = [];
+  const umbralVisuals = [];
+  const clipWarnings = [];
+  const recordVis = (id, cx, cz, bw, bd, yaw, kind) => {
+    umbralVisuals.push({ id, x: cx - OX, z: cz - OZ, w: bw, d: bd, yaw: yaw || 0, kind });
+  };
 
   // Build visuals per zone: real V7FX when available, cheap fallback otherwise
   for (const z of list) {
@@ -876,13 +881,14 @@ export function createZones(K, w, zoneSpecs, origin, ctx, umbralWallBoxes = []) 
         const bw = axis === 'x' ? (s.width ?? 4) : Math.max(0.5, r[2] - r[0]);
         const bd = axis === 'x' ? Math.max(0.5, r[3] - r[1]) : (s.width ?? 4);
         if (!z.windows && z.visY === 0) {
-          staticWallRects.push([cx, cz, bw, bd, 0]);
+          staticWallItems.push({ id: z.id, rect: [cx, cz, bw, bd, 0] });
         } else {
           const band = fx.umbralBand([[cx, cz, bw, bd]], { y: z.visY, h: 0.12, veil: 1.5, motes: true });
           w.group.add(band.object);
           z.mesh = band.object;
           z.fxObj = band;
           z.visKind = 'window-band-fx';
+          recordVis(z.id, cx, cz, bw, bd, 0, 'window');
         }
       } else {
         const mesh = new THREE.Mesh(unitQuadGeo, mat);
@@ -898,15 +904,16 @@ export function createZones(K, w, zoneSpecs, origin, ctx, umbralWallBoxes = []) 
         const cx = OX + (s.x ?? 0), cz = OZ + (s.z ?? 0);
         const bw = s.w ?? 2, bd = s.d ?? 2, yaw = s.yaw || 0;
         if (!z.windows) {
-          if (z._terrainY) staticWallRects.push([cx, cz, bw, bd, yaw, z.visY, 0.12]);
-          else if (z.visY === 0) staticWallRects.push([cx, cz, bw, bd, yaw]);
-          else staticWallRects.push([cx, cz, bw, bd, yaw, z.visY, 0.12]);
+          if (z._terrainY) staticWallItems.push({ id: z.id, rect: [cx, cz, bw, bd, yaw, z.visY, 0.12] });
+          else if (z.visY === 0) staticWallItems.push({ id: z.id, rect: [cx, cz, bw, bd, yaw] });
+          else staticWallItems.push({ id: z.id, rect: [cx, cz, bw, bd, yaw, z.visY, 0.12] });
         } else {
           const band = fx.umbralBand([[cx, cz, bw, bd, yaw]], { y: z.visY, h: 0.12, veil: 1.5, motes: true, groundAt: z._terrainY && w.terrain ? (x, zz) => w.terrain.groundAt(x, zz) : null });
           w.group.add(band.object);
           z.mesh = band.object;
           z.fxObj = band;
           z.visKind = 'window-band-fx';
+          recordVis(z.id, cx, cz, bw, bd, yaw, 'window');
         }
       } else {
         const mesh = new THREE.Mesh(unitQuadGeo, mat);
@@ -976,14 +983,15 @@ export function createZones(K, w, zoneSpecs, origin, ctx, umbralWallBoxes = []) 
     if (run0 != null && z1 - run0 >= 0.2) runs.push([x0, run0, x1, z1]);
     return runs;
   };
-  if ((waterAabbs.length || w.terrain) && staticWallRects.length) {
+  if ((waterAabbs.length || w.terrain) && staticWallItems.length) {
     const split = [];
-    for (const r of staticWallRects) {
+    for (const item of staticWallItems) {
+      const r = item.rect;
       const [cx, cz, bw, bd, yaw = 0, ...rest] = r;
-      if (yaw) { split.push(r); continue; }
+      if (yaw) { split.push(item); continue; }
       const x0 = cx - bw * 0.5, z0 = cz - bd * 0.5, x1 = cx + bw * 0.5, z1 = cz + bd * 0.5;
       const overlapsWater = waterAabbs.some(wtr => x0 < wtr[2] && x1 > wtr[0] && z0 < wtr[3] && z1 > wtr[1]);
-      if (!overlapsWater) { split.push(r); continue; }
+      if (!overlapsWater) { split.push(item); continue; }
       let pieces = [[x0, z0, x1, z1]];
       for (const water of waterAabbs) {
         const next = [];
@@ -992,23 +1000,39 @@ export function createZones(K, w, zoneSpecs, origin, ctx, umbralWallBoxes = []) 
       }
       const kept = [];
       for (const p of pieces) kept.push(...keepPlateauRuns(p[0], p[1], p[2], p[3]));
-      for (const [x0, z0, x1, z1] of kept) {
-        const ww = x1 - x0, dd = z1 - z0;
+      const keptItems = [];
+      for (const [kx0, kz0, kx1, kz1] of kept) {
+        const ww = kx1 - kx0, dd = kz1 - kz0;
         // Drop skinny leftover slivers: a 1.5 m veil on a pad shallower than 1.5 m
         // reads as a black rectangle hanging over the new ditch (L1 driftHedgeW south lip).
         if (ww < 1.5 || dd < 1.5) continue;
-        split.push([(x0 + x1) * 0.5, (z0 + z1) * 0.5, ww, dd, 0, ...rest]);
+        keptItems.push({ id: item.id, rect: [(kx0 + kx1) * 0.5, (kz0 + kz1) * 0.5, ww, dd, 0, ...rest] });
       }
+      const origArea = bw * bd;
+      const keptArea = keptItems.reduce((s, it) => s + it.rect[2] * it.rect[3], 0);
+      if (keptArea + 0.25 < origArea) {
+        const warn = { id: item.id, origArea: +origArea.toFixed(3), keptArea: +keptArea.toFixed(3),
+          orig: { x: cx - OX, z: cz - OZ, w: bw, d: bd },
+          reason: 'keepPlateauRuns clipped static lethal wall' };
+        clipWarnings.push(warn);
+        console.warn('[zones] keepPlateauRuns clipped static lethal wall', warn);
+      }
+      split.push(...keptItems);
     }
-    staticWallRects.length = 0;
-    staticWallRects.push(...split);
+    staticWallItems.length = 0;
+    staticWallItems.push(...split);
   }
 
   // Merge all static ground-level umbral wall rects into ONE V7FX umbralBand (3 draw calls total per level)
   let staticWallBand = null;
+  const staticWallRects = staticWallItems.map(it => it.rect);
   if (fx && staticWallRects.length) {
     staticWallBand = fx.umbralBand(staticWallRects, { y: 0, h: 0.12, veil: 1.5, motes: true, groundAt: w.terrain ? (x, zz) => w.terrain.groundAt(x, zz) : null });
     w.group.add(staticWallBand.object);
+    for (const it of staticWallItems) {
+      const r = it.rect;
+      recordVis(it.id, r[0], r[1], r[2], r[3], r[4] || 0, 'slab');
+    }
   }
 
   function clockAt(t, eclipse) {
@@ -1457,6 +1481,8 @@ export function createZones(K, w, zoneSpecs, origin, ctx, umbralWallBoxes = []) 
   return {
     list,
     byId,
+    umbralVisuals,
+    clipWarnings,
     swDep,
     query,
     wallDistance,

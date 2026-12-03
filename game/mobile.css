@@ -522,7 +522,9 @@ html.touch .cardP {
   }
 
   html.touch #evLine {
-    top: 78px;
+    /* Below landscape #lvlToast (top ~58 + ~28 px tall) and #goalCallout.
+       evLine is position:absolute inside #sunDial (top ~6), so 100px → screen ~106. */
+    top: 100px;
     max-width: 280px;
   }
 

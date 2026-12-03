@@ -49,6 +49,8 @@ const PAIRS = [
   ['lvlToast', 'meterWrap'],
   ['tRest', 'dist'],
   ['tJump', 'dist'],
+  ['evLine', 'lvlToast'],
+  ['evLine', 'goalCallout'],
 ];
 
 try {
@@ -80,7 +82,17 @@ try {
           : 'The Elder Canopy · First Bloom: 304 m · R: restart · L: levels';
         dist.classList.remove('hidden');
       }
-      const ids = ['trigPrompt', 'goalCallout', 'lvlToast', 'meterWrap', 'status', 'music', 'ver', 'tRestart', 'tQual', 'tMenu', 'tRest', 'tJump', 'dist', 'sunDial'];
+      // L1 start typic: "Next: window in 3 min · tap Rest to wait" must clear the level toast (N4).
+      const ev = document.getElementById('evLine');
+      if (ev) {
+        ev.textContent = isTouch
+          ? 'Next: window in 3 min · tap Rest to wait'
+          : 'Next: window in 3 min · hold E to wait';
+        ev.classList.remove('hidden');
+        ev.style.display = 'block';
+        ev.style.opacity = '1';
+      }
+      const ids = ['trigPrompt', 'goalCallout', 'lvlToast', 'meterWrap', 'status', 'music', 'ver', 'tRestart', 'tQual', 'tMenu', 'tRest', 'tJump', 'dist', 'sunDial', 'evLine'];
       const o = {};
       for (const id of ids) {
         const e = document.getElementById(id);
@@ -99,7 +111,7 @@ try {
       if (!vp.touch && (['tRestart', 'tQual', 'tMenu', 'tRest', 'tJump'].includes(a) || ['tRestart', 'tQual', 'tMenu', 'tRest', 'tJump'].includes(b))) continue;
       if (overlap(info[a], info[b])) hits.push(`${a}~${b}`);
     }
-    check(hits.length === 0, `${vp.name} HUD zero overlap (${hits.join(', ') || 'none'}; prompt=${JSON.stringify(info.trigPrompt?.r)}, goal=${JSON.stringify(info.goalCallout?.r)}, meter=${JSON.stringify(info.meterWrap?.r)}, rest=${JSON.stringify(info.tRest?.r)}, dist=${JSON.stringify(info.dist?.r)})`);
+    check(hits.length === 0, `${vp.name} HUD zero overlap (${hits.join(', ') || 'none'}; prompt=${JSON.stringify(info.trigPrompt?.r)}, goal=${JSON.stringify(info.goalCallout?.r)}, toast=${JSON.stringify(info.lvlToast?.r)}, evLine=${JSON.stringify(info.evLine?.r)}, meter=${JSON.stringify(info.meterWrap?.r)}, rest=${JSON.stringify(info.tRest?.r)}, dist=${JSON.stringify(info.dist?.r)})`);
     check(errs.length === 0, `${vp.name} zero pageerrors (${errs.length})`);
     await ctx.close();
   }

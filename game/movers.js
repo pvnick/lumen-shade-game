@@ -3025,9 +3025,9 @@ export function attachV7(K, w) {
       if (origApply) origApply(w2, K2, t, quiet, sw);
     };
     const origTick = def.tick;
-    def.tick = (w2, K2, dt, t) => {
+    def.tick = (w2, K2, dt, t, wd) => {
       if (w2.v7) w2.v7.tick(dt, t);
-      if (origTick) origTick(w2, K2, dt, t);
+      if (origTick) origTick(w2, K2, dt, t, wd);
       if (w2.v7 && w2.v7.syncWarns) w2.v7.syncWarns();
     };
     const origReset = def.reset;
