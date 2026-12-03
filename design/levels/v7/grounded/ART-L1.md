@@ -39,3 +39,9 @@ Do not add colliders or `def.walls` for any of this. No new kit assets are neede
 - **Remove the leftover north-bank slab** (the 3.2 × ~3.4 m black rectangle with a pale rim, just east of the bell around z 193–196, x −5..−2). There is no zone there any more; a leftover mesh would still look like a hole.
 - Water pass (art@3599137 patch 0005) is unchanged: ditch ribbon at full lane width, deep teal, foam bands, edge stones ≤ 0.7 m, brook ribbon z 37 w 20. Do not put dressing on the new hedge's footprint; kit bushes may dress it the same way as `hedgeS` / `hedgeN` (`cast: false`, `occlude: false`, no second collider).
 
+
+## v7.1.4
+- **`driftCloudFront` is a shorter band:** 16 m long (was 26), sweeping south at 2.0 m/s, one band every 32 s (was 26 s). Nothing to repaint; the veil follows `len`. Check the telegraph edge still reads at the new length.
+- **New windowed ink gate `act3RidgeGate`:** box 24 × 9 m centred at local `(0, 241)` (x −12..12, z 236.5..245.5), lethal from the start of the day until `f = 0.52`, then gone. Draw it as the **same purple umbral veil** as `hedgeS` / `hedgeN` (it uses the same `fx.umbralBand` path as `act3LateGate`). It sits just south of the knoll jump and must read as ink, not as a slab; the veil dissolves at the green `Go` tick. No dressing on its footprint.
+- **Drift hedge slab (N8):** the flat black slab the playtester saw is on build `985947c`, which does not contain art@7f91693. Coder's `ab3690a` (branch `l1-orbit-v711`) does. Nothing more for Art unless the slab is still there after that is merged.
+- New dial tick `Clear` at 0.41 (gold `#ffd98a`, label drawn at the default radius). No art asset.

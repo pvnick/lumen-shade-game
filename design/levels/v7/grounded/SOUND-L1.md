@@ -28,3 +28,10 @@ Trigger points match `def.events` in `CODER-L1.md` and `L1.json`.
 | Landing a short jump inside a water footprint (pushed back to the bank) | Same splash, slightly bigger | No stinger |
 | East Ridge sundial tick (`0.47`) | **Unchanged.** Keep keying off the mark label (`/ridge/i`); the label is not changed | |
 | Violet tick `0.49` and green tick `0.52` (empty labels) | Optional: a softer second tick on the green one (`go`), keyed off colour or index, not the label | Nothing for the violet tick |
+
+## v7.1.4
+| Beat / action | Cue | Notes |
+|---|---|---|
+| New dial tick `Clear` (`0.41`, `go: true`) | Reuse the Crossing tick; optional | Do not key on the label: keep `/ridge/i` for East Ridge only. `Lee` and `Go` now have labels (`Lee`, `Go`) that do not match `/ridge/i`, so nothing changes for them. |
+| `act3RidgeGate` ink veil (lethal until `0.52`) | Reuse the umbral-wall hum and the 2.75 s telegraph | Optional: a soft release when the veil dissolves at the green tick (pairs with the optional `go` tick from v7.1.2). |
+| `driftCloudFront` | No change | It is 16 m long and passes every 32 s; the cloud bed keeps keying off the telegraph. |

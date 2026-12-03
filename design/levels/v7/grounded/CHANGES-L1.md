@@ -396,3 +396,39 @@ Do **not** paint the old 11 m box over the ditch (option A). That would keep the
 - **Art:** `ART-L1.md` “Drift hedge (v7.1.3)”: draw the new 6 × 5 m box as the same purple umbral veil as `hedgeS` / `hedgeN`; remove any leftover black slab by the bell. Water pass 0005 is unchanged.
 - **Playtester:** Re-test N1 / N2 / B10. Walking or jumping at x −3 should no longer die on the south bank or in the ditch. The black rectangle by the bell should be gone. The new purple hedge should be west of Hedgewatch / the sun patch, fully visible, loop-able, and the only static lethal in that approach. Ditch jumps at every x should survive once the cloud front has passed.
 
+
+
+## 2026-12-02 (America/New_York, ~11 PM) — playtester v7.1.3 (985947c): N6 / N7 / N9 (+ N8 check)
+
+Source: `playtest/REPORT_v7.1.3-985947c.md`. Hedge fix 5a5fa01 checks out (drawn = lethal, x −3 safe). Water, orbit keys and Act 1–2 timings are unchanged.
+
+### Decisions
+
+- **N6 (skip held past the window): data.** The skip stops 3 s before the nearest skip mark (`nextGoGap`: `go / safe / skip` flag or a label matching `go|lee|crossing|window|gate|porch|dawn|clear|open|safe|noon`). From the patch the only mark ahead was `Lee 0.49`, so it stopped at 0.473. Added a skip mark `Clear` at **0.41** → the skip now stops at **0.393** (patch and Hedgewatch). No engine note needed. All skip marks now carry an explicit `go` flag; East Ridge is `go: false`.
+- **N7 (thin touch window): front retimed.** `driftCloudFront` `len 26 → 16`, `period 26 → 32`, `phase 10 → 22`, speed unchanged at 2.0. The head still hits the patch at 0.334 (rush still dies), the tail clears the ditch ~4 s earlier, the next head arrives ~6 s later. Plus the `Clear` tick on the dial and a new `tut_drift` line that names it.
+- **N9 (optional East Ridge sprint): intended to be required, now is.** New `act3RidgeGate` (wall, box x 0, z 241, w 24, d 9, window `[0, 0.52]`) is an ink veil across the knoll approach that dissolves at the green `Go` tick. I rejected raising `drainMul` (already at the 1.5 cap) and changing the ridge shade rate (shade has no per-zone rate in the engine; making it a wall would turn the whole basin into a black slab). Careful and touch play are unaffected (they leave the lee at ≥ 0.5125). The expert sprint at f 0.42–0.43 also dies now; nobody needs it.
+- **N8 (flat black slab): not integrated yet, not a data issue.** art@7f91693 (patch 0006) lives on `origin/art`. Coder integrated it as `ab3690a` on `origin/l1-orbit-v711`. The playtested build `985947c` / main `31227c3` does not contain it (`git branch --contains 985947c` = main, l1-orbit-v711, polish-v713; `7f91693` = art only). The slab should be gone on `l1-orbit-v711 ab3690a`; re-test there or after it is merged to main.
+
+### Old → new
+
+| key | v7.1.3 | v7.1.4 |
+|---|---|---|
+| `marks` | Crossing 0.31, East Ridge 0.47, `Lee` 0.49 (empty label in the spec, `Lee` + `labelR 24` in Coder's bundle), `Go` 0.52 (same, `labelR 15`) | adds **Clear 0.41** (`#ffd98a`, `go: true`); `go` flags on all; Lee / Go labels and `labelR` now in the spec |
+| `zones.driftCloudFront.mech` | len 26, period 26, phase 10 | **len 16, period 32, phase 22** |
+| `zones.act3RidgeGate` | — | **new**: wall, box (0, 241, 24 × 9), windows `[[0, 0.52]]`, telegraph 2.75 |
+| `triggers.tut_drift` | "…Rest in the lit patch ahead, then follow behind it to ring the bell." | "…Rest in the lit patch until the Clear mark on the dial, then jump the ditch and ring the bell." |
+| `triggers.tut_lee` | "Safe here. Wait for the green tick on the dial, then go." | "Safe here. The ink ahead lifts on the green tick on the dial. Wait for it, then go." |
+
+### Numbers (lab 985947c + this data; real-physics probes, `v714/`)
+
+- **Skip stop f:** patch 0.3933 / 0.3935 / 0.3937 (was 0.4735 / 0.4738 / 0.4733); Hedgewatch Lamp 0.3927 (was 0.4729).
+- **Bell window, walking from the patch (game s; day = 160 s, 0.01 f = 1.6 s):** survives 9.6 → **19.6**; min light ≥ 31: 6.4 → **16.4**; ≥ 60: 1.6 → **12.0**; untouched 0 → **6.4**. Slow (72 % duty) walk: survives 5.6 → **15.6**; ≥ 31 2.4 → **12.0**; ≥ 60 0 → **9.2**; untouched **4.4**. Skip stop 0.393 → min light 87–91. Playtester's scripted touch: leaving at 0.385 → 81; +2 s → 100; +4 s → 100.
+- **East Ridge (from Crestwatch):** sprint wins 0.42–0.43 (min 7–12) and 0.47–0.49 (3–30) before; **none below f 0.50 now** (0.50: min 12, 0.505: 58). Walk from 0.49 min 39 both versions. Solver Two Suns sprint-no-wait from the real arrival (f 0.417): PASS minM 11 → **FAIL**.
+- **Harness, high / mobile / low identical:** careful31 74.6 s, minM **49**, legMax 13.7 s, 4 waits (was 74.8 s, 46); margin25 minM 33; default minM 15; **rush FAIL, sprint-rush FAIL**; Bell and Two Suns walk and sprint no-wait FAIL; audit **56 runs, 0 soft-locks**, worst 188 s; telegraphs 2.75; peakFront 2.4. Waits: g_4_156 6 s @ 0.259, p2_wait 6 s @ 0.335, Crestwatch 8 s @ 0.417, lee 4 s @ 0.49.
+
+### What Coder, Art, Sound and Playtester need to do
+
+- **Coder:** `CODER-L1.md` “v7.1.4”. Data only: marks, front mech, new zone, two trigger lines. Remember `levels-v7.js` hand-copies `zones` and `movers`.
+- **Art:** `ART-L1.md` “v7.1.4”: front is a 16 m band now; new ridge gate veil; confirm the hedge slab is gone on `l1-orbit-v711`.
+- **Sound:** `SOUND-L1.md` “v7.1.4”: no new cues required; optional soft tick on `Clear`.
+- **Playtester:** re-run N6 / N7 / N9 on a build with this data (and ab3690a for N8).

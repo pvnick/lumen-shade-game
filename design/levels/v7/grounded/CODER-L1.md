@@ -324,3 +324,85 @@ Queried with `__game.v7.zoneAt` on a 2 m corridor grid, plus dense samples aroun
 | `act3WestShade` | shade | x −11..−5, z 211.5–249.5, always on | `static-box` quad at visY 3.5 | no | XZ matches; west-apron shade, same drawing as the ridge shade. |
 
 No other static wall or shade zone overlaps the ditch water (`sluiceWater` x −14.5..14.5, z 188.9–191.1) or the jump take-off/landing corridor except the moving, visible `driftCloudFront`.
+
+---
+
+## v7.1.4 — bell window, Clear tick, ridge gate (LD, from `REPORT_v7.1.3-985947c.md`)
+
+Data only. No new engine hook. Source of truth: `L1.json`. **Remember `levels-v7.js` hand-copies `zones`, `movers`, `suns` and `rules` from the JSON; only `marks`, `triggers`, `terrain` and `colBoxes` come from `L1-data.js`.** Both must be updated, or the zone change is silently ignored (I found this out while testing: editing `L1-data.js` alone changed nothing).
+
+### N6 — why the skip held past the window (data, not engine)
+
+`nextGoGap()` (main.js ~1807) takes the nearest future `isGo(event)` or `isSkipMark(mark)`. `isSkipMark` is true for `go / safe / skip: true`, otherwise it matches the **label** against `/\b(go|lee|crossing|window|gate|porch|dawn|clear|open|safe|noon)\b/`. The patch's only skip mark after f 0.31 was `Lee` 0.49, so the skip ran to `0.49 − 3 s = 0.473`. East Ridge `0.47` is correctly not a skip mark (no match). Nothing in the engine is wrong: the skip stops 3 s (`0.019 f`) before the nearest skip mark. The fix is a mark where the window should start:
+
+```json
+{ "f": 0.41, "label": "Clear", "color": "#ffd98a", "go": true }
+```
+
+Measured in the lab (985947c + this data): Hold Rest at the patch from f 0.336 / 0.361 / 0.386 stops at **0.3933 / 0.3935 / 0.3937**; from Hedgewatch Lamp it stops at 0.3927. Before: 0.4735 / 0.4738 / 0.4733 / 0.4729. Started at f 0.401 (gap 1.5 s ≤ 3) the skip correctly does not start.
+
+Every skip mark now carries an explicit `go` flag so it no longer depends on the label regex: Crossing `go: true`, Clear `go: true`, East Ridge `go: false`, `Lee` `go: true`, `Go` `go: true`. Your bundle already labels the last two `Lee` and `Go` with `labelR` 24 / 15; I adopted those exact values into `L1.json` (the old empty labels would not have counted as skip marks at all).
+
+### N7 — wider bell window
+
+`driftCloudFront.mech` (levels-v7.js line ~603; speed stays 2.0, below 3.8 m/s):
+
+| key | v7.1.3 | v7.1.4 |
+|---|---|---|
+| `len` | 26 | **16** |
+| `period` | 26 | **32** |
+| `phase` | 10 | **22** |
+
+`phase` keeps the head reaching the patch at `f ≈ 0.334` (same rush timing), the shorter band lets the tail clear the ditch about 4 s sooner, and the longer period delays the next head by 6 s. Rect, axis, from, dir, count, speed, telegraph are unchanged.
+
+Real-physics probe (`bell.mjs`: patch (−2, 184) → ditch at x −7.5 (jump) → bell (E) → gate → Crestwatch z 207.5, full drain rules, steered with yaw + W, jump at z ≥ 187.0). "Slow" is the same route with W held 72 % of the time to stand in for a finger on a stick. Departure f in steps of 0.0025:
+
+| | survives | min light ≥ 31 | ≥ 60 | untouched (100) |
+|---|---|---|---|---|
+| v7.1.3 walk | 0.38–0.44 (9.6 game s) | 0.39–0.43 (6.4 s) | 0.405–0.415 (1.6 s) | — |
+| v7.1.3 slow | 0.38–0.415 (5.6 s) | 0.39–0.405 (2.4 s) | none | — |
+| **v7.1.4 walk** | **0.3575–0.48 (19.6 s)** | **0.3675–0.47 (16.4 s)** | **0.38–0.455 (12.0 s)** | 0.3975–0.4375 (6.4 s) |
+| **v7.1.4 slow** | **0.3575–0.455 (15.6 s)** | **0.3675–0.4425 (12.0 s)** | **0.38–0.4375 (9.2 s)** | 0.3975–0.425 (4.4 s) |
+| v7.1.4 sprint | 0.355 to beyond 0.49 (sweep stopped there) | 0.36–0.49+ | 0.375–0.475 | — |
+
+The skip target `0.393` gives min light 87–91 (walk and slow). Old plan departure `0.385` gives 81; `+2 s` 100; `+4 s` 100; `+8 s` walk 100 / slow 80. A no-wait rush still dies: the head is on the patch at 0.334 and the first survivable departure is 0.3575 (+3.8 s of waiting, walking min light 13; ≥ 31 from 0.3675).
+
+### N9 — the lee wait is now forced at every speed
+
+New zone, after `act3RidgeShade` in the zone list (levels-v7.js: add a line next to `act3LateGate`):
+
+```json
+{ "id": "act3RidgeGate", "kind": "wall", "mech": "static", "windows": [[0, 0.52]],
+  "telegraph": { "lead": 2.75 }, "shape": { "type": "box", "x": 0, "z": 241, "w": 24.0, "d": 9.0 } }
+```
+
+It is lethal (wall, 50 / s) at z 236.5–245.5 until the green `Go` tick `0.52`, then gone. The same windowed-wall path as `act3LateGate`, so it draws as the `fx.umbralBand` veil (window-band-fx). Please check `keepPlateauRuns` does not clip it (it is a windowed wall, so it should not go through the static-run path; if a `[zones] keepPlateauRuns clipped` warning shows up, tell me).
+
+Real-physics probe from Crestwatch (`ridgereal.mjs`, east lane and west lane, f in 0.0050 steps, full rules):
+
+| start f (leave Crestwatch) | sprint, v7.1.3 | sprint, v7.1.4 | walk, v7.1.3 | walk, v7.1.4 |
+|---|---|---|---|---|
+| 0.42–0.43 | passes (min 7–12) | dies | dies | dies |
+| 0.47–0.485 | passes (min 18–30) | **dies** | dies | dies |
+| 0.49 | passes (min 3) | dies | passes (min 39) | passes (min 39) |
+| 0.50 | passes (min 12) | passes (min 12) | passes (33) | passes (33) |
+| 0.505 / 0.51 | 58 / 73 | 58 / 73 | 48 / 51 | 48 / 51 |
+
+Careful play, the lamp waits and the lee are untouched (careful walk from the lee: dies at f ≤ 0.51, passes from 0.5125 min 21, 0.515 min 76, 0.5175 min 100; same as v7.1.3). Rest-skip from the lee stops at `0.5013` (3 s before Go): leaving at once still costs meter (walk dies until ~0.5125), so the player waits the last ~2 s; the dial pulse and the `Go` label tell them when. No soft-lock: the lee patch and Crestwatch ward are safe light and outside the box.
+
+### Triggers (text only, `L1-data.js`)
+
+- `tut_drift`: "A dark front sweeps the drift. Rest in the lit patch until the Clear mark on the dial, then jump the ditch and ring the bell." (desktop and touch)
+- `tut_lee`: "Safe here. The ink ahead lifts on the green tick on the dial. Wait for it, then go." (desktop and touch)
+
+### Harness (lab 985947c + this data; high, mobile and low identical)
+
+careful31 **74.6 s, minM 49, legMax 13.7, 4 waits**; margin25 74.4 s, minM 33; default 74.2 s, minM 15. **rush FAIL, sprint-rush FAIL.** Legs: Inked Crossing walk / sprint no-wait FAIL, careful minM 85; Bell walk / sprint no-wait FAIL, careful minM 64 (6 s wait at p2_wait, f 0.335); **Two Suns walk / sprint no-wait FAIL** (v7.1.3: sprint PASS minM 11), careful minM 64 (waits: Crestwatch 8 s at 0.417, lee 4 s at 0.49). Audit **56 runs (7 cps × 4 sw × 2 t), 0 soft-locks, worst 188 s.** Lamp-to-lamp 13.7 s (≤ 35). peakFront 2.4. Every zone, mover and the evil sun telegraph 2.75.
+
+### What changes in `levels-v7.js` / `L1-data.js` (for the transcribe)
+
+1. `marks`: add Clear; add `go` flags; Lee / Go labels and `labelR` as you already ship.
+2. `driftCloudFront` mech `len 16, period 32, phase 22`.
+3. New `act3RidgeGate` zone.
+4. `tut_drift` and `tut_lee` text.
+5. Nothing in `nav`, `rules`, `suns`, lamps, movers or terrain.
