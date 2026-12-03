@@ -779,15 +779,21 @@ export function attachV7(K, w) {
     return evilState;
   }
   if (evilSpec) ensureEvil(evilSpec);
-  const ANTI_LIGHT = (evilLook && evilLook.antiLight) ?? 1.25;
+  // v7.2.3: the inverse bad sun used to be a NEGATIVE directional light (-1.25, green-heavy). It clamped lit ground to black
+  // (18% of the Crestwatch view near-black) and popped over 3 frames at each 20 s window edge. It is now a post-process violet
+  // shade (GradeShader uAnti, main.js) that cannot go below the lit colour x violet, eased over ANTI_EASE seconds of game time.
+  const ANTI_SHADE = (evilLook && evilLook.antiShade) ?? 1;
+  const ANTI_EASE = (evilLook && evilLook.antiEase) ?? 1.5;
   // antiSun: what the sky shader draws for an inverse bad sun. k = strength before the room/event visibility ladder
   // (main.js multiplies by hidden 0 / faint ~0.2 / smudge 0.45 / full 1, LD ORBIT-L1.md).
   const antiSun = { dir: new V3(-1, 0.3, 0).normalize(), k: 0, active: false, parked: false, enabled: antiLook && !!evilState,
-    color: new THREE.Color(evilState ? evilState.color : 0xb828ff), rest: (evilLook && evilLook.rest) ?? 0.55, bloom: !!(evilLook && evilLook.bloom) };
+    color: new THREE.Color(evilState ? evilState.color : 0xb828ff), rest: (evilLook && evilLook.rest) ?? 0.55, bloom: !!(evilLook && evilLook.bloom),
+    shade: 0, shadeTarget: 0 };   // shade: 0..1 violet grade amount (eased), shadeTarget: where it is heading (set in sky())
   if (antiSun.enabled) {
-    // its light is subtracted (negative intensity, green removed most -> the lit ground darkens toward violet); the
-    // existing violet burn tint (0xb82460) still marks exposed cells
-    evilState.light.color.setRGB(0.45, 0.95, 0.4);
+    // no scene light for the inverse sun: the shade is drawn by GradeShader; the existing violet burn tint (0xb82460) still
+    // marks exposed cells. The light stays in the graph (ensureEvil) but is hidden, shadowless and at 0 for good.
+    evilState.light.visible = false;
+    evilState.light.castShadow = false;
   }
 
   // 5. Movers (including def.clouds shorthand)
@@ -2169,6 +2175,10 @@ export function attachV7(K, w) {
     const P = K.P;
     curT = t;
     curSw = w.sw;
+    if (antiSun.enabled && dt > 0) {   // ease the violet shade in and out (no pop at the 20 s window edges)
+      const k = dt / ANTI_EASE;
+      antiSun.shade += Math.max(-k, Math.min(k, antiSun.shadeTarget - antiSun.shade));
+    }
     // Apply at live clock t, capturing platform carry deltas from previous live tick
     evalSunsAt(t, w.sw);
     for (let i = 0; i < movers.length; i++) {
@@ -2252,9 +2262,9 @@ export function attachV7(K, w) {
       const d = evilState.dir;
       const up = K.smooth(0.02, 0.15, d.y);
       const on = evilState.active && o.isDay && up > 0;
-      // anti-light (orbit look 'anti'): a NEGATIVE directional light subtracts a green-heavy colour, so lit ground
-      // darkens toward violet where the bad sun sees it, while its shadow (the lee) stays untouched.
-      evilState.light.intensity = on ? (antiLook ? -ANTI_LIGHT : 2.6) * up * evilState.curIntensity : 0;
+      // inverse look: no light, see antiSun.shade (graded in main.js). Legacy look: the old positive red sun light.
+      evilState.light.intensity = (on && !antiLook) ? 2.6 * up * evilState.curIntensity : 0;
+      antiSun.shadeTarget = (antiLook && on) ? ANTI_SHADE * up * Math.min(1, evilState.curIntensity) : 0;
       const eTgtY = w.terrain ? P.pos.y : 0;
       evilState.light.target.position.set(P.pos.x, eTgtY, P.pos.z);
       evilState.light.position.set(P.pos.x + d.x * 110, eTgtY + d.y * 110, P.pos.z + d.z * 110);
@@ -2269,7 +2279,7 @@ export function attachV7(K, w) {
         const vis = evilState.active ? 0.55 + 0.45 * Math.min(1, evilState.curIntensity) : antiSun.rest;
         antiSun.k = o.isDay ? fade * vis : 0;
         antiSun.active = !!(evilState.active && o.isDay);
-        if (keep || !evilState.active) { antiSun.active = false; evilState.light.intensity = 0; }
+        if (keep || !evilState.active) { antiSun.active = false; antiSun.shadeTarget = 0; }
         evilState.disc.visible = false;
         evilState.core.visible = false;
       }

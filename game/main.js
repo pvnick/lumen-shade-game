@@ -195,9 +195,20 @@ const tex = {
 
 // ---------------------------------------------------------------- v6.1 dreamy textures (Gemini 4 Neon tiles, see dreamtex.js)
 const texLoader = new THREE.TextureLoader();
+// One decoded image per tile key. A level's dreamTex()/dreamNormal() calls used to start a fresh async load each time, so a
+// world built after boot (Next from L1) drew its floors with an undecoded texture, i.e. black ground, for its first frames.
+// With the cache a texture made after the tile has loaded once (all keys are used at boot, below) gets its image synchronously.
+const dreamImgLoader = new THREE.ImageLoader(), dreamImgs = {};
+function dreamImage(key, cb) {
+  let e = dreamImgs[key];
+  if (!e) { e = dreamImgs[key] = { img: null, wait: [] }; dreamImgLoader.load(DREAM[key], im => { e.img = im; const w = e.wait; e.wait = []; for (const f of w) f(im); }); }
+  if (e.img) cb(e.img); else e.wait.push(cb);
+}
 function dreamTex(key, repeat = 1) {
-  const t = texLoader.load(DREAM[key]); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat, repeat);
-  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+  const t = new THREE.Texture(); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat, repeat);
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  dreamImage(key, im => { t.image = im; t.needsUpdate = true; });
+  return t;
 }
 // normal map derived from the tile's luminance (wrap-around Sobel), so the painterly tiles catch light with relief
 const normalCache = {};
@@ -209,8 +220,7 @@ function dreamNormal(key, repeat = 1, strength = 2.5) {
   const ck = key + strength;
   if (normalCache[ck]) { if (normalCache[ck].data) fill(normalCache[ck].data); else normalCache[ck].wait.push(fill); return t; }
   normalCache[ck] = { wait: [fill] };
-  const img = new Image();
-  img.onload = () => {
+  dreamImage(key, img => {
     const N = 256, g = c.getContext('2d'); g.drawImage(img, 0, 0, N, N); const d = g.getImageData(0, 0, N, N), px = d.data, L = new Float32Array(N * N);
     for (let i = 0; i < N * N; i++) L[i] = (px[i * 4] * 0.3 + px[i * 4 + 1] * 0.59 + px[i * 4 + 2] * 0.11) / 255;
     const l = (x, y) => L[((y + N) % N) * N + ((x + N) % N)];
@@ -219,8 +229,8 @@ function dreamNormal(key, repeat = 1, strength = 2.5) {
       px[i] = (-dx * n * 0.5 + 0.5) * 255; px[i + 1] = (dy * n * 0.5 + 0.5) * 255; px[i + 2] = (n * 0.5 + 0.5) * 255; px[i + 3] = 255;
     }
     normalCache[ck].data = d; for (const f of normalCache[ck].wait) f(d); normalCache[ck].wait = [];
-  };
-  img.src = DREAM[key]; return t;
+  });
+  return t;
 }
 tex.groundNoise = tex.ground;   // the old speckle stays for dirt paths
 tex.ground = dreamTex('ground_detail', 70); tex.groundN = dreamNormal('ground_detail', 70, 3);
@@ -1913,9 +1923,9 @@ touch.mount(mobileApi);
 
 // ---------------------------------------------------------------- post-processing + quality
 const GradeShader = {
-  uniforms: { tDiffuse: { value: null }, uDark: { value: 0 }, uDesat: { value: 0 }, uTint: { value: [0.38, 0.26, 0.62] }, uDesatTint: { value: [0.82, 0.76, 0.96] } },   // l1-shade-fingers: per-level shade tint (def.shadeLook)
+  uniforms: { tDiffuse: { value: null }, uDark: { value: 0 }, uDesat: { value: 0 }, uAnti: { value: 0 }, uTint: { value: [0.38, 0.26, 0.62] }, uDesatTint: { value: [0.82, 0.76, 0.96] } },   // l1-shade-fingers: per-level shade tint (def.shadeLook); v7.2.3: uAnti
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float uDark; uniform float uDesat; uniform vec3 uTint; uniform vec3 uDesatTint; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float uDark; uniform float uDesat; uniform float uAnti; uniform vec3 uTint; uniform vec3 uDesatTint; varying vec2 vUv;
   void main(){
     vec3 c = texture2D(tDiffuse, vUv).rgb;
     float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
@@ -1925,6 +1935,12 @@ const GradeShader = {
     c = mix(c, c * vec3(0.9, 1.03, 1.05), 0.5 * (1.0 - hi)); // teal mids
     c += vec3(0.07, 0.045, 0.0) * hi;                // golden highlights
     c = mix(vec3(l), c, 1.12);
+    // v7.2.3 inverse bad sun (L1): a dark-violet multiply on darker mid-tones only (the band the old negative
+    // light crushed to black). Uses post-grade luma so the sky (~0.32 after grade) and sunlit ground are not
+    // washed; multiplies, so output cannot go below lit colour x violet. Deep shade (l < 0.04) stays near-black.
+    float lg = dot(c, vec3(0.2126, 0.7152, 0.0722));
+    float am = uAnti * smoothstep(0.04, 0.10, lg) * (1.0 - smoothstep(0.18, 0.28, lg));
+    c = mix(c, c * vec3(0.58, 0.36, 0.95) + vec3(0.03, 0.0, 0.08), am * 0.62);
     float l2 = dot(c, vec3(0.2126, 0.7152, 0.0722));
     c = mix(c, vec3(l2) * uDesatTint, clamp(uDesat, 0.0, 0.85));
     vec2 q = vUv - 0.5; float v = smoothstep(0.9, 0.25, length(q * vec2(1.15, 1.0)));
@@ -2591,7 +2607,10 @@ const MENU_ORDER = LEGACY_MODE
 // /V7 ENGINE
 function enterWorld(i, opts = {}) {
   let w = worlds[i]; if (!w) w = worlds[i] = buildWorld(i);
+  // v7.2.3: a world we leave must not keep lighting or grading the next one (its bad-sun light at 0, its violet shade reset)
+  { const lv = W.v7, ev = lv && lv.evilSun; if (ev && ev.light) ev.light.intensity = 0; if (lv && lv.antiSun) { lv.antiSun.shade = 0; lv.antiSun.shadeTarget = 0; } }
   W.group.visible = false; W = w; useArrays(w); w.group.visible = true;
+  if (w.v7 && w.v7.antiSun) { w.v7.antiSun.shade = 0; w.v7.antiSun.shadeTarget = 0; }
   DAY = w.day; NIGHT = w.night; CYCLE = DAY + NIGHT;
   const lt = params.get('lt');
   clockT = DAY * (w === W0 ? (params.has('t') ? parseFloat(params.get('t')) : 0.13) : (lt !== null ? parseFloat(lt) : w.startF));
@@ -3268,6 +3287,7 @@ function updateHUD(sky, lampNear) {
     grade.uniforms.uTint.value = SL ? SL.tint : GradeShader.uniforms.uTint.value;
     grade.uniforms.uDesatTint.value = SL ? SL.desatTint : GradeShader.uniforms.uDesatTint.value;
     grade.uniforms.uDesat.value = desatAmt;
+    grade.uniforms.uAnti.value = (W.v7 && W.v7.antiSun && W.v7.antiSun.enabled) ? W.v7.antiSun.shade : 0;
   }
   const cardUp = isIntroHold() || cardVisible();
   const hudOnFloor = W.def?.id === 'elder-canopy' && P.pos.y < 2.0 && !P.climbing && !lampNear && !resting;
