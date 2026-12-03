@@ -2,7 +2,7 @@
 // Static hands replace the old umbral wall boxes (umbralIntro, act3UmbralS, act3UmbralN) and give each hero oak its
 // ordinary shadow; they are zone shapes { type: 'tris' } so the solver, the drain and the mesh share ONE triangle list.
 // Linger hands (dynamic) reach for Foto only when he idles near a source, with a visible stir before they close.
-import { makeObstacles, makeOut, buildHand, fan, indexTris, createShadeFingers } from './fingers.js';
+import { makeObstacles, makeOut, buildHand2, indexTris, createShadeFingers } from './fingers.js';
 import { L1_BEATS } from './assets/worlds/L1/first-light.world.js';
 
 const PI = Math.PI;
@@ -10,19 +10,30 @@ const PI = Math.PI;
 // Hero sources (local XZ). dir = direction the shade stretches (radians, atan2(dz, dx)); the evil sun sits in the west,
 // so most fingers run east across the valley. r0 = trunk clearance (the shade starts at the bark, never inside it).
 export const L1_FINGER_SOURCES = [
-  { id: 'stileOak',  kind: 'oak',  trunk: [9.6, 78.6, 0.55],  palm: { x: 9.6, z: 78.6, r: 2.3 }, r0: 0.75, dir: PI - 0.3,
-    rest: { n: 4, spread: 0.5, lens: 3.0, w: 1.05, curl: 0.5 }, linger: true, reachR: 5.0, zone: 'fingersStileOak', rocks: [[10.8, 78.0], [10.3, 79.7]] },
-  { id: 'spineOak',  kind: 'oak',  trunk: [-9.8, 108, 0.55],  palm: { x: -9.8, z: 108, r: 2.4 }, r0: 0.75, dir: 0.05,
-    rest: { n: 4, spread: 0.5, lens: 3.2, w: 1.05, curl: 0.5 }, linger: true, reachR: 5.2, zone: 'fingersSpineOak', rocks: [[-11.0, 107.2], [-10.9, 109.1]] },
-  { id: 'introOak',  kind: 'oak',  trunk: [-12.2, 144, 0.55], palm: { x: -12.2, z: 144, r: 2.5 }, r0: 0.75, dir: 0,
-    rest: { n: 5, spread: 0.34, lens: [9.6, 12.2, 13.4, 12.2, 9.6], w: 1.25, curl: 0.55 }, linger: true, reachR: 5.0, zone: 'umbralIntro', rocks: [[-13.4, 143.3], [-13.3, 145.0]] },
-  { id: 'meadowOak', kind: 'oak',  trunk: [12.8, 151, 0.55],  palm: { x: 12.8, z: 151, r: 2.2 }, r0: 0.75, dir: PI,
-    rest: { n: 4, spread: 0.5, lens: 3.0, w: 1.0, curl: 0.5 }, linger: true, reachR: 5.0, zone: 'fingersMeadowOak', rocks: [[13.9, 150.3], [13.9, 151.9]] },
-  { id: 'act3S',     kind: 'oak',  trunk: [-13.2, 220, 0.55], palm: { x: -13.2, z: 220, r: 2.4 }, r0: 0.75, dir: 0,
-    rest: { n: 5, spread: 0.17, lens: [12.6, 15.2, 16.2, 15.2, 12.6], w: 1.2, curl: 0.42 }, linger: true, reachR: 5.0, zone: 'act3UmbralS', rocks: [[-14.2, 219.2], [-14.2, 221.0]] },
-  { id: 'act3N',     kind: 'wall', palm: { x: 5.7, z: 238, r: 1.9 }, r0: 0, dir: PI,
-    rest: { n: 5, spread: 0.24, lens: [7.0, 8.6, 9.2, 8.6, 7.0], w: 1.15, curl: 0.45 }, linger: false, zone: 'act3UmbralN' },
+  // rest: hand params for buildHand2 (palm from the trunk, five fingers). palmR + reachR = how near Foto must linger.
+  { id: 'stileOak',  kind: 'oak',  trunk: [9.6, 78.6, 0.55], palmR: 2.3, reachR: 5.0, linger: true, zone: 'fingersStileOak',
+    rest: { dir: PI - 0.3, palmLen: 2.3, palmW: 1.5, back: 1.0, splay: 0.72, fw: 1.0, lens: [3.2, 4.1, 4.4, 4.1, 3.2], curl: 0.95 },
+    rocks: [[10.8, 78.0], [10.3, 79.7]] },
+  { id: 'spineOak',  kind: 'oak',  trunk: [-9.8, 108, 0.55], palmR: 2.4, reachR: 5.2, linger: true, zone: 'fingersSpineOak',
+    rest: { dir: 0.05, palmLen: 2.4, palmW: 1.6, back: 1.0, splay: 0.72, fw: 1.05, lens: [3.3, 4.3, 4.6, 4.3, 3.3], curl: 0.95 },
+    rocks: [[-11.0, 107.2], [-10.9, 109.1]] },
+  { id: 'introOak',  kind: 'oak',  trunk: [-12.2, 144, 0.55], palmR: 2.5, reachR: 5.0, linger: true, zone: 'umbralIntro',
+    rest: { dir: 0, palmLen: 2.6, palmW: 1.8, back: 1.0, splay: 0.36, fw: 1.25, lens: [9.0, 11.4, 12.6, 11.4, 9.0], curl: 0.75 },
+    rocks: [[-13.4, 143.3], [-13.3, 145.0]] },
+  { id: 'meadowOak', kind: 'oak',  trunk: [12.8, 151, 0.55], palmR: 2.2, reachR: 5.0, linger: true, zone: 'fingersMeadowOak',
+    rest: { dir: PI, palmLen: 2.3, palmW: 1.5, back: 1.0, splay: 0.72, fw: 1.0, lens: [3.2, 4.1, 4.5, 4.1, 3.2], curl: 0.95 },
+    rocks: [[13.9, 150.3], [13.9, 151.9]] },
+  { id: 'act3S',     kind: 'oak',  trunk: [-13.2, 220, 0.55], palmR: 2.4, reachR: 5.0, linger: true, zone: 'act3UmbralS',
+    rest: { dir: 0, palmLen: 2.5, palmW: 1.7, back: 1.0, splay: 0.16, fw: 1.2, lens: [12.0, 14.6, 15.6, 14.6, 12.0], curl: 0.45 },
+    rocks: [[-14.2, 219.2], [-14.2, 221.0]] },
+  { id: 'act3N',     kind: 'wall', origin: [5.7, 238], palmR: 1.9, linger: false, zone: 'act3UmbralN',
+    rest: { dir: PI, palmLen: 1.9, palmW: 1.6, back: 0.6, splay: 0.22, fw: 1.15, lens: [6.4, 8.0, 8.6, 8.0, 6.4], curl: 0.5 } },
 ];
+// full hand params (centre + own trunk / rocks ignored: a tree's shadow starts at its own bark, no ring around it)
+export function restPose(s) {
+  const [cx, cz] = s.trunk || s.origin;
+  return { ...s.rest, cx, cz, shade: 0, ignore: s.trunk ? [`${s.id}_trunk`, `${s.id}_rock`] : null };
+}
 
 // Places the tutorial teaches Foto to stand still: lamps (4.5 m ward), sun patches, puzzle waits, latch/bell.
 // They are obstacles for every hand (never covered) and linger never builds up inside them.
@@ -58,11 +69,6 @@ export function l1Obstacles(def, groundAt) {
   return makeObstacles(L, groundAt);
 }
 
-export function restHand(s) {
-  const r = s.rest;
-  return { cx: s.palm.x, cz: s.palm.z, palmR: s.palm.r, r0: s.r0 || 0, elong: 0.4, dir: s.dir, fingers: fan(s.dir, r.n, r.spread, r.lens, r.w, r.curl), shade: 0 };
-}
-
 let cache = null;
 // Build (once) the static triangle lists and write them into def.zones shapes { type: 'tris' }.
 export function prepareL1Fingers(def, groundAt) {
@@ -71,8 +77,8 @@ export function prepareL1Fingers(def, groundAt) {
     const parts = [];
     for (const s of L1_FINGER_SOURCES) {
       const out = makeOut();
-      buildHand(out, restHand(s), obst);
-      parts.push({ id: s.zone, src: s.id, tris: Float32Array.from(out.tris), edge: out.edge, shade: out.shade, lay: out.lay });
+      buildHand2(out, restPose(s), obst);
+      parts.push({ id: s.zone, src: s.id, tris: Float32Array.from(out.tris), geo: out });
     }
     cache = { obst, parts };
   }
@@ -115,12 +121,13 @@ export function attachL1Fingers(K, w, def) {
   const runtime = createShadeFingers(K, w, {
     origin: def.origin,
     obstacles: prep.obst,
-    staticParts: prep.parts,
-    sources: L1_FINGER_SOURCES.filter(s => s.linger || s.id === 'stileOak').map(s => ({ ...s, ignore: null, reachRest: 2.2, fingerW: 1.0 })),
+    parts: Object.fromEntries(prep.parts.map(p => [p.id, p.geo])),
+    defZones: def.zones,
+    sources: L1_FINGER_SOURCES.map(s => ({ ...s, rest: restPose(s) })),
     holdSpots: L1_HOLD_SPOTS,
     // low / mobile render without the grade pass (which lifts shadows), so the same decal read near-black there:
     // a lighter, thinner ink keeps it the soft grey-green of the concepts on phones
-    ...(K.quality !== 'high' ? { alpha: 0.5, color: 0x2a3a30, deep: 0x16211b } : {}),
+    ...(K.quality !== 'high' ? { alpha: 0.5, color: 0x34453a, deep: 0x1c2a22 } : {}),
   });
   w.fingers = runtime;
   runtime.dynHitWorld = (x, z) => runtime.dynHit(x - OX, z - OZ);

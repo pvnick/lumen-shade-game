@@ -162,6 +162,105 @@ export function buildHand(out, H, obst) {
   return out;
 }
 
+// ------------------------------------------------------------------ round-5 hand (concept-20 / 21 / L1-D)
+// ONE soft shadow flowing out of the tree: an egg-shaped palm that starts at the trunk (no hole, no ring) and widens
+// toward the knuckle line, then FIVE long fingers whose bases touch (webbing, no spider-leg splay), each tapering to
+// a ROUNDED tip and curling inward like a hand about to grab. A finger that would meet an obstacle is re-fitted to a
+// shorter length (tip still rounded) instead of being cut off flat or into a spike.
+const tipWidth = (u) => {   // width factor along a finger, 1 at the knuckle -> rounded cap at the tip
+  const body = 1 - 0.55 * u + 0.06 * Math.sin(u * Math.PI);
+  const capU = 0.82;
+  if (u <= capU) return body;
+  const c = (u - capU) / (1 - capU);
+  return (1 - 0.55 * capU + 0.06 * Math.sin(capU * Math.PI)) * Math.sqrt(Math.max(0, 1 - c * c));
+};
+function fingerPath(sx, sz, a, len, curl, ds) {
+  const N = Math.max(3, Math.ceil(len / ds)), pts = [];
+  let x = sx, z = sz;
+  pts.push([x, z, a, 0]);
+  for (let k = 1; k <= N; k++) {
+    const u = k / N, h = a + curl * Math.pow(u, 2.0);
+    x += Math.cos(h) * len / N; z += Math.sin(h) * len / N;
+    pts.push([x, z, h, u]);
+  }
+  return pts;
+}
+function fingerFree(pts, w0, obst, ignore) {
+  // returns the arc fraction (0..1] that is free of obstacles / ledges across the finger's whole width
+  for (let k = 0; k < pts.length; k++) {
+    const [x, z, h, u] = pts[k], w = w0 * tipWidth(u), nx = -Math.sin(h), nz = Math.cos(h);
+    for (const f of [-0.5, -0.25, 0, 0.25, 0.5]) if (obst.blocked(x + nx * w * f, z + nz * w * f, 0.1, ignore)) return k === 0 ? 0 : pts[k - 1][3];
+    if (k > 0 && obst.steep(pts[k - 1][0], pts[k - 1][1], x, z)) return pts[k - 1][3];
+  }
+  return 1;
+}
+function buildFinger2(out, sx, sz, a, len, w0, curl, obst, ignore, sh) {
+  const ds = 0.3;
+  let L = len, pts = null;
+  for (let it = 0; it < 6; it++) {
+    pts = fingerPath(sx, sz, a, L, curl, ds);
+    const f = fingerFree(pts, w0, obst, ignore);
+    if (f >= 1) break;
+    if (f <= 0) return false;
+    L = Math.max(0.5, L * f - 0.2);
+    if (it === 5) { pts = fingerPath(sx, sz, a, L, curl, ds); if (fingerFree(pts, w0, obst, ignore) < 1) return false; }
+  }
+  out.L = (out.L || 0) + 1;
+  const col = (p) => { const [x, z, h, u] = p, w = w0 * tipWidth(u), nx = -Math.sin(h), nz = Math.cos(h); return [x + nx * w / 2, z + nz * w / 2, x - nx * w / 2, z - nz * w / 2]; };
+  let [lx, lz, rx, rz] = col(pts[0]);
+  for (let k = 1; k < pts.length; k++) {
+    const [x0, z0] = pts[k - 1], [x, z] = pts[k];
+    if (k === pts.length - 1) {   // rounded cap ends in a point of zero width: one fan triangle pair
+      pushTri(out, lx, lz, 0, x0, z0, 1, x, z, 0, sh);
+      pushTri(out, x0, z0, 1, rx, rz, 0, x, z, 0, sh);
+      out.tips.push(x, z);
+      break;
+    }
+    const [nlx, nlz, nrx, nrz] = col(pts[k]);
+    pushTri(out, lx, lz, 0, x0, z0, 1, x, z, 1, sh);
+    pushTri(out, lx, lz, 0, x, z, 1, nlx, nlz, 0, sh);
+    pushTri(out, x0, z0, 1, rx, rz, 0, nrx, nrz, 0, sh);
+    pushTri(out, x0, z0, 1, nrx, nrz, 0, x, z, 1, sh);
+    lx = nlx; lz = nlz; rx = nrx; rz = nrz;
+  }
+  return true;
+}
+
+// Hand params P = { cx, cz, dir, palmLen, palmW, back, splay, fw, lens[5], curl, midCurl, ws?[5], ignore, shade }
+export function handFingers(P) {
+  const F = [];
+  for (let i = 0; i < 5; i++) {
+    const t = i / 2 - 1, at = Math.abs(t);                        // -1 .. 1 across the hand
+    const off = t * P.palmW * 0.74;                               // bases side by side across the knuckle line
+    const fwd = P.palmLen * (0.78 - 0.3 * t * t);                 // outer fingers (thumb / little) start further back
+    const c = Math.cos(P.dir), s = Math.sin(P.dir);
+    const bx = P.cx + c * fwd - s * off, bz = P.cz + s * fwd + c * off;
+    const a = P.dir + t * P.splay;
+    const curl = -Math.sign(t) * Math.pow(at, 0.8) * P.curl + (i === 2 ? (P.midCurl || 0) : 0);
+    const w = (P.ws && P.ws[i]) || P.fw * (1 - 0.16 * at);
+    F.push({ bx, bz, a, len: P.lens[i], w, curl });
+  }
+  return F;
+}
+export function buildHand2(out, P, obst) {
+  const sh = P.shade ?? 0;
+  const a = P.palmLen, b = P.palmW, back = P.back ?? 0.9;
+  buildLobe(out, P.cx, P.cz, (phi) => {
+    const th = phi - P.dir, c = Math.cos(th), s = Math.sin(th);
+    const ax = c >= 0 ? a : back, bw = c >= 0 ? b * (1 - 0.12 * c) : b * 0.7;
+    return 1 / Math.sqrt((c / ax) * (c / ax) + (s / bw) * (s / bw));
+  }, obst, P.ignore || null, sh, 36, 0);
+  for (const f of handFingers(P)) if (f.len > 0.3) buildFinger2(out, f.bx, f.bz, f.a, f.len, f.w, f.curl, obst, P.ignore || null, sh);
+  return out;
+}
+export function lerpHand(A, B, k) {
+  const L = (x, y) => x + (y - x) * k;
+  let dd = B.dir - A.dir; while (dd > Math.PI) dd -= 2 * Math.PI; while (dd < -Math.PI) dd += 2 * Math.PI;
+  return { ...A, dir: A.dir + dd * k, palmLen: L(A.palmLen, B.palmLen), palmW: L(A.palmW, B.palmW), back: L(A.back ?? 0.9, B.back ?? 0.9), splay: L(A.splay, B.splay), fw: L(A.fw, B.fw),
+    curl: L(A.curl, B.curl), midCurl: L(A.midCurl || 0, B.midCurl || 0), lens: A.lens.map((v, i) => L(v, B.lens[i])),
+    ws: (A.ws || B.ws) ? [0, 1, 2, 3, 4].map(i => L((A.ws && A.ws[i]) || A.fw * (1 - 0.16 * Math.abs(i / 2 - 1)), (B.ws && B.ws[i]) || B.fw * (1 - 0.16 * Math.abs(i / 2 - 1)))) : null };
+}
+
 // Fan helper: n fingers spread ±spread around dir; outer fingers curl inward (toward dir).
 export function fan(dir, n, spread, lens, w, curlOuter, opts = {}) {
   const out = [];
@@ -251,11 +350,14 @@ export function createShadeFingers(K, w, cfg) {
   const T = cfg.timing || FINGER_TIMING;
   const gAt = (lx, lz) => K.groundAt(OX + lx, OZ + lz);
 
-  // static hands (zones) come in as finished triangle lists; we only draw them
-  const staticParts = cfg.staticParts;   // [{ id, tris, edge, shade }]
-  const sources = cfg.sources.map(s => ({ ...s, st: 'idle', t: 0, linger: 0, p: 0, aim: null, target: null, cool: 0, dynOut: makeOut(), dynBBox: null }));
+  // Every hand is ONE live triangle list: it is drawn from that list AND it is the zone shape the drain tests
+  // ({ type: 'tris' } in def.zones / w.v7.zones). When a hand moves (grab / cutscene) the same list is rewritten in
+  // both places, so drawn == drain at every frame, at rest and while grabbing.
+  // cfg.sources: [{ id, zone, rest: handParams, linger, reachR, holdOK }], cfg.parts: { [zone]: { tris, edge, shade, lay } }
+  const sources = cfg.sources.map(s => ({ ...s, st: 'idle', t: 0, p: 0, lingerT: 0, aim: null, target: null,
+    geo: null, ypos: null, cur: s.rest, from: null, restGeo: cfg.parts[s.zone] }));
 
-  const MAXV = 24000;
+  const MAXV = 30000;
   const pos = new Float32Array(MAXV * 3), edge = new Float32Array(MAXV), shade = new Float32Array(MAXV);
   const geo = new THREE.BufferGeometry();
   const posAttr = new THREE.BufferAttribute(pos, 3); posAttr.setUsage(THREE.DynamicDrawUsage);
@@ -263,8 +365,8 @@ export function createShadeFingers(K, w, cfg) {
   const shadeAttr = new THREE.BufferAttribute(shade, 1); shadeAttr.setUsage(THREE.DynamicDrawUsage);
   geo.setAttribute('position', posAttr); geo.setAttribute('aEdge', edgeAttr); geo.setAttribute('aShade', shadeAttr);
   const uni = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
-    uCol: { value: new THREE.Color(cfg.color ?? 0x15211c) }, uDeep: { value: new THREE.Color(cfg.deep ?? 0x0a110e) },
-    uA: { value: cfg.alpha ?? 0.66 }, uTime: { value: 0 },
+    uCol: { value: new THREE.Color(cfg.color ?? 0x2b3a31) }, uDeep: { value: new THREE.Color(cfg.deep ?? 0x16211b) },
+    uA: { value: cfg.alpha ?? 0.56 }, uTime: { value: 0 },
   }]);
   const mat = new THREE.ShaderMaterial({
     uniforms: uni, fog: true, transparent: true, depthWrite: true, side: THREE.DoubleSide,
@@ -280,10 +382,11 @@ export function createShadeFingers(K, w, cfg) {
       uniform vec3 uCol; uniform vec3 uDeep; uniform float uA; uniform float uTime; varying float vEdge; varying float vShade; varying vec2 vXZ;
       #include <fog_pars_fragment>
       void main(){
-        float pulse = vShade * (0.55 + 0.45 * sin(uTime * 7.0 - length(vXZ) * 0.9));
+        float pulse = vShade * (0.55 + 0.45 * sin(uTime * 6.0 - length(vXZ) * 0.9));
         vec3 c = mix(uCol, uDeep, clamp(pulse, 0.0, 1.0));
-        float a = uA * mix(0.78, 1.0, smoothstep(0.0, 0.6, vEdge)) + 0.18 * clamp(pulse, 0.0, 1.0);
-        gl_FragColor = vec4(c, clamp(a, 0.0, 0.95));
+        // a soft shadow: barely lighter at the outline, one even tone inside (no rim band, no black core)
+        float a = uA * mix(0.86, 1.0, smoothstep(0.0, 0.5, vEdge)) + 0.12 * clamp(pulse, 0.0, 1.0);
+        gl_FragColor = vec4(c, clamp(a, 0.0, 0.9));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
         #include <fog_fragment>
@@ -293,36 +396,49 @@ export function createShadeFingers(K, w, cfg) {
   mesh.name = 'ShadeFingers'; mesh.frustumCulled = false; mesh.renderOrder = 1; mesh.castShadow = false; mesh.receiveShadow = false;
   w.group.add(mesh);
 
-  // Wisps (Stile cutscene only): pale motes pulled from Foto into the shade
-  const NW = 36;
+  // Wisps (Stile cutscene only, never in the closed state): a faint thread of light drawn from Foto toward the reach
+  const NW = 24;
   const wispGeo = new THREE.BufferGeometry();
   const wispPos = new Float32Array(NW * 3);
   wispGeo.setAttribute('position', new THREE.BufferAttribute(wispPos, 3));
-  const wispMat = new THREE.PointsMaterial({ color: 0xd8f6ff, size: 0.16, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+  const wispMat = new THREE.PointsMaterial({ color: 0xd8f6ff, size: 0.12, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
   const wisps = new THREE.Points(wispGeo, wispMat); wisps.frustumCulled = false; wisps.name = 'ShadeFingers_Wisps'; wisps.visible = false;
   w.group.add(wisps);
-  const wispSeed = Array.from({ length: NW }, (_, i) => [Math.random(), Math.random() * 2 - 1, Math.random() * 2 - 1, 0.35 + Math.random() * 0.4]);
+  const wispSeed = Array.from({ length: NW }, () => [Math.random(), Math.random() * 2 - 1, Math.random() * 2 - 1, 0.35 + Math.random() * 0.4]);
 
-  let staticCount = 0;
-  // No stencil in the post chain, so overlaps are resolved with depth: every lobe / finger sits a few mm lower
-  // than the one before it (depthWrite on), so each pixel of shade is darkened exactly once. Dynamic hands sit
-  // under the static ones.
-  function writeTris(base, start, src) {
-    let v = start;
-    const { tris, edge: e, shade: s, lay } = src;
-    for (let i = 0; i < tris.length / 2 && v < MAXV; i++, v++) {
-      const lx = tris[i * 2], lz = tris[i * 2 + 1];
-      const yo = base - 0.0025 * Math.min(10, (lay && lay[i]) || 0);
-      pos[v * 3] = OX + lx; pos[v * 3 + 1] = gAt(lx, lz) + yo; pos[v * 3 + 2] = OZ + lz;
-      edge[v] = e[i] ?? 1; shade[v] = s[i] ?? 0;
-    }
-    return v;
+  // zone shape objects this runtime keeps in sync (def zone + live v7 zone may be the same object)
+  const zoneShapes = (s) => {
+    const out = new Set();
+    const dz = (cfg.defZones || []).find(z => z.id === s.zone); if (dz && dz.shape) out.add(dz.shape);
+    const lz = w.v7 && w.v7.zones && w.v7.zones.list && w.v7.zones.list.find(z => z.id === s.zone); if (lz && lz.shape) out.add(lz.shape);
+    return out;
+  };
+  function setGeo(s, g) {
+    s.geo = g;
+    const n = g.tris.length / 2, yp = new Float32Array(n);
+    for (let i = 0; i < n; i++) yp[i] = gAt(g.tris[i * 2], g.tris[i * 2 + 1]);
+    s.ypos = yp;
+    s.bbox = g.tris.length ? trisBBox(g.tris) : null;
+    const ft = Float32Array.from(g.tris), idx = g.tris.length ? indexTris(ft) : null;
+    s.ftris = ft;
+    for (const sh of zoneShapes(s)) { sh.type = 'tris'; sh.tris = ft; sh.index = idx; }
   }
-  for (const part of staticParts) staticCount = writeTris(0.085, staticCount, part);
-  let count = staticCount;
+  for (const s of sources) setGeo(s, s.restGeo);
+
+  let count = 0;
+  // No stencil in the post chain: overlaps are resolved with depth (every lobe / finger a few mm lower than the one
+  // before it, depthWrite on), so each pixel of shade is darkened exactly once.
   function flush() {
-    count = staticCount;
-    for (const s of sources) if (s.dynOut.tris.length) count = writeTris(0.05, count, s.dynOut);
+    let v = 0;
+    for (const s of sources) {
+      const g = s.geo, yp = s.ypos;
+      for (let i = 0; i < g.tris.length / 2 && v < MAXV; i++, v++) {
+        const yo = 0.07 - 0.0025 * Math.min(12, (g.lay && g.lay[i]) || 0);
+        pos[v * 3] = OX + g.tris[i * 2]; pos[v * 3 + 1] = yp[i] + yo; pos[v * 3 + 2] = OZ + g.tris[i * 2 + 1];
+        edge[v] = g.edge[i] ?? 1; shade[v] = g.shade[i] ?? 0;
+      }
+    }
+    count = v;
     geo.setDrawRange(0, count);
     posAttr.needsUpdate = true; edgeAttr.needsUpdate = true; shadeAttr.needsUpdate = true;
   }
@@ -333,59 +449,51 @@ export function createShadeFingers(K, w, cfg) {
   let armed = false, hintShown = false;
   let cine = null;
 
-  function shapeDyn(s, P) {
-    const out = s.dynOut; out.tris.length = 0; out.edge.length = 0; out.shade.length = 0; out.tips.length = 0; out.lay.length = 0; out.L = 0;
-    if (s.st === 'idle' || s.st === 'cool') { s.dynBBox = null; return; }
-    const tgt = s.st === 'stir' ? s.aim : s.target;
-    if (!tgt) return;
-    const dx = tgt[0] - s.palm.x, dz = tgt[1] - s.palm.z, d = Math.hypot(dx, dz);
-    const dir = Math.atan2(dz, dx);
-    const palmR = s.palm.r * (s.staticRest === false ? 0.8 : 0.55);   // inside the static rest palm: no visible seam
-    const startR = palmR * 0.62;
-    const restLen = s.reachRest ?? 1.6;
-    // The hand opens AROUND Foto while it stirs (fingers pass beside him, never under him: the telegraph never
-    // drains), then the fingers curl shut and a pool of shade fills under him (close / hold), then it lets go.
-    const ANG = [-0.82, -0.4, 0, 0.4, 0.82];
-    let lenK, spreadK, curl, pool = null, shadeK, midK;
-    const past = d - startR + 1.0;
-    const short = Math.max(restLen, d - startR - 1.4);   // the middle finger stops short of Foto while stirring
-    if (s.st === 'stir') {
-      const k = ease(clamp01(s.p));
-      lenK = restLen + (past - restLen) * k; midK = restLen + (short - restLen) * k; spreadK = 0.7 + 0.3 * k; curl = 0.4 + 0.35 * k; shadeK = 0.9;
-    } else if (s.st === 'close' || s.st === 'hold') {
-      const k = s.st === 'close' ? ease(clamp01(s.p)) : 1;
-      lenK = past + 1.2 * k; midK = short + (past + 0.8 - short) * k; spreadK = 1 - 0.26 * k; curl = 0.5 + 0.55 * k; shadeK = 0.4;
-      pool = { x: tgt[0], z: tgt[1], r: 1.05 * k };
-    } else {   // retract: the pool drains first, then the fingers slide back into the shadow
-      const k = 1 - ease(clamp01(s.p));
-      lenK = restLen + ((s.retractFrom || restLen) - restLen) * k; midK = lenK * 0.9; spreadK = 0.62 + 0.38 * (1 - k); curl = 0.4 + ((s.retractCurl ?? 0.4) - 0.4) * k; shadeK = 0.1;
-      if (s.retractPool && s.retractPool[2] > 0) pool = { x: s.retractPool[0], z: s.retractPool[1], r: 1.05 * Math.max(0, 1 - 2 * ease(clamp01(s.p))) };
-    }
-    s.curLen = lenK; s.curCurl = curl;
-    const fw = s.fingerW ?? 0.85;
-    const mk = (L, M) => ANG.map((ag, i) => {
-      const outer = i === 0 || i === 4;
-      const len = i === 2 ? M : L * (outer ? 0.9 : 1);
-      // broad, soft fingers: a long reach gets proportionally wider (concepts L1-B / L1-C), never pencil-thin streaks
-      const wl = fw * (1 + 0.075 * Math.max(0, len - 3));
-      return { a: dir + ag * spreadK, len, w: Math.min(wl, 2.1) * (outer ? 0.8 : i === 2 ? 1.1 : 0.95), curl: -Math.sign(ag) * curl * (outer ? 1.2 : 0.8) };
-    });
-    lenK = Math.max(lenK, 0.5); midK = Math.max(midK, 0.5);
-    const H = { cx: s.palm.x, cz: s.palm.z, palmR, r0: s.r0 || 0, elong: 0.2, dir, ignore: s.ignore, fingers: mk(lenK, midK), pool, shade: shadeK };
-    buildHand(out, H, obst);
-    if (s.st === 'stir' && pointInTris(out.tris, P.pos.x - OX, P.pos.z - OZ)) {
-      // safety: a stirring hand must not touch Foto; shorten the reach until it clears him
-      for (let L = lenK - 0.5; L > restLen; L -= 0.5) {
-        out.tris.length = 0; out.edge.length = 0; out.shade.length = 0; out.tips.length = 0; out.lay.length = 0; out.L = 0;
-        H.fingers = mk(L, Math.min(midK, L)); buildHand(out, H, obst);
-        if (!pointInTris(out.tris, P.pos.x - OX, P.pos.z - OZ)) { s.curLen = L; break; }
+  // ---- grab poses (hand params), all built by the same buildHand2 from the source's rest hand
+  const baseDist = (R) => R.palmLen * 0.78;
+  function stirPose(s, tgt) {
+    const R = s.rest, dx = tgt[0] - R.cx, dz = tgt[1] - R.cz, d = Math.hypot(dx, dz), dir = Math.atan2(dz, dx);
+    const reach = Math.max(1.2, d - baseDist(R));
+    // the hand opens around Foto: index / ring fingers pass beside him, the middle finger stops short of him
+    const splay = Math.min(1.15, Math.max(R.splay, 2 * Math.asin(Math.min(0.95, 1.15 / reach))));
+    const pass = reach + 1.3, short = Math.max(1.0, reach - 1.5);
+    const lens = [0, 1, 2, 3, 4].map(i => i === 2 ? short : Math.max(pass * (i === 0 || i === 4 ? 0.85 : 1), i === 2 ? 0 : R.lens[i] * 0.85));
+    return { ...R, dir, splay, lens, fw: R.fw * 1.18, curl: Math.max(R.curl, 0.55), midCurl: 0, shade: 0.9 };
+  }
+  function closePose(s, tgt) {
+    const R = s.rest, dx = tgt[0] - R.cx, dz = tgt[1] - R.cz, d = Math.hypot(dx, dz), dir = Math.atan2(dz, dx);
+    const reach = Math.max(1.2, d - baseDist(R));
+    const St = stirPose(s, tgt);
+    // fingers close over the ground Foto stands on: the middle finger runs under him and past, the others flank him
+    // and their tips curl in around and beyond him (concept L1-D)
+    const lens = [reach + 1.0, reach + 1.9, reach + 1.6, reach + 1.9, reach + 1.0];
+    const ws = [1.1, 1.25, 1.75, 1.25, 1.1].map(k => k * R.fw);
+    return { ...R, dir, splay: Math.max(0.34, St.splay * 0.72), lens, ws, curl: Math.max(1.05, R.curl + 0.4), midCurl: 0, palmLen: R.palmLen + 0.3, shade: 0.35 };
+  }
+  function build(P) { const o = makeOut(); buildHand2(o, P, obst); return o; }
+  function shapeFor(s, P) {
+    const lx = P.pos.x - OX, lz = P.pos.z - OZ;
+    let pose;
+    if (s.st === 'stir') pose = lerpHand(s.rest, stirPose(s, s.aim), ease(clamp01(s.p)));
+    else if (s.st === 'close') pose = lerpHand(stirPose(s, s.target), closePose(s, s.target), ease(clamp01(s.p)));
+    else if (s.st === 'hold') pose = closePose(s, s.target);
+    else if (s.st === 'retract') pose = lerpHand(s.from || s.rest, s.rest, ease(clamp01(s.p)));
+    else pose = s.rest;
+    s.cur = pose;
+    let g = (pose === s.rest) ? s.restGeo : build(pose);
+    if (s.st === 'stir' && !pointInTris(s.restGeo.tris, lx, lz) && pointInTris(g.tris, lx, lz)) {
+      // safety: a stirring hand never touches Foto (the warning never drains); pull the reach back until it clears him
+      for (let k = 0.85; k > 0; k -= 0.15) {
+        const q = lerpHand(s.rest, pose, k); g = build(q); s.cur = q;
+        if (!pointInTris(g.tris, lx, lz)) break;
+        g = s.restGeo; s.cur = s.rest;
       }
     }
-    s.dynBBox = out.tris.length ? trisBBox(out.tris) : null;
+    setGeo(s, g);
   }
 
   function setState(s, st) {
-    if (st === 'retract') { s.retractFrom = s.curLen; s.retractCurl = s.curCurl; s.retractPool = (s.target && s.st !== 'stir') ? [s.target[0], s.target[1], 1.5] : null; }
+    if (st === 'retract') s.from = s.cur;
     s.st = st; s.t = 0; s.p = 0;
   }
 
@@ -396,18 +504,18 @@ export function createShadeFingers(K, w, cfg) {
     let dirty = false;
     for (const s of sources) {
       if (cine && cine.src === s) continue;
+      if (s.linger === false) continue;
       const prevSt = s.st;
-      const dPalm = Math.hypot(lx - s.palm.x, lz - s.palm.z);
-      const near = dPalm < s.palm.r + (s.reachR ?? 5);
+      const dPalm = Math.hypot(lx - s.rest.cx, lz - s.rest.cz);
+      const near = dPalm < s.palmR + (s.reachR ?? 5);
       const safe = opts.lamp || inHold(lx, lz) || opts.resting || !opts.alive;
-      const canLinger = armed && s.linger !== false && opts.alive && !safe && opts.evilUp !== false;
+      const canLinger = armed && opts.alive && !safe && opts.evilUp !== false;
       s.t += dt;
       if (s.st === 'idle') {
         if (canLinger && near) s.lingerT = (s.lingerT || 0) + dt; else s.lingerT = Math.max(0, (s.lingerT || 0) - dt * 1.5);
         if (s.lingerT >= T.linger) { s.lingerT = 0; s.aim = [lx, lz]; setState(s, 'stir'); if (opts.onStir) opts.onStir(s, !hintShown); hintShown = true; }
       } else if (s.st === 'stir') {
         s.p = s.t / T.stir;
-        // follow Foto softly while stirring (the reach reads as aimed at him)
         s.aim[0] += (lx - s.aim[0]) * Math.min(1, dt * 2.5); s.aim[1] += (lz - s.aim[1]) * Math.min(1, dt * 2.5);
         if (!near || safe) setState(s, 'retract');
         else if (s.t >= T.stir) { s.target = [lx, lz]; setState(s, 'close'); if (opts.onClose) opts.onClose(s); }
@@ -422,20 +530,20 @@ export function createShadeFingers(K, w, cfg) {
       } else if (s.st === 'cool') {
         if (s.t >= T.cooldown) setState(s, 'idle');
       }
-      if (s.st !== 'idle' && s.st !== 'cool') { shapeDyn(s, P); dirty = true; }
-      else if (prevSt !== s.st || s.dynOut.tris.length) { shapeDyn(s, P); dirty = true; }
+      const moving = s.st === 'stir' || s.st === 'close' || s.st === 'retract' || (s.st === 'hold' && prevSt !== 'hold');
+      if (moving || prevSt !== s.st) { shapeFor(s, P); dirty = true; }
     }
     if (cine) { tickCine(dt, P); dirty = true; }
     if (dirty) flush();
   }
 
-  // Live drain test for the dynamic (linger / cutscene) fingers: the same triangle lists that were just drawn.
+  // Which hand covers (lx, lz) right now: the same live lists the zones hold (kept for main.js / tests).
   function dynHit(lx, lz) {
-    for (const s of sources) if (s.dynOut.tris.length && pointInTris(s.dynOut.tris, lx, lz, s.dynBBox)) return s.id;
+    for (const s of sources) if (s.st !== 'idle' && s.st !== 'cool' && s.geo.tris.length && pointInTris(s.geo.tris, lx, lz, s.bbox)) return s.id;
     return null;
   }
 
-  // ---------------- Stile cutscene reach (scripted: same builder, same drain test)
+  // ---------------- Stile cutscene reach (scripted: same builder, same zone, same drain test)
   function startCine(srcId, foto) {
     const s = sources.find(q => q.id === srcId);
     if (!s) return null;
@@ -449,48 +557,48 @@ export function createShadeFingers(K, w, cfg) {
   function endCine() {
     if (!cine) return;
     const s = cine.src;
-    s.curLen = s.curLen || 1.6; setState(s, 'retract');
+    setState(s, 'retract');
     cine = null; wisps.visible = false; wispMat.opacity = 0;
   }
   function tickCine(dt, P) {
     const s = cine.src;
     cine.t += dt;
     s.st = 'stir'; s.p = cine.reach; s.aim = [cine.foto[0], cine.foto[1]];
-    shapeDyn(s, P);
-    // wisps: from Foto's glow to the nearest fingertip
-    const tips = s.dynOut.tips;
-    const fx = P.pos.x, fy = P.pos.y + 0.9, fz = P.pos.z;
+    shapeFor(s, P);
+    const tips = s.geo.tips || [];
+    const fx = P.pos.x, fy = P.pos.y + 0.5, fz = P.pos.z;
     let tx = fx, tz = fz;
     if (tips.length) { let best = Infinity; for (let i = 0; i < tips.length; i += 2) { const d = Math.hypot(OX + tips[i] - fx, OZ + tips[i + 1] - fz); if (d < best) { best = d; tx = OX + tips[i]; tz = OZ + tips[i + 1]; } } }
-    const ty = K.groundAt(tx, tz) + 0.15;
+    const ty = K.groundAt(tx, tz) + 0.1;
     const k = clamp01((cine.reach - 0.45) / 0.3);
-    wispMat.opacity = 0.85 * k;
+    wispMat.opacity = 0.7 * k;
     for (let i = 0; i < NW; i++) {
       const [ph, ox, oz, sp] = wispSeed[i];
       const u = (ph + cine.t * sp) % 1;
-      const sway = Math.sin(u * Math.PI) * 0.35;
+      const sway = Math.sin(u * Math.PI) * 0.3;
       wispPos[i * 3] = fx + (tx - fx) * u + ox * sway;
-      wispPos[i * 3 + 1] = fy + (ty - fy) * u + Math.sin(u * Math.PI) * 0.6;
+      wispPos[i * 3 + 1] = fy + (ty - fy) * u + Math.sin(u * Math.PI) * 0.25;
       wispPos[i * 3 + 2] = fz + (tz - fz) * u + oz * sway;
     }
     wispGeo.attributes.position.needsUpdate = true;
   }
 
   function reset() {
-    for (const s of sources) { s.st = 'idle'; s.t = 0; s.p = 0; s.lingerT = 0; s.target = null; s.aim = null; const o = s.dynOut; o.tris.length = o.edge.length = o.shade.length = o.tips.length = o.lay.length = 0; o.L = 0; s.dynBBox = null; }
+    for (const s of sources) { s.st = 'idle'; s.t = 0; s.p = 0; s.lingerT = 0; s.target = null; s.aim = null; s.from = null; s.cur = s.rest; setGeo(s, s.restGeo); }
     armed = false; cine = null; wisps.visible = false; flush();
   }
 
   return {
-    mesh, sources, staticParts, obstacles: obst, tick, dynHit, reset, startCine, setCineReach, endCine,
+    mesh, sources, obstacles: obst, tick, dynHit, reset, startCine, setCineReach, endCine,
     get armed() { return armed; }, arm() { armed = true; },
     get drawCount() { return count; },
-    // test hook: the exact triangles drawn right now (local XZ), straight from the GPU buffer
+    // test hooks: the exact triangles drawn right now (local XZ), straight from the GPU buffer, and per-hand lists
     drawnTris() {
       const out = [];
       for (let v = 0; v < count; v++) out.push(pos[v * 3] - OX, pos[v * 3 + 2] - OZ);
       return out;
     },
-    state() { return sources.map(s => ({ id: s.id, st: s.st, t: +s.t.toFixed(2), linger: +(s.lingerT || 0).toFixed(2), tris: s.dynOut.tris.length / 6 })); },
+    parts() { return sources.map(s => ({ id: s.zone, src: s.id, tris: s.ftris, moving: s.st !== 'idle' && s.st !== 'cool' })); },
+    state() { return sources.map(s => ({ id: s.id, st: s.st, t: +s.t.toFixed(2), linger: +(s.lingerT || 0).toFixed(2), tris: s.geo.tris.length / 6 })); },
   };
 }
