@@ -517,7 +517,7 @@ export function createShadeFingers(K, w, cfg) {
     // right around / just below Foto, so the ground he stands on is under one continuous shadow. Nothing runs on past him.
     // (constants tuned with a top-down raster over four hands and Foto at 4-7.5 m: five fingers readable, the 0.9 m disc around Foto covered)
     const k = Math.min(1.15, Math.max(0.97, R.fw / 1.55));
-    const lens = [reach + 3.03, reach + 4.21, reach + 2.85, reach + 4.21, reach + 3.03];
+    const lens = [reach + 3.03, reach + 4.21, reach + 1.3, reach + 4.21, reach + 3.03];
     return { ...R, dir, splay: 0.742, lens, ws: [0.99, 1.35, 0.80, 1.35, 0.99].map(v => v * k), fw: R.fw, full: 3.6, cm: [0.58, 2.44, 1, 2.44, 0.58],
       curl: 3.31, midCurl: 0, palmLen: R.palmLen + 0.62, palmW: R.palmW * 1.006, shade: 0.35 };
   }
