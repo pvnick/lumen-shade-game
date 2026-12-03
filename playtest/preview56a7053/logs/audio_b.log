@@ -1,0 +1,4 @@
+BUILD v7.2.3 · ae537b4 live
+ctx {"n":1,"st":["running"],"sr":48000,"ready":true,"chunks":19}
+saved 274 chunks [{"ct":0.885,"id":"stileOak","st":"idle","lg":0},{"ct":0.885,"id":"spineOak","st":"idle","lg":0},{"ct":0.885,"id":"introOak","st":"idle","lg":0},{"ct":0.885,"id":"meadowOak","st":"idle","lg":0},{"ct":0.885,"id":"act3S","st":"idle","lg":0},{"ct":0.885,"id":"act3N","st":"idle","lg":0},{"ct":2.181,"id":"stileOak","st":"stir","lg":0},{"ct":8.971,"id":"stileOak","st":"retract","lg":0},{"ct":10.144,"id":"stileOak","st":"cool","lg":0}]
+errs 0

@@ -1,0 +1,62 @@
+{
+ "dev": "iphone14-landscape",
+ "ver": "v7.2.3 · ae537b4",
+ "found": [
+  {
+   "tt": 0.6,
+   "x": -13.2,
+   "z": 215.7,
+   "rad": 4.3
+  },
+  {
+   "tt": 0.6,
+   "x": -11,
+   "z": 216.3,
+   "rad": 4.3
+  },
+  {
+   "tt": 0.6,
+   "x": -11.5,
+   "z": 222.9,
+   "rad": 3.4
+  },
+  {
+   "tt": 0.6,
+   "x": -13.2,
+   "z": 223.4,
+   "rad": 3.4
+  },
+  {
+   "tt": 0.6,
+   "x": -13.2,
+   "z": 216.6,
+   "rad": 3.4
+  },
+  {
+   "tt": 0.6,
+   "x": -11.5,
+   "z": 217.1,
+   "rad": 3.4
+  }
+ ],
+ "openSide": {
+  "states": "id,st,cl,ho",
+  "dead": true,
+  "camDistAtHold": 6.55,
+  "camDistMin": 6.55,
+  "promptDuringGrab": [
+   "",
+   "Consumed by deep shade"
+  ]
+ },
+ "trunkBehindCam": {
+  "states": "id,st,cl,ho",
+  "dead": true,
+  "camDistAtHold": 3.03,
+  "camDistMin": 3.03,
+  "promptDuringGrab": [
+   "",
+   "Consumed by deep shade"
+  ]
+ }
+}

@@ -1,0 +1,126 @@
+{'cue': 'old:creep', 'ct': 3.253, 'dur': 2.5, 'floor_dBFS': np.float64(-36.3), 'rms_dBFS': np.float64(-31.6), 'peak300_dBFS': np.float64(-23.9), 'samplepeak_dBFS': np.float32(-10.6), 'rms_hp150_dBFS': np.float64(-33.4), 'peak300_hp150': np.float64(-25.8), 'over_floor_dB': np.float64(12.4), 'onset_ms': 230, 'centroid_hz': 5377, 'frac_below_250': 0.317, 'pan_LR_dB': np.float64(-0.4)}
+{'cue': 'old:warn', 'ct': 6.667, 'dur': 2.5, 'floor_dBFS': np.float64(-30.9), 'rms_dBFS': np.float64(-30.8), 'peak300_dBFS': np.float64(-22.7), 'samplepeak_dBFS': np.float32(-9.6), 'rms_hp150_dBFS': np.float64(-30.9), 'peak300_hp150': np.float64(-22.7), 'over_floor_dB': np.float64(8.3), 'onset_ms': 240, 'centroid_hz': 3188, 'frac_below_250': 0.229, 'pan_LR_dB': np.float64(0.2)}
+{'cue': 'old:lamp-rest', 'ct': 10.08, 'dur': 2.5, 'floor_dBFS': np.float64(-38.1), 'rms_dBFS': np.float64(-33.4), 'peak300_dBFS': np.float64(-27.4), 'samplepeak_dBFS': np.float32(-10.5), 'rms_hp150_dBFS': np.float64(-33.6), 'peak300_hp150': np.float64(-27.4), 'over_floor_dB': np.float64(10.8), 'onset_ms': -50, 'centroid_hz': 9883, 'frac_below_250': 0.133, 'pan_LR_dB': np.float64(-0.4)}
+{'cue': 'old:rekindle', 'ct': 13.483, 'dur': 2.5, 'floor_dBFS': np.float64(-39.3), 'rms_dBFS': np.float64(-35.0), 'peak300_dBFS': np.float64(-27.6), 'samplepeak_dBFS': np.float32(-9.2), 'rms_hp150_dBFS': np.float64(-35.2), 'peak300_hp150': np.float64(-27.6), 'over_floor_dB': np.float64(11.8), 'onset_ms': 130, 'centroid_hz': 5202, 'frac_below_250': 0.563, 'pan_LR_dB': np.float64(0.5)}
+{'cue': 'old:tick', 'ct': 16.885, 'dur': 2.5, 'floor_dBFS': np.float64(-40.8), 'rms_dBFS': np.float64(-33.5), 'peak300_dBFS': np.float64(-28.5), 'samplepeak_dBFS': np.float32(-11.8), 'rms_hp150_dBFS': np.float64(-33.6), 'peak300_hp150': np.float64(-28.6), 'over_floor_dB': np.float64(12.3), 'onset_ms': 80, 'centroid_hz': 2094, 'frac_below_250': 0.093, 'pan_LR_dB': np.float64(-1.9)}
+{'cue': 'old:land', 'ct': 20.291, 'dur': 2.5, 'floor_dBFS': np.float64(-36.6), 'rms_dBFS': np.float64(-32.3), 'peak300_dBFS': np.float64(-26.3), 'samplepeak_dBFS': np.float32(-15.0), 'rms_hp150_dBFS': np.float64(-35.1), 'peak300_hp150': np.float64(-31.0), 'over_floor_dB': np.float64(10.3), 'onset_ms': 90, 'centroid_hz': 1750, 'frac_below_250': 0.163, 'pan_LR_dB': np.float64(0.0)}
+{'cue': 'old:die', 'ct': 23.701, 'dur': 2.5, 'floor_dBFS': np.float64(-36.0), 'rms_dBFS': np.float64(-29.4), 'peak300_dBFS': np.float64(-21.8), 'samplepeak_dBFS': np.float32(-10.2), 'rms_hp150_dBFS': np.float64(-31.5), 'peak300_hp150': np.float64(-25.1), 'over_floor_dB': np.float64(14.2), 'onset_ms': 210, 'centroid_hz': 3038, 'frac_below_250': 0.473, 'pan_LR_dB': np.float64(0.4)}
+{'cue': 'old:footsteps(4)', 'ct': 27.104, 'dur': 2.0, 'floor_dBFS': np.float64(-32.8), 'rms_dBFS': np.float64(-34.3), 'peak300_dBFS': np.float64(-32.3), 'samplepeak_dBFS': np.float32(-17.7), 'rms_hp150_dBFS': np.float64(-37.4), 'peak300_hp150': np.float64(-34.9), 'over_floor_dB': np.float64(0.5), 'onset_ms': 140, 'centroid_hz': 3789, 'frac_below_250': 0.7, 'pan_LR_dB': np.float64(-0.0)}
+{'cue': 'NEW finger-stir (idle grab; phase 2.4s)', 'ct': 32.779, 'dur': 2.4, 'floor_dBFS': np.float64(-37.8), 'rms_dBFS': np.float64(-30.2), 'peak300_dBFS': np.float64(-27.3), 'samplepeak_dBFS': np.float32(-13.3), 'rms_hp150_dBFS': np.float64(-30.4), 'peak300_hp150': np.float64(-27.5), 'over_floor_dB': np.float64(10.5), 'onset_ms': -50, 'centroid_hz': 2360, 'frac_below_250': 0.4, 'pan_LR_dB': np.float64(1.1)}
+{'cue': 'NEW finger-close (phase 0.7s +1.3 tail)', 'ct': 35.179, 'dur': 2.0, 'floor_dBFS': np.float64(-34.1), 'rms_dBFS': np.float64(-29.8), 'peak300_dBFS': np.float64(-26.4), 'samplepeak_dBFS': np.float32(-11.7), 'rms_hp150_dBFS': np.float64(-30.6), 'peak300_hp150': np.float64(-26.5), 'over_floor_dB': np.float64(7.7), 'onset_ms': 90, 'centroid_hz': 2249, 'frac_below_250': 0.61, 'pan_LR_dB': np.float64(3.5)}
+{'cue': 'NEW finger-release (retract 1.2s +0.8)', 'ct': 37.877, 'dur': 2.0, 'floor_dBFS': np.float64(-28.0), 'rms_dBFS': np.float64(-28.2), 'peak300_dBFS': np.float64(-25.1), 'samplepeak_dBFS': np.float32(-9.6), 'rms_hp150_dBFS': np.float64(-29.4), 'peak300_hp150': np.float64(-26.1), 'over_floor_dB': np.float64(2.8), 'onset_ms': 200, 'centroid_hz': 2417, 'frac_below_250': 0.48, 'pan_LR_dB': np.float64(3.4)}
+{'cue': 'NEW finger-stir (escape run)', 'ct': 45.803, 'dur': 1.8, 'floor_dBFS': np.float64(-33.8), 'rms_dBFS': np.float64(-31.5), 'peak300_dBFS': np.float64(-26.8), 'samplepeak_dBFS': np.float32(-11.7), 'rms_hp150_dBFS': np.float64(-31.9), 'peak300_hp150': np.float64(-26.8), 'over_floor_dB': np.float64(7.0), 'onset_ms': -50, 'centroid_hz': 2635, 'frac_below_250': 0.224, 'pan_LR_dB': np.float64(2.0)}
+{'cue': 'NEW finger-release (escape: Foto leaves)', 'ct': 47.659, 'dur': 2.0, 'floor_dBFS': np.float64(-33.8), 'rms_dBFS': np.float64(-26.5), 'peak300_dBFS': np.float64(-23.2), 'samplepeak_dBFS': np.float32(-10.7), 'rms_hp150_dBFS': np.float64(-29.4), 'peak300_hp150': np.float64(-25.5), 'over_floor_dB': np.float64(10.6), 'onset_ms': -10, 'centroid_hz': 2630, 'frac_below_250': 0.628, 'pan_LR_dB': np.float64(2.1)}
+cine [{'cue': 'NEW stir in cutscene', 'ct': 4.747, 'floor_dBFS': np.float64(-40.3), 'rms_dBFS': np.float64(-32.5), 'peak300_dBFS': np.float64(-27.1), 'samplepeak_dBFS': np.float32(-13.4), 'over_floor_dB': np.float64(13.3)}, {'cue': 'NEW release at cutscene end', 'ct': 8.949, 'floor_dBFS': np.float64(-41.1), 'rms_dBFS': np.float64(-30.9), 'peak300_dBFS': np.float64(-27.8), 'samplepeak_dBFS': np.float32(-12.4), 'over_floor_dB': np.float64(13.3)}]
+{'take_s': 52.91, 'sr': 48000, 'peak_dBFS': np.float32(-9.22), 'clip_samples_ge_0.999': 0, 'peak_at_ct': 13.73, 'bed_rms_dBFS_1-4s': np.float64(-31.65), 'bed_peak_dBFS': np.float32(-10.57), 'bed_rms_dBFS_hp150': np.float64(-33.15), 'cine_peak_dBFS': np.float32(-12.39), 'cine_clip': 0, 'phase_timing_idle_grab': {'stir_start': 32.789, 'stir_hook': 32.779, 'close_start': 35.189, 'close_hook': 35.179, 'hold_start': 35.893, 'retract_start': 37.899, 'release_hook': 37.877, 'durations': {'stir': 2.4, 'close': 0.7, 'hold': 2.01}}, 'audible_span_s_from_cue': {'stir': (np.float64(0.09), np.float64(1.65)), 'close': (np.float64(0.09), np.float64(0.45)), 'release': (np.float64(0.21), np.float64(0.23)), 'old_creep': (np.float64(0.23), np.float64(0.59))}, 'hook_counts': {'stir': 2, 'close': 1, 'release': 2}, 'trans_counts': {'stir': 2, 'close': 1, 'hold': 1, 'retract': 2}}
+{
+"stir": {
+"buffers": [
+[
+32.779,
+"buf:1.78",
+0.88
+]
+],
+"osc": [
+[
+32.779,
+"sine",
+440
+]
+]
+},
+"close": {
+"buffers": [
+[
+35.179,
+"buf:2.00",
+1
+],
+[
+35.179,
+"buf:0.45",
+0.92
+],
+[
+36.363,
+"buf:2.00",
+1
+]
+],
+"osc": [
+[
+35.179,
+"triangle",
+440
+],
+[
+35.179,
+"sine",
+440
+],
+[
+35.179,
+"sine",
+440
+],
+[
+36.363,
+"triangle",
+440
+],
+[
+36.363,
+"triangle",
+440
+]
+]
+},
+"release": {
+"buffers": [
+[
+37.877,
+"buf:2.10",
+0.72
+],
+[
+37.995,
+"buf:2.00",
+1
+],
+[
+38.699,
+"buf:2.00",
+1
+]
+],
+"osc": [
+[
+37.877,
+"sine",
+440
+],
+[
+37.995,
+"triangle",
+440
+],
+[
+37.995,
+"triangle",
+440
+],
+[
+38.699,
+"triangle",
+440
+],
+[
+38.699,
+"triangle",
+440
+]
+]
+}
+}
+wav saved 10.3

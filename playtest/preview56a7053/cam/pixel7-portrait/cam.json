@@ -1,0 +1,915 @@
+{
+ "dev": "pixel7-portrait",
+ "views": [
+  {
+   "oak": "stileOak",
+   "view": "far9",
+   "st": {
+    "state": "play",
+    "meter": 100,
+    "status": "lamp"
+   },
+   "r": 9,
+   "foto": [
+    0.6,
+    78.6
+   ],
+   "cam": [
+    -5.9,
+    4.9,
+    78.6
+   ],
+   "camAGL": 3.47,
+   "camToTrunk": 15.55,
+   "segMinToTrunk": 9,
+   "lineThroughTrunk": false,
+   "camDist": 7,
+   "lum": 142,
+   "white": 0.0216
+  },
+  {
+   "oak": "stileOak",
+   "view": "mid5",
+   "st": {
+    "state": "play",
+    "meter": 100,
+    "status": "sun"
+   },
+   "r": 5,
+   "foto": [
+    4.6,
+    78.6
+   ],
+   "cam": [
+    -2,
+    4.9,
+    78.6
+   ],
+   "camAGL": 3.47,
+   "camToTrunk": 11.55,
+   "segMinToTrunk": 5,
+   "lineThroughTrunk": false,
+   "camDist": 7,
+   "lum": 141.3,
+   "white": 0.0069
+  },
+  {
+   "oak": "stileOak",
+   "view": "near2.2",
+   "st": {
+    "state": "play",
+    "meter": 86,
+    "status": "shade"
+   },
+   "r": 2.2,
+   "foto": [
+    7.4,
+    78.6
+   ],
+   "cam": [
+    0.8,
+    4.9,
+    78.6
+   ],
+   "camAGL": 3.47,
+   "camToTrunk": 8.75,
+   "segMinToTrunk": 2.2,
+   "lineThroughTrunk": false,
+   "camDist": 7,
+   "lum": 125,
+   "white": 0.0048
+  },
+  {
+   "oak": "stileOak",
+   "view": "behind2.2",
+   "st": {
+    "state": "play",
+    "meter": 86,
+    "status": "shade"
+   },
+   "r": 2.2,
+   "foto": [
+    7.4,
+    78.6
+   ],
+   "cam": [
+    8.9,
+    3,
+    78.6
+   ],
+   "camAGL": 1.57,
+   "camToTrunk": 0.71,
+   "segMinToTrunk": 0.71,
+   "lineThroughTrunk": false,
+   "camDist": 7,
+   "lum": 146.4,
+   "white": 0.0102
+  },
+  {
+   "oak": "stileOak",
+   "view": "under1.6",
+   "st": {
+    "state": "play",
+    "meter": 86,
+    "status": "shade"
+   },
+   "r": 1.6,
+   "foto": [
+    8,
+    78.6
+   ],
+   "cam": [
+    5.2,
+    8.8,
+    78.6
+   ],
+   "camAGL": 7.35,
+   "camToTrunk": 4.44,
+   "segMinToTrunk": 1.6,
+   "lineThroughTrunk": false,
+   "camDist": 7,
+   "lum": 124,
+   "white": 0.0033
+  },
+  {
+   "oak": "stileOak",
+   "view": "wide3_p0.8",
+   "st": {
+    "state": "play",
+    "meter": 86,
+    "status": "shade"
+   },
+   "r": 3,
+   "foto": [
+    6.6,
+    78.6
+   ],
+   "cam": [
+    -2.4,
+    11.7,
+    78.6
+   ],
+   "camAGL": 10.3,
+   "camToTrunk": 12.03,
+   "segMinToTrunk": 3,
+   "lineThroughTrunk": false,
+   "camDist": 13,
+   "lum": 137,
+   "white": 0.0033
+  },
+  {
+   "oak": "stileOak",
+   "view": "side2.6",
+   "st": {
+    "state": "play",
+    "meter": 86,
+    "status": "shade"
+   },
+   "r": 2.6,
+   "foto": [
+    7,
+    78.6
+   ],
+   "cam": [
+    7,
+    4.9,
+    85.1
+   ],
+   "camAGL": 2.91,
+   "camToTrunk": 7.03,
+   "segMinToTrunk": 2.6,
+   "lineThroughTrunk": false,
+   "camDist": 7,
+   "lum": 127.5,
+   "white": 0.0041
+  },
+  {
+   "oak": "spineOak",
+   "view": "far9",
+   "st": {
+    "state": "play",
+    "meter": 100,
+    "status": "sun"
+   },
+   "r": 9,
+   "foto": [
+    -0.8,
+    108
+   ],
+   "cam": [
+    2.5,
+    4.2,
+    108
+   ],
+   "camAGL": 2.25,
+   "camToTrunk": 12.32,
+   "segMinToTrunk": 9,
+   "lineThroughTrunk": false,
+   "camDist": 7,
+   "lum": 157.1,
+   "white": 0.0232
+  },
+  {
+   "oak": "spineOak",
+   "view": "mid5",
+   "st": {
+    "state": "play",
+    "meter": 86,
+    "status": "shade"
+   },
+   "r": 5,
+   "foto": [
+    -4.8,
+    108
+   ],
+   "cam": [
+    1.8,
+    5.5,
+    108
+   ],
+   "camAGL": 3.47,
+   "camToTrunk": 11.55,
+   "segMinToTrunk": 5,
+   "lineThroughTrunk": false,
+   "camDist": 7,
+   "lum": 142.2,
+   "white": 0.0038
+  },
+  {
+   "oak": "spineOak",
+   "view": "near2.2",
+   "st": {
+    "state": "play",
+    "meter": 86,
+    "status": "shade"
+   },
+   "r": 2.2,
+   "foto": [
+    -7.6,
+    108
+   ],
+   "cam": [
+    -1,
+    5.5,
+    108
+   ],
+   "camAGL": 3.47,
+   "camToTrunk": 8.75,
+   "segMinToTrunk": 2.2,
+   "lineThroughTrunk": false,
+   "camDist": 7,
+   "lum": 133,
+   "white": 0.0039
+  },
+  {
+   "oak": "spineOak",
+   "view": "behind2.2",
+   "st": {
+    "state": "play",
+    "meter": 86,
+    "status": "shade"
+   },
+   "r": 2.2,
+   "foto": [
+    -7.6,
+    108
+   ],
+   "cam": [
+    -9.1,
+    3.6,
+    108
+   ],
+   "camAGL": 1.37,
+   "camToTrunk": 0.71,
+   "segMinToTrunk": 0.71,
+   "lineThroughTrunk": false,
+   "camDist": 7,
+   "lum": 123.1,
+   "white": 0.0063
+  },
+  {
+   "oak": "spineOak",
+   "view": "under1.6",
+   "st": {
+    "state": "play",
+    "meter": 86,
+    "status": "shade"
+   },
+   "r": 1.6,
+   "foto": [
+    -7.6,
+    108
+   ],
+   "cam": [
+    -4.8,
+    9.3,
+    108
+   ],
+   "camAGL": 7.35,
+   "camToTrunk": 5.02,
+   "segMinToTrunk": 2.18,
+   "lineThroughTrunk": false,
+   "camDist": 7,
+   "lum": 129.9,
+   "white": 0.0043
+  },
+  {
+   "oak": "spineOak",
+   "view": "wide3_p0.8",
+   "st": {
+    "state": "play",
+    "meter": 86,
+    "status": "shade"
+   },
+   "r": 3,
+   "foto": [
+    -6.8,
+    108
+   ],
+   "cam": [
+    2.2,
+    12.3,
+    108
+   ],
+   "camAGL": 10.29,
+   "camToTrunk": 12.03,
+   "segMinToTrunk": 3,
+   "lineThroughTrunk": false,
+   "camDist": 13,
+   "lum": 133.1,
+   "white": 0.0033
+  },
+  {
+   "oak": "spineOak",
+   "view": "side2.6",
+   "st": {
+    "state": "play",
+    "meter": 86,
+    "status": "shade"
+   },
+   "r": 2.6,
+   "foto": [
+    -7.2,
+    108
+   ],
+   "cam": [
+    -7.2,
+    5.5,
+    101.4
+   ],
+   "camAGL": 3.47,
+   "camToTrunk": 7.08,
+   "segMinToTrunk": 2.6,
+   "lineThroughTrunk": false,
+   "camDist": 7,
+   "lum": 140.4,
+   "white": 0.0037
+  },
+  {
+   "oak": "introOak",
+   "view": "far9",
+   "st": {
+    "state": "play",
+    "meter": 86,
+    "status": "shade"
+   },
+   "r": 9,
+   "foto": [
+    -3.2,
+    144
+   ],
+   "cam": [
+    3.4,
+    5.5,
+    144
+   ],
+   "camAGL": 3.47,
+   "camToTrunk": 15.55,
+   "segMinToTrunk": 9,
+   "lineThroughTrunk": false,
+   "camDist": 7,
+   "lum": 124.1,
+   "white": 0.0033
+  },
+  {
+   "oak": "introOak",
+   "view": "mid5",
+   "st": {
+    "state": "play",
+    "meter": 86,
+    "status": "shade"
+   },
+   "r": 5,
+   "foto": [
+    -7.2,
+    144
+   ],
+   "cam": [
+    -0.6,
+    5.5,
+    144
+   ],
+   "camAGL": 3.47,
+   "camToTrunk": 11.55,
+   "segMinToTrunk": 5,
+   "lineThroughTrunk": false,
+   "camDist": 7,
+   "lum": 116.8,
+   "white": 0.0033
+  },
+  {
+   "oak": "introOak",
+   "view": "near2.2",
+   "st": {
+    "state": "play",
+    "meter": 86,
+    "status": "shade"
+   },
+   "r": 2.2,
+   "foto": [
+    -10,
+    144
+   ],
+   "cam": [
+    -3.4,
+    5.5,
+    144
+   ],
+   "camAGL": 3.47,
+   "camToTrunk": 8.75,
+   "segMinToTrunk": 2.2,
+   "lineThroughTrunk": false,
+   "camDist": 7,
+   "lum": 112.4,
+   "white": 0.003
+  },
+  {
+   "oak": "introOak",
+   "view": "behind2.2",
+   "st": {
+    "state": "play",
+    "meter": 86,
+    "status": "shade"
+   },
+   "r": 2.2,
+   "foto": [
+    -10,
+    144
+   ],
+   "cam": [
+    -11.5,
+    3.6,
+    144
+   ],
+   "camAGL": 1.56,
+   "camToTrunk": 0.71,
+   "segMinToTrunk": 0.71,
+   "lineThroughTrunk": false,
+   "camDist": 7,
+   "lum": 135,
+   "white": 0.0037
+  },
+  {
+   "oak": "introOak",
+   "view": "under1.6",
+   "st": {
+    "state": "play",
+    "meter": 86,
+    "status": "shade"
+   },
+   "r": 1.6,
+   "foto": [
+    -10.6,
+    144
+   ],
+   "cam": [
+    -7.8,
+    9.3,
+    144
+   ],
+   "camAGL": 7.35,
+   "camToTrunk": 4.44,
+   "segMinToTrunk": 1.6,
+   "lineThroughTrunk": false,
+   "camDist": 7,
+   "lum": 108.8,
+   "white": 0.0029
+  },
+  {
+   "oak": "introOak",
+   "view": "wide3_p0.8",
+   "st": {
+    "state": "play",
+    "meter": 86,
+    "status": "shade"
+   },
+   "r": 3,
+   "foto": [
+    -9.2,
+    144
+   ],
+   "cam": [
+    -0.2,
+    12.3,
+    144
+   ],
+   "camAGL": 10.29,
+   "camToTrunk": 12.03,
+   "segMinToTrunk": 3,
+   "lineThroughTrunk": false,
+   "camDist": 13,
+   "lum": 120.2,
+   "white": 0.0031
+  },
+  {
+   "oak": "introOak",
+   "view": "side2.6",
+   "st": {
+    "state": "play",
+    "meter": 86,
+    "status": "shade"
+   },
+   "r": 2.6,
+   "foto": [
+    -9.6,
+    144
+   ],
+   "cam": [
+    -9.6,
+    5.5,
+    137.4
+   ],
+   "camAGL": 3.36,
+   "camToTrunk": 7.09,
+   "segMinToTrunk": 2.6,
+   "lineThroughTrunk": false,
+   "camDist": 7,
+   "lum": 130.9,
+   "white": 0.004
+  },
+  {
+   "oak": "meadowOak",
+   "view": "far9",
+   "st": {
+    "state": "play",
+    "meter": 100,
+    "status": "sun"
+   },
+   "r": 9,
+   "foto": [
+    3.8,
+    151
+   ],
+   "cam": [
+    -2.8,
+    5.5,
+    151
+   ],
+   "camAGL": 3.47,
+   "camToTrunk": 15.55,
+   "segMinToTrunk": 9,
+   "lineThroughTrunk": false,
+   "camDist": 7,
+   "lum": 139.9,
+   "white": 0.0048
+  },
+  {
+   "oak": "meadowOak",
+   "view": "mid5",
+   "st": {
+    "state": "play",
+    "meter": 86,
+    "status": "shade"
+   },
+   "r": 5,
+   "foto": [
+    7.8,
+    151
+   ],
+   "cam": [
+    1.2,
+    5.5,
+    151
+   ],
+   "camAGL": 3.47,
+   "camToTrunk": 11.55,
+   "segMinToTrunk": 5,
+   "lineThroughTrunk": false,
+   "camDist": 7,
+   "lum": 125.9,
+   "white": 0.0035
+  },
+  {
+   "oak": "meadowOak",
+   "view": "near2.2",
+   "st": {
+    "state": "play",
+    "meter": 86,
+    "status": "shade"
+   },
+   "r": 2.2,
+   "foto": [
+    10.6,
+    151
+   ],
+   "cam": [
+    4,
+    5.5,
+    151
+   ],
+   "camAGL": 3.47,
+   "camToTrunk": 8.75,
+   "segMinToTrunk": 2.2,
+   "lineThroughTrunk": false,
+   "camDist": 7,
+   "lum": 116.6,
+   "white": 0.0034
+  },
+  {
+   "oak": "meadowOak",
+   "view": "behind2.2",
+   "st": {
+    "state": "play",
+    "meter": 86,
+    "status": "shade"
+   },
+   "r": 2.2,
+   "foto": [
+    10.6,
+    151
+   ],
+   "cam": [
+    12.1,
+    3.6,
+    151
+   ],
+   "camAGL": 1.56,
+   "camToTrunk": 0.71,
+   "segMinToTrunk": 0.71,
+   "lineThroughTrunk": false,
+   "camDist": 7,
+   "lum": 137.8,
+   "white": 0.0034
+  },
+  {
+   "oak": "meadowOak",
+   "view": "under1.6",
+   "st": {
+    "state": "play",
+    "meter": 86,
+    "status": "shade"
+   },
+   "r": 1.6,
+   "foto": [
+    11.2,
+    151
+   ],
+   "cam": [
+    8.4,
+    9.3,
+    151
+   ],
+   "camAGL": 7.35,
+   "camToTrunk": 4.44,
+   "segMinToTrunk": 1.6,
+   "lineThroughTrunk": false,
+   "camDist": 7,
+   "lum": 113.3,
+   "white": 0.003
+  },
+  {
+   "oak": "meadowOak",
+   "view": "wide3_p0.8",
+   "st": {
+    "state": "play",
+    "meter": 86,
+    "status": "shade"
+   },
+   "r": 3,
+   "foto": [
+    9.8,
+    151
+   ],
+   "cam": [
+    0.8,
+    12.3,
+    151
+   ],
+   "camAGL": 10.29,
+   "camToTrunk": 12.03,
+   "segMinToTrunk": 3,
+   "lineThroughTrunk": false,
+   "camDist": 13,
+   "lum": 141.3,
+   "white": 0.0048
+  },
+  {
+   "oak": "meadowOak",
+   "view": "side2.6",
+   "st": {
+    "state": "play",
+    "meter": 86,
+    "status": "shade"
+   },
+   "r": 2.6,
+   "foto": [
+    10.2,
+    151
+   ],
+   "cam": [
+    10.2,
+    5.5,
+    157.5
+   ],
+   "camAGL": 3.28,
+   "camToTrunk": 7.01,
+   "segMinToTrunk": 2.6,
+   "lineThroughTrunk": false,
+   "camDist": 7,
+   "lum": 133,
+   "white": 0.0031
+  },
+  {
+   "oak": "act3S",
+   "view": "far9",
+   "st": {
+    "state": "play",
+    "meter": 63,
+    "status": "shade"
+   },
+   "r": 9,
+   "foto": [
+    -4.2,
+    220
+   ],
+   "cam": [
+    2.4,
+    7,
+    219.9
+   ],
+   "camAGL": 3.47,
+   "camToTrunk": 15.55,
+   "segMinToTrunk": 9,
+   "lineThroughTrunk": false,
+   "camDist": 7,
+   "lum": 110.4,
+   "white": 0.0033
+  },
+  {
+   "oak": "act3S",
+   "view": "mid5",
+   "st": {
+    "state": "play",
+    "meter": 59,
+    "status": "shade"
+   },
+   "r": 5,
+   "foto": [
+    -8.2,
+    220
+   ],
+   "cam": [
+    -1.6,
+    7,
+    219.9
+   ],
+   "camAGL": 3.47,
+   "camToTrunk": 11.55,
+   "segMinToTrunk": 5,
+   "lineThroughTrunk": false,
+   "camDist": 7,
+   "lum": 114.2,
+   "white": 0.0036
+  },
+  {
+   "oak": "act3S",
+   "view": "near2.2",
+   "st": {
+    "state": "play",
+    "meter": 56,
+    "status": "shade"
+   },
+   "r": 2.2,
+   "foto": [
+    -11,
+    220
+   ],
+   "cam": [
+    -4.4,
+    7,
+    219.9
+   ],
+   "camAGL": 3.47,
+   "camToTrunk": 8.76,
+   "segMinToTrunk": 2.2,
+   "lineThroughTrunk": false,
+   "camDist": 7,
+   "lum": 116.8,
+   "white": 0.0038
+  },
+  {
+   "oak": "act3S",
+   "view": "behind2.2",
+   "st": {
+    "state": "play",
+    "meter": 52,
+    "status": "shade"
+   },
+   "r": 2.2,
+   "foto": [
+    -11,
+    220
+   ],
+   "cam": [
+    -12.5,
+    5.1,
+    219.9
+   ],
+   "camAGL": 1.56,
+   "camToTrunk": 0.71,
+   "segMinToTrunk": 0.71,
+   "lineThroughTrunk": false,
+   "camDist": 7,
+   "lum": 96.2,
+   "white": 0.0051
+  },
+  {
+   "oak": "act3S",
+   "view": "under1.6",
+   "st": {
+    "state": "play",
+    "meter": 48,
+    "status": "shade"
+   },
+   "r": 1.6,
+   "foto": [
+    -11.6,
+    220
+   ],
+   "cam": [
+    -8.8,
+    10.8,
+    219.9
+   ],
+   "camAGL": 7.35,
+   "camToTrunk": 4.44,
+   "segMinToTrunk": 1.6,
+   "lineThroughTrunk": false,
+   "camDist": 7,
+   "lum": 94.8,
+   "white": 0.0032
+  },
+  {
+   "oak": "act3S",
+   "view": "wide3_p0.8",
+   "st": {
+    "state": "play",
+    "meter": 45,
+    "status": "shade"
+   },
+   "r": 3,
+   "foto": [
+    -10.2,
+    220
+   ],
+   "cam": [
+    -1.2,
+    13.8,
+    219.9
+   ],
+   "camAGL": 10.29,
+   "camToTrunk": 12.03,
+   "segMinToTrunk": 3,
+   "lineThroughTrunk": false,
+   "camDist": 13,
+   "lum": 88.4,
+   "white": 0.0032
+  },
+  {
+   "oak": "act3S",
+   "view": "side2.6",
+   "st": {
+    "state": "play",
+    "meter": 41,
+    "status": "shade"
+   },
+   "r": 2.6,
+   "foto": [
+    -10.6,
+    220
+   ],
+   "cam": [
+    -10.6,
+    7,
+    213.4
+   ],
+   "camAGL": 3.47,
+   "camToTrunk": 7.11,
+   "segMinToTrunk": 2.6,
+   "lineThroughTrunk": false,
+   "camDist": 7,
+   "lum": 94.2,
+   "white": 0.0036
+  }
+ ]
+}

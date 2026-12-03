@@ -1,0 +1,1111 @@
+{
+ "dev": "pixel7-portrait",
+ "ctxState": {
+  "n": 1,
+  "st": [
+   "running"
+  ],
+  "sr": 48000,
+  "ready": true,
+  "chunks": 0
+ },
+ "spot": [
+  -6.076090763726914,
+  110.15
+ ],
+ "final": {
+  "hooks": [
+   {
+    "ct": 32.779,
+    "ph": "stir",
+    "pan": -0.7
+   },
+   {
+    "ct": 35.179,
+    "ph": "close",
+    "pan": -0.7
+   },
+   {
+    "ct": 37.877,
+    "ph": "release",
+    "pan": -0.7
+   },
+   {
+    "ct": 45.803,
+    "ph": "stir",
+    "pan": -0.7
+   },
+   {
+    "ct": 47.659,
+    "ph": "release",
+    "pan": -0.7
+   }
+  ],
+  "trans": [
+   {
+    "ct": 0.011,
+    "id": "stileOak",
+    "st": "idle",
+    "lg": 0
+   },
+   {
+    "ct": 0.011,
+    "id": "spineOak",
+    "st": "idle",
+    "lg": 0
+   },
+   {
+    "ct": 0.011,
+    "id": "introOak",
+    "st": "idle",
+    "lg": 0
+   },
+   {
+    "ct": 0.011,
+    "id": "meadowOak",
+    "st": "idle",
+    "lg": 0
+   },
+   {
+    "ct": 0.011,
+    "id": "act3S",
+    "st": "idle",
+    "lg": 0
+   },
+   {
+    "ct": 0.011,
+    "id": "act3N",
+    "st": "idle",
+    "lg": 0
+   },
+   {
+    "ct": 32.789,
+    "id": "spineOak",
+    "st": "stir",
+    "lg": 0
+   },
+   {
+    "ct": 35.189,
+    "id": "spineOak",
+    "st": "close",
+    "lg": 0
+   },
+   {
+    "ct": 35.893,
+    "id": "spineOak",
+    "st": "hold",
+    "lg": 0
+   },
+   {
+    "ct": 37.899,
+    "id": "spineOak",
+    "st": "retract",
+    "lg": 0
+   },
+   {
+    "ct": 39.083,
+    "id": "spineOak",
+    "st": "cool",
+    "lg": 0
+   },
+   {
+    "ct": 42.589,
+    "id": "spineOak",
+    "st": "idle",
+    "lg": 0
+   },
+   {
+    "ct": 45.803,
+    "id": "spineOak",
+    "st": "stir",
+    "lg": 0
+   },
+   {
+    "ct": 47.667,
+    "id": "spineOak",
+    "st": "retract",
+    "lg": 0
+   },
+   {
+    "ct": 48.864,
+    "id": "spineOak",
+    "st": "cool",
+    "lg": 0
+   },
+   {
+    "ct": 52.384,
+    "id": "spineOak",
+    "st": "idle",
+    "lg": 0
+   }
+  ],
+  "marks": [
+   {
+    "ct": 0.011,
+    "m": "bed_start"
+   },
+   {
+    "ct": 3.253,
+    "m": "sfx:creep"
+   },
+   {
+    "ct": 6.667,
+    "m": "sfx:warn"
+   },
+   {
+    "ct": 10.08,
+    "m": "sfx:lamp-rest"
+   },
+   {
+    "ct": 13.483,
+    "m": "sfx:rekindle"
+   },
+   {
+    "ct": 16.885,
+    "m": "sfx:tick"
+   },
+   {
+    "ct": 20.291,
+    "m": "sfx:land"
+   },
+   {
+    "ct": 23.701,
+    "m": "sfx:die"
+   },
+   {
+    "ct": 27.104,
+    "m": "sfx:footsteps"
+   },
+   {
+    "ct": 29.781,
+    "m": "grab1_idle_begin"
+   },
+   {
+    "ct": 39.296,
+    "m": "grab1_end"
+   },
+   {
+    "ct": 43.104,
+    "m": "grab2_escape_begin"
+   },
+   {
+    "ct": 52.587,
+    "m": "grab2_end"
+   }
+  ],
+  "starts": [
+   {
+    "ct": 0.011,
+    "at": 0,
+    "name": "buf:2.00",
+    "rate": 1,
+    "loop": true
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "name": "buf:2.00",
+    "rate": 1,
+    "loop": true
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "name": "buf:2.00",
+    "rate": 1,
+    "loop": true
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "name": "buf:1.78",
+    "rate": 1,
+    "loop": true
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "name": "buf:1.55",
+    "rate": 1,
+    "loop": true
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "name": "/audio/ambience/first-light.mp3",
+    "rate": 1,
+    "loop": true
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "name": "/audio/shade.mp3",
+    "rate": 1,
+    "loop": true
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "name": "/audio/music/first-light.mp3",
+    "rate": 1,
+    "loop": true
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "name": "/audio/night.mp3",
+    "rate": 1,
+    "loop": true
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "name": "buf:2.00",
+    "rate": 1,
+    "loop": true
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "name": "buf:1.78",
+    "rate": 0.92,
+    "loop": true
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "name": "buf:2.00",
+    "rate": 1,
+    "loop": true
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "name": "buf:20.00",
+    "rate": 1,
+    "loop": true
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "name": "buf:20.60",
+    "rate": 1,
+    "loop": true
+   },
+   {
+    "ct": 3.253,
+    "at": 0,
+    "name": "/audio/sfx/creep.mp3",
+    "rate": 1,
+    "loop": false
+   },
+   {
+    "ct": 5.643,
+    "at": 0,
+    "name": "buf:2.00",
+    "rate": 1,
+    "loop": true
+   },
+   {
+    "ct": 5.643,
+    "at": 0,
+    "name": "buf:14.50",
+    "rate": 1.043,
+    "loop": true
+   },
+   {
+    "ct": 6.672,
+    "at": 0,
+    "name": "/audio/sfx/warn.mp3",
+    "rate": 1,
+    "loop": false
+   },
+   {
+    "ct": 10.08,
+    "at": 0,
+    "name": "/audio/sfx/lamp-rest.mp3",
+    "rate": 1,
+    "loop": false
+   },
+   {
+    "ct": 13.483,
+    "at": 0,
+    "name": "/audio/sfx/rekindle.mp3",
+    "rate": 1,
+    "loop": false
+   },
+   {
+    "ct": 16.885,
+    "at": 0,
+    "name": "/audio/sfx/tick.mp3",
+    "rate": 1,
+    "loop": false
+   },
+   {
+    "ct": 20.293,
+    "at": 0,
+    "name": "/audio/sfx/land.mp3",
+    "rate": 0.947,
+    "loop": false
+   },
+   {
+    "ct": 23.701,
+    "at": 0,
+    "name": "/audio/sfx/death.mp3",
+    "rate": 1,
+    "loop": false
+   },
+   {
+    "ct": 27.104,
+    "at": 0,
+    "name": "/audio/sfx/footstep-grass.mp3",
+    "rate": 1.036,
+    "loop": false
+   },
+   {
+    "ct": 27.531,
+    "at": 0,
+    "name": "/audio/sfx/footstep-grass.mp3",
+    "rate": 0.967,
+    "loop": false
+   },
+   {
+    "ct": 27.947,
+    "at": 0,
+    "name": "/audio/sfx/footstep-grass.mp3",
+    "rate": 1.077,
+    "loop": false
+   },
+   {
+    "ct": 28.363,
+    "at": 0,
+    "name": "/audio/sfx/footstep-grass.mp3",
+    "rate": 0.987,
+    "loop": false
+   },
+   {
+    "ct": 32.779,
+    "at": 32.778666666666666,
+    "name": "buf:1.78",
+    "rate": 0.88,
+    "loop": false
+   },
+   {
+    "ct": 35.179,
+    "at": 35.178666666666665,
+    "name": "buf:2.00",
+    "rate": 1,
+    "loop": false
+   },
+   {
+    "ct": 35.179,
+    "at": 35.178666666666665,
+    "name": "buf:0.45",
+    "rate": 0.92,
+    "loop": false
+   },
+   {
+    "ct": 35.179,
+    "at": 35.87866666666667,
+    "name": "buf:2.00",
+    "rate": 1,
+    "loop": true
+   },
+   {
+    "ct": 36.363,
+    "at": 36.36266666666667,
+    "name": "buf:2.00",
+    "rate": 1,
+    "loop": false
+   },
+   {
+    "ct": 37.227,
+    "at": 37.22666666666667,
+    "name": "buf:2.00",
+    "rate": 1,
+    "loop": false
+   },
+   {
+    "ct": 37.877,
+    "at": 37.87733333333333,
+    "name": "buf:2.10",
+    "rate": 0.72,
+    "loop": false
+   },
+   {
+    "ct": 37.995,
+    "at": 37.99466666666667,
+    "name": "buf:2.00",
+    "rate": 1,
+    "loop": false
+   },
+   {
+    "ct": 38.699,
+    "at": 38.69866666666667,
+    "name": "buf:2.00",
+    "rate": 1,
+    "loop": false
+   },
+   {
+    "ct": 45.803,
+    "at": 45.80266666666667,
+    "name": "buf:1.78",
+    "rate": 0.88,
+    "loop": false
+   },
+   {
+    "ct": 47.168,
+    "at": 0,
+    "name": "/audio/sfx/footstep-grass.mp3",
+    "rate": 1.089,
+    "loop": false
+   },
+   {
+    "ct": 47.52,
+    "at": 0,
+    "name": "/audio/sfx/footstep-grass.mp3",
+    "rate": 0.982,
+    "loop": false
+   },
+   {
+    "ct": 47.659,
+    "at": 47.65866666666667,
+    "name": "buf:2.10",
+    "rate": 0.72,
+    "loop": false
+   },
+   {
+    "ct": 47.872,
+    "at": 0,
+    "name": "/audio/sfx/footstep-grass.mp3",
+    "rate": 1.084,
+    "loop": false
+   },
+   {
+    "ct": 48.224,
+    "at": 0,
+    "name": "/audio/sfx/footstep-grass.mp3",
+    "rate": 1.035,
+    "loop": false
+   },
+   {
+    "ct": 48.579,
+    "at": 0,
+    "name": "/audio/sfx/footstep-grass.mp3",
+    "rate": 0.986,
+    "loop": false
+   },
+   {
+    "ct": 48.704,
+    "at": 48.704,
+    "name": "buf:2.00",
+    "rate": 1,
+    "loop": false
+   },
+   {
+    "ct": 48.928,
+    "at": 0,
+    "name": "/audio/sfx/footstep-grass.mp3",
+    "rate": 1.04,
+    "loop": false
+   },
+   {
+    "ct": 49.28,
+    "at": 0,
+    "name": "/audio/sfx/footstep-grass.mp3",
+    "rate": 0.931,
+    "loop": false
+   },
+   {
+    "ct": 49.557,
+    "at": 49.55733333333333,
+    "name": "buf:2.00",
+    "rate": 1,
+    "loop": false
+   },
+   {
+    "ct": 49.664,
+    "at": 0,
+    "name": "/audio/sfx/footstep-grass.mp3",
+    "rate": 0.99,
+    "loop": false
+   },
+   {
+    "ct": 50.315,
+    "at": 50.31466666666667,
+    "name": "buf:2.00",
+    "rate": 1,
+    "loop": false
+   },
+   {
+    "ct": 50.997,
+    "at": 50.99733333333333,
+    "name": "buf:2.00",
+    "rate": 1,
+    "loop": false
+   },
+   {
+    "ct": 51.573,
+    "at": 51.57333333333333,
+    "name": "buf:2.00",
+    "rate": 1,
+    "loop": false
+   },
+   {
+    "ct": 52.085,
+    "at": 52.08533333333333,
+    "name": "buf:2.00",
+    "rate": 1,
+    "loop": false
+   },
+   {
+    "ct": 52.533,
+    "at": 52.53333333333333,
+    "name": "buf:2.00",
+    "rate": 1,
+    "loop": false
+   }
+  ],
+  "osc": [
+   {
+    "ct": 0,
+    "at": 0,
+    "type": "sawtooth",
+    "f": 55
+   },
+   {
+    "ct": 0,
+    "at": 0,
+    "type": "sawtooth",
+    "f": 55.7
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "type": "triangle",
+    "f": 82.4
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "type": "sine",
+    "f": 36.7
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "type": "sine",
+    "f": 0.2
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "type": "triangle",
+    "f": 185
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "type": "triangle",
+    "f": 277.5
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "type": "sawtooth",
+    "f": 370
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "type": "sine",
+    "f": 0.3
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "type": "sine",
+    "f": 311
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "type": "sine",
+    "f": 316
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "type": "sawtooth",
+    "f": 622
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "type": "sawtooth",
+    "f": 659
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "type": "triangle",
+    "f": 420
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "type": "sawtooth",
+    "f": 420
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "type": "sine",
+    "f": 196
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "type": "triangle",
+    "f": 392
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "type": "sine",
+    "f": 588
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "type": "sine",
+    "f": 0.2
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "type": "triangle",
+    "f": 293.7
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "type": "sine",
+    "f": 293.7
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "type": "triangle",
+    "f": 440
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "type": "sine",
+    "f": 440
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "type": "triangle",
+    "f": 659.3
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "type": "sine",
+    "f": 659.3
+   },
+   {
+    "ct": 0.011,
+    "at": 0.03066666666666667,
+    "type": "sine",
+    "f": 440
+   },
+   {
+    "ct": 0.011,
+    "at": 0.03066666666666667,
+    "type": "sine",
+    "f": 31.4
+   },
+   {
+    "ct": 0.011,
+    "at": 0.23484505381363224,
+    "type": "sine",
+    "f": 440
+   },
+   {
+    "ct": 0.011,
+    "at": 0.23484505381363224,
+    "type": "sine",
+    "f": 29.6
+   },
+   {
+    "ct": 0.011,
+    "at": 0.03066666666666667,
+    "type": "sine",
+    "f": 440
+   },
+   {
+    "ct": 0.011,
+    "at": 0.03066666666666667,
+    "type": "sine",
+    "f": 31.9
+   },
+   {
+    "ct": 0.011,
+    "at": 0.20641673622646312,
+    "type": "sine",
+    "f": 440
+   },
+   {
+    "ct": 0.011,
+    "at": 0.20641673622646312,
+    "type": "sine",
+    "f": 31
+   },
+   {
+    "ct": 0.011,
+    "at": 0.3546119881073273,
+    "type": "sine",
+    "f": 440
+   },
+   {
+    "ct": 0.011,
+    "at": 0.3546119881073273,
+    "type": "sine",
+    "f": 25.8
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "type": "sine",
+    "f": 311.1
+   },
+   {
+    "ct": 0.011,
+    "at": 0,
+    "type": "sine",
+    "f": 277.2
+   },
+   {
+    "ct": 5.643,
+    "at": 0,
+    "type": "triangle",
+    "f": 207.6
+   },
+   {
+    "ct": 5.643,
+    "at": 0,
+    "type": "sine",
+    "f": 208.4
+   },
+   {
+    "ct": 5.643,
+    "at": 0,
+    "type": "triangle",
+    "f": 293.7
+   },
+   {
+    "ct": 5.643,
+    "at": 0,
+    "type": "sine",
+    "f": 292.8
+   },
+   {
+    "ct": 5.643,
+    "at": 0,
+    "type": "sine",
+    "f": 311.1
+   },
+   {
+    "ct": 5.643,
+    "at": 0,
+    "type": "sawtooth",
+    "f": 311.1
+   },
+   {
+    "ct": 5.643,
+    "at": 0,
+    "type": "sine",
+    "f": 622.3
+   },
+   {
+    "ct": 5.643,
+    "at": 0,
+    "type": "sine",
+    "f": 415.3
+   },
+   {
+    "ct": 5.643,
+    "at": 0,
+    "type": "sine",
+    "f": 370
+   },
+   {
+    "ct": 32.779,
+    "at": 32.778666666666666,
+    "type": "sine",
+    "f": 440
+   },
+   {
+    "ct": 35.179,
+    "at": 35.178666666666665,
+    "type": "triangle",
+    "f": 440
+   },
+   {
+    "ct": 35.179,
+    "at": 35.208666666666666,
+    "type": "sine",
+    "f": 440
+   },
+   {
+    "ct": 35.179,
+    "at": 35.87866666666667,
+    "type": "sine",
+    "f": 440
+   },
+   {
+    "ct": 36.363,
+    "at": 36.36266666666667,
+    "type": "triangle",
+    "f": 440
+   },
+   {
+    "ct": 36.363,
+    "at": 36.49766666666667,
+    "type": "triangle",
+    "f": 440
+   },
+   {
+    "ct": 37.227,
+    "at": 37.22666666666667,
+    "type": "triangle",
+    "f": 440
+   },
+   {
+    "ct": 37.227,
+    "at": 37.361666666666665,
+    "type": "triangle",
+    "f": 440
+   },
+   {
+    "ct": 37.877,
+    "at": 37.87733333333333,
+    "type": "sine",
+    "f": 440
+   },
+   {
+    "ct": 37.995,
+    "at": 37.99466666666667,
+    "type": "triangle",
+    "f": 440
+   },
+   {
+    "ct": 37.995,
+    "at": 38.129666666666665,
+    "type": "triangle",
+    "f": 440
+   },
+   {
+    "ct": 38.699,
+    "at": 38.696,
+    "type": "triangle",
+    "f": 440
+   },
+   {
+    "ct": 38.699,
+    "at": 38.833666666666666,
+    "type": "triangle",
+    "f": 440
+   },
+   {
+    "ct": 45.803,
+    "at": 45.80266666666667,
+    "type": "sine",
+    "f": 440
+   },
+   {
+    "ct": 47.659,
+    "at": 47.65866666666667,
+    "type": "sine",
+    "f": 440
+   },
+   {
+    "ct": 48.704,
+    "at": 48.704,
+    "type": "triangle",
+    "f": 440
+   },
+   {
+    "ct": 48.704,
+    "at": 48.839,
+    "type": "triangle",
+    "f": 440
+   },
+   {
+    "ct": 49.557,
+    "at": 49.55733333333333,
+    "type": "triangle",
+    "f": 440
+   },
+   {
+    "ct": 49.557,
+    "at": 49.69233333333333,
+    "type": "triangle",
+    "f": 440
+   },
+   {
+    "ct": 50.315,
+    "at": 50.31466666666667,
+    "type": "triangle",
+    "f": 440
+   },
+   {
+    "ct": 50.315,
+    "at": 50.449666666666666,
+    "type": "triangle",
+    "f": 440
+   },
+   {
+    "ct": 50.997,
+    "at": 50.99733333333333,
+    "type": "triangle",
+    "f": 440
+   },
+   {
+    "ct": 50.997,
+    "at": 51.13233333333333,
+    "type": "triangle",
+    "f": 440
+   },
+   {
+    "ct": 51.573,
+    "at": 51.57333333333333,
+    "type": "triangle",
+    "f": 440
+   },
+   {
+    "ct": 51.573,
+    "at": 51.70833333333333,
+    "type": "triangle",
+    "f": 440
+   },
+   {
+    "ct": 52.085,
+    "at": 52.08533333333333,
+    "type": "triangle",
+    "f": 440
+   },
+   {
+    "ct": 52.085,
+    "at": 52.22033333333333,
+    "type": "triangle",
+    "f": 440
+   },
+   {
+    "ct": 52.533,
+    "at": 52.53333333333333,
+    "type": "triangle",
+    "f": 440
+   },
+   {
+    "ct": 52.533,
+    "at": 52.66833333333333,
+    "type": "triangle",
+    "f": 440
+   }
+  ],
+  "sr": 48000,
+  "t0": 0.08533333333333333,
+  "sfxLog": [
+   "creep",
+   "warn",
+   "lamp-rest",
+   "rekindle",
+   "tick",
+   "land",
+   "die",
+   "footstep-grass",
+   "footstep-grass",
+   "footstep-grass",
+   "footstep-grass",
+   "footstep-grass",
+   "footstep-grass",
+   "footstep-grass",
+   "footstep-grass",
+   "footstep-grass",
+   "footstep-grass",
+   "footstep-grass",
+   "footstep-grass"
+  ],
+  "hookLog": [
+   {
+    "name": "onShadeFinger",
+    "args": [
+     "stir",
+     -0.7
+    ]
+   },
+   {
+    "name": "onShadeFinger",
+    "args": [
+     "close",
+     -0.7
+    ]
+   },
+   {
+    "name": "onShadeFinger",
+    "args": [
+     "release",
+     -0.7
+    ]
+   },
+   {
+    "name": "onShadeFinger",
+    "args": [
+     "stir",
+     -0.7
+    ]
+   },
+   {
+    "name": "onShadeFinger",
+    "args": [
+     "release",
+     -0.7
+    ]
+   }
+  ],
+  "nchunks": 1232
+ },
+ "chunkTimes": [
+  0.08533333333333333,
+  2.2186666666666666,
+  4.349333333333333,
+  6.485333333333333,
+  8.616,
+  10.752,
+  12.882666666666667,
+  15.016,
+  17.152,
+  19.285333333333334,
+  21.418666666666667,
+  23.552,
+  25.685333333333332,
+  27.818666666666665,
+  29.952,
+  32.08533333333333,
+  34.218666666666664,
+  36.352,
+  38.48533333333334,
+  40.61866666666667,
+  42.752,
+  44.885333333333335,
+  47.01866666666667,
+  49.152,
+  51.285333333333334,
+  53.41866666666667
+ ]
+}
