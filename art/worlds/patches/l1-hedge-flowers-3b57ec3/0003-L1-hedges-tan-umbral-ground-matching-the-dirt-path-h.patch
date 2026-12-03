@@ -1,0 +1,257 @@
+From 25e19848e4bdaab9d7c76742cb169394e0ff3bba Mon Sep 17 00:00:00 2001
+From: Lumen-Art-Bot <art-bot@lumen.local>
+Date: Thu, 3 Dec 2026 14:40:26 -0500
+Subject: [PATCH] L1 hedges: tan umbral ground matching the dirt path
+ (hedgeS/hedgeN/driftHedgeW only)
+
+Paul (Dec 3, 2:32 PM): the flowering hedges are beautiful, but the ground is green, which is weird; it should be the same shade as everything else.
+
+The green platform is the merged UmbralBand slab (umbralLook.ink 0x3c5441, rim 0xa4bc98), shared with the ridge gate. Do not change the shared L1 umbralLook (fingers, drain, lee, other walls, L2-L8 stay grey-green).
+
+- v7fx umbralBand: optional o.palettes[i] = { ink, rim } is baked into vertex colours (aInk/aRim). 0 extra draws. Default (no palettes) is visually identical.
+- zones.js: def.umbralLook.zones[id] is passed as per-rect palettes on the merged static band.
+- levels-v7.js: hedgeS, hedgeN, driftHedgeW use L1_HEDGE_GROUND { ink: 0xad8e52, rim: 0xe8d6a8 } so the fill matches the tan dirt path (~147,121,70 after the shader) and the pale rim stays readable as a warm cream edge.
+
+Bushes, flowers, placement, drain rules, and draw-call/tri counts are unchanged.
+---
+ game/assets/v7/v7fx.js | 65 ++++++++++++++++++++++++++----------------
+ game/levels-v7.js      |  6 +++-
+ game/zones.js          |  3 +-
+ 3 files changed, 48 insertions(+), 26 deletions(-)
+
+diff --git a/game/assets/v7/v7fx.js b/game/assets/v7/v7fx.js
+index dd6ca1d..338e7fa 100644
+--- a/game/assets/v7/v7fx.js
++++ b/game/assets/v7/v7fx.js
+@@ -26,14 +26,15 @@ ${GLSL_HASH}
+ // metres from p to the nearest lamp-ward circle (negative inside a ward). Lamps beat every wall in the rule (nearLamp refills
+ // before any zone is read), so every umbral surface is cut out of the ward circles, swollen or not. Unused slots have r = 0.
+ float lampGap(vec2 p){ float g = 1e3; for (int i = 0; i < 8; i++) { vec4 L = uLamps[i]; if (L.z <= 0.0) continue; g = min(g, length(p - L.xy) - L.z); } return g; }
+-vec3 umbralSurface(vec2 wxz, float edge){
++vec3 umbralSurfacePal(vec2 wxz, float edge, vec3 inkCol, vec3 rimCol){
+   float ink = uHasInk > 0.5 ? texture2D(uInk, wxz * 0.085 + vec2(uTime * 0.006, -uTime * 0.004)).r * 3.2
+                             : v7n(wxz * 0.7 + uTime * 0.05) * 0.6 + 0.2;
+-  vec3 c = uInkCol * (0.7 + 0.55 * ink);
++  vec3 c = inkCol * (0.7 + 0.55 * ink);
+   float rim = 1.0 - smoothstep(0.0, 0.38, edge);
+   float line = 1.0 - smoothstep(0.03, 0.11, edge);
+-  return c + uRimCol * (rim * 0.3 + line * 1.45) * (1.0 + 0.8 * uPulse);
++  return c + rimCol * (rim * 0.3 + line * 1.45) * (1.0 + 0.8 * uPulse);
+ }
++vec3 umbralSurface(vec2 wxz, float edge){ return umbralSurfacePal(wxz, edge, uInkCol, uRimCol); }
+ `;
+ 
+ export class V7FX {
+@@ -96,12 +97,24 @@ export class V7FX {
+   // win0 <= f <= win1 (same rule as inDayWindows). Always-on rects omit the window (stored as -1). One merged band can
+   // therefore dissolve a windowed wall (act3RidgeGate) with no extra draw calls.
+   // Mobile: 1 draw call for the slab + 1 for the veil + 1 for motes, per call (merge many rects into one call).
++  // o.palettes[i] = { ink, rim } overrides the band palette on rect i (vertex colours, 0 extra draws). Used on L1 so
++  // the hedge-corridor slabs can match the tan dirt path without recolouring the rest of the level's umbral look.
+   umbralBand(rects, o = {}) {
+     const T = this.T, y0 = o.y ?? 0, h = o.h ?? 0.12, vh = o.veil ?? 1.5, gAt = o.groundAt || null;
+     const P = [], OUT = [], LOC = [], UP = [], IDX = [], VP = [], VOUT = [], VUP = [], VIDX = [], MOTE = [];
+     const pushV = (arrP, arrO, arrU, x, y, z, ox, oz, up) => { arrP.push(x, y, z); arrO.push(ox, oz); arrU.push(up); };
+     const WIN = [], VWIN = [], MWIN = [];
+-    for (const r of rects) {
++    const INK = [], RIM = [], VINK = [], VRIM = [], MINK = [], MRIM = [];
++    const inkCol = new T.Color(), rimCol = new T.Color();
++    const baseInk = new T.Color((o.palette && o.palette.ink != null) ? o.palette.ink : this.umbral.uInkCol.value);
++    const baseRim = new T.Color((o.palette && o.palette.rim != null) ? o.palette.rim : this.umbral.uRimCol.value);
++    for (let ri = 0; ri < rects.length; ri++) {
++      const r = rects[ri];
++      const pal = o.palettes && o.palettes[ri];
++      inkCol.copy(baseInk); rimCol.copy(baseRim);
++      if (pal) { if (pal.ink != null) inkCol.set(pal.ink); if (pal.rim != null) rimCol.set(pal.rim); }
++      const ir = [inkCol.r, inkCol.g, inkCol.b], rr = [rimCol.r, rimCol.g, rimCol.b];
++      const pushPal = (I, R) => { I.push(ir[0], ir[1], ir[2]); R.push(rr[0], rr[1], rr[2]); };
+       const [cx, cz, w, d, yaw = 0, ry = y0, rh = h, win0 = -1, win1 = -1] = r, hx = w / 2, hz = d / 2, c = Math.cos(yaw), s = Math.sin(yaw);
+       const w0 = (win0 == null ? -1 : win0), w1 = (win1 == null ? -1 : win1);
+       // local (lx, lz) -> world: x = cx + lx c + lz s ; z = cz - lx s + lz c   (three.js rotation.y = yaw convention)
+@@ -119,7 +132,7 @@ export class V7FX {
+         for (let iu = 0; iu <= nU; iu++) {
+           const sx = -1 + 2 * iu / nU, sz = -1 + 2 * jv / nV;
+           const [x, z] = W(sx * hx, sz * hz), [ox, oz] = O(Math.abs(sx) > 0.999 ? Math.sign(sx) : 0, Math.abs(sz) > 0.999 ? Math.sign(sz) : 0);
+-          pushV(P, OUT, UP, x, baseAt(x, z) + rh, z, ox, oz, 1); LOC.push(sx * hx, sz * hz, hx, hz); WIN.push(w0, w1);
++          pushV(P, OUT, UP, x, baseAt(x, z) + rh, z, ox, oz, 1); LOC.push(sx * hx, sz * hz, hx, hz); WIN.push(w0, w1); pushPal(INK, RIM);
+         }
+       }
+       for (let jv = 0; jv < nV; jv++) for (let iu = 0; iu < nU; iu++) {
+@@ -139,14 +152,14 @@ export class V7FX {
+             const [x, z] = W(sx * hx, sz * hz);
+             const isC = Math.abs(sx) > 0.999 && Math.abs(sz) > 0.999, [ox, oz] = isC ? O(sx, sz) : eo;
+             const gy = baseAt(x, z);
+-            pushV(P, OUT, UP, x, up ? gy + rh : gy - skirt, z, ox, oz, up); LOC.push(sx * hx, sz * hz, hx, hz); WIN.push(w0, w1);
++            pushV(P, OUT, UP, x, up ? gy + rh : gy - skirt, z, ox, oz, up); LOC.push(sx * hx, sz * hz, hx, hz); WIN.push(w0, w1); pushPal(INK, RIM);
+           }
+           IDX.push(b, b + 1, b + 2, b, b + 2, b + 3);
+           if (vh > 0) {   // veil: a soft dark curtain standing on the slab edge, so the band reads as a wall from a tilted camera
+             const vb = VP.length / 3;
+             for (const [sx, sz, up] of [[p0[0], p0[1], 0], [p1[0], p1[1], 0], [p1[0], p1[1], 1], [p0[0], p0[1], 1]]) {
+               const isC = Math.abs(sx) > 0.999 && Math.abs(sz) > 0.999, [ox, oz] = isC ? O(sx, sz) : eo;
+-              const ins = up * 0.18, [x, z] = W(sx * (hx - ins), sz * (hz - ins)); pushV(VP, VOUT, VUP, x, baseAt(x, z) + rh + up * vh, z, ox, oz, up); VWIN.push(w0, w1);
++              const ins = up * 0.18, [x, z] = W(sx * (hx - ins), sz * (hz - ins)); pushV(VP, VOUT, VUP, x, baseAt(x, z) + rh + up * vh, z, ox, oz, up); VWIN.push(w0, w1); pushPal(VINK, VRIM);
+             }
+             VIDX.push(vb, vb + 1, vb + 2, vb, vb + 2, vb + 3);
+           }
+@@ -155,13 +168,15 @@ export class V7FX {
+       if (o.motes !== false) {   // motes drifting inward from the edges
+         const n = Math.min(this.low ? 24 : 80, Math.ceil(w * d / (this.low ? 7 : 2.5)));
+         const cy = baseAt(cx, cz) + rh;
+-        for (let i = 0; i < n; i++) { MOTE.push(cx, cz, hx, hz, yaw, Math.random(), cy); MWIN.push(w0, w1); }
++        for (let i = 0; i < n; i++) { MOTE.push(cx, cz, hx, hz, yaw, Math.random(), cy); MWIN.push(w0, w1); pushPal(MINK, MRIM); }
+       }
+     }
+     const g = new T.BufferGeometry();
+     g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('aOut', new T.Float32BufferAttribute(OUT, 2));
+     g.setAttribute('aLoc', new T.Float32BufferAttribute(LOC, 4)); g.setAttribute('aUp', new T.Float32BufferAttribute(UP, 1));
+-    g.setAttribute('aWin', new T.Float32BufferAttribute(WIN, 2)); g.setIndex(IDX);
++    g.setAttribute('aWin', new T.Float32BufferAttribute(WIN, 2));
++    g.setAttribute('aInk', new T.Float32BufferAttribute(INK, 3)); g.setAttribute('aRim', new T.Float32BufferAttribute(RIM, 3));
++    g.setIndex(IDX);
+     g.computeBoundingSphere(); g.boundingSphere.radius += 6;
+     const on = { value: 1 }, uF = { value: 0 };
+     const uni = { ...this.umbral, ...this._fogU(), uOn: on, uH: { value: h }, uF };
+@@ -173,12 +188,12 @@ export class V7FX {
+     const slabMat = new T.ShaderMaterial({ uniforms: uni, fog: true,
+       vertexShader: /* glsl */`
+         uniform float uSwell; uniform float uOn; uniform float uH; uniform float uF;
+-        attribute vec2 aOut; attribute vec4 aLoc; attribute float aUp; attribute vec2 aWin;
+-        varying vec2 vLoc; varying vec2 vHalf; varying float vUp; varying vec3 vW; varying float vOn;
++        attribute vec2 aOut; attribute vec4 aLoc; attribute float aUp; attribute vec2 aWin; attribute vec3 aInk; attribute vec3 aRim;
++        varying vec2 vLoc; varying vec2 vHalf; varying float vUp; varying vec3 vW; varying float vOn; varying vec3 vInk; varying vec3 vRim;
+         #include <fog_pars_vertex>
+         void main(){
+           float win = (aWin.x < -0.5) ? 1.0 : step(aWin.x, uF) * step(uF, aWin.y);
+-          vOn = uOn * win;
++          vOn = uOn * win; vInk = aInk; vRim = aRim;
+           vec3 transformed = position; transformed.xz += aOut * uSwell; transformed.y -= (1.0 - vOn) * aUp * uH;
+           vLoc = aLoc.xy + sign(aLoc.xy) * uSwell; vHalf = aLoc.zw + uSwell; vUp = aUp;
+           vec4 wp = modelMatrix * vec4(transformed, 1.0); vW = wp.xyz;
+@@ -186,15 +201,15 @@ export class V7FX {
+           #include <fog_vertex>
+         }`,
+       fragmentShader: /* glsl */`
+-        varying vec2 vLoc; varying vec2 vHalf; varying float vUp; varying vec3 vW; varying float vOn;
++        varying vec2 vLoc; varying vec2 vHalf; varying float vUp; varying vec3 vW; varying float vOn; varying vec3 vInk; varying vec3 vRim;
+         ${GLSL_UMBRAL}
+         #include <fog_pars_fragment>
+         void main(){
+           if (vOn < 0.001) discard;
+           float edge = min(vHalf.x - abs(vLoc.x), vHalf.y - abs(vLoc.y));
+           float lg = lampGap(vW.xz); if (lg < 0.0) discard; edge = min(edge, lg);   // ward circles stay clear, with a rim along them
+-          vec3 c = umbralSurface(vW.xz, edge);
+-          c = mix(c * 0.8, c + uRimCol * 0.25, smoothstep(0.75, 1.0, vUp) * (1.0 - step(0.999, vUp)));   // top lip on the sides
++          vec3 c = umbralSurfacePal(vW.xz, edge, vInk, vRim);
++          c = mix(c * 0.8, c + vRim * 0.25, smoothstep(0.75, 1.0, vUp) * (1.0 - step(0.999, vUp)));   // top lip on the sides
+           gl_FragColor = vec4(c, vOn);
+           #include <fog_fragment>
+         }`,
+@@ -204,12 +219,13 @@ export class V7FX {
+     if (vh > 0 && VP.length) {
+       const vg = new T.BufferGeometry();
+       vg.setAttribute('position', new T.Float32BufferAttribute(VP, 3)); vg.setAttribute('aOut', new T.Float32BufferAttribute(VOUT, 2));
+-      vg.setAttribute('aUp', new T.Float32BufferAttribute(VUP, 1)); vg.setAttribute('aWin', new T.Float32BufferAttribute(VWIN, 2)); vg.setIndex(VIDX); vg.computeBoundingSphere(); vg.boundingSphere.radius += 6;
++      vg.setAttribute('aUp', new T.Float32BufferAttribute(VUP, 1)); vg.setAttribute('aWin', new T.Float32BufferAttribute(VWIN, 2));
++      vg.setAttribute('aInk', new T.Float32BufferAttribute(VINK, 3)); vg.setIndex(VIDX); vg.computeBoundingSphere(); vg.boundingSphere.radius += 6;
+       const veilMat = new T.ShaderMaterial({ uniforms: uni, fog: true, transparent: true, depthWrite: false, side: T.DoubleSide,
+         vertexShader: /* glsl */`
+-          uniform float uSwell; uniform float uOn; uniform float uTime; uniform float uF; attribute vec2 aOut; attribute float aUp; attribute vec2 aWin; varying float vUp; varying vec3 vW; varying float vOn;
++          uniform float uSwell; uniform float uOn; uniform float uTime; uniform float uF; attribute vec2 aOut; attribute float aUp; attribute vec2 aWin; attribute vec3 aInk; varying float vUp; varying vec3 vW; varying float vOn; varying vec3 vInk;
+           #include <fog_pars_vertex>
+-          void main(){ float win = (aWin.x < -0.5) ? 1.0 : step(aWin.x, uF) * step(uF, aWin.y); vOn = uOn * win;
++          void main(){ float win = (aWin.x < -0.5) ? 1.0 : step(aWin.x, uF) * step(uF, aWin.y); vOn = uOn * win; vInk = aInk;
+             vec3 transformed = position; transformed.xz += aOut * uSwell;
+             transformed.y -= aUp * (1.0 - vOn) * 1.4;
+             vUp = aUp; vec4 wp = modelMatrix * vec4(transformed, 1.0); vW = wp.xyz;
+@@ -217,7 +233,7 @@ export class V7FX {
+             #include <fog_vertex>
+           }`,
+         fragmentShader: /* glsl */`
+-          varying float vUp; varying vec3 vW; varying float vOn;
++          varying float vUp; varying vec3 vW; varying float vOn; varying vec3 vInk;
+           ${GLSL_UMBRAL}
+           #include <fog_pars_fragment>
+           void main(){
+@@ -225,7 +241,7 @@ export class V7FX {
+             if (lampGap(vW.xz) < 0.0) discard;
+             float n = v7n(vec2(vW.x + vW.z, vW.y * 2.0 - uTime * 0.6) * 1.3);
+             float a = pow(1.0 - vUp, 2.0) * (0.75 + 0.25 * n) * vOn;
+-            vec3 c = uInkCol * 0.9;
++            vec3 c = vInk * 0.9;
+             gl_FragColor = vec4(c, a);
+             #include <fog_fragment>
+           }` });
+@@ -237,12 +253,13 @@ export class V7FX {
+       mg.setAttribute('aRect', new T.Float32BufferAttribute(MOTE.filter((_, i) => i % 7 < 4), 4));
+       mg.setAttribute('aYS', new T.Float32BufferAttribute(MOTE.filter((_, i) => i % 7 >= 4), 3));
+       mg.setAttribute('aWin', new T.Float32BufferAttribute(MWIN, 2));
++      mg.setAttribute('aRim', new T.Float32BufferAttribute(MRIM, 3));
+       mg.boundingSphere = g.boundingSphere.clone();
+       const mm = new T.ShaderMaterial({ uniforms: { ...uni, uPx: { value: this.low ? 26 : 34 } }, transparent: true, depthWrite: false,
+         blending: T.AdditiveBlending,
+         vertexShader: /* glsl */`
+           uniform float uTime; uniform float uSwell; uniform float uPx; uniform float uOn; uniform float uPulse; uniform float uF; uniform vec4 uLamps[8];
+-          attribute vec4 aRect; attribute vec3 aYS; attribute vec2 aWin; varying float vA;
++          attribute vec4 aRect; attribute vec3 aYS; attribute vec2 aWin; attribute vec3 aRim; varying float vA; varying vec3 vRim;
+           float hh(float x){ return fract(sin(x * 91.7) * 43758.5); }
+           void main(){
+             float s = aYS.y, sp = 0.09 + 0.05 * hh(s * 7.0) + 0.12 * uPulse;
+@@ -258,13 +275,13 @@ export class V7FX {
+             vec4 mv = viewMatrix * modelMatrix * vec4(wpos, 1.0); gl_Position = projectionMatrix * mv;
+             gl_PointSize = uPx * (0.5 + hh(s)) / max(1.0, -mv.z) * 6.0;
+             float win = (aWin.x < -0.5) ? 1.0 : step(aWin.x, uF) * step(uF, aWin.y);
+-            vA = sin(t * 3.14159) * uOn * win;
++            vA = sin(t * 3.14159) * uOn * win; vRim = aRim;
+             for (int i = 0; i < 8; i++) { vec4 L = uLamps[i]; if (L.z > 0.0 && length(wpos.xz - L.xy) < L.z) vA = 0.0; }
+           }`,
+         fragmentShader: /* glsl */`
+-          uniform vec3 uRimCol; varying float vA;
++          varying float vA; varying vec3 vRim;
+           void main(){ vec2 q = gl_PointCoord - 0.5; float d = dot(q, q); if (d > 0.25) discard;
+-            gl_FragColor = vec4(uRimCol * 0.9 * vA * (1.0 - d * 4.0), 1.0); }` });
++            gl_FragColor = vec4(vRim * 0.9 * vA * (1.0 - d * 4.0), 1.0); }` });
+       const motes = new T.Points(mg, mm); motes.name = 'UmbralBand_Motes'; motes.renderOrder = 3; grp.add(motes);
+     }
+     return { object: grp, setOn: k => { on.value = sat(k); grp.visible = on.value > 0.001; }, setF: f => { uF.value = (f == null || Number.isNaN(f)) ? -1 : f; } };
+diff --git a/game/levels-v7.js b/game/levels-v7.js
+index 09afebe..332d13b 100644
+--- a/game/levels-v7.js
++++ b/game/levels-v7.js
+@@ -581,6 +581,7 @@ const L1_WALKABLE_POLY = [[-12, 0], [12, 0], [12, 34], [10, 34], [10, 56], [12,
+ // foliage is a darker warm green and the blooms are remapped onto the pink / peach / coral-rose 5-petal flowers in the
+ // Flowers_Dream atlas (azalea / rose, not the authored lavender 3-lobe). Flowers sit on the base bushes only (not the
+ // smaller upper mounds), so the silhouette stays leafy. Mobile / Low keep a thinned leaf card + a spread of whole blooms.
++const L1_HEDGE_GROUND = { ink: 0xad8e52, rim: 0xe8d6a8 };   // tan path ~(147,121,70) after the umbral shader; warm cream rim
+ const L1_HEDGE_BUSHES = { node: 'Bush_Flowers', fallback: 'Bush', cell: { high: 2.1, low: 2.4, mobile: 2.4 }, inset: 0.8, jitter: 0.28, scale: [1.0, 1.3], upper: 0.35, upperLift: 0.55, tint: [0.88, 1.06],
+   tone: [0.55, 0.70, 0.38], flowerTone: [1.04, 0.80, 0.92], flowerEmissive: 0xa45d6a, flowerUpper: false,
+   flowerKeep: { high: 1, low: 0.8, mobile: 0.75 }, thin: { high: [0.8, 1.12], low: [0.5, 1.3], mobile: [0.5, 1.3] } };
+@@ -666,7 +667,10 @@ const L1_FIRST_LIGHT = {
+   // shade-recolour (Paul, Dec 3): L1 keeps the LIGHTER grey-green shade (the fingers' / oak shadow's colour); the darker violet
+   // belongs to later levels. Bands: a lighter green-grey ink (readable as shade, not a black slab) with a pale grey-green rim
+   // line so the edge still reads on Mobile/Low. shade: the moving-cloud decal; wall: the fallback wall plane.
+-  umbralLook: { ink: 0x3c5441, rim: 0xa4bc98, shade: 0x52755a, shadeOpacity: 0.3, wall: 0x2f4233 },
++  // Paul Dec 3, 2:32 PM: the ground under the Inked Crossing hedges should match the tan dirt path, not the grey-green L1 shade.
++  // umbralLook.zones is a per-zone ink/rim override (zones.js + v7fx palettes); fingers, drain, lee, ridge gate, and L2-L8 stay on the shared look.
++  umbralLook: { ink: 0x3c5441, rim: 0xa4bc98, shade: 0x52755a, shadeOpacity: 0.3, wall: 0x2f4233,
++    zones: { hedgeS: L1_HEDGE_GROUND, hedgeN: L1_HEDGE_GROUND, driftHedgeW: L1_HEDGE_GROUND } },
+   // l1-shade-fingers: shade feedback without the full-screen violet wash (concept L1-D: the field stays warm, only the
+   // shade is grey-green). Warning comes from a green-black edge vignette that deepens as the meter falls + HUD + hint.
+   // pass 2: no black band at the frame edge and no blacked-out ground (L1-D keeps the field lit): a faint soft green edge only.
+diff --git a/game/zones.js b/game/zones.js
+index 67ea07c..c48ed35 100644
+--- a/game/zones.js
++++ b/game/zones.js
+@@ -1210,7 +1210,8 @@ export function createZones(K, w, zoneSpecs, origin, ctx, umbralWallBoxes = [],
+   let staticWallBand = null;
+   const staticWallRects = staticWallItems.map(it => it.rect);
+   if (fx && staticWallRects.length) {
+-    staticWallBand = fx.umbralBand(staticWallRects, { y: 0, h: 0.12, veil: 1.5, motes: true, groundAt: w.terrain ? (x, zz) => w.terrain.groundAt(x, zz) : null });
++    const pals = look && look.zones ? staticWallItems.map(it => look.zones[it.id] || null) : null;
++    staticWallBand = fx.umbralBand(staticWallRects, { y: 0, h: 0.12, veil: 1.5, motes: true, groundAt: w.terrain ? (x, zz) => w.terrain.groundAt(x, zz) : null, palettes: pals && pals.some(Boolean) ? pals : null });
+     w.group.add(staticWallBand.object);
+     for (const it of staticWallItems) {
+       const r = it.rect;
+-- 
+2.47.3
+

@@ -1,0 +1,42 @@
+{
+ "corridor-mobile": {
+  "before": {
+   "calls": 93,
+   "tris": 247784
+  },
+  "after": {
+   "calls": 93,
+   "tris": 247784
+  }
+ },
+ "close-mobile": {
+  "before": {
+   "calls": 97,
+   "tris": 247436
+  },
+  "after": {
+   "calls": 97,
+   "tris": 247436
+  }
+ },
+ "corridor-high": {
+  "before": {
+   "calls": 98,
+   "tris": 427879
+  },
+  "after": {
+   "calls": 98,
+   "tris": 427879
+  }
+ },
+ "close-high": {
+  "before": {
+   "calls": 102,
+   "tris": 433577
+  },
+  "after": {
+   "calls": 102,
+   "tris": 433577
+  }
+ }
+}
