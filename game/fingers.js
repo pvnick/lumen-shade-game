@@ -467,8 +467,8 @@ export function createShadeFingers(K, w, cfg) {
     // fingers close over the ground Foto stands on: the middle finger runs under him and past, the others flank him
     // and their tips curl in around and beyond him (concept L1-D)
     const lens = [reach + 1.0, reach + 1.9, reach + 1.6, reach + 1.9, reach + 1.0];
-    const fw = Math.max(R.fw, 0.17 * (reach + 1.9)), ws = [1.1, 1.25, 1.75, 1.25, 1.1].map(k => k * fw);
-    return { ...R, dir, splay: Math.max(0.34, St.splay * 0.72), lens, ws, curl: Math.max(1.05, R.curl + 0.4), midCurl: 0, palmLen: R.palmLen + 0.3, shade: 0.35 };
+    const fw = Math.max(R.fw, 0.13 * (reach + 1.9)), ws = [0.85, 1.0, 1.3, 1.0, 0.85].map(k => k * fw);
+    return { ...R, dir, splay: Math.max(0.42, St.splay * 0.8), lens, ws, curl: Math.max(1.05, R.curl + 0.4), midCurl: 0, palmLen: R.palmLen + 0.3, shade: 0.35 };
   }
   // cutscene reach (concept L1-B): five distinct fingers stretch across the grass toward Foto, tips stopping just short
   function cinePose(s, tgt) {

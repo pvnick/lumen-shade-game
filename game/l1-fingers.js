@@ -239,7 +239,7 @@ export function makeStileCutscene(K, w, def, fingers) {
     if (suns) {
       const fade = smooth(t / 0.5) * (1 - smooth((t - 3.4) / 0.8)), D = 300, cp = ctl.cam.pos;
       suns.evil.visible = suns.good.visible = fade > 0.001;
-      suns.evil.position.copy(cp).addScaledVector(ctl.evilSky, D); suns.evil.scale.setScalar(D * 0.25); suns.evil.material.opacity = fade;
+      suns.evil.position.copy(cp).addScaledVector(ctl.evilSky, D); suns.evil.scale.setScalar(D * 0.3); suns.evil.material.opacity = fade;
       suns.good.position.copy(cp).addScaledVector(ctl.goodSky, D); suns.good.scale.setScalar(D * 0.26); suns.good.material.opacity = fade;
     }
     if (t > 2.6 && !ctl._creep) { ctl._creep = true; if (K.sfx) K.sfx('creep'); }
