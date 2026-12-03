@@ -517,9 +517,9 @@ export function createShadeFingers(K, w, cfg) {
     // right around / just below Foto, so the ground he stands on is under one continuous shadow. Nothing runs on past him.
     // (constants tuned with a top-down raster over four hands and Foto at 4-7.5 m: five fingers readable, the 0.9 m disc around Foto covered)
     const k = Math.min(1.15, Math.max(0.97, R.fw / 1.55));
-    const lens = [reach + 4.63, reach + 2.5, reach + 1.35, reach + 2.5, reach + 4.63];
-    return { ...R, dir, splay: 0.477, lens, ws: [0.74, 1.38, 0.92, 1.38, 0.74].map(v => v * k), fw: R.fw, full: 5, cm: [0.77, 1.08, 1, 1.08, 0.77],
-      curl: 3.83, midCurl: 0, palmLen: R.palmLen + 0.36, palmW: R.palmW * 1.63, shade: 0.35 };
+    const lens = [reach + 2.81, reach + 2.0, reach + 1.3, reach + 2.0, reach + 2.81];
+    return { ...R, dir, splay: 0.387, lens, ws: [1.09, 1.64, 0.62, 1.64, 1.09].map(v => v * k), fw: R.fw, full: 6, cm: [0.73, 0.985, 1, 0.985, 0.73],
+      curl: 3.24, midCurl: 0, palmLen: R.palmLen + 0.295, palmW: R.palmW * 1.63, shade: 0.35 };
   }
   // cutscene reach (concept L1-B): five distinct fingers stretch across the grass toward Foto, tips stopping just short
   function cinePose(s, tgt) {
@@ -594,7 +594,7 @@ export function createShadeFingers(K, w, cfg) {
       // released at the same moment as before (drain timing unchanged)
       // (a far Foto lets go a little later than a near one: the long reach keeps the same drain window as before)
       const dT = s.target ? Math.hypot(s.target[0] - s.rest.cx, s.target[1] - s.rest.cz) : 6.2;
-      const r = lerpHand(A, s.rest, ease(clamp01(s.p * (1.6 - 0.3 * clamp01((dT - 6.2) / 1.2)))));
+      const r = lerpHand(A, s.rest, ease(clamp01(s.p * (1.85 - 0.5 * clamp01((dT - 6.2) / 1.2)))));
       pose.lens = r.lens; pose.palmLen = r.palmLen; pose.palmW = r.palmW; pose.curl = r.curl; pose.splay = r.splay; pose.ws = r.ws; pose.full = r.full; pose.cm = r.cm;
     }
     else pose = s.rest;

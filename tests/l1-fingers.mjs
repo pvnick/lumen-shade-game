@@ -192,6 +192,15 @@ async function main() {
               // rendered strength (shader alpha of the top layer, as a fraction of the full ink) on the ground at his feet
               const full = F.alphaFull(), af = [F.alphaAtWorld(G.P.pos.x, G.P.pos.z) / full]; let sum = af[0], cnt = 1, minInner = af[0], minDisc = af[0];
               for (const r of [0.3, 0.6, 0.9]) for (let a = 0; a < 12; a++) { const v = F.alphaAtWorld(G.P.pos.x + Math.cos(a / 12 * 6.2832) * r, G.P.pos.z + Math.sin(a / 12 * 6.2832) * r) / full; sum += v; cnt++; minDisc = Math.min(minDisc, v); if (r <= 0.6) minInner = Math.min(minInner, v); }
+              // lit gaps beside him in the lower half: across the hand (perpendicular to oak -> Foto), 0.4 .. 1.4 m up from his feet, no
+              // lit run inside the hand's hull may be wider than a slit (0.5 m)
+              { const rs = F.sources.find(q => q.id === src).rest, fx = G.P.pos.x - OX, fz = G.P.pos.z, dd = Math.hypot(fx - rs.cx, fz - rs.cz), ux = (fx - rs.cx) / dd, uz = (fz - rs.cz) / dd; let widest = 0;
+                for (const back of [0.4, 0.8, 1.2, 1.4]) { let first = -1, last = -1, run = 0, w = 0; const row = [];
+                  for (let t = -5; t <= 5.0001; t += 0.05) row.push(F.alphaAt(fx - ux * back - uz * t, fz - uz * back + ux * t) > 0);
+                  first = row.indexOf(true); last = row.lastIndexOf(true);
+                  for (let i = first; i >= 0 && i <= last; i++) { if (!row[i]) run++; else { w = Math.max(w, run); run = 0; } }
+                  widest = Math.max(widest, w * 0.05); }
+                log.widestGap = +widest.toFixed(2); }
               log.feetAlphaMean = +(sum / cnt).toFixed(3); log.feetAlphaMinInner = +minInner.toFixed(3); log.feetAlphaMinDisc = +minDisc.toFixed(3);
             }
           }
@@ -258,6 +267,7 @@ async function main() {
       check(L.stirTouchedFoto === 0, `${k}: the stirring hand never touches Foto (${L.stirTouchedFoto} frames)`);
       check(L.statusInClosed === 'shade', `${k}: closed hand puts Foto in shade (status ${L.statusInClosed})`);
       check(L.holdCover >= 0.97, `${k}: closed hand is one continuous shadow over the ground Foto stands on (covered ${L.holdCover} of the 0.9 m disc around him)`);
+      check(L.widestGap <= 0.5, `${k}: lit gaps beside Foto in the lower half are slits (widest lit run inside the hand 0.4-1.4 m above his feet: ${L.widestGap} m)`);
       check(L.feetAlphaMean >= 0.85 && L.feetAlphaMinInner >= 0.55, `${k}: the shadow is rendered strongly on the ground at his feet (mean ${L.feetAlphaMean} of full ink over the 0.9 m disc, weakest point within 0.6 m ${L.feetAlphaMinInner}, within 0.9 m ${L.feetAlphaMinDisc})`);
       check(L.samples > 300 && L.mismatch === 0 && (L.boundary || 0) <= 3, `${k}: live drawn == drain on the dynamic buffer (${L.samples} samples, ${L.boundary || 0} on an edge (<5 mm), ${L.mismatch} mismatches ${JSON.stringify(L.mmPts || [])})`);
       check(L.objHits === 0, `${k}: dynamic fingers never cover an object (${L.objHits} hits)`);
