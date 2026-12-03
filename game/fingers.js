@@ -763,10 +763,12 @@ export function createShadeFingers(K, w, cfg) {
       const dPalm = Math.hypot(lx - s.rest.cx, lz - s.rest.cz);
       const near = dPalm < s.palmR + (s.reachR ?? 5);
       const safe = opts.lamp || inHold(lx, lz) || opts.resting || !opts.alive;
+      // evilUp is the caller's "bad sun has appeared" flag (L1: ev.active && !antiSun.parked). It only
+      // gates starting a new linger / stir. An in-flight stir, close, hold or retract runs to finish.
       const canLinger = armed && opts.alive && !safe && opts.evilUp !== false;
       s.t += dt;
       if (s.st === 'idle') {
-        if (canLinger && near && idling) s.lingerT = (s.lingerT || 0) + dt; else s.lingerT = Math.max(0, (s.lingerT || 0) - dt * 1.5);   // moving (or away, or safe) decays the timer, so stop-and-go never adds up
+        if (canLinger && near && idling) s.lingerT = (s.lingerT || 0) + dt; else s.lingerT = Math.max(0, (s.lingerT || 0) - dt * 1.5);   // moving (or away, or safe, or the bad sun is down) decays the timer, so stop-and-go never adds up
         if (s.lingerT >= T.linger) { s.lingerT = 0; s.aim = [lx, lz]; setState(s, 'stir'); if (opts.onStir) opts.onStir(s, !hintShown); hintShown = true; }
       } else if (s.st === 'stir') {
         s.p = s.t / T.stir;

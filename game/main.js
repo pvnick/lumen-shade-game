@@ -3000,9 +3000,14 @@ function update(dt) {
   if (W.fingers) {
     const lzF = P.pos.z - ((W.def && W.def.origin) ? W.def.origin[1] : 0);
     const armNow = (W.cine && W.cine.done) || (!(W.cine && CINE_OK && W.cine.enabled !== false) && lzF > 84);
+    // Tendrils start only after the bad sun has appeared (Paul, Dec 3): ev.active, and a parked
+    // antiSun (post-win keepHorizon) counts as not appeared. Not sky.isDay — daytime is true
+    // while the evil sun can still be down (outside the L1 window [0.24, 0.96], or motion i = 0).
+    const ev = W.v7 && W.v7.evilSun;
+    const evilUp = !!(ev && ev.active && !(W.v7.antiSun && W.v7.antiSun.parked));
     W.fingers.tick(introHold ? 0 : simDt, P, {
       alive: state === 'play' && !introHold && !(W.cine && W.cine.active), lamp: !!lampNear, resting: resting || waiting,
-      evilUp: sky.isDay, arm: armNow,
+      evilUp, arm: armNow,
       onStir: (s, first) => { if (first) flashHint('The shade is reaching for Foto. Keep moving!', 3); callAudioHook('onShadeFinger', 'stir', fingerPan(s)); },
       onClose: (s) => { callAudioHook('onShadeFinger', 'close', fingerPan(s)); },
       onRelease: (s) => { callAudioHook('onShadeFinger', 'release', fingerPan(s)); },

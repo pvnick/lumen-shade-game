@@ -266,6 +266,59 @@ async function main() {
         for (let i = 0; i < 30 * 12; i++) { G.step(1 / 30, 1); if (F.state().some(q => q.st === 'stir' || q.st === 'close' || q.st === 'hold')) stir = true; if (F.dynHitWorld(G.P.pos.x, G.P.pos.z)) dyn = true; }
         out.holds.push({ at: [hx, hz], stir, dyn });
       }
+
+      // 6b. Tendrils only after the bad sun has appeared (evilSun.active, not a parked antiSun).
+      // L1 evil motion is a 20 s pingpong whose down phases last only ~2.4 s — shorter than the
+      // 3 s linger — so the inactive case freezes the clock on a known-down frame (f 0.13).
+      {
+        const evOf = () => {
+          const ev = W.v7 && W.v7.evilSun, an = W.v7 && W.v7.antiSun;
+          return { active: !!(ev && ev.active), parked: !!(an && an.parked), inten: ev ? +(ev.curIntensity || 0).toFixed(2) : 0 };
+        };
+        const idleAtOak = (f) => { G.setTime(f); tp(-2.5, 100); G.step(1 / 30, 6); tp(-2.6, 108); G.P.vel.set(0, 0, 0); };
+        const holdTime = (f, sec) => {
+          const log = { ev0: null, ev1: null, stirAt: null };
+          G.setTime(f); G.step(1 / 30, 1);
+          log.ev0 = evOf();
+          for (let i = 0; i < 30 * sec && G.state === 'play'; i++) {
+            G.setTime(f); G.meter = 100; G.P.vel.set(0, 0, 0); G.step(1 / 30, 1);
+            const st = F.state().find(q => q.id === 'spineOak');
+            if (st && st.st === 'stir' && log.stirAt == null) log.stirAt = +(i / 30).toFixed(2);
+          }
+          log.ev1 = evOf();
+          log.final = (F.state().find(q => q.id === 'spineOak') || {}).st;
+          return log;
+        };
+        reset(0.13); idleAtOak(0.13);
+        const off = holdTime(0.13, 6);
+        // Re-place Foto at the oak at f 0.30: the rest patch follows the sun, so the f 0.13 stand
+        // point may no longer be near the palm once the bad sun is up.
+        reset(0.30); idleAtOak(0.30);
+        const on = holdTime(0.30, 5);
+        // Mid-reach: start a stir while the bad sun is up, then freeze it down; the reach should
+        // finish and retract, and no new stir should start while it stays down.
+        reset(0.30); idleAtOak(0.30);
+        const mid = { evOn: evOf(), stirAt: null, uniq: [], newStir: null, final: null, finished: false };
+        const seen = [];
+        for (let i = 0; i < 30 * 16 && G.state === 'play'; i++) {
+          const t = i / 30;
+          const freeze = mid.stirAt != null && t >= mid.stirAt + 0.5;
+          if (freeze) G.setTime(0.13);
+          else G.setTime(0.30);
+          G.meter = 100; G.P.vel.set(0, 0, 0); G.step(1 / 30, 1);
+          const st = F.state().find(q => q.id === 'spineOak');
+          if (st && st.st === 'stir' && mid.stirAt == null) mid.stirAt = +t.toFixed(2);
+          if (st && (seen.length === 0 || seen[seen.length - 1] !== st.st)) seen.push(st.st);
+          if (freeze && seen.includes('retract') && (st.st === 'cool' || st.st === 'idle')) mid.finished = true;
+          if (freeze && mid.finished && st.st === 'stir' && mid.newStir == null) mid.newStir = +t.toFixed(2);
+          mid.final = st && st.st;
+        }
+        mid.uniq = seen;
+        mid.evOff = evOf();
+        mid.reachedRetract = seen.includes('stir') && seen.includes('close') && seen.includes('hold') && seen.includes('retract');
+        mid.newStirAfterOff = mid.newStir;
+        out.evilGate = { off, on, mid };
+      }
       return out;
     }, OX);
 
@@ -294,6 +347,16 @@ async function main() {
     check(R.dodgeSpine.dodged === true && !R.dodgeSpine.fingerFrames, `dodge: stepping away during the stir makes the hand let go, no finger ever touches Foto (closed=${!R.dodgeSpine.dodged}, finger frames ${R.dodgeSpine.fingerFrames || 0})`);
     check(R.walkPastStir === false, 'walking down the spine past the oak never triggers a hand');
     for (const h of R.holds) check(!h.stir && !h.dyn, `hold spot ${JSON.stringify(h.at)}: 12 s still, no hand stirs or touches Foto`);
+    {
+      const E = R.evilGate, off = E.off, on = E.on, mid = E.mid;
+      check(off.ev0 && off.ev0.active === false && off.ev0.parked === false, `evil-gate off: the bad sun is inactive and not parked at f 0.13 (${JSON.stringify(off.ev0)})`);
+      check(off.stirAt == null && off.final === 'idle', `evil-gate off: 6 s still next to the spine oak does not stir while the bad sun is down (stirAt ${off.stirAt}, final ${off.final})`);
+      check(on.ev0 && on.ev0.active === true, `evil-gate on: the bad sun is active at f 0.30 (${JSON.stringify(on.ev0)})`);
+      check(on.stirAt != null && on.stirAt >= 2.9 && on.stirAt <= 3.3, `evil-gate on: lingering ~3 s starts the stir once the bad sun is up (stir at ${on.stirAt} s)`);
+      check(mid.stirAt != null && mid.reachedRetract, `evil-gate mid-reach: a stir that started with the bad sun up finishes and retracts after it goes down (${JSON.stringify(mid.uniq)}, stir at ${mid.stirAt})`);
+      const afterRetract = mid.uniq.slice(mid.uniq.indexOf('retract') + 1);
+      check(mid.newStirAfterOff == null && !afterRetract.includes('stir'), `evil-gate mid-reach: no new stir starts while the bad sun stays down (path ${JSON.stringify(mid.uniq)}, final ${mid.final}, newStir ${mid.newStirAfterOff})`);
+    }
     check(pageErrors.length === 0, `no page errors (${pageErrors.slice(0, 3).join(' | ')})`);
     await page.close();
 
