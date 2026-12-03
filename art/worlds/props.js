@@ -76,7 +76,7 @@ export function gateGeo(K, kind, size) {
 // ---------------------------------------------------------------- clouds
 // Built on movers.js buildCloudPuffs' layout so the visible shadow matches the gameplay shade puffs.
 export function cloudGeo(K, o = {}) {
-  const { THREE } = K; const sy = o.sy ?? 0.35, puffs = Math.max(1, o.puffs ?? 5), hi = o.quality !== 'low';   // mobile uses the 480-tri body: clouds pass overhead, 180 reads faceted
+  const { THREE } = K; const sy = o.sy ?? 0.35, puffs = Math.max(1, o.puffs ?? 5), hi = o.quality !== 'low';   // mobile uses the full body: clouds pass overhead and read faceted when coarse
   const defs = [{ ox: 0, oy: 0, oz: 0, pr: 0.72 }]; const ring = puffs - 1;
   for (let i = 0; i < ring; i++) {
     const a = (i / ring) * Math.PI * 2 + 0.35, dist = 0.46 + 0.08 * (i % 2), pr = 0.48 + 0.1 * ((i + 1) % 2);
@@ -84,28 +84,31 @@ export function cloudGeo(K, o = {}) {
   }
   // cumulus crown: small puffs riding the top of the big ones (inside the footprint -> no shadow change)
   const crown = [[0.18, 0.5, 0.1, 0.36], [-0.28, 0.42, -0.12, 0.3], [0.05, 0.4, -0.34, 0.28], [-0.1, 0.44, 0.32, 0.27]];
-  const top = lin(THREE, 0xffffff), belly = lin(THREE, 0xd2cbe8), rim = lin(THREE, 0xfff1e4);
+  // shade-recolour (Dec 3): neutral warm-white top and a pale grey-green belly (was lilac), so the L1 cloud never reads violet
+  const top = lin(THREE, 0xffffff), belly = lin(THREE, 0xdde3da), rim = lin(THREE, 0xfff3e6);
   const yS = sy * 1.4, floor = -0.16;      // flat-ish base, like a fair-weather cumulus
   const parts = [];
-  const add = (cx, cy, cz, pr, det) => {
-    const g = new THREE.IcosahedronGeometry(pr, det); g.scale(1, yS, 1);
+  // UV spheres, not icospheres: a round silhouette instead of a 10-sided one (the old 80-tri bodies read as hard-edged octagons
+  // seen from below). The base is squashed smoothly (0.35, was a 0.18 crease) so the underside is a soft dome, not a flat plate.
+  const add = (cx, cy, cz, pr, seg, rings) => {
+    const g = new THREE.SphereGeometry(pr, seg, rings); g.scale(1, yS, 1);
     const P = g.attributes.position, N = g.attributes.normal, C = new Float32Array(P.count * 3);
-    for (let i = 0; i < P.count; i++) {      // smooth ellipsoid normals even at detail 0 (soft, not faceted)
+    for (let i = 0; i < P.count; i++) {      // smooth ellipsoid normals (soft, not faceted)
       const x = P.getX(i), y = P.getY(i), z = P.getZ(i), nx = x, ny = y / (yS * yS), nz = z, l = Math.hypot(nx, ny, nz) || 1;
       N.setXYZ(i, nx / l, ny / l, nz / l); P.setXYZ(i, x + cx, y + cy, z + cz);
     }
     for (let i = 0; i < P.count; i++) {
       let y = P.getY(i);
-      if (y < floor) { P.setY(i, floor + (y - floor) * 0.18); N.setXYZ(i, N.getX(i) * 0.3, -1, N.getZ(i) * 0.3); y = P.getY(i); }
+      if (y < floor) { P.setY(i, floor + (y - floor) * 0.35); N.setXYZ(i, N.getX(i) * 0.55, N.getY(i) * 0.6 - 0.4, N.getZ(i) * 0.55); const l = Math.hypot(N.getX(i), N.getY(i), N.getZ(i)) || 1; N.setXYZ(i, N.getX(i) / l, N.getY(i) / l, N.getZ(i) / l); y = P.getY(i); }
       const t = clamp((y - floor) / (0.55 * yS + 0.2), 0, 1), e = clamp(1 - Math.abs(N.getY(i)), 0, 1) * 0.35;
       for (let k = 0; k < 3; k++) C[i * 3 + k] = belly[k] + (top[k] - belly[k]) * Math.pow(t, 0.7) + (rim[k] - top[k]) * e * t;
     }
     N.needsUpdate = true; g.setAttribute('color', new THREE.BufferAttribute(C, 3)); ensureUv(THREE, g);
     parts.push(g.index ? g.toNonIndexed() : g);
   };
-  // high/mobile: 5 x 80 + 4 x 20 = 480 tris (<= 600); low (LOD1): 5 x 20 + 4 x 20 = 180 (<= 200)
-  for (const d of defs) add(d.ox, d.oy, d.oz, d.pr, hi ? 1 : 0);
-  for (const c of crown) add(c[0], c[1] * yS, c[2], c[3], 0);
+  // high/mobile: 5 x 144 + 4 x 42 = 888 tris; low (LOD1): 5 x 64 + 4 x 20 = 400 (was 480 / 180: octagon silhouettes)
+  for (const d of defs) add(d.ox, d.oy, d.oz, d.pr, hi ? 12 : 8, hi ? 7 : 5);
+  for (const c of crown) add(c[0], c[1] * yS, c[2], c[3], hi ? 7 : 5, hi ? 4 : 3);
   const g = K.mergeGeos(parts); g.computeBoundingSphere(); g.userData.tris = tris(g); return g;
 }
 

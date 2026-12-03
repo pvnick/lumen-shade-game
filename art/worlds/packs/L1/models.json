@@ -1,145 +1,145 @@
 {
- "Gate_Pasture": {
-  "bytes": 18100,
-  "nodes": [
-   {
-    "name": "Gate_Pasture",
-    "tris": 168,
-    "size_xyz_m": [
-     4.201,
-     2.2,
-     0.6
+  "Gate_Pasture": {
+    "bytes": 18100,
+    "nodes": [
+      {
+        "name": "Gate_Pasture",
+        "tris": 168,
+        "size_xyz_m": [
+          4.201,
+          2.2,
+          0.6
+        ]
+      }
     ]
-   }
-  ]
- },
- "Gate_Sluice": {
-  "bytes": 28892,
-  "nodes": [
-   {
-    "name": "Gate_Sluice",
-    "tris": 276,
-    "size_xyz_m": [
-     4.4,
-     2.8,
-     0.8
+  },
+  "Gate_Sluice": {
+    "bytes": 28892,
+    "nodes": [
+      {
+        "name": "Gate_Sluice",
+        "tris": 276,
+        "size_xyz_m": [
+          4.4,
+          2.8,
+          0.8
+        ]
+      }
     ]
-   }
-  ]
- },
- "Cloud_Puff": {
-  "bytes": 97488,
-  "nodes": [
-   {
-    "name": "Cloud_Puff",
-    "tris": 480,
-    "size_xyz_m": [
-     2.024,
-     0.59,
-     1.975
+  },
+  "Cloud_Puff": {
+    "bytes": 187936,
+    "nodes": [
+      {
+        "name": "Cloud_Puff",
+        "tris": 888,
+        "size_xyz_m": [
+          1.995,
+          0.649,
+          1.95
+        ]
+      },
+      {
+        "name": "Cloud_Puff_LOD1",
+        "tris": 400,
+        "size_xyz_m": [
+          1.967,
+          0.649,
+          1.928
+        ]
+      }
     ]
-   },
-   {
-    "name": "Cloud_Puff_LOD1",
-    "tris": 180,
-    "size_xyz_m": [
-     1.851,
-     0.58,
-     1.831
+  },
+  "Fence_Meadow": {
+    "bytes": 31188,
+    "nodes": [
+      {
+        "name": "Fence_Meadow",
+        "tris": 180,
+        "size_xyz_m": [
+          0.7,
+          2.4,
+          2.1
+        ]
+      },
+      {
+        "name": "Fence_Meadow_LOD1",
+        "tris": 108,
+        "size_xyz_m": [
+          0.7,
+          2.4,
+          2.1
+        ]
+      }
     ]
-   }
-  ]
- },
- "Fence_Meadow": {
-  "bytes": 31188,
-  "nodes": [
-   {
-    "name": "Fence_Meadow",
-    "tris": 180,
-    "size_xyz_m": [
-     0.7,
-     2.4,
-     2.1
+  },
+  "Log_Oak": {
+    "bytes": 18476,
+    "nodes": [
+      {
+        "name": "Log_Oak",
+        "tris": 144,
+        "size_xyz_m": [
+          1.239,
+          0.8,
+          4
+        ]
+      },
+      {
+        "name": "Log_Oak_LOD1",
+        "tris": 76,
+        "size_xyz_m": [
+          1.239,
+          0.76,
+          4
+        ]
+      }
     ]
-   },
-   {
-    "name": "Fence_Meadow_LOD1",
-    "tris": 108,
-    "size_xyz_m": [
-     0.7,
-     2.4,
-     2.1
+  },
+  "Hedge_Row": {
+    "bytes": 140628,
+    "nodes": [
+      {
+        "name": "Hedge_Row",
+        "tris": 860,
+        "size_xyz_m": [
+          1.094,
+          1.726,
+          4.2
+        ]
+      },
+      {
+        "name": "Hedge_Row_LOD1",
+        "tris": 100,
+        "size_xyz_m": [
+          0.858,
+          1.239,
+          4.051
+        ]
+      }
     ]
-   }
-  ]
- },
- "Log_Oak": {
-  "bytes": 18476,
-  "nodes": [
-   {
-    "name": "Log_Oak",
-    "tris": 144,
-    "size_xyz_m": [
-     1.239,
-     0.8,
-     4
+  },
+  "Cloud_Bank": {
+    "bytes": 209812,
+    "nodes": [
+      {
+        "name": "Cloud_Bank",
+        "tris": 1120,
+        "size_xyz_m": [
+          69.48,
+          9.769,
+          21.211
+        ]
+      },
+      {
+        "name": "Cloud_Bank_LOD1",
+        "tris": 320,
+        "size_xyz_m": [
+          68.456,
+          8.31,
+          18.571
+        ]
+      }
     ]
-   },
-   {
-    "name": "Log_Oak_LOD1",
-    "tris": 76,
-    "size_xyz_m": [
-     1.239,
-     0.76,
-     4
-    ]
-   }
-  ]
- },
- "Hedge_Row": {
-  "bytes": 140628,
-  "nodes": [
-   {
-    "name": "Hedge_Row",
-    "tris": 860,
-    "size_xyz_m": [
-     1.094,
-     1.726,
-     4.2
-    ]
-   },
-   {
-    "name": "Hedge_Row_LOD1",
-    "tris": 100,
-    "size_xyz_m": [
-     0.858,
-     1.239,
-     4.051
-    ]
-   }
-  ]
- },
- "Cloud_Bank": {
-  "bytes": 209812,
-  "nodes": [
-   {
-    "name": "Cloud_Bank",
-    "tris": 1120,
-    "size_xyz_m": [
-     69.48,
-     9.769,
-     21.211
-    ]
-   },
-   {
-    "name": "Cloud_Bank_LOD1",
-    "tris": 320,
-    "size_xyz_m": [
-     68.456,
-     8.31,
-     18.571
-    ]
-   }
-  ]
- }
+  }
 }

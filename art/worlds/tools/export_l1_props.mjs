@@ -68,10 +68,11 @@ function writeGLB(file, nodes) {
 const tris = g => g.index.count / 3;
 const dims = g => { g.computeBoundingBox(); const s = g.boundingBox.getSize(new THREE.Vector3()); return [s.x, s.y, s.z].map(v => +v.toFixed(3)); };
 const cloudE = [0.10, 0.12, 0.16];
+const puffE = [0.07, 0.08, 0.075];   // shade-recolour: neutral, a lower fill so the dome shading shows (was blue-grey 0.10/0.12/0.16 = flat)
 const models = [
   { file: 'Gate_Pasture', nodes: [{ name: 'Gate_Pasture', geo: P.gatePackGeo(K, 'farm') }] },
   { file: 'Gate_Sluice', nodes: [{ name: 'Gate_Sluice', geo: P.gatePackGeo(K, 'sluice') }] },
-  { file: 'Cloud_Puff', nodes: [{ name: 'Cloud_Puff', geo: P.cloudPuffGeo(K, 'high'), rough: 1, emissive: cloudE }, { name: 'Cloud_Puff_LOD1', geo: P.cloudPuffGeo(K, 'low'), rough: 1, emissive: cloudE }] },
+  { file: 'Cloud_Puff', nodes: [{ name: 'Cloud_Puff', geo: P.cloudPuffGeo(K, 'high'), rough: 1, emissive: puffE }, { name: 'Cloud_Puff_LOD1', geo: P.cloudPuffGeo(K, 'low'), rough: 1, emissive: puffE }] },
   { file: 'Fence_Meadow', nodes: [{ name: 'Fence_Meadow', geo: P.fenceSectionGeo(K, 'high') }, { name: 'Fence_Meadow_LOD1', geo: P.fenceSectionGeo(K, 'low') }] },
   { file: 'Log_Oak', nodes: [{ name: 'Log_Oak', geo: P.logGeo(K, 'high') }, { name: 'Log_Oak_LOD1', geo: P.logGeo(K, 'low') }] },
   { file: 'Hedge_Row', nodes: [{ name: 'Hedge_Row', geo: P.hedgeRowGeo(K, 'high') }, { name: 'Hedge_Row_LOD1', geo: P.hedgeRowGeo(K, 'low') }] },

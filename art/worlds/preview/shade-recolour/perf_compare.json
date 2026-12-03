@@ -1,0 +1,146 @@
+{
+ "stile-mobile": {
+  "calls_before": 99,
+  "calls_after": 99,
+  "tris_before": 217584,
+  "tris_after": 221664
+ },
+ "hedge-mobile": {
+  "calls_before": 95,
+  "calls_after": 95,
+  "tris_before": 203264,
+  "tris_after": 207344
+ },
+ "drift-mobile": {
+  "calls_before": 97,
+  "calls_after": 97,
+  "tris_before": 203688,
+  "tris_after": 207768
+ },
+ "ridge-mobile": {
+  "calls_before": 80,
+  "calls_after": 80,
+  "tris_before": 198582,
+  "tris_after": 202662
+ },
+ "intro-under-mobile": {
+  "calls_before": 61,
+  "calls_after": 61,
+  "tris_before": 201970,
+  "tris_after": 206050
+ },
+ "canopy-top-mobile": {
+  "calls_before": 70,
+  "calls_after": 70,
+  "tris_before": 197594,
+  "tris_after": 201674
+ },
+ "meadow-cloud-mobile": {
+  "calls_before": 96,
+  "calls_after": 96,
+  "tris_before": 204810,
+  "tris_after": 208890
+ },
+ "meadow-cloud-wide-mobile": {
+  "calls_before": 99,
+  "calls_after": 99,
+  "tris_before": 204816,
+  "tris_after": 208896
+ },
+ "stile-low": {
+  "calls_before": 83,
+  "calls_after": 83,
+  "tris_before": 201711,
+  "tris_after": 203911
+ },
+ "hedge-low": {
+  "calls_before": 79,
+  "calls_after": 79,
+  "tris_before": 187391,
+  "tris_after": 189591
+ },
+ "drift-low": {
+  "calls_before": 81,
+  "calls_after": 81,
+  "tris_before": 187815,
+  "tris_after": 190015
+ },
+ "ridge-low": {
+  "calls_before": 64,
+  "calls_after": 64,
+  "tris_before": 182709,
+  "tris_after": 184909
+ },
+ "intro-under-low": {
+  "calls_before": 45,
+  "calls_after": 45,
+  "tris_before": 186097,
+  "tris_after": 188297
+ },
+ "canopy-top-low": {
+  "calls_before": 54,
+  "calls_after": 54,
+  "tris_before": 181721,
+  "tris_after": 183921
+ },
+ "meadow-cloud-low": {
+  "calls_before": 80,
+  "calls_after": 80,
+  "tris_before": 188937,
+  "tris_after": 191137
+ },
+ "meadow-cloud-wide-low": {
+  "calls_before": 83,
+  "calls_after": 83,
+  "tris_before": 188943,
+  "tris_after": 191143
+ },
+ "stile-high": {
+  "calls_before": 112,
+  "calls_after": 112,
+  "tris_before": 353692,
+  "tris_after": 357772
+ },
+ "hedge-high": {
+  "calls_before": 100,
+  "calls_after": 100,
+  "tris_before": 341659,
+  "tris_after": 345739
+ },
+ "drift-high": {
+  "calls_before": 102,
+  "calls_after": 102,
+  "tris_before": 339060,
+  "tris_after": 343140
+ },
+ "ridge-high": {
+  "calls_before": 85,
+  "calls_after": 85,
+  "tris_before": 330695,
+  "tris_after": 334775
+ },
+ "intro-under-high": {
+  "calls_before": 66,
+  "calls_after": 66,
+  "tris_before": 337342,
+  "tris_after": 341422
+ },
+ "canopy-top-high": {
+  "calls_before": 75,
+  "calls_after": 75,
+  "tris_before": 329943,
+  "tris_after": 334023
+ },
+ "meadow-cloud-high": {
+  "calls_before": 101,
+  "calls_after": 101,
+  "tris_before": 343205,
+  "tris_after": 347285
+ },
+ "meadow-cloud-wide-high": {
+  "calls_before": 104,
+  "calls_after": 104,
+  "tris_before": 343211,
+  "tris_after": 347291
+ }
+}

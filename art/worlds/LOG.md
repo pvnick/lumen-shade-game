@@ -43,3 +43,15 @@ act3RidgeGate (24x9 m, windows [[0, 0.52]]) is merged into the existing umbralBa
 
 ## 2026-12-03 morning - L1 hero oak (playtest 8c) -> patch 0008
 Rebuilt Tree_Oak_A/B_LOD1 bark from High with shape-preserving simplify so Mobile/Low trunks stay a solid tube (old DECIMATE 0.32 had shredded the thin trunk). Geometric leaf normals + darker Leaves_Oak_Dream + lower leaf emissive so a raised camera reads green foliage, not a pale grey-white slab. 0 extra draw calls; start-view tris +23.5k Low/Mobile, +18.8k High. Pack 874 KB → 719 KB. Shots and perf in preview/hero-oak/. See patches/l1-orbit-7714cb6/README.md.
+
+
+## 2026-12-03 midday ET — L1 shade recolour + soft Cloud_Puff (Paul: keep the lighter shade in the first level) -> patches for `l1-shade-fingers` 0b67aaa
+
+Paul (relayed 11:31 AM ET): keep the lighter shade in the first level; the darker purple arrives in later levels. Playtest 56a7053 also flagged intro-oak undersides reading dark navy and the meadow Cloud_Puff as a hard-edged pale slab.
+
+- 0001 recolours L1 only: hemi fill to warm grey-green, per-level GradeShader lift/anti uniforms (defaults stay purple), umbralLook ink `0x3c5441` / pale grey-green rim `0xa4bc98`, cloud-shade decal `0x52755a` @ 0.3. Fingers look, L1 drain, bad-sun disc/rim/rays, and evil-tint burn are unchanged. L2–L8 untouched.
+- 0002 lifts L1 oak-underside leaf emissive at runtime (shared `lumen-trees.glb` not edited) and re-exports Cloud_Puff as a rounder UV-sphere (888/400 tris, 188 KB) with a cloned fresnel+camera-fade material, 0 extra draw calls. Soft mat gated to Cloud_Puff.
+- Mobile hedge shadow `(23,27,37)` → `(56,81,45)` vs fingers/oak targets ~(116,132,83)/(99,120,76); sunlit grass stays `(152,169,101)` vs `(149,165,100)`. Intro-oak underside dark-pixel fraction Mobile `0.473` → `0.135`. Violet dark-pixel fractions on hedge/drift/ridge Mobile/High fall from ~0.25–0.73 to ≤0.05.
+- Perf: draw calls identical; tris +4,080 Mobile/High, +2,200 Low. `tests/orbit-sky.mjs` PASS, `tests/movers.mjs` PASS (74 Mobile calls, sim 3.62/3.75 ms).
+- Patches: `art/worlds/patches/l1-shade-fingers-0b67aaa/` (`git am` verified on 0b67aaa). Shots: `art/worlds/preview/shade-recolour/`.
+

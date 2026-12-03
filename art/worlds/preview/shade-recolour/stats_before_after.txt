@@ -1,0 +1,46 @@
+violet fraction of dark pixels  before -> after
+stile             low     0.030 ->  0.004
+hedge             low     0.013 ->  0.006
+drift             low     0.182 ->  0.002
+ridge             low     0.124 ->  0.017
+intro-under       low     0.153 ->  0.154
+canopy-top        low     0.003 ->  0.003
+meadow-cloud      low     0.064 ->  0.053
+meadow-cloud-wide low     0.059 ->  0.085
+stile             mobile  0.109 ->  0.028
+hedge             mobile  0.250 ->  0.049
+drift             mobile  0.727 ->  0.022
+ridge             mobile  0.428 ->  0.028
+intro-under       mobile  0.372 ->  0.205
+canopy-top        mobile  0.168 ->  0.002
+meadow-cloud      mobile  0.383 ->  0.091
+meadow-cloud-wide mobile  0.226 ->  0.116
+stile             high    0.083 ->  0.006
+hedge             high    0.225 ->  0.005
+drift             high    0.697 ->  0.016
+ridge             high    0.436 ->  0.007
+intro-under       high    0.364 ->  0.203
+canopy-top        high    0.173 ->  0.002
+meadow-cloud      high    0.351 ->  0.047
+meadow-cloud-wide high    0.191 ->  0.050
+hedge shadow (780-900,215-245) / sunlit grass (500-700,560-640)
+before1 low [21, 29, 21] [159, 165, 108]
+before1 mobile [23, 27, 37] [149, 165, 100]
+before1 high [21, 26, 35] [149, 165, 100]
+after2 low [53, 65, 37] [167, 174, 114]
+after2 mobile [56, 81, 45] [152, 169, 101]
+after2 high [57, 80, 48] [152, 169, 101]
+intro oak underside canopy mean (centre crop 300-700,40-330)
+before1 low green-px mean [52. 70. 40.] luma p10 25.0 dark(<50) frac 0.362
+before1 mobile green-px mean [102. 119.  83.] luma p10 48.0 dark(<50) frac 0.473
+before1 high green-px mean [102. 120.  81.] luma p10 57.0 dark(<50) frac 0.323
+after2 low green-px mean [ 82. 108.  58.] luma p10 55.0 dark(<50) frac 0.051
+after2 mobile green-px mean [ 75. 105.  56.] luma p10 57.0 dark(<50) frac 0.191
+after2 high green-px mean [ 74. 107.  54.] luma p10 56.0 dark(<50) frac 0.039
+
+# after-runtime (shared trees pack unchanged; L1 leaf emissive cloned at runtime) intro-under
+#   low    green-px mean [79,105,55] luma p10 53 dark(<50) frac 0.059   (pack-edit was 0.051)
+#   mobile green-px mean [75,106,56] luma p10 55 dark(<50) frac 0.135   (pack-edit was 0.191; before 0.473)
+#   high   green-px mean [72,106,53] luma p10 54 dark(<50) frac 0.047   (pack-edit was 0.039)
+# fingers intro mid-band Mobile: before [107.4, 130.0, 73.8] after [109.3, 133.9, 73.0]
+# hedge Mobile after (final): shadow [56,81,45] grass [152,169,101]  (before [23,27,37] / [149,165,100])

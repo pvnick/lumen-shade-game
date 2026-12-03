@@ -1,0 +1,141 @@
+From 5b62a20e67ef05fa37433b0b39119f70f9bb1f30 Mon Sep 17 00:00:00 2001
+From: Lumen-Art-Bot <art-bot@lumen.local>
+Date: Thu, 3 Dec 2026 12:33:39 -0500
+Subject: [PATCH 1/2] L1 shade recolour: lighter grey-green hedges, walls, lee
+ and umbral shadows.
+
+Keep the lighter shade in the first level (Paul, Dec 3). Recolour L1
+cast-shadow fill, GradeShader shadow lift / bad-sun mid-tone, umbral
+bands and the cloud-shade decal to the fingers' / oak-shadow grey-green.
+Defaults stay the shared purple look, so L2-L8 are unchanged. L1 drain
+and the fingers look are untouched. The bad sun's disc, rim, rays and
+evil-tint burn are left as they are.
+---
+ game/assets/worlds/L1/acts.js | 14 ++++++++++++--
+ game/levels-v7.js             |  6 +++++-
+ game/main.js                  | 12 ++++++++----
+ game/zones.js                 |  6 ++++++
+ 4 files changed, 31 insertions(+), 7 deletions(-)
+
+diff --git a/game/assets/worlds/L1/acts.js b/game/assets/worlds/L1/acts.js
+index db65302..8c39dc3 100644
+--- a/game/assets/worlds/L1/acts.js
++++ b/game/assets/worlds/L1/acts.js
+@@ -323,9 +323,15 @@ export function counterSunDir(THREE, azDeg, elDeg, out) {
+   return v.set(Math.cos(az) * ce, Math.sin(el), Math.sin(az) * ce).normalize();
+ }
+ 
++// Grey-green shade fill (linear RGB), warm enough that shadowed grass lands on the fingers' / oak-shadow olive (about 0.8 : 1 : 0.6
++// in R : G : B), with a lift (x1.7) so every cast shadow is the LIGHTER L1 shade (Mobile hedge shadow ~(60,85,48), was (23,27,37)).
++const L1_SHADE_SKY_RGB = [0.84, 0.80, 0.70], L1_SHADE_GROUND_RGB = [0.36, 0.35, 0.29], L1_SHADE_LIFT = 1.7, L1_SHADE_SUN = 0.8, L1_SHADE_SUN_LOW = 0.7;   // sun x0.8 pays back the fill lift so SUNLIT ground stays where it was (hedge-corridor grass 149 -> 152)
++let L1_SHADE_SKY = null, L1_SHADE_GROUND = null;
++
+ // Apply evaluated act state cleanly onto the live game scene/lights/skyline/counterSun
+ export function applyL1Acts(THREE, ctx, actState) {
+   if (!actState) return;
++  L1_SHADE_SKY ||= new THREE.Color(); L1_SHADE_GROUND ||= new THREE.Color();
+   const blend = clamp(actState.progress * 1.15, 0, 1);
+ 
+   if (ctx.theme) {
+@@ -355,11 +361,15 @@ export function applyL1Acts(THREE, ctx, actState) {
+   if (ctx.hemi) {
+     ctx.hemi.color.lerp(actState.hemiColor, 0.45 * blend);
+     ctx.hemi.groundColor.lerp(actState.hemiGround, 0.45 * blend);
+-    ctx.hemi.intensity *= actState.hemiMul * gradeHemiComp;
++    // shade-recolour (Paul, Dec 3: "keep the lighter shade in the first level"): every real cast shadow (hedges, walls, clouds,
++    // lee, trunks) is lit only by this fill, so tint the fill grey-green (same luma as the old lilac-blue) instead of violet.
++    ctx.hemi.color.lerp(L1_SHADE_SKY.set(...L1_SHADE_SKY_RGB), 0.86);
++    ctx.hemi.groundColor.lerp(L1_SHADE_GROUND.set(...L1_SHADE_GROUND_RGB), 0.86);
++    ctx.hemi.intensity *= actState.hemiMul * gradeHemiComp * L1_SHADE_LIFT;
+   }
+   if (ctx.sun) {
+     ctx.sun.color.lerp(actState.sunColor, 0.42 * blend);
+-    ctx.sun.intensity *= actState.sunMul * gradeSunComp;
++    ctx.sun.intensity *= actState.sunMul * gradeSunComp * (hasGrade ? L1_SHADE_SUN : L1_SHADE_SUN_LOW);
+   }
+ 
+   // Skyline ring tint + fog sync
+diff --git a/game/levels-v7.js b/game/levels-v7.js
+index d2ec352..3970a66 100644
+--- a/game/levels-v7.js
++++ b/game/levels-v7.js
+@@ -651,11 +651,15 @@ const L1_FIRST_LIGHT = {
+     organicTint: true,   // Art: burn tint drawn as ragged violet darkening, not a flat magenta 2 m grid (playtest v7.1)
+   },
+   // l1-shade-fingers: the remaining wall bands (hedges, drift front, ridge gate) are recoloured lilac -> deep grey-green
+-  umbralLook: { ink: 0x18241d, rim: 0x2a3a2c },
++  // shade-recolour (Paul, Dec 3): L1 keeps the LIGHTER grey-green shade (the fingers' / oak shadow's colour); the darker violet
++  // belongs to later levels. Bands: a lighter green-grey ink (readable as shade, not a black slab) with a pale grey-green rim
++  // line so the edge still reads on Mobile/Low. shade: the moving-cloud decal; wall: the fallback wall plane.
++  umbralLook: { ink: 0x3c5441, rim: 0xa4bc98, shade: 0x52755a, shadeOpacity: 0.3, wall: 0x2f4233 },
+   // l1-shade-fingers: shade feedback without the full-screen violet wash (concept L1-D: the field stays warm, only the
+   // shade is grey-green). Warning comes from a green-black edge vignette that deepens as the meter falls + HUD + hint.
+   // pass 2: no black band at the frame edge and no blacked-out ground (L1-D keeps the field lit): a faint soft green edge only.
+   shadeLook: { tint: [0.84, 0.9, 0.82], desatTint: [0.94, 0.97, 0.9], dark: 0.22, desat: 0.3, vig: 0.4,
++    lift: [0.05, 0.055, 0.035], antiMul: [0.6, 0.78, 0.52], antiAdd: [0.02, 0.03, 0.0],   // grade shadow lift + bad-sun mid-tone multiply: grey-green, not violet (lighter: the L1 shade is the lighter one)
+     vigBg: 'radial-gradient(ellipse at center,rgba(20,40,28,0) 55%,rgba(20,40,28,.22) 85%,rgba(16,32,22,.38) 100%)' },   // re-skin only: the remaining bands (hedges, drift hedge, ridge gate) keep their veils + motes as telegraphs
+   suns: {
+     good: { intensity: 1, effect: 'charge' },
+diff --git a/game/main.js b/game/main.js
+index f88a2aa..decd7c8 100644
+--- a/game/main.js
++++ b/game/main.js
+@@ -1923,15 +1923,16 @@ touch.mount(mobileApi);
+ 
+ // ---------------------------------------------------------------- post-processing + quality
+ const GradeShader = {
+-  uniforms: { tDiffuse: { value: null }, uDark: { value: 0 }, uDesat: { value: 0 }, uAnti: { value: 0 }, uTint: { value: [0.38, 0.26, 0.62] }, uDesatTint: { value: [0.82, 0.76, 0.96] } },   // l1-shade-fingers: per-level shade tint (def.shadeLook); v7.2.3: uAnti
++  uniforms: { tDiffuse: { value: null }, uDark: { value: 0 }, uDesat: { value: 0 }, uAnti: { value: 0 }, uTint: { value: [0.38, 0.26, 0.62] }, uDesatTint: { value: [0.82, 0.76, 0.96] },
++    uShLift: { value: [0.07, 0.03, 0.13] }, uAntiMul: { value: [0.58, 0.36, 0.95] }, uAntiAdd: { value: [0.03, 0.0, 0.08] } },   // per-level shadow lift / bad-sun mid-tone grade (def.shadeLook.lift / antiMul / antiAdd); defaults = the shared purple look; l1-shade-fingers: per-level shade tint (def.shadeLook); v7.2.3: uAnti
+   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+-  fragmentShader: `uniform sampler2D tDiffuse; uniform float uDark; uniform float uDesat; uniform float uAnti; uniform vec3 uTint; uniform vec3 uDesatTint; varying vec2 vUv;
++  fragmentShader: `uniform sampler2D tDiffuse; uniform float uDark; uniform float uDesat; uniform float uAnti; uniform vec3 uTint; uniform vec3 uDesatTint; uniform vec3 uShLift; uniform vec3 uAntiMul; uniform vec3 uAntiAdd; varying vec2 vUv;
+   void main(){
+     vec3 c = texture2D(tDiffuse, vUv).rgb;
+     float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+     // Preserve near-black umbral walls (l < 0.04 -> tier 3-10 on Mobile) while keeping dreamy purple tint in ordinary shadows
+     float sh = smoothstep(0.03, 0.16, l) * (1.0 - smoothstep(0.16, 0.5, l)); float hi = smoothstep(0.55, 1.0, l);
+-    c += vec3(0.07, 0.03, 0.13) * sh;               // soft purple in the shadows
++    c += uShLift * sh;                               // soft purple in the shadows (per level: L1 grey-green)
+     c = mix(c, c * vec3(0.9, 1.03, 1.05), 0.5 * (1.0 - hi)); // teal mids
+     c += vec3(0.07, 0.045, 0.0) * hi;                // golden highlights
+     c = mix(vec3(l), c, 1.12);
+@@ -1940,7 +1941,7 @@ const GradeShader = {
+     // washed; multiplies, so output cannot go below lit colour x violet. Deep shade (l < 0.04) stays near-black.
+     float lg = dot(c, vec3(0.2126, 0.7152, 0.0722));
+     float am = uAnti * smoothstep(0.04, 0.10, lg) * (1.0 - smoothstep(0.18, 0.28, lg));
+-    c = mix(c, c * vec3(0.58, 0.36, 0.95) + vec3(0.03, 0.0, 0.08), am * 0.62);
++    c = mix(c, c * uAntiMul + uAntiAdd, am * 0.62);
+     float l2 = dot(c, vec3(0.2126, 0.7152, 0.0722));
+     c = mix(c, vec3(l2) * uDesatTint, clamp(uDesat, 0.0, 0.85));
+     vec2 q = vUv - 0.5; float v = smoothstep(0.9, 0.25, length(q * vec2(1.15, 1.0)));
+@@ -3333,6 +3334,9 @@ function updateHUD(sky, lampNear) {
+     grade.uniforms.uDark.value = inShadeFx ? clamp(shadeAmt * (0.55 + 0.45 * (1 - meter / 100)), 0, 1) * (SL ? SL.dark : 1) : 0;
+     grade.uniforms.uTint.value = SL ? SL.tint : GradeShader.uniforms.uTint.value;
+     grade.uniforms.uDesatTint.value = SL ? SL.desatTint : GradeShader.uniforms.uDesatTint.value;
++    grade.uniforms.uShLift.value = (SL && SL.lift) || GradeShader.uniforms.uShLift.value;
++    grade.uniforms.uAntiMul.value = (SL && SL.antiMul) || GradeShader.uniforms.uAntiMul.value;
++    grade.uniforms.uAntiAdd.value = (SL && SL.antiAdd) || GradeShader.uniforms.uAntiAdd.value;
+     grade.uniforms.uDesat.value = desatAmt;
+     grade.uniforms.uAnti.value = (W.v7 && W.v7.antiSun && W.v7.antiSun.enabled) ? W.v7.antiSun.shade : 0;
+   }
+diff --git a/game/zones.js b/game/zones.js
+index c4238b5..291efa0 100644
+--- a/game/zones.js
++++ b/game/zones.js
+@@ -719,6 +719,12 @@ export function createZones(K, w, zoneSpecs, origin, ctx, umbralWallBoxes = [],
+     side: THREE.DoubleSide,
+   });
+ 
++  // per-level fallback plane colours (def.umbralLook.shade / .wall): L1 shade is grey-green, not violet-navy
++  const lookC = w.def && w.def.umbralLook;
++  if (lookC && lookC.shade != null) shadeMat.color.setHex(lookC.shade);
++  if (lookC && lookC.shadeOpacity != null) shadeMat.opacity = lookC.shadeOpacity;
++  if (lookC && lookC.wall != null) wallMat.color.setHex(lookC.wall);
++
+   const unitQuadGeo = new THREE.PlaneGeometry(1, 1);
+   unitQuadGeo.rotateX(-Math.PI / 2);
+   const dummy = new THREE.Object3D();
+-- 
+2.47.3
+
