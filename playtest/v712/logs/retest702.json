@@ -1,0 +1,8069 @@
+{
+  "meta": {
+    "base": "https://lumen-shade-game.pvnick.workers.dev/",
+    "started": "2026-12-03T00:25:07.454Z",
+    "finished": "2026-12-03T00:27:44.624Z"
+  },
+  "title": {
+    "early": {
+      "t": 1751,
+      "game": false,
+      "stamp": [
+        "v7.1.2 · 7a0f4bd",
+        "v7.1.2 · 7a0f4bd",
+        "v7.1.2 · 7a0f4bd",
+        "v7.1.2 · 7a0f4bd"
+      ],
+      "art": "Loading art…",
+      "ac": 0
+    },
+    "beforePlay": {
+      "t": 6316,
+      "ac": 0,
+      "acStates": [],
+      "state": "start",
+      "info": {
+        "objects": 14,
+        "occluders": 563,
+        "boxes": 165,
+        "calls": 0,
+        "tris": 0
+      },
+      "stamp": [
+        "v7.1.2 · 7a0f4bd",
+        "v7.1.2 · 7a0f4bd",
+        "v7.1.2 · 7a0f4bd",
+        "v7.1.2 · 7a0f4bd"
+      ],
+      "art": null
+    },
+    "afterPlay": {
+      "ac": 1,
+      "acStates": [
+        [
+          6621,
+          "running"
+        ]
+      ],
+      "state": "play",
+      "level": 1,
+      "stamp": [
+        "v7.1.2 · 7a0f4bd",
+        "v7.1.2 · 7a0f4bd",
+        "v7.1.2 · 7a0f4bd",
+        "v7.1.2 · 7a0f4bd"
+      ],
+      "hudVer": "v7.1.2 · 7a0f4bd"
+    },
+    "levelsStamp": {
+      "ver": "v7.1.2 · 7a0f4bd",
+      "verLevels": "v7.1.2 · 7a0f4bd",
+      "titleText": "\n  \n    Mazes of Light\n    The sundial in the top right shows where the sun is. ",
+      "visibleStamp": [
+        "v7.1.2 · 7a0f4bd"
+      ],
+      "allVer": [
+        "v7.1.2 · 7a0f4bd",
+        "v7.1.2 · 7a0f4bd",
+        "v7.1.2 · 7a0f4bd",
+        "v7.1.2 · 7a0f4bd"
+      ]
+    },
+    "acBeforePlay": 0,
+    "acAfterPlay": 1,
+    "audioConsole": [],
+    "errors": []
+  },
+  "viewports": {
+    "desktop": {
+      "cam": [
+        {
+          "n": 1,
+          "dist": 7.41,
+          "want": 7,
+          "fotoY": 1,
+          "camY": 4.47
+        },
+        {
+          "n": 30,
+          "dist": 7.41,
+          "want": 7,
+          "fotoY": 1,
+          "camY": 4.47
+        },
+        {
+          "n": 120,
+          "dist": 7.41,
+          "want": 7,
+          "fotoY": 1,
+          "camY": 4.47
+        },
+        {
+          "n": 300,
+          "dist": 7.41,
+          "want": 7,
+          "fotoY": 1,
+          "camY": 4.47
+        }
+      ],
+      "hudEarly": {
+        "goalCallout": {
+          "text": "✦ Goal: Reach the First Bloom (244 m)",
+          "vis": true,
+          "className": "",
+          "rect": [
+            480.2,
+            18,
+            319.5,
+            34
+          ],
+          "bg": "rgba(8, 12, 28, 0.82)",
+          "top": "18px",
+          "left": "640px",
+          "opacity": "1",
+          "fs": "15px"
+        },
+        "hint": {
+          "text": "",
+          "vis": false,
+          "className": "",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(8, 12, 26, 0.58)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "0.96",
+          "fs": "16px"
+        },
+        "prompt": {
+          "text": "Press E: wait here (hold E to skip)",
+          "vis": true,
+          "className": "",
+          "rect": [
+            486.6,
+            658,
+            306.7,
+            36
+          ],
+          "bg": "rgba(10, 14, 28, 0.68)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "1",
+          "fs": "18px"
+        },
+        "dist": {
+          "text": "First Light · First Bloom: 244 m · R: restart · L: levels",
+          "vis": true,
+          "className": "",
+          "rect": [
+            927.2,
+            672,
+            328.8,
+            24
+          ],
+          "bg": "rgba(8, 12, 26, 0.58)",
+          "top": "672px",
+          "left": "927.156px",
+          "opacity": "0.95",
+          "fs": "13px"
+        },
+        "musicLbl": {
+          "text": "Music 60%",
+          "vis": true,
+          "className": "",
+          "rect": [
+            170,
+            108.5,
+            59.7,
+            17
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "1",
+          "fs": "12px"
+        },
+        "music": {
+          "text": "♫Music 60%",
+          "vis": true,
+          "className": "",
+          "rect": [
+            24,
+            98,
+            215.7,
+            38
+          ],
+          "bg": "rgba(8, 12, 26, 0.55)",
+          "top": "98px",
+          "left": "24px",
+          "opacity": "0.92",
+          "fs": "12px"
+        },
+        "qual": {
+          "text": "Graphics: High (Q to switch)",
+          "vis": true,
+          "className": "",
+          "rect": [
+            1084,
+            647,
+            172,
+            21
+          ],
+          "bg": "rgba(8, 12, 26, 0.48)",
+          "top": "647px",
+          "left": "1083.98px",
+          "opacity": "0.85",
+          "fs": "12px"
+        },
+        "ver": {
+          "text": "v7.1.2 · 7a0f4bd",
+          "vis": true,
+          "className": "",
+          "rect": [
+            24,
+            681,
+            97.4,
+            15
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "681px",
+          "left": "24px",
+          "opacity": "0.78",
+          "fs": "11px"
+        },
+        "hudBottom": {
+          "text": "Press E: wait here (hold E to skip)",
+          "vis": true,
+          "className": "",
+          "rect": [
+            486.6,
+            658,
+            306.7,
+            36
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "658px",
+          "left": "640px",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "lvlCard": {
+          "text": "Level 1 · Tutorial\n  First Light\n  Dawn meadow valley — tutorial & two-sun basin\n  ✦ Goal: Reach the First Bloom (244 m)\n  Follow the mornin",
+          "vis": false,
+          "className": "hidden",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "16%",
+          "left": "50%",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "lvlToast": {
+          "text": "",
+          "vis": false,
+          "className": "hidden",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(8, 12, 28, 0.8)",
+          "top": "18px",
+          "left": "50%",
+          "opacity": "1",
+          "fs": "15px"
+        },
+        "status": {
+          "text": "✦ LAMPLIGHT",
+          "vis": true,
+          "className": "",
+          "rect": [
+            24,
+            62,
+            174.4,
+            30
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "62px",
+          "left": "24px",
+          "opacity": "1",
+          "fs": "22px"
+        },
+        "meterWrap": {
+          "text": "LUMINESCENCE",
+          "vis": true,
+          "className": "",
+          "rect": [
+            24,
+            22,
+            242,
+            37
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "22px",
+          "left": "24px",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "meter": {
+          "text": "",
+          "vis": true,
+          "className": "",
+          "rect": [
+            24,
+            43,
+            242,
+            16
+          ],
+          "bg": "rgba(0, 0, 0, 0.45)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "sunDial": {
+          "text": "CrossingEast RidgeLeeGoDawnNext: window in 3 min · press E to wait",
+          "vis": true,
+          "className": "",
+          "rect": [
+            1120,
+            14,
+            140,
+            119
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "14px",
+          "left": "1120px",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "evLine": {
+          "text": "Next: window in 3 min · press E to wait",
+          "vis": true,
+          "className": "",
+          "rect": [
+            1010,
+            112,
+            250,
+            21
+          ],
+          "bg": "rgba(0, 0, 0, 0.45)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "1",
+          "fs": "12px"
+        },
+        "clock": {
+          "text": "Dawn",
+          "vis": true,
+          "className": "",
+          "rect": [
+            1120,
+            92,
+            140,
+            18
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "0.85",
+          "fs": "13px"
+        },
+        "tRestart": {
+          "text": "Restart",
+          "vis": false,
+          "className": "",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "tQual": {
+          "text": "Gfx",
+          "vis": false,
+          "className": "",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "tMenu": {
+          "text": "Menu",
+          "vis": false,
+          "className": "",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "tJump": {
+          "text": "Jump",
+          "vis": false,
+          "className": "",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "tSprint": {
+          "text": "Sprint",
+          "vis": false,
+          "className": "",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "1",
+          "fs": "20px"
+        },
+        "tRest": {
+          "text": "Rest",
+          "vis": false,
+          "className": "",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "tUse": {
+          "text": "Use",
+          "vis": false,
+          "className": "",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "muteBtn": {
+          "text": "♫",
+          "vis": true,
+          "className": "",
+          "rect": [
+            30,
+            102,
+            30,
+            30
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "dead": {
+          "text": "Foto went dark\n    The shade drank the last of his light.\n    Rekindle",
+          "vis": false,
+          "className": "overlay hidden",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "0px",
+          "left": "0px",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "deadText": {
+          "text": "The shade drank the last of his light.",
+          "vis": false,
+          "className": "",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "1",
+          "fs": "16px"
+        }
+      },
+      "overlapsEarly": [],
+      "stampEarly": {
+        "ver": "v7.1.2 · 7a0f4bd",
+        "f": 0.08166666666666667,
+        "z": 10.4,
+        "status": "lamp",
+        "meter": 100,
+        "toast": "",
+        "toastClass": "hidden",
+        "toastTop": "18px",
+        "goalTop": "18px"
+      },
+      "hudForced": {
+        "goalCallout": {
+          "text": "✦ Goal: Reach the First Bloom (244 m)",
+          "vis": true,
+          "className": "",
+          "rect": [
+            480.2,
+            18,
+            319.5,
+            34
+          ],
+          "bg": "rgba(8, 12, 28, 0.82)",
+          "top": "18px",
+          "left": "640px",
+          "opacity": "1",
+          "fs": "15px"
+        },
+        "hint": {
+          "text": "",
+          "vis": false,
+          "className": "",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(8, 12, 26, 0.58)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "0.96",
+          "fs": "16px"
+        },
+        "prompt": {
+          "text": "Press E: wait here (hold E to skip)",
+          "vis": true,
+          "className": "",
+          "rect": [
+            486.6,
+            658,
+            306.7,
+            36
+          ],
+          "bg": "rgba(10, 14, 28, 0.68)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "1",
+          "fs": "18px"
+        },
+        "dist": {
+          "text": "First Light · First Bloom: 244 m · R: restart · L: levels",
+          "vis": true,
+          "className": "",
+          "rect": [
+            927.2,
+            672,
+            328.8,
+            24
+          ],
+          "bg": "rgba(8, 12, 26, 0.58)",
+          "top": "672px",
+          "left": "927.156px",
+          "opacity": "0.95",
+          "fs": "13px"
+        },
+        "musicLbl": {
+          "text": "Music 60%",
+          "vis": true,
+          "className": "",
+          "rect": [
+            170,
+            108.5,
+            59.7,
+            17
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "1",
+          "fs": "12px"
+        },
+        "music": {
+          "text": "♫Music 60%",
+          "vis": true,
+          "className": "",
+          "rect": [
+            24,
+            98,
+            215.7,
+            38
+          ],
+          "bg": "rgba(8, 12, 26, 0.55)",
+          "top": "98px",
+          "left": "24px",
+          "opacity": "0.92",
+          "fs": "12px"
+        },
+        "qual": {
+          "text": "Graphics: High (Q to switch)",
+          "vis": true,
+          "className": "",
+          "rect": [
+            1084,
+            647,
+            172,
+            21
+          ],
+          "bg": "rgba(8, 12, 26, 0.48)",
+          "top": "647px",
+          "left": "1083.98px",
+          "opacity": "0.85",
+          "fs": "12px"
+        },
+        "ver": {
+          "text": "v7.1.2 · 7a0f4bd",
+          "vis": true,
+          "className": "",
+          "rect": [
+            24,
+            681,
+            97.4,
+            15
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "681px",
+          "left": "24px",
+          "opacity": "0.78",
+          "fs": "11px"
+        },
+        "hudBottom": {
+          "text": "Press E: wait here (hold E to skip)",
+          "vis": true,
+          "className": "",
+          "rect": [
+            486.6,
+            658,
+            306.7,
+            36
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "658px",
+          "left": "640px",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "lvlCard": {
+          "text": "Level 1 · Tutorial\n  First Light\n  Dawn meadow valley — tutorial & two-sun basin\n  ✦ Goal: Reach the First Bloom (244 m)\n  Follow the mornin",
+          "vis": false,
+          "className": "hidden",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "16%",
+          "left": "50%",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "lvlToast": {
+          "text": "Level 1 · Tutorial · First Light",
+          "vis": true,
+          "className": "",
+          "rect": [
+            503.9,
+            18,
+            272.2,
+            36
+          ],
+          "bg": "rgba(8, 12, 28, 0.8)",
+          "top": "18px",
+          "left": "640px",
+          "opacity": "1",
+          "fs": "15px"
+        },
+        "status": {
+          "text": "✦ LAMPLIGHT",
+          "vis": true,
+          "className": "",
+          "rect": [
+            24,
+            62,
+            174.4,
+            30
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "62px",
+          "left": "24px",
+          "opacity": "1",
+          "fs": "22px"
+        },
+        "meterWrap": {
+          "text": "LUMINESCENCE",
+          "vis": true,
+          "className": "",
+          "rect": [
+            24,
+            22,
+            242,
+            37
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "22px",
+          "left": "24px",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "meter": {
+          "text": "",
+          "vis": true,
+          "className": "",
+          "rect": [
+            24,
+            43,
+            242,
+            16
+          ],
+          "bg": "rgba(0, 0, 0, 0.45)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "sunDial": {
+          "text": "CrossingEast RidgeLeeGoMorningNext: window in 3 min · press E to wait",
+          "vis": true,
+          "className": "",
+          "rect": [
+            1120,
+            14,
+            140,
+            119
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "14px",
+          "left": "1120px",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "evLine": {
+          "text": "Next: window in 3 min · press E to wait",
+          "vis": true,
+          "className": "",
+          "rect": [
+            1010,
+            112,
+            250,
+            21
+          ],
+          "bg": "rgba(0, 0, 0, 0.45)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "1",
+          "fs": "12px"
+        },
+        "clock": {
+          "text": "Morning",
+          "vis": true,
+          "className": "",
+          "rect": [
+            1120,
+            92,
+            140,
+            18
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "0.85",
+          "fs": "13px"
+        },
+        "tRestart": {
+          "text": "Restart",
+          "vis": false,
+          "className": "",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "tQual": {
+          "text": "Gfx",
+          "vis": false,
+          "className": "",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "tMenu": {
+          "text": "Menu",
+          "vis": false,
+          "className": "",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "tJump": {
+          "text": "Jump",
+          "vis": false,
+          "className": "",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "tSprint": {
+          "text": "Sprint",
+          "vis": false,
+          "className": "",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "1",
+          "fs": "20px"
+        },
+        "tRest": {
+          "text": "Rest",
+          "vis": false,
+          "className": "",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "tUse": {
+          "text": "Use",
+          "vis": false,
+          "className": "",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "muteBtn": {
+          "text": "♫",
+          "vis": true,
+          "className": "",
+          "rect": [
+            30,
+            102,
+            30,
+            30
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "dead": {
+          "text": "Foto went dark\n    The shade drank the last of his light.\n    Rekindle",
+          "vis": false,
+          "className": "overlay hidden",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "0px",
+          "left": "0px",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "deadText": {
+          "text": "The shade drank the last of his light.",
+          "vis": false,
+          "className": "",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "1",
+          "fs": "16px"
+        }
+      },
+      "overlapsForced": [
+        {
+          "pair": "lvlToast~goalCallout",
+          "wh": [
+            272.2,
+            34
+          ]
+        }
+      ],
+      "cottage": {
+        "groundSamples": [
+          {
+            "x": 20980,
+            "z": -2,
+            "y": -1000000000
+          },
+          {
+            "x": 20980,
+            "z": -1,
+            "y": -1000000000
+          },
+          {
+            "x": 20980,
+            "z": 0,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 1,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 2,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 3,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 4,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 5,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 6,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 7,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 8,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 9,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 10,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 11,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 12,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": -2,
+            "y": -1000000000
+          },
+          {
+            "x": 20981,
+            "z": -1,
+            "y": -1000000000
+          },
+          {
+            "x": 20981,
+            "z": 0,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 1,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 2,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 3,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 4,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 5,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 6,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 7,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 8,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 9,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 10,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 11,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 12,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": -2,
+            "y": -1000000000
+          },
+          {
+            "x": 20982,
+            "z": -1,
+            "y": -1000000000
+          },
+          {
+            "x": 20982,
+            "z": 0,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 1,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 2,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 3,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 4,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 5,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 6,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 7,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 8,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 9,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 10,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 11,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 12,
+            "y": 13
+          },
+          {
+            "x": 20983,
+            "z": -2,
+            "y": -1000000000
+          },
+          {
+            "x": 20983,
+            "z": -1,
+            "y": -1000000000
+          },
+          {
+            "x": 20983,
+            "z": 0,
+            "y": -1000000000
+          },
+          {
+            "x": 20983,
+            "z": 1,
+            "y": -1000000000
+          },
+          {
+            "x": 20983,
+            "z": 2,
+            "y": -1000000000
+          },
+          {
+            "x": 20983,
+            "z": 3,
+            "y": -1000000000
+          },
+          {
+            "x": 20983,
+            "z": 4,
+            "y": -1000000000
+          },
+          {
+            "x": 20983,
+            "z": 5,
+            "y": -1000000000
+          },
+          {
+            "x": 20983,
+            "z": 6,
+            "y": -1000000000
+          },
+          {
+            "x": 20983,
+            "z": 7,
+            "y": -1000000000
+          },
+          {
+            "x": 20983,
+            "z": 8,
+            "y": -1000000000
+          },
+          {
+            "x": 20983,
+            "z": 9,
+            "y": -1000000000
+          },
+          {
+            "x": 20983,
+            "z": 10,
+            "y": -1000000000
+          },
+          {
+            "x": 20983,
+            "z": 11,
+            "y": -1000000000
+          },
+          {
+            "x": 20983,
+            "z": 12,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": -2,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": -1,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": 0,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": 1,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": 2,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": 3,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": 4,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": 5,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": 6,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": 7,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": 8,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": 9,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": 10,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": 11,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": 12,
+            "y": -1000000000
+          },
+          {
+            "x": 20985,
+            "z": -2,
+            "y": -1000000000
+          },
+          {
+            "x": 20985,
+            "z": -1,
+            "y": -1000000000
+          },
+          {
+            "x": 20985,
+            "z": 0,
+            "y": -1000000000
+          },
+          {
+            "x": 20985,
+            "z": 1,
+            "y": -1000000000
+          },
+          {
+            "x": 20985,
+            "z": 2,
+            "y": -1000000000
+          }
+        ],
+        "groundAll": [
+          {
+            "x": 20980,
+            "z": -2,
+            "y": -1000000000
+          },
+          {
+            "x": 20980,
+            "z": -1,
+            "y": -1000000000
+          },
+          {
+            "x": 20980,
+            "z": 0,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 1,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 2,
+            "y": 13
+          }
+        ],
+        "groundMaxY": 13,
+        "groundMinY": -1000000000,
+        "knoll": [
+          {
+            "x": 20980,
+            "z": 0,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 1,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 2,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 3,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 4,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 5,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 6,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 7,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 8,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 9,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 10,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 11,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 12,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 0,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 1,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 2,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 3,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 4,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 5,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 6,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 7,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 8,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 9,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 10,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 11,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 12,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 0,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 1,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 2,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 3,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 4,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 5,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 6,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 7,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 8,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 9,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 10,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 11,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 12,
+            "y": 13
+          }
+        ],
+        "pos": [
+          21000,
+          1,
+          4
+        ],
+        "cam": [
+          21006.6,
+          4.47,
+          4
+        ]
+      },
+      "audioConsole": [],
+      "errors": []
+    },
+    "pixel7p": {
+      "cam": [
+        {
+          "n": 1,
+          "dist": 7.41,
+          "want": 7,
+          "fotoY": 1,
+          "camY": 4.47
+        },
+        {
+          "n": 30,
+          "dist": 7.41,
+          "want": 7,
+          "fotoY": 1,
+          "camY": 4.47
+        },
+        {
+          "n": 120,
+          "dist": 7.41,
+          "want": 7,
+          "fotoY": 1,
+          "camY": 4.47
+        },
+        {
+          "n": 300,
+          "dist": 7.41,
+          "want": 7,
+          "fotoY": 1,
+          "camY": 4.47
+        }
+      ],
+      "hudEarly": {
+        "goalCallout": {
+          "text": "✦ Goal: Reach the First Bloom (244 m)",
+          "vis": true,
+          "className": "",
+          "rect": [
+            55.1,
+            252,
+            301.7,
+            33
+          ],
+          "bg": "rgba(8, 12, 28, 0.82)",
+          "top": "252px",
+          "left": "206px",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "hint": {
+          "text": "",
+          "vis": false,
+          "className": "",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(8, 12, 26, 0.58)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "0.96",
+          "fs": "14px"
+        },
+        "prompt": {
+          "text": "Tap Rest: wait here (hold Rest to skip)",
+          "vis": true,
+          "className": "",
+          "rect": [
+            103,
+            657,
+            206,
+            54
+          ],
+          "bg": "rgba(10, 14, 28, 0.68)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "dist": {
+          "text": "First Light · First Bloom: 244 m · Menu for levels",
+          "vis": true,
+          "className": "",
+          "rect": [
+            44.4,
+            886,
+            323.1,
+            23
+          ],
+          "bg": "rgba(8, 12, 26, 0.58)",
+          "top": "886px",
+          "left": "206px",
+          "opacity": "0.95",
+          "fs": "14px"
+        },
+        "musicLbl": {
+          "text": "Music 60%",
+          "vis": false,
+          "className": "",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "music": {
+          "text": "♫Music 60%",
+          "vis": true,
+          "className": "",
+          "rect": [
+            14,
+            74,
+            114,
+            28
+          ],
+          "bg": "rgba(8, 12, 26, 0.55)",
+          "top": "74px",
+          "left": "14px",
+          "opacity": "0.92",
+          "fs": "14px"
+        },
+        "qual": {
+          "text": "Graphics: Mobile (tap Gfx to switch)",
+          "vis": true,
+          "className": "",
+          "rect": [
+            14,
+            140,
+            168,
+            35.6
+          ],
+          "bg": "rgba(8, 12, 26, 0.48)",
+          "top": "140px",
+          "left": "14px",
+          "opacity": "0.78",
+          "fs": "14px"
+        },
+        "ver": {
+          "text": "v7.1.2 · 7a0f4bd",
+          "vis": true,
+          "className": "",
+          "rect": [
+            14,
+            118,
+            119.6,
+            19
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "118px",
+          "left": "14px",
+          "opacity": "0.65",
+          "fs": "14px"
+        },
+        "hudBottom": {
+          "text": "Tap Rest: wait here (hold Rest to skip)",
+          "vis": true,
+          "className": "",
+          "rect": [
+            103,
+            657,
+            206,
+            54
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "657px",
+          "left": "206px",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "lvlCard": {
+          "text": "Level 1 · Tutorial\n  First Light\n  Dawn meadow valley — tutorial & two-sun basin\n  ✦ Goal: Reach the First Bloom (244 m)\n  Follow the mornin",
+          "vis": false,
+          "className": "hidden",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(8, 12, 28, 0.86)",
+          "top": "max(14%, 96px)",
+          "left": "50%",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "lvlToast": {
+          "text": "",
+          "vis": false,
+          "className": "hidden",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(8, 12, 28, 0.8)",
+          "top": "216px",
+          "left": "50%",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "status": {
+          "text": "✦ LAMPLIGHT",
+          "vis": true,
+          "className": "",
+          "rect": [
+            14,
+            48,
+            124,
+            22
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "48px",
+          "left": "14px",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "meterWrap": {
+          "text": "LUMINESCENCE",
+          "vis": true,
+          "className": "",
+          "rect": [
+            14,
+            12,
+            162,
+            36
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "12px",
+          "left": "14px",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "meter": {
+          "text": "",
+          "vis": true,
+          "className": "",
+          "rect": [
+            14,
+            34,
+            162,
+            14
+          ],
+          "bg": "rgba(0, 0, 0, 0.45)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "sunDial": {
+          "text": "CrossingEast RidgeLeeGoDawnNext: window in 3 min · tap Rest to wait",
+          "vis": true,
+          "className": "",
+          "rect": [
+            288,
+            8,
+            112,
+            83.6
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "8px",
+          "left": "288px",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "evLine": {
+          "text": "Next: window in 3 min · tap Rest to wait",
+          "vis": true,
+          "className": "",
+          "rect": [
+            196,
+            94,
+            204,
+            41
+          ],
+          "bg": "rgba(0, 0, 0, 0.5)",
+          "top": "84px",
+          "left": "-92px",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "clock": {
+          "text": "Dawn",
+          "vis": true,
+          "className": "",
+          "rect": [
+            288,
+            72.6,
+            112,
+            19
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "0.85",
+          "fs": "14px"
+        },
+        "tRestart": {
+          "text": "Restart",
+          "vis": true,
+          "className": "",
+          "rect": [
+            203.7,
+            168,
+            74.3,
+            38
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "top": "168px",
+          "left": "203.656px",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "tQual": {
+          "text": "Gfx",
+          "vis": true,
+          "className": "",
+          "rect": [
+            284,
+            168,
+            50,
+            38
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "top": "168px",
+          "left": "284px",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "tMenu": {
+          "text": "Menu",
+          "vis": true,
+          "className": "",
+          "rect": [
+            338.2,
+            168,
+            61.8,
+            38
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "top": "168px",
+          "left": "338.234px",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "tJump": {
+          "text": "Jump",
+          "vis": true,
+          "className": "",
+          "rect": [
+            308,
+            801,
+            84,
+            84
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "top": "801px",
+          "left": "308px",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "tSprint": {
+          "text": "Sprint",
+          "vis": true,
+          "className": "",
+          "rect": [
+            320,
+            725,
+            66,
+            66
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "top": "725px",
+          "left": "320px",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "tRest": {
+          "text": "Rest",
+          "vis": true,
+          "className": "",
+          "rect": [
+            234,
+            815,
+            64,
+            64
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "top": "815px",
+          "left": "234px",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "tUse": {
+          "text": "Use",
+          "vis": true,
+          "className": "",
+          "rect": [
+            242,
+            743,
+            62,
+            62
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "top": "743px",
+          "left": "242px",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "muteBtn": {
+          "text": "♫",
+          "vis": true,
+          "className": "",
+          "rect": [
+            18,
+            76,
+            24,
+            24
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "1",
+          "fs": "13px"
+        },
+        "dead": {
+          "text": "Foto went dark\n    The shade drank the last of his light.\n    Rekindle",
+          "vis": false,
+          "className": "overlay hidden",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "0px",
+          "left": "0px",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "deadText": {
+          "text": "The shade drank the last of his light.",
+          "vis": false,
+          "className": "",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "1",
+          "fs": "14px"
+        }
+      },
+      "overlapsEarly": [],
+      "stampEarly": {
+        "ver": "v7.1.2 · 7a0f4bd",
+        "f": 0.08166666666666667,
+        "z": 10.4,
+        "status": "lamp",
+        "meter": 100,
+        "toast": "",
+        "toastClass": "hidden",
+        "toastTop": "216px",
+        "goalTop": "252px"
+      },
+      "hudForced": {
+        "goalCallout": {
+          "text": "✦ Goal: Reach the First Bloom (244 m)",
+          "vis": true,
+          "className": "",
+          "rect": [
+            55.1,
+            252,
+            301.7,
+            33
+          ],
+          "bg": "rgba(8, 12, 28, 0.82)",
+          "top": "252px",
+          "left": "206px",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "hint": {
+          "text": "",
+          "vis": false,
+          "className": "",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(8, 12, 26, 0.58)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "0.96",
+          "fs": "14px"
+        },
+        "prompt": {
+          "text": "Tap Rest: wait here (hold Rest to skip)",
+          "vis": true,
+          "className": "",
+          "rect": [
+            103,
+            657,
+            206,
+            54
+          ],
+          "bg": "rgba(10, 14, 28, 0.68)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "dist": {
+          "text": "First Light · First Bloom: 244 m · Menu for levels",
+          "vis": true,
+          "className": "",
+          "rect": [
+            44.4,
+            886,
+            323.1,
+            23
+          ],
+          "bg": "rgba(8, 12, 26, 0.58)",
+          "top": "886px",
+          "left": "206px",
+          "opacity": "0.95",
+          "fs": "14px"
+        },
+        "musicLbl": {
+          "text": "Music 60%",
+          "vis": false,
+          "className": "",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "music": {
+          "text": "♫Music 60%",
+          "vis": true,
+          "className": "",
+          "rect": [
+            14,
+            74,
+            114,
+            28
+          ],
+          "bg": "rgba(8, 12, 26, 0.55)",
+          "top": "74px",
+          "left": "14px",
+          "opacity": "0.92",
+          "fs": "14px"
+        },
+        "qual": {
+          "text": "Graphics: Mobile (tap Gfx to switch)",
+          "vis": true,
+          "className": "",
+          "rect": [
+            14,
+            140,
+            168,
+            35.6
+          ],
+          "bg": "rgba(8, 12, 26, 0.48)",
+          "top": "140px",
+          "left": "14px",
+          "opacity": "0.78",
+          "fs": "14px"
+        },
+        "ver": {
+          "text": "v7.1.2 · 7a0f4bd",
+          "vis": true,
+          "className": "",
+          "rect": [
+            14,
+            118,
+            119.6,
+            19
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "118px",
+          "left": "14px",
+          "opacity": "0.65",
+          "fs": "14px"
+        },
+        "hudBottom": {
+          "text": "Tap Rest: wait here (hold Rest to skip)",
+          "vis": true,
+          "className": "",
+          "rect": [
+            103,
+            657,
+            206,
+            54
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "657px",
+          "left": "206px",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "lvlCard": {
+          "text": "Level 1 · Tutorial\n  First Light\n  Dawn meadow valley — tutorial & two-sun basin\n  ✦ Goal: Reach the First Bloom (244 m)\n  Follow the mornin",
+          "vis": false,
+          "className": "hidden",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(8, 12, 28, 0.86)",
+          "top": "max(14%, 96px)",
+          "left": "50%",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "lvlToast": {
+          "text": "Level 1 · Tutorial · First Light",
+          "vis": true,
+          "className": "",
+          "rect": [
+            80.4,
+            216,
+            251.1,
+            33
+          ],
+          "bg": "rgba(8, 12, 28, 0.8)",
+          "top": "216px",
+          "left": "206px",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "status": {
+          "text": "✦ LAMPLIGHT",
+          "vis": true,
+          "className": "",
+          "rect": [
+            14,
+            48,
+            124,
+            22
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "48px",
+          "left": "14px",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "meterWrap": {
+          "text": "LUMINESCENCE",
+          "vis": true,
+          "className": "",
+          "rect": [
+            14,
+            12,
+            162,
+            36
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "12px",
+          "left": "14px",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "meter": {
+          "text": "",
+          "vis": true,
+          "className": "",
+          "rect": [
+            14,
+            34,
+            162,
+            14
+          ],
+          "bg": "rgba(0, 0, 0, 0.45)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "sunDial": {
+          "text": "CrossingEast RidgeLeeGoMorningNext: window in 3 min · tap Rest to wait",
+          "vis": true,
+          "className": "",
+          "rect": [
+            288,
+            8,
+            112,
+            83.6
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "8px",
+          "left": "288px",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "evLine": {
+          "text": "Next: window in 3 min · tap Rest to wait",
+          "vis": true,
+          "className": "",
+          "rect": [
+            196,
+            94,
+            204,
+            41
+          ],
+          "bg": "rgba(0, 0, 0, 0.5)",
+          "top": "84px",
+          "left": "-92px",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "clock": {
+          "text": "Morning",
+          "vis": true,
+          "className": "",
+          "rect": [
+            288,
+            72.6,
+            112,
+            19
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "0.85",
+          "fs": "14px"
+        },
+        "tRestart": {
+          "text": "Restart",
+          "vis": true,
+          "className": "",
+          "rect": [
+            203.7,
+            168,
+            74.3,
+            38
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "top": "168px",
+          "left": "203.656px",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "tQual": {
+          "text": "Gfx",
+          "vis": true,
+          "className": "",
+          "rect": [
+            284,
+            168,
+            50,
+            38
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "top": "168px",
+          "left": "284px",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "tMenu": {
+          "text": "Menu",
+          "vis": true,
+          "className": "",
+          "rect": [
+            338.2,
+            168,
+            61.8,
+            38
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "top": "168px",
+          "left": "338.234px",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "tJump": {
+          "text": "Jump",
+          "vis": true,
+          "className": "",
+          "rect": [
+            308,
+            801,
+            84,
+            84
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "top": "801px",
+          "left": "308px",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "tSprint": {
+          "text": "Sprint",
+          "vis": true,
+          "className": "",
+          "rect": [
+            320,
+            725,
+            66,
+            66
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "top": "725px",
+          "left": "320px",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "tRest": {
+          "text": "Rest",
+          "vis": true,
+          "className": "",
+          "rect": [
+            234,
+            815,
+            64,
+            64
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "top": "815px",
+          "left": "234px",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "tUse": {
+          "text": "Use",
+          "vis": true,
+          "className": "",
+          "rect": [
+            242,
+            743,
+            62,
+            62
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "top": "743px",
+          "left": "242px",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "muteBtn": {
+          "text": "♫",
+          "vis": true,
+          "className": "",
+          "rect": [
+            18,
+            76,
+            24,
+            24
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "1",
+          "fs": "13px"
+        },
+        "dead": {
+          "text": "Foto went dark\n    The shade drank the last of his light.\n    Rekindle",
+          "vis": false,
+          "className": "overlay hidden",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "0px",
+          "left": "0px",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "deadText": {
+          "text": "The shade drank the last of his light.",
+          "vis": false,
+          "className": "",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "1",
+          "fs": "14px"
+        }
+      },
+      "overlapsForced": [],
+      "cottage": {
+        "groundSamples": [
+          {
+            "x": 20980,
+            "z": -2,
+            "y": -1000000000
+          },
+          {
+            "x": 20980,
+            "z": -1,
+            "y": -1000000000
+          },
+          {
+            "x": 20980,
+            "z": 0,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 1,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 2,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 3,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 4,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 5,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 6,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 7,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 8,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 9,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 10,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 11,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 12,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": -2,
+            "y": -1000000000
+          },
+          {
+            "x": 20981,
+            "z": -1,
+            "y": -1000000000
+          },
+          {
+            "x": 20981,
+            "z": 0,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 1,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 2,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 3,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 4,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 5,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 6,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 7,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 8,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 9,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 10,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 11,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 12,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": -2,
+            "y": -1000000000
+          },
+          {
+            "x": 20982,
+            "z": -1,
+            "y": -1000000000
+          },
+          {
+            "x": 20982,
+            "z": 0,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 1,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 2,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 3,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 4,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 5,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 6,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 7,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 8,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 9,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 10,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 11,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 12,
+            "y": 13
+          },
+          {
+            "x": 20983,
+            "z": -2,
+            "y": -1000000000
+          },
+          {
+            "x": 20983,
+            "z": -1,
+            "y": -1000000000
+          },
+          {
+            "x": 20983,
+            "z": 0,
+            "y": -1000000000
+          },
+          {
+            "x": 20983,
+            "z": 1,
+            "y": -1000000000
+          },
+          {
+            "x": 20983,
+            "z": 2,
+            "y": -1000000000
+          },
+          {
+            "x": 20983,
+            "z": 3,
+            "y": -1000000000
+          },
+          {
+            "x": 20983,
+            "z": 4,
+            "y": -1000000000
+          },
+          {
+            "x": 20983,
+            "z": 5,
+            "y": -1000000000
+          },
+          {
+            "x": 20983,
+            "z": 6,
+            "y": -1000000000
+          },
+          {
+            "x": 20983,
+            "z": 7,
+            "y": -1000000000
+          },
+          {
+            "x": 20983,
+            "z": 8,
+            "y": -1000000000
+          },
+          {
+            "x": 20983,
+            "z": 9,
+            "y": -1000000000
+          },
+          {
+            "x": 20983,
+            "z": 10,
+            "y": -1000000000
+          },
+          {
+            "x": 20983,
+            "z": 11,
+            "y": -1000000000
+          },
+          {
+            "x": 20983,
+            "z": 12,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": -2,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": -1,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": 0,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": 1,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": 2,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": 3,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": 4,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": 5,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": 6,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": 7,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": 8,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": 9,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": 10,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": 11,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": 12,
+            "y": -1000000000
+          },
+          {
+            "x": 20985,
+            "z": -2,
+            "y": -1000000000
+          },
+          {
+            "x": 20985,
+            "z": -1,
+            "y": -1000000000
+          },
+          {
+            "x": 20985,
+            "z": 0,
+            "y": -1000000000
+          },
+          {
+            "x": 20985,
+            "z": 1,
+            "y": -1000000000
+          },
+          {
+            "x": 20985,
+            "z": 2,
+            "y": -1000000000
+          }
+        ],
+        "groundAll": [
+          {
+            "x": 20980,
+            "z": -2,
+            "y": -1000000000
+          },
+          {
+            "x": 20980,
+            "z": -1,
+            "y": -1000000000
+          },
+          {
+            "x": 20980,
+            "z": 0,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 1,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 2,
+            "y": 13
+          }
+        ],
+        "groundMaxY": 13,
+        "groundMinY": -1000000000,
+        "knoll": [
+          {
+            "x": 20980,
+            "z": 0,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 1,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 2,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 3,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 4,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 5,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 6,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 7,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 8,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 9,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 10,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 11,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 12,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 0,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 1,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 2,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 3,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 4,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 5,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 6,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 7,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 8,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 9,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 10,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 11,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 12,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 0,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 1,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 2,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 3,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 4,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 5,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 6,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 7,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 8,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 9,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 10,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 11,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 12,
+            "y": 13
+          }
+        ],
+        "pos": [
+          21000,
+          1,
+          4
+        ],
+        "cam": [
+          21006.6,
+          4.47,
+          4
+        ]
+      },
+      "audioConsole": [],
+      "errors": []
+    },
+    "pixel7l": {
+      "cam": [
+        {
+          "n": 1,
+          "dist": 7.41,
+          "want": 7,
+          "fotoY": 1,
+          "camY": 4.47
+        },
+        {
+          "n": 30,
+          "dist": 7.41,
+          "want": 7,
+          "fotoY": 1,
+          "camY": 4.47
+        },
+        {
+          "n": 120,
+          "dist": 7.41,
+          "want": 7,
+          "fotoY": 1,
+          "camY": 4.47
+        },
+        {
+          "n": 300,
+          "dist": 7.41,
+          "want": 7,
+          "fotoY": 1,
+          "camY": 4.47
+        }
+      ],
+      "hudEarly": {
+        "goalCallout": {
+          "text": "✦ Goal: Reach the First Bloom (244 m)",
+          "vis": true,
+          "className": "",
+          "rect": [
+            306.6,
+            56,
+            301.7,
+            33
+          ],
+          "bg": "rgba(8, 12, 28, 0.82)",
+          "top": "56px",
+          "left": "457.5px",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "hint": {
+          "text": "",
+          "vis": false,
+          "className": "",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(8, 12, 26, 0.58)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "0.96",
+          "fs": "14px"
+        },
+        "prompt": {
+          "text": "Tap Rest: wait here (hold Rest to skip)",
+          "vis": true,
+          "className": "",
+          "rect": [
+            311.7,
+            346,
+            291.7,
+            32
+          ],
+          "bg": "rgba(10, 14, 28, 0.68)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "1",
+          "fs": "15px"
+        },
+        "dist": {
+          "text": "First Light · First Bloom: 244 m · Menu for levels",
+          "vis": true,
+          "className": "",
+          "rect": [
+            291.9,
+            381,
+            331.1,
+            25
+          ],
+          "bg": "rgba(8, 12, 26, 0.58)",
+          "top": "381px",
+          "left": "457.5px",
+          "opacity": "0.95",
+          "fs": "14px"
+        },
+        "musicLbl": {
+          "text": "Music 60%",
+          "vis": false,
+          "className": "",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "music": {
+          "text": "♫Music 60%",
+          "vis": true,
+          "className": "",
+          "rect": [
+            16,
+            64,
+            120,
+            34
+          ],
+          "bg": "rgba(8, 12, 26, 0.55)",
+          "top": "64px",
+          "left": "16px",
+          "opacity": "0.92",
+          "fs": "14px"
+        },
+        "qual": {
+          "text": "Graphics: Mobile (tap Gfx to switch)",
+          "vis": true,
+          "className": "",
+          "rect": [
+            16,
+            128,
+            248.3,
+            20.8
+          ],
+          "bg": "rgba(8, 12, 26, 0.48)",
+          "top": "128px",
+          "left": "16px",
+          "opacity": "0.78",
+          "fs": "14px"
+        },
+        "ver": {
+          "text": "v7.1.2 · 7a0f4bd",
+          "vis": true,
+          "className": "",
+          "rect": [
+            16,
+            108,
+            119.6,
+            19
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "108px",
+          "left": "16px",
+          "opacity": "0.65",
+          "fs": "14px"
+        },
+        "hudBottom": {
+          "text": "Tap Rest: wait here (hold Rest to skip)",
+          "vis": true,
+          "className": "",
+          "rect": [
+            311.7,
+            346,
+            291.7,
+            32
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "346px",
+          "left": "457.5px",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "lvlCard": {
+          "text": "Level 1 · Tutorial\n  First Light\n  Dawn meadow valley — tutorial & two-sun basin\n  ✦ Goal: Reach the First Bloom (244 m)\n  Follow the mornin",
+          "vis": false,
+          "className": "hidden",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(8, 12, 28, 0.86)",
+          "top": "14px",
+          "left": "50%",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "lvlToast": {
+          "text": "",
+          "vis": false,
+          "className": "hidden",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(8, 12, 28, 0.8)",
+          "top": "58px",
+          "left": "50%",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "status": {
+          "text": "✦ LAMPLIGHT",
+          "vis": true,
+          "className": "",
+          "rect": [
+            16,
+            42,
+            117.1,
+            20
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "42px",
+          "left": "16px",
+          "opacity": "1",
+          "fs": "15px"
+        },
+        "meterWrap": {
+          "text": "LUMINESCENCE",
+          "vis": true,
+          "className": "",
+          "rect": [
+            16,
+            8,
+            158,
+            35
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "8px",
+          "left": "16px",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "meter": {
+          "text": "",
+          "vis": true,
+          "className": "",
+          "rect": [
+            16,
+            30,
+            158,
+            13
+          ],
+          "bg": "rgba(0, 0, 0, 0.45)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "sunDial": {
+          "text": "CrossingEast RidgeLeeGoDawnNext: window in 3 min · tap Rest to wait",
+          "vis": true,
+          "className": "",
+          "rect": [
+            791,
+            6,
+            108,
+            79.4
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "6px",
+          "left": "791px",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "evLine": {
+          "text": "Next: window in 3 min · tap Rest to wait",
+          "vis": true,
+          "className": "",
+          "rect": [
+            624.4,
+            86,
+            274.6,
+            23.5
+          ],
+          "bg": "rgba(0, 0, 0, 0.5)",
+          "top": "78px",
+          "left": "-166.609px",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "clock": {
+          "text": "Dawn",
+          "vis": true,
+          "className": "",
+          "rect": [
+            791,
+            66.4,
+            108,
+            19
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "0.85",
+          "fs": "14px"
+        },
+        "tRestart": {
+          "text": "Restart",
+          "vis": true,
+          "className": "",
+          "rect": [
+            584.7,
+            10,
+            74.3,
+            38
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "top": "10px",
+          "left": "584.656px",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "tQual": {
+          "text": "Gfx",
+          "vis": true,
+          "className": "",
+          "rect": [
+            665,
+            10,
+            50,
+            38
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "top": "10px",
+          "left": "665px",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "tMenu": {
+          "text": "Menu",
+          "vis": true,
+          "className": "",
+          "rect": [
+            719.2,
+            10,
+            61.8,
+            38
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "top": "10px",
+          "left": "719.234px",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "tJump": {
+          "text": "Jump",
+          "vis": true,
+          "className": "",
+          "rect": [
+            815,
+            318,
+            76,
+            76
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "top": "318px",
+          "left": "815px",
+          "opacity": "1",
+          "fs": "15px"
+        },
+        "tSprint": {
+          "text": "Sprint",
+          "vis": true,
+          "className": "",
+          "rect": [
+            827,
+            248,
+            60,
+            60
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "top": "248px",
+          "left": "827px",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "tRest": {
+          "text": "Rest",
+          "vis": true,
+          "className": "",
+          "rect": [
+            747,
+            330,
+            58,
+            58
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "top": "330px",
+          "left": "747px",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "tUse": {
+          "text": "Use",
+          "vis": true,
+          "className": "",
+          "rect": [
+            755,
+            262,
+            58,
+            58
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "top": "262px",
+          "left": "755px",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "muteBtn": {
+          "text": "♫",
+          "vis": true,
+          "className": "",
+          "rect": [
+            20,
+            66,
+            30,
+            30
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "dead": {
+          "text": "Foto went dark\n    The shade drank the last of his light.\n    Rekindle",
+          "vis": false,
+          "className": "overlay hidden",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "0px",
+          "left": "0px",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "deadText": {
+          "text": "The shade drank the last of his light.",
+          "vis": false,
+          "className": "",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "1",
+          "fs": "14px"
+        }
+      },
+      "overlapsEarly": [],
+      "stampEarly": {
+        "ver": "v7.1.2 · 7a0f4bd",
+        "f": 0.08166666666666667,
+        "z": 10.4,
+        "status": "lamp",
+        "meter": 100,
+        "toast": "",
+        "toastClass": "hidden",
+        "toastTop": "58px",
+        "goalTop": "56px"
+      },
+      "hudForced": {
+        "goalCallout": {
+          "text": "✦ Goal: Reach the First Bloom (244 m)",
+          "vis": true,
+          "className": "",
+          "rect": [
+            306.6,
+            56,
+            301.7,
+            33
+          ],
+          "bg": "rgba(8, 12, 28, 0.82)",
+          "top": "56px",
+          "left": "457.5px",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "hint": {
+          "text": "",
+          "vis": false,
+          "className": "",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(8, 12, 26, 0.58)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "0.96",
+          "fs": "14px"
+        },
+        "prompt": {
+          "text": "Tap Rest: wait here (hold Rest to skip)",
+          "vis": true,
+          "className": "",
+          "rect": [
+            311.7,
+            346,
+            291.7,
+            32
+          ],
+          "bg": "rgba(10, 14, 28, 0.68)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "1",
+          "fs": "15px"
+        },
+        "dist": {
+          "text": "First Light · First Bloom: 244 m · Menu for levels",
+          "vis": true,
+          "className": "",
+          "rect": [
+            291.9,
+            381,
+            331.1,
+            25
+          ],
+          "bg": "rgba(8, 12, 26, 0.58)",
+          "top": "381px",
+          "left": "457.5px",
+          "opacity": "0.95",
+          "fs": "14px"
+        },
+        "musicLbl": {
+          "text": "Music 60%",
+          "vis": false,
+          "className": "",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "music": {
+          "text": "♫Music 60%",
+          "vis": true,
+          "className": "",
+          "rect": [
+            16,
+            64,
+            120,
+            34
+          ],
+          "bg": "rgba(8, 12, 26, 0.55)",
+          "top": "64px",
+          "left": "16px",
+          "opacity": "0.92",
+          "fs": "14px"
+        },
+        "qual": {
+          "text": "Graphics: Mobile (tap Gfx to switch)",
+          "vis": true,
+          "className": "",
+          "rect": [
+            16,
+            128,
+            248.3,
+            20.8
+          ],
+          "bg": "rgba(8, 12, 26, 0.48)",
+          "top": "128px",
+          "left": "16px",
+          "opacity": "0.78",
+          "fs": "14px"
+        },
+        "ver": {
+          "text": "v7.1.2 · 7a0f4bd",
+          "vis": true,
+          "className": "",
+          "rect": [
+            16,
+            108,
+            119.6,
+            19
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "108px",
+          "left": "16px",
+          "opacity": "0.65",
+          "fs": "14px"
+        },
+        "hudBottom": {
+          "text": "Tap Rest: wait here (hold Rest to skip)",
+          "vis": true,
+          "className": "",
+          "rect": [
+            311.7,
+            346,
+            291.7,
+            32
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "346px",
+          "left": "457.5px",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "lvlCard": {
+          "text": "Level 1 · Tutorial\n  First Light\n  Dawn meadow valley — tutorial & two-sun basin\n  ✦ Goal: Reach the First Bloom (244 m)\n  Follow the mornin",
+          "vis": false,
+          "className": "hidden",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(8, 12, 28, 0.86)",
+          "top": "14px",
+          "left": "50%",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "lvlToast": {
+          "text": "Level 1 · Tutorial · First Light",
+          "vis": true,
+          "className": "",
+          "rect": [
+            331.9,
+            58,
+            251.1,
+            31
+          ],
+          "bg": "rgba(8, 12, 28, 0.8)",
+          "top": "58px",
+          "left": "457.5px",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "status": {
+          "text": "✦ LAMPLIGHT",
+          "vis": true,
+          "className": "",
+          "rect": [
+            16,
+            42,
+            117.1,
+            20
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "42px",
+          "left": "16px",
+          "opacity": "1",
+          "fs": "15px"
+        },
+        "meterWrap": {
+          "text": "LUMINESCENCE",
+          "vis": true,
+          "className": "",
+          "rect": [
+            16,
+            8,
+            158,
+            35
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "8px",
+          "left": "16px",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "meter": {
+          "text": "",
+          "vis": true,
+          "className": "",
+          "rect": [
+            16,
+            30,
+            158,
+            13
+          ],
+          "bg": "rgba(0, 0, 0, 0.45)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "sunDial": {
+          "text": "CrossingEast RidgeLeeGoMorningNext: window in 3 min · tap Rest to wait",
+          "vis": true,
+          "className": "",
+          "rect": [
+            791,
+            6,
+            108,
+            79.4
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "6px",
+          "left": "791px",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "evLine": {
+          "text": "Next: window in 3 min · tap Rest to wait",
+          "vis": true,
+          "className": "",
+          "rect": [
+            624.4,
+            86,
+            274.6,
+            23.5
+          ],
+          "bg": "rgba(0, 0, 0, 0.5)",
+          "top": "78px",
+          "left": "-166.609px",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "clock": {
+          "text": "Morning",
+          "vis": true,
+          "className": "",
+          "rect": [
+            791,
+            66.4,
+            108,
+            19
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "0.85",
+          "fs": "14px"
+        },
+        "tRestart": {
+          "text": "Restart",
+          "vis": true,
+          "className": "",
+          "rect": [
+            584.7,
+            10,
+            74.3,
+            38
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "top": "10px",
+          "left": "584.656px",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "tQual": {
+          "text": "Gfx",
+          "vis": true,
+          "className": "",
+          "rect": [
+            665,
+            10,
+            50,
+            38
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "top": "10px",
+          "left": "665px",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "tMenu": {
+          "text": "Menu",
+          "vis": true,
+          "className": "",
+          "rect": [
+            719.2,
+            10,
+            61.8,
+            38
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "top": "10px",
+          "left": "719.234px",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "tJump": {
+          "text": "Jump",
+          "vis": true,
+          "className": "",
+          "rect": [
+            815,
+            318,
+            76,
+            76
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "top": "318px",
+          "left": "815px",
+          "opacity": "1",
+          "fs": "15px"
+        },
+        "tSprint": {
+          "text": "Sprint",
+          "vis": true,
+          "className": "",
+          "rect": [
+            827,
+            248,
+            60,
+            60
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "top": "248px",
+          "left": "827px",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "tRest": {
+          "text": "Rest",
+          "vis": true,
+          "className": "",
+          "rect": [
+            747,
+            330,
+            58,
+            58
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "top": "330px",
+          "left": "747px",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "tUse": {
+          "text": "Use",
+          "vis": true,
+          "className": "",
+          "rect": [
+            755,
+            262,
+            58,
+            58
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "top": "262px",
+          "left": "755px",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "muteBtn": {
+          "text": "♫",
+          "vis": true,
+          "className": "",
+          "rect": [
+            20,
+            66,
+            30,
+            30
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "dead": {
+          "text": "Foto went dark\n    The shade drank the last of his light.\n    Rekindle",
+          "vis": false,
+          "className": "overlay hidden",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "0px",
+          "left": "0px",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "deadText": {
+          "text": "The shade drank the last of his light.",
+          "vis": false,
+          "className": "",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "1",
+          "fs": "14px"
+        }
+      },
+      "overlapsForced": [
+        {
+          "pair": "lvlToast~goalCallout",
+          "wh": [
+            251.1,
+            31
+          ]
+        }
+      ],
+      "cottage": {
+        "groundSamples": [
+          {
+            "x": 20980,
+            "z": -2,
+            "y": -1000000000
+          },
+          {
+            "x": 20980,
+            "z": -1,
+            "y": -1000000000
+          },
+          {
+            "x": 20980,
+            "z": 0,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 1,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 2,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 3,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 4,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 5,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 6,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 7,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 8,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 9,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 10,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 11,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 12,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": -2,
+            "y": -1000000000
+          },
+          {
+            "x": 20981,
+            "z": -1,
+            "y": -1000000000
+          },
+          {
+            "x": 20981,
+            "z": 0,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 1,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 2,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 3,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 4,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 5,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 6,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 7,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 8,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 9,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 10,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 11,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 12,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": -2,
+            "y": -1000000000
+          },
+          {
+            "x": 20982,
+            "z": -1,
+            "y": -1000000000
+          },
+          {
+            "x": 20982,
+            "z": 0,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 1,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 2,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 3,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 4,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 5,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 6,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 7,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 8,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 9,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 10,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 11,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 12,
+            "y": 13
+          },
+          {
+            "x": 20983,
+            "z": -2,
+            "y": -1000000000
+          },
+          {
+            "x": 20983,
+            "z": -1,
+            "y": -1000000000
+          },
+          {
+            "x": 20983,
+            "z": 0,
+            "y": -1000000000
+          },
+          {
+            "x": 20983,
+            "z": 1,
+            "y": -1000000000
+          },
+          {
+            "x": 20983,
+            "z": 2,
+            "y": -1000000000
+          },
+          {
+            "x": 20983,
+            "z": 3,
+            "y": -1000000000
+          },
+          {
+            "x": 20983,
+            "z": 4,
+            "y": -1000000000
+          },
+          {
+            "x": 20983,
+            "z": 5,
+            "y": -1000000000
+          },
+          {
+            "x": 20983,
+            "z": 6,
+            "y": -1000000000
+          },
+          {
+            "x": 20983,
+            "z": 7,
+            "y": -1000000000
+          },
+          {
+            "x": 20983,
+            "z": 8,
+            "y": -1000000000
+          },
+          {
+            "x": 20983,
+            "z": 9,
+            "y": -1000000000
+          },
+          {
+            "x": 20983,
+            "z": 10,
+            "y": -1000000000
+          },
+          {
+            "x": 20983,
+            "z": 11,
+            "y": -1000000000
+          },
+          {
+            "x": 20983,
+            "z": 12,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": -2,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": -1,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": 0,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": 1,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": 2,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": 3,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": 4,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": 5,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": 6,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": 7,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": 8,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": 9,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": 10,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": 11,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": 12,
+            "y": -1000000000
+          },
+          {
+            "x": 20985,
+            "z": -2,
+            "y": -1000000000
+          },
+          {
+            "x": 20985,
+            "z": -1,
+            "y": -1000000000
+          },
+          {
+            "x": 20985,
+            "z": 0,
+            "y": -1000000000
+          },
+          {
+            "x": 20985,
+            "z": 1,
+            "y": -1000000000
+          },
+          {
+            "x": 20985,
+            "z": 2,
+            "y": -1000000000
+          }
+        ],
+        "groundAll": [
+          {
+            "x": 20980,
+            "z": -2,
+            "y": -1000000000
+          },
+          {
+            "x": 20980,
+            "z": -1,
+            "y": -1000000000
+          },
+          {
+            "x": 20980,
+            "z": 0,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 1,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 2,
+            "y": 13
+          }
+        ],
+        "groundMaxY": 13,
+        "groundMinY": -1000000000,
+        "knoll": [
+          {
+            "x": 20980,
+            "z": 0,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 1,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 2,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 3,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 4,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 5,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 6,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 7,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 8,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 9,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 10,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 11,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 12,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 0,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 1,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 2,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 3,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 4,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 5,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 6,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 7,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 8,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 9,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 10,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 11,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 12,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 0,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 1,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 2,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 3,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 4,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 5,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 6,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 7,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 8,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 9,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 10,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 11,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 12,
+            "y": 13
+          }
+        ],
+        "pos": [
+          21000,
+          1,
+          4
+        ],
+        "cam": [
+          21006.6,
+          4.47,
+          4
+        ]
+      },
+      "audioConsole": [],
+      "errors": []
+    },
+    "iphone14p": {
+      "cam": [
+        {
+          "n": 1,
+          "dist": 7.41,
+          "want": 7,
+          "fotoY": 1,
+          "camY": 4.47
+        },
+        {
+          "n": 30,
+          "dist": 7.41,
+          "want": 7,
+          "fotoY": 1,
+          "camY": 4.47
+        },
+        {
+          "n": 120,
+          "dist": 7.41,
+          "want": 7,
+          "fotoY": 1,
+          "camY": 4.47
+        },
+        {
+          "n": 300,
+          "dist": 7.41,
+          "want": 7,
+          "fotoY": 1,
+          "camY": 4.47
+        }
+      ],
+      "hudEarly": {
+        "goalCallout": {
+          "text": "✦ Goal: Reach the First Bloom (244 m)",
+          "vis": true,
+          "className": "",
+          "rect": [
+            44.1,
+            252,
+            301.7,
+            33
+          ],
+          "bg": "rgba(8, 12, 28, 0.82)",
+          "top": "252px",
+          "left": "195px",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "hint": {
+          "text": "",
+          "vis": false,
+          "className": "",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(8, 12, 26, 0.58)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "0.96",
+          "fs": "14px"
+        },
+        "prompt": {
+          "text": "Tap Rest: wait here (hold Rest to skip)",
+          "vis": true,
+          "className": "",
+          "rect": [
+            97.5,
+            586,
+            195,
+            54
+          ],
+          "bg": "rgba(10, 14, 28, 0.68)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "dist": {
+          "text": "First Light · First Bloom: 244 m · Menu for levels",
+          "vis": true,
+          "className": "",
+          "rect": [
+            33.4,
+            815,
+            323.1,
+            23
+          ],
+          "bg": "rgba(8, 12, 26, 0.58)",
+          "top": "815px",
+          "left": "195px",
+          "opacity": "0.95",
+          "fs": "14px"
+        },
+        "musicLbl": {
+          "text": "Music 60%",
+          "vis": false,
+          "className": "",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "music": {
+          "text": "♫Music 60%",
+          "vis": true,
+          "className": "",
+          "rect": [
+            14,
+            74,
+            114,
+            28
+          ],
+          "bg": "rgba(8, 12, 26, 0.55)",
+          "top": "74px",
+          "left": "14px",
+          "opacity": "0.92",
+          "fs": "14px"
+        },
+        "qual": {
+          "text": "Graphics: Mobile (tap Gfx to switch)",
+          "vis": true,
+          "className": "",
+          "rect": [
+            14,
+            140,
+            168,
+            35.6
+          ],
+          "bg": "rgba(8, 12, 26, 0.48)",
+          "top": "140px",
+          "left": "14px",
+          "opacity": "0.78",
+          "fs": "14px"
+        },
+        "ver": {
+          "text": "v7.1.2 · 7a0f4bd",
+          "vis": true,
+          "className": "",
+          "rect": [
+            14,
+            118,
+            119.6,
+            19
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "118px",
+          "left": "14px",
+          "opacity": "0.65",
+          "fs": "14px"
+        },
+        "hudBottom": {
+          "text": "Tap Rest: wait here (hold Rest to skip)",
+          "vis": true,
+          "className": "",
+          "rect": [
+            97.5,
+            586,
+            195,
+            54
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "586px",
+          "left": "195px",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "lvlCard": {
+          "text": "Level 1 · Tutorial\n  First Light\n  Dawn meadow valley — tutorial & two-sun basin\n  ✦ Goal: Reach the First Bloom (244 m)\n  Follow the mornin",
+          "vis": false,
+          "className": "hidden",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(8, 12, 28, 0.86)",
+          "top": "max(14%, 96px)",
+          "left": "50%",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "lvlToast": {
+          "text": "",
+          "vis": false,
+          "className": "hidden",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(8, 12, 28, 0.8)",
+          "top": "216px",
+          "left": "50%",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "status": {
+          "text": "✦ LAMPLIGHT",
+          "vis": true,
+          "className": "",
+          "rect": [
+            14,
+            48,
+            124,
+            22
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "48px",
+          "left": "14px",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "meterWrap": {
+          "text": "LUMINESCENCE",
+          "vis": true,
+          "className": "",
+          "rect": [
+            14,
+            12,
+            162,
+            36
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "12px",
+          "left": "14px",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "meter": {
+          "text": "",
+          "vis": true,
+          "className": "",
+          "rect": [
+            14,
+            34,
+            162,
+            14
+          ],
+          "bg": "rgba(0, 0, 0, 0.45)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "sunDial": {
+          "text": "CrossingEast RidgeLeeGoDawnNext: window in 3 min · tap Rest to wait",
+          "vis": true,
+          "className": "",
+          "rect": [
+            266,
+            8,
+            112,
+            83.6
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "8px",
+          "left": "266px",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "evLine": {
+          "text": "Next: window in 3 min · tap Rest to wait",
+          "vis": true,
+          "className": "",
+          "rect": [
+            174,
+            94,
+            204,
+            41
+          ],
+          "bg": "rgba(0, 0, 0, 0.5)",
+          "top": "84px",
+          "left": "-92px",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "clock": {
+          "text": "Dawn",
+          "vis": true,
+          "className": "",
+          "rect": [
+            266,
+            72.6,
+            112,
+            19
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "0.85",
+          "fs": "14px"
+        },
+        "tRestart": {
+          "text": "Restart",
+          "vis": true,
+          "className": "",
+          "rect": [
+            181.7,
+            168,
+            74.3,
+            38
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "top": "168px",
+          "left": "181.656px",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "tQual": {
+          "text": "Gfx",
+          "vis": true,
+          "className": "",
+          "rect": [
+            262,
+            168,
+            50,
+            38
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "top": "168px",
+          "left": "262px",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "tMenu": {
+          "text": "Menu",
+          "vis": true,
+          "className": "",
+          "rect": [
+            316.2,
+            168,
+            61.8,
+            38
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "top": "168px",
+          "left": "316.234px",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "tJump": {
+          "text": "Jump",
+          "vis": true,
+          "className": "",
+          "rect": [
+            286,
+            730,
+            84,
+            84
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "top": "730px",
+          "left": "286px",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "tSprint": {
+          "text": "Sprint",
+          "vis": true,
+          "className": "",
+          "rect": [
+            298,
+            654,
+            66,
+            66
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "top": "654px",
+          "left": "298px",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "tRest": {
+          "text": "Rest",
+          "vis": true,
+          "className": "",
+          "rect": [
+            212,
+            744,
+            64,
+            64
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "top": "744px",
+          "left": "212px",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "tUse": {
+          "text": "Use",
+          "vis": true,
+          "className": "",
+          "rect": [
+            220,
+            672,
+            62,
+            62
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "top": "672px",
+          "left": "220px",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "muteBtn": {
+          "text": "♫",
+          "vis": true,
+          "className": "",
+          "rect": [
+            18,
+            76,
+            24,
+            24
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "1",
+          "fs": "13px"
+        },
+        "dead": {
+          "text": "Foto went dark\n    The shade drank the last of his light.\n    Rekindle",
+          "vis": false,
+          "className": "overlay hidden",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "0px",
+          "left": "0px",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "deadText": {
+          "text": "The shade drank the last of his light.",
+          "vis": false,
+          "className": "",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "1",
+          "fs": "14px"
+        }
+      },
+      "overlapsEarly": [],
+      "stampEarly": {
+        "ver": "v7.1.2 · 7a0f4bd",
+        "f": 0.08166666666666667,
+        "z": 10.4,
+        "status": "lamp",
+        "meter": 100,
+        "toast": "",
+        "toastClass": "hidden",
+        "toastTop": "216px",
+        "goalTop": "252px"
+      },
+      "hudForced": {
+        "goalCallout": {
+          "text": "✦ Goal: Reach the First Bloom (244 m)",
+          "vis": true,
+          "className": "",
+          "rect": [
+            44.1,
+            252,
+            301.7,
+            33
+          ],
+          "bg": "rgba(8, 12, 28, 0.82)",
+          "top": "252px",
+          "left": "195px",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "hint": {
+          "text": "",
+          "vis": false,
+          "className": "",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(8, 12, 26, 0.58)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "0.96",
+          "fs": "14px"
+        },
+        "prompt": {
+          "text": "Tap Rest: wait here (hold Rest to skip)",
+          "vis": true,
+          "className": "",
+          "rect": [
+            97.5,
+            586,
+            195,
+            54
+          ],
+          "bg": "rgba(10, 14, 28, 0.68)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "dist": {
+          "text": "First Light · First Bloom: 244 m · Menu for levels",
+          "vis": true,
+          "className": "",
+          "rect": [
+            33.4,
+            815,
+            323.1,
+            23
+          ],
+          "bg": "rgba(8, 12, 26, 0.58)",
+          "top": "815px",
+          "left": "195px",
+          "opacity": "0.95",
+          "fs": "14px"
+        },
+        "musicLbl": {
+          "text": "Music 60%",
+          "vis": false,
+          "className": "",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "music": {
+          "text": "♫Music 60%",
+          "vis": true,
+          "className": "",
+          "rect": [
+            14,
+            74,
+            114,
+            28
+          ],
+          "bg": "rgba(8, 12, 26, 0.55)",
+          "top": "74px",
+          "left": "14px",
+          "opacity": "0.92",
+          "fs": "14px"
+        },
+        "qual": {
+          "text": "Graphics: Mobile (tap Gfx to switch)",
+          "vis": true,
+          "className": "",
+          "rect": [
+            14,
+            140,
+            168,
+            35.6
+          ],
+          "bg": "rgba(8, 12, 26, 0.48)",
+          "top": "140px",
+          "left": "14px",
+          "opacity": "0.78",
+          "fs": "14px"
+        },
+        "ver": {
+          "text": "v7.1.2 · 7a0f4bd",
+          "vis": true,
+          "className": "",
+          "rect": [
+            14,
+            118,
+            119.6,
+            19
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "118px",
+          "left": "14px",
+          "opacity": "0.65",
+          "fs": "14px"
+        },
+        "hudBottom": {
+          "text": "Tap Rest: wait here (hold Rest to skip)",
+          "vis": true,
+          "className": "",
+          "rect": [
+            97.5,
+            586,
+            195,
+            54
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "586px",
+          "left": "195px",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "lvlCard": {
+          "text": "Level 1 · Tutorial\n  First Light\n  Dawn meadow valley — tutorial & two-sun basin\n  ✦ Goal: Reach the First Bloom (244 m)\n  Follow the mornin",
+          "vis": false,
+          "className": "hidden",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(8, 12, 28, 0.86)",
+          "top": "max(14%, 96px)",
+          "left": "50%",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "lvlToast": {
+          "text": "Level 1 · Tutorial · First Light",
+          "vis": true,
+          "className": "",
+          "rect": [
+            69.4,
+            216,
+            251.1,
+            33
+          ],
+          "bg": "rgba(8, 12, 28, 0.8)",
+          "top": "216px",
+          "left": "195px",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "status": {
+          "text": "✦ LAMPLIGHT",
+          "vis": true,
+          "className": "",
+          "rect": [
+            14,
+            48,
+            124,
+            22
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "48px",
+          "left": "14px",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "meterWrap": {
+          "text": "LUMINESCENCE",
+          "vis": true,
+          "className": "",
+          "rect": [
+            14,
+            12,
+            162,
+            36
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "12px",
+          "left": "14px",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "meter": {
+          "text": "",
+          "vis": true,
+          "className": "",
+          "rect": [
+            14,
+            34,
+            162,
+            14
+          ],
+          "bg": "rgba(0, 0, 0, 0.45)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "sunDial": {
+          "text": "CrossingEast RidgeLeeGoMorningNext: window in 3 min · tap Rest to wait",
+          "vis": true,
+          "className": "",
+          "rect": [
+            266,
+            8,
+            112,
+            83.6
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "8px",
+          "left": "266px",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "evLine": {
+          "text": "Next: window in 3 min · tap Rest to wait",
+          "vis": true,
+          "className": "",
+          "rect": [
+            174,
+            94,
+            204,
+            41
+          ],
+          "bg": "rgba(0, 0, 0, 0.5)",
+          "top": "84px",
+          "left": "-92px",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "clock": {
+          "text": "Morning",
+          "vis": true,
+          "className": "",
+          "rect": [
+            266,
+            72.6,
+            112,
+            19
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "0.85",
+          "fs": "14px"
+        },
+        "tRestart": {
+          "text": "Restart",
+          "vis": true,
+          "className": "",
+          "rect": [
+            181.7,
+            168,
+            74.3,
+            38
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "top": "168px",
+          "left": "181.656px",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "tQual": {
+          "text": "Gfx",
+          "vis": true,
+          "className": "",
+          "rect": [
+            262,
+            168,
+            50,
+            38
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "top": "168px",
+          "left": "262px",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "tMenu": {
+          "text": "Menu",
+          "vis": true,
+          "className": "",
+          "rect": [
+            316.2,
+            168,
+            61.8,
+            38
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "top": "168px",
+          "left": "316.234px",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "tJump": {
+          "text": "Jump",
+          "vis": true,
+          "className": "",
+          "rect": [
+            286,
+            730,
+            84,
+            84
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "top": "730px",
+          "left": "286px",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "tSprint": {
+          "text": "Sprint",
+          "vis": true,
+          "className": "",
+          "rect": [
+            298,
+            654,
+            66,
+            66
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "top": "654px",
+          "left": "298px",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "tRest": {
+          "text": "Rest",
+          "vis": true,
+          "className": "",
+          "rect": [
+            212,
+            744,
+            64,
+            64
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "top": "744px",
+          "left": "212px",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "tUse": {
+          "text": "Use",
+          "vis": true,
+          "className": "",
+          "rect": [
+            220,
+            672,
+            62,
+            62
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "top": "672px",
+          "left": "220px",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "muteBtn": {
+          "text": "♫",
+          "vis": true,
+          "className": "",
+          "rect": [
+            18,
+            76,
+            24,
+            24
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "1",
+          "fs": "13px"
+        },
+        "dead": {
+          "text": "Foto went dark\n    The shade drank the last of his light.\n    Rekindle",
+          "vis": false,
+          "className": "overlay hidden",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "0px",
+          "left": "0px",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "deadText": {
+          "text": "The shade drank the last of his light.",
+          "vis": false,
+          "className": "",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "1",
+          "fs": "14px"
+        }
+      },
+      "overlapsForced": [],
+      "cottage": {
+        "groundSamples": [
+          {
+            "x": 20980,
+            "z": -2,
+            "y": -1000000000
+          },
+          {
+            "x": 20980,
+            "z": -1,
+            "y": -1000000000
+          },
+          {
+            "x": 20980,
+            "z": 0,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 1,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 2,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 3,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 4,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 5,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 6,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 7,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 8,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 9,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 10,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 11,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 12,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": -2,
+            "y": -1000000000
+          },
+          {
+            "x": 20981,
+            "z": -1,
+            "y": -1000000000
+          },
+          {
+            "x": 20981,
+            "z": 0,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 1,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 2,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 3,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 4,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 5,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 6,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 7,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 8,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 9,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 10,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 11,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 12,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": -2,
+            "y": -1000000000
+          },
+          {
+            "x": 20982,
+            "z": -1,
+            "y": -1000000000
+          },
+          {
+            "x": 20982,
+            "z": 0,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 1,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 2,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 3,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 4,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 5,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 6,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 7,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 8,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 9,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 10,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 11,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 12,
+            "y": 13
+          },
+          {
+            "x": 20983,
+            "z": -2,
+            "y": -1000000000
+          },
+          {
+            "x": 20983,
+            "z": -1,
+            "y": -1000000000
+          },
+          {
+            "x": 20983,
+            "z": 0,
+            "y": -1000000000
+          },
+          {
+            "x": 20983,
+            "z": 1,
+            "y": -1000000000
+          },
+          {
+            "x": 20983,
+            "z": 2,
+            "y": -1000000000
+          },
+          {
+            "x": 20983,
+            "z": 3,
+            "y": -1000000000
+          },
+          {
+            "x": 20983,
+            "z": 4,
+            "y": -1000000000
+          },
+          {
+            "x": 20983,
+            "z": 5,
+            "y": -1000000000
+          },
+          {
+            "x": 20983,
+            "z": 6,
+            "y": -1000000000
+          },
+          {
+            "x": 20983,
+            "z": 7,
+            "y": -1000000000
+          },
+          {
+            "x": 20983,
+            "z": 8,
+            "y": -1000000000
+          },
+          {
+            "x": 20983,
+            "z": 9,
+            "y": -1000000000
+          },
+          {
+            "x": 20983,
+            "z": 10,
+            "y": -1000000000
+          },
+          {
+            "x": 20983,
+            "z": 11,
+            "y": -1000000000
+          },
+          {
+            "x": 20983,
+            "z": 12,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": -2,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": -1,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": 0,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": 1,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": 2,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": 3,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": 4,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": 5,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": 6,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": 7,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": 8,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": 9,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": 10,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": 11,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": 12,
+            "y": -1000000000
+          },
+          {
+            "x": 20985,
+            "z": -2,
+            "y": -1000000000
+          },
+          {
+            "x": 20985,
+            "z": -1,
+            "y": -1000000000
+          },
+          {
+            "x": 20985,
+            "z": 0,
+            "y": -1000000000
+          },
+          {
+            "x": 20985,
+            "z": 1,
+            "y": -1000000000
+          },
+          {
+            "x": 20985,
+            "z": 2,
+            "y": -1000000000
+          }
+        ],
+        "groundAll": [
+          {
+            "x": 20980,
+            "z": -2,
+            "y": -1000000000
+          },
+          {
+            "x": 20980,
+            "z": -1,
+            "y": -1000000000
+          },
+          {
+            "x": 20980,
+            "z": 0,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 1,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 2,
+            "y": 13
+          }
+        ],
+        "groundMaxY": 13,
+        "groundMinY": -1000000000,
+        "knoll": [
+          {
+            "x": 20980,
+            "z": 0,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 1,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 2,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 3,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 4,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 5,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 6,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 7,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 8,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 9,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 10,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 11,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 12,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 0,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 1,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 2,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 3,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 4,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 5,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 6,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 7,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 8,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 9,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 10,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 11,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 12,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 0,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 1,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 2,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 3,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 4,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 5,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 6,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 7,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 8,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 9,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 10,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 11,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 12,
+            "y": 13
+          }
+        ],
+        "pos": [
+          21000,
+          1,
+          4
+        ],
+        "cam": [
+          21006.6,
+          4.47,
+          4
+        ]
+      },
+      "audioConsole": [],
+      "errors": []
+    },
+    "iphone14l": {
+      "cam": [
+        {
+          "n": 1,
+          "dist": 7.41,
+          "want": 7,
+          "fotoY": 1,
+          "camY": 4.47
+        },
+        {
+          "n": 30,
+          "dist": 7.41,
+          "want": 7,
+          "fotoY": 1,
+          "camY": 4.47
+        },
+        {
+          "n": 120,
+          "dist": 7.41,
+          "want": 7,
+          "fotoY": 1,
+          "camY": 4.47
+        },
+        {
+          "n": 300,
+          "dist": 7.41,
+          "want": 7,
+          "fotoY": 1,
+          "camY": 4.47
+        }
+      ],
+      "hudEarly": {
+        "goalCallout": {
+          "text": "✦ Goal: Reach the First Bloom (244 m)",
+          "vis": true,
+          "className": "",
+          "rect": [
+            271.1,
+            56,
+            301.7,
+            33
+          ],
+          "bg": "rgba(8, 12, 28, 0.82)",
+          "top": "56px",
+          "left": "422px",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "hint": {
+          "text": "",
+          "vis": false,
+          "className": "",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(8, 12, 26, 0.58)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "0.96",
+          "fs": "14px"
+        },
+        "prompt": {
+          "text": "Tap Rest: wait here (hold Rest to skip)",
+          "vis": true,
+          "className": "",
+          "rect": [
+            276.2,
+            324,
+            291.7,
+            32
+          ],
+          "bg": "rgba(10, 14, 28, 0.68)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "1",
+          "fs": "15px"
+        },
+        "dist": {
+          "text": "First Light · First Bloom: 244 m · Menu for levels",
+          "vis": true,
+          "className": "",
+          "rect": [
+            256.4,
+            359,
+            331.1,
+            25
+          ],
+          "bg": "rgba(8, 12, 26, 0.58)",
+          "top": "359px",
+          "left": "422px",
+          "opacity": "0.95",
+          "fs": "14px"
+        },
+        "musicLbl": {
+          "text": "Music 60%",
+          "vis": false,
+          "className": "",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "music": {
+          "text": "♫Music 60%",
+          "vis": true,
+          "className": "",
+          "rect": [
+            16,
+            64,
+            120,
+            34
+          ],
+          "bg": "rgba(8, 12, 26, 0.55)",
+          "top": "64px",
+          "left": "16px",
+          "opacity": "0.92",
+          "fs": "14px"
+        },
+        "qual": {
+          "text": "Graphics: Mobile (tap Gfx to switch)",
+          "vis": true,
+          "className": "",
+          "rect": [
+            16,
+            128,
+            248.3,
+            20.8
+          ],
+          "bg": "rgba(8, 12, 26, 0.48)",
+          "top": "128px",
+          "left": "16px",
+          "opacity": "0.78",
+          "fs": "14px"
+        },
+        "ver": {
+          "text": "v7.1.2 · 7a0f4bd",
+          "vis": true,
+          "className": "",
+          "rect": [
+            16,
+            108,
+            119.6,
+            19
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "108px",
+          "left": "16px",
+          "opacity": "0.65",
+          "fs": "14px"
+        },
+        "hudBottom": {
+          "text": "Tap Rest: wait here (hold Rest to skip)",
+          "vis": true,
+          "className": "",
+          "rect": [
+            276.2,
+            324,
+            291.7,
+            32
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "324px",
+          "left": "422px",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "lvlCard": {
+          "text": "Level 1 · Tutorial\n  First Light\n  Dawn meadow valley — tutorial & two-sun basin\n  ✦ Goal: Reach the First Bloom (244 m)\n  Follow the mornin",
+          "vis": false,
+          "className": "hidden",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(8, 12, 28, 0.86)",
+          "top": "14px",
+          "left": "50%",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "lvlToast": {
+          "text": "",
+          "vis": false,
+          "className": "hidden",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(8, 12, 28, 0.8)",
+          "top": "58px",
+          "left": "50%",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "status": {
+          "text": "✦ LAMPLIGHT",
+          "vis": true,
+          "className": "",
+          "rect": [
+            16,
+            42,
+            117.1,
+            20
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "42px",
+          "left": "16px",
+          "opacity": "1",
+          "fs": "15px"
+        },
+        "meterWrap": {
+          "text": "LUMINESCENCE",
+          "vis": true,
+          "className": "",
+          "rect": [
+            16,
+            8,
+            158,
+            35
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "8px",
+          "left": "16px",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "meter": {
+          "text": "",
+          "vis": true,
+          "className": "",
+          "rect": [
+            16,
+            30,
+            158,
+            13
+          ],
+          "bg": "rgba(0, 0, 0, 0.45)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "sunDial": {
+          "text": "CrossingEast RidgeLeeGoDawnNext: window in 3 min · tap Rest to wait",
+          "vis": true,
+          "className": "",
+          "rect": [
+            720,
+            6,
+            108,
+            79.4
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "6px",
+          "left": "720px",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "evLine": {
+          "text": "Next: window in 3 min · tap Rest to wait",
+          "vis": true,
+          "className": "",
+          "rect": [
+            553.4,
+            86,
+            274.6,
+            23.5
+          ],
+          "bg": "rgba(0, 0, 0, 0.5)",
+          "top": "78px",
+          "left": "-166.609px",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "clock": {
+          "text": "Dawn",
+          "vis": true,
+          "className": "",
+          "rect": [
+            720,
+            66.4,
+            108,
+            19
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "0.85",
+          "fs": "14px"
+        },
+        "tRestart": {
+          "text": "Restart",
+          "vis": true,
+          "className": "",
+          "rect": [
+            513.7,
+            10,
+            74.3,
+            38
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "top": "10px",
+          "left": "513.656px",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "tQual": {
+          "text": "Gfx",
+          "vis": true,
+          "className": "",
+          "rect": [
+            594,
+            10,
+            50,
+            38
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "top": "10px",
+          "left": "594px",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "tMenu": {
+          "text": "Menu",
+          "vis": true,
+          "className": "",
+          "rect": [
+            648.2,
+            10,
+            61.8,
+            38
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "top": "10px",
+          "left": "648.234px",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "tJump": {
+          "text": "Jump",
+          "vis": true,
+          "className": "",
+          "rect": [
+            744,
+            296,
+            76,
+            76
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "top": "296px",
+          "left": "744px",
+          "opacity": "1",
+          "fs": "15px"
+        },
+        "tSprint": {
+          "text": "Sprint",
+          "vis": true,
+          "className": "",
+          "rect": [
+            756,
+            226,
+            60,
+            60
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "top": "226px",
+          "left": "756px",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "tRest": {
+          "text": "Rest",
+          "vis": true,
+          "className": "",
+          "rect": [
+            676,
+            308,
+            58,
+            58
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "top": "308px",
+          "left": "676px",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "tUse": {
+          "text": "Use",
+          "vis": true,
+          "className": "",
+          "rect": [
+            684,
+            240,
+            58,
+            58
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "top": "240px",
+          "left": "684px",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "muteBtn": {
+          "text": "♫",
+          "vis": true,
+          "className": "",
+          "rect": [
+            20,
+            66,
+            30,
+            30
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "dead": {
+          "text": "Foto went dark\n    The shade drank the last of his light.\n    Rekindle",
+          "vis": false,
+          "className": "overlay hidden",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "0px",
+          "left": "0px",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "deadText": {
+          "text": "The shade drank the last of his light.",
+          "vis": false,
+          "className": "",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "1",
+          "fs": "14px"
+        }
+      },
+      "overlapsEarly": [
+        {
+          "pair": "evLine~goalCallout",
+          "wh": [
+            19.5,
+            3
+          ]
+        }
+      ],
+      "stampEarly": {
+        "ver": "v7.1.2 · 7a0f4bd",
+        "f": 0.08166666666666667,
+        "z": 10.4,
+        "status": "lamp",
+        "meter": 100,
+        "toast": "",
+        "toastClass": "hidden",
+        "toastTop": "58px",
+        "goalTop": "56px"
+      },
+      "hudForced": {
+        "goalCallout": {
+          "text": "✦ Goal: Reach the First Bloom (244 m)",
+          "vis": true,
+          "className": "",
+          "rect": [
+            271.1,
+            56,
+            301.7,
+            33
+          ],
+          "bg": "rgba(8, 12, 28, 0.82)",
+          "top": "56px",
+          "left": "422px",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "hint": {
+          "text": "",
+          "vis": false,
+          "className": "",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(8, 12, 26, 0.58)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "0.96",
+          "fs": "14px"
+        },
+        "prompt": {
+          "text": "Tap Rest: wait here (hold Rest to skip)",
+          "vis": true,
+          "className": "",
+          "rect": [
+            276.2,
+            324,
+            291.7,
+            32
+          ],
+          "bg": "rgba(10, 14, 28, 0.68)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "1",
+          "fs": "15px"
+        },
+        "dist": {
+          "text": "First Light · First Bloom: 244 m · Menu for levels",
+          "vis": true,
+          "className": "",
+          "rect": [
+            256.4,
+            359,
+            331.1,
+            25
+          ],
+          "bg": "rgba(8, 12, 26, 0.58)",
+          "top": "359px",
+          "left": "422px",
+          "opacity": "0.95",
+          "fs": "14px"
+        },
+        "musicLbl": {
+          "text": "Music 60%",
+          "vis": false,
+          "className": "",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "music": {
+          "text": "♫Music 60%",
+          "vis": true,
+          "className": "",
+          "rect": [
+            16,
+            64,
+            120,
+            34
+          ],
+          "bg": "rgba(8, 12, 26, 0.55)",
+          "top": "64px",
+          "left": "16px",
+          "opacity": "0.92",
+          "fs": "14px"
+        },
+        "qual": {
+          "text": "Graphics: Mobile (tap Gfx to switch)",
+          "vis": true,
+          "className": "",
+          "rect": [
+            16,
+            128,
+            248.3,
+            20.8
+          ],
+          "bg": "rgba(8, 12, 26, 0.48)",
+          "top": "128px",
+          "left": "16px",
+          "opacity": "0.78",
+          "fs": "14px"
+        },
+        "ver": {
+          "text": "v7.1.2 · 7a0f4bd",
+          "vis": true,
+          "className": "",
+          "rect": [
+            16,
+            108,
+            119.6,
+            19
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "108px",
+          "left": "16px",
+          "opacity": "0.65",
+          "fs": "14px"
+        },
+        "hudBottom": {
+          "text": "Tap Rest: wait here (hold Rest to skip)",
+          "vis": true,
+          "className": "",
+          "rect": [
+            276.2,
+            324,
+            291.7,
+            32
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "324px",
+          "left": "422px",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "lvlCard": {
+          "text": "Level 1 · Tutorial\n  First Light\n  Dawn meadow valley — tutorial & two-sun basin\n  ✦ Goal: Reach the First Bloom (244 m)\n  Follow the mornin",
+          "vis": false,
+          "className": "hidden",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(8, 12, 28, 0.86)",
+          "top": "14px",
+          "left": "50%",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "lvlToast": {
+          "text": "Level 1 · Tutorial · First Light",
+          "vis": true,
+          "className": "",
+          "rect": [
+            296.4,
+            58,
+            251.1,
+            31
+          ],
+          "bg": "rgba(8, 12, 28, 0.8)",
+          "top": "58px",
+          "left": "422px",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "status": {
+          "text": "✦ LAMPLIGHT",
+          "vis": true,
+          "className": "",
+          "rect": [
+            16,
+            42,
+            117.1,
+            20
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "42px",
+          "left": "16px",
+          "opacity": "1",
+          "fs": "15px"
+        },
+        "meterWrap": {
+          "text": "LUMINESCENCE",
+          "vis": true,
+          "className": "",
+          "rect": [
+            16,
+            8,
+            158,
+            35
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "8px",
+          "left": "16px",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "meter": {
+          "text": "",
+          "vis": true,
+          "className": "",
+          "rect": [
+            16,
+            30,
+            158,
+            13
+          ],
+          "bg": "rgba(0, 0, 0, 0.45)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "sunDial": {
+          "text": "CrossingEast RidgeLeeGoMorningNext: window in 3 min · tap Rest to wait",
+          "vis": true,
+          "className": "",
+          "rect": [
+            720,
+            6,
+            108,
+            79.4
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "6px",
+          "left": "720px",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "evLine": {
+          "text": "Next: window in 3 min · tap Rest to wait",
+          "vis": true,
+          "className": "",
+          "rect": [
+            553.4,
+            86,
+            274.6,
+            23.5
+          ],
+          "bg": "rgba(0, 0, 0, 0.5)",
+          "top": "78px",
+          "left": "-166.609px",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "clock": {
+          "text": "Morning",
+          "vis": true,
+          "className": "",
+          "rect": [
+            720,
+            66.4,
+            108,
+            19
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "0.85",
+          "fs": "14px"
+        },
+        "tRestart": {
+          "text": "Restart",
+          "vis": true,
+          "className": "",
+          "rect": [
+            513.7,
+            10,
+            74.3,
+            38
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "top": "10px",
+          "left": "513.656px",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "tQual": {
+          "text": "Gfx",
+          "vis": true,
+          "className": "",
+          "rect": [
+            594,
+            10,
+            50,
+            38
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "top": "10px",
+          "left": "594px",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "tMenu": {
+          "text": "Menu",
+          "vis": true,
+          "className": "",
+          "rect": [
+            648.2,
+            10,
+            61.8,
+            38
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "top": "10px",
+          "left": "648.234px",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "tJump": {
+          "text": "Jump",
+          "vis": true,
+          "className": "",
+          "rect": [
+            744,
+            296,
+            76,
+            76
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "top": "296px",
+          "left": "744px",
+          "opacity": "1",
+          "fs": "15px"
+        },
+        "tSprint": {
+          "text": "Sprint",
+          "vis": true,
+          "className": "",
+          "rect": [
+            756,
+            226,
+            60,
+            60
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "top": "226px",
+          "left": "756px",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "tRest": {
+          "text": "Rest",
+          "vis": true,
+          "className": "",
+          "rect": [
+            676,
+            308,
+            58,
+            58
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "top": "308px",
+          "left": "676px",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "tUse": {
+          "text": "Use",
+          "vis": true,
+          "className": "",
+          "rect": [
+            684,
+            240,
+            58,
+            58
+          ],
+          "bg": "rgba(14, 22, 42, 0.52)",
+          "top": "240px",
+          "left": "684px",
+          "opacity": "1",
+          "fs": "14px"
+        },
+        "muteBtn": {
+          "text": "♫",
+          "vis": true,
+          "className": "",
+          "rect": [
+            20,
+            66,
+            30,
+            30
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "dead": {
+          "text": "Foto went dark\n    The shade drank the last of his light.\n    Rekindle",
+          "vis": false,
+          "className": "overlay hidden",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "0px",
+          "left": "0px",
+          "opacity": "1",
+          "fs": "16px"
+        },
+        "deadText": {
+          "text": "The shade drank the last of his light.",
+          "vis": false,
+          "className": "",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "top": "auto",
+          "left": "auto",
+          "opacity": "1",
+          "fs": "14px"
+        }
+      },
+      "overlapsForced": [
+        {
+          "pair": "evLine~goalCallout",
+          "wh": [
+            19.5,
+            3
+          ]
+        },
+        {
+          "pair": "lvlToast~goalCallout",
+          "wh": [
+            251.1,
+            31
+          ]
+        }
+      ],
+      "cottage": {
+        "groundSamples": [
+          {
+            "x": 20980,
+            "z": -2,
+            "y": -1000000000
+          },
+          {
+            "x": 20980,
+            "z": -1,
+            "y": -1000000000
+          },
+          {
+            "x": 20980,
+            "z": 0,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 1,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 2,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 3,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 4,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 5,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 6,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 7,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 8,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 9,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 10,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 11,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 12,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": -2,
+            "y": -1000000000
+          },
+          {
+            "x": 20981,
+            "z": -1,
+            "y": -1000000000
+          },
+          {
+            "x": 20981,
+            "z": 0,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 1,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 2,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 3,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 4,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 5,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 6,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 7,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 8,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 9,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 10,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 11,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 12,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": -2,
+            "y": -1000000000
+          },
+          {
+            "x": 20982,
+            "z": -1,
+            "y": -1000000000
+          },
+          {
+            "x": 20982,
+            "z": 0,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 1,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 2,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 3,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 4,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 5,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 6,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 7,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 8,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 9,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 10,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 11,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 12,
+            "y": 13
+          },
+          {
+            "x": 20983,
+            "z": -2,
+            "y": -1000000000
+          },
+          {
+            "x": 20983,
+            "z": -1,
+            "y": -1000000000
+          },
+          {
+            "x": 20983,
+            "z": 0,
+            "y": -1000000000
+          },
+          {
+            "x": 20983,
+            "z": 1,
+            "y": -1000000000
+          },
+          {
+            "x": 20983,
+            "z": 2,
+            "y": -1000000000
+          },
+          {
+            "x": 20983,
+            "z": 3,
+            "y": -1000000000
+          },
+          {
+            "x": 20983,
+            "z": 4,
+            "y": -1000000000
+          },
+          {
+            "x": 20983,
+            "z": 5,
+            "y": -1000000000
+          },
+          {
+            "x": 20983,
+            "z": 6,
+            "y": -1000000000
+          },
+          {
+            "x": 20983,
+            "z": 7,
+            "y": -1000000000
+          },
+          {
+            "x": 20983,
+            "z": 8,
+            "y": -1000000000
+          },
+          {
+            "x": 20983,
+            "z": 9,
+            "y": -1000000000
+          },
+          {
+            "x": 20983,
+            "z": 10,
+            "y": -1000000000
+          },
+          {
+            "x": 20983,
+            "z": 11,
+            "y": -1000000000
+          },
+          {
+            "x": 20983,
+            "z": 12,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": -2,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": -1,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": 0,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": 1,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": 2,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": 3,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": 4,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": 5,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": 6,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": 7,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": 8,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": 9,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": 10,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": 11,
+            "y": -1000000000
+          },
+          {
+            "x": 20984,
+            "z": 12,
+            "y": -1000000000
+          },
+          {
+            "x": 20985,
+            "z": -2,
+            "y": -1000000000
+          },
+          {
+            "x": 20985,
+            "z": -1,
+            "y": -1000000000
+          },
+          {
+            "x": 20985,
+            "z": 0,
+            "y": -1000000000
+          },
+          {
+            "x": 20985,
+            "z": 1,
+            "y": -1000000000
+          },
+          {
+            "x": 20985,
+            "z": 2,
+            "y": -1000000000
+          }
+        ],
+        "groundAll": [
+          {
+            "x": 20980,
+            "z": -2,
+            "y": -1000000000
+          },
+          {
+            "x": 20980,
+            "z": -1,
+            "y": -1000000000
+          },
+          {
+            "x": 20980,
+            "z": 0,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 1,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 2,
+            "y": 13
+          }
+        ],
+        "groundMaxY": 13,
+        "groundMinY": -1000000000,
+        "knoll": [
+          {
+            "x": 20980,
+            "z": 0,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 1,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 2,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 3,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 4,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 5,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 6,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 7,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 8,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 9,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 10,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 11,
+            "y": 13
+          },
+          {
+            "x": 20980,
+            "z": 12,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 0,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 1,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 2,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 3,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 4,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 5,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 6,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 7,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 8,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 9,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 10,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 11,
+            "y": 13
+          },
+          {
+            "x": 20981,
+            "z": 12,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 0,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 1,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 2,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 3,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 4,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 5,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 6,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 7,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 8,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 9,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 10,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 11,
+            "y": 13
+          },
+          {
+            "x": 20982,
+            "z": 12,
+            "y": 13
+          }
+        ],
+        "pos": [
+          21000,
+          1,
+          4
+        ],
+        "cam": [
+          21006.6,
+          4.47,
+          4
+        ]
+      },
+      "audioConsole": [],
+      "errors": []
+    }
+  },
+  "death": {
+    "auto": {
+      "how": {
+        "method": "die",
+        "state": "dead",
+        "cause": "shade",
+        "waited": 0
+      },
+      "firstShownDtMs": null,
+      "firstShown": null,
+      "autoRekindleDtMs": null,
+      "firstPlay": null,
+      "seriesCompact": [
+        {
+          "dt": 3,
+          "state": "dead",
+          "cause": "shade",
+          "cls": "overlay hidden",
+          "display": "none",
+          "opacity": "1",
+          "vis": "visible",
+          "shown": false,
+          "text": "Foto went dark The shade drank the last of his light. Foto will rekindle at the Dawn Shrine. Rekindle",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "rekindle": {
+            "id": "respawnBtn",
+            "text": "Rekindle",
+            "rect": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "hint": "",
+          "prompt": "",
+          "pos": [
+            21001.4,
+            10.4
+          ],
+          "meter": 0
+        },
+        {
+          "dt": 7971,
+          "state": "dead",
+          "cause": "shade",
+          "cls": "overlay hidden",
+          "display": "none",
+          "opacity": "1",
+          "vis": "visible",
+          "shown": false,
+          "text": "Foto went dark The shade drank the last of his light. Foto will rekindle at the Dawn Shrine. Rekindle",
+          "rect": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "rekindle": {
+            "id": "respawnBtn",
+            "text": "Rekindle",
+            "rect": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "hint": "The shade drank the last of his light.",
+          "prompt": "Consumed by deep shade",
+          "pos": [
+            21001.4,
+            10.4
+          ],
+          "meter": 0
+        }
+      ],
+      "leverMention": false,
+      "errors": []
+    },
+    "inputs": {
+      "space": {
+        "shownDtMs": null,
+        "rekindleFromDeathMs": null,
+        "rekindleFromActMs": null,
+        "worked": false,
+        "leverMention": false,
+        "errors": []
+      },
+      "enter": {
+        "shownDtMs": null,
+        "rekindleFromDeathMs": null,
+        "rekindleFromActMs": null,
+        "worked": false,
+        "leverMention": false,
+        "errors": []
+      },
+      "tap": {
+        "shownDtMs": null,
+        "rekindleFromDeathMs": null,
+        "rekindleFromActMs": null,
+        "worked": false,
+        "leverMention": false,
+        "errors": []
+      }
+    },
+    "portrait": {
+      "state": "dead",
+      "cause": "shade",
+      "cls": "overlay",
+      "display": "flex",
+      "opacity": "1",
+      "vis": "visible",
+      "shown": true,
+      "text": "Foto went dark The shade drank the last of his light. Foto will rekindle at the Dawn Shrine. Rekindle",
+      "rect": [
+        0,
+        0,
+        412,
+        915
+      ],
+      "rekindle": {
+        "id": "respawnBtn",
+        "text": "Rekindle",
+        "rect": [
+          33,
+          493.7,
+          122.9,
+          44
+        ]
+      },
+      "hint": "The shade drank the last of his light.",
+      "prompt": "Consumed by deep shade",
+      "pos": [
+        21001.4,
+        10.4
+      ],
+      "meter": 0
+    }
+  },
+  "walkToHedgegate": {
+    "state": "play",
+    "z": 35.54,
+    "meter": 100,
+    "minMeter": 100,
+    "statuses": null,
+    "aliveAt56": false
+  },
+  "respawnHintFast": {
+    "atDeath": {
+      "state": "dead",
+      "hint": "",
+      "dead": "Foto went dark The shade drank the last of his light. Foto will rekindle at the Dawn Shrine. Rekindle",
+      "deadShown": false
+    },
+    "after": {
+      "state": "play",
+      "hint": "",
+      "prompt": "",
+      "pos": [
+        21001.4,
+        10.4
+      ]
+    },
+    "leverInHint": false,
+    "leverInDeath": false
+  },
+  "movementConsole": {
+    "audio": [],
+    "errors": []
+  }
+}

@@ -1,0 +1,1209 @@
+{
+  "dev": "pixel7-landscape",
+  "W": 915,
+  "H": 412,
+  "base": "https://lumen-shade-game.pvnick.workers.dev/",
+  "safeAreaEmu": true,
+  "touchHiddenReason": {
+    "card": "lvlCard",
+    "play": null,
+    "menu": "levels",
+    "levelDone": "lvlDone"
+  },
+  "touchHiddenDetails": {
+    "card": {
+      "reason": "lvlCard",
+      "touchVis": false,
+      "state": "play",
+      "cardVisible": true,
+      "menuOpen": false,
+      "levelDoneShown": false,
+      "toastVisible": false,
+      "cardShownFull": 1,
+      "lastCardKind": "full"
+    },
+    "play": {
+      "reason": null,
+      "touchVis": true,
+      "state": "play",
+      "cardVisible": false,
+      "menuOpen": false,
+      "levelDoneShown": false,
+      "toastVisible": false,
+      "cardShownFull": 1,
+      "lastCardKind": "full"
+    },
+    "menu": {
+      "reason": "levels",
+      "touchVis": false,
+      "state": "paused",
+      "cardVisible": false,
+      "menuOpen": true,
+      "levelDoneShown": false,
+      "toastVisible": true,
+      "cardShownFull": 1,
+      "lastCardKind": "short"
+    },
+    "levelDone": {
+      "reason": "lvlDone",
+      "touchVis": false,
+      "state": "levelwon",
+      "cardVisible": false,
+      "menuOpen": false,
+      "levelDoneShown": true,
+      "toastVisible": true,
+      "cardShownFull": 8,
+      "lastCardKind": "short"
+    }
+  },
+  "hudOverlaps": [
+    {
+      "where": "L1_start",
+      "pairs": [
+        "evLine~lvlToast"
+      ]
+    }
+  ],
+  "keyCopy": [],
+  "levels": {
+    "1": {
+      "level": 1,
+      "name": "v7-first-light",
+      "result": "PASS",
+      "deaths": 0,
+      "deathCauses": [],
+      "minMeter": 48.2,
+      "steps": 63,
+      "shots": {
+        "start": "pixel7-landscape_L1_start.png",
+        "mid": "pixel7-landscape_L1_mid.png",
+        "end": "pixel7-landscape_L1_end.png"
+      },
+      "notes": [
+        "jdiag@brook_n {\"r\":[768,297,76,76],\"vis\":\"visible\",\"disp\":\"flex\",\"op\":\"1\",\"pe\":\"auto\",\"at\":\"tJump\",\"cls\":\"\",\"touchHidden\":null}",
+        "tapRet=true",
+        "jump@brook_n tapped=false Lg=4.0 ys=[[0.79,35.91],[0.98,36.1],[1.15,36.29],[1.29,36.47],[1.4,36.66],[1.49,36.85],[1.55,37.03],[1.58,37.22]]",
+        "jdiag@log1_n {\"r\":[768,297,76,76],\"vis\":\"visible\",\"disp\":\"flex\",\"op\":\"1\",\"pe\":\"auto\",\"at\":\"tJump\",\"cls\":\"\",\"touchHidden\":null}",
+        "tapRet=true",
+        "jump@log1_n tapped=false Lg=4.0 ys=[[1.47,46.13],[1.66,46.32],[1.83,46.51],[1.97,46.69],[2.08,46.88],[2.17,47.07],[2.23,47.25],[2.26,47.44]]",
+        "jdiag@log2_n {\"r\":[768,297,76,76],\"vis\":\"visible\",\"disp\":\"flex\",\"op\":\"1\",\"pe\":\"auto\",\"at\":\"tJump\",\"cls\":\"\",\"touchHidden\":null}",
+        "tapRet=true",
+        "jump@log2_n tapped=false Lg=4.0 ys=[[2.47,166.13],[2.66,166.32],[2.83,166.51],[2.97,166.69],[3.08,166.88],[3.17,167.07],[3.23,167.25],[3.26,167.44]]",
+        "jdiag@ditch_n {\"r\":[768,297,76,76],\"vis\":\"visible\",\"disp\":\"flex\",\"op\":\"1\",\"pe\":\"auto\",\"at\":\"tJump\",\"cls\":\"\",\"touchHidden\":null}",
+        "tapRet=true",
+        "jump@ditch_n tapped=false Lg=4.0 ys=[[2.86,188.91],[3.05,189.1],[3.22,189.29],[3.36,189.47],[3.47,189.66],[3.56,189.85],[3.62,190.03],[3.65,190.22]]",
+        "jdiag@knoll_n {\"r\":[768,297,76,76],\"vis\":\"visible\",\"disp\":\"flex\",\"op\":\"1\",\"pe\":\"auto\",\"at\":\"tJump\",\"cls\":\"\",\"touchHidden\":null}",
+        "jump@knoll_n tapped=true Lg=3.0 ys=[[4.42,246.08],[4.61,246.27],[4.78,246.45],[4.92,246.64],[5.03,246.83],[5.12,247.01],[5.18,247.2],[5.21,247.39]]"
+      ],
+      "nextReachable": true,
+      "levelsBtnReachable": true,
+      "touchHiddenReasonDone": "lvlDone"
+    },
+    "2": {
+      "level": 2,
+      "name": "v7-elder-canopy",
+      "result": "PASS",
+      "deaths": 0,
+      "deathCauses": [],
+      "minMeter": 48.33,
+      "steps": 84,
+      "shots": {
+        "start": "pixel7-landscape_L2_start.png",
+        "mid": "pixel7-landscape_L2_mid.png",
+        "end": "pixel7-landscape_L2_end.png"
+      },
+      "notes": [],
+      "nextReachable": true,
+      "levelsBtnReachable": true,
+      "touchHiddenReasonDone": "lvlDone"
+    },
+    "3": {
+      "level": 3,
+      "name": "v7-gloamcap-hollow",
+      "result": "PASS",
+      "deaths": 0,
+      "deathCauses": [],
+      "minMeter": 3.67,
+      "steps": 87,
+      "shots": {
+        "start": "pixel7-landscape_L3_start.png",
+        "mid": "pixel7-landscape_L3_mid.png",
+        "end": "pixel7-landscape_L3_end.png"
+      },
+      "notes": [],
+      "nextReachable": true,
+      "levelsBtnReachable": true,
+      "touchHiddenReasonDone": "lvlDone"
+    },
+    "4": {
+      "level": 4,
+      "name": "v7-prism-hollow",
+      "result": "PASS",
+      "deaths": 0,
+      "deathCauses": [],
+      "minMeter": 37,
+      "steps": 77,
+      "shots": {
+        "start": "pixel7-landscape_L4_start.png",
+        "mid": "pixel7-landscape_L4_mid.png",
+        "end": "pixel7-landscape_L4_end.png"
+      },
+      "notes": [],
+      "nextReachable": true,
+      "levelsBtnReachable": true,
+      "touchHiddenReasonDone": "lvlDone"
+    },
+    "5": {
+      "level": 5,
+      "name": "v7-temple-sundial",
+      "result": "PASS",
+      "deaths": 0,
+      "deathCauses": [],
+      "minMeter": 66.67,
+      "steps": 94,
+      "shots": {
+        "start": "pixel7-landscape_L5_start.png",
+        "mid": "pixel7-landscape_L5_mid.png",
+        "end": "pixel7-landscape_L5_end.png"
+      },
+      "notes": [],
+      "nextReachable": true,
+      "levelsBtnReachable": true,
+      "touchHiddenReasonDone": "lvlDone"
+    },
+    "6": {
+      "level": 6,
+      "name": "v7-hourpipe-gallery",
+      "result": "PASS",
+      "deaths": 0,
+      "deathCauses": [],
+      "minMeter": 33.05,
+      "steps": 96,
+      "shots": {
+        "start": "pixel7-landscape_L6_start.png",
+        "mid": "pixel7-landscape_L6_mid.png",
+        "end": "pixel7-landscape_L6_end.png"
+      },
+      "notes": [],
+      "nextReachable": true,
+      "levelsBtnReachable": true,
+      "touchHiddenReasonDone": "lvlDone"
+    },
+    "7": {
+      "level": 7,
+      "name": "v7-drifting-isles",
+      "result": "PASS",
+      "deaths": 0,
+      "deathCauses": [],
+      "minMeter": 70,
+      "steps": 93,
+      "shots": {
+        "start": "pixel7-landscape_L7_start.png",
+        "mid": "pixel7-landscape_L7_mid.png",
+        "end": "pixel7-landscape_L7_end.png"
+      },
+      "notes": [],
+      "nextReachable": true,
+      "levelsBtnReachable": true,
+      "touchHiddenReasonDone": "lvlDone"
+    },
+    "8": {
+      "level": 8,
+      "name": "v7-rimeglass-crevasse",
+      "result": "PASS",
+      "deaths": 0,
+      "deathCauses": [],
+      "minMeter": 27.45,
+      "steps": 99,
+      "shots": {
+        "start": "pixel7-landscape_L8_start.png",
+        "mid": "pixel7-landscape_L8_mid.png",
+        "end": "pixel7-landscape_L8_end.png"
+      },
+      "notes": [],
+      "nextReachable": true,
+      "levelsBtnReachable": true,
+      "touchHiddenReasonDone": "lvlDone"
+    }
+  },
+  "errs": [],
+  "title": {
+    "playReachable": true,
+    "levelsReachable": true,
+    "panel": {
+      "x": 117.5,
+      "y": 14,
+      "w": 680,
+      "h": 363,
+      "vis": true
+    },
+    "playTapStarted": true
+  },
+  "quality": "mobile",
+  "titleScroll": null,
+  "cardBefore": {
+    "card": true,
+    "introHold": true,
+    "f": 0.08,
+    "toastVisible": false,
+    "cardShownFull": 1,
+    "lastCardKind": "full",
+    "touchHiddenReason": "lvlCard"
+  },
+  "cardClockFrozen": {
+    "df": 0,
+    "card": true,
+    "meter": 100,
+    "touchHiddenReason": "lvlCard"
+  },
+  "cardDismissByTap": {
+    "card": false,
+    "introHold": false,
+    "touchHiddenReason": null
+  },
+  "controls": {
+    "#stick": {
+      "reachable": true,
+      "vis": true,
+      "x": 71,
+      "y": 259,
+      "w": 114,
+      "h": 114
+    },
+    "#tJump": {
+      "reachable": true,
+      "vis": true,
+      "x": 768,
+      "y": 297,
+      "w": 76,
+      "h": 76
+    },
+    "#tSprint": {
+      "reachable": true,
+      "vis": true,
+      "x": 780,
+      "y": 227,
+      "w": 60,
+      "h": 60
+    },
+    "#tRest": {
+      "reachable": true,
+      "vis": true,
+      "x": 700,
+      "y": 309,
+      "w": 58,
+      "h": 58
+    },
+    "#tUse": {
+      "reachable": true,
+      "vis": true,
+      "x": 708,
+      "y": 241,
+      "w": 58,
+      "h": 58
+    },
+    "#tMenu": {
+      "reachable": true,
+      "vis": true,
+      "x": 672,
+      "y": 10,
+      "w": 62,
+      "h": 38
+    },
+    "#tQual": {
+      "reachable": true,
+      "vis": true,
+      "x": 618,
+      "y": 10,
+      "w": 50,
+      "h": 38
+    },
+    "#tRestart": {
+      "reachable": true,
+      "vis": true,
+      "x": 538,
+      "y": 10,
+      "w": 74,
+      "h": 38
+    },
+    "#muteBtn": {
+      "reachable": true,
+      "vis": true,
+      "x": 67,
+      "y": 66,
+      "w": 30,
+      "h": 30
+    },
+    "#vol": {
+      "reachable": true,
+      "vis": true,
+      "x": 105,
+      "y": 73,
+      "w": 68,
+      "h": 16
+    },
+    "#qual": {
+      "reachable": true,
+      "vis": true,
+      "x": 63,
+      "y": 128,
+      "w": 248,
+      "h": 21
+    },
+    "#ver": {
+      "reachable": true,
+      "vis": true,
+      "x": 63,
+      "y": 108,
+      "w": 120,
+      "h": 19
+    },
+    "overlaps": [],
+    "overlapsWithHint": []
+  },
+  "safeArea": {
+    "hud": {
+      "top": 0,
+      "left": 0,
+      "right": 0,
+      "bottom": 0,
+      "pad": "0px 0px 0px 0px"
+    },
+    "meterWrap": {
+      "top": 8,
+      "left": 63,
+      "right": 694,
+      "bottom": 369,
+      "pad": "0px 0px 0px 0px"
+    },
+    "meter": {
+      "top": 30,
+      "left": 63,
+      "right": 694,
+      "bottom": 369,
+      "pad": "0px 0px 0px 0px"
+    },
+    "touch": {
+      "top": 0,
+      "left": 0,
+      "right": 0,
+      "bottom": 0,
+      "pad": "0px 0px 0px 0px"
+    },
+    "stick": {
+      "top": 259,
+      "left": 71,
+      "right": 730,
+      "bottom": 39,
+      "pad": "0px 0px 0px 0px"
+    },
+    "tJump": {
+      "top": 297,
+      "left": 768,
+      "right": 71,
+      "bottom": 39,
+      "pad": "0px 0px 0px 0px"
+    },
+    "tSprint": {
+      "top": 227,
+      "left": 780,
+      "right": 75,
+      "bottom": 125,
+      "pad": "0px 0px 0px 0px"
+    },
+    "tRest": {
+      "top": 309,
+      "left": 700,
+      "right": 157,
+      "bottom": 45,
+      "pad": "0px 0px 0px 0px"
+    },
+    "tUse": {
+      "top": 241,
+      "left": 708,
+      "right": 149,
+      "bottom": 113,
+      "pad": "0px 0px 0px 0px"
+    },
+    "tMenu": {
+      "top": 10,
+      "left": 672,
+      "right": 181,
+      "bottom": 364,
+      "pad": "0px 11px 0px 11px"
+    },
+    "tRestart": {
+      "top": 10,
+      "left": 538,
+      "right": 303,
+      "bottom": 364,
+      "pad": "0px 11px 0px 11px"
+    },
+    "sunDial": {
+      "top": 6,
+      "left": 744,
+      "right": 63,
+      "bottom": 327,
+      "pad": "0px 0px 0px 0px"
+    },
+    "music": {
+      "top": 64,
+      "left": 63,
+      "right": 732,
+      "bottom": 314,
+      "pad": "2px 8px 2px 4px"
+    }
+  },
+  "cameraDrag": -0.54,
+  "fonts": {
+    "status": 15,
+    "hint": 14,
+    "prompt": 15,
+    "evLine": 14,
+    "clock": 14,
+    "dist": 14,
+    "qual": 14,
+    "meterLabel": 14,
+    "musicLbl": 14,
+    "lvlToast": 14,
+    "fps": null
+  },
+  "buttons": {
+    "sprintReachable": true,
+    "walk20": {
+      "d": 3.61,
+      "sprintHeld": false
+    },
+    "sprint20": {
+      "d": 5.8,
+      "sprintHeld": true
+    },
+    "ratio": 1.61,
+    "restartReachable": true,
+    "restart": {
+      "start": [
+        21001.4,
+        10.4,
+        0.080625
+      ],
+      "moved": [
+        21000.07173862365,
+        15.713045505352149
+      ],
+      "after": [
+        21001.4,
+        10.4,
+        "play",
+        0.08125,
+        false
+      ],
+      "backToStart": true
+    },
+    "gfxReachable": true,
+    "gfxCycle": [
+      "mobile",
+      "low",
+      "high",
+      "mobile"
+    ],
+    "menuReachable": true,
+    "menu": {
+      "open": true,
+      "state": "paused",
+      "touchHiddenReason": "levels",
+      "panel": {
+        "top": 10,
+        "bottom": 381,
+        "vh": 412,
+        "scrollable": false
+      },
+      "scroll": {
+        "lv": [
+          412,
+          412,
+          "hidden"
+        ],
+        "panel": [
+          369,
+          369,
+          "hidden"
+        ]
+      },
+      "selector": ".lvlBtn",
+      "closeBeforeScroll": {
+        "rect": {
+          "x": 342,
+          "y": 324,
+          "w": 98,
+          "h": 44
+        },
+        "inView": true,
+        "hit": "button#levelsClose.alt",
+        "covered": false,
+        "outOfView": false,
+        "hitClamped": "button#levelsClose.alt"
+      },
+      "lvlBtnsBeforeScroll": [
+        {
+          "index": 0,
+          "text": "1. First Light",
+          "rect": {
+            "x": 125,
+            "y": 107,
+            "w": 330,
+            "h": 47
+          },
+          "inView": true,
+          "hit": "button.lvlBtn.cur",
+          "covered": false,
+          "anyPointCovered": false,
+          "points": {
+            "center": {
+              "x": 290,
+              "y": 131,
+              "outOfView": false,
+              "hit": "button.lvlBtn.cur",
+              "covered": false
+            },
+            "left": {
+              "x": 145,
+              "y": 131,
+              "outOfView": false,
+              "hit": "button.lvlBtn.cur",
+              "covered": false
+            },
+            "right": {
+              "x": 435,
+              "y": 131,
+              "outOfView": false,
+              "hit": "button.lvlBtn.cur",
+              "covered": false
+            }
+          }
+        },
+        {
+          "index": 1,
+          "text": "2. The Elder Canopy",
+          "rect": {
+            "x": 461,
+            "y": 107,
+            "w": 330,
+            "h": 47
+          },
+          "inView": true,
+          "hit": "span",
+          "covered": false,
+          "anyPointCovered": false,
+          "points": {
+            "center": {
+              "x": 626,
+              "y": 131,
+              "outOfView": false,
+              "hit": "span",
+              "covered": false
+            },
+            "left": {
+              "x": 481,
+              "y": 131,
+              "outOfView": false,
+              "hit": "button.lvlBtn",
+              "covered": false
+            },
+            "right": {
+              "x": 771,
+              "y": 131,
+              "outOfView": false,
+              "hit": "button.lvlBtn",
+              "covered": false
+            }
+          }
+        },
+        {
+          "index": 2,
+          "text": "3. Gloamcap Hollow",
+          "rect": {
+            "x": 125,
+            "y": 160,
+            "w": 330,
+            "h": 47
+          },
+          "inView": true,
+          "hit": "span",
+          "covered": false,
+          "anyPointCovered": false,
+          "points": {
+            "center": {
+              "x": 290,
+              "y": 183,
+              "outOfView": false,
+              "hit": "span",
+              "covered": false
+            },
+            "left": {
+              "x": 145,
+              "y": 183,
+              "outOfView": false,
+              "hit": "button.lvlBtn",
+              "covered": false
+            },
+            "right": {
+              "x": 435,
+              "y": 183,
+              "outOfView": false,
+              "hit": "button.lvlBtn",
+              "covered": false
+            }
+          }
+        },
+        {
+          "index": 3,
+          "text": "4. Prism Hollow",
+          "rect": {
+            "x": 461,
+            "y": 160,
+            "w": 330,
+            "h": 47
+          },
+          "inView": true,
+          "hit": "button.lvlBtn",
+          "covered": false,
+          "anyPointCovered": false,
+          "points": {
+            "center": {
+              "x": 626,
+              "y": 183,
+              "outOfView": false,
+              "hit": "button.lvlBtn",
+              "covered": false
+            },
+            "left": {
+              "x": 481,
+              "y": 183,
+              "outOfView": false,
+              "hit": "button.lvlBtn",
+              "covered": false
+            },
+            "right": {
+              "x": 771,
+              "y": 183,
+              "outOfView": false,
+              "hit": "button.lvlBtn",
+              "covered": false
+            }
+          }
+        },
+        {
+          "index": 4,
+          "text": "5. Temple of the Sundial",
+          "rect": {
+            "x": 125,
+            "y": 213,
+            "w": 330,
+            "h": 47
+          },
+          "inView": true,
+          "hit": "span",
+          "covered": false,
+          "anyPointCovered": false,
+          "points": {
+            "center": {
+              "x": 290,
+              "y": 236,
+              "outOfView": false,
+              "hit": "span",
+              "covered": false
+            },
+            "left": {
+              "x": 145,
+              "y": 236,
+              "outOfView": false,
+              "hit": "button.lvlBtn",
+              "covered": false
+            },
+            "right": {
+              "x": 435,
+              "y": 236,
+              "outOfView": false,
+              "hit": "button.lvlBtn",
+              "covered": false
+            }
+          }
+        },
+        {
+          "index": 5,
+          "text": "6. The Hourpipe Gallery",
+          "rect": {
+            "x": 461,
+            "y": 213,
+            "w": 330,
+            "h": 47
+          },
+          "inView": true,
+          "hit": "span",
+          "covered": false,
+          "anyPointCovered": false,
+          "points": {
+            "center": {
+              "x": 626,
+              "y": 236,
+              "outOfView": false,
+              "hit": "span",
+              "covered": false
+            },
+            "left": {
+              "x": 481,
+              "y": 236,
+              "outOfView": false,
+              "hit": "button.lvlBtn",
+              "covered": false
+            },
+            "right": {
+              "x": 771,
+              "y": 236,
+              "outOfView": false,
+              "hit": "button.lvlBtn",
+              "covered": false
+            }
+          }
+        },
+        {
+          "index": 6,
+          "text": "7. The Drifting Isles",
+          "rect": {
+            "x": 125,
+            "y": 265,
+            "w": 330,
+            "h": 47
+          },
+          "inView": true,
+          "hit": "span",
+          "covered": false,
+          "anyPointCovered": false,
+          "points": {
+            "center": {
+              "x": 290,
+              "y": 289,
+              "outOfView": false,
+              "hit": "span",
+              "covered": false
+            },
+            "left": {
+              "x": 145,
+              "y": 289,
+              "outOfView": false,
+              "hit": "button.lvlBtn",
+              "covered": false
+            },
+            "right": {
+              "x": 435,
+              "y": 289,
+              "outOfView": false,
+              "hit": "button.lvlBtn",
+              "covered": false
+            }
+          }
+        },
+        {
+          "index": 7,
+          "text": "8. The Rimeglass Crevasse",
+          "rect": {
+            "x": 461,
+            "y": 265,
+            "w": 330,
+            "h": 47
+          },
+          "inView": true,
+          "hit": "span",
+          "covered": false,
+          "anyPointCovered": false,
+          "points": {
+            "center": {
+              "x": 626,
+              "y": 289,
+              "outOfView": false,
+              "hit": "span",
+              "covered": false
+            },
+            "left": {
+              "x": 481,
+              "y": 289,
+              "outOfView": false,
+              "hit": "button.lvlBtn",
+              "covered": false
+            },
+            "right": {
+              "x": 771,
+              "y": 289,
+              "outOfView": false,
+              "hit": "button.lvlBtn",
+              "covered": false
+            }
+          }
+        }
+      ],
+      "closeAfterScroll": null,
+      "lvlBtnsAfterScroll": null,
+      "menuClosedByTap": {
+        "closed": true,
+        "open": false,
+        "state": "play",
+        "lvHidden": true,
+        "touchHiddenReason": null
+      },
+      "tMenuHitAfterClose": "button#tMenu",
+      "reopenByTap": {
+        "open": true,
+        "state": "paused",
+        "touchHiddenReason": "levels"
+      }
+    }
+  },
+  "levelDoneCheck": {
+    "reason": "lvlDone",
+    "touchVis": false,
+    "state": "levelwon",
+    "cardVisible": false,
+    "menuOpen": false,
+    "levelDoneShown": true,
+    "toastVisible": true,
+    "cardShownFull": 8,
+    "lastCardKind": "short",
+    "nextReachable": true,
+    "levelsBtnReachable": true
+  },
+  "levelsMenuFromDone": {
+    "open": true,
+    "state": "levelwon",
+    "touchHiddenReason": "levels",
+    "panel": {
+      "top": 10,
+      "bottom": 381,
+      "vh": 412,
+      "scrollable": false
+    },
+    "scroll": {
+      "lv": [
+        412,
+        412,
+        "hidden"
+      ],
+      "panel": [
+        369,
+        369,
+        "hidden"
+      ]
+    },
+    "selector": ".lvlBtn",
+    "close": {
+      "rect": {
+        "x": 342,
+        "y": 324,
+        "w": 98,
+        "h": 44
+      },
+      "inView": true,
+      "hit": "button#levelsClose.alt",
+      "covered": false,
+      "outOfView": false,
+      "hitClamped": "button#levelsClose.alt"
+    },
+    "lvlBtns": [
+      {
+        "index": 0,
+        "text": "1. First Light",
+        "rect": {
+          "x": 125,
+          "y": 107,
+          "w": 330,
+          "h": 47
+        },
+        "inView": true,
+        "hit": "button.lvlBtn.cur",
+        "covered": false,
+        "anyPointCovered": false,
+        "points": {
+          "center": {
+            "x": 290,
+            "y": 131,
+            "outOfView": false,
+            "hit": "button.lvlBtn.cur",
+            "covered": false
+          },
+          "left": {
+            "x": 145,
+            "y": 131,
+            "outOfView": false,
+            "hit": "button.lvlBtn.cur",
+            "covered": false
+          },
+          "right": {
+            "x": 435,
+            "y": 131,
+            "outOfView": false,
+            "hit": "button.lvlBtn.cur",
+            "covered": false
+          }
+        }
+      },
+      {
+        "index": 1,
+        "text": "2. The Elder Canopy ✓",
+        "rect": {
+          "x": 461,
+          "y": 107,
+          "w": 330,
+          "h": 47
+        },
+        "inView": true,
+        "hit": "span",
+        "covered": false,
+        "anyPointCovered": false,
+        "points": {
+          "center": {
+            "x": 626,
+            "y": 131,
+            "outOfView": false,
+            "hit": "span",
+            "covered": false
+          },
+          "left": {
+            "x": 481,
+            "y": 131,
+            "outOfView": false,
+            "hit": "button.lvlBtn",
+            "covered": false
+          },
+          "right": {
+            "x": 771,
+            "y": 131,
+            "outOfView": false,
+            "hit": "button.lvlBtn",
+            "covered": false
+          }
+        }
+      },
+      {
+        "index": 2,
+        "text": "3. Gloamcap Hollow ✓",
+        "rect": {
+          "x": 125,
+          "y": 160,
+          "w": 330,
+          "h": 47
+        },
+        "inView": true,
+        "hit": "span",
+        "covered": false,
+        "anyPointCovered": false,
+        "points": {
+          "center": {
+            "x": 290,
+            "y": 183,
+            "outOfView": false,
+            "hit": "span",
+            "covered": false
+          },
+          "left": {
+            "x": 145,
+            "y": 183,
+            "outOfView": false,
+            "hit": "button.lvlBtn",
+            "covered": false
+          },
+          "right": {
+            "x": 435,
+            "y": 183,
+            "outOfView": false,
+            "hit": "button.lvlBtn",
+            "covered": false
+          }
+        }
+      },
+      {
+        "index": 3,
+        "text": "4. Prism Hollow ✓",
+        "rect": {
+          "x": 461,
+          "y": 160,
+          "w": 330,
+          "h": 47
+        },
+        "inView": true,
+        "hit": "i",
+        "covered": false,
+        "anyPointCovered": false,
+        "points": {
+          "center": {
+            "x": 626,
+            "y": 183,
+            "outOfView": false,
+            "hit": "i",
+            "covered": false
+          },
+          "left": {
+            "x": 481,
+            "y": 183,
+            "outOfView": false,
+            "hit": "button.lvlBtn",
+            "covered": false
+          },
+          "right": {
+            "x": 771,
+            "y": 183,
+            "outOfView": false,
+            "hit": "button.lvlBtn",
+            "covered": false
+          }
+        }
+      },
+      {
+        "index": 4,
+        "text": "5. Temple of the Sundial ✓",
+        "rect": {
+          "x": 125,
+          "y": 213,
+          "w": 330,
+          "h": 47
+        },
+        "inView": true,
+        "hit": "small",
+        "covered": true,
+        "anyPointCovered": true,
+        "points": {
+          "center": {
+            "x": 290,
+            "y": 236,
+            "outOfView": false,
+            "hit": "small",
+            "covered": true
+          },
+          "left": {
+            "x": 145,
+            "y": 236,
+            "outOfView": false,
+            "hit": "button.lvlBtn",
+            "covered": false
+          },
+          "right": {
+            "x": 435,
+            "y": 236,
+            "outOfView": false,
+            "hit": "button.lvlBtn",
+            "covered": false
+          }
+        }
+      },
+      {
+        "index": 5,
+        "text": "6. The Hourpipe Gallery ✓",
+        "rect": {
+          "x": 461,
+          "y": 213,
+          "w": 330,
+          "h": 47
+        },
+        "inView": true,
+        "hit": "span",
+        "covered": false,
+        "anyPointCovered": false,
+        "points": {
+          "center": {
+            "x": 626,
+            "y": 236,
+            "outOfView": false,
+            "hit": "span",
+            "covered": false
+          },
+          "left": {
+            "x": 481,
+            "y": 236,
+            "outOfView": false,
+            "hit": "button.lvlBtn",
+            "covered": false
+          },
+          "right": {
+            "x": 771,
+            "y": 236,
+            "outOfView": false,
+            "hit": "button.lvlBtn",
+            "covered": false
+          }
+        }
+      },
+      {
+        "index": 6,
+        "text": "7. The Drifting Isles ✓",
+        "rect": {
+          "x": 125,
+          "y": 265,
+          "w": 330,
+          "h": 47
+        },
+        "inView": true,
+        "hit": "small",
+        "covered": true,
+        "anyPointCovered": true,
+        "points": {
+          "center": {
+            "x": 290,
+            "y": 289,
+            "outOfView": false,
+            "hit": "small",
+            "covered": true
+          },
+          "left": {
+            "x": 145,
+            "y": 289,
+            "outOfView": false,
+            "hit": "button.lvlBtn",
+            "covered": false
+          },
+          "right": {
+            "x": 435,
+            "y": 289,
+            "outOfView": false,
+            "hit": "button.lvlBtn",
+            "covered": false
+          }
+        }
+      },
+      {
+        "index": 7,
+        "text": "8. The Rimeglass Crevasse ✓",
+        "rect": {
+          "x": 461,
+          "y": 265,
+          "w": 330,
+          "h": 47
+        },
+        "inView": true,
+        "hit": "small",
+        "covered": true,
+        "anyPointCovered": true,
+        "points": {
+          "center": {
+            "x": 626,
+            "y": 289,
+            "outOfView": false,
+            "hit": "small",
+            "covered": true
+          },
+          "left": {
+            "x": 481,
+            "y": 289,
+            "outOfView": false,
+            "hit": "button.lvlBtn",
+            "covered": false
+          },
+          "right": {
+            "x": 771,
+            "y": 289,
+            "outOfView": false,
+            "hit": "button.lvlBtn",
+            "covered": false
+          }
+        }
+      }
+    ]
+  }
+}

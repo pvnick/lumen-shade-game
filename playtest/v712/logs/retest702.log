@@ -1,0 +1,41 @@
+STAMP title ["v7.1.2 · 7a0f4bd","v7.1.2 · 7a0f4bd","v7.1.2 · 7a0f4bd","v7.1.2 · 7a0f4bd"] levels {"ver":"v7.1.2 · 7a0f4bd","verLevels":"v7.1.2 · 7a0f4bd","titleText":"\n  \n    Mazes of Light\n    The sundial in the top right shows where the sun is. ","visibleStamp":["v7.1.2 · 7a0f4bd"],"allVer":["v7.1.2 · 7a0f4bd","v7.1.2 · 7a0f4bd","v7.1.2 · 7a0f4bd","v7.1.2 · 7a0f4bd"]} hud v7.1.2 · 7a0f4bd
+AC before/after Play 0 1
+VP desktop ver v7.1.2 · 7a0f4bd cam [{"n":1,"dist":7.41,"want":7,"fotoY":1,"camY":4.47},{"n":30,"dist":7.41,"want":7,"fotoY":1,"camY":4.47},{"n":120,"dist":7.41,"want":7,"fotoY":1,"camY":4.47},{"n":300,"dist":7.41,"want":7,"fotoY":1,"camY":4.47}] toastEarly false [ 0, 0, 0, 0 ] topCSS 18px goalEarly true [ 480.2, 18, 319.5, 34 ] topCSS 18px forced toast [ 503.9, 18, 272.2, 36 ] goal [ 480.2, 18, 319.5, 34 ] ovEarly [] ovForced [ 'lvlToast~goalCallout' ]
+VP pixel7p ver v7.1.2 · 7a0f4bd cam [{"n":1,"dist":7.41,"want":7,"fotoY":1,"camY":4.47},{"n":30,"dist":7.41,"want":7,"fotoY":1,"camY":4.47},{"n":120,"dist":7.41,"want":7,"fotoY":1,"camY":4.47},{"n":300,"dist":7.41,"want":7,"fotoY":1,"camY":4.47}] toastEarly false [ 0, 0, 0, 0 ] topCSS 216px goalEarly true [ 55.1, 252, 301.7, 33 ] topCSS 252px forced toast [ 80.4, 216, 251.1, 33 ] goal [ 55.1, 252, 301.7, 33 ] ovEarly [] ovForced []
+VP pixel7l ver v7.1.2 · 7a0f4bd cam [{"n":1,"dist":7.41,"want":7,"fotoY":1,"camY":4.47},{"n":30,"dist":7.41,"want":7,"fotoY":1,"camY":4.47},{"n":120,"dist":7.41,"want":7,"fotoY":1,"camY":4.47},{"n":300,"dist":7.41,"want":7,"fotoY":1,"camY":4.47}] toastEarly false [ 0, 0, 0, 0 ] topCSS 58px goalEarly true [ 306.6, 56, 301.7, 33 ] topCSS 56px forced toast [ 331.9, 58, 251.1, 31 ] goal [ 306.6, 56, 301.7, 33 ] ovEarly [] ovForced [ 'lvlToast~goalCallout' ]
+VP iphone14p ver v7.1.2 · 7a0f4bd cam [{"n":1,"dist":7.41,"want":7,"fotoY":1,"camY":4.47},{"n":30,"dist":7.41,"want":7,"fotoY":1,"camY":4.47},{"n":120,"dist":7.41,"want":7,"fotoY":1,"camY":4.47},{"n":300,"dist":7.41,"want":7,"fotoY":1,"camY":4.47}] toastEarly false [ 0, 0, 0, 0 ] topCSS 216px goalEarly true [ 44.1, 252, 301.7, 33 ] topCSS 252px forced toast [ 69.4, 216, 251.1, 33 ] goal [ 44.1, 252, 301.7, 33 ] ovEarly [] ovForced []
+VP iphone14l ver v7.1.2 · 7a0f4bd cam [{"n":1,"dist":7.41,"want":7,"fotoY":1,"camY":4.47},{"n":30,"dist":7.41,"want":7,"fotoY":1,"camY":4.47},{"n":120,"dist":7.41,"want":7,"fotoY":1,"camY":4.47},{"n":300,"dist":7.41,"want":7,"fotoY":1,"camY":4.47}] toastEarly false [ 0, 0, 0, 0 ] topCSS 58px goalEarly true [ 271.1, 56, 301.7, 33 ] topCSS 56px forced toast [ 296.4, 58, 251.1, 31 ] goal [ 271.1, 56, 301.7, 33 ] ovEarly [ 'evLine~goalCallout' ] ovForced [ 'evLine~goalCallout', 'lvlToast~goalCallout' ]
+death how { method: 'die', state: 'dead', cause: 'shade', waited: 0 }
+AUTO panel undefined rekindle undefined hint undefined levers false
+INPUT space {"shownDtMs":null,"rekindleFromDeathMs":null,"rekindleFromActMs":null,"worked":false,"leverMention":false,"errors":[]}
+INPUT enter {"shownDtMs":null,"rekindleFromDeathMs":null,"rekindleFromActMs":null,"worked":false,"leverMention":false,"errors":[]}
+INPUT tap {"shownDtMs":null,"rekindleFromDeathMs":null,"rekindleFromActMs":null,"worked":false,"leverMention":false,"errors":[]}
+walk {
+  state: 'play',
+  z: 35.54,
+  meter: 100,
+  minMeter: 100,
+  statuses: null,
+  aliveAt56: false
+} hint {
+  atDeath: {
+    state: 'dead',
+    hint: '',
+    dead: 'Foto went dark The shade drank the last of his light. Foto will rekindle at the Dawn Shrine. Rekindle',
+    deadShown: false
+  },
+  after: { state: 'play', hint: '', prompt: '', pos: [ 21001.4, 10.4 ] },
+  leverInHint: false,
+  leverInDeath: false
+}
+
+==== SUMMARY ====
+stamp [
+  'v7.1.2 · 7a0f4bd',
+  'v7.1.2 · 7a0f4bd',
+  'v7.1.2 · 7a0f4bd',
+  'v7.1.2 · 7a0f4bd'
+] hud v7.1.2 · 7a0f4bd AC 0 1
+death auto null null levers false
+inputs {"space":{"shownDtMs":null,"rekindleFromDeathMs":null,"rekindleFromActMs":null,"worked":false,"leverMention":false,"errors":[]},"enter":{"shownDtMs":null,"rekindleFromDeathMs":null,"rekindleFromActMs":null,"worked":false,"leverMention":false,"errors":[]},"tap":{"shownDtMs":null,"rekindleFromDeathMs":null,"rekindleFromActMs":null,"worked":false,"leverMention":false,"errors":[]}}
+Wrote /workspace/lumen-playtest/v712/logs/retest702.json

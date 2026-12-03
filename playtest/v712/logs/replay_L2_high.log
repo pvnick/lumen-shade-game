@@ -1,0 +1,4 @@
+REPLAY {"ok":true,"state":"levelwon","deaths":0,"causes":[],"minM":46.7,"minAt":"walk>46,3 f=0.559","timeSec":87.87,"lvl":2,"q":"high","f":0.67,"wallSec":9.99}
+   act ring the root-bell @f=0.534 m=100
+ERRORS []
+RESULT PASS
