@@ -2380,6 +2380,7 @@ function updateSky() {
       const size = csMode === 'faint' ? 0.40 : csMode === 'smudge' ? 0.78 : 1;
       skyU.uAntiK.value = anti ? anti.k * ladder : 0;
       skyU.uAntiSize.value = (anti && skyU.uAntiK.value > 0.001) ? size : 0;
+      if (W.cine && W.cine.active && W.cine.ownsEvilSun) { skyU.uAntiK.value = 0; skyU.uAntiSize.value = 0; }   // l1-shade-fingers: the cutscene draws its own evil sun
       if (anti) { anti.shown = skyU.uAntiK.value; anti.mode = csMode; anti.size = skyU.uAntiSize.value; skyU.uAnti.value.copy(anti.dir); skyU.uAntiCol.value.copy(anti.color); }
       if (W._groundedWorld && W._groundedWorld.applySky) {
         W._groundedWorld.applySky({

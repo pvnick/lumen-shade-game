@@ -458,7 +458,7 @@ export function createShadeFingers(K, w, cfg) {
     const splay = Math.min(1.15, Math.max(R.splay, 2 * Math.asin(Math.min(0.95, 1.15 / reach))));
     const pass = reach + 1.3, short = Math.max(1.0, reach - 1.5);
     const lens = [0, 1, 2, 3, 4].map(i => i === 2 ? short : Math.max(pass * (i === 0 || i === 4 ? 0.85 : 1), i === 2 ? 0 : R.lens[i] * 0.85));
-    return { ...R, dir, splay, lens, fw: R.fw * 1.18, curl: Math.max(R.curl, 0.55), midCurl: 0, shade: 0.9 };
+    return { ...R, dir, splay, lens, fw: Math.max(R.fw * 1.18, 0.2 * pass), curl: Math.max(R.curl, 0.55), midCurl: 0, shade: 0.9 };
   }
   function closePose(s, tgt) {
     const R = s.rest, dx = tgt[0] - R.cx, dz = tgt[1] - R.cz, d = Math.hypot(dx, dz), dir = Math.atan2(dz, dx);
@@ -467,14 +467,21 @@ export function createShadeFingers(K, w, cfg) {
     // fingers close over the ground Foto stands on: the middle finger runs under him and past, the others flank him
     // and their tips curl in around and beyond him (concept L1-D)
     const lens = [reach + 1.0, reach + 1.9, reach + 1.6, reach + 1.9, reach + 1.0];
-    const ws = [1.1, 1.25, 1.75, 1.25, 1.1].map(k => k * R.fw);
+    const fw = Math.max(R.fw, 0.17 * (reach + 1.9)), ws = [1.1, 1.25, 1.75, 1.25, 1.1].map(k => k * fw);
     return { ...R, dir, splay: Math.max(0.34, St.splay * 0.72), lens, ws, curl: Math.max(1.05, R.curl + 0.4), midCurl: 0, palmLen: R.palmLen + 0.3, shade: 0.35 };
+  }
+  // cutscene reach (concept L1-B): five distinct fingers stretch across the grass toward Foto, tips stopping just short
+  function cinePose(s, tgt) {
+    const R = s.rest, dx = tgt[0] - R.cx, dz = tgt[1] - R.cz, d = Math.hypot(dx, dz), dir = Math.atan2(dz, dx);
+    const reach = Math.max(1.2, d - baseDist(R) - 0.9);
+    const lens = [0.74, 0.92, 1.0, 0.92, 0.74].map(k => Math.max(R.lens[2] * k, reach * k));
+    return { ...R, dir, splay: Math.max(R.splay, 0.6), lens, fw: Math.max(R.fw * 1.15, 0.15 * reach), curl: Math.max(R.curl, 0.85), midCurl: 0, palmLen: R.palmLen + 0.4, palmW: R.palmW * 1.15, shade: 0.9 };
   }
   function build(P) { const o = makeOut(); buildHand2(o, P, obst); return o; }
   function shapeFor(s, P) {
     const lx = P.pos.x - OX, lz = P.pos.z - OZ;
     let pose;
-    if (s.st === 'stir') pose = lerpHand(s.rest, stirPose(s, s.aim), ease(clamp01(s.p)));
+    if (s.st === 'stir') pose = lerpHand(s.rest, (cine && cine.src === s ? cinePose : stirPose)(s, s.aim), ease(clamp01(s.p)));
     else if (s.st === 'close') pose = lerpHand(stirPose(s, s.target), closePose(s, s.target), ease(clamp01(s.p)));
     else if (s.st === 'hold') pose = closePose(s, s.target);
     else if (s.st === 'retract') pose = lerpHand(s.from || s.rest, s.rest, ease(clamp01(s.p)));

@@ -654,8 +654,9 @@ const L1_FIRST_LIGHT = {
   umbralLook: { ink: 0x18241d, rim: 0x2a3a2c },
   // l1-shade-fingers: shade feedback without the full-screen violet wash (concept L1-D: the field stays warm, only the
   // shade is grey-green). Warning comes from a green-black edge vignette that deepens as the meter falls + HUD + hint.
-  shadeLook: { tint: [0.74, 0.8, 0.7], desatTint: [0.92, 0.95, 0.88], dark: 0.55, desat: 0.45, vig: 0.85,
-    vigBg: 'radial-gradient(ellipse at center,rgba(8,18,12,0) 34%,rgba(14,28,20,.55) 72%,rgba(6,14,10,.92) 100%)' },   // re-skin only: the remaining bands (hedges, drift hedge, ridge gate) keep their veils + motes as telegraphs
+  // pass 2: no black band at the frame edge and no blacked-out ground (L1-D keeps the field lit): a faint soft green edge only.
+  shadeLook: { tint: [0.84, 0.9, 0.82], desatTint: [0.94, 0.97, 0.9], dark: 0.22, desat: 0.3, vig: 0.4,
+    vigBg: 'radial-gradient(ellipse at center,rgba(20,40,28,0) 55%,rgba(20,40,28,.22) 85%,rgba(16,32,22,.38) 100%)' },   // re-skin only: the remaining bands (hedges, drift hedge, ridge gate) keep their veils + motes as telegraphs
   suns: {
     good: { intensity: 1, effect: 'charge' },
     evil: {

@@ -134,13 +134,68 @@ export function attachL1Fingers(K, w, def) {
   return runtime;
 }
 
+
+// Cutscene-only sky sprites (concept L1-B): the evil sun as a black disc with a thin violet rim and a few sharp dark
+// rays, drawn over the sky and clouds, plus a golden good sun in the same frame. The real suns sit ~128 deg apart at the
+// Stile, so the golden one is a cinematic placement (cutscene only; gameplay suns are untouched).
+function makeCineSuns(THREE, group) {
+  const tex = (draw) => { const c = document.createElement('canvas'); c.width = c.height = 512; draw(c.getContext('2d'), 256); const t = new THREE.CanvasTexture(c); if (THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace; return t; };
+  const evilTex = tex((g, C) => {
+    const R = 74;
+    // faint violet-black halo
+    let gr = g.createRadialGradient(C, C, R, C, C, C);
+    gr.addColorStop(0, 'rgba(46,20,70,0.55)'); gr.addColorStop(0.35, 'rgba(30,14,48,0.22)'); gr.addColorStop(1, 'rgba(20,10,30,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 512, 512);
+    // a few sharp dark rays (uneven lengths, thin needle wedges)
+    const rays = [[0.15, 1.0], [0.78, 0.7], [1.3, 0.9], [1.95, 0.6], [2.5, 0.95], [3.1, 0.72], [3.7, 0.98], [4.3, 0.64], [4.85, 0.9], [5.5, 0.75]];
+    for (const [a, k] of rays) {
+      const L = R + (C - R - 8) * k, hw = 0.09;
+      g.beginPath();
+      g.moveTo(C + Math.cos(a - hw) * (R - 4), C + Math.sin(a - hw) * (R - 4));
+      g.lineTo(C + Math.cos(a) * L, C + Math.sin(a) * L);
+      g.lineTo(C + Math.cos(a + hw) * (R - 4), C + Math.sin(a + hw) * (R - 4));
+      g.closePath();
+      const lg = g.createLinearGradient(C, C, C + Math.cos(a) * L, C + Math.sin(a) * L);
+      lg.addColorStop(0, 'rgba(10,4,16,0.95)'); lg.addColorStop(0.7, 'rgba(16,6,26,0.75)'); lg.addColorStop(1, 'rgba(16,6,26,0)');
+      g.fillStyle = lg; g.fill();
+    }
+    // thin violet rim, then the black disc
+    g.beginPath(); g.arc(C, C, R + 5, 0, Math.PI * 2); g.fillStyle = 'rgba(176,110,255,1)'; g.fill();
+    g.shadowColor = 'rgba(170,100,255,0.9)'; g.shadowBlur = 14;
+    g.beginPath(); g.arc(C, C, R, 0, Math.PI * 2); g.fillStyle = '#050307'; g.fill();
+  });
+  const goodTex = tex((g, C) => {
+    let gr = g.createRadialGradient(C, C, 0, C, C, C);
+    gr.addColorStop(0, 'rgba(255,250,225,1)'); gr.addColorStop(0.16, 'rgba(255,236,170,1)'); gr.addColorStop(0.2, 'rgba(255,214,120,0.75)');
+    gr.addColorStop(0.45, 'rgba(255,196,90,0.22)'); gr.addColorStop(1, 'rgba(255,190,80,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 512, 512);
+    // soft starburst
+    g.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 12; i++) {
+      const a = i * Math.PI / 6 + 0.13, L = C * (i % 2 ? 0.55 : 0.85), hw = 0.035;
+      g.beginPath(); g.moveTo(C, C);
+      g.lineTo(C + Math.cos(a - hw) * L * 0.3, C + Math.sin(a - hw) * L * 0.3);
+      g.lineTo(C + Math.cos(a) * L, C + Math.sin(a) * L);
+      g.lineTo(C + Math.cos(a + hw) * L * 0.3, C + Math.sin(a + hw) * L * 0.3);
+      g.closePath(); g.fillStyle = 'rgba(255,220,140,0.35)'; g.fill();
+    }
+  });
+  const mk = (map, add) => {
+    const m = new THREE.SpriteMaterial({ map, transparent: true, depthTest: false, depthWrite: false, fog: false, toneMapped: false,
+      blending: add ? THREE.AdditiveBlending : THREE.NormalBlending });
+    const sp = new THREE.Sprite(m); sp.renderOrder = 999; sp.frustumCulled = false; sp.visible = false; group.add(sp); return sp;
+  };
+  return { evil: mk(evilTex, false), good: mk(goodTex, true) };
+}
+
 // Stile cutscene: ~6.8 s, skippable. Returns a controller main.js reads via W.cine { active, cam:{pos,look}, skip }.
 export function makeStileCutscene(K, w, def, fingers) {
   const [OX, OZ] = def.origin;
   const { THREE } = K;
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
-  const ctl = { active: false, done: false, skip: false, t: 0, cam: null, dur: 6.8 };
+  const ctl = { active: false, done: false, skip: false, t: 0, cam: null, dur: 6.8, ownsEvilSun: true };
   const smooth = u => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
+  let suns = null;
   ctl.start = () => {
     if (ctl.done || ctl.active) return;
     const P = K.P;
@@ -152,7 +207,18 @@ export function makeStileCutscene(K, w, def, fingers) {
     ctl.evilDir = ev ? V(ev[0], Math.max(0.2, ev[1]), ev[2]).normalize() : V(-0.94, 0.34, 0).normalize();
     const g = ctl.foto;
     const oak = V(OX + 9.6, K.groundAt(OX + 9.6, OZ + 78.6), OZ + 78.6);
-    ctl.shotA = { pos: V(g.x + 4.5, g.y + 9.5, g.z - 6.5), look: V(g.x, g.y + 9.5, g.z).addScaledVector(ctl.evilDir, 60) };   // high enough to see over the West Escarpment
+    // evil sun lifted clear of the horizon cloud bank; the golden sun sits ~32 deg round toward the true sun's side
+    const eAz = Math.atan2(ctl.evilDir.z, ctl.evilDir.x), eEl = Math.max(0.36, Math.asin(ctl.evilDir.y));
+    const gd = w.v7 && w.v7.orbitAt ? w.v7.orbitAt().good : null;
+    let side = 1;
+    if (gd) { const gAz = Math.atan2(gd[2], gd[0]); side = Math.sin(gAz - eAz) >= 0 ? 1 : -1; }
+    const sky = (az, el) => V(Math.cos(el) * Math.cos(az), Math.sin(el), Math.cos(el) * Math.sin(az));
+    ctl.evilSky = sky(eAz, eEl);
+    ctl.goodSky = sky(eAz + side * 0.56, eEl + 0.12);
+    const mid = ctl.evilSky.clone().add(ctl.goodSky).normalize();
+    mid.y -= 0.17;   // horizon low in frame: the suns ride the upper third
+    ctl.shotA = { pos: V(g.x + 4.5, g.y + 9.5, g.z - 6.5), look: V(g.x + 4.5, g.y + 9.5, g.z - 6.5).addScaledVector(mid.normalize(), 60) };   // high enough to see over the West Escarpment
+    if (!suns) suns = makeCineSuns(THREE, w.group);
     // shotB: steep high view from behind Foto (concept L1-B: Foto by the lamp in front, the oak beyond,
     // the shadow hand reaching across the grass toward him), clear of the cairn eave wall south of the Stile
     ctl.shotB = { pos: V(g.x - 6.0, g.y + 14.0, g.z + 0.5), look: V((g.x + oak.x) / 2 + 0.5, g.y + 0.2, (g.z + oak.z) / 2) };
@@ -170,15 +236,22 @@ export function makeStileCutscene(K, w, def, fingers) {
     ctl.cam.pos.copy(ctl.shotA.pos).lerp(ctl.shotB.pos, kAB);
     ctl.cam.look.copy(ctl.shotA.look).lerp(ctl.shotB.look, kAB);
     fingers.setCineReach(smooth((t - 2.6) / 2.4));
+    if (suns) {
+      const fade = smooth(t / 0.5) * (1 - smooth((t - 3.4) / 0.8)), D = 300, cp = ctl.cam.pos;
+      suns.evil.visible = suns.good.visible = fade > 0.001;
+      suns.evil.position.copy(cp).addScaledVector(ctl.evilSky, D); suns.evil.scale.setScalar(D * 0.25); suns.evil.material.opacity = fade;
+      suns.good.position.copy(cp).addScaledVector(ctl.goodSky, D); suns.good.scale.setScalar(D * 0.26); suns.good.material.opacity = fade;
+    }
     if (t > 2.6 && !ctl._creep) { ctl._creep = true; if (K.sfx) K.sfx('creep'); }
   };
   ctl.end = () => {
     if (!ctl.active) return;
     ctl.active = false; ctl.done = true; ctl.cam = null;
+    if (suns) suns.evil.visible = suns.good.visible = false;
     fingers.endCine();
     fingers.arm();
     if (K.flashHint) K.flashHint('The shade has woken. If Foto lingers by a shadow, it reaches for him. Keep moving.', 4.5);
   };
-  ctl.reset = () => { if (ctl.active) { ctl.active = false; fingers.endCine(); } ctl.cam = null; ctl.done = false; ctl._creep = false; };
+  ctl.reset = () => { if (suns) suns.evil.visible = suns.good.visible = false; if (ctl.active) { ctl.active = false; fingers.endCine(); } ctl.cam = null; ctl.done = false; ctl._creep = false; };
   return ctl;
 }
