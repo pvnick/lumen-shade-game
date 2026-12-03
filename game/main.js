@@ -1931,10 +1931,12 @@ const GradeShader = {
     c = mix(c, c * vec3(0.9, 1.03, 1.05), 0.5 * (1.0 - hi)); // teal mids
     c += vec3(0.07, 0.045, 0.0) * hi;                // golden highlights
     c = mix(vec3(l), c, 1.12);
-    // v7.2.3 inverse bad sun (L1): dark-violet shade on lit mid-tones. Multiplies, so it can never take ground below
-    // lit colour x violet; deep shade (l < 0.04) and bright glow (Foto, lamps, sky highlights) are left alone.
-    float am = uAnti * smoothstep(0.04, 0.2, l) * (1.0 - hi);
-    c = mix(c, c * vec3(0.62, 0.4, 0.96) + vec3(0.02, 0.0, 0.06), am * 0.55);
+    // v7.2.3 inverse bad sun (L1): a dark-violet multiply on darker mid-tones only (the band the old negative
+    // light crushed to black). Uses post-grade luma so the sky (~0.32 after grade) and sunlit ground are not
+    // washed; multiplies, so output cannot go below lit colour x violet. Deep shade (l < 0.04) stays near-black.
+    float lg = dot(c, vec3(0.2126, 0.7152, 0.0722));
+    float am = uAnti * smoothstep(0.04, 0.10, lg) * (1.0 - smoothstep(0.18, 0.28, lg));
+    c = mix(c, c * vec3(0.58, 0.36, 0.95) + vec3(0.03, 0.0, 0.08), am * 0.62);
     float l2 = dot(c, vec3(0.2126, 0.7152, 0.0722));
     c = mix(c, vec3(l2) * vec3(0.82, 0.76, 0.96), clamp(uDesat, 0.0, 0.85));
     vec2 q = vUv - 0.5; float v = smoothstep(0.9, 0.25, length(q * vec2(1.15, 1.0)));
