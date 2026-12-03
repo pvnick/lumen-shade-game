@@ -1,0 +1,128 @@
+[
+ {
+  "x": 0,
+  "z": 16,
+  "f": 0.1,
+  "hint": "",
+  "prompt": "Hold Rest: skip to the next sun window",
+  "status": "sun",
+  "meter": 100
+ },
+ {
+  "x": 0,
+  "z": 40,
+  "f": 0.12,
+  "hint": "",
+  "prompt": "Hold Rest: skip to the next sun window",
+  "status": "sun",
+  "meter": 100
+ },
+ {
+  "x": 0,
+  "z": 62,
+  "f": 0.15,
+  "hint": "",
+  "prompt": "Hold Rest: skip to the next sun window",
+  "status": "sun",
+  "meter": 100
+ },
+ {
+  "x": -1,
+  "z": 80,
+  "f": 0.16,
+  "hint": "Stile Lamp: Foto will rekindle here. Tap Rest to wait for the sun to move.",
+  "prompt": "Tap Rest: wait here (hold Rest to skip)",
+  "status": "lamp",
+  "meter": 100
+ },
+ {
+  "x": -4,
+  "z": 100,
+  "f": 0.19,
+  "hint": "Stile Lamp: Foto will rekindle here. Tap Rest to wait for the sun to move.",
+  "prompt": "Hold Rest: skip to the next sun window",
+  "status": "sun",
+  "meter": 100
+ },
+ {
+  "x": -4,
+  "z": 118,
+  "f": 0.21,
+  "hint": "",
+  "prompt": "Hold Rest: skip to the next sun window",
+  "status": "sun",
+  "meter": 100
+ },
+ {
+  "x": -4,
+  "z": 134,
+  "f": 0.23,
+  "hint": "Spinegate Lamp: Foto will rekindle here. Tap Rest to wait for the sun to move.",
+  "prompt": "Tap Rest: wait here (hold Rest to skip)",
+  "status": "lamp",
+  "meter": 100
+ },
+ {
+  "x": -4,
+  "z": 150,
+  "f": 0.26,
+  "hint": "⚠ Moving shade approaching",
+  "prompt": "Hold Rest: skip to the next sun window",
+  "status": "sun",
+  "meter": 100
+ },
+ {
+  "x": 0,
+  "z": 164,
+  "f": 0.31,
+  "hint": "The shade is creeping toward Foto: find the light!",
+  "prompt": "",
+  "status": "sun",
+  "meter": 100
+ },
+ {
+  "x": 0,
+  "z": 178,
+  "f": 0.335,
+  "hint": "⚠ Moving shade approaching",
+  "prompt": "Tap Rest: wait here (hold Rest to skip)",
+  "status": "lamp",
+  "meter": 100
+ },
+ {
+  "x": -4,
+  "z": 196,
+  "f": 0.39,
+  "hint": "⚠ Moving shade approaching",
+  "prompt": "",
+  "status": "sun",
+  "meter": 100
+ },
+ {
+  "x": 0,
+  "z": 210,
+  "f": 0.41,
+  "hint": "⚠ Moving shade approaching",
+  "prompt": "Tap Rest: wait here (hold Rest to skip)",
+  "status": "lamp",
+  "meter": 100
+ },
+ {
+  "x": 0,
+  "z": 229,
+  "f": 0.49,
+  "hint": "⚠ Moving shade approaching",
+  "prompt": "Hold Rest: skip to the next sun window",
+  "status": "sun",
+  "meter": 100
+ },
+ {
+  "x": 0,
+  "z": 254,
+  "f": 0.54,
+  "hint": "First Bloom: Foto will rekindle here. Tap Rest to wait for the sun to move.",
+  "prompt": "",
+  "status": "lamp",
+  "meter": 100
+ }
+]

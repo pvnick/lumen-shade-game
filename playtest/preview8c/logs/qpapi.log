@@ -1,0 +1,34 @@
+{
+  stamp: [ 'v7.2.3 · 13e1a08' ],
+  keys: 'music,sfx,surface,state,meter,status,exposure,fps,shade,audioShade,foto,clip,MAZE,P,lamps,setTime,teleport,jump,yaw,pitch,dist,keys,respawn,setQuality,input,press,release,consume,held,expAt,sky,sim,info,LEVELS,enter,world,level,interact,die,checkpointName,introHold,cardVisible,deathCause,menuOpen,hideCard,showCard,waiting,wait,sunSkip,sunSkipInfo,floorGloomT,lastWarnLead,lowLightWarn,currentDrainRate,canNonLampSunSkip,lampBeaconActive,clockT,DAY,nextGoGap,f,solve,K,levelMenu,startGame,resting,findGround,groundAt,normalAt,terrain,isGo,levelDoneShown,levelDone,W0lamps,naive,nearestInter,tele,sfxLog,checkpoint,deaths,touch,quality,cam,touchHiddenReason,cardShownFull,lastCardKind,toastVisible,toggleFps,fpsStats,frame,driveYaw,setHint,rest,sunF,v7'
+}
+{
+  fingers: true,
+  cine: true,
+  st: [
+    { id: 'stileOak', st: 'idle', t: 0.17, linger: 0, tris: 350 },
+    { id: 'spineOak', st: 'idle', t: 0.17, linger: 0, tris: 378 },
+    { id: 'introOak', st: 'idle', t: 0.17, linger: 0, tris: 810 },
+    { id: 'meadowOak', st: 'idle', t: 0.17, linger: 0, tris: 366 },
+    { id: 'act3S', st: 'idle', t: 0.17, linger: 0, tris: 1018 },
+    { id: 'act3N', st: 'idle', t: 0, linger: 0, tris: 606 }
+  ],
+  cineKeys: [
+    'active',      'done',
+    'skip',        't',
+    'cam',         'dur',
+    'ownsEvilSun', 'start',
+    'tick',        'end',
+    'reset',       'lamp',
+    '_creep'
+  ],
+  lamps: [
+    [ 'Stile Lamp', 0, 82, 4.5 ],
+    [ 'Spinegate Lamp', 0, 135, 4.5 ],
+    [ 'Hedgewatch Lamp', 0, 178, 4.5 ],
+    [ 'Crestwatch Lamp', 0, 210, 4.5 ],
+    [ 'First Bloom', 0, 254, 4.5 ],
+    [ 'Dawn Shrine', 0, 10, 4.5 ]
+  ]
+}
+[]

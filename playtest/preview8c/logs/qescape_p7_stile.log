@@ -1,0 +1,33 @@
+lit candidates [[13.9,78.6,0],[13.8,79.7,15],[13.3,80.8,30],[12.6,81.6,45],[11.8,82.3,60],[10.7,82.8,75],[9.6,82.9,90],[8.5,82.8,105],[7.5,82.3,120],[6.6,81.6,135],[5.4,77.5,195],[5.9,76.4,210],[6.6,75.6,225],[7.4,74.9,240],[8.5,74.4,255],[9.6,74.3,270],[10.7,74.4,285],[11.8,74.9,300],[12.6,75.6,315],[13.3,76.4,330],[13.8,77.5,345]]
+spot [ 5.4, 77.5 ]
+back     0.6 {"caught":false,"hitAt":null,"hitSt":null,"loss":0,"clear":1.27,"max":22.6}
+back     1.2 {"caught":false,"hitAt":null,"hitSt":null,"loss":0,"clear":1.87,"max":22.6}
+back     1.8 {"caught":false,"hitAt":null,"hitSt":null,"loss":0,"clear":2.47,"max":22.6}
+back     2.2 {"caught":false,"hitAt":null,"hitSt":null,"loss":0,"clear":2.87,"max":22.6}
+back     2.6 {"caught":false,"hitAt":null,"hitSt":null,"loss":0,"clear":3.27,"max":22.6}
+side     0.6 {"caught":false,"hitAt":null,"hitSt":null,"loss":0,"clear":1.8,"max":26}
+side     1.2 {"caught":false,"hitAt":null,"hitSt":null,"loss":0,"clear":2.4,"max":26}
+side     1.8 {"caught":false,"hitAt":null,"hitSt":null,"loss":0,"clear":3,"max":26}
+side     2.2 {"caught":true,"hitAt":2.6,"hitSt":"cl","loss":0.7,"clear":3.4,"max":26}
+side     2.6 {"caught":true,"hitAt":2.8,"hitSt":"cl","loss":3.5,"clear":3.8,"max":26}
+north    0.6 {"caught":false,"hitAt":null,"hitSt":null,"loss":0,"clear":2.07,"max":25.1}
+north    1.2 {"caught":false,"hitAt":null,"hitSt":null,"loss":0,"clear":2.67,"max":25.1}
+north    1.8 {"caught":false,"hitAt":null,"hitSt":null,"loss":0,"clear":3.27,"max":25.1}
+north    2.2 {"caught":true,"hitAt":2.6,"hitSt":"cl","loss":1.4,"clear":3.67,"max":25.1}
+north    2.6 {"caught":true,"hitAt":2.8,"hitSt":"cl","loss":7,"clear":4.07,"max":25.1}
+north50  0.6 {"caught":true,"hitAt":1.2,"hitSt":"st","loss":1.4,"clear":3.4,"max":12.5}
+north50  1.2 {"caught":false,"hitAt":null,"hitSt":null,"loss":0,"clear":4,"max":12.5}
+north50  1.8 {"caught":true,"hitAt":2.73,"hitSt":"cl","loss":2.8,"clear":4.6,"max":12.5}
+north50  2.2 {"caught":true,"hitAt":2.67,"hitSt":"cl","loss":11.9,"clear":5,"max":12.5}
+north50  2.6 {"caught":true,"hitAt":2.87,"hitSt":"cl","loss":14.7,"clear":5.4,"max":12.5}
+sprintN  0.6 {"caught":true,"hitAt":0.73,"hitSt":"st","loss":1.4,"clear":1.53,"max":40.6}
+sprintN  1.2 {"caught":false,"hitAt":null,"hitSt":null,"loss":0,"clear":2.13,"max":40.6}
+sprintN  1.8 {"caught":true,"hitAt":2.13,"hitSt":"st","loss":1.4,"clear":2.73,"max":40.6}
+sprintN  2.2 {"caught":true,"hitAt":2.53,"hitSt":"cl","loss":0.7,"clear":3.13,"max":40.6}
+sprintN  2.6 {"caught":true,"hitAt":2.73,"hitSt":"cl","loss":4.9,"clear":3.53,"max":40.6}
+sprintB  0.6 {"caught":false,"hitAt":null,"hitSt":null,"loss":0,"clear":1.07,"max":24.2}
+sprintB  1.2 {"caught":false,"hitAt":null,"hitSt":null,"loss":0,"clear":1.67,"max":24.2}
+sprintB  1.8 {"caught":false,"hitAt":null,"hitSt":null,"loss":0,"clear":2.27,"max":24.2}
+sprintB  2.2 {"caught":false,"hitAt":null,"hitSt":null,"loss":0,"clear":2.67,"max":24.2}
+sprintB  2.6 {"caught":false,"hitAt":null,"hitSt":null,"loss":0,"clear":3.07,"max":24.2}
+errs 4

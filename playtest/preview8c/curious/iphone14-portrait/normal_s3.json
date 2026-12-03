@@ -1,0 +1,1433 @@
+{
+ "dev": "iphone14-portrait",
+ "seed": 3,
+ "persona": "normal",
+ "defl": 0.8,
+ "gameSec": 46.3,
+ "final": {
+  "t": 72.05,
+  "x": -4,
+  "z": 139.78,
+  "meter": 100,
+  "state": "play",
+  "status": "sun",
+  "yaw": 4.4,
+  "cam": [
+   -10.4,
+   4.94,
+   137.41
+  ],
+  "cd": 7,
+  "hint": "",
+  "prompt": "Hold Rest: skip to the next sun window",
+  "card": "",
+  "st": "id0 id0 id0 id0 id0 id0",
+  "cine": false,
+  "rt": 46.3
+ },
+ "stirs": [
+  {
+   "id": "spineOak",
+   "rt": 19,
+   "x": -3.99,
+   "z": 109.46
+  }
+ ],
+ "grabs": [
+  {
+   "rt": 22.4,
+   "x": -4,
+   "z": 109.56,
+   "meter": 98.6
+  }
+ ],
+ "trace": [
+  {
+   "rt": 0.1,
+   "x": 0,
+   "z": 70.26,
+   "st": "id0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": true
+  },
+  {
+   "rt": 0.2,
+   "x": 0,
+   "z": 70.66,
+   "st": "id0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": true
+  },
+  {
+   "rt": 0.3,
+   "x": 0,
+   "z": 71.09,
+   "st": "id0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": true
+  },
+  {
+   "rt": 0.4,
+   "x": 0,
+   "z": 71.52,
+   "st": "id0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": true
+  },
+  {
+   "rt": 0.5,
+   "x": 0,
+   "z": 71.97,
+   "st": "id0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": true
+  },
+  {
+   "rt": 0.6,
+   "x": 0,
+   "z": 72.43,
+   "st": "id0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": true
+  },
+  {
+   "rt": 0.7,
+   "x": 0,
+   "z": 72.88,
+   "st": "id0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": true
+  },
+  {
+   "rt": 0.8,
+   "x": 0.01,
+   "z": 73.32,
+   "st": "id0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": true
+  },
+  {
+   "rt": 0.9,
+   "x": 0.01,
+   "z": 73.76,
+   "st": "id0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": true
+  },
+  {
+   "rt": 1,
+   "x": 0,
+   "z": 74.21,
+   "st": "id0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": true
+  },
+  {
+   "rt": 1.1,
+   "x": 0,
+   "z": 74.69,
+   "st": "id0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": true
+  },
+  {
+   "rt": 1.2,
+   "x": 0,
+   "z": 75.14,
+   "st": "id0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": true
+  },
+  {
+   "rt": 1.3,
+   "x": 0.01,
+   "z": 75.6,
+   "st": "id0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": true
+  },
+  {
+   "rt": 1.4,
+   "x": -0.16,
+   "z": 75.98,
+   "st": "id0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": true
+  },
+  {
+   "rt": 1.5,
+   "x": -0.43,
+   "z": 76.32,
+   "st": "id0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": true
+  },
+  {
+   "rt": 1.6,
+   "x": -0.72,
+   "z": 76.63,
+   "st": "id0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": true
+  },
+  {
+   "rt": 1.7,
+   "x": -1.03,
+   "z": 76.96,
+   "st": "id0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": true
+  },
+  {
+   "rt": 1.8,
+   "x": -1.34,
+   "z": 77.27,
+   "st": "id0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": true
+  },
+  {
+   "rt": 1.9,
+   "x": -1.66,
+   "z": 77.61,
+   "st": "id0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": true
+  },
+  {
+   "rt": 3.8,
+   "x": -2.1,
+   "z": 78.06,
+   "st": "re0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 3.9,
+   "x": -2.1,
+   "z": 78.06,
+   "st": "re0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 4,
+   "x": -2.1,
+   "z": 78.06,
+   "st": "re0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 4.1,
+   "x": -2.1,
+   "z": 78.06,
+   "st": "re0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 4.2,
+   "x": -2.1,
+   "z": 78.06,
+   "st": "re0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 4.3,
+   "x": -2.1,
+   "z": 78.06,
+   "st": "re0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 4.4,
+   "x": -2.1,
+   "z": 78.06,
+   "st": "re0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 4.5,
+   "x": -2.1,
+   "z": 78.06,
+   "st": "re0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 4.6,
+   "x": -2.1,
+   "z": 78.06,
+   "st": "re0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 4.7,
+   "x": -2.1,
+   "z": 78.06,
+   "st": "re0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 4.8,
+   "x": -2.1,
+   "z": 78.06,
+   "st": "re0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 4.9,
+   "x": -2.1,
+   "z": 78.06,
+   "st": "co0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 5,
+   "x": -2.1,
+   "z": 78.06,
+   "st": "co0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 5.1,
+   "x": -2.1,
+   "z": 78.06,
+   "st": "co0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 5.2,
+   "x": -2.1,
+   "z": 78.06,
+   "st": "co0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 5.3,
+   "x": -2.1,
+   "z": 78.06,
+   "st": "co0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 5.4,
+   "x": -2.1,
+   "z": 78.06,
+   "st": "co0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 5.5,
+   "x": -2.1,
+   "z": 78.06,
+   "st": "co0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 5.6,
+   "x": -2.1,
+   "z": 78.06,
+   "st": "co0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 5.7,
+   "x": -2.1,
+   "z": 78.06,
+   "st": "co0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 5.8,
+   "x": -2.1,
+   "z": 78.06,
+   "st": "co0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 5.9,
+   "x": -2.1,
+   "z": 78.06,
+   "st": "co0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 6,
+   "x": -2.1,
+   "z": 78.06,
+   "st": "co0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 6.1,
+   "x": -2.1,
+   "z": 78.06,
+   "st": "co0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 6.2,
+   "x": -2.1,
+   "z": 78.06,
+   "st": "co0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 6.3,
+   "x": -2.1,
+   "z": 78.06,
+   "st": "co0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 6.4,
+   "x": -2.1,
+   "z": 78.06,
+   "st": "co0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 6.5,
+   "x": -2.1,
+   "z": 78.06,
+   "st": "co0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 6.6,
+   "x": -2.1,
+   "z": 78.06,
+   "st": "co0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 6.7,
+   "x": -2.1,
+   "z": 78.06,
+   "st": "co0 id0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 19,
+   "x": -3.99,
+   "z": 109.46,
+   "st": "id0 st0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 19.1,
+   "x": -3.99,
+   "z": 109.46,
+   "st": "id0 st0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 19.2,
+   "x": -3.99,
+   "z": 109.46,
+   "st": "id0 st0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 19.3,
+   "x": -3.99,
+   "z": 109.46,
+   "st": "id0 st0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 19.4,
+   "x": -3.99,
+   "z": 109.46,
+   "st": "id0 st0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 19.5,
+   "x": -3.99,
+   "z": 109.46,
+   "st": "id0 st0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 19.6,
+   "x": -3.99,
+   "z": 109.46,
+   "st": "id0 st0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 19.7,
+   "x": -3.99,
+   "z": 109.46,
+   "st": "id0 st0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 19.8,
+   "x": -3.99,
+   "z": 109.46,
+   "st": "id0 st0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 19.9,
+   "x": -3.99,
+   "z": 109.46,
+   "st": "id0 st0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 20,
+   "x": -3.99,
+   "z": 109.46,
+   "st": "id0 st0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 20.1,
+   "x": -3.99,
+   "z": 109.46,
+   "st": "id0 st0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 20.2,
+   "x": -3.99,
+   "z": 109.46,
+   "st": "id0 st0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 20.3,
+   "x": -3.99,
+   "z": 109.46,
+   "st": "id0 st0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 20.6,
+   "x": -3.99,
+   "z": 109.46,
+   "st": "id0 st0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 20.7,
+   "x": -3.99,
+   "z": 109.46,
+   "st": "id0 st0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 20.8,
+   "x": -3.99,
+   "z": 109.46,
+   "st": "id0 st0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 20.9,
+   "x": -3.99,
+   "z": 109.46,
+   "st": "id0 st0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 21,
+   "x": -3.99,
+   "z": 109.46,
+   "st": "id0 st0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 21.1,
+   "x": -3.99,
+   "z": 109.46,
+   "st": "id0 st0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 21.2,
+   "x": -3.99,
+   "z": 109.46,
+   "st": "id0 st0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 21.3,
+   "x": -3.99,
+   "z": 109.46,
+   "st": "id0 st0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 21.4,
+   "x": -3.99,
+   "z": 109.46,
+   "st": "id0 cl0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 21.5,
+   "x": -4,
+   "z": 109.7,
+   "st": "id0 cl0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": true
+  },
+  {
+   "rt": 21.6,
+   "x": -4,
+   "z": 109.84,
+   "st": "id0 cl0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 21.7,
+   "x": -4,
+   "z": 109.87,
+   "st": "id0 cl0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 21.8,
+   "x": -4,
+   "z": 109.88,
+   "st": "id0 cl0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 21.9,
+   "x": -4,
+   "z": 109.88,
+   "st": "id0 cl0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 22,
+   "x": -4,
+   "z": 109.88,
+   "st": "id0 cl0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 22.1,
+   "x": -4,
+   "z": 109.88,
+   "st": "id0 ho0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 22.2,
+   "x": -4,
+   "z": 109.88,
+   "st": "id0 ho0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 22.3,
+   "x": -4,
+   "z": 109.88,
+   "st": "id0 ho0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 22.4,
+   "x": -4,
+   "z": 109.56,
+   "st": "id0 ho0 id0 id0 id0 id0",
+   "hit": true,
+   "m": 98.6,
+   "held": true
+  },
+  {
+   "rt": 22.5,
+   "x": -3.99,
+   "z": 109.06,
+   "st": "id0 ho0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 97,
+   "held": true
+  },
+  {
+   "rt": 22.6,
+   "x": -3.99,
+   "z": 108.52,
+   "st": "id0 ho0 id0 id0 id0 id0",
+   "hit": true,
+   "m": 94.9,
+   "held": true
+  },
+  {
+   "rt": 22.7,
+   "x": -3.99,
+   "z": 107.97,
+   "st": "id0 ho0 id0 id0 id0 id0",
+   "hit": true,
+   "m": 92.8,
+   "held": true
+  },
+  {
+   "rt": 22.8,
+   "x": -3.99,
+   "z": 107.41,
+   "st": "id0 ho0 id0 id0 id0 id0",
+   "hit": true,
+   "m": 90.7,
+   "held": true
+  },
+  {
+   "rt": 22.9,
+   "x": -3.99,
+   "z": 106.85,
+   "st": "id0 ho0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 89.7,
+   "held": true
+  },
+  {
+   "rt": 23,
+   "x": -3.99,
+   "z": 106.31,
+   "st": "id0 ho0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 91.6,
+   "held": true
+  },
+  {
+   "rt": 23.1,
+   "x": -3.99,
+   "z": 105.77,
+   "st": "id0 ho0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 94.6,
+   "held": true
+  },
+  {
+   "rt": 23.2,
+   "x": -3.99,
+   "z": 105.21,
+   "st": "id0 ho0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 97.6,
+   "held": true
+  },
+  {
+   "rt": 23.3,
+   "x": -3.99,
+   "z": 105.24,
+   "st": "id0 ho0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": true
+  },
+  {
+   "rt": 23.4,
+   "x": -3.99,
+   "z": 105.33,
+   "st": "id0 ho0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 23.5,
+   "x": -3.99,
+   "z": 105.35,
+   "st": "id0 ho0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 23.6,
+   "x": -3.99,
+   "z": 105.36,
+   "st": "id0 ho0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 23.7,
+   "x": -3.99,
+   "z": 105.36,
+   "st": "id0 ho0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 23.8,
+   "x": -3.99,
+   "z": 105.36,
+   "st": "id0 ho0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 23.9,
+   "x": -3.99,
+   "z": 105.36,
+   "st": "id0 ho0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 24,
+   "x": -3.99,
+   "z": 105.36,
+   "st": "id0 ho0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 24.1,
+   "x": -3.99,
+   "z": 105.36,
+   "st": "id0 re0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 24.2,
+   "x": -3.99,
+   "z": 105.36,
+   "st": "id0 re0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 24.3,
+   "x": -3.99,
+   "z": 105.36,
+   "st": "id0 re0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 24.4,
+   "x": -3.99,
+   "z": 105.36,
+   "st": "id0 re0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 24.5,
+   "x": -3.99,
+   "z": 105.36,
+   "st": "id0 re0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 24.6,
+   "x": -3.99,
+   "z": 105.36,
+   "st": "id0 re0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 24.7,
+   "x": -3.99,
+   "z": 105.05,
+   "st": "id0 re0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": true
+  },
+  {
+   "rt": 24.8,
+   "x": -3.99,
+   "z": 104.56,
+   "st": "id0 re0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": true
+  },
+  {
+   "rt": 24.9,
+   "x": -3.99,
+   "z": 104.02,
+   "st": "id0 re0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": true
+  },
+  {
+   "rt": 25,
+   "x": -3.99,
+   "z": 103.46,
+   "st": "id0 re0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": true
+  },
+  {
+   "rt": 25.1,
+   "x": -3.99,
+   "z": 102.9,
+   "st": "id0 re0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": true
+  },
+  {
+   "rt": 25.2,
+   "x": -3.99,
+   "z": 102.34,
+   "st": "id0 re0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": true
+  },
+  {
+   "rt": 25.3,
+   "x": -3.99,
+   "z": 101.8,
+   "st": "id0 co0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": true
+  },
+  {
+   "rt": 25.4,
+   "x": -3.99,
+   "z": 101.25,
+   "st": "id0 co0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": true
+  },
+  {
+   "rt": 25.5,
+   "x": -3.99,
+   "z": 100.71,
+   "st": "id0 co0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": true
+  },
+  {
+   "rt": 25.6,
+   "x": -3.99,
+   "z": 100.74,
+   "st": "id0 co0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": true
+  },
+  {
+   "rt": 25.7,
+   "x": -3.99,
+   "z": 100.83,
+   "st": "id0 co0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 25.8,
+   "x": -3.99,
+   "z": 100.86,
+   "st": "id0 co0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 25.9,
+   "x": -3.99,
+   "z": 100.86,
+   "st": "id0 co0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 26,
+   "x": -3.99,
+   "z": 100.86,
+   "st": "id0 co0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 26.1,
+   "x": -3.99,
+   "z": 100.86,
+   "st": "id0 co0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 26.2,
+   "x": -3.99,
+   "z": 100.86,
+   "st": "id0 co0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 26.3,
+   "x": -3.99,
+   "z": 100.86,
+   "st": "id0 co0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 26.4,
+   "x": -3.99,
+   "z": 100.86,
+   "st": "id0 co0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 26.5,
+   "x": -3.99,
+   "z": 100.86,
+   "st": "id0 co0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 26.6,
+   "x": -3.99,
+   "z": 100.86,
+   "st": "id0 co0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 26.7,
+   "x": -3.99,
+   "z": 100.86,
+   "st": "id0 co0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 26.8,
+   "x": -3.99,
+   "z": 100.86,
+   "st": "id0 co0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 26.9,
+   "x": -3.99,
+   "z": 100.86,
+   "st": "id0 co0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 27,
+   "x": -3.99,
+   "z": 100.86,
+   "st": "id0 co0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  },
+  {
+   "rt": 27.1,
+   "x": -3.99,
+   "z": 100.86,
+   "st": "id0 co0 id0 id0 id0 id0",
+   "hit": false,
+   "m": 100,
+   "held": false
+  }
+ ],
+ "fingerLoss": 7.7,
+ "maxLinger": {
+  "stileOak": 0,
+  "spineOak": 3,
+  "introOak": 0,
+  "meadowOak": 0,
+  "act3S": 0,
+  "act3N": 0
+ },
+ "deaths": 0,
+ "events": [
+  {
+   "k": "text",
+   "rt": 0.1,
+   "x": 0,
+   "z": 70.26,
+   "txt": "|Hold Rest: skip to the next sun window|",
+   "nearOaks": []
+  },
+  {
+   "k": "cine",
+   "start": true,
+   "watchFull": false
+  },
+  {
+   "k": "cine",
+   "end": true,
+   "t": 1.5
+  },
+  {
+   "k": "idle",
+   "why": "read-after-cine",
+   "sec": 3.2386062685400248
+  },
+  {
+   "k": "text",
+   "rt": 7,
+   "x": -2.29,
+   "z": 78.25,
+   "txt": "The shade has woken. If Foto lingers by a shadow, it reaches for him. ",
+   "nearOaks": []
+  },
+  {
+   "k": "text",
+   "rt": 8.2,
+   "x": -4.01,
+   "z": 82.88,
+   "txt": "|Tap Rest: wait here (hold Rest to skip)|",
+   "nearOaks": []
+  },
+  {
+   "k": "idle",
+   "why": "look-around",
+   "sec": 2.526032186113298
+  },
+  {
+   "k": "idle",
+   "why": "look-around",
+   "sec": 0.505071273772046
+  },
+  {
+   "k": "text",
+   "rt": 11.7,
+   "x": -4.01,
+   "z": 84.18,
+   "txt": "|Hold Rest: skip to the next sun window|",
+   "nearOaks": []
+  },
+  {
+   "k": "text",
+   "rt": 17.1,
+   "x": -3.99,
+   "z": 108.33,
+   "txt": "The shade is drinking Foto's light...|Hold Rest: skip to the next sun ",
+   "nearOaks": [
+    "spineOak"
+   ]
+  },
+  {
+   "k": "text",
+   "rt": 17.2,
+   "x": -3.99,
+   "z": 108.79,
+   "txt": "|Hold Rest: skip to the next sun window|",
+   "nearOaks": [
+    "spineOak"
+   ]
+  },
+  {
+   "k": "stir",
+   "id": "spineOak",
+   "rt": 19,
+   "x": -3.99,
+   "z": 109.46,
+   "hint": "The shade is reaching for Foto. Keep moving!"
+  },
+  {
+   "k": "noticed",
+   "rt": 19,
+   "delay": 1.3,
+   "during": "look-around"
+  },
+  {
+   "k": "noticed",
+   "rt": 20.6,
+   "delay": 0.8,
+   "during": "look-around"
+  },
+  {
+   "k": "text",
+   "rt": 21.5,
+   "x": -4,
+   "z": 109.7,
+   "txt": "The shade is reaching for Foto. Keep moving!||",
+   "nearOaks": [
+    "spineOak"
+   ]
+  },
+  {
+   "k": "noticed",
+   "rt": 21.6,
+   "delay": 0.7,
+   "during": "read: The shade is reaching for Foto. Keep moving!||"
+  },
+  {
+   "k": "grab",
+   "rt": 22.4,
+   "x": -4,
+   "z": 109.56,
+   "meter": 98.6
+  },
+  {
+   "k": "idle",
+   "why": "noticed",
+   "sec": 1.2653087660670281
+  },
+  {
+   "k": "text",
+   "rt": 25.6,
+   "x": -3.99,
+   "z": 100.74,
+   "txt": "|Hold Rest: skip to the next sun window|",
+   "nearOaks": []
+  },
+  {
+   "k": "idle",
+   "why": "look-around",
+   "sec": 3.2792313527315855
+  },
+  {
+   "k": "idle",
+   "why": "look-around",
+   "sec": 1.495893546845764
+  },
+  {
+   "k": "text",
+   "rt": 32.3,
+   "x": -4,
+   "z": 108.17,
+   "txt": "The shade is drinking Foto's light...|Hold Rest: skip to the next sun ",
+   "nearOaks": [
+    "spineOak"
+   ]
+  },
+  {
+   "k": "text",
+   "rt": 32.4,
+   "x": -4,
+   "z": 108.62,
+   "txt": "|Hold Rest: skip to the next sun window|",
+   "nearOaks": [
+    "spineOak"
+   ]
+  },
+  {
+   "k": "idle",
+   "why": "look-around",
+   "sec": 1.5816243370063603
+  },
+  {
+   "k": "idle",
+   "why": "look-around",
+   "sec": 1.2749017467722297
+  },
+  {
+   "k": "text",
+   "rt": 41,
+   "x": -4,
+   "z": 133.12,
+   "txt": "Spinegate Lamp: Foto will rekindle here. Tap Rest to wait for the sun ",
+   "nearOaks": []
+  },
+  {
+   "k": "text",
+   "rt": 41.9,
+   "x": -4,
+   "z": 137.06,
+   "txt": "Spinegate Lamp: Foto will rekindle here. Tap Rest to wait for the sun ",
+   "nearOaks": []
+  },
+  {
+   "k": "idle",
+   "why": "look-around",
+   "sec": 2.369563673622906
+  },
+  {
+   "k": "idle",
+   "why": "look-around",
+   "sec": 1.197662687394768
+  },
+  {
+   "k": "text",
+   "rt": 45.9,
+   "x": -4,
+   "z": 138,
+   "txt": "|Hold Rest: skip to the next sun window|",
+   "nearOaks": []
+  }
+ ],
+ "errs": [
+  "EncodingError: Unable to decode audio data",
+  "EncodingError: Unable to decode audio data",
+  "EncodingError: Unable to decode audio data",
+  "EncodingError: Unable to decode audio data"
+ ],
+ "wall": 23
+}
