@@ -1,0 +1,27 @@
+{
+  "l1": {
+    "birds": 0,
+    "dread": 0,
+    "resolved": false,
+    "built": false
+  },
+  "marks": [
+    {
+      "a": [
+        "Clear",
+        0.57
+      ],
+      "t": 0.57
+    }
+  ],
+  "starts": [
+    {
+      "t": 9.941,
+      "name": "buf:1.71",
+      "rate": 1
+    }
+  ],
+  "osc": [],
+  "fEnd": 0.58,
+  "lvl": 8
+}

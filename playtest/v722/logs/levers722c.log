@@ -1,0 +1,44 @@
+[
+  {
+    "lvl": 1,
+    "sfxSpec": "latch",
+    "label": "Pasture Gate (open)",
+    "log": [
+      "latch",
+      "open"
+    ]
+  },
+  {
+    "lvl": 2,
+    "sfxSpec": "lever",
+    "label": "ring the root-bell",
+    "log": [
+      "lever"
+    ]
+  },
+  {
+    "lvl": 4,
+    "sfxSpec": "lever",
+    "label": "turn the prism",
+    "log": [
+      "lever"
+    ]
+  },
+  {
+    "lvl": 4,
+    "sfxSpec": "lever",
+    "label": "aim the heart prism",
+    "log": [
+      "lever"
+    ]
+  },
+  {
+    "lvl": 8,
+    "sfxSpec": "lever",
+    "label": "turn the prism to the anchor",
+    "log": [
+      "lever",
+      "creep"
+    ]
+  }
+]

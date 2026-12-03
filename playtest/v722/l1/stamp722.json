@@ -1,0 +1,102 @@
+{
+  "title_desk": {
+    "title": "Lumen: Foto and the Moving Sun",
+    "stampEls": {
+      "ver": "v7.2.2 · c75c12b",
+      "hud": null
+    },
+    "uniq": [
+      "Lumen: Foto and the Moving Sun\n\nhtml,body{margin:0;height:100%;overflow:hidden;b",
+      "LUMINESCENCE\n  SUN\n  Day 1 · Morning\n  \n  ×\n  \n    \n    \n    \n  \n  \n  Graphics: ",
+      "v7.2.2 · c75c12b",
+      "Lumen\n    Foto is a small spirit of light. Start with a short tutorial, then gui",
+      "Mazes of Light\n    The sundial in the top right shows where the sun is. Marks on",
+      "Close\n      v7.2.2 · c75c12b",
+      "Solved\n    \n    \n    NextLevels\n    v7.2.2 · c75c12b",
+      "var yE=Object.defineProperty;var vE=(n,e)=>{for(var t in e)yE(n,t,{get:e[t],enum"
+    ],
+    "ac": 0,
+    "state": "start",
+    "level": 0
+  },
+  "levels_desk": {
+    "title": "Lumen: Foto and the Moving Sun",
+    "stampEls": {
+      "ver": "v7.2.2 · c75c12b",
+      "hud": null
+    },
+    "uniq": [
+      "Lumen: Foto and the Moving Sun\n\nhtml,body{margin:0;height:100%;overflow:hidden;b",
+      "LUMINESCENCE\n  SUN\n  Day 1 · Morning\n  \n  ×\n  \n    \n    \n    \n  \n  \n  Graphics: ",
+      "v7.2.2 · c75c12b",
+      "Lumen\n    Foto is a small spirit of light. Start with a short tutorial, then gui",
+      "Mazes of Light\n    The sundial in the top right shows where the sun is. Marks on",
+      "Close\n      v7.2.2 · c75c12b",
+      "Solved\n    \n    \n    NextLevels\n    v7.2.2 · c75c12b",
+      "var yE=Object.defineProperty;var vE=(n,e)=>{for(var t in e)yE(n,t,{get:e[t],enum"
+    ],
+    "ac": 0,
+    "state": "start",
+    "level": 0
+  },
+  "play_desk": {
+    "title": "Lumen: Foto and the Moving Sun",
+    "stampEls": {
+      "ver": "v7.2.2 · c75c12b",
+      "hud": null
+    },
+    "uniq": [
+      "Lumen: Foto and the Moving Sun\n\nhtml,body{margin:0;height:100%;overflow:hidden;b",
+      "LUMINESCENCE\n  ✦ LAMPLIGHT\n  CrossingClearEast RidgeLeeGoDawnNext: window in 3 m",
+      "v7.2.2 · c75c12b",
+      "Lumen\n    Foto is a small spirit of light. Start with a short tutorial, then gui",
+      "Mazes of Light\n    The sundial in the top right shows where the sun is. Marks on",
+      "Close\n      v7.2.2 · c75c12b",
+      "Solved\n    \n    \n    NextLevels\n    v7.2.2 · c75c12b",
+      "var yE=Object.defineProperty;var vE=(n,e)=>{for(var t in e)yE(n,t,{get:e[t],enum"
+    ],
+    "ac": 0,
+    "state": "play",
+    "level": 1
+  },
+  "title_p7": {
+    "title": "Lumen: Foto and the Moving Sun",
+    "stampEls": {
+      "ver": "v7.2.2 · c75c12b",
+      "hud": null
+    },
+    "uniq": [
+      "Lumen: Foto and the Moving Sun\n\nhtml,body{margin:0;height:100%;overflow:hidden;b",
+      "LUMINESCENCE\n  SUN\n  Day 1 · Morning\n  \n  ×\n  \n    \n    \n    \n  \n  \n  Graphics: ",
+      "v7.2.2 · c75c12b",
+      "Lumen\n    Foto is a small spirit of light. Start with a short tutorial, then gui",
+      "Mazes of Light\n    The sundial in the top right shows where the sun is. Marks on",
+      "Close\n      v7.2.2 · c75c12b",
+      "Solved\n    \n    \n    NextLevels\n    v7.2.2 · c75c12b",
+      "var yE=Object.defineProperty;var vE=(n,e)=>{for(var t in e)yE(n,t,{get:e[t],enum"
+    ],
+    "ac": 0,
+    "state": "start",
+    "level": 0
+  },
+  "play_p7": {
+    "title": "Lumen: Foto and the Moving Sun",
+    "stampEls": {
+      "ver": "v7.2.2 · c75c12b",
+      "hud": null
+    },
+    "uniq": [
+      "Lumen: Foto and the Moving Sun\n\nhtml,body{margin:0;height:100%;overflow:hidden;b",
+      "LUMINESCENCE\n  ✦ LAMPLIGHT\n  CrossingClearEast RidgeLeeGoDawnNext: window in 3 m",
+      "v7.2.2 · c75c12b",
+      "Lumen\n    Foto is a small spirit of light. Start with a short tutorial, then gui",
+      "Mazes of Light\n    The sundial in the top right shows where the sun is. Marks on",
+      "Close\n      v7.2.2 · c75c12b",
+      "Solved\n    \n    \n    NextLevels\n    v7.2.2 · c75c12b",
+      "var yE=Object.defineProperty;var vE=(n,e)=>{for(var t in e)yE(n,t,{get:e[t],enum"
+    ],
+    "ac": 0,
+    "state": "play",
+    "level": 1
+  }
+}

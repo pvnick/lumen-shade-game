@@ -1,0 +1,118 @@
+[
+  {
+    "tag": "L1_latch",
+    "level": 1,
+    "world": 1,
+    "items": [
+      {
+        "sfx": "latch",
+        "label": "Open Pasture Gate",
+        "pos": [
+          21002.4,
+          1,
+          59.5
+        ]
+      },
+      {
+        "sfx": "bell",
+        "label": "Ring Sluice Bell",
+        "pos": [
+          20992.5,
+          2.5,
+          192
+        ]
+      }
+    ],
+    "used": {
+      "sfx": "latch",
+      "label": "Pasture Gate (open)",
+      "pos": [
+        21002.4,
+        59.5
+      ]
+    },
+    "sfx": [
+      "latch",
+      "open"
+    ],
+    "starts": [],
+    "dt": 0,
+    "state": "play"
+  },
+  {
+    "tag": "L2_rootbell",
+    "level": 2,
+    "world": 2,
+    "items": [
+      {
+        "sfx": "lever",
+        "label": "ring the root-bell",
+        "pos": [
+          21992,
+          0,
+          168
+        ]
+      }
+    ],
+    "used": {
+      "sfx": "lever",
+      "label": "ring the root-bell",
+      "pos": [
+        21992,
+        168
+      ]
+    },
+    "sfx": [
+      "lever"
+    ],
+    "starts": [],
+    "dt": 0,
+    "state": "play"
+  },
+  {
+    "tag": "L6_dawnlever",
+    "level": 6,
+    "world": 6,
+    "items": [
+      {
+        "sfx": "none",
+        "label": "light Terrace Brazier 1",
+        "pos": [
+          25992,
+          0,
+          92
+        ]
+      },
+      {
+        "sfx": "none",
+        "label": "light Terrace Brazier 2",
+        "pos": [
+          26008,
+          0,
+          108
+        ]
+      },
+      {
+        "sfx": "none",
+        "label": "light Terrace Brazier 3",
+        "pos": [
+          25992,
+          0,
+          124
+        ]
+      }
+    ],
+    "used": {
+      "sfx": "none",
+      "label": "Terrace Brazier 1 (lit)",
+      "pos": [
+        25992,
+        92
+      ]
+    },
+    "sfx": [],
+    "starts": [],
+    "dt": 0,
+    "state": "play"
+  }
+]

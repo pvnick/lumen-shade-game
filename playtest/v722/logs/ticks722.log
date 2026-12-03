@@ -1,0 +1,8 @@
+L1 Crossing 0.31 {"fA":0.3008,"fEnd":0.3202,"starts":[],"oscN":0,"oscF":[],"sfx":[]}
+L1 Clear 0.41 {"fA":0.4008,"fEnd":0.4202,"starts":[],"oscN":0,"oscF":[],"sfx":[]}
+L1 East Ridge 0.47 {"fA":0.4608,"fEnd":0.4802,"starts":[],"oscN":0,"oscF":[],"sfx":[]}
+L1 Lee 0.49 {"fA":0.4808,"fEnd":0.5052,"starts":[],"oscN":0,"oscF":[],"sfx":[]}
+L1 Go 0.52 {"fA":0.5108,"fEnd":0.5352,"starts":[],"oscN":0,"oscF":[],"sfx":[]}
+L8 fresh Clear {"lvl":8,"id":8,"fA":0.5512,"fEnd":0.5902,"sfxNew":["tick","tick","tick","tick","open"],"state":"play"}
+L8 after L1 Clear {"fA":0.5512,"fEnd":0.5902,"sfx":["tick","tick","tick","tick","open"],"starts":[],"osc":[],"v7":{"birds":0,"dread":0.35,"resolved":false,"built":false}}
+wrote /workspace/lumen-playtest/v722/l1/ticks722.json

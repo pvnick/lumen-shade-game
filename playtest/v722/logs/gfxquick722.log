@@ -1,0 +1,7 @@
+G2 on_f30 {"lvl":1,"f":0.308,"L":[{"int":3.842,"col":"ffe2c3","shadow":true,"vis":true,"parent":"Scene"},{"int":0,"col":"8090ff","shadow":false,"vis":true,"parent":"Scene"},{"int":-1.25,"col":"b3f9aa","shadow":true,"vis":true,"parent":"v7-first-light"}]}
+G2 off_f36 {"lvl":1,"f":0.368,"L":[{"int":3.842,"col":"ffe2c3","shadow":true,"vis":true,"parent":"Scene"},{"int":0,"col":"8090ff","shadow":false,"vis":true,"parent":"Scene"},{"int":0,"col":"b3f9aa","shadow":true,"vis":true,"parent":"v7-first-light"}]}
+G2 on_f48 {"lvl":1,"f":0.488,"L":[{"int":3.842,"col":"ffe2c3","shadow":true,"vis":true,"parent":"Scene"},{"int":0,"col":"8090ff","shadow":false,"vis":true,"parent":"Scene"},{"int":0,"col":"b3f9aa","shadow":true,"vis":true,"parent":"v7-first-light"}]}
+G2 off_f50 {"lvl":1,"f":0.508,"L":[{"int":3.842,"col":"ffe2c3","shadow":true,"vis":true,"parent":"Scene"},{"int":0,"col":"8090ff","shadow":false,"vis":true,"parent":"Scene"},{"int":0,"col":"b3f9aa","shadow":true,"vis":true,"parent":"v7-first-light"}]}
+G1 after L1 on {"lvl":2,"f":0.308,"L":[{"int":3.303,"col":"ffefd4","shadow":true,"vis":true,"parent":"Scene"},{"int":0,"col":"8090ff","shadow":false,"vis":true,"parent":"Scene"},{"int":-1.25,"col":"b3f9aa","shadow":true,"vis":true,"parent":"v7-first-light"}]}
+G1 fresh L2 {"lvl":2,"f":0.308,"L":[{"int":3.303,"col":"ffefd4","shadow":true,"vis":true,"parent":"Scene"},{"int":0,"col":"8090ff","shadow":false,"vis":true,"parent":"Scene"}]}
+wrote /workspace/lumen-playtest/v722/l1/gfxquick722.json

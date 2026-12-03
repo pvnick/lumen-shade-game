@@ -1,0 +1,211 @@
+{
+  "G2_on_f30": {
+    "lvl": 1,
+    "f": 0.308,
+    "L": [
+      {
+        "int": 3.842,
+        "col": "ffe2c3",
+        "shadow": true,
+        "vis": true,
+        "parent": "Scene"
+      },
+      {
+        "int": 0,
+        "col": "8090ff",
+        "shadow": false,
+        "vis": true,
+        "parent": "Scene"
+      },
+      {
+        "int": -1.25,
+        "col": "b3f9aa",
+        "shadow": true,
+        "vis": true,
+        "parent": "v7-first-light"
+      }
+    ]
+  },
+  "G2_off_f36": {
+    "lvl": 1,
+    "f": 0.368,
+    "L": [
+      {
+        "int": 3.842,
+        "col": "ffe2c3",
+        "shadow": true,
+        "vis": true,
+        "parent": "Scene"
+      },
+      {
+        "int": 0,
+        "col": "8090ff",
+        "shadow": false,
+        "vis": true,
+        "parent": "Scene"
+      },
+      {
+        "int": 0,
+        "col": "b3f9aa",
+        "shadow": true,
+        "vis": true,
+        "parent": "v7-first-light"
+      }
+    ]
+  },
+  "G2_on_f48": {
+    "lvl": 1,
+    "f": 0.488,
+    "L": [
+      {
+        "int": 3.842,
+        "col": "ffe2c3",
+        "shadow": true,
+        "vis": true,
+        "parent": "Scene"
+      },
+      {
+        "int": 0,
+        "col": "8090ff",
+        "shadow": false,
+        "vis": true,
+        "parent": "Scene"
+      },
+      {
+        "int": 0,
+        "col": "b3f9aa",
+        "shadow": true,
+        "vis": true,
+        "parent": "v7-first-light"
+      }
+    ]
+  },
+  "G2_off_f50": {
+    "lvl": 1,
+    "f": 0.508,
+    "L": [
+      {
+        "int": 3.842,
+        "col": "ffe2c3",
+        "shadow": true,
+        "vis": true,
+        "parent": "Scene"
+      },
+      {
+        "int": 0,
+        "col": "8090ff",
+        "shadow": false,
+        "vis": true,
+        "parent": "Scene"
+      },
+      {
+        "int": 0,
+        "col": "b3f9aa",
+        "shadow": true,
+        "vis": true,
+        "parent": "v7-first-light"
+      }
+    ]
+  },
+  "G2_forced_off": {
+    "lvl": 1,
+    "f": 0.486,
+    "L": [
+      {
+        "int": 3.842,
+        "col": "ffe2c3",
+        "shadow": true,
+        "vis": true,
+        "parent": "Scene"
+      },
+      {
+        "int": 0,
+        "col": "8090ff",
+        "shadow": false,
+        "vis": true,
+        "parent": "Scene"
+      },
+      {
+        "int": 0,
+        "col": "b3f9aa",
+        "shadow": true,
+        "vis": false,
+        "parent": "v7-first-light"
+      }
+    ]
+  },
+  "G1_L1_before": {
+    "lvl": 1,
+    "f": 0.544,
+    "L": [
+      {
+        "int": 4.042,
+        "col": "ffebd0",
+        "shadow": true,
+        "vis": true,
+        "parent": "Scene"
+      },
+      {
+        "int": 0,
+        "col": "8090ff",
+        "shadow": false,
+        "vis": true,
+        "parent": "Scene"
+      },
+      {
+        "int": -1.25,
+        "col": "b3f9aa",
+        "shadow": true,
+        "vis": true,
+        "parent": "v7-first-light"
+      }
+    ]
+  },
+  "G1_L2_afterL1_on": {
+    "lvl": 2,
+    "f": 0.308,
+    "L": [
+      {
+        "int": 3.303,
+        "col": "ffefd4",
+        "shadow": true,
+        "vis": true,
+        "parent": "Scene"
+      },
+      {
+        "int": 0,
+        "col": "8090ff",
+        "shadow": false,
+        "vis": true,
+        "parent": "Scene"
+      },
+      {
+        "int": -1.25,
+        "col": "b3f9aa",
+        "shadow": true,
+        "vis": true,
+        "parent": "v7-first-light"
+      }
+    ]
+  },
+  "G1_L2_fresh": {
+    "lvl": 2,
+    "f": 0.308,
+    "L": [
+      {
+        "int": 3.303,
+        "col": "ffefd4",
+        "shadow": true,
+        "vis": true,
+        "parent": "Scene"
+      },
+      {
+        "int": 0,
+        "col": "8090ff",
+        "shadow": false,
+        "vis": true,
+        "parent": "Scene"
+      }
+    ]
+  }
+}

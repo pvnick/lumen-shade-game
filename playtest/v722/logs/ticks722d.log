@@ -1,0 +1,19 @@
+L1 Crossing {"marks":[{"src":"onSundialMark","a":["Crossing",0.31],"t":0.3102,"ct":null}],"starts":[],"osc":[],"sfx":[]}
+L1 Clear {"marks":[{"src":"onSundialMark","a":["Clear",0.41],"t":0.4102,"ct":null}],"starts":[],"osc":[],"sfx":[]}
+L1 East Ridge {"marks":[{"src":"onSundialMark","a":["East Ridge",0.47],"t":0.4702,"ct":null}],"starts":[],"osc":[],"sfx":[]}
+L1 Lee {"marks":[{"src":"onSundialMark","a":["Lee",0.49],"t":0.4902,"ct":null}],"starts":[],"osc":[],"sfx":[]}
+L1 Go {"marks":[{"src":"onSundialMark","a":["Go",0.52],"t":0.5202,"ct":null}],"starts":[],"osc":[],"sfx":[]}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+Error [TypeError]: Cannot read properties of null (reading 'createAnalyser')
+    at evaluate (evaluate at file:///workspace/lumen-playtest/scripts7/ticks722d.mjs:81:21, <anonymous>:2:21)
+    at #evaluate (file:///workspace/lumen-playtest/scripts/node_modules/puppeteer-core/lib/puppeteer/cdp/ExecutionContext.js:416:19)
+    at async ExecutionContext.evaluate (file:///workspace/lumen-playtest/scripts/node_modules/puppeteer-core/lib/puppeteer/cdp/ExecutionContext.js:302:16)
+    at async IsolatedWorld.evaluate (file:///workspace/lumen-playtest/scripts/node_modules/puppeteer-core/lib/puppeteer/cdp/IsolatedWorld.js:104:16)
+    at async CdpFrame.evaluate (file:///workspace/lumen-playtest/scripts/node_modules/puppeteer-core/lib/puppeteer/api/Frame.js:364:20)
+    at async CdpPage.evaluate (file:///workspace/lumen-playtest/scripts/node_modules/puppeteer-core/lib/puppeteer/api/Page.js:809:16)
+    at async file:///workspace/lumen-playtest/scripts7/ticks722d.mjs:81:13
+
+Node.js v24.22.1

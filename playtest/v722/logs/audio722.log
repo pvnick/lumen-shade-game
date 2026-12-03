@@ -1,0 +1,55 @@
+before Play { ac: 0, starts: 0 }
+API {"keys":["music","sfx","audioShade","sfxLog","v7"],"cand":{"sfx":"function","music":{"volume":0.6,"muted":false,"ready":true,"ctxState":"running","ctx":{"__tap":"obj"},"out":{"__tapped":true},"ambience":{"world":"first-light","loaded":"arr2","failed":"arr0","active":"arr1","gains":"obj","targetGain":0.3,"duck":0.78,"duckedGain":0.234},"dayTrack":{"world":"first-light","source":"first-light","loaded":"arr3","failed":"arr0","active":"arr1","gains":"obj"},"levels":{"day":0.567,"night":0,"shade":0,"bus":1,"lowpassHz":18000,"drone":0,"shadeIn":0,"master":0.36,"ambience":0.249,"ambienceDuck":0.78,"ambienceDuckLive":0.853,"daySource":"first-light"},"onChange":"fn","setWorld":"fn","start":"fn","update":"fn","setVolume":"fn","toggleMute":"fn","apply":"fn","setAmbienceDuck":"fn","setDayInsert":"fn","_s":0},"v7":{"info":{"origin":"arr2","drainMul":1.5,"rules":"obj","startLamp":"Dawn Shrine","startCheck":"obj","movers":"arr10","zones":"arr11","braziers":"arr0","eclipse":null,"evilSun":"obj"},"evilAt":"fn","expAt":"fn","evalAt":"fn","lightAt":"fn","enabled":"fn","near":"fn","expAtTime":"fn","makeExpAt":"fn","fx":{"origin":"arr2","lamps":"arr6","rooms":"arr4","roomAt":"fn","shutters":"arr0","gazes":"arr1","gaze":"obj","eclipse":null,"eclipseWindows":"arr0","moonpetals":"arr0","evil":"obj","expAt":"fn"},"v7fx":{"T":"obj","quality":"high","base":"assets/v7/","low":false,"time":"obj","tex":"obj","umbral":"obj","_tick":"arr0","_cool":"obj"},"counterSun":{"object":"obj","update":"fn","setRoom":
+starts 118 unique 17 {"buf:2.00s/48000":15,"":21,"/audio/ambience/first-light.mp3":1,"/audio/shade.mp3":1,"/audio/music/first-light.mp3":1,"/audio/night.mp3":1,"/audio/sfx/footstep-stone.mp3":34,"/audio/sfx/footstep-grass.mp3":28,"buf:1.00s/48000":6,"/audio/sfx/jump.mp3":2,"/audio/sfx/land.mp3":1,"/audio/sfx/lever.mp3":1,"/audio/sfx/open.mp3":2,"/audio/sfx/bell.mp3":1,"/audio/sfx/death.mp3":1,"/audio/sfx/rekindle.mp3":1,"/audio/sfx/level-solved.mp3":1}
+fetches 52 [
+  'audio/day.mp3',
+  'audio/night.mp3',
+  'audio/shade.mp3',
+  'audio/ambience/vale.mp3',
+  'audio/music/vale.mp3',
+  'audio/sfx/footstep-grass.mp3',
+  'audio/sfx/footstep-stone.mp3',
+  'audio/sfx/footstep-wood.mp3',
+  'audio/sfx/footstep-crystal.mp3',
+  'audio/sfx/footstep-cloud.mp3',
+  'audio/sfx/jump.mp3',
+  'audio/sfx/land.mp3',
+  'audio/sfx/lever.mp3',
+  'audio/sfx/lever.mp3',
+  'audio/sfx/bell.mp3',
+  'audio/sfx/crystal-turn.mp3',
+  'audio/sfx/beam-hit.mp3',
+  'audio/sfx/lamp-rest.mp3',
+  'audio/sfx/warn.mp3',
+  'audio/sfx/death.mp3'
+]
+acCreates [ { t: 5618, state: 'running', name: 'AudioContext' } ] htmlPlay 0 recSize 1674693 meter 1405
+marks [
+  'title idle (no Play yet)',
+  'play clicked',
+  'start linger at Dawn Shrine (beds only)',
+  'hold E rest at Dawn Shrine',
+  'end rest',
+  'walk (footsteps)',
+  'wade splash (push at brook wall)',
+  'walk (footsteps)',
+  'brook jump',
+  'log jump',
+  'latch',
+  'walk through pasture gate',
+  'rest at Stile Lamp',
+  'end rest',
+  'ink (umbral) drink',
+  'out of ink',
+  'bell',
+  'evil sun burn (west lane)',
+  'dead',
+  'dead panel shown',
+  'rekindled',
+  'finale: walk to First Bloom',
+  'won',
+  'mute',
+  'unmute',
+  'end'
+]
+ERRS ["warn: THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.","warn: THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed."]

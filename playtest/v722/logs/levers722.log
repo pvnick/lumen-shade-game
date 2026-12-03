@@ -1,0 +1,4 @@
+L1_latch {"lvl":1,"used":{"sfx":"latch","label":"Pasture Gate (open)","pos":[21002.4,59.5]},"sfx":["latch","open"],"starts":[],"dt":0}
+L2_rootbell {"lvl":2,"used":{"sfx":"lever","label":"ring the root-bell","pos":[21992,168]},"sfx":["lever"],"starts":[],"dt":0}
+L6_dawnlever {"lvl":6,"used":{"sfx":"none","label":"Terrace Brazier 1 (lit)","pos":[25992,92]},"sfx":[],"starts":[],"dt":0}
+wrote /workspace/lumen-playtest/v722/l1/levers722.json

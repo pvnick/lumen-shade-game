@@ -1,0 +1,50 @@
+{
+ "events": [
+  [
+   "lever.mp3",
+   40.587
+  ],
+  [
+   "open.mp3",
+   40.928
+  ],
+  [
+   "open.mp3",
+   54.421
+  ],
+  [
+   "bell.mp3",
+   53.333
+  ],
+  [
+   "death.mp3",
+   59.648
+  ],
+  [
+   "rekindle.mp3",
+   61.131
+  ],
+  [
+   "level-solved.mp3",
+   63.499
+  ],
+  [
+   "jump.mp3",
+   33.568
+  ],
+  [
+   "jump.mp3",
+   37.077
+  ],
+  [
+   "land.mp3",
+   34.304
+  ]
+ ],
+ "spec_lever_s": 0.35,
+ "spec_bell_s": 1.1,
+ "lever_to_open_s": 0.341,
+ "bell_to_open_s": 1.088,
+ "W0": 4.452000000000001,
+ "music_t": 4.597
+}

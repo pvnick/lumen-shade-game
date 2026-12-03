@@ -1,0 +1,11 @@
+{
+  "level": 6,
+  "id": 6,
+  "n": 3,
+  "levers": [],
+  "ev": [],
+  "allSfx": [
+    "none"
+  ]
+}
+all levels [{"i":1,"id":1,"items":[{"sfx":"latch","label":"Open Pasture Gate"}]},{"i":2,"id":2,"items":[{"sfx":"lever","label":"ring the root-bell"}]},{"i":3,"id":3,"items":[]},{"i":4,"id":4,"items":[{"sfx":"lever","label":"turn the prism"},{"sfx":"lever","label":"aim the heart prism"}]},{"i":5,"id":5,"items":[]},{"i":6,"id":6,"items":[]},{"i":7,"id":7,"items":[]},{"i":8,"id":8,"items":[{"sfx":"lever","label":"turn the prism to the anchor"}]}]
