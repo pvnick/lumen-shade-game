@@ -1,0 +1,77 @@
+{
+  "tag": "before",
+  "perf": {
+    "start-low": {
+      "calls": 81,
+      "tris": 151487
+    },
+    "canopy-meadow-low": {
+      "calls": 37,
+      "tris": 148747
+    },
+    "canopy-bloom-low": {
+      "calls": 47,
+      "tris": 135343
+    },
+    "side-meadow-low": {
+      "calls": 34,
+      "tris": 148741
+    },
+    "trunk-low": {
+      "calls": 35,
+      "tris": 129319
+    },
+    "trunk-behind-low": {
+      "calls": 78,
+      "tris": 150731
+    },
+    "start-mobile": {
+      "calls": 97,
+      "tris": 167800
+    },
+    "canopy-meadow-mobile": {
+      "calls": 53,
+      "tris": 165060
+    },
+    "canopy-bloom-mobile": {
+      "calls": 63,
+      "tris": 151656
+    },
+    "side-meadow-mobile": {
+      "calls": 50,
+      "tris": 165054
+    },
+    "trunk-mobile": {
+      "calls": 51,
+      "tris": 145632
+    },
+    "trunk-behind-mobile": {
+      "calls": 94,
+      "tris": 167044
+    },
+    "start-high": {
+      "calls": 114,
+      "tris": 317884
+    },
+    "canopy-meadow-high": {
+      "calls": 72,
+      "tris": 317902
+    },
+    "canopy-bloom-high": {
+      "calls": 76,
+      "tris": 304140
+    },
+    "side-meadow-high": {
+      "calls": 69,
+      "tris": 317896
+    },
+    "trunk-high": {
+      "calls": 64,
+      "tris": 295500
+    },
+    "trunk-behind-high": {
+      "calls": 115,
+      "tris": 320264
+    }
+  }
+}

@@ -67,13 +67,13 @@ Y is up; origins sit at the base centre (trees: trunk base). Moving parts are ch
 | Tree_Elder_C | 9.5 x 15.7 x 9.4 | 10104 | 2 |
 | Tree_Elder_C_LOD1 | 9.2 x 15.3 x 9.1 | 2829 | 2 |
 
-### lumen-trees.glb (874 KB)
+### lumen-trees.glb (719 KB)
 | node | size W x H x D (m) | tris | draw calls (primitives) |
 |---|---|---|---|
 | Tree_Oak_A | 4.3 x 7.3 x 4.6 | 6265 | 2 |
-| Tree_Oak_A_LOD1 | 4.0 x 7.2 x 4.2 | 2004 | 2 |
+| Tree_Oak_A_LOD1 | 4.0 x 7.2 x 4.2 | 3242 | 2 |
 | Tree_Oak_B | 4.1 x 9.4 x 4.2 | 3505 | 2 |
-| Tree_Oak_B_LOD1 | 4.0 x 9.2 x 4.0 | 1226 | 2 |
+| Tree_Oak_B_LOD1 | 4.0 x 9.2 x 4.0 | 2274 | 2 |
 | Tree_Gloom | 6.7 x 11.5 x 6.4 | 6557 | 1 |
 | Tree_Gloom_LOD1 | 6.7 x 11.5 x 6.4 | 1967 | 1 |
 

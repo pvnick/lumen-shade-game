@@ -59,6 +59,36 @@ def lod(o, ratio, suffix='_LOD1'):
     c.select_set(True); bpy.ops.object.modifier_apply(modifier='dec')
     return c
 
+def lod_tree(o, bark_ratio, leaf_ratio, suffix='_LOD1'):
+    """Decimate bark and leaves separately. A single collapse ratio over-crushes the thin
+    trunk (Tree_Oak_A at 0.32 left the LOD1 trunk as disconnected shards) while barely
+    reducing the already-large leaf cards."""
+    c = o.copy(); c.data = o.data.copy(); c.name = o.name + suffix; c.data.name = c.name
+    bpy.context.scene.collection.objects.link(c)
+    for x in bpy.data.objects: x.select_set(False)
+    c.select_set(True); bpy.context.view_layer.objects.active = c
+    # separate by material -> bark and leaves as loose objects, then decimate each
+    bpy.ops.mesh.separate(type='MATERIAL') if False else None
+    bpy.ops.object.mode_set(mode='EDIT')
+    bpy.ops.mesh.separate(type='MATERIAL')
+    bpy.ops.object.mode_set(mode='OBJECT')
+    parts = [x for x in bpy.context.selected_objects]
+    for p in parts:
+        mat = p.data.materials[0].name if p.data.materials else ''
+        ratio = leaf_ratio if 'Leaves' in mat else bark_ratio
+        m = p.modifiers.new('dec', 'DECIMATE'); m.ratio = ratio; m.use_collapse_triangulate = True
+        bpy.context.view_layer.objects.active = p
+        for x in bpy.data.objects: x.select_set(False)
+        p.select_set(True); bpy.ops.object.modifier_apply(modifier='dec')
+        if 'Leaves' in mat: geometric_normals(p)
+    for x in bpy.data.objects: x.select_set(False)
+    for p in parts: p.select_set(True)
+    bpy.context.view_layer.objects.active = parts[0]
+    if len(parts) > 1: bpy.ops.object.join()
+    out = bpy.context.view_layer.objects.active
+    out.name = o.name + suffix; out.data.name = out.name
+    return out
+
 def tris(o): return sum(len(p.vertices) - 2 for p in o.data.polygons)
 
 def load_img(path):
@@ -186,18 +216,44 @@ def pack_trees():
     for src, name, r in spec:
         o = import_asset(f'{QN}/{src}.gltf', name, center=False); lift_vcol(o, 0.45)
         # origin at trunk base: keep source pivot x/y (trunk), only drop to ground
-        roots.append(o); roots.append(lod(o, r)); 
+        # geometric leaf normals (same fix as foliage pack): source custom normals
+        # point up/out, so a raised camera lights every card as a pale sun-facing slab
+        geometric_normals_leaves(o)
+        # split-decimate: keep ~58% of the bark (solid trunk) and ~60% of the leaves
+        roots.append(o); roots.append(lod_tree(o, min(0.62, r + 0.28), 0.60));
     # restyle: dreamy painterly bark (Neon), teal-sage leaves, the gloom tree goes violet-ash
     for m in bpy.data.materials:
         if m.name.startswith('Bark_NormalTree') or m.name.startswith('Bark_TwistedTree'): swap_basecolor(m, f'{DT}/bark.png'); set_tint(m, (1.0, 0.96, 1.0))
         if m.name.startswith('Bark_DeadTree'): set_tint(m, (0.62, 0.55, 0.72))
-        if m.name.startswith('Leaves_NormalTree'): swap_basecolor(m, RS + '/Leaves_Oak_Dream.png'); m['lumen_emissive'] = [0.08, 0.12, 0.09]
+        if m.name.startswith('Leaves_NormalTree'): swap_basecolor(m, RS + '/Leaves_Oak_Dream.png'); m['lumen_emissive'] = [0.035, 0.05, 0.035]
         if m.name.startswith('Leaves_TwistedTree'): swap_basecolor(m, RS + '/Leaves_Elder_Dream.png'); m['lumen_emissive'] = [0.06, 0.12, 0.12]
     # two files so each stays well under the 3 MB Worker upload limit after base64 (see INTEGRATION.md)
     elder = [r for r in roots if r.name.startswith('Tree_Elder')]
     rest = [r for r in roots if not r.name.startswith('Tree_Elder')]
     export('lumen-trees-elder', elder)
     export('lumen-trees', rest)
+
+def geometric_normals_leaves(o):
+    """Recompute geometric normals on leaf-material faces only (bark keeps its source normals).
+    Oak canopies shipped with upward-biased custom normals (mean nrm.y +0.59 vs face -0.19),
+    so a raised camera lit the whole crown as a pale grey-white slab."""
+    # separate, fix leaves, join back
+    for x in bpy.data.objects: x.select_set(False)
+    o.select_set(True); bpy.context.view_layer.objects.active = o
+    bpy.ops.object.mode_set(mode='EDIT')
+    bpy.ops.mesh.separate(type='MATERIAL')
+    bpy.ops.object.mode_set(mode='OBJECT')
+    parts = [x for x in bpy.context.selected_objects]
+    for p in parts:
+        mat = p.data.materials[0].name if p.data.materials else ''
+        if 'Leaves' in mat: geometric_normals(p)
+    for x in bpy.data.objects: x.select_set(False)
+    for p in parts: p.select_set(True)
+    bpy.context.view_layer.objects.active = parts[0]
+    if len(parts) > 1: bpy.ops.object.join()
+    out = bpy.context.view_layer.objects.active
+    out.name = o.name; out.data.name = o.name
+    return out
 
 def geometric_normals(o):
     """2026-11-30 polish: drop the source's custom split normals (they point 'up'/'out of the bush'). With

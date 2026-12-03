@@ -19,7 +19,7 @@ tools/post.mjs            gltf-transform post (tints, webp, meshopt):  node post
 ```
 | pack | size | triangles | contents |
 |---|---|---|---|
-| lumen-trees.glb | 874 KB | 21.5k | Tree_Oak_A/B, Tree_Gloom (+ _LOD1 each) |
+| lumen-trees.glb | 719 KB | 23.8k | Tree_Oak_A/B, Tree_Gloom (+ _LOD1 each) |
 | lumen-trees-elder.glb | 1.24 MB | 38k | Tree_Elder_A/B/C (+ _LOD1 each, ~2.8k tris) |
 | lumen-foliage.glb | 822 KB | 10.5k | bushes, fern, plants, grass, flowers, clover, mushrooms, rocks, pebbles, stepping stones |
 | lumen-village.glb | 1.60 MB | 52k | Cottage_Small (4x4 m walls), Cottage_Medium (6x5), Cottage_Long (6x4), Cottage_Wide (6x6), Cottage_Large (8x6), Wagon, Crate, Fence, Barrel, Stall, Bench, Lantern_Wall, Banner, Bucket, Crate_Apples, Vine_Hang_A/B |

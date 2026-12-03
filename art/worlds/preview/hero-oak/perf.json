@@ -1,0 +1,235 @@
+{
+  "note": "Start and oak views on 7714cb6+0001..0007 (p7714 / a2e4357) with the shared lumen-trees.glb. after = rebuilt Tree_Oak_A/B LOD1 bark + geometric leaf normals + darker Leaves_Oak_Dream + lower leaf emissive. Draw calls unchanged in every view. Tris +23528 on Low/Mobile (all oaks use LOD1) and +18766 on High (only distant oaks use the denser LOD1 bark).",
+  "pack": {
+    "before_kb": 874,
+    "after_kb": 719,
+    "tris_pack_before": 21500,
+    "tris_pack_after": 23810,
+    "Tree_Oak_A_LOD1_tris": {
+      "before": 2004,
+      "after": 3242
+    },
+    "Tree_Oak_B_LOD1_tris": {
+      "before": 1226,
+      "after": 2274
+    }
+  },
+  "views": {
+    "canopy-bloom-high": {
+      "before": {
+        "calls": 76,
+        "tris": 304140
+      },
+      "after": {
+        "calls": 76,
+        "tris": 322906
+      },
+      "dCalls": 0,
+      "dTris": 18766
+    },
+    "canopy-bloom-low": {
+      "before": {
+        "calls": 47,
+        "tris": 135343
+      },
+      "after": {
+        "calls": 47,
+        "tris": 158871
+      },
+      "dCalls": 0,
+      "dTris": 23528
+    },
+    "canopy-bloom-mobile": {
+      "before": {
+        "calls": 63,
+        "tris": 151656
+      },
+      "after": {
+        "calls": 63,
+        "tris": 175184
+      },
+      "dCalls": 0,
+      "dTris": 23528
+    },
+    "canopy-meadow-high": {
+      "before": {
+        "calls": 72,
+        "tris": 317902
+      },
+      "after": {
+        "calls": 72,
+        "tris": 336668
+      },
+      "dCalls": 0,
+      "dTris": 18766
+    },
+    "canopy-meadow-low": {
+      "before": {
+        "calls": 37,
+        "tris": 148747
+      },
+      "after": {
+        "calls": 37,
+        "tris": 172275
+      },
+      "dCalls": 0,
+      "dTris": 23528
+    },
+    "canopy-meadow-mobile": {
+      "before": {
+        "calls": 53,
+        "tris": 165060
+      },
+      "after": {
+        "calls": 53,
+        "tris": 188588
+      },
+      "dCalls": 0,
+      "dTris": 23528
+    },
+    "side-meadow-high": {
+      "before": {
+        "calls": 69,
+        "tris": 317896
+      },
+      "after": {
+        "calls": 69,
+        "tris": 336662
+      },
+      "dCalls": 0,
+      "dTris": 18766
+    },
+    "side-meadow-low": {
+      "before": {
+        "calls": 34,
+        "tris": 148741
+      },
+      "after": {
+        "calls": 34,
+        "tris": 172269
+      },
+      "dCalls": 0,
+      "dTris": 23528
+    },
+    "side-meadow-mobile": {
+      "before": {
+        "calls": 50,
+        "tris": 165054
+      },
+      "after": {
+        "calls": 50,
+        "tris": 188582
+      },
+      "dCalls": 0,
+      "dTris": 23528
+    },
+    "start-high": {
+      "before": {
+        "calls": 114,
+        "tris": 317884
+      },
+      "after": {
+        "calls": 114,
+        "tris": 336650
+      },
+      "dCalls": 0,
+      "dTris": 18766
+    },
+    "start-low": {
+      "before": {
+        "calls": 81,
+        "tris": 151487
+      },
+      "after": {
+        "calls": 81,
+        "tris": 175015
+      },
+      "dCalls": 0,
+      "dTris": 23528
+    },
+    "start-mobile": {
+      "before": {
+        "calls": 97,
+        "tris": 167800
+      },
+      "after": {
+        "calls": 97,
+        "tris": 191328
+      },
+      "dCalls": 0,
+      "dTris": 23528
+    },
+    "trunk-behind-high": {
+      "before": {
+        "calls": 115,
+        "tris": 320264
+      },
+      "after": {
+        "calls": 115,
+        "tris": 339030
+      },
+      "dCalls": 0,
+      "dTris": 18766
+    },
+    "trunk-behind-low": {
+      "before": {
+        "calls": 78,
+        "tris": 150731
+      },
+      "after": {
+        "calls": 78,
+        "tris": 174259
+      },
+      "dCalls": 0,
+      "dTris": 23528
+    },
+    "trunk-behind-mobile": {
+      "before": {
+        "calls": 94,
+        "tris": 167044
+      },
+      "after": {
+        "calls": 94,
+        "tris": 190572
+      },
+      "dCalls": 0,
+      "dTris": 23528
+    },
+    "trunk-high": {
+      "before": {
+        "calls": 64,
+        "tris": 295500
+      },
+      "after": {
+        "calls": 64,
+        "tris": 314266
+      },
+      "dCalls": 0,
+      "dTris": 18766
+    },
+    "trunk-low": {
+      "before": {
+        "calls": 35,
+        "tris": 129319
+      },
+      "after": {
+        "calls": 35,
+        "tris": 152847
+      },
+      "dCalls": 0,
+      "dTris": 23528
+    },
+    "trunk-mobile": {
+      "before": {
+        "calls": 51,
+        "tris": 145632
+      },
+      "after": {
+        "calls": 51,
+        "tris": 169160
+      },
+      "dCalls": 0,
+      "dTris": 23528
+    }
+  }
+}

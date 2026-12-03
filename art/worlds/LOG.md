@@ -39,3 +39,7 @@ Moved stale driftHedgeW onto the south-bank 6×5 m plateau so the existing merge
 
 ## 2026-12-02 evening - L1 ridge gate (LD af78c98) -> patch 0007
 act3RidgeGate (24x9 m, windows [[0, 0.52]]) is merged into the existing umbralBand (0 extra draw calls) and dissolves for f>0.52 via setF/inDayWindows. Cloud front 16 m / 32 s verified (veil already follows len). Shots and perf in preview/ridge-gate/. See patches/l1-orbit-7714cb6/README.md.
+
+
+## 2026-12-03 morning - L1 hero oak (playtest 8c) -> patch 0008
+Rebuilt Tree_Oak_A/B_LOD1 bark from High with shape-preserving simplify so Mobile/Low trunks stay a solid tube (old DECIMATE 0.32 had shredded the thin trunk). Geometric leaf normals + darker Leaves_Oak_Dream + lower leaf emissive so a raised camera reads green foliage, not a pale grey-white slab. 0 extra draw calls; start-view tris +23.5k Low/Mobile, +18.8k High. Pack 874 KB → 719 KB. Shots and perf in preview/hero-oak/. See patches/l1-orbit-7714cb6/README.md.
