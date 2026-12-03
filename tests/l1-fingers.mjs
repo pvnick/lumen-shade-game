@@ -347,6 +347,19 @@ async function main() {
       out.skipped = !W.cine.active && W.cine.done;
       return out;
     }, OX);
+    // walking past a hero oak (even slowly) never stirs it; standing still still does, after ~3 s
+    const WK = await C.page.evaluate((OX) => {
+      const G = __game, out = {};
+      for (const sp of [0.8, 1.5, 2.8, 3.3, 4.5]) {
+        G.enter(1); G.hideCard(); G.setTime(0.3); G.meter = 100; G.step(1 / 30, 3);
+        G.teleport(OX - 2.5, G.groundAt(OX - 2.5, 100) + 0.05, 100); G.step(1 / 30, 6);
+        G.teleport(OX - 4, G.groundAt(OX - 4, 96) + 0.05, 96); G.P.vel.set(0, 0, 0);
+        let stirred = false; for (let i = 0; i < Math.round(24 / sp * 30) && !stirred; i++) { G.P.pos.z += sp / 30; G.step(1 / 30, 1); stirred = G.world.fingers.state().some(q => q.st !== 'idle'); }
+        out['walk' + sp] = stirred;
+      }
+      return out;
+    }, OX);
+    check(Object.values(WK).every(v => v === false), `walking past the spine oak never stirs it, even at 0.8 m/s (${JSON.stringify(WK)})`);
     check(S.armedBefore === false, 'fingers are asleep before the Stile (Act 1 shadows are just shadows)');
     check(S.started === true, 'reaching the Stile Lamp starts the cutscene');
     check(S.lockedMove < 0.05, `Foto is held still during the cutscene (moved ${S.lockedMove.toFixed(3)} m)`);

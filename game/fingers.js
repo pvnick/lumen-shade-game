@@ -705,6 +705,8 @@ export function createShadeFingers(K, w, cfg) {
   }
 
   let lastOpts = {};
+  let lastPos = null, fotoSpeed = 0;
+  const IDLE_SPEED = 0.6;   // m/s: below this (about 10% stick) Foto counts as standing still
   function setState(s, st) {
     const prev = s.st;
     if (st === 'retract') s.from = s.cur;
@@ -717,6 +719,14 @@ export function createShadeFingers(K, w, cfg) {
     lastOpts = opts;
     uni.uTime.value += dt;
     const lx = P.pos.x - OX, lz = P.pos.z - OZ;
+    // Foto's horizontal speed (smoothed over ~0.15 s): linger only builds while he is idling, never while he walks past
+    if (dt > 0) {
+      let inst = lastPos ? Math.hypot(lx - lastPos[0], lz - lastPos[1]) / dt : 0;
+      if (inst > 20) inst = 0;   // a teleport / respawn, not a walk
+      fotoSpeed += (inst - fotoSpeed) * Math.min(1, dt / 0.15);
+      lastPos = [lx, lz];
+    }
+    const idling = fotoSpeed < IDLE_SPEED;
     if (!armed && opts.arm) armed = true;
     let dirty = false;
     for (const s of sources) {
@@ -729,7 +739,7 @@ export function createShadeFingers(K, w, cfg) {
       const canLinger = armed && opts.alive && !safe && opts.evilUp !== false;
       s.t += dt;
       if (s.st === 'idle') {
-        if (canLinger && near) s.lingerT = (s.lingerT || 0) + dt; else s.lingerT = Math.max(0, (s.lingerT || 0) - dt * 1.5);
+        if (canLinger && near && idling) s.lingerT = (s.lingerT || 0) + dt; else s.lingerT = Math.max(0, (s.lingerT || 0) - dt * 1.5);   // moving (or away, or safe) decays the timer, so stop-and-go never adds up
         if (s.lingerT >= T.linger) { s.lingerT = 0; s.aim = [lx, lz]; setState(s, 'stir'); if (opts.onStir) opts.onStir(s, !hintShown); hintShown = true; }
       } else if (s.st === 'stir') {
         s.p = s.t / T.stir;
@@ -832,6 +842,7 @@ export function createShadeFingers(K, w, cfg) {
   }
 
   function reset() {
+    lastPos = null; fotoSpeed = 0;
     for (const s of sources) { s.st = 'idle'; s.t = 0; s.p = 0; s.lingerT = 0; s.target = null; s.aim = null; s.from = null; s.cur = s.rest; setGeo(s, s.restGeo); }
     armed = false; cine = null; wisps.visible = false; uni.uA.value = baseA; uni.uEdge.value = 0.55; flush();
   }

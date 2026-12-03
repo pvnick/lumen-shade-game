@@ -123,7 +123,7 @@ export function attachL1Fingers(K, w, def) {
         K.colCyl(rx, rz, 0.42 * STONE_R, ry - 0.2, ry + 0.42 * STONE_H, { surface: 'stone' });
       }
     }
-    K.colCyl(x, z, s.trunk[2], y, y + 6, { noCam: true, surface: 'bark' });
+    K.colCyl(x, z, s.trunk[2], y, y + 6, { noCam: true, camPull: true, surface: 'bark' });
   }
   const runtime = createShadeFingers(K, w, {
     origin: def.origin,

@@ -509,7 +509,7 @@ function box(x, y0, z, w, h, d, m, yaw = 0, o = {}) {
   if (o.mesh === false) return null;
   return mesh(o.tex ? boxGeo(w, h, d) : BOXG, m, x, y0 + h / 2, z, o.tex ? 1 : w, o.tex ? 1 : h, o.tex ? 1 : d, yaw, o.cast !== false);
 }
-function colCyl(x, z, r, y0, y1, o = {}) { cyls.push({ x, z, r, y0, y1, climb: !!o.climb, climbTop: o.climbTop ?? y1, surface: o.surface || null, noCam: !!o.noCam }); }
+function colCyl(x, z, r, y0, y1, o = {}) { cyls.push({ x, z, r, y0, y1, climb: !!o.climb, climbTop: o.climbTop ?? y1, surface: o.surface || null, noCam: !!o.noCam, camPull: !!o.camPull }); }
 function occSph(x, y, z, r, sy, t) { occ.push({ type: 'sph', x, y, z, r, sy, t }); }
 
 const batches = {};
@@ -2194,7 +2194,13 @@ if (typeof document !== 'undefined') document.addEventListener('pointerdown', e 
   if (state === 'play' && W.cine && W.cine.active && (e.pointerType === 'touch' || touch.isTouch || isTouch)) W.cine.skip = true;
 }, true);
 // l1-shade-fingers: the Stile sequence (lamp card -> cutscene -> shade line) owns the message area while it runs
-function stileSeqBusy() { return !!(W.cine && W.cine.busy && W.cine.busy()); }
+function stileSeqBusy() {
+  if (!W.cine) return false;
+  if (W.cine.busy && W.cine.busy()) return true;
+  // the Stile lamp card (before the cutscene) is the only message while it is up
+  const pc = promptCtrl.state;
+  return !!(pc && pc.id === 'tut_lamp' && !W.cine.done && CINE_OK && W.cine.enabled !== false);
+}
 function stileSeqOwns(lamp) {
   return !!(W.cine && lamp && lamp.name === W.cine.lamp && (stileSeqBusy() || (!W.cine.done && CINE_OK && W.cine.enabled !== false)));
 }
@@ -3395,6 +3401,7 @@ function updateHUD(sky, lampNear) {
   // /MOBILE v6.4
 }
 
+let camTrunkD = 1e3;
 const camTmp = new V3(), camLook = new V3(), nudgeDir = new V3(), _ringN = new V3(0, 1, 0), _ringZ = new V3(0, 0, 1);
 function animateFoto(dt, spd) {
   // pick Foto's clip from the game state (all clips are in place; the game moves him)
@@ -3535,6 +3542,26 @@ function animate(dt) {
   // The live follow ray also skips those cyls so Crestwatch and other x=0 posts cannot pull the camera in.
   // Other cyls (trees) stay out of the live ray — canopy levels would otherwise collapse the follow distance.
   for (const c of cyls) { if (c.noCam) continue; }
+  // l1-shade-fingers: hero-oak trunks (noCam, so the old rule never saw them) pull the follow camera in when the line from Foto
+  // to the camera runs through the trunk, so Foto stays in view while the hand closes. Eased on the way out so it never pops.
+  {
+    let dT = Infinity;
+    for (const c of cyls) {
+      if (!c.camPull) continue;
+      const ox = tgt.x - c.x, oz = tgt.z - c.z, dx = off.x, dz = off.z, a2 = dx * dx + dz * dz, R = c.r + 0.35;
+      if (a2 < 1e-6) continue;
+      const bq = ox * dx + oz * dz, cq = ox * ox + oz * oz - R * R;
+      if (cq <= 0) continue;                       // Foto is hugging the trunk: nothing to pull in for
+      const disc = bq * bq - a2 * cq; if (disc < 0) continue;
+      const t = (-bq - Math.sqrt(disc)) / a2;
+      if (t < 0 || t > dist) continue;
+      const yy = tgt.y + off.y * t; if (yy < c.y0 - 0.5 || yy > c.y1) continue;
+      dT = Math.min(dT, t - 0.4);
+    }
+    const goal = isFinite(dT) ? Math.max(1.6, dT) : 1e3;
+    if (goal < camTrunkD) camTrunkD = goal; else camTrunkD = Math.min(goal, camTrunkD + 4 * Math.min(dt, 0.05)); if (!cyls.some(c => c.camPull)) camTrunkD = 1e3;
+    if (camTrunkD < dist) dist = camTrunkD;
+  }
   if (CAPTURE) dist = captureCamDist(tgt, off, dist);
   const want = tgt.clone().addScaledVector(off, dist);
   const camFloor = activeTerrain ? activeTerrain.groundAt(want.x, want.z) + 0.45 : 0.4;
