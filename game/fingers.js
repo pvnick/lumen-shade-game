@@ -322,6 +322,7 @@ function buildFingerBez(out, f, e, bow, latSign, dir, w0, obst, ignore, sh, full
   return true;
 }
 export function buildHand2(out, P, obst) {
+  if (P.none) return out;   // l1-two-sun-shade: a hand with no resting shade of its own (the hedges: their normal shade is the sun-driven baseline)
   const sh = P.shade ?? 0;
   const a = P.palmLen, b = P.palmW, back = P.back ?? 0.9;
   buildLobe(out, P.cx, P.cz, (phi) => {
@@ -389,7 +390,7 @@ function lerpBez(A, B, k) { return { tips: A.tips.map((t, i) => [t[0] + (B.tips[
 export function lerpHand(A, B, k) {
   const L = (x, y) => x + (y - x) * k;
   let dd = B.dir - A.dir; while (dd > Math.PI) dd -= 2 * Math.PI; while (dd < -Math.PI) dd += 2 * Math.PI;
-  return { ...A, dir: A.dir + dd * k, palmLen: L(A.palmLen, B.palmLen), palmW: L(A.palmW, B.palmW), back: L(A.back ?? 0.9, B.back ?? 0.9), splay: L(A.splay, B.splay), fw: L(A.fw, B.fw),
+  return { ...A, none: !!(A.none && k <= 0), grab: null, dir: A.dir + dd * k, palmLen: L(A.palmLen, B.palmLen), palmW: L(A.palmW, B.palmW), back: L(A.back ?? 0.9, B.back ?? 0.9), splay: L(A.splay, B.splay), fw: L(A.fw, B.fw),
     curl: L(A.curl, B.curl), midCurl: L(A.midCurl || 0, B.midCurl || 0), lens: A.lens.map((v, i) => L(v, B.lens[i])),
     full: L(A.full || 1, B.full || 1), cm: (A.cm || B.cm) ? [0, 1, 2, 3, 4].map(i => L((A.cm && A.cm[i]) ?? 1, (B.cm && B.cm[i]) ?? 1)) : null,
     tight: !!(A.tight || B.tight), rcap: !!(A.rcap || B.rcap), bez: (A.bez || B.bez) ? ((k > 0.985 && !B.bez) || (k <= 0 && !A.bez) ? null : lerpBez(A.bez || curlSpec(A), B.bez || curlSpec(B), k)) : null, stop: B.stop || A.stop || null,
@@ -613,7 +614,7 @@ export function createShadeFingers(K, w, cfg) {
   // ---- grab poses (hand params), all built by the same buildHand2 from the source's rest hand
   const baseDist = (R) => R.palmLen * 0.78;
   function stirPose(s, tgt) {
-    const R = s.rest, dx = tgt[0] - R.cx, dz = tgt[1] - R.cz, d = Math.hypot(dx, dz), dir = Math.atan2(dz, dx);
+    const R = s.rest.grab || s.rest, dx = tgt[0] - R.cx, dz = tgt[1] - R.cz, d = Math.hypot(dx, dz), dir = Math.atan2(dz, dx);
     const reach = Math.max(1.2, d - baseDist(R));
     // the hand opens around Foto: index / ring fingers pass beside him, the middle finger stops short of him
     const splay = Math.min(R.maxSplay ?? 1.15, Math.max(R.splay, 2 * Math.asin(Math.min(0.95, 1.15 / reach))));   // maxSplay: l1-two-sun-shade hedge hands (narrow corridor), unset for every oak
@@ -622,7 +623,7 @@ export function createShadeFingers(K, w, cfg) {
     return { ...R, dir, splay, lens, fw: Math.max(R.fw * 1.18, 0.2 * pass), curl: Math.max(R.curl, 0.55), midCurl: 0, shade: 0.9 };
   }
   function closePose(s, tgt) {
-    const R = s.rest, dx = tgt[0] - R.cx, dz = tgt[1] - R.cz, d = Math.hypot(dx, dz), dir = Math.atan2(dz, dx);
+    const R = s.rest.grab || s.rest, dx = tgt[0] - R.cx, dz = tgt[1] - R.cz, d = Math.hypot(dx, dz), dir = Math.atan2(dz, dx);
     const reach = Math.max(1.2, d - baseDist(R));
     // The closed hand (concept L1-D): the SAME five fingers, no separate pool. They fan out of the palm with lit grass
     // between them, then every finger curls in toward the spot Foto stands on: the middle finger runs to him, index / ring
@@ -643,7 +644,7 @@ export function createShadeFingers(K, w, cfg) {
     // concept L1-B: one broad pool at the oak flowing into five tapering claw fingers (same family as the spine reach),
     // aimed down the oak -> Foto line. Every finger is given more length than the ground allows; the tight fit stops each
     // one exactly at the edge of the lamp's light.
-    const R = s.rest, dx = tgt[0] - R.cx, dz = tgt[1] - R.cz, d = Math.hypot(dx, dz), dir = Math.atan2(dz, dx);
+    const R = s.rest.grab || s.rest, dx = tgt[0] - R.cx, dz = tgt[1] - R.cz, d = Math.hypot(dx, dz), dir = Math.atan2(dz, dx);
     const reach = Math.max(1.2, d - baseDist(R));
     const lens = [0.9, 0.97, 1.0, 0.97, 0.9].map(k => (reach + 2.5) * k);
     // five DISTINCT claws: narrower than the gameplay reach, more splay, so lit grass shows between them; they stay broad
@@ -884,7 +885,7 @@ export function createShadeFingers(K, w, cfg) {
       return out;
     },
     parts() { return sources.map(s => ({ id: s.zone, src: s.id, tris: s.ftris, moving: s.st !== 'idle' && s.st !== 'cool' })); },
-    rest(id) { const s = sources.find(q => q.id === id); return s ? { key: s.restKey || null, dir: s.rest.dir, cx: s.rest.cx, cz: s.rest.cz, lens: s.rest.lens.slice(), palmLen: s.rest.palmLen, tris: s.restGeo.tris.length / 6 } : null; },
+    rest(id) { const s = sources.find(q => q.id === id); return s ? { key: s.restKey || null, dir: s.rest.dir, cx: s.rest.cx, cz: s.rest.cz, lens: s.rest.lens.slice(), palmLen: s.rest.palmLen, tris: s.restGeo.tris.length / 6, tips: (s.restGeo.tips || []).length / 2 } : null; },
     refreshRest() { let n = 0; for (const s of sources) if (refreshRest(s)) n++; if (n) flush(); return n; },
     state() { return sources.map(s => ({ id: s.id, st: s.st, t: +s.t.toFixed(2), linger: +(s.lingerT || 0).toFixed(2), tris: s.geo.tris.length / 6 })); },
   };

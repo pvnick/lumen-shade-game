@@ -51,37 +51,37 @@ export function restPose(s) {
   return { ...s.rest, cx, cz, shade: 0, ignore: s.trunk ? [`${s.id}_trunk`, `${s.id}_rock`] : null };
 }
 
-// l1-two-sun-shade: every object-attached L1 shade (hero oaks, the act3N wall hand, the three hedge hands) rests along
-// the two-sun offset o of its own spot (two-sun.js). The hand stays rooted at its trunk / face; o turns it and sets its
-// length. Authored poses are the reference for a sun 45 deg up (|o| = oRef = 1 m per m): lens scale = |o| / oRef,
-// clamped to `scale`. When the suns cast almost nothing (|o| below `blend`[0], or presence < minPres at night) the hand
-// eases back to its authored pose, so it never spins on a vanishing vector. Quantised (qDeg, qScale) so a rest hand is
-// rebuilt only when it visibly moves. Hedge hands (Paul, Dec 3 4:57 PM: the flower bushes reach "just like the trees")
-// rest as five-finger hands about the size of Art's 0003 hedge hands, rooted at the corridor face; a finger that would
-// point into the bushes is stopped by the hedge obstacle, so on the sunlit face only the palm (inside the bushes' own
-// footprint shade) shows. gates: 'follow' (Paul's "all shade") or 'authored' (keep introOak / act3S / act3N as the
-// tutorial gates were drawn) — Level Designer's call, see the two-sun report.
+// l1-two-sun-shade: every object-attached L1 shade (hero oaks, the act3N wall hand, the three hedge hands) is NORMAL shade at
+// rest (Paul, Dec 3 5:55 PM: "All shade should be normal except when you get close it should start to extend tendrils").
+//   oaks / act3N: a soft projected patch attached at the base: the crown's shadow, an ellipse of radius `r` centred
+//     `h * |o|` from the trunk along the two-sun offset o of its spot (two-sun.js), i.e. forward reach  a = r + h * |o|  (capped
+//     at maxLen), the patch itself r wide, `back` behind the trunk. No fingers (lens 0). It is the same lobe the palm is built
+//     from, so the drawn patch IS the drain zone. Below `blend` |o| (sun overhead, night) it is a round patch around the trunk
+//     and keeps the authored heading, so it never spins on a vanishing vector. Heading quantised to qDeg and length to qLen so a
+//     rest hand is rebuilt only when it visibly moves.
+//   hedges: no resting patch of their own (`none`): their normal shade is the sun-driven baseline (hedgeSunShade), which also
+//     drains, so the linger hand adds nothing visible on top of it until it reaches.
+// The authored five-finger hand rides along as `grab`: stir / close / hold are built from it (same five fingers, same reach),
+// and lerpHand morphs the patch into it, so the tendrils grow out of the resting shade and fold back into it.
 export const L1_TWO_SUN_REST = {
-  oRef: 1.0, scale: [0.55, 1.45], blend: [0.12, 0.35], minPres: 0.05, qDeg: 2, qScale: 0.04,
-  gates: 'follow', gateIds: ['introOak', 'act3S', 'act3N'],
-  hedgeHand: { palmLen: 0.9, palmW: 1.5, back: 1.3, splay: 0.5, fw: 0.9, maxSplay: 0.8, lens: [2.0, 2.4, 2.6, 2.4, 2.0], curl: 1.2 },
+  blend: [0.12, 0.35], minPres: 0.05, qDeg: 2, qLen: 0.25, maxLen: 9,
+  crown: { oak: { h: 4.6, r: 2.3 }, wall: { h: 2.4, r: 1.5 } },   // oak: Tree_Oak at scale 1.45 is ~6.5 m tall, crown centre ~4.6 m; act3N: the ~3 m standing stone
+  hedgeHand: { palmLen: 0.9, palmW: 1.5, back: 1.3, splay: 0.5, fw: 0.9, maxSplay: 0.8, lens: [2.0, 2.4, 2.6, 2.4, 2.0], curl: 1.2 },   // reach shape of a hedge hand (grab)
 };
 const smooth01 = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 // tw: { o, pres } from twoSunAt for the source's spot -> { key, pose }
 export function sunRest(src, tw, cfg = L1_TWO_SUN_REST) {
   const A = restPose(src);
-  if (src.sun === false || (cfg.gates === 'authored' && cfg.gateIds.includes(src.id))) return { key: 'authored', pose: A };
-  const base = src.kind === 'hedge' ? { ...A, ...cfg.hedgeHand } : A;
-  const L = Math.hypot(tw.o[0], tw.o[1]);
-  const k = tw.pres < cfg.minPres ? 0 : smooth01(cfg.blend[0], cfg.blend[1], L);
-  if (k <= 0) return { key: 'authored', pose: A };
-  let dd = Math.atan2(tw.o[1], tw.o[0]) - base.dir;
+  if (src.sun === false) return { key: 'authored', pose: A };
+  if (src.kind === 'hedge') return { key: 'none', pose: { ...A, ...cfg.hedgeHand, none: true, grab: { ...A, ...cfg.hedgeHand } } };
+  const C = src.kind === 'wall' ? cfg.crown.wall : cfg.crown.oak;
+  const L = tw.pres < cfg.minPres ? 0 : Math.hypot(tw.o[0], tw.o[1]);
+  const k = smooth01(cfg.blend[0], cfg.blend[1], L);
+  let dd = Math.atan2(tw.o[1], tw.o[0]) - A.dir;
   while (dd > PI) dd -= 2 * PI; while (dd < -PI) dd += 2 * PI;
-  const q = cfg.qDeg * PI / 180;
-  const di = Math.round((base.dir + dd * k) / q), dir = di * q;
-  const sc = Math.min(cfg.scale[1], Math.max(cfg.scale[0], L / cfg.oRef));
-  const si = Math.round((1 + (sc - 1) * k) / cfg.qScale), scale = si * cfg.qScale;
-  return { key: `${di}|${si}|${base.cx},${base.cz}|${base.palmLen},${base.palmW},${base.fw},${base.splay}`, pose: { ...base, dir, lens: base.lens.map(v => v * scale) } };
+  const q = cfg.qDeg * PI / 180, di = Math.round((A.dir + dd * k) / q), dir = di * q;
+  const li = Math.round(Math.min(cfg.maxLen, C.r + C.h * L) / cfg.qLen), a = li * cfg.qLen;
+  return { key: `${di}|${li}`, pose: { ...A, dir, palmLen: a, palmW: C.r, back: Math.max(1.0, Math.min(C.r, a * 0.5)), splay: 0.3, lens: [0, 0, 0, 0, 0], curl: 0, grab: A } };
 }
 
 // Places the tutorial teaches Foto to stand still: lamps (4.5 m ward), sun patches, puzzle waits, latch/bell.

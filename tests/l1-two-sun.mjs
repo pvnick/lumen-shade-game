@@ -133,7 +133,7 @@ async function main() {
         for (const s of L1.L1_FINGER_SOURCES) {
           const [cx, cz] = s.trunk || s.origin, tw = TS.twoSunAt(pres, def, cx, cz), r = F.rest(s.id), L = Math.hypot(...tw.o);
           let d = r.dir - Math.atan2(tw.o[1], tw.o[0]); while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
-          T.rest[s.id] = { dirErrDeg: +(Math.abs(d) * 180 / Math.PI).toFixed(1), L: +L.toFixed(2), key: r.key };
+          T.rest[s.id] = { dirErrDeg: +(Math.abs(d) * 180 / Math.PI).toFixed(1), L: +L.toFixed(2), key: r.key, tips: r.tips, tris: r.tris, lensMax: Math.max(...r.lens) };
         }
         const drawn = F.drawnTris(); let k = 0, maxErr = 0;
         for (const part of F.parts()) { const z = W.v7.zones.list.find(q => q.id === part.id); for (let i = 0; i < z.shape.tris.length; i++, k++) maxErr = Math.max(maxErr, Math.abs(z.shape.tris[i] - drawn[k])); }
@@ -181,8 +181,10 @@ async function main() {
       if (T.pt || +f >= 0.248) check(T.pt && Math.abs(T.liveRate + T.shadeRule) <= 1.5 && T.status === 'shade', `f ${f}: Foto standing in it loses the shade rate (~${T.shadeRule} per second) (${T.liveRate} in 1 s after the evil extra ${T.evilExtra}; status ${T.status})`);
       check(Math.abs(T.wallRate + 50) < 0.01, `f ${f}: inside a hedge wall the wall rate only, no double drain (${T.wallRate})`);
       check(T.holdHits === 0, `f ${f}: hold spots by the hedges never read baseline shade (${T.holdHits} hits)`);
-      const restBad = Object.entries(T.rest).filter(([id, r]) => r.key !== 'authored' && r.L > 0.35 && r.dirErrDeg > 1.5);
+      const restBad = Object.entries(T.rest).filter(([id, r]) => r.key !== 'authored' && r.key !== 'none' && r.L > 0.35 && r.dirErrDeg > 1.5);
       check(restBad.length === 0, `f ${f}: every sun-driven rest hand points along its two-sun offset (${JSON.stringify(Object.fromEntries(Object.entries(T.rest).map(([k, r]) => [k, r.dirErrDeg])))})`);
+      check(Object.values(T.rest).every(r => r.tips === 0 && (r.lensMax === 0 || r.tris === 0)), `f ${f}: every L1 hand at rest is a normal shade patch: no fingertips, finger lengths 0 (${JSON.stringify(Object.fromEntries(Object.entries(T.rest).map(([k, r]) => [k, r.tips + '/' + r.tris])))} tips/tris)`);
+      check(['hedgeShadeS', 'hedgeShadeN', 'driftHedgeShade'].every(id => T.rest[id].tris === 0), `f ${f}: the hedge linger hands add no resting shade of their own (the baseline is the shade)`);
       check(T.bufErr < 1e-3 && T.bufN > 1000, `f ${f}: GPU buffer == zone triangles after the rest hands moved (err ${T.bufErr})`);
     }
     const t13 = R.times['0.13'], t40 = R.times['0.4'];
