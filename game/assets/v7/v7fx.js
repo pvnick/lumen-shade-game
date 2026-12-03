@@ -166,6 +166,10 @@ export class V7FX {
     const on = { value: 1 }, uF = { value: 0 };
     const uni = { ...this.umbral, ...this._fogU(), uOn: on, uH: { value: h }, uF };
     if (o.swell === false) uni.uSwell = { value: 0 };   // e.g. the front: its position already includes the rule's eclipse push
+    if (o.palette) {   // per-level look (L1 shade fingers: deep grey-green shade, no lilac rim)
+      if (o.palette.ink != null) uni.uInkCol = { value: new T.Color(o.palette.ink) };
+      if (o.palette.rim != null) uni.uRimCol = { value: new T.Color(o.palette.rim) };
+    }
     const slabMat = new T.ShaderMaterial({ uniforms: uni, fog: true,
       vertexShader: /* glsl */`
         uniform float uSwell; uniform float uOn; uniform float uH; uniform float uF;

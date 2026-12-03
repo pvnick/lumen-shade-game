@@ -769,6 +769,8 @@ async function main() {
           while (G.state === 'play') {
             const dx = tx - P.pos.x, dz = tz - P.pos.z, d = Math.hypot(dx, dz);
             if (d < 0.75 && (s.type !== 'climb' || P.pos.y > ty - 0.6) && (s.type !== 'drop' || P.pos.y < ty + 0.5)) break;
+            // l1-shade-fingers: the Stile cutscene holds Foto; a touch player taps Jump to skip it
+            if (G.world.cine && G.world.cine.active) { T.move.x = 0; T.move.y = 0; T.jumpQueued = true; tick(); continue; }
             stick(dx, dz);
             if (s.type === 'jump' && P.ground && (!jumped || stuck > 8)) { T.jumpQueued = true; jumped = true; }
             tick();

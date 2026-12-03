@@ -59,6 +59,8 @@ document.getElementById('playBtn')?.addEventListener('click', earlyPlayClick);
 document.getElementById('levelsBtn')?.addEventListener('click', earlyLevelsClick);
 addEventListener('keydown', earlyKeyDown);
 const params = new URLSearchParams(location.search);
+// l1-shade-fingers: level cutscenes play in normal sessions; test / capture harness flags (?fast / ?norender / ?capture) skip them unless ?cine
+const CINE_OK = !(params.has('fast') || params.has('norender') || params.has('capture')) || params.has('cine');
 // ?capture: deterministic video-capture mode (fixed 1/30 s steps driven by __game.frame); inert for normal players
 const CAPTURE = params.has('capture');
 // ?fast / ?norender: test-only playtest hooks (OFF by default; zero behavior/perf change for normal players)
@@ -1881,6 +1883,7 @@ addEventListener('keydown', e => {
     if (state === 'start' && !isMenuOpen()) { e.preventDefault(); startGame(V7_LEVEL ?? firstUnsolved(), { defer: true }); return; }
     if (state === 'levelwon') press('confirm');
     else if (state === 'dead' && deadT > deadUiT() && !isMenuOpen()) press('confirm');
+    else if (state === 'play' && W.cine && W.cine.active) press('confirm');   // l1-shade-fingers: Enter skips a cutscene
   }
   if (e.code === 'KeyE' && state === 'play') { press('rest'); input.restHeld = true; }
   if (e.code === 'KeyF' && state === 'play') press('interact');
@@ -1909,9 +1912,9 @@ touch.mount(mobileApi);
 
 // ---------------------------------------------------------------- post-processing + quality
 const GradeShader = {
-  uniforms: { tDiffuse: { value: null }, uDark: { value: 0 }, uDesat: { value: 0 } },
+  uniforms: { tDiffuse: { value: null }, uDark: { value: 0 }, uDesat: { value: 0 }, uTint: { value: [0.38, 0.26, 0.62] }, uDesatTint: { value: [0.82, 0.76, 0.96] } },   // l1-shade-fingers: per-level shade tint (def.shadeLook)
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float uDark; uniform float uDesat; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float uDark; uniform float uDesat; uniform vec3 uTint; uniform vec3 uDesatTint; varying vec2 vUv;
   void main(){
     vec3 c = texture2D(tDiffuse, vUv).rgb;
     float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
@@ -1922,10 +1925,10 @@ const GradeShader = {
     c += vec3(0.07, 0.045, 0.0) * hi;                // golden highlights
     c = mix(vec3(l), c, 1.12);
     float l2 = dot(c, vec3(0.2126, 0.7152, 0.0722));
-    c = mix(c, vec3(l2) * vec3(0.82, 0.76, 0.96), clamp(uDesat, 0.0, 0.85));
+    c = mix(c, vec3(l2) * uDesatTint, clamp(uDesat, 0.0, 0.85));
     vec2 q = vUv - 0.5; float v = smoothstep(0.9, 0.25, length(q * vec2(1.15, 1.0)));
     c *= mix(0.7, 1.0, v);
-    c = mix(c, c * vec3(0.38, 0.26, 0.62), clamp(uDark, 0.0, 1.0) * (1.0 - v * 0.45));
+    c = mix(c, c * uTint, clamp(uDark, 0.0, 1.0) * (1.0 - v * 0.45));
     gl_FragColor = vec4(c, 1.0);
   }`,
 };
@@ -2885,6 +2888,9 @@ function update(dt) {
     touch.consume();
     return;
   }
+  // l1-shade-fingers: a level cutscene (W.cine) freezes Foto, owns the camera, and any confirm / use / jump skips it
+  const cineOn = !!(W.cine && W.cine.active);
+  if (cineOn && (consume('confirm') | consume('interact') | consume('jump') | consume('rest'))) { W.cine.skip = true; input.restHeld = false; }
   if (consume('confirm')) {
     if (state === 'levelwon') { goNextLevel(); endFrame(); return; }
     if (state === 'dead' && deadT > deadUiT() && !isMenuOpen()) respawn();
@@ -2910,11 +2916,12 @@ function update(dt) {
   }
   if (waiting) { P.vel.x = 0; P.vel.z = 0; }
   const nearInterNow = (state === 'play' && !introHold) ? nearestInter() : null;
-  const doInteract = state === 'play' && !introHold && (consume('interact') || (nearInterNow && !nearLamp(P.pos) && consume('rest')));
+  const doInteract = state === 'play' && !introHold && !cineOn && (consume('interact') || (nearInterNow && !nearLamp(P.pos) && consume('rest')));
   if (doInteract && nearInterNow) { const it = nearInterNow; it.use(); if (it.say) flashHint(it.say(), 2.5); if (it.sfx !== 'none') sfx(it.sfx || 'use'); cameraNudge(it.nudgePos || it.pos, 0.85, 0.25); for (let i = 0; i < 26; i++) { const a = rand() * 6.28, sp = rr(0.8, 2.6); embers.emit(it.pos.x, it.pos.y + 1.2, it.pos.z, Math.cos(a) * sp, rr(1, 3), Math.sin(a) * sp, rr(0.4, 0.9), 0.08, 0.02, 1, C(3, 2.4, 1), C(2.6, 1.6, 0.6)); } }
-  promptCtrl.tick(dt, state !== 'play' || introHold || isMenuOpen());
+  promptCtrl.tick(dt, state !== 'play' || introHold || isMenuOpen() || cineOn);   // l1-shade-fingers: lesson cards wait out the cutscene
   if (W.def) W.def.tick(W, K, introHold ? 0 : simDt, clockT, introHold ? 0 : dt);
-  if (state === 'play' && !introHold && !resting && !waiting) updatePlayer(simDt);
+  if (state === 'play' && !introHold && !resting && !waiting && !cineOn) updatePlayer(simDt);
+  else if (cineOn) { P.vel.x = 0; P.vel.z = 0; }
   if (waterSplashT > 0) waterSplashT = Math.max(0, waterSplashT - (introHold ? 0 : simDt));
   if (!waterFaceContact) waterSplashArmed = true;
   waterFaceContact = false;
@@ -2923,7 +2930,26 @@ function update(dt) {
   // V7 ENGINE
   const v7LightInfo = (!lampNear && W.v7 && W.v7.lightInfoAt) ? W.v7.lightInfoAt(P.pos, clockT) : null;
   const v7SafeLight = !!(v7LightInfo && v7LightInfo.safe);
-  const v7Zone = (!lampNear && !v7SafeLight && W.v7 && W.v7.zoneAt) ? W.v7.zoneAt(P.pos, clockT, W.sw) : null;
+  let v7Zone = (!lampNear && !v7SafeLight && W.v7 && W.v7.zoneAt) ? W.v7.zoneAt(P.pos, clockT, W.sw) : null;
+  // l1-shade-fingers: Stile cutscene + linger hands. The live hit is the same triangle list the fingers mesh draws.
+  if (W.cine && state === 'play' && !introHold) {
+    if (!W.cine.done && !W.cine.active && CINE_OK && W.cine.enabled !== false
+      && ((lampNear && lampNear.name === W.cine.lamp) || (W.def && W.def.origin && P.pos.z - W.def.origin[1] > 84 && P.pos.z - W.def.origin[1] < 90))) W.cine.start();
+    W.cine.tick(dt);
+  }
+  if (W.fingers) {
+    const lzF = P.pos.z - ((W.def && W.def.origin) ? W.def.origin[1] : 0);
+    const armNow = (W.cine && W.cine.done) || (!(W.cine && CINE_OK && W.cine.enabled !== false) && lzF > 84);
+    W.fingers.tick(introHold ? 0 : simDt, P, {
+      alive: state === 'play' && !introHold && !(W.cine && W.cine.active), lamp: !!lampNear, resting: resting || waiting,
+      evilUp: sky.isDay, arm: armNow,
+      onStir: (s, first) => { if (first) flashHint('The shade is reaching for Foto. Keep moving!', 3); sfx('creep'); },
+    });
+    if (!v7Zone && !lampNear && !v7SafeLight && state === 'play') {
+      const fid = W.fingers.dynHitWorld(P.pos.x, P.pos.z);
+      if (fid) v7Zone = { hit: 'shade', staticWall: false, zoneId: 'fingers:' + fid };
+    }
+  }
   const v7Ecl = !!(W.v7 && W.v7.eclipseAt && W.v7.eclipseAt(clockT));
   let v7Sun = sunExposure(P.pos) * (W.v7 && W.v7.light ? W.v7.light.goodIntensity : 1);
   if (v7Ecl) v7Sun = Math.min(v7Sun, W.v7.eclipseCap ?? 0.55);
@@ -2961,7 +2987,7 @@ function update(dt) {
       else if (!restIsHeld() && !isTouch) stopSunSkip('released', null, false);
     }
   } else if (waiting && !lampNear && !(v7SafeLight && v7LightInfo && v7LightInfo.value > 0.62)) waiting = false;
-  if (state === 'play' && !introHold) {
+  if (state === 'play' && !introHold && !cineOn) {
     refillSfxT = Math.max(0, refillSfxT - simDt);
     const inGoalNow = !!(W.inGoalGlow && W.inGoalGlow(P.pos));
     const onCanopyFloor = W.def?.id === 'elder-canopy' && P.pos.y < 2.0 && !P.climbing && !lampNear && !resting;
@@ -3226,12 +3252,19 @@ function updateHUD(sky, lampNear) {
   const S = { sun: ['☀ SUNLIGHT', '#ffd34d'], dapple: ['❋ DAPPLED LIGHT', '#b9f27a'], shade: ['☾ DEEP SHADE', '#c58cff'], lamp: ['✦ LAMPLIGHT', '#ffb35c'] }[hudStatus];
   ui.status.textContent = S[0]; ui.status.style.color = S[1];
   const inShadeFx = state === 'play' && !isIntroHold() && !inGoal;
-  const vigAmt = inShadeFx ? clamp(shadeAmt * (0.65 + 0.35 * (1 - meter / 100)) + (hudStatus === 'shade' ? 0.15 : 0), 0, 1) : 0;
-  const desatAmt = inShadeFx ? clamp(shadeAmt * (0.55 + 0.35 * (1 - meter / 100)), 0, 0.78) : 0;
+  // l1-shade-fingers: a level can soften / recolour the shade feedback (def.shadeLook). L1: the field keeps its colour,
+  // only the shade on the ground is grey-green; the edge vignette (green-black, stronger as the meter falls) carries the warning.
+  const SL = W.def && W.def.shadeLook;
+  const vigAmt = inShadeFx ? clamp(shadeAmt * (0.65 + 0.35 * (1 - meter / 100)) + (hudStatus === 'shade' ? 0.15 : 0), 0, 1) * (SL ? SL.vig : 1) : 0;
+  const desatAmt = inShadeFx ? clamp(shadeAmt * (0.55 + 0.35 * (1 - meter / 100)), 0, 0.78) * (SL ? SL.desat : 1) : 0;
   ui.vig.style.opacity = vigAmt;
+  const vigBg = SL ? SL.vigBg : '';
+  if (ui.vig._bg !== vigBg) { ui.vig.style.background = vigBg; ui.vig._bg = vigBg; }
   canvas.style.filter = (quality !== 'high' && desatAmt > 0.02) ? `saturate(${(1 - desatAmt * 0.6).toFixed(2)})` : '';
   if (grade) {
-    grade.uniforms.uDark.value = inShadeFx ? clamp(shadeAmt * (0.55 + 0.45 * (1 - meter / 100)), 0, 1) : 0;
+    grade.uniforms.uDark.value = inShadeFx ? clamp(shadeAmt * (0.55 + 0.45 * (1 - meter / 100)), 0, 1) * (SL ? SL.dark : 1) : 0;
+    grade.uniforms.uTint.value = SL ? SL.tint : GradeShader.uniforms.uTint.value;
+    grade.uniforms.uDesatTint.value = SL ? SL.desatTint : GradeShader.uniforms.uDesatTint.value;
     grade.uniforms.uDesat.value = desatAmt;
   }
   const cardUp = isIntroHold() || cardVisible();
@@ -3279,6 +3312,7 @@ function updateHUD(sky, lampNear) {
         : `${L.act} ${L.rest}: wait here (hold ${L.rest} to skip)`;
     ui.prompt.textContent = deadBanner || (it ? `${L.act} ${L.use}: ${it.label()}` : (lampNear && state === 'play' && !cardUp ? lampWaitPrompt : sunSkipPrompt));
     showLampArrow = !deadBanner && !it && needLampSkip && !!nearL;
+    if (W.cine && W.cine.active) { ui.prompt.textContent = L.touch ? 'Tap Jump to skip' : 'Space / Enter / E: skip'; showLampArrow = false; }   // l1-shade-fingers
     ui.dist.textContent = `${W.def.name} · ${W.def.goalName}: ${Math.round(Math.hypot(P.pos.x - W.goal.x, P.pos.z - W.goal.z))} m · ${L.touch ? 'Menu for levels' : 'R: restart · L: levels'}`;
   }
   if (ui.lampArrowWrap) {
@@ -3416,6 +3450,12 @@ function animate(dt) {
     lbGlow.material.opacity = 0.8 * fade * pulse;
   } else if (lampBeacon.visible) lampBeacon.visible = false;
   // camera
+  if (W.cine && W.cine.active && W.cine.cam) {   // l1-shade-fingers: cutscene camera
+    camera.position.lerp(W.cine.cam.pos, Math.min(1, dt * 3.5));
+    camera.lookAt(W.cine.cam.look);
+    sky.position.copy(camera.position);
+    return;
+  }
   const tgt = camTmp.set(P.pos.x, P.pos.y + 1.0, P.pos.z);
   const off = new V3(Math.sin(camYaw) * Math.cos(camPitch), Math.sin(camPitch), Math.cos(camYaw) * Math.cos(camPitch));
   let dist = camDist;

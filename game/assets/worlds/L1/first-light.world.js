@@ -623,7 +623,10 @@ export function buildWorld(K, w, B, opts = {}) {
   //     gates / clouds / latch are swapped once attachV7 has built them (first tick). Colliders are untouched.
   const wallHook = makeWallHook(K, w, quality);
   w.artWallGeo = wallHook;
-  const wallExtras = makeWallExtras(K, w, quality, { zones: applyL1ArtV714(spec?.zones || w.def?.zones || []), waters: L1_WATERS, edges: waterEdges, origin: [OX, OZ] });
+  // l1-shade-fingers: walls that became shade-finger hands (def zone shape 'tris') lose their ink-reed rim
+  const fingerZoneIds = new Set((w.def?.zones || []).filter(z => z.shape && z.shape.type === 'tris').map(z => z.id));
+  const extrasZones = applyL1ArtV714(spec?.zones || w.def?.zones || []).filter(z => !fingerZoneIds.has(z.id));
+  const wallExtras = makeWallExtras(K, w, quality, { zones: extrasZones, waters: L1_WATERS, edges: waterEdges, origin: [OX, OZ] });
   w.artWallExtra = wallExtras;
   let propsUpgraded = null;
 

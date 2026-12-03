@@ -3,6 +3,7 @@
 // Map convention: 1 cell = 4 m; harness x (along level) -> local +z (north), harness row z -> local x (middle row = 0).
 import { buildWorld as buildFirstLightWorld, L1_THEME } from './assets/worlds/L1/first-light.world.js';
 import { L1_SPEC } from './assets/worlds/L1/L1-data.js';
+import { attachL1Fingers, makeStileCutscene, L1_FINGER_SOURCES } from './l1-fingers.js';
 
 const CELL = 4;
 const OFF = -60;
@@ -610,16 +611,21 @@ const L1_FIRST_LIGHT = {
     {"id": "fences", "height": 2.4, "thick": 0.7, "occlude": false, "color": 8086347, "segments": [[-13, 62, -2.1, 62], [2.1, 62, 13, 62], [-14, 198, -2.2, 198], [2.2, 198, 14, 198]]},
   ],
   zones: [
-    {"id": "umbralIntro", "kind": "wall", "mech": "static", "telegraph": {"lead": 2.75}, "shape": {"type": "box", "x": -2.5, "z": 144, "w": 7, "d": 2.4}},
+    // l1-shade-fingers: umbralIntro / act3UmbralS / act3UmbralN are now shade-finger hands (shape type 'tris', filled in
+    // build() by l1-fingers.js from the same triangles the mesh draws). Drain = ordinary shade (one level, Paul 12/2).
+    {"id": "umbralIntro", "kind": "shade", "mech": "static", "telegraph": {"lead": 2.75}, "shape": {"type": "tris"}},
     {"id": "hedgeS", "kind": "wall", "mech": "static", "telegraph": {"lead": 2.75}, "shape": {"type": "box", "x": -7.5, "z": 167, "w": 9.0, "d": 12.0}},
     {"id": "hedgeN", "kind": "wall", "mech": "static", "telegraph": {"lead": 2.75}, "shape": {"type": "box", "x": 7.5, "z": 167, "w": 9.0, "d": 12.0}},
     {"id": "driftHedgeW", "kind": "wall", "mech": "static", "telegraph": {"lead": 2.75}, "shape": {"type": "box", "x": -8.0, "z": 180.5, "w": 6.0, "d": 5.0}},
     {"id": "driftCloudFront", "kind": "wall", "audioKind": "cloud", "telegraph": {"lead": 2.75}, "mech": {"type": "cloud", "axis": "z", "from": 208, "dir": -1, "speed": 2.0, "len": 16, "period": 32, "phase": 22, "count": 1}, "shape": {"type": "band", "axis": "z"}, "rect": [-14.5, 179.5, 14.5, 206.5]},
-    {"id": "act3UmbralS", "kind": "wall", "mech": "static", "telegraph": {"lead": 2.75}, "shape": {"type": "box", "x": -5.5, "z": 220, "w": 17.0, "d": 2.4}},
-    {"id": "act3UmbralN", "kind": "wall", "mech": "static", "telegraph": {"lead": 2.75}, "shape": {"type": "box", "x": 5.5, "z": 238, "w": 17.0, "d": 2.4}},
+    {"id": "act3UmbralS", "kind": "shade", "mech": "static", "telegraph": {"lead": 2.75}, "shape": {"type": "tris"}},
+    {"id": "act3UmbralN", "kind": "shade", "mech": "static", "telegraph": {"lead": 2.75}, "shape": {"type": "tris"}},
     {"id": "act3RidgeShade", "kind": "shade", "mech": "static", "windows": [[0, 0.52], [0.62, 0.84]], "telegraph": {"lead": 2.75}, "shape": {"type": "box", "x": 0, "z": 230.5, "w": 30.0, "d": 38.0}},
     {"id": "act3RidgeGate", "kind": "wall", "mech": "static", "windows": [[0, 0.52]], "telegraph": {"lead": 2.75}, "shape": {"type": "box", "x": 0, "z": 241, "w": 24.0, "d": 9.0}},
     {"id": "act3LateGate", "kind": "wall", "mech": "static", "windows": [[0.86, 0.925]], "telegraph": {"lead": 2.75}, "shape": {"type": "box", "x": 0, "z": 230.5, "w": 30.0, "d": 38.0}},
+    {"id": "fingersStileOak", "kind": "shade", "mech": "static", "shape": {"type": "tris"}},
+    {"id": "fingersSpineOak", "kind": "shade", "mech": "static", "shape": {"type": "tris"}},
+    {"id": "fingersMeadowOak", "kind": "shade", "mech": "static", "shape": {"type": "tris"}},
     {"id": "act3WestShade", "kind": "shade", "mech": "static", "telegraph": {"lead": 2.75}, "shape": {"type": "box", "x": -8.0, "z": 230.5, "w": 6.0, "d": 38.0}},
   ],
   movers: [
@@ -644,6 +650,12 @@ const L1_FIRST_LIGHT = {
     swap: {},
     organicTint: true,   // Art: burn tint drawn as ragged violet darkening, not a flat magenta 2 m grid (playtest v7.1)
   },
+  // l1-shade-fingers: the remaining wall bands (hedges, drift front, ridge gate) are recoloured lilac -> deep grey-green
+  umbralLook: { ink: 0x18241d, rim: 0x2a3a2c },
+  // l1-shade-fingers: shade feedback without the full-screen violet wash (concept L1-D: the field stays warm, only the
+  // shade is grey-green). Warning comes from a green-black edge vignette that deepens as the meter falls + HUD + hint.
+  shadeLook: { tint: [0.74, 0.8, 0.7], desatTint: [0.92, 0.95, 0.88], dark: 0.55, desat: 0.45, vig: 0.85,
+    vigBg: 'radial-gradient(ellipse at center,rgba(8,18,12,0) 34%,rgba(14,28,20,.55) 72%,rgba(6,14,10,.92) 100%)' },   // re-skin only: the remaining bands (hedges, drift hedge, ridge gate) keep their veils + motes as telegraphs
   suns: {
     good: { intensity: 1, effect: 'charge' },
     evil: {
@@ -668,7 +680,8 @@ const L1_FIRST_LIGHT = {
   events: [
     { id: 'b1_dawn',            once: true, when: { f: 0.08 },                         fx: { birds: 1.0, dread: 0.0, skyHor: 0xffe0c0, counterSunMode: 'faint' } },
     { id: 'b2_first_shade',     once: true, when: { zMin: 68 },                        fx: { lampHint: 'Stile Lamp' } },
-    { id: 'b3_quiet_rise',      once: true, when: { or: [{ f: 0.24 }, { zMin: 84 }] }, fx: { birds: 0.0, birdsFade: 1.5, dread: 0.35, dreadFade: 3.0, skyHor: 0xd6b0c4, fog: 0xaab0be, counterSunMode: 'smudge', announce: false } },
+    { id: 'b3_quiet_rise',      once: true, when: { or: [{ f: 0.24 }, { zMin: 84 }, { lamp: 'Stile Lamp' }] },   // l1-shade-fingers: also the Stile cutscene beat
+      fx: { birds: 0.0, birdsFade: 1.5, dread: 0.35, dreadFade: 3.0, skyHor: 0xd6b0c4, fog: 0xaab0be, counterSunMode: 'smudge', announce: false } },
     { id: 'b4_creeping_dark',   once: true, when: { zMin: 135 },                       fx: { dread: 0.65, dreadFade: 2.0, skyHor: 0xc298b8 } },
     { id: 'b5_gaze_opens',      once: true, when: { zMin: 206 },                       fx: { dread: 0.90, dreadFade: 1.5, skyHor: 0xb682b0, counterSunMode: 'full' } },
     { id: 'b6_relight_resolve', once: true, when: { goal: 'First Bloom' },             fx: { bloomPulse: true, umbralDim: 0.45, birds: 0.35, dread: 0.20, skyHor: 0xf0cfa8, keepCounterSunHorizon: true, counterSunMode: 'faint', audio: 'onRelightResolve' } },
@@ -698,6 +711,11 @@ const L1_FIRST_LIGHT = {
       K.lamp(OX + ld.x, gAt(ld.x, ld.z), OZ + ld.z, ld.kind, ld.name);
     }
     w.goal = { x: OX, y: gAt(0, 254), z: OZ + 254, r: 3.4 };
+
+    // l1-shade-fingers: hero oaks, static hands (zones) + linger hands, and the Stile cutscene
+    const fingersRT = attachL1Fingers(K, w, L1_FIRST_LIGHT);
+    w.cine = makeStileCutscene(K, w, L1_FIRST_LIGHT, fingersRT);
+    w.cine.lamp = 'Stile Lamp';
 
     // Interactables: Pasture Latch (sw 0) and Sluice Bell (sw 1)
     w.inter = w.inter || [];
@@ -791,6 +809,8 @@ const L1_FIRST_LIGHT = {
       [-10.5, 246.0, 5.0, 246.0, 0.85],
       // v7.1.3 LD 5a5fa01: driftHedgeW on the south-bank plateau (solver must loop it)
       [-11, 180.5, -5, 180.5, 2.5],
+      // l1-shade-fingers hero oak trunks
+      ...L1_FINGER_SOURCES.filter(f => f.trunk).map(f => [f.trunk[0], f.trunk[1], f.trunk[0], f.trunk[1], 1.3]),
     ];
     const segDist2 = (px, pz, ax, az, bx, bz) => {
       const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz;
@@ -898,6 +918,8 @@ const L1_FIRST_LIGHT = {
     w.sw = L1_FIRST_LIGHT.swInit();
     if (w._gateCues) w._gateCues.length = 0;
     if (w._pastureHandle) w._pastureHandle.rotation.z = -0.4;
+    if (w.fingers) w.fingers.reset();
+    if (w.cine) w.cine.reset();
   },
   apply() {},
   tick(w, K, dt, t, wallDt) {

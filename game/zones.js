@@ -2,6 +2,7 @@
 // All coordinates are local XZ metres relative to def.origin; every query is pure in (p, t, sw, eclipse).
 import { VALID_TELEGRAPH_KINDS } from './audio-hooks.js';
 import { artModel, artBatchPart, artFitGeo } from './art-hooks.js';
+import { pointInTris, pointInTrisIdx, trisDist } from './fingers.js';
 
 const TWO_PI = Math.PI * 2;
 const DEG2RAD = Math.PI / 180;
@@ -332,6 +333,10 @@ export function evalZoneHit(z, lx, ly, lz, tw, sw, ck, swell, byId, ignoreRect =
       if (st === 'poly') {
         return pointInPoly(lx, lz, s.points, swl) ? z.kind : null;
       }
+      if (st === 'tris') {   // shade-finger hand: the exact triangles the fingers mesh draws (l1-shade-fingers)
+        if (!s.tris || !s.tris.length) return null;
+        return (s.index ? pointInTrisIdx(s.tris, s.index, lx, lz) : pointInTris(s.tris, lx, lz)) ? z.kind : null;
+      }
       if (st === 'height') {
         if (!ignoreRect && !inRect(lx, lz, z.rect, swl)) return null;
         const e = typeof s.elev === 'function' ? s.elev(lx, lz) : ly;
@@ -560,6 +565,11 @@ function evalZoneWallDist(z, lx, ly, lz, tw, sw, ck, swell, byId, ignoreRect = f
         const dRect = (!ignoreRect && z.rect) ? rectDist2D(lx, lz, z.rect, 0) : 0;
         return Math.max(Math.hypot(dRad, dArc), dRect);
       }
+      if (st === 'tris') {
+        if (!s.tris || !s.tris.length) return Infinity;
+        if (s.index) { const b = s.index.bbox; const dx = Math.max(b[0] - lx, 0, lx - b[2]), dz = Math.max(b[1] - lz, 0, lz - b[3]); if (dx > 6 || dz > 6) return Math.hypot(dx, dz); }
+        return trisDist(s.tris, lx, lz);
+      }
       if (st === 'poly' && Array.isArray(s.points) && s.points.length >= 3) {
         let best = Infinity;
         for (let i = 0, j = s.points.length - 1; i < s.points.length; j = i++) {
@@ -712,7 +722,11 @@ export function createZones(K, w, zoneSpecs, origin, ctx, umbralWallBoxes = [], 
   const unitQuadGeo = new THREE.PlaneGeometry(1, 1);
   unitQuadGeo.rotateX(-Math.PI / 2);
   const dummy = new THREE.Object3D();
-  const fx = K.v7fx || null;
+  // Per-level umbral look (l1-shade-fingers): w.def.umbralLook = { ink, rim, veil, motes } re-skins every band on this
+  // level (no purple curtain); other levels keep the shared V7FX look.
+  const fxRaw = K.v7fx || null;
+  const look = w.def && w.def.umbralLook;
+  const fx = (fxRaw && look) ? Object.create(fxRaw, { umbralBand: { value: (rects, o = {}) => fxRaw.umbralBand(rects, { ...o, veil: look.veil ?? o.veil, motes: look.motes ?? o.motes, palette: look }) } }) : fxRaw;
   const staticWallItems = [];
   const umbralVisuals = [];
   const clipWarnings = [];
@@ -723,6 +737,7 @@ export function createZones(K, w, zoneSpecs, origin, ctx, umbralWallBoxes = [], 
   // Build visuals per zone: real V7FX when available, cheap fallback otherwise
   for (const z of list) {
     if (!z.visual) continue;
+    if (z.shape && z.shape.type === 'tris') { z.visKind = 'fingers'; continue; }   // drawn by fingers.js from the same triangles
     const mat = z.kind === 'wall' ? wallMat : shadeMat;
     const s = z.shape;
     const m = z.mech;
