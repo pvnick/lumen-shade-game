@@ -1,0 +1,122 @@
+{
+ "corridor-mobile": {
+  "before": {
+   "calls": 94,
+   "tris": 208124
+  },
+  "after": {
+   "calls": 94,
+   "tris": 231730
+  }
+ },
+ "close-mobile": {
+  "before": {
+   "calls": 98,
+   "tris": 207776
+  },
+  "after": {
+   "calls": 98,
+   "tris": 231382
+  }
+ },
+ "side-mobile": {
+  "before": {
+   "calls": 85,
+   "tris": 206438
+  },
+  "after": {
+   "calls": 85,
+   "tris": 230044
+  }
+ },
+ "drift-mobile": {
+  "before": {
+   "calls": 98,
+   "tris": 223754
+  },
+  "after": {
+   "calls": 98,
+   "tris": 247360
+  }
+ },
+ "corridor-low": {
+  "before": {
+   "calls": 78,
+   "tris": 190371
+  },
+  "after": {
+   "calls": 78,
+   "tris": 214133
+  }
+ },
+ "close-low": {
+  "before": {
+   "calls": 82,
+   "tris": 190023
+  },
+  "after": {
+   "calls": 82,
+   "tris": 213785
+  }
+ },
+ "side-low": {
+  "before": {
+   "calls": 69,
+   "tris": 188685
+  },
+  "after": {
+   "calls": 69,
+   "tris": 212447
+  }
+ },
+ "drift-low": {
+  "before": {
+   "calls": 82,
+   "tris": 206001
+  },
+  "after": {
+   "calls": 82,
+   "tris": 229763
+  }
+ },
+ "corridor-high": {
+  "before": {
+   "calls": 99,
+   "tris": 340473
+  },
+  "after": {
+   "calls": 99,
+   "tris": 395725
+  }
+ },
+ "close-high": {
+  "before": {
+   "calls": 103,
+   "tris": 346171
+  },
+  "after": {
+   "calls": 103,
+   "tris": 401423
+  }
+ },
+ "side-high": {
+  "before": {
+   "calls": 90,
+   "tris": 344833
+  },
+  "after": {
+   "calls": 90,
+   "tris": 400085
+  }
+ },
+ "drift-high": {
+  "before": {
+   "calls": 111,
+   "tris": 359862
+  },
+  "after": {
+   "calls": 111,
+   "tris": 415114
+  }
+ }
+}
