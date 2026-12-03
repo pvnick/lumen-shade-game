@@ -6276,9 +6276,9 @@ export const L1_SPEC = {
         "from": 208,
         "dir": -1,
         "speed": 2.0,
-        "len": 26,
-        "period": 26,
-        "phase": 10,
+        "len": 16,
+        "period": 32,
+        "phase": 22,
         "count": 1
       },
       "shape": {
@@ -6345,6 +6345,27 @@ export const L1_SPEC = {
         "z": 230.5,
         "w": 30.0,
         "d": 38.0
+      }
+    },
+    {
+      "id": "act3RidgeGate",
+      "kind": "wall",
+      "mech": "static",
+      "windows": [
+        [
+          0,
+          0.52
+        ]
+      ],
+      "telegraph": {
+        "lead": 2.75
+      },
+      "shape": {
+        "type": "box",
+        "x": 0,
+        "z": 241,
+        "w": 24.0,
+        "d": 9.0
       }
     },
     {
@@ -6826,24 +6847,34 @@ export const L1_SPEC = {
     {
       "f": 0.31,
       "label": "Crossing",
-      "color": "#ffd98a"
+      "color": "#ffd98a",
+      "go": true
+    },
+    {
+      "f": 0.41,
+      "label": "Clear",
+      "color": "#ffd98a",
+      "go": true
     },
     {
       "f": 0.47,
       "label": "East Ridge",
-      "color": "#ffae6e"
+      "color": "#ffae6e",
+      "go": false
     },
     {
       "f": 0.49,
       "label": "Lee",
       "color": "#c4a6ff",
-      "labelR": 24
+      "labelR": 24,
+      "go": true
     },
     {
       "f": 0.52,
       "label": "Go",
       "color": "#9be8a6",
-      "labelR": 15
+      "labelR": 15,
+      "go": true
     }
   ],
   "rooms": [
@@ -7231,8 +7262,8 @@ export const L1_SPEC = {
         "y": 5.4
       },
       "title": "Drift",
-      "desktop": "A dark front sweeps the drift. Rest in the lit patch ahead, then follow behind it to ring the bell.",
-      "touch": "A dark front sweeps the drift. Rest in the lit patch ahead, then follow behind it to ring the bell.",
+      "desktop": "A dark front sweeps the drift. Rest in the lit patch until the Clear mark on the dial, then jump the ditch and ring the bell.",
+      "touch": "A dark front sweeps the drift. Rest in the lit patch until the Clear mark on the dial, then jump the ditch and ring the bell.",
       "dur": 6.5
     },
     {
@@ -7313,8 +7344,8 @@ export const L1_SPEC = {
         "r": 3.5
       },
       "title": "Lee",
-      "desktop": "Safe here. Wait for the green tick on the dial, then go.",
-      "touch": "Safe here. Wait for the green tick on the dial, then go.",
+      "desktop": "Safe here. The ink ahead lifts on the green tick on the dial. Wait for it, then go.",
+      "touch": "Safe here. The ink ahead lifts on the green tick on the dial. Wait for it, then go.",
       "dur": 5
     }
   ],

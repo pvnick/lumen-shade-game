@@ -194,7 +194,7 @@ async function main() {
       G.keys.KeyW = false;
       const jumpX3 = { end: pos(), maxZ: +jumpMaxZ.toFixed(2), jumped, died: jumpDied, cause: jumpCause, state: G.state, crossedAlive };
 
-      // N3: Hold Rest at f=0.36 on the safe patch stops at Lee 0.49, not the next dawn
+      // N3/N6: Hold Rest at f=0.36 on the safe patch stops 3 s before Clear 0.41 (~0.393), not Lee/dawn
       reset(0.36);
       tp(-2, 184);
       G.step(1 / 30, 8);
@@ -281,11 +281,11 @@ async function main() {
     check(R.jumpX3 && R.jumpX3.jumped && R.jumpX3.crossedAlive && R.jumpX3.maxZ >= 192 && R.jumpX3.state === 'play',
       `N1/N2 ditch jump at x=-3 survives (${JSON.stringify(R.jumpX3)})`);
 
-    const leeF = 0.49, lead = 3 / 160;
-    const stopOk = R.n3 && R.n3.stoppedF != null && Math.abs(R.n3.stoppedF - (leeF - lead)) < 0.03;
-    const notDawn = R.n3 && R.n3.f1 > 0.2 && R.n3.f1 < 0.55;
-    check(R.n3 && R.n3.gap0 > 3 && R.n3.gap0 < 40 && stopOk && notDawn && !R.n3.stillWaiting,
-      `N3 Hold Rest stops at the Lee window, not the next dawn (${JSON.stringify(R.n3)})`);
+    const clearF = 0.41, lead = 3 / 160;
+    const stopOk = R.n3 && R.n3.stoppedF != null && Math.abs(R.n3.stoppedF - (clearF - lead)) < 0.03;
+    const notDawn = R.n3 && R.n3.f1 > 0.2 && R.n3.f1 < 0.46;
+    check(R.n3 && R.n3.gap0 > 3 && R.n3.gap0 < 16 && stopOk && notDawn && !R.n3.stillWaiting,
+      `N3 Hold Rest stops at Clear (~0.393), not Lee or dawn (${JSON.stringify(R.n3)})`);
 
     check(R.n5 && R.n5.firstPush === 1 && R.n5.midCount === 1 && R.n5.secondPush === 2,
       `N5 splash plays once per contact and re-arms after leaving the face (${JSON.stringify(R.n5)})`);

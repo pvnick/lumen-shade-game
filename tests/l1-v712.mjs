@@ -205,21 +205,30 @@ async function main() {
       tp(-12.5, 184);
       out.ditchWest = walk([[-12.5, 194]]);
 
-      // B5: Hold Rest on the L1 safe-light patch (f=0.36, after Crossing, before East Ridge)
+      // B5: Hold Rest on the L1 safe-light patch (f=0.36, after Crossing).
+      // With the Clear mark at 0.41 the skip is only ~4.5 s of sun-time (waiting
+      // timeScale 12), so a fixed 18-frame step can already finish it. Record
+      // that it starts, then that it stops ~3 s before Clear (~0.393), not dawn.
       reset(0.36);
       tp(-2, 184);
       G.step(1 / 30, 8);
       const gap = G.nextGoGap;
       const canSkip = G.canNonLampSunSkip();
       const evs = (G.world.events || (G.world.def && G.world.def.events) || []).length;
-      // Hold Rest (keyboard path: KeyE + restHeld)
       G.keys.KeyE = true;
       if (G.input) G.input.restHeld = true;
       G.press('rest');
-      G.step(1 / 30, 18);
+      let started = false, stoppedF = null;
+      for (let i = 0; i < 120; i++) {
+        G.step(1 / 30, 1);
+        if (G.waiting || G.sunSkip) started = true;
+        if (started && !G.waiting && !G.sunSkip) { stoppedF = G.clockT / G.DAY; break; }
+      }
       out.rest = {
         gap: +(+gap).toFixed(2),
         canSkip,
+        started,
+        stoppedF: stoppedF != null ? +stoppedF.toFixed(4) : null,
         waiting: !!G.waiting,
         sunSkip: !!G.sunSkip,
         eventCount: evs,
@@ -261,8 +270,10 @@ async function main() {
     check(!(westZ >= 192 && R.ditchWest.state === 'play'),
       `B10 west x=-12.5 bypass cannot walk across the ditch (end=${JSON.stringify(R.ditchWest)})`);
 
-    check(R.rest && R.rest.gap > 3 && R.rest.canSkip && R.rest.waiting && R.rest.sunSkip,
-      `B5 Hold Rest on L1 safe patch starts a sun skip (rest=${JSON.stringify(R.rest)})`);
+    const clearLead = 0.41 - 3 / 160;
+    const stopOk = R.rest && R.rest.stoppedF != null && Math.abs(R.rest.stoppedF - clearLead) < 0.03;
+    check(R.rest && R.rest.gap > 3 && R.rest.canSkip && R.rest.started && stopOk && R.rest.stoppedF < 0.46,
+      `B5 Hold Rest on L1 safe patch starts a sun skip and stops at Clear (~0.393) (rest=${JSON.stringify(R.rest)})`);
 
     check(pageErrors.length === 0, `Zero pageerrors (${pageErrors.length}${pageErrors.length ? ': ' + pageErrors[0] : ''})`);
   } finally {
