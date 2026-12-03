@@ -169,7 +169,7 @@ export function buildHand(out, H, obst) {
 // shorter length (tip still rounded) instead of being cut off flat or into a spike.
 const tipWidth = (u, full = 1) => {   // width factor along a finger: broad where it leaves the pool, tapering to a soft point (concept-20)
   if (u >= 1) return 0;
-  if (full !== 1) u = Math.pow(u, 1 / full);   // full > 1: the finger stays broad for longer before the claw taper (closed hand)
+  if (full !== 1) u = Math.pow(u, full);   // full > 1: the finger stays broad for longer before the claw taper (closed hand); < 1: pointier
   return Math.pow(1 - Math.pow(u, 1.35), 0.85) * (1 + 0.08 * Math.sin(u * Math.PI));
 };
 function fingerPath(sx, sz, a, len, curl, ds) {
@@ -247,7 +247,7 @@ export function handFingers(P) {
     const c = Math.cos(P.dir), s = Math.sin(P.dir);
     const bx = P.cx + c * fwd - s * off, bz = P.cz + s * fwd + c * off;
     const a = P.dir + t * P.splay * (at > 0.9 ? 1.3 : 1);         // outer fingers sweep wide, then hook back in
-    const curl = -Math.sign(t) * Math.pow(at, 1.4) * P.curl + (i === 2 ? (P.midCurl || 0) : 0);
+    const curl = -Math.sign(t) * Math.pow(at, 1.4) * P.curl * ((P.cm && P.cm[i]) ?? 1) + (i === 2 ? (P.midCurl || 0) : 0);   // cm: optional per-finger curl multipliers
     const w = (P.ws && P.ws[i]) || P.fw * (1 - 0.14 * at);
     F.push({ bx, bz, a, len: P.lens[i], w, curl });
   }
@@ -303,8 +303,8 @@ export function lerpHand(A, B, k) {
   let dd = B.dir - A.dir; while (dd > Math.PI) dd -= 2 * Math.PI; while (dd < -Math.PI) dd += 2 * Math.PI;
   return { ...A, dir: A.dir + dd * k, palmLen: L(A.palmLen, B.palmLen), palmW: L(A.palmW, B.palmW), back: L(A.back ?? 0.9, B.back ?? 0.9), splay: L(A.splay, B.splay), fw: L(A.fw, B.fw),
     curl: L(A.curl, B.curl), midCurl: L(A.midCurl || 0, B.midCurl || 0), lens: A.lens.map((v, i) => L(v, B.lens[i])),
-    full: L(A.full || 1, B.full || 1),
-    tight: !!(A.tight || B.tight),
+    full: L(A.full || 1, B.full || 1), cm: (A.cm || B.cm) ? [0, 1, 2, 3, 4].map(i => L((A.cm && A.cm[i]) ?? 1, (B.cm && B.cm[i]) ?? 1)) : null,
+    tight: !!(A.tight || B.tight), stop: B.stop || A.stop || null,
     ws: (A.ws || B.ws) ? [0, 1, 2, 3, 4].map(i => L((A.ws && A.ws[i]) || A.fw * (1 - 0.16 * Math.abs(i / 2 - 1)), (B.ws && B.ws[i]) || B.fw * (1 - 0.16 * Math.abs(i / 2 - 1)))) : null };
 }
 
@@ -511,13 +511,15 @@ export function createShadeFingers(K, w, cfg) {
   function closePose(s, tgt) {
     const R = s.rest, dx = tgt[0] - R.cx, dz = tgt[1] - R.cz, d = Math.hypot(dx, dz), dir = Math.atan2(dz, dx);
     const reach = Math.max(1.2, d - baseDist(R));
-    // ONE continuous shadow (concept L1-D), no separate pool: the five fingers themselves run on past Foto, stay broad
-    // (full > 1) where he stands, flank him and hook in below him. Index / ring / middle are wide and close to each other
-    // around his spot, the outer two sweep wide and curl in, and only the tips thin out into claws.
-    const L = reach + 4.8, k = R.fw / 1.55;
-    const lens = [L * 0.92, L, L * 1.04, L, L * 0.92];
-    return { ...R, dir, splay: 0.38, lens, ws: [1.1, 2.5, 3.4, 2.5, 1.1].map(v => v * k), fw: R.fw, full: 1.9,
-      curl: Math.max(2.4, R.curl + 0.4), midCurl: 0, palmLen: R.palmLen + 0.6, palmW: R.palmW * 1.2, shade: 0.35 };
+    // The closed hand (concept L1-D): the SAME five fingers, no separate pool. They fan out of the palm with lit grass
+    // between them, then every finger curls in toward the spot Foto stands on: the middle finger runs to him, index / ring
+    // swing wide and hook back in over him, the outer two sweep widest and hook in below. The tips converge and overlap
+    // right around / just below Foto, so the ground he stands on is under one continuous shadow. Nothing runs on past him.
+    // (constants tuned with a top-down raster over four hands and Foto at 4-7.5 m: five fingers readable, the 0.9 m disc around Foto covered)
+    const k = Math.min(1.15, Math.max(0.97, R.fw / 1.55));
+    const lens = [reach + 3.03, reach + 4.21, reach + 2.85, reach + 4.21, reach + 3.03];
+    return { ...R, dir, splay: 0.742, lens, ws: [0.99, 1.35, 0.80, 1.35, 0.99].map(v => v * k), fw: R.fw, full: 3.6, cm: [0.58, 2.44, 1, 2.44, 0.58],
+      curl: 3.31, midCurl: 0, palmLen: R.palmLen + 0.62, palmW: R.palmW * 1.006, shade: 0.35 };
   }
   // cutscene reach (concept L1-B): five distinct fingers stretch across the grass toward Foto, tips stopping just short
   function cinePose(s, tgt) {
@@ -528,14 +530,40 @@ export function createShadeFingers(K, w, cfg) {
     const reach = Math.max(1.2, d - baseDist(R));
     const lens = [0.9, 0.97, 1.0, 0.97, 0.9].map(k => (reach + 2.5) * k);
     // five DISTINCT claws: narrower than the gameplay reach, more splay, so lit grass shows between them; they stay broad
-    // out of the pool and taper to a point (full 1.3)
+    // out of the pool and taper to a point (full 0.77: pointier)
     const fw = Math.max(R.fw * 0.82, 0.1 * reach);
-    return { ...R, dir, splay: 0.6, lens, fw, ws: [0.85, 1.0, 1.1, 1.0, 0.85].map(k => k * fw), full: 1.3, curl: 1.0, midCurl: 0, palmLen: R.palmLen + 0.5, palmW: R.palmW * 1.15, back: R.back * 1.2, shade: 0.9, tight: true };
+    return { ...R, dir, splay: 0.6, lens, fw, ws: [0.85, 1.0, 1.1, 1.0, 0.85].map(k => k * fw), full: 0.77, curl: 1.0, midCurl: 0, palmLen: R.palmLen + 0.5, palmW: R.palmW * 1.15, back: R.back * 1.2, shade: 0.9, tight: true, stop: (() => { const a = ringEdgeAlong(R, dir); return a == null ? null : { a, d: dir }; })() };
   }
   // Cutscene obstacle set: the lamp-safety 'hold' circles (r 4.8, a gameplay margin) are swapped for the VISIBLE edge of
   // each lamp's light (the golden ring decal, r = lamp.r) + 5 cm, so a cutscene finger runs right up to the light and
   // stops there. Never inside it. (Gameplay hands keep the wider hold circles.)
-  let cineObstSet = null;
+  // distance from the hand centre along dir to the visible edge of the first lamp ring on that line (null if none)
+  function ringEdgeAlong(R, dir) {
+    const rings = (typeof cfg.lightRings === 'function' ? cfg.lightRings() : cfg.lightRings) || [];
+    const ux = Math.cos(dir), uz = Math.sin(dir);
+    let best = null;
+    for (const r of rings) {
+      const px = R.cx - r[0], pz = R.cz - r[1], b = px * ux + pz * uz, c = px * px + pz * pz - r[2] * r[2], disc = b * b - c;
+      if (disc < 0) continue;
+      const t = -b - Math.sqrt(disc);
+      if (t > 0 && (best == null || t < best)) best = t;
+    }
+    return best;
+  }
+  let cineObstSet = null, stopSets = new Map();
+  // the cutscene claws all stop on the line of the ring's near edge (a slab across the oak -> Foto direction), so the hand
+  // reaches the light as one front and no finger runs on past it beside the lamp
+  function cineObstStop(R, dir, along) {
+    const key = along.toFixed(2) + '/' + dir.toFixed(3);
+    let set = stopSets.get(key);
+    if (!set) {
+      const base = cineObst(), ux = Math.cos(dir), uz = Math.sin(dir), hw = 60;
+      const cxs = R.cx + ux * (along + hw + 0.1), czs = R.cz + uz * (along + hw + 0.1);   // blocked() widens a box by 0.1 m: its near face sits at `along`
+      set = makeObstacles(base.list.concat([{ t: 'b', x: cxs, z: czs, hw, hd: hw, yaw: -dir, id: 'cineStop' }]), base.groundAt, base.maxStep);
+      stopSets.set(key, set);
+    }
+    return set;
+  }
   function cineObst() {
     if (cineObstSet) return cineObstSet;
     const rings = (typeof cfg.lightRings === 'function' ? cfg.lightRings() : cfg.lightRings) || [];
@@ -544,7 +572,7 @@ export function createShadeFingers(K, w, cfg) {
     cineObstSet = makeObstacles(list, obst.groundAt, obst.maxStep);
     return cineObstSet;
   }
-  function build(P) { const o = makeOut(); buildHand2(o, P, P.tight ? cineObst() : obst); return o; }
+  function build(P) { const o = makeOut(); buildHand2(o, P, P.tight ? (P.stop ? cineObstStop(P, P.stop.d, P.stop.a) : cineObst()) : obst); return o; }
   function shapeFor(s, P) {
     const lx = P.pos.x - OX, lz = P.pos.z - OZ;
     let pose;
@@ -562,13 +590,10 @@ export function createShadeFingers(K, w, cfg) {
     else if (s.st === 'retract') {
       const A = s.from || s.rest;
       pose = lerpHand(A, s.rest, ease(clamp01(s.p)));
-      // the broad grip lets go first (first ~45 % of the retract), then the fingers draw back: Foto is released as early as before
-      const q = lerpHand(A, s.rest, ease(clamp01(s.p * 2.2)));
-      pose.ws = q.ws; pose.full = q.full; pose.palmW = q.palmW;
-      // and the long closed fingers draw in quickly at first (they are longer than the old closed hand), so the release
-      // timing stays where it was
-      const r = lerpHand(A, s.rest, ease(clamp01(s.p * 2.3)));
-      pose.lens = r.lens; pose.palmLen = r.palmLen; pose.palmW = r.palmW; pose.curl = r.curl; pose.splay = r.splay;
+      // the closed hand is longer / more curled than the old one: its grip lets go a little ahead of the draw-back, so Foto is
+      // released at the same moment as before (drain timing unchanged)
+      const r = lerpHand(A, s.rest, ease(clamp01(s.p * 1.6)));
+      pose.lens = r.lens; pose.palmLen = r.palmLen; pose.palmW = r.palmW; pose.curl = r.curl; pose.splay = r.splay; pose.ws = r.ws; pose.full = r.full; pose.cm = r.cm;
     }
     else pose = s.rest;
     s.cur = pose;
