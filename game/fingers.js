@@ -167,12 +167,9 @@ export function buildHand(out, H, obst) {
 // toward the knuckle line, then FIVE long fingers whose bases touch (webbing, no spider-leg splay), each tapering to
 // a ROUNDED tip and curling inward like a hand about to grab. A finger that would meet an obstacle is re-fitted to a
 // shorter length (tip still rounded) instead of being cut off flat or into a spike.
-const tipWidth = (u) => {   // width factor along a finger, 1 at the knuckle -> rounded cap at the tip
-  const body = 1 - 0.55 * u + 0.06 * Math.sin(u * Math.PI);
-  const capU = 0.82;
-  if (u <= capU) return body;
-  const c = (u - capU) / (1 - capU);
-  return (1 - 0.55 * capU + 0.06 * Math.sin(capU * Math.PI)) * Math.sqrt(Math.max(0, 1 - c * c));
+const tipWidth = (u) => {   // width factor along a finger: broad where it leaves the pool, tapering to a soft point (concept-20)
+  if (u >= 1) return 0;
+  return Math.pow(1 - Math.pow(u, 1.35), 0.85) * (1 + 0.08 * Math.sin(u * Math.PI));
 };
 function fingerPath(sx, sz, a, len, curl, ds) {
   const N = Math.max(3, Math.ceil(len / ds)), pts = [];
@@ -231,13 +228,13 @@ export function handFingers(P) {
   const F = [];
   for (let i = 0; i < 5; i++) {
     const t = i / 2 - 1, at = Math.abs(t);                        // -1 .. 1 across the hand
-    const off = t * P.palmW * 0.74;                               // bases side by side across the knuckle line
-    const fwd = P.palmLen * (0.78 - 0.3 * t * t);                 // outer fingers (thumb / little) start further back
+    const off = t * P.palmW * 0.62;                               // bases overlap inside the pool (one shadow, no legs)
+    const fwd = P.palmLen * (0.62 - 0.32 * t * t);                // outer fingers (claws) leave the pool further back
     const c = Math.cos(P.dir), s = Math.sin(P.dir);
     const bx = P.cx + c * fwd - s * off, bz = P.cz + s * fwd + c * off;
-    const a = P.dir + t * P.splay;
-    const curl = -Math.sign(t) * Math.pow(at, 0.8) * P.curl + (i === 2 ? (P.midCurl || 0) : 0);
-    const w = (P.ws && P.ws[i]) || P.fw * (1 - 0.16 * at);
+    const a = P.dir + t * P.splay * (at > 0.9 ? 1.3 : 1);         // outer fingers sweep wide, then hook back in
+    const curl = -Math.sign(t) * Math.pow(at, 1.4) * P.curl + (i === 2 ? (P.midCurl || 0) : 0);
+    const w = (P.ws && P.ws[i]) || P.fw * (1 - 0.14 * at);
     F.push({ bx, bz, a, len: P.lens[i], w, curl });
   }
   return F;
@@ -251,7 +248,41 @@ export function buildHand2(out, P, obst) {
     return 1 / Math.sqrt((c / ax) * (c / ax) + (s / bw) * (s / bw));
   }, obst, P.ignore || null, sh, 36, 0);
   for (const f of handFingers(P)) if (f.len > 0.3) buildFinger2(out, f.bx, f.bz, f.a, f.len, f.w, f.curl, obst, P.ignore || null, sh);
+  unionEdges(out);
   return out;
+}
+// The pool and the five fingers overlap; each piece fades its own rim, which drew seams and stripes inside the hand
+// (separate legs). Only the outline of the UNION should be soft: any rim vertex that lies inside another piece is
+// interior, so it gets full strength. Grid-accelerated (runs every frame while a hand moves).
+function unionEdges(out) {
+  const T = out.tris, E = out.edge, Ly = out.lay, n = T.length / 6;
+  if (!n) return;
+  const cell = 0.75, grid = new Map();
+  let x0 = Infinity, z0 = Infinity;
+  for (let i = 0; i < T.length; i += 2) { if (T[i] < x0) x0 = T[i]; if (T[i + 1] < z0) z0 = T[i + 1]; }
+  const key = (cx, cz) => cx * 73856 + cz;
+  for (let t = 0; t < n; t++) {
+    const o = t * 6;
+    const ax = Math.min(T[o], T[o + 2], T[o + 4]), bx = Math.max(T[o], T[o + 2], T[o + 4]);
+    const az = Math.min(T[o + 1], T[o + 3], T[o + 5]), bz = Math.max(T[o + 1], T[o + 3], T[o + 5]);
+    for (let cx = Math.floor((ax - x0) / cell); cx <= Math.floor((bx - x0) / cell); cx++)
+      for (let cz = Math.floor((az - z0) / cell); cz <= Math.floor((bz - z0) / cell); cz++) {
+        const k = key(cx, cz); let a = grid.get(k); if (!a) grid.set(k, a = []); a.push(t);
+      }
+  }
+  const inside = (o, x, z) => {
+    const ax = T[o], az = T[o + 1], bx = T[o + 2], bz = T[o + 3], cx = T[o + 4], cz = T[o + 5];
+    const d1 = (x - bx) * (az - bz) - (ax - bx) * (z - bz), d2 = (x - cx) * (bz - cz) - (bx - cx) * (z - cz), d3 = (x - ax) * (cz - az) - (cx - ax) * (z - az);
+    const neg = d1 < -1e-7 || d2 < -1e-7 || d3 < -1e-7, pos = d1 > 1e-7 || d2 > 1e-7 || d3 > 1e-7;
+    return !(neg && pos);
+  };
+  for (let v = 0; v < n * 3; v++) {
+    if (E[v] >= 1) continue;
+    const x = T[v * 2], z = T[v * 2 + 1], my = Ly[v];
+    const a = grid.get(key(Math.floor((x - x0) / cell), Math.floor((z - z0) / cell)));
+    if (!a) continue;
+    for (const t of a) if (Ly[t * 3] !== my && inside(t * 6, x, z)) { E[v] = 1; break; }
+  }
 }
 export function lerpHand(A, B, k) {
   const L = (x, y) => x + (y - x) * k;
@@ -366,7 +397,7 @@ export function createShadeFingers(K, w, cfg) {
   geo.setAttribute('position', posAttr); geo.setAttribute('aEdge', edgeAttr); geo.setAttribute('aShade', shadeAttr);
   const uni = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
     uCol: { value: new THREE.Color(cfg.color ?? 0x2b3a31) }, uDeep: { value: new THREE.Color(cfg.deep ?? 0x16211b) },
-    uA: { value: cfg.alpha ?? 0.56 }, uTime: { value: 0 },
+    uA: { value: cfg.alpha ?? 0.62 }, uTime: { value: 0 },
   }]);
   const mat = new THREE.ShaderMaterial({
     uniforms: uni, fog: true, transparent: true, depthWrite: true, side: THREE.DoubleSide,
@@ -385,7 +416,7 @@ export function createShadeFingers(K, w, cfg) {
         float pulse = vShade * (0.55 + 0.45 * sin(uTime * 6.0 - length(vXZ) * 0.9));
         vec3 c = mix(uCol, uDeep, clamp(pulse, 0.0, 1.0));
         // a soft shadow: barely lighter at the outline, one even tone inside (no rim band, no black core)
-        float a = uA * mix(0.86, 1.0, smoothstep(0.0, 0.5, vEdge)) + 0.12 * clamp(pulse, 0.0, 1.0);
+        float a = uA * mix(0.55, 1.0, smoothstep(0.0, 0.7, vEdge)) + 0.12 * clamp(pulse, 0.0, 1.0);
         gl_FragColor = vec4(c, clamp(a, 0.0, 0.9));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -456,7 +487,7 @@ export function createShadeFingers(K, w, cfg) {
     const reach = Math.max(1.2, d - baseDist(R));
     // the hand opens around Foto: index / ring fingers pass beside him, the middle finger stops short of him
     const splay = Math.min(1.15, Math.max(R.splay, 2 * Math.asin(Math.min(0.95, 1.15 / reach))));
-    const pass = reach + 1.3, short = Math.max(1.0, reach - 1.5);
+    const pass = reach + 1.3, short = Math.max(1.0, reach - 1.0);
     const lens = [0, 1, 2, 3, 4].map(i => i === 2 ? short : Math.max(pass * (i === 0 || i === 4 ? 0.85 : 1), i === 2 ? 0 : R.lens[i] * 0.85));
     return { ...R, dir, splay, lens, fw: Math.max(R.fw * 1.18, 0.2 * pass), curl: Math.max(R.curl, 0.55), midCurl: 0, shade: 0.9 };
   }
@@ -545,6 +576,11 @@ export function createShadeFingers(K, w, cfg) {
   }
 
   // Which hand covers (lx, lz) right now: the same live lists the zones hold (kept for main.js / tests).
+  // is Foto under a closing / closed hand right now (cosmetic: main.js dims his glow toward 'in shade')
+  function grabbed(lx, lz) {
+    for (const s of sources) if ((s.st === 'close' || s.st === 'hold') && s.geo.tris.length && pointInTris(s.geo.tris, lx, lz, s.bbox)) return true;
+    return false;
+  }
   function dynHit(lx, lz) {
     for (const s of sources) if (s.st !== 'idle' && s.st !== 'cool' && s.geo.tris.length && pointInTris(s.geo.tris, lx, lz, s.bbox)) return s.id;
     return null;
@@ -596,7 +632,7 @@ export function createShadeFingers(K, w, cfg) {
   }
 
   return {
-    mesh, sources, obstacles: obst, tick, dynHit, reset, startCine, setCineReach, endCine,
+    mesh, sources, obstacles: obst, tick, dynHit, grabbed, reset, startCine, setCineReach, endCine,
     get armed() { return armed; }, arm() { armed = true; },
     get drawCount() { return count; },
     // test hooks: the exact triangles drawn right now (local XZ), straight from the GPU buffer, and per-hand lists

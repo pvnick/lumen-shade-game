@@ -12,16 +12,16 @@ const PI = Math.PI;
 export const L1_FINGER_SOURCES = [
   // rest: hand params for buildHand2 (palm from the trunk, five fingers). palmR + reachR = how near Foto must linger.
   { id: 'stileOak',  kind: 'oak',  trunk: [9.6, 78.6, 0.55], palmR: 2.3, reachR: 5.0, linger: true, zone: 'fingersStileOak',
-    rest: { dir: PI - 0.3, palmLen: 2.3, palmW: 1.5, back: 1.0, splay: 0.72, fw: 1.0, lens: [3.2, 4.1, 4.4, 4.1, 3.2], curl: 0.95 },
+    rest: { dir: PI - 0.3, palmLen: 2.8, palmW: 2.1, back: 1.1, splay: 0.6, fw: 1.5, lens: [3.4, 4.0, 4.3, 4.0, 3.4], curl: 1.5 },
     rocks: [[10.8, 78.0], [10.3, 79.7]] },
   { id: 'spineOak',  kind: 'oak',  trunk: [-9.8, 108, 0.55], palmR: 2.4, reachR: 5.2, linger: true, zone: 'fingersSpineOak',
-    rest: { dir: 0.05, palmLen: 2.4, palmW: 1.6, back: 1.0, splay: 0.72, fw: 1.05, lens: [3.3, 4.3, 4.6, 4.3, 3.3], curl: 0.95 },
+    rest: { dir: 0.05, palmLen: 2.9, palmW: 2.2, back: 1.1, splay: 0.6, fw: 1.55, lens: [3.6, 4.3, 4.6, 4.3, 3.6], curl: 1.5 },
     rocks: [[-11.0, 107.2], [-10.9, 109.1]] },
   { id: 'introOak',  kind: 'oak',  trunk: [-12.2, 144, 0.55], palmR: 2.5, reachR: 5.0, linger: true, zone: 'umbralIntro',
     rest: { dir: 0, palmLen: 2.6, palmW: 1.8, back: 1.0, splay: 0.36, fw: 1.25, lens: [9.0, 11.4, 12.6, 11.4, 9.0], curl: 0.75 },
     rocks: [[-13.4, 143.3], [-13.3, 145.0]] },
   { id: 'meadowOak', kind: 'oak',  trunk: [12.8, 151, 0.55], palmR: 2.2, reachR: 5.0, linger: true, zone: 'fingersMeadowOak',
-    rest: { dir: PI, palmLen: 2.3, palmW: 1.5, back: 1.0, splay: 0.72, fw: 1.0, lens: [3.2, 4.1, 4.5, 4.1, 3.2], curl: 0.95 },
+    rest: { dir: PI, palmLen: 2.8, palmW: 2.1, back: 1.1, splay: 0.6, fw: 1.5, lens: [3.4, 4.1, 4.5, 4.1, 3.4], curl: 1.5 },
     rocks: [[13.9, 150.3], [13.9, 151.9]] },
   { id: 'act3S',     kind: 'oak',  trunk: [-13.2, 220, 0.55], palmR: 2.4, reachR: 5.0, linger: true, zone: 'act3UmbralS',
     rest: { dir: 0, palmLen: 2.5, palmW: 1.7, back: 1.0, splay: 0.16, fw: 1.2, lens: [12.0, 14.6, 15.6, 14.6, 12.0], curl: 0.45 },
@@ -131,6 +131,7 @@ export function attachL1Fingers(K, w, def) {
   });
   w.fingers = runtime;
   runtime.dynHitWorld = (x, z) => runtime.dynHit(x - OX, z - OZ);
+  runtime.grabbedWorld = (x, z) => runtime.grabbed(x - OX, z - OZ);
   return runtime;
 }
 

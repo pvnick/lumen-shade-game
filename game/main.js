@@ -1645,6 +1645,7 @@ function fotoCore() { if (foto && foto.bones.fx_core) return foto.bones.fx_core.
 const deadUiT = () => (W !== W0 ? 0.6 : (foto ? 1.7 : 1.2));
 const MAZE_DEATH_T = 3.5;   // v7.0.2: levels show the 'Foto went dark' panel at 0.6 s (Space/Enter/tap Rekindle), auto-rekindle at 3.5 s
 let lampGlowDim = 1;
+let grabDim = 1;
 const fotoBright = new THREE.Color(0x7ff6ff), fotoDim = new THREE.Color(0x3a2a48), fotoBodyBright = new THREE.Color(0xeaffff), fotoBodyDim = new THREE.Color(0x3c3640);
 
 const P = { pos: new V3(0, 0, -77), vel: new V3(), r: 0.36, h: 1.0, ground: true, jumps: 0, coyote: 0, climbing: false, touchClimb: null, face: 0 };
@@ -3383,7 +3384,10 @@ function animate(dt) {
   // v7.0.2: inside a lamp's pool the lamp already lights Foto; ease his own glow down so he doesn't bloom out white
   // (most visible at the Dawn Shrine and on portrait phones). Purely cosmetic: meter / exposure are untouched.
   lampGlowDim += ((status === 'lamp' && state === 'play' ? 0.5 : 1) - lampGlowDim) * Math.min(1, (dt || 0) * 3);
-  const mg = m * lampGlowDim;
+  // l1-shade-fingers: a closed shade hand puts Foto IN shade (concept L1-D): his own glow, light and halo sink
+  // toward a dim ember while he is under it. Cosmetic only (meter / drain untouched).
+  grabDim += (((W.fingers && W.fingers.grabbedWorld && state === 'play' && W.fingers.grabbedWorld(P.pos.x, P.pos.z)) ? 0.2 : 1) - grabDim) * Math.min(1, (dt || 0) * 4);
+  const mg = m * lampGlowDim * grabDim;
   if (foto) { foto.setLuminescence(mg, flick); animateFoto(dt, spd); }
   else {
     fotoMat.emissive.copy(fotoDim).lerp(fotoBright, Math.pow(m, 0.8));
