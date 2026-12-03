@@ -35,3 +35,7 @@ Full-lane ditch ribbon, deep teal 0.9, foam bands on both faces (same mesh), Roc
 
 ## 2026-12-02 evening - L1 drift hedge (LD 5a5fa01) -> patch 0006
 Moved stale driftHedgeW onto the south-bank 6×5 m plateau so the existing merged umbralBand draws it as the same 1.5 m purple veil as hedgeS/hedgeN (0 extra draw calls); leftover black slab by the Sluice Bell is gone. Ditch-break dressing removed. Shots and perf in preview/drift-hedge/. See patches/l1-orbit-7714cb6/README.md.
+
+
+## 2026-12-02 evening - L1 ridge gate (LD af78c98) -> patch 0007
+act3RidgeGate (24x9 m, windows [[0, 0.52]]) is merged into the existing umbralBand (0 extra draw calls) and dissolves for f>0.52 via setF/inDayWindows. Cloud front 16 m / 32 s verified (veil already follows len). Shots and perf in preview/ridge-gate/. See patches/l1-orbit-7714cb6/README.md.

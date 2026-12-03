@@ -1,0 +1,79 @@
+{
+ "note": "calls/tris from G.info() at the ridge-gate camera. before = 7714cb6+0001..0006 with L1.json 5a5fa01; after = +0007 with L1.json af78c98 (same terrain). Draw calls unchanged in every placement. Tris +696 (the 24x9 m gate is tessellated into the existing merged UmbralBand; discarded after f>0.52 but still in the buffer). f=0.50 = window on (before Go); f=0.53 = window off (after Go).",
+ "before": {
+  "ridge-active-high": {
+   "calls": 66,
+   "tris": 262062
+  },
+  "ridge-active-mobile": {
+   "calls": 57,
+   "tris": 124210
+  },
+  "ridge-active-low": {
+   "calls": 41,
+   "tris": 107897
+  },
+  "ridge-se-high": {
+   "calls": 66,
+   "tris": 262062
+  },
+  "ridge-se-mobile": {
+   "calls": 57,
+   "tris": 124210
+  },
+  "ridge-se-low": {
+   "calls": 41,
+   "tris": 107897
+  },
+  "ridge-dissolved-high": {
+   "calls": 64,
+   "tris": 262058
+  },
+  "ridge-dissolved-mobile": {
+   "calls": 55,
+   "tris": 124206
+  },
+  "ridge-dissolved-low": {
+   "calls": 39,
+   "tris": 107893
+  }
+ },
+ "after": {
+  "ridge-active-high": {
+   "calls": 66,
+   "tris": 262758
+  },
+  "ridge-active-mobile": {
+   "calls": 57,
+   "tris": 124906
+  },
+  "ridge-active-low": {
+   "calls": 41,
+   "tris": 108593
+  },
+  "ridge-se-high": {
+   "calls": 66,
+   "tris": 262758
+  },
+  "ridge-se-mobile": {
+   "calls": 57,
+   "tris": 124906
+  },
+  "ridge-se-low": {
+   "calls": 41,
+   "tris": 108593
+  },
+  "ridge-dissolved-high": {
+   "calls": 64,
+   "tris": 262754
+  },
+  "ridge-dissolved-mobile": {
+   "calls": 55,
+   "tris": 124902
+  },
+  "ridge-dissolved-low": {
+   "calls": 39,
+   "tris": 108589
+  }
+ }
+}
