@@ -719,7 +719,7 @@ const L1_FIRST_LIGHT = {
       w.inter.push({
         pos: new K.V3(OX + lx1, ly1, OZ + lz1),
         r: 2.5,
-        sfx: 'lever',
+        sfx: 'latch',   // same lever.mp3, +2.5 dB; other levers (L2 root-bell, etc.) stay on 'lever'
         label: () => w.sw[0] ? 'Pasture Gate (open)' : 'Open Pasture Gate',
         use: () => { const first = !w.sw[0]; w.sw[0] = 1; handle.rotation.z = 0.45; if (first) w._gateCues.push(0.35); },   // the gate's open chime follows the latch click
         say: () => 'The wooden latch clicks; the Pasture Gate opens.',

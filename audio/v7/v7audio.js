@@ -639,6 +639,34 @@ function cueSundialTick(pan) {
   playTone({ type: 'triangle', f0: 784, f1: 523, peak: 0.14, attack: 0.004, decay: 0.4, pan: pan || 0, filt: { type: 'bandpass', f: 800, Q: 2.2 } });
 }
 
+// SOUND-L1 v7.1.4 optional: Clear (0.41) reuses a Crossing-family gold go tick. Quieter than East Ridge.
+// Crossing itself stays silent. Existing orrery-tick, then synth.
+function cueSundialClearTick(pan) {
+  const p = pan || 0;
+  if (playBuffer('orrery-tick', 0.12, p, 1.06)) {
+    playTone({ type: 'sine', f0: 880, peak: 0.035, attack: 0.004, decay: 0.32, pan: p });
+    return;
+  }
+  playNoiseBurst({ peak: 0.09, attack: 0.005, decay: 0.2, pan: p, f: 900, Q: 2.6 });
+  playTone({ type: 'triangle', f0: 880, f1: 659, peak: 0.09, attack: 0.004, decay: 0.28, pan: p, filt: { type: 'bandpass', f: 900, Q: 2.2 } });
+}
+
+// SOUND-L1 v7.1.2 / v7.1.4 optional: softer second tick on the green Go mark (0.52),
+// plus a soft release as the ridge veil (act3RidgeGate) dissolves. Existing eclipse-release, quieter.
+function cueSundialGo(pan) {
+  const p = pan || 0;
+  if (playBuffer('orrery-tick', 0.09, p, 0.92)) {
+    playTone({ type: 'sine', f0: 659, peak: 0.03, attack: 0.004, decay: 0.3, pan: p });
+  } else {
+    playNoiseBurst({ peak: 0.06, attack: 0.006, decay: 0.18, pan: p, f: 640, Q: 2.4 });
+    playTone({ type: 'sine', f0: 659, peak: 0.05, attack: 0.004, decay: 0.28, pan: p });
+  }
+  if (!playBuffer('eclipse-release', 0.12, p, 1)) {
+    playNoiseBurst({ peak: 0.08, attack: 0.12, decay: 1.1, pan: p, f: 700, Q: 1.4 });
+    playTone({ type: 'triangle', f0: 247, f1: 196, peak: 0.07, attack: 0.12, decay: 1.0, pan: p, filt: { type: 'highpass', f: 180, Q: 0.7 } });
+  }
+}
+
 function cueWhoosh(on) {
   if (on) {
     // Attack arch into a gentle held bed.
@@ -742,7 +770,7 @@ const CUE_COOLDOWN_MS = {
   islet: 2000, 'pool-shimmer': 2000, 'pool-leave': 2000, moonpetal: 2000, sunswing: 2000,
   front: 2800, evil: 2800, 'generic-wall': 2800, 'generic-platform': 2000,
   'eclipse-swell': 4000, 'eclipse-release': 4000, whoomp: 600, 'lamp-settle': 2000, resolve: 3000, rime: 3000, 'l1-shadow': 3500,
-  'gaze-pulse': 8000, 'sundial-tick': 4000,
+  'gaze-pulse': 8000, 'sundial-tick': 4000, 'sundial-clear': 4000, 'sundial-go': 4000,
 };
 // While waiting at a lamp the clock runs 12x, so periodic telegraphs would machine-gun. These stay silent then.
 const FF_SUPPRESS = new Set(['louvre', 'bough-creak', 'orrery', 'tide-ebb', 'cloud', 'train', 'pool-shimmer', 'pool-leave', 'bridge-appear', 'islet', 'gaze-pulse']);
@@ -981,6 +1009,7 @@ function teardownOrbit() {
   if (n.oscs) for (const o of n.oscs) { try { o.stop(); } catch (e) {} }
   try { n.master && n.master.disconnect(); } catch (e) {}
   try { n.warm && n.warm.disconnect(); } catch (e) {}
+  try { n.vol && n.vol.disconnect(); } catch (e) {}
   ORBIT.nodes = null;
 }
 
@@ -988,8 +1017,9 @@ function buildOrbit() {
   if (ORBIT.nodes || !ctx || !bedBus) return ORBIT.nodes;
   const n = ORBIT.nodes = { oscs: [] };
   n.pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
-  if (n.pan) { n.pan.pan.value = -0.75; n.pan.connect(bedBus); }
-  const dest = n.pan || bedBus;
+  n.vol = ctx.createGain(); n.vol.gain.value = readMusicVol(); n.vol.connect(bedBus);
+  if (n.pan) { n.pan.pan.value = -0.75; n.pan.connect(n.vol); }
+  const dest = n.pan || n.vol;
   n.master = ctx.createGain(); n.master.gain.value = 0; n.master.connect(dest);
   n.hpf = ctx.createBiquadFilter(); n.hpf.type = 'highpass'; n.hpf.frequency.value = 180; n.hpf.Q.value = 0.7;
   n.bp = ctx.createBiquadFilter(); n.bp.type = 'bandpass'; n.bp.frequency.value = 720; n.bp.Q.value = 1.1;
@@ -1014,7 +1044,7 @@ function buildOrbit() {
   n.warm = ctx.createGain(); n.warm.gain.value = 0;
   n.warmHpf = ctx.createBiquadFilter(); n.warmHpf.type = 'highpass'; n.warmHpf.frequency.value = 280;
   n.warmLp = ctx.createBiquadFilter(); n.warmLp.type = 'lowpass'; n.warmLp.frequency.value = 2600;
-  n.warm.connect(n.warmHpf); n.warmHpf.connect(n.warmLp); n.warmLp.connect(bedBus);
+  n.warm.connect(n.warmHpf); n.warmHpf.connect(n.warmLp); n.warmLp.connect(n.vol);
   const wn = noiseSrc(true); n.oscs.push(wn);
   const wg = ctx.createGain(); wg.gain.value = 0.55; wn.connect(wg); wg.connect(n.warm);
   try { wn.start(0, isOffline() ? 0 : Math.random()); } catch (e) {}
@@ -1065,12 +1095,16 @@ function setOrbit(mode, intensity, az, u) {
 function onSundialMark(label, f) {
   const name = (label == null ? '' : String(label));
   l1Log('onSundialMark', [name, +f || 0]);
-  // East Ridge is the orbit mark; other marks stay silent so Crossing does not tick as well
-  if (!/ridge/i.test(name)) return;
+  // East Ridge stays keyed off /ridge/i only (SOUND-L1). Crossing and Lee stay silent.
+  // Optional v7.1.4 / v7.1.2: Clear reuses a gold go tick; Go is a softer tick + veil release.
+  // Clear/Go ticks are L1-only: L8 also has a mark labelled Clear (f 0.57).
   if (!ensureReady()) return;
   if (!liveNow()) return;
   const pan = -0.15;
-  gate('sundial-tick', pan, cueSundialTick);
+  if (/ridge/i.test(name)) { gate('sundial-tick', pan, cueSundialTick); return; }
+  if (!l1Active()) return;
+  if (/^clear$/i.test(name)) { gate('sundial-clear', pan, cueSundialClearTick); return; }
+  if (/^go$/i.test(name)) { gate('sundial-go', pan, cueSundialGo); return; }
 }
 
 // ---- Level 1 (First Light): dawn birds, meadow air, dread motif, tension layers, relight resolve ----
@@ -1099,17 +1133,31 @@ function l1Log(fn, args, applied) {
 }
 const num = (v, d = 0) => { const x = +v; return Number.isFinite(x) ? x : d; };
 
+let musicMuteOverride = null; // null = follow #muteBtn / localStorage; set by setMusicMute() (offline tests)
+
 function readMusicVol() { // same curve as audio.js: master = volume^2 (0.36 at the default 0.6), 0 when muted
-  if (isOffline()) return 1;
   let v = 0.6, m = false;
-  try { const x = parseFloat(localStorage.getItem('lumenMusicVol')); if (!isNaN(x)) v = x; m = localStorage.getItem('lumenMusicMuted') === '1'; } catch (e) {}
-  if (typeof document !== 'undefined') {
-    const el = document.getElementById('vol'); if (el && el.value !== '') { const x = Number(el.value) / 100; if (!isNaN(x)) v = x; }
-    const b = document.getElementById('muteBtn'); if (b) m = b.classList.contains('off');
+  if (musicMuteOverride != null) m = !!musicMuteOverride;
+  else {
+    try { const x = parseFloat(localStorage.getItem('lumenMusicVol')); if (!isNaN(x)) v = x; m = localStorage.getItem('lumenMusicMuted') === '1'; } catch (e) {}
+    if (typeof document !== 'undefined') {
+      const el = document.getElementById('vol'); if (el && el.value !== '') { const x = Number(el.value) / 100; if (!isNaN(x)) v = x; }
+      const b = document.getElementById('muteBtn'); if (b) m = b.classList.contains('off');
+    }
   }
-  return m ? 0 : clamp(v * v / 0.36, 0, 3);
+  if (m) return 0;
+  if (isOffline()) return 1;
+  return clamp(v * v / 0.36, 0, 3);
 }
-function updateL1Vol() { if (L1.nodes && ctx) ramp(L1.nodes.vol.gain, readMusicVol(), 0.05); }
+function updateL1Vol() {
+  const v = readMusicVol();
+  if (L1.nodes && ctx) ramp(L1.nodes.vol.gain, v, 0.05);
+  if (ORBIT.nodes && ORBIT.nodes.vol && ctx) ramp(ORBIT.nodes.vol.gain, v, 0.05);
+}
+function setMusicMute(on) {
+  musicMuteOverride = on == null ? null : !!on;
+  updateL1Vol();
+}
 
 // linear move of a param that can start after a delay (the meadow air drains after the birds are gone)
 function l1To(param, value, dur, delay = 0) {
@@ -1696,6 +1744,7 @@ export function init(context, out, opts = {}) {
   const sfxOut = (out && out.connect) ? out : (out && out.sfxOut);
   if (!sfxOut) throw new Error('v7audio.init requires an output AudioNode (the sfx bus)');
   teardownLifecycle();
+  musicMuteOverride = null;
   paused = false;
   heartbeatRaf = null;
   buildSfxChain(sfxOut);
@@ -1887,7 +1936,7 @@ const api = {
         pulse: n.tensionBuilt ? r(n.pulseGain.gain) : 0, tAir: n.tensionBuilt ? r(n.airTGain.gain) : 0 } : null,
       musicInsert: musicInsert ? { lpf: Math.round(musicInsert.lpf.frequency.value), gain: r(musicInsert.gain.gain) } : null,
       orbit: { mode: ORBIT.mode, intensity: +ORBIT.intensity.toFixed(3), az: ORBIT.az, u: ORBIT.u, inLee: ORBIT.inLee, built: !!ORBIT.nodes,
-        drain: ORBIT.nodes ? r(ORBIT.nodes.master.gain) : 0, warm: ORBIT.nodes ? r(ORBIT.nodes.warm.gain) : 0,
+        drain: ORBIT.nodes ? r(ORBIT.nodes.master.gain) : 0, warm: ORBIT.nodes ? r(ORBIT.nodes.warm.gain) : 0, vol: ORBIT.nodes && ORBIT.nodes.vol ? r(ORBIT.nodes.vol.gain) : 0,
         pan: ORBIT.nodes && ORBIT.nodes.pan ? r(ORBIT.nodes.pan.pan) : 0,
         bp: ORBIT.nodes ? Math.round(ORBIT.nodes.bp.frequency.value) : 0 },
     };
@@ -1901,6 +1950,8 @@ const api = {
   getMusicInsert,
   connectAudioHooks,
   pulseHeartbeat,
+  setMusicMute,
+  updateMusicVol: updateL1Vol,
 };
 
 export default api;

@@ -8,7 +8,7 @@
 //   - Verifies shade muffling (bus duck + lowpass) and mute behavior (master ~0, sfx bus 0.9).
 //   - Verifies 404 fallback to day.mp3 (music.dayTrack.source === 'day') without throwing.
 //   - Verifies Drifting Isles island top surface === 'grass' and footstep-grass in sfxLog.
-//   - Verifies all 19 SFX samples loaded (14 from 1B + 4 from 1C + bell) and fires rekindle/open/tick/creep.
+//   - Verifies all 20 SFX samples loaded (14 from 1B + 4 from 1C + bell + latch) and fires rekindle/open/tick/creep.
 //   - Runs __game.solve(i, { margin: 25 }) for levels 1..5 and verifies zero pageerrors / unexpected console errors.
 import http from 'http';
 import fs from 'fs';
@@ -129,7 +129,7 @@ async function main() {
 
     await page.evaluate(() => __game.music.start());
     await page.waitForFunction(() => window.__game.music.ready, { timeout: 60000 });
-    await page.waitForFunction(() => window.__game.sfx.loaded.length === 19, null, { timeout: 60000 });
+    await page.waitForFunction(() => window.__game.sfx.loaded.length === 20, null, { timeout: 60000 });
 
     const ctxState = await page.evaluate(() => __game.music.ctxState);
     check(ctxState === 'running', `AudioContext running (${ctxState})`);
@@ -160,9 +160,9 @@ async function main() {
     const badFiles = fetchResults.filter(r => r.error || r.status !== 200 || !(r.duration > 0));
     check(badFiles.length === 0, `All ${pathsToVerify.length} Batch 2 music + 1C/lamp-rest SFX files fetched (HTTP 200) and decoded (${badFiles.length} failed)`);
 
-    // 2) All 19 SFX loaded by game's own loader (14 from 1B + 4 from 1C + bell)
+    // 2) All 20 SFX loaded by game's own loader (14 from 1B + 4 from 1C + bell + latch)
     const sfxLoaded = await page.evaluate(() => __game.sfx.loaded);
-    check(sfxLoaded.length === 19 && sfxLoaded.includes('bell'), `Game sfx loader decoded all 19 samples including bell (${sfxLoaded.length})`);
+    check(sfxLoaded.length === 20 && sfxLoaded.includes('bell') && sfxLoaded.includes('latch'), `Game sfx loader decoded all 20 samples including bell and latch (${sfxLoaded.length})`);
     for (const c of BATCH_1C_SFX) {
       check(sfxLoaded.includes(c), `1C cue '${c}' is in sfx.loaded`);
     }
