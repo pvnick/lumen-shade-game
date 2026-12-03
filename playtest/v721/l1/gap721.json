@@ -1,0 +1,180 @@
+{
+ "groundBrook": [
+  [
+   0,
+   35,
+   0.47
+  ],
+  [
+   0,
+   36.5,
+   0.2
+  ],
+  [
+   0,
+   37,
+   0.2
+  ],
+  [
+   0,
+   38,
+   0.2
+  ],
+  [
+   0,
+   39,
+   0.47
+  ],
+  [
+   9,
+   37,
+   0.2
+  ]
+ ],
+ "groundDitch": [
+  [
+   0,
+   188,
+   2.47
+  ],
+  [
+   0,
+   189.5,
+   2.27
+  ],
+  [
+   0,
+   190,
+   2.2
+  ],
+  [
+   0,
+   191,
+   2.33
+  ],
+  [
+   0,
+   192,
+   2.47
+  ],
+  [
+   8,
+   190,
+   2.2
+  ],
+  [
+   -8,
+   190,
+   2.2
+  ]
+ ],
+ "drops": [
+  [
+   "brook center",
+   0,
+   37,
+   "->",
+   0,
+   0.33,
+   35.5,
+   "play"
+  ],
+  [
+   "brook south quarter",
+   0,
+   36.3,
+   "->",
+   0,
+   0.33,
+   35.5,
+   "play"
+  ],
+  [
+   "brook north quarter",
+   0,
+   37.7,
+   "->",
+   0,
+   0.33,
+   38.5,
+   "play"
+  ],
+  [
+   "brook x9.5",
+   9.5,
+   37,
+   "->",
+   10.36,
+   0.34,
+   37,
+   "play"
+  ],
+  [
+   "ditch center",
+   0,
+   190,
+   "->",
+   0,
+   2.4,
+   188.5,
+   "dead"
+  ],
+  [
+   "ditch south",
+   0,
+   189.3,
+   "->",
+   0,
+   2.4,
+   188.5,
+   "play"
+  ],
+  [
+   "ditch north",
+   0,
+   190.8,
+   "->",
+   0,
+   2.4,
+   191.5,
+   "dead"
+  ],
+  [
+   "ditch x12",
+   12,
+   190,
+   "->",
+   12,
+   2.4,
+   188.5,
+   "dead"
+  ],
+  [
+   "ditch x-12",
+   -12,
+   190,
+   "->",
+   -12,
+   2.4,
+   188.5,
+   "dead"
+  ]
+ ],
+ "sfxWade1": [
+  "footstep-grass",
+  "splash",
+  "footstep-stone",
+  "footstep-stone",
+  "footstep-stone",
+  "footstep-stone",
+  "footstep-stone",
+  "footstep-stone",
+  "footstep-stone"
+ ],
+ "hint1": "Too deep to wade. Jump.",
+ "sfxWade2": [
+  "splash"
+ ],
+ "hint2": "",
+ "hint3afterDeath": "Too deep to wade. Jump."
+}

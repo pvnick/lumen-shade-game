@@ -1,0 +1,11 @@
+import puppeteer from 'puppeteer-core';
+const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:'new',protocolTimeout:0,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox']});
+const p=await b.newPage(); await p.goto('https://lumen-shade-game.pvnick.workers.dev/?v=303bfec&fast&norender&autoplay&level=v7-first-light',{waitUntil:'load',timeout:180000}); await p.waitForFunction('window.__game&&__game.step');
+const R=await p.evaluate(()=>{const G=__game,OX=21000,out=[];
+ const run=(x,z,f0,touch)=>{ G.enter(G.level); G.hideCard(); G.step(1/30,2); G.world.sw[0]=1; G.teleport(OX+x,G.groundAt(OX+x,z)+0.05,z); G.step(1/30,5); G.setTime(f0); G.step(1/30,3);
+  const can=G.canNonLampSunSkip(); const st0=G.v7.status; const m0=G.meter; const c0=G.clockT; G.press('rest'); G.input.restHeld=true; G.keys.KeyE=true; G.step(1/30,60); const c1=G.clockT;
+  const r={x,z,f0,can,st0,waiting:G.waiting,sunSkip:G.sunSkipInfo&&G.sunSkipInfo.active,gameSecPer2realSec:+(c1-c0).toFixed(1),hint:document.getElementById('hint')?.textContent,m:+G.meter.toFixed(0),state:G.state}; G.keys.KeyE=false; G.input.restHeld=false; return r; };
+ for(const f of [0.26,0.30,0.33,0.36,0.38,0.40,0.42,0.44]) out.push(run(-2,184,f));
+ for(const f of [0.30,0.40,0.46,0.50]) out.push(run(0,229,f));
+ return out;});
+for(const r of R) console.log(JSON.stringify(r)); await b.close();

@@ -1,0 +1,34 @@
+[{"f":0.31,"stroke":"#ffd98a","label":"Crossing","tx":"40.88916515302756","ty":"34.879260474664896","cls":"mk"},{"f":0.41,"stroke":"#ffd98a","label":"Clear","tx":"50.514302394666196","ty":"30.35001468698394","cls":"mk"},{"f":0.47,"stroke":"#ffae6e","label":"East Ridge","tx":"56.800317347170505","ty":"29.15089320349528","cls":"mk"},{"f":0.49,"stroke":"#c4a6ff","label":"Lee","tx":"59.246141782124916","ty":"39.01184255122244","cls":"mk"},{"f":0.52,"stroke":"#9be8a6","label":"Go","tx":"60.9418577929397","ty":"48.02959907357592","cls":"mk"}]
+leeLeave
+0.44  d@z243/shade@f0.460  d@z243/shade@f0.460  d@z243/shade@f0.460
+0.45  d@z241/shade@f0.467  d@z240/shade@f0.466  d@z241/shade@f0.468
+0.46  d@z238/shade@f0.473  d@z238/shade@f0.473  d@z238/shade@f0.473
+0.47  d@z239/shade@f0.484  d@z239/shade@f0.484  d@z238/shade@f0.484
+0.48  d@z243/shade@f0.500  d@z243/shade@f0.500  d@z243/shade@f0.500
+0.49  d@z243/shade@f0.510  d@z243/shade@f0.510  d@z243/shade@f0.510
+0.5  d@z242/shade@f0.518  d@z241/shade@f0.518  d@z241/shade@f0.518
+0.51  d@z239/shade@f0.524  d@z250/@f0.538  d@z239/shade@f0.524
+0.52  d@z250/@f0.547  d@z250/@f0.548  d@z250/@f0.548
+0.53  d@z250/@f0.557  d@z250/@f0.558  d@z250/@f0.558
+0.54  d@z250/@f0.567  d@z250/@f0.568  d@z250/@f0.568
+0.55  d@z250/@f0.577  d@z250/@f0.578  d@z250/@f0.578
+0.56  d@z250/@f0.587  d@z250/@f0.588  d@z250/@f0.588
+0.57  d@z250/@f0.597  d@z250/@f0.598  d@z250/@f0.598
+0.58  d@z250/@f0.607  d@z250/@f0.608  d@z250/@f0.608
+0.59  d@z250/@f0.617  d@z250/@f0.618  d@z250/@f0.618
+0.6  d@z250/@f0.627  d@z250/@f0.628  d@z250/@f0.628
+0.61  d@z250/@f0.637  d@z250/@f0.638  d@z250/@f0.638
+0.62  d@z247/shade@f0.643  d@z246/shade@f0.643  d@z246/shade@f0.643
+0.63  d@z241/shade@f0.646  d@z240/shade@f0.646  d@z240/shade@f0.646
+markWalk (straight lanes 0,4,-4 from Crestwatch)
+0.45  d@z221/shade@f0.464  d@z221/shade@f0.464  d@z221/shade@f0.464
+0.46  d@z221/shade@f0.474  d@z221/shade@f0.474  d@z221/shade@f0.474
+0.47  d@z239/shade@f0.506  d@z234/shade@f0.499  d@z232/shade@f0.498
+0.48  d@z239/shade@f0.516  d@z234/shade@f0.509  d@z232/shade@f0.508
+0.49  d@z238/shade@f0.524  d@z234/shade@f0.519  d@z232/shade@f0.518
+0.5  d@z239/shade@f0.537  d@z250/@f0.551  d@z250/@f0.549
+0.51  d@z250/@f0.560  d@z250/@f0.561  d@z250/@f0.559
+0.52  d@z250/@f0.570  d@z250/@f0.571  d@z250/@f0.569
+0.53  d@z250/@f0.580  d@z250/@f0.581  d@z250/@f0.579
+0.54  d@z250/@f0.590  d@z250/@f0.591  d@z250/@f0.589
+0.55  d@z250/@f0.600  d@z250/@f0.601  d@z250/@f0.599

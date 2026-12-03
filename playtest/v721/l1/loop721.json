@@ -1,0 +1,48 @@
+{
+ "straight x-8": [
+  "DEAD:shade",
+  -7.8,
+  180.2,
+  0
+ ],
+ "straight x-6": [
+  "DEAD:shade",
+  -6,
+  180.3,
+  0
+ ],
+ "straight x-10": [
+  "DEAD:shade",
+  -7.6,
+  171.8,
+  0
+ ],
+ "east loop": [
+  "ok",
+  -7.7,
+  186.9,
+  56
+ ],
+ "west pass x-12.5": [
+  "ok",
+  -12.5,
+  186.6,
+  88
+ ],
+ "west pass x-13.3": [
+  "ok",
+  -13.2,
+  186.5,
+  88
+ ],
+ "east edge x-4.5": [
+  "ok",
+  -4.5,
+  186.6,
+  93
+ ],
+ "standOld": [
+  "play",
+  100
+ ]
+}

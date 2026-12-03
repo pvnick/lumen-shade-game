@@ -1,0 +1,13 @@
+import puppeteer from 'puppeteer-core'; import fs from 'fs';
+const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:'new',protocolTimeout:0,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox']});
+const p=await b.newPage(); await p.setViewport({width:1280,height:720}); const errs=[],reqs=[],fails=[];
+p.on('pageerror',e=>errs.push(String(e).slice(0,200))); p.on('console',m=>{if(['error','warning'].includes(m.type()))errs.push(m.type()+': '+m.text().slice(0,200))});
+p.on('response',r=>reqs.push([r.status(),r.url().replace('https://lumen-shade-game.pvnick.workers.dev',''),r.headers()['content-length']||'']));
+p.on('requestfailed',r=>fails.push(r.url()+' '+(r.failure()||{}).errorText));
+await p.goto('https://lumen-shade-game.pvnick.workers.dev/?v=82606ad',{waitUntil:'load',timeout:180000});
+await p.waitForFunction('window.__game',{timeout:60000}).catch(()=>{}); await new Promise(r=>setTimeout(r,4000));
+const info=await p.evaluate(()=>({ver:[...document.querySelectorAll('*')].filter(e=>e.children.length===0&&/v7\.\d/.test(e.textContent)).map(e=>e.id+':'+e.textContent.trim()).slice(0,6),game:!!window.__game,state:window.__game&&__game.state,title:document.title}));
+console.log(JSON.stringify(info)); console.log('ERR',JSON.stringify(errs)); console.log('FAIL',JSON.stringify(fails));
+fs.writeFileSync('/workspace/lumen-playtest/v721/logs/probe_title_reqs.json',JSON.stringify({info,errs,fails,reqs},null,1));
+console.log(reqs.filter(r=>/packs|\.glb|png|jpg/.test(r[1])||r[0]>=300).map(r=>r.join(' ')).join('\n'));
+await p.screenshot({path:'/workspace/lumen-playtest/v721/shots/title_idle.png'}); await b.close();

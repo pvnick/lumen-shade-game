@@ -1,0 +1,364 @@
+{
+ "runs": [
+  {
+   "name": "spawn shrine f.13",
+   "x": 1.4,
+   "z": 10.4,
+   "f0": 0.13,
+   "realSec": 2.2,
+   "fEnd": 0.293,
+   "minM": 100,
+   "state": "play",
+   "sawSkip": true,
+   "still": false,
+   "after": {
+    "state": "play",
+    "m": 100,
+    "f": 0.295
+   }
+  },
+  {
+   "name": "spawn shrine f.25",
+   "x": 1.4,
+   "z": 10.4,
+   "f0": 0.25,
+   "realSec": 0.6,
+   "fEnd": 0.293,
+   "minM": 100,
+   "state": "play",
+   "sawSkip": true,
+   "still": false,
+   "after": {
+    "state": "play",
+    "m": 100,
+    "f": 0.295
+   }
+  },
+  {
+   "name": "safe patch f0.2",
+   "x": -1,
+   "z": 180,
+   "f0": 0.2,
+   "realSec": 1.2,
+   "fEnd": 0.293,
+   "minM": 100,
+   "state": "play",
+   "sawSkip": true,
+   "still": false,
+   "after": {
+    "state": "play",
+    "m": 100,
+    "f": 0.295
+   }
+  },
+  {
+   "name": "safe patch f0.26",
+   "x": -1,
+   "z": 180,
+   "f0": 0.26,
+   "realSec": 0.4,
+   "fEnd": 0.293,
+   "minM": 100,
+   "state": "play",
+   "sawSkip": true,
+   "still": false,
+   "after": {
+    "state": "play",
+    "m": 100,
+    "f": 0.295
+   }
+  },
+  {
+   "name": "safe patch f0.33",
+   "x": -1,
+   "z": 180,
+   "f0": 0.33,
+   "realSec": 0.8,
+   "fEnd": 0.393,
+   "minM": 100,
+   "state": "play",
+   "sawSkip": true,
+   "still": false,
+   "after": {
+    "state": "play",
+    "m": 100,
+    "f": 0.395
+   }
+  },
+  {
+   "name": "safe patch f0.36",
+   "x": -1,
+   "z": 180,
+   "f0": 0.36,
+   "realSec": 0.4,
+   "fEnd": 0.393,
+   "minM": 100,
+   "state": "play",
+   "sawSkip": true,
+   "still": false,
+   "after": {
+    "state": "play",
+    "m": 100,
+    "f": 0.395
+   }
+  },
+  {
+   "name": "safe patch f0.4",
+   "x": -1,
+   "z": 180,
+   "f0": 0.4,
+   "realSec": 150,
+   "fEnd": 0.398,
+   "minM": 100,
+   "state": "play",
+   "sawSkip": false,
+   "still": true,
+   "after": {
+    "state": "play",
+    "m": 100,
+    "f": 0.423
+   }
+  },
+  {
+   "name": "safe patch f0.44",
+   "x": -1,
+   "z": 180,
+   "f0": 0.44,
+   "realSec": 0.4,
+   "fEnd": 0.473,
+   "minM": 100,
+   "state": "play",
+   "sawSkip": true,
+   "still": false,
+   "after": {
+    "state": "play",
+    "m": 100,
+    "f": 0.475
+   }
+  },
+  {
+   "name": "safe patch f0.47",
+   "x": -1,
+   "z": 180,
+   "f0": 0.47,
+   "realSec": 0,
+   "fEnd": 0.473,
+   "minM": 100,
+   "state": "play",
+   "sawSkip": true,
+   "still": false,
+   "after": {
+    "state": "play",
+    "m": 100,
+    "f": 0.475
+   }
+  },
+  {
+   "name": "crestwatch f0.35",
+   "x": 0,
+   "z": 210,
+   "f0": 0.35,
+   "realSec": 0.6,
+   "fEnd": 0.393,
+   "minM": 100,
+   "state": "play",
+   "sawSkip": true,
+   "still": false,
+   "after": {
+    "state": "play",
+    "m": 100,
+    "f": 0.395
+   }
+  },
+  {
+   "name": "crestwatch f0.45",
+   "x": 0,
+   "z": 210,
+   "f0": 0.45,
+   "realSec": 0.3,
+   "fEnd": 0.473,
+   "minM": 100,
+   "state": "play",
+   "sawSkip": true,
+   "still": false,
+   "after": {
+    "state": "play",
+    "m": 100,
+    "f": 0.475
+   }
+  },
+  {
+   "name": "lee f0.3",
+   "x": 0,
+   "z": 229,
+   "f0": 0.3,
+   "realSec": 1.4,
+   "fEnd": 0.309,
+   "minM": 100,
+   "state": "play",
+   "sawSkip": false,
+   "still": false,
+   "after": {
+    "state": "play",
+    "m": 100,
+    "f": 0.311
+   }
+  },
+  {
+   "name": "lee f0.4",
+   "x": 0,
+   "z": 229,
+   "f0": 0.4,
+   "realSec": 1.4,
+   "fEnd": 0.409,
+   "minM": 100,
+   "state": "play",
+   "sawSkip": false,
+   "still": false,
+   "after": {
+    "state": "play",
+    "m": 100,
+    "f": 0.411
+   }
+  },
+  {
+   "name": "lee f0.46",
+   "x": 0,
+   "z": 229,
+   "f0": 0.46,
+   "realSec": 0.2,
+   "fEnd": 0.473,
+   "minM": 100,
+   "state": "play",
+   "sawSkip": true,
+   "still": false,
+   "after": {
+    "state": "play",
+    "m": 100,
+    "f": 0.475
+   }
+  },
+  {
+   "name": "lee f0.49",
+   "x": 0,
+   "z": 229,
+   "f0": 0.49,
+   "realSec": 0.2,
+   "fEnd": 0.503,
+   "minM": 100,
+   "state": "play",
+   "sawSkip": true,
+   "still": false,
+   "after": {
+    "state": "play",
+    "m": 100,
+    "f": 0.505
+   }
+  },
+  {
+   "name": "lee f0.5",
+   "x": 0,
+   "z": 229,
+   "f0": 0.5,
+   "realSec": 0,
+   "fEnd": 0.503,
+   "minM": 100,
+   "state": "play",
+   "sawSkip": true,
+   "still": false,
+   "after": {
+    "state": "play",
+    "m": 100,
+    "f": 0.505
+   }
+  },
+  {
+   "name": "lee f0.52",
+   "x": 0,
+   "z": 229,
+   "f0": 0.52,
+   "realSec": 10.6,
+   "fEnd": 0.063,
+   "minM": 100,
+   "state": "play",
+   "sawSkip": true,
+   "still": false,
+   "after": {
+    "state": "play",
+    "m": 100,
+    "f": 0.065
+   }
+  },
+  {
+   "name": "lee f0.55",
+   "x": 0,
+   "z": 229,
+   "f0": 0.55,
+   "realSec": 10.2,
+   "fEnd": 0.063,
+   "minM": 100,
+   "state": "play",
+   "sawSkip": true,
+   "still": false,
+   "after": {
+    "state": "play",
+    "m": 100,
+    "f": 0.065
+   }
+  }
+ ],
+ "lamps": [
+  [
+   "Stile Lamp",
+   0,
+   82
+  ],
+  [
+   "Spinegate Lamp",
+   0,
+   135
+  ],
+  [
+   "Hedgewatch Lamp",
+   0,
+   178
+  ],
+  [
+   "Crestwatch Lamp",
+   0,
+   210
+  ],
+  [
+   "First Bloom",
+   0,
+   254
+  ],
+  [
+   "Dawn Shrine",
+   0,
+   10
+  ]
+ ],
+ "marks": [
+  [
+   "Crossing",
+   0.31
+  ],
+  [
+   "Clear",
+   0.41
+  ],
+  [
+   "East Ridge",
+   0.47
+  ],
+  [
+   "Lee",
+   0.49
+  ],
+  [
+   "Go",
+   0.52
+  ]
+ ]
+}

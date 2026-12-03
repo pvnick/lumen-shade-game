@@ -1,0 +1,65 @@
+{
+ "plain": {
+  "total": 15,
+  "counts": {
+   "lumen-trees.glb|fetch": 1,
+   "lumen-trees-elder.glb|fetch": 1,
+   "lumen-foliage.glb|fetch": 1,
+   "lumen-village.glb|fetch": 1,
+   "lumen-mystic.glb|fetch": 1,
+   "lumen-temple.glb|fetch": 1,
+   "lumen-v7.glb|fetch": 1,
+   "foto.glb|fetch": 1,
+   "Gate_Pasture.glb|fetch": 1,
+   "Gate_Sluice.glb|fetch": 1,
+   "Cloud_Puff.glb|fetch": 1,
+   "Fence_Meadow.glb|fetch": 1,
+   "Log_Oak.glb|fetch": 1,
+   "Hedge_Row.glb|fetch": 1,
+   "Cloud_Bank.glb|fetch": 1
+  },
+  "resp": 15
+ },
+ "deeplink": {
+  "total": 15,
+  "counts": {
+   "lumen-trees.glb|fetch": 1,
+   "lumen-trees-elder.glb|fetch": 1,
+   "lumen-foliage.glb|fetch": 1,
+   "lumen-village.glb|fetch": 1,
+   "lumen-mystic.glb|fetch": 1,
+   "lumen-temple.glb|fetch": 1,
+   "lumen-v7.glb|fetch": 1,
+   "foto.glb|fetch": 1,
+   "Gate_Pasture.glb|fetch": 1,
+   "Gate_Sluice.glb|fetch": 1,
+   "Cloud_Puff.glb|fetch": 1,
+   "Fence_Meadow.glb|fetch": 1,
+   "Log_Oak.glb|fetch": 1,
+   "Hedge_Row.glb|fetch": 1,
+   "Cloud_Bank.glb|fetch": 1
+  },
+  "resp": 15
+ },
+ "deeplink_autoplay_fast": {
+  "total": 22,
+  "counts": {
+   "lumen-trees.glb|fetch": 1,
+   "lumen-trees-elder.glb|fetch": 1,
+   "lumen-foliage.glb|fetch": 1,
+   "lumen-village.glb|fetch": 1,
+   "lumen-mystic.glb|fetch": 1,
+   "lumen-temple.glb|fetch": 1,
+   "lumen-v7.glb|fetch": 1,
+   "Gate_Pasture.glb|fetch": 2,
+   "Gate_Sluice.glb|fetch": 2,
+   "Cloud_Puff.glb|fetch": 2,
+   "Fence_Meadow.glb|fetch": 2,
+   "Log_Oak.glb|fetch": 2,
+   "Hedge_Row.glb|fetch": 2,
+   "Cloud_Bank.glb|fetch": 2,
+   "foto.glb|fetch": 1
+  },
+  "resp": 22
+ }
+}
