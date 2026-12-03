@@ -109,6 +109,7 @@ Prefer an explicit kind (`hourgate-close`, `bridge-fade`, `pool-leave`, `bough-h
 | `setGazePan(pan)` | If you have a pan value separate from `setGaze`. `onMoverTelegraph` already pans one-shots from `dir`. |
 | `setOrbit(mode, intensity, az, u)` | L1 orbit-phase bed, ~10 Hz. `mode` is `'hidden'`, `'smudge'` or `'full'`; `intensity` 0..1; `az` degrees (0=east, 90=north, 180=west); `u` 0..1 along the current motion leg. No-op on every other level (until First Light hooks have run). Patch `0008`. |
 | `onSundialMark(label, f)` | Once when the clock crosses a `def.marks` `f`. East Ridge stays keyed off `/ridge/i` (`orrery-tick`, patch `0008`). After `0011`, `Clear` gets a quieter Crossing-family tick and `Go` a softer tick plus a soft veil release; Crossing and Lee stay silent. |
+| `onShadeFinger(phase, pan?)` | L1 linger-hand grab (and the Stile cutscene reach). `phase` is `'stir'`, `'close'` or `'release'`. Optional `pan` −1..1. Patch `0013`. |
 
 ## Files in this folder
 
@@ -161,7 +162,7 @@ Nothing here needs game code except the patches listed under "Game patches". Cop
 | `0004-ios-unlock-latch.patch` | `touch.js` | The one-shot unlock no longer latches before the context really runs (iOS needs `touchend` or `click`). |
 | `0005-footstep-surfaces-no-repeat.patch` | `sfx.js` | `sfx.footstep(surface)` takes any terrain name (`meadow, flowers, dirt, path, sand, moss, gravel, cobble, bridge, log, puddle, ...`), maps it onto the five footstep files with its own pitch, level and tone, and never repeats the previous variation. `sfxLog` still records `footstep-<file>`. Unknown names play grass. |
 
-`audio/v7/patches/v7-terrain/` holds the same five rebased on `origin/v7-terrain`, where `main.js` and `audio-hooks.js` have moved, plus `0008-l1-orbit-phase-hooks.patch` and `0007-l1-sluice-bell-toll-and-gate-open-cues.patch` (v7-terrain/main only, see below) and `0006-l1-reset-on-trigger-reset.patch` (v7-terrain only): `triggers.js` `reset()` calls `callAudioHook('l1Reset')` and `audio-hooks.js` gets the `l1Reset` no-op default, so a level restart (`reset()` clears `fired`) ends the First Light beds before `b1_dawn` fires again. Verified live on origin/v7-terrain 2436086 with 0001-0006: entering L1 logs `l1Reset() setAmbienceGain(1,1.5) setDreadMotif(0,2)`, and the triggers at z=90, 140, 210 fire `(0,1.5)+(0.35,3)`, `(0.65,2)`, `(0.9,1.5)` as specified. `tools/check-patches.sh` applies every set in order to pristine `origin/release-v7`, `origin/main` and `origin/v7-terrain`, and checks `0009` against `origin/l1-orbit` / 7714cb6 and `0010`/`0011`/`0012` against `origin/main`, and prints any failure (none at the time of writing). Patch `0009-rest-duck-atmos-and-ambience.patch` is written against `origin/l1-orbit` 7714cb6 (which already has 0007 and 0008). At the time of writing it also applies to current `origin/l1-orbit` and `origin/main` (same `v7audio.js` / `audio.js` context; `bedsBuilt` is preserved).
+`audio/v7/patches/v7-terrain/` holds the same five rebased on `origin/v7-terrain`, where `main.js` and `audio-hooks.js` have moved, plus `0008-l1-orbit-phase-hooks.patch` and `0007-l1-sluice-bell-toll-and-gate-open-cues.patch` (v7-terrain/main only, see below) and `0006-l1-reset-on-trigger-reset.patch` (v7-terrain only): `triggers.js` `reset()` calls `callAudioHook('l1Reset')` and `audio-hooks.js` gets the `l1Reset` no-op default, so a level restart (`reset()` clears `fired`) ends the First Light beds before `b1_dawn` fires again. Verified live on origin/v7-terrain 2436086 with 0001-0006: entering L1 logs `l1Reset() setAmbienceGain(1,1.5) setDreadMotif(0,2)`, and the triggers at z=90, 140, 210 fire `(0,1.5)+(0.35,3)`, `(0.65,2)`, `(0.9,1.5)` as specified. `tools/check-patches.sh` applies every set in order to pristine `origin/release-v7`, `origin/main` and `origin/v7-terrain`, and checks `0009` against `origin/l1-orbit` / 7714cb6 and `0010`/`0011`/`0012` against `origin/main` and `0013` against `origin/l1-shade-fingers`, and prints any failure (none at the time of writing). Patch `0009-rest-duck-atmos-and-ambience.patch` is written against `origin/l1-orbit` 7714cb6 (which already has 0007 and 0008). At the time of writing it also applies to current `origin/l1-orbit` and `origin/main` (same `v7audio.js` / `audio.js` context; `bedsBuilt` is preserved).
 
 
 ---
@@ -281,6 +282,21 @@ The game build on `origin/main` (v7.2.1) does not keep a separate copy of this f
 | `v7-terrain/0012-orbit-beds-follow-music-mute.patch` (against `origin/main` 82606ad / v7.2.1; applies on top of 0011) | `audio/v7/v7audio.js` | Dedicated `ORBIT.nodes.vol` after the drain panner and the warm layer, before `bedBus`. `updateL1Vol()` ramps it with the L1 vol node. Mute is honored even in an OfflineAudioContext (`setMusicMute` for tests). Shade muffling and pause are unchanged. |
 
 Apply at the repo root on `main`: `git apply audio/v7/patches/v7-terrain/0012-orbit-beds-follow-music-mute.patch`. No new audio files, no ElevenLabs spend. Tests: `tools/l1-offline-test.mjs` mutes a parked post-win orbit trace and checks the render is silent in that window.
+
+
+## L1 shade-finger cues: patch `0013`
+
+**Playtest finding (preview `l1-shade-fingers` @ 923870b, report on `playtest`):** when Foto idles 3 s near a hero oak, only one `creep.mp3` plays at stir start. The close (0.7 s) and the hold/drain have no cue, and there is no release sound. `creep.mp3` is the existing Batch 1 game SFX (gain 0.52 in `sfx.js`), not a v7audio finger cue; 38% of its energy is under 150 Hz, so on phones — and on Mobile quality, where the reaching hand is a faint blur (alpha 0.5) — the warning is weak. No mix.wav was captured (nothing new to listen to). The finger look is not touched.
+
+States in `game/fingers.js` (`FINGER_TIMING`: linger 3, stir 2.4, close 0.7, hold 2, retract 1.2, cooldown 3.5): `idle` → `stir` (`onStir`, was `sfx('creep')`) → `close` (`onClose`, was unwired) → `hold` → `retract` (`onRelease`, new) or escape during `stir` also goes to `retract`. The Stile cutscene reach at t > 2.6 s is a scripted `stir` (also used `sfx('creep')`); `endCine()` retracts and now shares `onRelease`.
+
+| Patch | Files | What |
+|---|---|---|
+| `v7-terrain/0013-l1-shade-finger-cues.patch` (against `origin/l1-shade-fingers` c2efc99 / pass 8c; also applies to the tested preview 923870b). Does not apply to `origin/main` (no finger code yet). | `audio-hooks.js`, `fingers.js`, `main.js`, `l1-fingers.js`, `audio/v7/v7audio.js` | New hook `onShadeFinger(phase, pan?)` with phases `stir`, `close`, `release`. Three sfx-bus cues (audible while music is muted; 150 Hz HPF; no shade/master writes). Stir: short `umbral-drink` unfurl (gain 0.36, faded after 0.45 s) plus a mid breath; close: soft mid snap + quiet `orrery-tick`; release: `cloud-wind` exhale (rate 0.72). Synth fallbacks if a file is still loading. |
+
+Apply at the repo root on `l1-shade-fingers`: `git apply audio/v7/patches/v7-terrain/0013-l1-shade-finger-cues.patch`. No new audio files, no ElevenLabs spend. Tests: `tools/l1-offline-test.mjs` fires all three phases (including while music is muted) and checks they are audible.
+
+Measured offline (sfx bus, 150 Hz HPF, music muted): stir RMS −29.5 dBFS / peak −17.1; close −34.8 / −22.5; release −36.7 / −22.7. The old `creep.mp3` at gain 0.52 is −30.7 dB RMS in the 150–8 kHz band, but 38% of its full-band energy sits under 150 Hz (synth fallback is a 110→82 Hz sawtooth), so phones lose most of it. The new stir is almost all mid-band and about as loud in that band as creep's whole file, with a higher usable peak. All three stay under −6 dBFS.
 
 ## Level 1 (First Light): `setAmbienceGain`, `setDreadMotif`, `onRelightResolve`
 

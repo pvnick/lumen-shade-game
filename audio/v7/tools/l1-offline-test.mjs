@@ -16,7 +16,7 @@ const out = await p.evaluate(async ({ base }) => {
   chk(m.default.l1.orbit.mode === 'full' && m.default.l1.orbit.intensity === 0.8, 'pre-init setOrbit keeps state');
   m.hooks.setDreadMotif(0, 0); m.hooks.setAmbienceGain(0, 0); m.hooks.l1Reset();
   m.hooks.setAmbienceGain(1, 1); m.hooks.setDreadMotif(0.65, 2);
-  const ctx = new OfflineAudioContext(1, SR * 36, SR); let pan146 = 0, played0 = 0; const bus = ctx.createGain(); bus.connect(ctx.destination);
+  const ctx = new OfflineAudioContext(1, SR * 42, SR); let pan146 = 0, played0 = 0; const bus = ctx.createGain(); bus.connect(ctx.destination);
   m.init(ctx, bus); await m.loadSamples(base + 'audio/v7/'); await m.loadL1Samples();
   const at = (t, f) => ctx.suspend(t).then(() => { f(); ctx.resume(); });
   at(0.5, () => { const s = m.default.l1; chk(s.built && s.stages[1] && s.stages[2], 'init rebuilds from pre-init state, all three stages at dread 0.65'); });
@@ -105,12 +105,36 @@ const out = await p.evaluate(async ({ base }) => {
     chk(s.vol < 0.02, 'orbit vol ramps to 0 when muted: ' + s.vol);
     chk(s.drain > 0.07, 'orbit drain target stays up while muted (vol is what silences it): ' + s.drain);
   });
+  at(32.0, () => {
+    // music is still muted from the orbit test; linger-hand cues are gameplay SFX and must still speak
+    played0 = m.default.stats.played;
+    const before = played0;
+    m.hooks.onShadeFinger('nope', 0);
+    chk(m.default.stats.played === before, 'unknown shade-finger phase is a no-op');
+    m.hooks.onShadeFinger('stir', -0.4);
+  });
+  at(33.2, () => {
+    chk(m.default.stats.played > played0, 'finger stir plays while music is muted');
+    played0 = m.default.stats.played;
+    m.hooks.onShadeFinger('close', -0.4);
+  });
+  at(34.0, () => {
+    chk(m.default.stats.played > played0, 'finger close sting plays');
+    played0 = m.default.stats.played;
+    m.hooks.onShadeFinger('release', -0.4);
+  });
+  at(34.2, () => { chk(m.default.stats.played > played0, 'finger release exhale plays'); });
   const buf = await ctx.startRendering(); const a = buf.getChannelData(0); let nan = 0, pk = 0; for (const v of a) { if (!isFinite(v)) nan++; pk = Math.max(pk, Math.abs(v)); }
   chk(nan === 0 && pk < 0.6, 'render NaN-free, peak ' + pk.toFixed(3));
-  const rms = (t0, t1) => { let s = 0, n = 0; const a0 = Math.floor(t0 * SR), a1 = Math.min(a.length, Math.floor(t1 * SR)); for (let i = a0; i < a1; i++) { s += a[i] * a[i]; n++; } return n ? Math.sqrt(s / n) : 0; };
+  const rms = (t0, t1) => { let s = 0, n = 0, pk = 0; const a0 = Math.floor(t0 * SR), a1 = Math.min(a.length, Math.floor(t1 * SR)); for (let i = a0; i < a1; i++) { const v = a[i]; s += v * v; n++; pk = Math.max(pk, Math.abs(v)); } return { rms: n ? Math.sqrt(s / n) : 0, peak: pk }; };
+  const db = (x) => x > 0 ? (20 * Math.log10(x)).toFixed(1) : '-inf';
   const pre = rms(27.8, 28.4), muted = rms(29.2, 31.0);
-  chk(pre > 1e-4, 'orbit bed audible before mute: RMS ' + pre.toFixed(6));
-  chk(muted < 8e-5 && muted < pre / 20, 'orbit bed silent while muted: RMS ' + muted.toFixed(6) + ' (' + (muted > 0 ? (20 * Math.log10(muted)).toFixed(1) : '-inf') + ' dBFS), unmuted ' + pre.toFixed(6));
+  chk(pre.rms > 1e-4, 'orbit bed audible before mute: RMS ' + pre.rms.toFixed(6));
+  chk(muted.rms < 8e-5 && muted.rms < pre.rms / 20, 'orbit bed silent while muted: RMS ' + muted.rms.toFixed(6) + ' (' + db(muted.rms) + ' dBFS), unmuted ' + pre.rms.toFixed(6));
+  const stirR = rms(32.15, 32.95), closeR = rms(33.25, 33.7), relR = rms(34.1, 35.0);
+  chk(stirR.rms > 1e-3 && stirR.rms > muted.rms * 20, 'finger stir audible on the sfx bus while music is muted: RMS ' + stirR.rms.toFixed(6) + ' (' + db(stirR.rms) + ' dBFS), peak ' + db(stirR.peak) + ' dBFS');
+  chk(closeR.rms > 5e-4, 'finger close sting audible: RMS ' + closeR.rms.toFixed(6) + ' (' + db(closeR.rms) + ' dBFS), peak ' + db(closeR.peak) + ' dBFS');
+  chk(relR.rms > 5e-4, 'finger release exhale audible: RMS ' + relR.rms.toFixed(6) + ' (' + db(relR.rms) + ' dBFS), peak ' + db(relR.peak) + ' dBFS');
   return r;
 }, { base: url });
 await b.close(); server.close();

@@ -771,6 +771,7 @@ const CUE_COOLDOWN_MS = {
   front: 2800, evil: 2800, 'generic-wall': 2800, 'generic-platform': 2000,
   'eclipse-swell': 4000, 'eclipse-release': 4000, whoomp: 600, 'lamp-settle': 2000, resolve: 3000, rime: 3000, 'l1-shadow': 3500,
   'gaze-pulse': 8000, 'sundial-tick': 4000, 'sundial-clear': 4000, 'sundial-go': 4000,
+  'finger-stir': 1800, 'finger-close': 1500, 'finger-release': 1500,
 };
 // While waiting at a lamp the clock runs 12x, so periodic telegraphs would machine-gun. These stay silent then.
 const FF_SUPPRESS = new Set(['louvre', 'bough-creak', 'orrery', 'tide-ebb', 'cloud', 'train', 'pool-shimmer', 'pool-leave', 'bridge-appear', 'islet', 'gaze-pulse']);
@@ -1087,6 +1088,53 @@ function setOrbit(mode, intensity, az, u) {
   if (!ensureReady()) return;
   if (!l1Active()) return;          // Level 1 only; other levels' evil suns are ignored
   buildOrbit(); applyOrbit();
+}
+
+
+// L1 shade-fingers (linger hands). Gameplay warnings on the sfx bus: they stay audible when
+// music is muted, pass the 150 Hz phone-band HPF, and do not write shade muffling or master volume.
+// Existing assets only (umbral-drink, cloud-wind, orrery-tick) plus synth fallbacks. No new ElevenLabs spend.
+function cueFingerStir(pan) {
+  const p = pan || 0;
+  const played = playBuffer('umbral-drink', 0.36, p, 0.88);
+  if (played) {
+    const t = now();
+    played.g.gain.setValueAtTime(0.36, t);
+    played.g.gain.setTargetAtTime(0.0001, t + 0.45, 0.16);   // short unfurl, not the full 1.8 s drink
+    playTone({ type: 'sine', f0: 392, f1: 311, peak: 0.055, attack: 0.08, decay: 0.7, pan: p, filt: { type: 'highpass', f: 180, Q: 0.7 } });
+    return;
+  }
+  if (playBuffer('cloud-wind', 0.20, p, 0.82)) return;
+  playNoiseBurst({ peak: 0.12, attack: 0.12, decay: 0.7, pan: p, f: 720, Q: 1.1 });
+  playTone({ type: 'sine', f0: 277, f1: 196, peak: 0.08, attack: 0.15, decay: 0.8, pan: p, filt: { type: 'highpass', f: 180, Q: 0.7 } });
+}
+
+function cueFingerClose(pan) {
+  const p = pan || 0;
+  // soft snap / sting as the hand closes and the drain begins — a warning, not a jump scare
+  playNoiseBurst({ peak: 0.12, attack: 0.004, decay: 0.09, pan: p, f: 1600, Q: 3.2 });
+  playTone({ type: 'triangle', f0: 311, f1: 233, peak: 0.09, attack: 0.006, decay: 0.32, pan: p, filt: { type: 'bandpass', f: 700, Q: 1.6 } });
+  playTone({ type: 'sine', f0: 466, f1: 392, peak: 0.05, attack: 0.008, decay: 0.28, delay: 0.03, pan: p });
+  playBuffer('orrery-tick', 0.14, p, 0.92);
+}
+
+function cueFingerRelease(pan) {
+  const p = pan || 0;
+  if (playBuffer('cloud-wind', 0.16, p, 0.72)) {
+    playTone({ type: 'sine', f0: 349, f1: 220, peak: 0.04, attack: 0.08, decay: 0.7, pan: p, filt: { type: 'highpass', f: 180, Q: 0.7 } });
+    return;
+  }
+  if (playBuffer('eclipse-release', 0.11, p, 1)) return;
+  playNoiseBurst({ peak: 0.08, attack: 0.12, decay: 0.9, pan: p, f: 800, Q: 1.2 });
+  playTone({ type: 'sine', f0: 330, f1: 196, peak: 0.06, attack: 0.1, decay: 0.8, pan: p, filt: { type: 'highpass', f: 180, Q: 0.7 } });
+}
+
+function onShadeFinger(phase, pan) {
+  if (!ensureReady() || !liveNow()) return;
+  const p = (pan == null || !isFinite(+pan)) ? 0 : Math.max(-1, Math.min(1, +pan));
+  if (phase === 'stir') gate('finger-stir', p, cueFingerStir);
+  else if (phase === 'close') gate('finger-close', p, cueFingerClose);
+  else if (phase === 'release') gate('finger-release', p, cueFingerRelease);
 }
 
 function onSundialMark(label, f) {
@@ -1835,6 +1883,7 @@ export const hooks = {
   l1Reset,           // (fadeSec?): leaving L1 (also done automatically when the level card changes)
   setOrbit,          // (mode, intensity, az, u): L1 orbit-phase bed (hidden|smudge|full)
   onSundialMark,     // (label, f): East Ridge sundial tick (orrery-tick)
+  onShadeFinger,     // (phase, pan?): L1 linger-hand 'stir' | 'close' | 'release'
 };
 
 export async function connectAudioHooks(path) {

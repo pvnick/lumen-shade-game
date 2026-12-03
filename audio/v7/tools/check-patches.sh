@@ -5,7 +5,7 @@ for base in origin/release-v7 origin/main origin/v7-terrain; do
   PD=audio/v7/patches; [ $base = origin/v7-terrain ] && PD=audio/v7/patches/v7-terrain
   T=$(mktemp -d); git archive $base game | tar -x -C $T; (cd $T && git init -q .)
   for p in $PD/*.patch; do
-    case "$p" in *0009-*|*0010-*|*0011-*|*0012-*) continue;; esac   # 0009 is l1-orbit; 0010/0011 are origin/main (see below)
+    case "$p" in *0009-*|*0010-*|*0011-*|*0012-*|*0013-*) continue;; esac   # 0009 is l1-orbit; 0010/0011 are origin/main (see below)
     (cd $T && git apply "/workspace/lumen-audio-repo/$p" 2>&1 | head -3 | sed "s|^|[$base] $p: |")
   done
   rm -rf $T
@@ -30,5 +30,11 @@ for base in origin/main; do
   (cd $T && git apply --check /workspace/lumen-audio-repo/audio/v7/patches/v7-terrain/0010-*.patch 2>&1 | head -3 | sed "s|^|[$base] 0010: |")
   (cd $T && git apply --check /workspace/lumen-audio-repo/audio/v7/patches/v7-terrain/0011-*.patch 2>&1 | head -3 | sed "s|^|[$base] 0011: |")
   (cd $T && git apply --check /workspace/lumen-audio-repo/audio/v7/patches/v7-terrain/0012-*.patch 2>&1 | head -3 | sed "s|^|[$base] 0012: |")
+  rm -rf $T
+done
+# 0013 (L1 shade-finger stir/close/release cues) is against origin/l1-shade-fingers (preview; also 923870b).
+for base in origin/l1-shade-fingers 923870b; do
+  T=$(mktemp -d); git archive $base audio game | tar -x -C $T
+  (cd $T && git apply --check /workspace/lumen-audio-repo/audio/v7/patches/v7-terrain/0013-*.patch 2>&1 | head -3 | sed "s|^|[$base] 0013: |")
   rm -rf $T
 done; echo checked
