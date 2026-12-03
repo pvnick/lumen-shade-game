@@ -95,7 +95,7 @@ async function main() {
       const W = G.world, F = W.fingers;
       const out = { hasFingers: !!F };
       if (!F) return out;
-      const fingerZoneIds = new Set(W.v7.zones.list.filter(z => z.shape && z.shape.type === 'tris').map(z => z.id));
+      const fingerZoneIds = new Set(W.v7.zones.list.filter(z => z.shape && z.shape.type === 'tris' && z.id !== 'hedgeSunShade').map(z => z.id));   // the hedges' baseline shade has its own drawn == drain check (tests/l1-two-sun.mjs)
       out.fingerZones = [...fingerZoneIds];
       out.oldWallBoxesGone = ['umbralIntro', 'act3UmbralS', 'act3UmbralN'].every(id => { const z = W.v7.zones.list.find(q => q.id === id); return z && z.shape.type === 'tris' && z.kind === 'shade'; });
 
