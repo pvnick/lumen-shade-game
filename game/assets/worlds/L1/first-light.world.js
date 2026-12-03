@@ -417,12 +417,29 @@ function polishL1Lamps(K, w, quality) {
 }
 
 // Build grounded Level 1 world against LD's final L1.json (with legacy grid fallback if opts.rows supplied without terrain)
+
+// v7.1.3 (design/levels 5a5fa01, ART-L1.md "Drift hedge"): move stale driftHedgeW onto the south-bank plateau
+// so the existing merged fx.umbralBand (veil 1.5, motes, violet-white rim — same path as hedgeS/hedgeN) draws the
+// new 6 x 5 m box and the leftover north-bank slab by the Sluice Bell goes away. 0 extra draw calls. Idempotent.
+export const DRIFT_HEDGE_V713 = Object.freeze({ x: -8.0, z: 180.5, w: 6.0, d: 5.0 });
+export function applyDriftHedgeV713(zones) {
+  if (!zones || !zones.length) return zones || [];
+  return zones.map((z) => {
+    if (z.id !== 'driftHedgeW' || !z.shape || z.shape.type !== 'box') return z;
+    const s = z.shape, t = DRIFT_HEDGE_V713;
+    if (s.x === t.x && s.z === t.z && s.w === t.w && s.d === t.d) return z;
+    return { ...z, shape: { ...s, type: 'box', x: t.x, z: t.z, w: t.w, d: t.d } };
+  });
+}
+
 export function buildWorld(K, w, B, opts = {}) {
   const { THREE } = K;
   const quality = opts.quality || K.rawQuality || (typeof window !== 'undefined' && window.__game?.quality) || K.quality || 'high';
   const spec = opts.l1Spec || (opts.useLegacyGrid ? null : L1_SPEC);
   const OX = B?.OX ?? spec?.origin?.[0] ?? w.def?.origin?.[0] ?? 21000;
   const OZ = B?.OZ ?? spec?.origin?.[1] ?? w.def?.origin?.[1] ?? 0;
+  // Move stale driftHedgeW before attachV7/createZones (which reads w.def.zones) so the merged umbral band is honest.
+  if (w.def && w.def.zones) w.def.zones = applyDriftHedgeV713(w.def.zones);
 
   // 1) Exact heightfield + bounds + metadata from L1.json (or legacy grid fallback)
   let builtData;
@@ -573,7 +590,7 @@ export function buildWorld(K, w, B, opts = {}) {
   //     gates / clouds / latch are swapped once attachV7 has built them (first tick). Colliders are untouched.
   const wallHook = makeWallHook(K, w, quality);
   w.artWallGeo = wallHook;
-  const wallExtras = makeWallExtras(K, w, quality, { zones: spec?.zones || [], waters: L1_WATERS, edges: waterEdges, origin: [OX, OZ] });
+  const wallExtras = makeWallExtras(K, w, quality, { zones: applyDriftHedgeV713(spec?.zones || w.def?.zones || []), waters: L1_WATERS, edges: waterEdges, origin: [OX, OZ] });
   w.artWallExtra = wallExtras;
   let propsUpgraded = null;
 

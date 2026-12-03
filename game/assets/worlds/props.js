@@ -435,11 +435,11 @@ export function makeWallExtras(K, w, quality, { zones = [], waters = [], edges =
       const { x, z: zc, w: zw, d: zd } = z.shape, hx = zw / 2, hz = zd / 2;
       const isHedge = /hedge/i.test(z.id);
       if (isHedge) {
-        // the hedge stands on the side away from the lane; its ink pools toward the lane
+        // Kit bushes just outside the box, same for hedgeS / hedgeN / driftHedgeW (ART-L1.md v7.1.3).
+        // driftHedgeW now sits entirely on the south-bank plateau (x -11..-5, z 178..183); do not split around the ditch
+        // or place dressing on the veil footprint. The west/east row stands 0.7 m outside the box, inkEdge rings the faces.
         const side = x < 0 ? -1 : 1, hxOut = x + side * (hx + 0.7);
-        if (/drift/i.test(z.id)) {   // west of the drift lane, broken where the sluice ditch crosses (z 189..191)
-          hedgeRow(hxOut, zc - hz, hxOut, 188.4); hedgeRow(hxOut, 191.6, hxOut, zc + hz);
-        } else hedgeRow(hxOut, zc - hz, hxOut, zc + hz);
+        hedgeRow(hxOut, zc - hz, hxOut, zc + hz);
       }
       inkEdge(x - hx, zc - hz, x + hx, zc - hz, [0, -1]); inkEdge(x - hx, zc + hz, x + hx, zc + hz, [0, 1]);
       inkEdge(x - hx, zc - hz, x - hx, zc + hz, [-1, 0]); inkEdge(x + hx, zc - hz, x + hx, zc + hz, [1, 0]);
