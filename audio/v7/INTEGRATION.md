@@ -108,7 +108,7 @@ Prefer an explicit kind (`hourgate-close`, `bridge-fade`, `pool-leave`, `bough-h
 | `setSurgeTension(0..1)` | Manual L6-style tension on the music insert. `kind: 'front'` already pulses this. |
 | `setGazePan(pan)` | If you have a pan value separate from `setGaze`. `onMoverTelegraph` already pans one-shots from `dir`. |
 | `setOrbit(mode, intensity, az, u)` | L1 orbit-phase bed, ~10 Hz. `mode` is `'hidden'`, `'smudge'` or `'full'`; `intensity` 0..1; `az` degrees (0=east, 90=north, 180=west); `u` 0..1 along the current motion leg. No-op on every other level (until First Light hooks have run). Patch `0008`. |
-| `onSundialMark(label, f)` | Once when the clock crosses a `def.marks` `f`. v7audio ticks only when `label` matches `/ridge/i` (East Ridge), using `orrery-tick`. Patch `0008`. |
+| `onSundialMark(label, f)` | Once when the clock crosses a `def.marks` `f`. East Ridge stays keyed off `/ridge/i` (`orrery-tick`, patch `0008`). After `0011`, `Clear` gets a quieter Crossing-family tick and `Go` a softer tick plus a soft veil release; Crossing and Lee stay silent. |
 
 ## Files in this folder
 
@@ -161,7 +161,7 @@ Nothing here needs game code except the patches listed under "Game patches". Cop
 | `0004-ios-unlock-latch.patch` | `touch.js` | The one-shot unlock no longer latches before the context really runs (iOS needs `touchend` or `click`). |
 | `0005-footstep-surfaces-no-repeat.patch` | `sfx.js` | `sfx.footstep(surface)` takes any terrain name (`meadow, flowers, dirt, path, sand, moss, gravel, cobble, bridge, log, puddle, ...`), maps it onto the five footstep files with its own pitch, level and tone, and never repeats the previous variation. `sfxLog` still records `footstep-<file>`. Unknown names play grass. |
 
-`audio/v7/patches/v7-terrain/` holds the same five rebased on `origin/v7-terrain`, where `main.js` and `audio-hooks.js` have moved, plus `0008-l1-orbit-phase-hooks.patch` and `0007-l1-sluice-bell-toll-and-gate-open-cues.patch` (v7-terrain/main only, see below) and `0006-l1-reset-on-trigger-reset.patch` (v7-terrain only): `triggers.js` `reset()` calls `callAudioHook('l1Reset')` and `audio-hooks.js` gets the `l1Reset` no-op default, so a level restart (`reset()` clears `fired`) ends the First Light beds before `b1_dawn` fires again. Verified live on origin/v7-terrain 2436086 with 0001-0006: entering L1 logs `l1Reset() setAmbienceGain(1,1.5) setDreadMotif(0,2)`, and the triggers at z=90, 140, 210 fire `(0,1.5)+(0.35,3)`, `(0.65,2)`, `(0.9,1.5)` as specified. `tools/check-patches.sh` applies every set in order to pristine `origin/release-v7`, `origin/main` and `origin/v7-terrain`, and checks `0009` against `origin/l1-orbit` / 7714cb6, and prints any failure (none at the time of writing). Patch `0009-rest-duck-atmos-and-ambience.patch` is written against `origin/l1-orbit` 7714cb6 (which already has 0007 and 0008). At the time of writing it also applies to current `origin/l1-orbit` and `origin/main` (same `v7audio.js` / `audio.js` context; `bedsBuilt` is preserved).
+`audio/v7/patches/v7-terrain/` holds the same five rebased on `origin/v7-terrain`, where `main.js` and `audio-hooks.js` have moved, plus `0008-l1-orbit-phase-hooks.patch` and `0007-l1-sluice-bell-toll-and-gate-open-cues.patch` (v7-terrain/main only, see below) and `0006-l1-reset-on-trigger-reset.patch` (v7-terrain only): `triggers.js` `reset()` calls `callAudioHook('l1Reset')` and `audio-hooks.js` gets the `l1Reset` no-op default, so a level restart (`reset()` clears `fired`) ends the First Light beds before `b1_dawn` fires again. Verified live on origin/v7-terrain 2436086 with 0001-0006: entering L1 logs `l1Reset() setAmbienceGain(1,1.5) setDreadMotif(0,2)`, and the triggers at z=90, 140, 210 fire `(0,1.5)+(0.35,3)`, `(0.65,2)`, `(0.9,1.5)` as specified. `tools/check-patches.sh` applies every set in order to pristine `origin/release-v7`, `origin/main` and `origin/v7-terrain`, and checks `0009` against `origin/l1-orbit` / 7714cb6 and `0010`/`0011` against `origin/main`, and prints any failure (none at the time of writing). Patch `0009-rest-duck-atmos-and-ambience.patch` is written against `origin/l1-orbit` 7714cb6 (which already has 0007 and 0008). At the time of writing it also applies to current `origin/l1-orbit` and `origin/main` (same `v7audio.js` / `audio.js` context; `bedsBuilt` is preserved).
 
 
 ---
@@ -201,7 +201,7 @@ Read-only source: `design/levels` @ de6e298, Sound section of `ORBIT-L1.md`. No 
 | Evil intensity flip in Act 2 (`smudge`) | `setOrbit('smudge', i, az, u)` only | No stinger, no drain bed | Keep the flips quiet so they do not nag during Inked Crossing / Bell. |
 | Evil intensity flip in Act 3 (`full`) | `onMoverTelegraph('evil', dir, 2.75, 'gaze-pulse')` plus `setOrbit` | Soft west whoosh, 2.75 s lead (`def.suns.evil.telegraph.lead`) | Clearer than Act 2. One pulse per rise, 8 s cooldown, suppressed during lamp 12× wait. |
 | Pendulum extremes (az 146° and 214°) in Act 3 | `setOrbit(..., az, u)` | Slight pan / brightness shift of the drain bed, still west | No extra one-shot. |
-| East Ridge mark | `onSundialMark('East Ridge', f)` | Existing sundial colour: `orrery-tick` (then a soft glass tick; synth fallback) | Fires when the clock crosses `def.marks` with a Ridge label. Data should be `f = 0.47` (still 0.52 on current `origin/main` until the LD data lands); the hook keys off the label, not a hardcoded f. Crossing is silent. |
+| East Ridge mark | `onSundialMark('East Ridge', f)` | Existing sundial colour: `orrery-tick` (then a soft glass tick; synth fallback) | Fires when the clock crosses `def.marks` with a Ridge label (`f = 0.47` on current `origin/main`). The hook keys off `/ridge/i`, not a hardcoded f. Crossing stays silent. After patch `0011`: `Clear` (0.41) ticks quieter in the same family; `Go` (0.52) is a softer tick plus a soft `eclipse-release` as `act3RidgeGate` dissolves; `Lee` (0.49) stays silent. |
 | Two Suns open floor vs lee | `setOrbit('full', i, az, u)` + existing `setGaze(near, inLee)` | Violet drain bed from the west (180 Hz high-pass, mid band-pass, reused dread-bed / umbral-drink / synth). Lee of the stone ducks the drain in 60 ms and lets a quiet warm air through. | Drain is off while intensity is dark, up while the counter-sun watches. |
 | `b5_gaze_opens` | Existing `setDreadMotif(0.9, 1.5)` + `setGaze` / `setBurning`; `setOrbit` mode becomes `full` | Dread tightens; drain bed and pulses become available | Both suns are now readable. |
 | `b6_relight_resolve` | Existing `onRelightResolve`; birds 0.35; dread 0.20 | Warm chord, faint dread trace; the drain bed stays faintly parked west | `l1Reset` ends it. |
@@ -233,6 +233,39 @@ Apply at the repo root on `l1-orbit` (or a tree at 7714cb6): `git apply audio/v7
 
 The shade muffler, mute, and volume slider are left alone: rest and shade multiply if both apply. World xfades still use `AMB_GAINS`. Offline/demo pages without `audio.js` no-op `duckMixerAmbience`. Tests: `tools/l1-offline-test.mjs` against a 7714cb6 root with 0009 applied checks atmos 1 / 0.78 / 1 and that `setAmbienceDuck` is called with 0.78 then 1.
 
+
+
+## L1 Pasture Latch click: patch `0010`
+
+**Playtest finding (v7.1.3 · 985947c, `playtest/v713/audio/`):** the Pasture Latch `lever.mp3` click sits under the bed (−34.4 dB RMS against −32.4 for the bed in the 0–0.34 s window), while the following `open.mp3` chime is about 10 dB louder. The capture's true peak is −7.6 dBFS on the 74 s full take and −10.9 dBFS on the 45 s excerpt.
+
+Other `lever` uses must not move: L2's Elder Canopy root-bell and the Sundial Temple lever still play `sfx: 'lever'` at gain 0.48 (`tests/audio-batch1.mjs` asserts the root-bell cue is `lever`).
+
+| Patch | Files | What |
+|---|---|---|
+| `v7-terrain/0010-l1-pasture-latch-click-gain.patch` (against current Coder `origin/main` 82606ad / v7.2.1, which already has 0007–0009; does not apply cleanly to `origin/l1-orbit` because the batch tests have drifted) | `sfx.js`, `levels-v7.js`, `tests/audio-batch1.mjs`, `tests/audio-batch2.mjs` | New `latch` cue: same `lever.mp3`, gain 0.64 (+2.5 dB). Only the hand-built L1 Pasture Latch interactable uses it. Synth fallback if the file is still loading. Batch 1/2 now expect 20 loaded samples (the extra key shares `lever.mp3`; no new asset). |
+
+Apply at the repo root on `main`: `git apply audio/v7/patches/v7-terrain/0010-l1-pasture-latch-click-gain.patch`. No new audio files, no ElevenLabs spend.
+
+Peak check (v7.1.3 excerpt, lever aligned at wav 36.145 s = log 41.856 − 5.7 s origin): the isolated click component is −20.2 dBFS; +2.5 dB puts it at −17.7. The latch window's sample peak is the open chime (−8.4, −8.0 after the louder lever tail). Both stay under −6 dBFS. Global peak is still the later bell / drink, not this click.
+
+## L1 sundial Clear and Go ticks: patch `0011`
+
+Optional SOUND-L1 items (design/levels `729c9c4` v7.1.2 and `af78c98` v7.1.4). Cheap: existing `orrery-tick` / `eclipse-release` plus synth fallbacks; no new hook and no game-side change beyond this v7audio patch. East Ridge remains keyed off `/ridge/i` only.
+
+| Mark | `f` | Cue |
+|---|---|---|
+| Crossing | 0.31 | Silent (unchanged). |
+| Clear | 0.41 | Optional: quieter gold go tick (`orrery-tick` at 0.12, slightly brighter). Keyed off `/^clear$/i`, not `/ridge/i`. |
+| East Ridge | 0.47 | Unchanged: `/ridge/i`, `orrery-tick` at 0.20. |
+| Lee | 0.49 | Silent (the violet tick stays quiet). |
+| Go | 0.52 | Optional: softer tick (`orrery-tick` at 0.09) plus a soft veil release (`eclipse-release` at 0.12) as `act3RidgeGate` dissolves. Keyed off `/^go$/i` (the v7.1.4 label; no colour/index hook change). |
+
+| Patch | Files | What |
+|---|---|---|
+| `v7-terrain/0011-l1-sundial-clear-and-go-ticks.patch` (against `origin/main` 82606ad; also applies to `origin/audio` `v7audio.js`) | `audio/v7/v7audio.js` | The optional Clear and Go cues above. |
+
+Apply at the repo root on `main`: `git apply audio/v7/patches/v7-terrain/0011-l1-sundial-clear-and-go-ticks.patch`. No new audio files. Tests: `tools/l1-offline-test.mjs` covers Crossing silent, East Ridge tick, Clear tick, Lee silent, Go tick.
 
 ## Level 1 (First Light): `setAmbienceGain`, `setDreadMotif`, `onRelightResolve`
 

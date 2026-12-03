@@ -1,0 +1,91 @@
+diff --git a/game/levels-v7.js b/game/levels-v7.js
+index dee5994..abe33ee 100644
+--- a/game/levels-v7.js
++++ b/game/levels-v7.js
+@@ -719,7 +719,7 @@ const L1_FIRST_LIGHT = {
+       w.inter.push({
+         pos: new K.V3(OX + lx1, ly1, OZ + lz1),
+         r: 2.5,
+-        sfx: 'lever',
++        sfx: 'latch',   // same lever.mp3, +2.5 dB; other levers (L2 root-bell, etc.) stay on 'lever'
+         label: () => w.sw[0] ? 'Pasture Gate (open)' : 'Open Pasture Gate',
+         use: () => { const first = !w.sw[0]; w.sw[0] = 1; handle.rotation.z = 0.45; if (first) w._gateCues.push(0.35); },   // the gate's open chime follows the latch click
+         say: () => 'The wooden latch clicks; the Pasture Gate opens.',
+diff --git a/game/sfx.js b/game/sfx.js
+index 96c75b0..21b572d 100644
+--- a/game/sfx.js
++++ b/game/sfx.js
+@@ -14,6 +14,8 @@ const SAMPLES = {
+   jump:               { file: 'jump.mp3',             gain: 0.36, jitter: [0.95, 1.05] },
+   land:               { file: 'land.mp3',             gain: 0.26, jitter: [0.92, 1.08] },
+   lever:              { file: 'lever.mp3',            gain: 0.48, jitter: [0.96, 1.04] },
++  // L1 Pasture Latch only: same file, +2.5 dB (0.48 * 10^(2.5/20) ≈ 0.64). Other lever uses stay at 0.48.
++  latch:              { file: 'lever.mp3',            gain: 0.64, jitter: [0.96, 1.04] },
+   bell:               { file: 'bell.mp3',             gain: 0.30, jitter: [0.99, 1.01] },   // Sluice Bell toll (audio/sfx/bell.mp3)
+   'crystal-turn':     { file: 'crystal-turn.mp3',     gain: 0.85, jitter: [0.97, 1.03] },
+   'beam-hit':         { file: 'beam-hit.mp3',         gain: 0.70 },
+@@ -100,6 +102,8 @@ const CUES = {
+   bell: () => { [[130.8, 0.03, 2.2], [261.6, 0.12, 2.4], [311.3, 0.09, 1.9], [392.4, 0.04, 1.5], [523.3, 0.07, 1.3], [656.6, 0.03, 0.9], [784.9, 0.025, 0.7]].forEach(([f, g, d]) => tone('sine', f, f, g, 0.004, d)); noise(0.03, 0.05, 4200); },
+   warn: () => { tone('square', 740, 740, 0.06, 0.005, 0.12); tone('square', 740, 740, 0.06, 0.005, 0.12, 0.2); tone('square', 554, 554, 0.06, 0.005, 0.2, 0.4); },
+   tick: () => tone('sine', 1200, 1200, 0.07, 0.002, 0.07),
++  // synth click if lever.mp3 is still loading: same family as a latch, a bit louder than 'use'
++  latch: () => { noise(0.09, 0.05, 2400); tone('triangle', 420, 280, 0.12, 0.003, 0.12); tone('sine', 980, 980, 0.05, 0.002, 0.08, 0.01); },
+   creep: () => { tone('sawtooth', 110, 82, 0.05, 0.25, 0.9); },
+   rekindle: () => { tone('sine', 392, 784, 0.14, 0.02, 0.5); tone('triangle', 988, 988, 0.06, 0.01, 0.6, 0.15); },
+   land: () => noise(0.12, 0.12, 500),
+diff --git a/tests/audio-batch1.mjs b/tests/audio-batch1.mjs
+index d5b3d73..b22411f 100644
+--- a/tests/audio-batch1.mjs
++++ b/tests/audio-batch1.mjs
+@@ -120,7 +120,7 @@ async function main() {
+     // Start music explicitly (capture mode skips music.start inside startGame)
+     await page.evaluate(() => __game.music.start());
+     await page.waitForFunction(() => window.__game.music.ready, { timeout: 60000 });
+-    await page.waitForFunction(() => window.__game.sfx.loaded.length === 19, null, { timeout: 60000 });
++    await page.waitForFunction(() => window.__game.sfx.loaded.length === 20, null, { timeout: 60000 });
+ 
+     const ctxState = await page.evaluate(() => __game.music.ctxState);
+     check(ctxState === 'running', `AudioContext running (${ctxState})`);
+@@ -152,7 +152,7 @@ async function main() {
+     if (badFiles.length) console.error('Bad files:', badFiles);
+ 
+     const sfxLoaded = await page.evaluate(() => __game.sfx.loaded);
+-    check(sfxLoaded.length === 19 && sfxLoaded.includes('bell'), `Game sfx loader decoded all 19 samples including bell (${sfxLoaded.join(', ')})`);
++    check(sfxLoaded.length === 20 && sfxLoaded.includes('bell') && sfxLoaded.includes('latch'), `Game sfx loader decoded all 20 samples including bell and latch (${sfxLoaded.join(', ')})`);
+ 
+     // 2) Live gameplay session across worlds
+     // Start in Vale (world 0): verify grass footsteps, jump + double jump + land, lamp-rest
+diff --git a/tests/audio-batch2.mjs b/tests/audio-batch2.mjs
+index 0d0ad92..f3aeaf1 100644
+--- a/tests/audio-batch2.mjs
++++ b/tests/audio-batch2.mjs
+@@ -8,7 +8,7 @@
+ //   - Verifies shade muffling (bus duck + lowpass) and mute behavior (master ~0, sfx bus 0.9).
+ //   - Verifies 404 fallback to day.mp3 (music.dayTrack.source === 'day') without throwing.
+ //   - Verifies Drifting Isles island top surface === 'grass' and footstep-grass in sfxLog.
+-//   - Verifies all 19 SFX samples loaded (14 from 1B + 4 from 1C + bell) and fires rekindle/open/tick/creep.
++//   - Verifies all 20 SFX samples loaded (14 from 1B + 4 from 1C + bell + latch) and fires rekindle/open/tick/creep.
+ //   - Runs __game.solve(i, { margin: 25 }) for levels 1..5 and verifies zero pageerrors / unexpected console errors.
+ import http from 'http';
+ import fs from 'fs';
+@@ -129,7 +129,7 @@ async function main() {
+ 
+     await page.evaluate(() => __game.music.start());
+     await page.waitForFunction(() => window.__game.music.ready, { timeout: 60000 });
+-    await page.waitForFunction(() => window.__game.sfx.loaded.length === 19, null, { timeout: 60000 });
++    await page.waitForFunction(() => window.__game.sfx.loaded.length === 20, null, { timeout: 60000 });
+ 
+     const ctxState = await page.evaluate(() => __game.music.ctxState);
+     check(ctxState === 'running', `AudioContext running (${ctxState})`);
+@@ -160,9 +160,9 @@ async function main() {
+     const badFiles = fetchResults.filter(r => r.error || r.status !== 200 || !(r.duration > 0));
+     check(badFiles.length === 0, `All ${pathsToVerify.length} Batch 2 music + 1C/lamp-rest SFX files fetched (HTTP 200) and decoded (${badFiles.length} failed)`);
+ 
+-    // 2) All 19 SFX loaded by game's own loader (14 from 1B + 4 from 1C + bell)
++    // 2) All 20 SFX loaded by game's own loader (14 from 1B + 4 from 1C + bell + latch)
+     const sfxLoaded = await page.evaluate(() => __game.sfx.loaded);
+-    check(sfxLoaded.length === 19 && sfxLoaded.includes('bell'), `Game sfx loader decoded all 19 samples including bell (${sfxLoaded.length})`);
++    check(sfxLoaded.length === 20 && sfxLoaded.includes('bell') && sfxLoaded.includes('latch'), `Game sfx loader decoded all 20 samples including bell and latch (${sfxLoaded.length})`);
+     for (const c of BATCH_1C_SFX) {
+       check(sfxLoaded.includes(c), `1C cue '${c}' is in sfx.loaded`);
+     }

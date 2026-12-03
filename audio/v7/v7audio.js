@@ -639,6 +639,34 @@ function cueSundialTick(pan) {
   playTone({ type: 'triangle', f0: 784, f1: 523, peak: 0.14, attack: 0.004, decay: 0.4, pan: pan || 0, filt: { type: 'bandpass', f: 800, Q: 2.2 } });
 }
 
+// SOUND-L1 v7.1.4 optional: Clear (0.41) reuses a Crossing-family gold go tick. Quieter than East Ridge.
+// Crossing itself stays silent. Existing orrery-tick, then synth.
+function cueSundialClearTick(pan) {
+  const p = pan || 0;
+  if (playBuffer('orrery-tick', 0.12, p, 1.06)) {
+    playTone({ type: 'sine', f0: 880, peak: 0.035, attack: 0.004, decay: 0.32, pan: p });
+    return;
+  }
+  playNoiseBurst({ peak: 0.09, attack: 0.005, decay: 0.2, pan: p, f: 900, Q: 2.6 });
+  playTone({ type: 'triangle', f0: 880, f1: 659, peak: 0.09, attack: 0.004, decay: 0.28, pan: p, filt: { type: 'bandpass', f: 900, Q: 2.2 } });
+}
+
+// SOUND-L1 v7.1.2 / v7.1.4 optional: softer second tick on the green Go mark (0.52),
+// plus a soft release as the ridge veil (act3RidgeGate) dissolves. Existing eclipse-release, quieter.
+function cueSundialGo(pan) {
+  const p = pan || 0;
+  if (playBuffer('orrery-tick', 0.09, p, 0.92)) {
+    playTone({ type: 'sine', f0: 659, peak: 0.03, attack: 0.004, decay: 0.3, pan: p });
+  } else {
+    playNoiseBurst({ peak: 0.06, attack: 0.006, decay: 0.18, pan: p, f: 640, Q: 2.4 });
+    playTone({ type: 'sine', f0: 659, peak: 0.05, attack: 0.004, decay: 0.28, pan: p });
+  }
+  if (!playBuffer('eclipse-release', 0.12, p, 1)) {
+    playNoiseBurst({ peak: 0.08, attack: 0.12, decay: 1.1, pan: p, f: 700, Q: 1.4 });
+    playTone({ type: 'triangle', f0: 247, f1: 196, peak: 0.07, attack: 0.12, decay: 1.0, pan: p, filt: { type: 'highpass', f: 180, Q: 0.7 } });
+  }
+}
+
 function cueWhoosh(on) {
   if (on) {
     // Attack arch into a gentle held bed.
@@ -742,7 +770,7 @@ const CUE_COOLDOWN_MS = {
   islet: 2000, 'pool-shimmer': 2000, 'pool-leave': 2000, moonpetal: 2000, sunswing: 2000,
   front: 2800, evil: 2800, 'generic-wall': 2800, 'generic-platform': 2000,
   'eclipse-swell': 4000, 'eclipse-release': 4000, whoomp: 600, 'lamp-settle': 2000, resolve: 3000, rime: 3000, 'l1-shadow': 3500,
-  'gaze-pulse': 8000, 'sundial-tick': 4000,
+  'gaze-pulse': 8000, 'sundial-tick': 4000, 'sundial-clear': 4000, 'sundial-go': 4000,
 };
 // While waiting at a lamp the clock runs 12x, so periodic telegraphs would machine-gun. These stay silent then.
 const FF_SUPPRESS = new Set(['louvre', 'bough-creak', 'orrery', 'tide-ebb', 'cloud', 'train', 'pool-shimmer', 'pool-leave', 'bridge-appear', 'islet', 'gaze-pulse']);
@@ -1062,12 +1090,14 @@ function setOrbit(mode, intensity, az, u) {
 function onSundialMark(label, f) {
   const name = (label == null ? '' : String(label));
   l1Log('onSundialMark', [name, +f || 0]);
-  // East Ridge is the orbit mark; other marks stay silent so Crossing does not tick as well
-  if (!/ridge/i.test(name)) return;
+  // East Ridge stays keyed off /ridge/i only (SOUND-L1). Crossing and Lee stay silent.
+  // Optional v7.1.4 / v7.1.2: Clear reuses a gold go tick; Go is a softer tick + veil release.
   if (!ensureReady()) return;
   if (!liveNow()) return;
   const pan = -0.15;
-  gate('sundial-tick', pan, cueSundialTick);
+  if (/ridge/i.test(name)) { gate('sundial-tick', pan, cueSundialTick); return; }
+  if (/^clear$/i.test(name)) { gate('sundial-clear', pan, cueSundialClearTick); return; }
+  if (/^go$/i.test(name)) { gate('sundial-go', pan, cueSundialGo); return; }
 }
 
 // ---- Level 1 (First Light): dawn birds, meadow air, dread motif, tension layers, relight resolve ----

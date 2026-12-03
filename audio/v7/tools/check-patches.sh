@@ -5,7 +5,7 @@ for base in origin/release-v7 origin/main origin/v7-terrain; do
   PD=audio/v7/patches; [ $base = origin/v7-terrain ] && PD=audio/v7/patches/v7-terrain
   T=$(mktemp -d); git archive $base game | tar -x -C $T; (cd $T && git init -q .)
   for p in $PD/*.patch; do
-    case "$p" in *0009-*) continue;; esac   # 0009 is l1-orbit-only (see below)
+    case "$p" in *0009-*|*0010-*|*0011-*) continue;; esac   # 0009 is l1-orbit; 0010/0011 are origin/main (see below)
     (cd $T && git apply "/workspace/lumen-audio-repo/$p" 2>&1 | head -3 | sed "s|^|[$base] $p: |")
   done
   rm -rf $T
@@ -21,5 +21,13 @@ done
 for base in 7714cb6 origin/l1-orbit; do
   T=$(mktemp -d); git archive $base audio game | tar -x -C $T
   (cd $T && git apply --check /workspace/lumen-audio-repo/audio/v7/patches/v7-terrain/0009-*.patch 2>&1 | head -3 | sed "s|^|[$base] 0009: |")
+  rm -rf $T
+done
+
+# 0010 (Pasture Latch click +2.5 dB) and 0011 (optional Clear/Go sundial ticks) are against current Coder origin/main.
+for base in origin/main; do
+  T=$(mktemp -d); git archive $base audio game tests/audio-batch1.mjs tests/audio-batch2.mjs | tar -x -C $T
+  (cd $T && git apply --check /workspace/lumen-audio-repo/audio/v7/patches/v7-terrain/0010-*.patch 2>&1 | head -3 | sed "s|^|[$base] 0010: |")
+  (cd $T && git apply --check /workspace/lumen-audio-repo/audio/v7/patches/v7-terrain/0011-*.patch 2>&1 | head -3 | sed "s|^|[$base] 0011: |")
   rm -rf $T
 done; echo checked

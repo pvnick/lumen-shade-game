@@ -70,6 +70,14 @@ const out = await p.evaluate(async ({ base }) => {
     chk(m.default.stats.played === before, 'Crossing mark is silent');
     m.hooks.onSundialMark('East Ridge', 0.47);
     chk(m.default.stats.played > before, 'East Ridge mark ticks (orrery-tick)');
+    const afterRidge = m.default.stats.played;
+    m.hooks.onSundialMark('Clear', 0.41);
+    chk(m.default.stats.played > afterRidge, 'Clear mark ticks (Crossing-family go tick)');
+    const afterClear = m.default.stats.played;
+    m.hooks.onSundialMark('Lee', 0.49);
+    chk(m.default.stats.played === afterClear, 'Lee mark is silent');
+    m.hooks.onSundialMark('Go', 0.52);
+    chk(m.default.stats.played > afterClear, 'Go mark ticks (softer tick + veil release)');
     m.hooks.onRelightResolve();
     m.hooks.setOrbit('full', 0, 180, 0);
   });
