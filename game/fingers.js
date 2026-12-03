@@ -551,15 +551,40 @@ export function createShadeFingers(K, w, cfg) {
   };
   function setGeo(s, g) {
     s.geo = g;
-    const n = g.tris.length / 2, yp = new Float32Array(n);
-    for (let i = 0; i < n; i++) yp[i] = gAt(g.tris[i * 2], g.tris[i * 2 + 1]);
-    s.ypos = yp;
-    s.bbox = g.tris.length ? trisBBox(g.tris) : null;
-    const ft = Float32Array.from(g.tris), idx = g.tris.length ? indexTris(ft) : null;
-    s.ftris = ft;
-    for (const sh of zoneShapes(s)) { sh.type = 'tris'; sh.tris = ft; sh.index = idx; }
+    // a cached rest hand (g.memo) keeps its heights / index, so swapping rest poses back and forth (solver queries at
+    // different times) costs nothing after the first build
+    let M = g.memo;
+    if (!M) {
+      const n = g.tris.length / 2, yp = new Float32Array(n);
+      for (let i = 0; i < n; i++) yp[i] = gAt(g.tris[i * 2], g.tris[i * 2 + 1]);
+      const ft = Float32Array.from(g.tris);
+      M = { yp, bbox: g.tris.length ? trisBBox(g.tris) : null, ft, idx: g.tris.length ? indexTris(ft) : null };
+      if (g.keep) g.memo = M;
+    }
+    s.ypos = M.yp; s.bbox = M.bbox; s.ftris = M.ft;
+    for (const sh of zoneShapes(s)) { sh.type = 'tris'; sh.tris = M.ft; sh.index = M.idx; if (s.refreshFn) sh.refresh = s.refreshFn; }
   }
-  for (const s of sources) setGeo(s, s.restGeo);
+
+  // l1-two-sun-shade: a sun-driven rest pose. cfg.restFor(s) -> { key, pose } | null reads the suns the engine has applied
+  // (the live frame, or the time a solver / telegraph query is asking about). A new key swaps the rest hand (built by the
+  // same buildHand2, cached per key) into the drawn list AND the zone, so drawn == drain at every sun position. A hand that
+  // is reaching / closing / holding / letting go keeps the rest it started from until it is back at rest.
+  let restDirty = false;
+  const restCache = new Map();
+  function refreshRest(s) {
+    if (!cfg.restFor || (cine && cine.src === s)) return false;
+    if (s.st !== 'idle' && s.st !== 'cool') return false;
+    const r = cfg.restFor(s);
+    if (!r || r.key === s.restKey) return false;
+    let m = restCache.get(s.id); if (!m) restCache.set(s.id, m = new Map());
+    let g = m.get(r.key);
+    if (!g) { g = makeOut(); buildHand2(g, r.pose, obst); g.keep = true; if (m.size > 800) m.clear(); m.set(r.key, g); }
+    s.rest = r.pose; s.restKey = r.key; s.restGeo = g; s.cur = s.rest;
+    setGeo(s, g); restDirty = true;
+    return true;
+  }
+  if (cfg.restFor) for (const s of sources) s.refreshFn = () => refreshRest(s);
+  for (const s of sources) setGeo(s, s.restGeo);   // authored rest until the first refresh (tick or a zone query)
 
   let count = 0;
   // No stencil in the post chain: overlaps are resolved with depth (every lobe / finger a few mm lower than the one
@@ -728,7 +753,8 @@ export function createShadeFingers(K, w, cfg) {
     }
     const idling = fotoSpeed < IDLE_SPEED;
     if (!armed && opts.arm) armed = true;
-    let dirty = false;
+    let dirty = restDirty; restDirty = false;
+    if (cfg.restFor) for (const s of sources) if (refreshRest(s)) dirty = true;
     for (const s of sources) {
       if (cine && cine.src === s) continue;
       if (s.linger === false) continue;
@@ -843,7 +869,7 @@ export function createShadeFingers(K, w, cfg) {
 
   function reset() {
     lastPos = null; fotoSpeed = 0;
-    for (const s of sources) { s.st = 'idle'; s.t = 0; s.p = 0; s.lingerT = 0; s.target = null; s.aim = null; s.from = null; s.cur = s.rest; setGeo(s, s.restGeo); }
+    for (const s of sources) { s.st = 'idle'; s.t = 0; s.p = 0; s.lingerT = 0; s.target = null; s.aim = null; s.from = null; s.cur = s.rest; s.restKey = null; if (!refreshRest(s)) setGeo(s, s.restGeo); }
     armed = false; cine = null; wisps.visible = false; uni.uA.value = baseA; uni.uEdge.value = 0.55; flush();
   }
 
@@ -858,6 +884,8 @@ export function createShadeFingers(K, w, cfg) {
       return out;
     },
     parts() { return sources.map(s => ({ id: s.zone, src: s.id, tris: s.ftris, moving: s.st !== 'idle' && s.st !== 'cool' })); },
+    rest(id) { const s = sources.find(q => q.id === id); return s ? { key: s.restKey || null, dir: s.rest.dir, cx: s.rest.cx, cz: s.rest.cz, lens: s.rest.lens.slice(), palmLen: s.rest.palmLen, tris: s.restGeo.tris.length / 6 } : null; },
+    refreshRest() { let n = 0; for (const s of sources) if (refreshRest(s)) n++; if (n) flush(); return n; },
     state() { return sources.map(s => ({ id: s.id, st: s.st, t: +s.t.toFixed(2), linger: +(s.lingerT || 0).toFixed(2), tris: s.geo.tris.length / 6 })); },
   };
 }

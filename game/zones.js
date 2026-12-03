@@ -334,7 +334,9 @@ export function evalZoneHit(z, lx, ly, lz, tw, sw, ck, swell, byId, ignoreRect =
         return pointInPoly(lx, lz, s.points, swl) ? z.kind : null;
       }
       if (st === 'tris') {   // shade-finger hand: the exact triangles the fingers mesh draws (l1-shade-fingers)
+        if (s.refresh) s.refresh();   // l1-two-sun-shade: a sun-driven shape follows the suns the engine has applied for this time
         if (!s.tris || !s.tris.length) return null;
+        if (s.holes) for (const h of s.holes) if ((lx - h[0]) * (lx - h[0]) + (lz - h[1]) * (lz - h[1]) < h[2] * h[2]) return null;   // hold spots stay safe
         return (s.index ? pointInTrisIdx(s.tris, s.index, lx, lz) : pointInTris(s.tris, lx, lz)) ? z.kind : null;
       }
       if (st === 'height') {
@@ -566,6 +568,7 @@ function evalZoneWallDist(z, lx, ly, lz, tw, sw, ck, swell, byId, ignoreRect = f
         return Math.max(Math.hypot(dRad, dArc), dRect);
       }
       if (st === 'tris') {
+        if (s.refresh) s.refresh();
         if (!s.tris || !s.tris.length) return Infinity;
         if (s.index) { const b = s.index.bbox; const dx = Math.max(b[0] - lx, 0, lx - b[2]), dz = Math.max(b[1] - lz, 0, lz - b[3]); if (dx > 6 || dz > 6) return Math.hypot(dx, dz); }
         return trisDist(s.tris, lx, lz);
