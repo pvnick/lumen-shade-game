@@ -323,9 +323,15 @@ export function counterSunDir(THREE, azDeg, elDeg, out) {
   return v.set(Math.cos(az) * ce, Math.sin(el), Math.sin(az) * ce).normalize();
 }
 
+// Grey-green shade fill (linear RGB), warm enough that shadowed grass lands on the fingers' / oak-shadow olive (about 0.8 : 1 : 0.6
+// in R : G : B), with a lift (x1.7) so every cast shadow is the LIGHTER L1 shade (Mobile hedge shadow ~(60,85,48), was (23,27,37)).
+const L1_SHADE_SKY_RGB = [0.84, 0.80, 0.70], L1_SHADE_GROUND_RGB = [0.36, 0.35, 0.29], L1_SHADE_LIFT = 1.7, L1_SHADE_SUN = 0.8, L1_SHADE_SUN_LOW = 0.7;   // sun x0.8 pays back the fill lift so SUNLIT ground stays where it was (hedge-corridor grass 149 -> 152)
+let L1_SHADE_SKY = null, L1_SHADE_GROUND = null;
+
 // Apply evaluated act state cleanly onto the live game scene/lights/skyline/counterSun
 export function applyL1Acts(THREE, ctx, actState) {
   if (!actState) return;
+  L1_SHADE_SKY ||= new THREE.Color(); L1_SHADE_GROUND ||= new THREE.Color();
   const blend = clamp(actState.progress * 1.15, 0, 1);
 
   if (ctx.theme) {
@@ -355,11 +361,15 @@ export function applyL1Acts(THREE, ctx, actState) {
   if (ctx.hemi) {
     ctx.hemi.color.lerp(actState.hemiColor, 0.45 * blend);
     ctx.hemi.groundColor.lerp(actState.hemiGround, 0.45 * blend);
-    ctx.hemi.intensity *= actState.hemiMul * gradeHemiComp;
+    // shade-recolour (Paul, Dec 3: "keep the lighter shade in the first level"): every real cast shadow (hedges, walls, clouds,
+    // lee, trunks) is lit only by this fill, so tint the fill grey-green (same luma as the old lilac-blue) instead of violet.
+    ctx.hemi.color.lerp(L1_SHADE_SKY.set(...L1_SHADE_SKY_RGB), 0.86);
+    ctx.hemi.groundColor.lerp(L1_SHADE_GROUND.set(...L1_SHADE_GROUND_RGB), 0.86);
+    ctx.hemi.intensity *= actState.hemiMul * gradeHemiComp * L1_SHADE_LIFT;
   }
   if (ctx.sun) {
     ctx.sun.color.lerp(actState.sunColor, 0.42 * blend);
-    ctx.sun.intensity *= actState.sunMul * gradeSunComp;
+    ctx.sun.intensity *= actState.sunMul * gradeSunComp * (hasGrade ? L1_SHADE_SUN : L1_SHADE_SUN_LOW);
   }
 
   // Skyline ring tint + fog sync

@@ -651,11 +651,15 @@ const L1_FIRST_LIGHT = {
     organicTint: true,   // Art: burn tint drawn as ragged violet darkening, not a flat magenta 2 m grid (playtest v7.1)
   },
   // l1-shade-fingers: the remaining wall bands (hedges, drift front, ridge gate) are recoloured lilac -> deep grey-green
-  umbralLook: { ink: 0x18241d, rim: 0x2a3a2c },
+  // shade-recolour (Paul, Dec 3): L1 keeps the LIGHTER grey-green shade (the fingers' / oak shadow's colour); the darker violet
+  // belongs to later levels. Bands: a lighter green-grey ink (readable as shade, not a black slab) with a pale grey-green rim
+  // line so the edge still reads on Mobile/Low. shade: the moving-cloud decal; wall: the fallback wall plane.
+  umbralLook: { ink: 0x3c5441, rim: 0xa4bc98, shade: 0x52755a, shadeOpacity: 0.3, wall: 0x2f4233 },
   // l1-shade-fingers: shade feedback without the full-screen violet wash (concept L1-D: the field stays warm, only the
   // shade is grey-green). Warning comes from a green-black edge vignette that deepens as the meter falls + HUD + hint.
   // pass 2: no black band at the frame edge and no blacked-out ground (L1-D keeps the field lit): a faint soft green edge only.
   shadeLook: { tint: [0.84, 0.9, 0.82], desatTint: [0.94, 0.97, 0.9], dark: 0.22, desat: 0.3, vig: 0.4,
+    lift: [0.05, 0.055, 0.035], antiMul: [0.6, 0.78, 0.52], antiAdd: [0.02, 0.03, 0.0],   // grade shadow lift + bad-sun mid-tone multiply: grey-green, not violet (lighter: the L1 shade is the lighter one)
     vigBg: 'radial-gradient(ellipse at center,rgba(20,40,28,0) 55%,rgba(20,40,28,.22) 85%,rgba(16,32,22,.38) 100%)' },   // re-skin only: the remaining bands (hedges, drift hedge, ridge gate) keep their veils + motes as telegraphs
   suns: {
     good: { intensity: 1, effect: 'charge' },

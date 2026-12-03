@@ -1923,15 +1923,16 @@ touch.mount(mobileApi);
 
 // ---------------------------------------------------------------- post-processing + quality
 const GradeShader = {
-  uniforms: { tDiffuse: { value: null }, uDark: { value: 0 }, uDesat: { value: 0 }, uAnti: { value: 0 }, uTint: { value: [0.38, 0.26, 0.62] }, uDesatTint: { value: [0.82, 0.76, 0.96] } },   // l1-shade-fingers: per-level shade tint (def.shadeLook); v7.2.3: uAnti
+  uniforms: { tDiffuse: { value: null }, uDark: { value: 0 }, uDesat: { value: 0 }, uAnti: { value: 0 }, uTint: { value: [0.38, 0.26, 0.62] }, uDesatTint: { value: [0.82, 0.76, 0.96] },
+    uShLift: { value: [0.07, 0.03, 0.13] }, uAntiMul: { value: [0.58, 0.36, 0.95] }, uAntiAdd: { value: [0.03, 0.0, 0.08] } },   // per-level shadow lift / bad-sun mid-tone grade (def.shadeLook.lift / antiMul / antiAdd); defaults = the shared purple look; l1-shade-fingers: per-level shade tint (def.shadeLook); v7.2.3: uAnti
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float uDark; uniform float uDesat; uniform float uAnti; uniform vec3 uTint; uniform vec3 uDesatTint; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float uDark; uniform float uDesat; uniform float uAnti; uniform vec3 uTint; uniform vec3 uDesatTint; uniform vec3 uShLift; uniform vec3 uAntiMul; uniform vec3 uAntiAdd; varying vec2 vUv;
   void main(){
     vec3 c = texture2D(tDiffuse, vUv).rgb;
     float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
     // Preserve near-black umbral walls (l < 0.04 -> tier 3-10 on Mobile) while keeping dreamy purple tint in ordinary shadows
     float sh = smoothstep(0.03, 0.16, l) * (1.0 - smoothstep(0.16, 0.5, l)); float hi = smoothstep(0.55, 1.0, l);
-    c += vec3(0.07, 0.03, 0.13) * sh;               // soft purple in the shadows
+    c += uShLift * sh;                               // soft purple in the shadows (per level: L1 grey-green)
     c = mix(c, c * vec3(0.9, 1.03, 1.05), 0.5 * (1.0 - hi)); // teal mids
     c += vec3(0.07, 0.045, 0.0) * hi;                // golden highlights
     c = mix(vec3(l), c, 1.12);
@@ -1940,7 +1941,7 @@ const GradeShader = {
     // washed; multiplies, so output cannot go below lit colour x violet. Deep shade (l < 0.04) stays near-black.
     float lg = dot(c, vec3(0.2126, 0.7152, 0.0722));
     float am = uAnti * smoothstep(0.04, 0.10, lg) * (1.0 - smoothstep(0.18, 0.28, lg));
-    c = mix(c, c * vec3(0.58, 0.36, 0.95) + vec3(0.03, 0.0, 0.08), am * 0.62);
+    c = mix(c, c * uAntiMul + uAntiAdd, am * 0.62);
     float l2 = dot(c, vec3(0.2126, 0.7152, 0.0722));
     c = mix(c, vec3(l2) * uDesatTint, clamp(uDesat, 0.0, 0.85));
     vec2 q = vUv - 0.5; float v = smoothstep(0.9, 0.25, length(q * vec2(1.15, 1.0)));
@@ -3333,6 +3334,9 @@ function updateHUD(sky, lampNear) {
     grade.uniforms.uDark.value = inShadeFx ? clamp(shadeAmt * (0.55 + 0.45 * (1 - meter / 100)), 0, 1) * (SL ? SL.dark : 1) : 0;
     grade.uniforms.uTint.value = SL ? SL.tint : GradeShader.uniforms.uTint.value;
     grade.uniforms.uDesatTint.value = SL ? SL.desatTint : GradeShader.uniforms.uDesatTint.value;
+    grade.uniforms.uShLift.value = (SL && SL.lift) || GradeShader.uniforms.uShLift.value;
+    grade.uniforms.uAntiMul.value = (SL && SL.antiMul) || GradeShader.uniforms.uAntiMul.value;
+    grade.uniforms.uAntiAdd.value = (SL && SL.antiAdd) || GradeShader.uniforms.uAntiAdd.value;
     grade.uniforms.uDesat.value = desatAmt;
     grade.uniforms.uAnti.value = (W.v7 && W.v7.antiSun && W.v7.antiSun.enabled) ? W.v7.antiSun.shade : 0;
   }

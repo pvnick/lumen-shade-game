@@ -719,6 +719,12 @@ export function createZones(K, w, zoneSpecs, origin, ctx, umbralWallBoxes = [], 
     side: THREE.DoubleSide,
   });
 
+  // per-level fallback plane colours (def.umbralLook.shade / .wall): L1 shade is grey-green, not violet-navy
+  const lookC = w.def && w.def.umbralLook;
+  if (lookC && lookC.shade != null) shadeMat.color.setHex(lookC.shade);
+  if (lookC && lookC.shadeOpacity != null) shadeMat.opacity = lookC.shadeOpacity;
+  if (lookC && lookC.wall != null) wallMat.color.setHex(lookC.wall);
+
   const unitQuadGeo = new THREE.PlaneGeometry(1, 1);
   unitQuadGeo.rotateX(-Math.PI / 2);
   const dummy = new THREE.Object3D();
