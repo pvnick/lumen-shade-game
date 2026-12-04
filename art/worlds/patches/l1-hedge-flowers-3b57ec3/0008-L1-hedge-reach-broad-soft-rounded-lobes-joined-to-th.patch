@@ -1,0 +1,90 @@
+From 41def35a49db13c9fa19004f4dc9a0cbafeaea08 Mon Sep 17 00:00:00 2001
+From: Lumen-Art-Bot <art-bot@lumen.local>
+Date: Thu, 3 Dec 2026 19:01:32 -0500
+Subject: [PATCH] L1 hedge reach: broad soft rounded lobes joined to the
+ baseline shade (stir + hold); stile oak same lobes
+
+- fingers.js: lobePose() for reach hands flagged tongues, used by BOTH stirPose and closePose: three fat round-ended lobes
+  (outer two 0.82x), full 3, rcap, low curl, modest splay, joined in a broad palm under the hedge. Stir stops 0.9 m short of
+  Foto, hold runs 0.9 m past so the disc he stands on is covered (drain unchanged). Old stir forced curl >= 0.55 and widened splay.
+- l1-fingers.js: hedge reach palm 2.4x2.0, splay .5, curl .2, lens [0,2.9,3.1,2.9,0]; hedgeN reach root moved from z 168.6 (north of
+  the jump log at z 167, which truncated its lobes) to z 165.2 so both hedges reach Foto. stileOak reach uses the same lobes.
+- Meadow / spine / intro / act3S oak reach and all resting shade untouched.
+---
+ game/fingers.js    | 18 ++++++++++--------
+ game/l1-fingers.js |  8 ++++----
+ 2 files changed, 14 insertions(+), 12 deletions(-)
+
+diff --git a/game/fingers.js b/game/fingers.js
+index c73e441..d8c741d 100644
+--- a/game/fingers.js
++++ b/game/fingers.js
+@@ -592,10 +592,19 @@ export function createShadeFingers(K, w, cfg) {
+   // a source may declare `reach`: palm / finger params (and a root cx, cz + ignore list) its hand wears while it reaches (stir / close / cutscene), lerped from the rest hand.
+   // (L1 hedges rest as a hidden palm under the bushes but open into an oak-sized five-finger hand when Foto lingers.)
+   const reachRest = (s) => s.reach ? { ...s.rest, ...s.reach } : s.rest;
++  // Hedge reach (Paul, Dec 3 6:51 PM: "a few soft, broad, rounded lobes that grow out of the baseline shade under the bushes and
++  // stretch toward Foto, low curl, modest splay, joined to the shade under the bushes; no thin spikes, no wrap-around sickles").
++  // A broad palm under / at the face of the hedge, three fat round-ended lobes (the outer two only on the way to Foto: lens 0)
++  // that stay joined in the palm and overlap towards the tips. `over` = how far past Foto the middle lobe runs (negative: stops short).
++  function lobePose(R, dir, reach, over) {
++    const L = Math.max(1.4, reach + over);
++    return { ...R, dir, lens: [0, L * 0.82, L, L * 0.82, 0], ws: [0, 1.25, 1.65, 1.25, 0].map(v => v * (R.lobeFw ?? R.fw)), splay: R.splay, curl: R.curl, midCurl: 0, full: 3, rcap: true, shade: 0.9 };
++  }
+   function stirPose(s, tgt) {
+     const R = reachRest(s), dx = tgt[0] - R.cx, dz = tgt[1] - R.cz, d = Math.hypot(dx, dz), dir = Math.atan2(dz, dx);
+     const reach = Math.max(1.2, d - baseDist(R));
+     // the hand opens around Foto: index / ring fingers pass beside him, the middle finger stops short of him
++    if (R.tongues) return lobePose(R, dir, reach, -0.9);
+     const splay = Math.min(1.15, Math.max(R.splay, 2 * Math.asin(Math.min(0.95, 1.15 / reach))));
+     const pass = reach + 1.3, short = Math.max(1.0, reach - 1.0);
+     const lens = [0, 1, 2, 3, 4].map(i => i === 2 ? short : Math.max(pass * (i === 0 || i === 4 ? 0.85 : 1), i === 2 ? 0 : R.lens[i] * 0.85));
+@@ -609,14 +618,7 @@ export function createShadeFingers(K, w, cfg) {
+     // swing wide and hook back in over him, the outer two sweep widest and hook in below. The tips converge and overlap
+     // right around / just below Foto, so the ground he stands on is under one continuous shadow. Nothing runs on past him.
+     // (constants tuned with a top-down raster over four hands and Foto at 4-7.5 m: five fingers readable, the 0.9 m disc around Foto covered)
+-    if (R.tongues) {
+-      // hedge hands (Paul, Dec 3 6:31 PM): no wrap-around claws. Five soft tongues grow straight out of the shade under the
+-      // bushes toward Foto, the middle one running on under him (so the 0.9 m disc he stands on is covered), the others
+-      // shorter and converging a little, all still joined in the palm that sits in the hedge's baseline shade.
+-      const L = reach + 1.6;
+-      return { ...R, dir, lens: [L * 0.62, L * 0.84, L, L * 0.84, L * 0.62], ws: [0.75, 0.95, 1.35, 0.95, 0.75].map(v => v * R.fw),
+-        splay: R.splay * 0.8, curl: R.curl, midCurl: 0, full: 1, shade: 0.35 };
+-    }
++    if (R.tongues) return lobePose(R, dir, reach, 0.9);
+     const k = Math.min(1.15, Math.max(0.97, R.fw / 1.55));
+     const lens = [reach + 3.14, reach + 1.63, reach + 0.99, reach + 1.63, reach + 3.14];
+     // The five fingertips are placed explicitly (Foto's frame, metres: a past his feet, t across): mid finger to his feet,
+diff --git a/game/l1-fingers.js b/game/l1-fingers.js
+index f90537e..02cb19a 100644
+--- a/game/l1-fingers.js
++++ b/game/l1-fingers.js
+@@ -14,7 +14,7 @@ export const L1_FINGER_SOURCES = [
+   // rest: hand params for buildHand2 (palm from the trunk, five fingers). palmR + reachR = how near Foto must linger.
+   { id: 'stileOak',  kind: 'oak',  trunk: [9.6, 78.6, 0.55], palmR: 2.3, reachR: 5.0, linger: true, zone: 'fingersStileOak',
+     rest: { dir: PI - 0.3, palmLen: 1.0, palmW: 1.0, back: 0.6, splay: 0.6, fw: 1.5, lens: [0, 0, 0, 0, 0], curl: 1.5 },
+-    reach: { palmLen: 2.8, palmW: 2.1, back: 1.1, lens: [3.4, 4.0, 4.3, 4.0, 3.4] },
++    reach: { palmLen: 2.8, palmW: 2.1, back: 1.1, lens: [0, 4.0, 4.3, 4.0, 0], splay: 0.5, curl: 0.2, lobeFw: 0.9, tongues: true },
+     shadow: { r: 2.5, s: 4.6 },
+     rocks: [[10.8, 78.0], [10.3, 79.7]] },
+   { id: 'spineOak',  kind: 'oak',  trunk: [-9.8, 108, 0.55], palmR: 2.4, reachR: 5.2, linger: true, zone: 'fingersSpineOak',
+@@ -50,13 +50,13 @@ export const L1_FINGER_SOURCES = [
+   // Hands still stop at every OTHER obstacle (the other hedge, lamp wards, rocks). The hedge zones themselves stay kind 'wall'.
+   { id: 'hedgeShadeS',  kind: 'hedge', origin: [-2.8, 165.4], palmR: 1.9, reachR: 5.0, linger: true, zone: 'fingersHedgeS',
+     rest: { dir: 0,  palmLen: 0.45, palmW: 1.1, back: 0.2, splay: 0.5, fw: 1.25, lens: [0, 0, 0, 0, 0], curl: 1.2 },
+-    reach: { cx: -4.6, cz: 165.4, ignore: ['hedgeS'], palmLen: 1.6, palmW: 1.6, back: 0.4, splay: 0.42, fw: 0.9, stirFw: 0.6, lens: [2.4, 2.9, 3.1, 2.9, 2.4], curl: 0.5, tongues: true } },
++    reach: { cx: -4.6, cz: 165.4, ignore: ['hedgeS'], palmLen: 2.4, palmW: 2.0, back: 0.8, splay: 0.5, fw: 0.9, stirFw: 0.9, lens: [0, 2.9, 3.1, 2.9, 0], curl: 0.2, tongues: true } },
+   { id: 'hedgeShadeN',  kind: 'hedge', origin: [2.8, 168.6], palmR: 1.9, reachR: 5.0, linger: true, zone: 'fingersHedgeN',
+     rest: { dir: PI, palmLen: 0.45, palmW: 1.1, back: 0.2, splay: 0.5, fw: 1.25, lens: [0, 0, 0, 0, 0], curl: 1.2 },
+-    reach: { cx: 4.6, cz: 168.6, ignore: ['hedgeN'], palmLen: 1.6, palmW: 1.6, back: 0.4, splay: 0.42, fw: 0.9, stirFw: 0.6, lens: [2.4, 2.9, 3.1, 2.9, 2.4], curl: 0.5, tongues: true } },
++    reach: { cx: 4.6, cz: 165.2, ignore: ['hedgeN'], palmLen: 2.4, palmW: 2.0, back: 0.8, splay: 0.5, fw: 0.9, stirFw: 0.9, lens: [0, 2.9, 3.1, 2.9, 0], curl: 0.2, tongues: true } },
+   { id: 'driftHedgeShade', kind: 'hedge', origin: [-8.0, 177.8], palmR: 1.9, reachR: 5.0, linger: true, zone: 'fingersDriftHedgeW',
+     rest: { dir: -PI / 2, palmLen: 0.45, palmW: 1.1, back: 0.2, splay: 0.5, fw: 1.2, lens: [0, 0, 0, 0, 0], curl: 1.1 },
+-    reach: { cx: -8.0, cz: 179.6, ignore: ['driftHedgeW'], palmLen: 1.6, palmW: 1.6, back: 0.4, splay: 0.42, fw: 0.9, stirFw: 0.6, lens: [2.4, 2.9, 3.1, 2.9, 2.4], curl: 0.5, tongues: true } },
++    reach: { cx: -8.0, cz: 179.6, ignore: ['driftHedgeW'], palmLen: 2.4, palmW: 2.0, back: 0.8, splay: 0.5, fw: 0.9, stirFw: 0.9, lens: [0, 2.9, 3.1, 2.9, 0], curl: 0.2, tongues: true } },
+ ];
+ // full hand params (centre + own trunk / rocks ignored: a tree's shadow starts at its own bark, no ring around it)
+ export function restPose(s) {
+-- 
+2.47.3
+

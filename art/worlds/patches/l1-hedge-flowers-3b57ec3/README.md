@@ -153,3 +153,19 @@ Follows Paul's Dec 3 6:31 PM review of 0005/0006. Apply 0001–0007 in order on 
   | 0007 | 10 | 20 | 33 |
 
   End f for 0007 is 0.543 / 0.541 / 0.546.
+
+## 0008: hedge tendrils as soft lobes joined to the shade (game 41def35)
+
+Follows Paul's Dec 3 6:51 PM review of 0007. Apply 0001–0008 in order on 3b57ec3 with `git am`; the result is checked to be identical to 41def35. Resting shade and the latch are unchanged.
+
+- **Cause:** `stirPose` forced curl ≥ 0.55 and widened the splay, and the `tongues` branch existed only in `closePose`. The hedgeN reach root also sat north of the jump log (z 167), so the log truncated its fingers into thin streaks.
+- **Hedge reach, stir and hold:** a new `lobePose()` serves both poses. It builds a broad palm under the hedge (2.4 × 2.0) and three fat round-ended lobes (the outer two 0.82× the middle, `full 3`, `rcap`). Splay is 0.5 and curl 0.2. Stir stops 0.9 m short of Foto; hold runs 0.9 m past him, so the drain is unchanged.
+- **hedgeN root:** moved to z 165.2, so both hedges reach him.
+- **Stile oak reach:** it now uses the same lobes (it showed a detached crescent hook at 7 s). The meadow, spine, intro and act3S oak reach are unchanged.
+- **Shots:** `preview/hedge-corridor/rest-shade-0008/`
+  1. Paired hedge-vs-oak.
+  2. Hedge stir and hold timelines.
+  3. Stile oak.
+  4. Resting corridor at f0.20 and f0.60 with no tendrils.
+  5. Test and solver logs.
+- **Tests:** l1-fingers, orbit-sky and movers all PASS. The solver is unchanged from 0007: min meter 10 / 20 / 33 at default / margin 10 / margin 25. The hedge drains at −21/s, and the drawn-vs-drain check is 0/0 at all 8 times.
