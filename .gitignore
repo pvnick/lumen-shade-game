@@ -3,3 +3,4 @@ node_modules/
 _deploy/
 deploy/_payloads/
 lumen-standalone.html
+game/main.js.map

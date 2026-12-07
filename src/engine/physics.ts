@@ -1,0 +1,661 @@
+// Player physics, OBB/cylinder/ramp/gap/water collision, vine climbing, and orbit camera controller.
+import { Vector3 } from '@babylonjs/core/Maths/math';
+import type { UniversalCamera } from '@babylonjs/core/Cameras/universalCamera';
+
+import { clamp, rand, rr, C } from '../core/math.js';
+import { consume, held } from '../core/input.js';
+import { rayBox } from './lighting.js';
+import type {
+  BoxCollider,
+  CylCollider,
+  PlayerState,
+  RampCollider,
+  WorldInstance,
+} from '../types/index.js';
+
+export const STEP = 0.5;
+
+export interface PhysicsDeps {
+  getWorld: () => WorldInstance;
+  getBoxes: () => BoxCollider[];
+  getCyls: () => CylCollider[];
+  getRamps: () => RampCollider[];
+  getTerrain: () => any;
+  getState: () => string;
+  getClockT: () => number;
+  keys: Record<string, boolean>;
+  touchMove: { x: number; y: number };
+  sfx: any;
+  embers: any;
+  flashHint: (text: string, sec?: number) => void;
+  onDash?: () => boolean;
+  capture: boolean;
+}
+
+export function createPhysicsEngine(deps: PhysicsDeps) {
+  const P: PlayerState = {
+    pos: new Vector3(0, 0, -77),
+    vel: new Vector3(0, 0, 0),
+    r: 0.36,
+    h: 1.0,
+    ground: true,
+    jumps: 0,
+    coyote: 0,
+    climbing: false,
+    touchClimb: null,
+    face: 0,
+  };
+
+  let landSq = 0;
+  let jumpBufferT = 0;
+  let dashT = 0;
+  let dashCd = 0;
+  let dashDirX = 0;
+  let dashDirZ = 1;
+  let dashTrailAcc = 0;
+  let waterWadeHint = false;
+  let waterSplashArmed = true;
+  let waterFaceContact = false;
+  let lastGapTakeoff: { x: number; z: number } | null = null;
+  let waterSplashT = 0;
+
+  let camYaw = Math.PI;
+  let camPitch = 0.22;
+  let camDist = 7;
+  let curFovDeg = 60;
+  let driveYaw: number | null = null;
+  let nudgeT = 0;
+  let nudgeDur = 0.85;
+  let nudgeSlow = 0;
+  const nudgePos = new Vector3();
+  const camTmp = new Vector3();
+  const camLook = new Vector3();
+  const nudgeDir = new Vector3();
+
+  function boxLocalXZ(b: BoxCollider, x: number, z: number) {
+    const px = x - b.x;
+    const pz = z - b.z;
+    return { lx: b.c * px - b.s * pz, lz: b.s * px + b.c * pz };
+  }
+
+  function emitWaterSplash(x: number, y: number, z: number): void {
+    waterFaceContact = true;
+    if (!waterSplashArmed) return;
+    waterSplashArmed = false;
+    waterSplashT = 0.35;
+    deps.sfx('splash');
+    for (let i = 0; i < 10; i++) {
+      const a = rand() * 6.28;
+      const sp = rr(0.4, 1.6);
+      deps.embers.emit(
+        x,
+        y + 0.15,
+        z,
+        Math.cos(a) * sp,
+        rr(0.8, 2.2),
+        Math.sin(a) * sp,
+        rr(0.25, 0.55),
+        0.06,
+        0.02,
+        0.9,
+        C(0.55, 1.4, 1.7),
+        C(0.9, 1.7, 1.8)
+      );
+    }
+    if (!waterWadeHint) {
+      waterWadeHint = true;
+      deps.flashHint('Too deep to wade. Jump.', 3);
+    }
+  }
+
+  function findBoxRampGround(x: number, z: number, maxY: number): number {
+    let g = -1e9;
+    const boxes = deps.getBoxes();
+    for (let i = 0; i < boxes.length; i++) {
+      const b = boxes[i];
+      if (b.lip || b.gap || b.y1 > maxY || b.y1 < g) continue;
+      const px = x - b.x;
+      const pz = z - b.z;
+      const lx = b.c * px - b.s * pz;
+      const lz = b.s * px + b.c * pz;
+      if (Math.abs(lx) <= b.hw + 0.12 && Math.abs(lz) <= b.hd + 0.12) g = b.y1;
+    }
+    const ramps = deps.getRamps();
+    for (let i = 0; i < ramps.length; i++) {
+      const r = ramps[i];
+      const px = x - r.ax;
+      const pz = z - r.az;
+      const s = px * r.ux + pz * r.uz;
+      if (s < -0.2 || s > r.len + 0.2) continue;
+      if (Math.abs(-px * r.uz + pz * r.ux) > r.hw) continue;
+      const h = r.ay + r.dy * clamp(s / r.len, 0, 1);
+      if (h <= maxY + 0.35 && h > g) g = h;
+    }
+    return g;
+  }
+
+  const findGround = Object.assign(
+    function findGroundFn(x: number, z: number, maxY: number): number {
+      const ter = deps.getTerrain();
+      const W = deps.getWorld();
+      let g = ter ? -1e9 : W.floorY;
+      let surf: string | null = null;
+      if (ter) {
+        const th = ter.groundAt(x, z);
+        if (th <= maxY + 0.02) {
+          g = th;
+          surf = ter.surfaceAt(x, z);
+        }
+      }
+      const boxes = deps.getBoxes();
+      for (let i = 0; i < boxes.length; i++) {
+        const b = boxes[i];
+        if (b.lip || b.gap || b.y1 > maxY || b.y1 < g || (b.y1 === g && (!b.surface || surf))) continue;
+        const px = x - b.x;
+        const pz = z - b.z;
+        const lx = b.c * px - b.s * pz;
+        const lz = b.s * px + b.c * pz;
+        if (Math.abs(lx) <= b.hw + 0.12 && Math.abs(lz) <= b.hd + 0.12) {
+          g = b.y1;
+          surf = b.surface || null;
+        }
+      }
+      const ramps = deps.getRamps();
+      for (let i = 0; i < ramps.length; i++) {
+        const r = ramps[i];
+        const px = x - r.ax;
+        const pz = z - r.az;
+        const s = px * r.ux + pz * r.uz;
+        if (s < -0.2 || s > r.len + 0.2) continue;
+        if (Math.abs(-px * r.uz + pz * r.ux) > r.hw) continue;
+        const h = r.ay + r.dy * clamp(s / r.len, 0, 1);
+        if (h <= maxY + 0.35 && h > g) {
+          g = h;
+          surf = r.surface || null;
+        }
+      }
+      const cyls = deps.getCyls();
+      for (let i = 0; i < cyls.length; i++) {
+        const c = cyls[i];
+        if (!c.surface || c.y1 > maxY || c.y1 < g || (c.y1 === g && surf)) continue;
+        if (Math.hypot(x - c.x, z - c.z) <= c.r + 0.12) {
+          g = c.y1;
+          surf = c.surface;
+        }
+      }
+      findGround.surface = surf;
+      return g;
+    },
+    { surface: null as string | null }
+  );
+
+  function resolveGapLanding(): void {
+    if (deps.getState() !== 'play' || !P.ground) return;
+    const p = P.pos;
+    const boxes = deps.getBoxes();
+    const ter = deps.getTerrain();
+    for (let i = 0; i < boxes.length; i++) {
+      const b = boxes[i];
+      if (!b.gap) continue;
+      const { lx, lz } = boxLocalXZ(b, p.x, p.z);
+      if (Math.abs(lx) > b.hw || Math.abs(lz) > b.hd) continue;
+      const opts = [
+        { d: b.hw - lx, lx: b.hw + P.r + 0.04, lz },
+        { d: lx + b.hw, lx: -(b.hw + P.r + 0.04), lz },
+        { d: b.hd - lz, lx, lz: b.hd + P.r + 0.04 },
+        { d: lz + b.hd, lx, lz: -(b.hd + P.r + 0.04) },
+      ];
+      let best = Infinity;
+      let pick = opts[3];
+      const take = lastGapTakeoff;
+      const takeLocal = take ? boxLocalXZ(b, take.x, take.z) : null;
+      for (const o of opts) {
+        if (o.d < best - 1e-4) {
+          best = o.d;
+          pick = o;
+        } else if (Math.abs(o.d - best) <= 1e-4 && takeLocal) {
+          const curD = Math.hypot(pick.lx - takeLocal.lx, pick.lz - takeLocal.lz);
+          const newD = Math.hypot(o.lx - takeLocal.lx, o.lz - takeLocal.lz);
+          if (newD < curD) pick = o;
+        }
+      }
+      p.x = b.x + b.c * pick.lx + b.s * pick.lz;
+      p.z = b.z - b.s * pick.lx + b.c * pick.lz;
+      const gy = (ter ? ter.groundAt(p.x, p.z) : findGround(p.x, p.z, p.y + 2)) + 0.04;
+      p.y = gy;
+      // Gentle dry-bank hop instead of jarring dead stop
+      P.vel.set(P.vel.x * -0.25, 2.6, P.vel.z * -0.25);
+      P.ground = false;
+      if (b.water) emitWaterSplash(p.x, p.y, p.z);
+      return;
+    }
+    lastGapTakeoff = { x: p.x, z: p.z };
+  }
+
+  function resolveWalls(): void {
+    const p = P.pos;
+    P.touchClimb = null;
+    const ter = deps.getTerrain();
+    const stepH = ter ? ter.stepHeight : STEP;
+    const boxes = deps.getBoxes();
+    for (let i = 0; i < boxes.length; i++) {
+      const b = boxes[i];
+      if (b.gap && !P.ground) continue;
+      if (b.gap || b.lip) {
+        if (P.climbing || b.y1 <= p.y || b.y0 >= p.y + P.h) continue;
+      } else if (b.thin || b.y1 <= p.y + stepH || b.y0 >= p.y + P.h) continue;
+      const px = p.x - b.x;
+      const pz = p.z - b.z;
+      let lx = b.c * px - b.s * pz;
+      let lz = b.s * px + b.c * pz;
+      const cx = clamp(lx, -b.hw, b.hw);
+      const cz = clamp(lz, -b.hd, b.hd);
+      const ddx = lx - cx;
+      const ddz = lz - cz;
+      const d = Math.hypot(ddx, ddz);
+      if (d >= P.r) continue;
+      let nLx = 0;
+      let nLz = 0;
+      if (d < 1e-6) {
+        const ex = b.hw - Math.abs(lx);
+        const ez = b.hd - Math.abs(lz);
+        if (ex < ez) {
+          nLx = Math.sign(lx || 1);
+          lx = nLx * (b.hw + P.r);
+        } else {
+          nLz = Math.sign(lz || 1);
+          lz = nLz * (b.hd + P.r);
+        }
+      } else {
+        nLx = ddx / d;
+        nLz = ddz / d;
+        lx = cx + nLx * P.r;
+        lz = cz + nLz * P.r;
+      }
+      p.x = b.x + b.c * lx + b.s * lz;
+      p.z = b.z - b.s * lx + b.c * lz;
+      // Smooth tangent wall sliding: strip only inward normal velocity so corners never snag
+      const wnx = b.c * nLx + b.s * nLz;
+      const wnz = -b.s * nLx + b.c * nLz;
+      const vInto = -(P.vel.x * wnx + P.vel.z * wnz);
+      if (vInto > 0) {
+        P.vel.x += wnx * vInto;
+        P.vel.z += wnz * vInto;
+      }
+      if (b.water && P.ground) emitWaterSplash(p.x, p.y, p.z);
+    }
+
+    const cyls = deps.getCyls();
+    for (let i = 0; i < cyls.length; i++) {
+      const c = cyls[i];
+      if (c.y1 <= p.y + stepH * 0.6 || c.y0 >= p.y + P.h) continue;
+      const dx = p.x - c.x;
+      const dz = p.z - c.z;
+      const d = Math.hypot(dx, dz);
+      const m = c.r + P.r;
+      if (d < m) {
+        const nx = d > 1e-6 ? dx / d : 1;
+        const nz = d > 1e-6 ? dz / d : 0;
+        p.x = c.x + nx * m;
+        p.z = c.z + nz * m;
+        const vInto = -(P.vel.x * nx + P.vel.z * nz);
+        if (vInto > 0) {
+          P.vel.x += nx * vInto;
+          P.vel.z += nz * vInto;
+        }
+        if (c.climb && p.y < c.climbTop) P.touchClimb = c;
+      }
+    }
+
+    const bd = deps.getWorld().bounds;
+    if (bd && bd.length >= 4) {
+      p.x = clamp(p.x, bd[0], bd[1]);
+      p.z = clamp(p.z, bd[2], bd[3]);
+    }
+  }
+
+  function updatePlayer(dt: number): void {
+    waterFaceContact = false;
+    if (waterSplashT > 0) waterSplashT = Math.max(0, waterSplashT - dt);
+
+    let ix = 0;
+    let iz = 0;
+    const keys = deps.keys;
+    if (keys.KeyW || keys.ArrowUp) iz += 1;
+    if (keys.KeyS || keys.ArrowDown) iz -= 1;
+    if (keys.KeyA || keys.ArrowLeft) ix -= 1;
+    if (keys.KeyD || keys.ArrowRight) ix += 1;
+    ix += deps.touchMove.x;
+    iz -= deps.touchMove.y;
+    const il = Math.hypot(ix, iz);
+    if (il > 1) {
+      ix /= il;
+      iz /= il;
+    }
+
+    const my = deps.capture && driveYaw !== null ? driveYaw : camYaw;
+    const fx = -Math.sin(my);
+    const fz = -Math.cos(my);
+    const rx = Math.cos(my);
+    const rz = -Math.sin(my);
+    const wx = fx * iz + rx * ix;
+    const wz = fz * iz + rz * ix;
+
+    let speed = keys.ShiftLeft || keys.ShiftRight || held('sprint') ? 9.0 : 5.8;
+    const W = deps.getWorld();
+    if (W.v7 && W.v7.speedMul) speed *= W.v7.speedMul(P.pos, deps.getClockT(), W.sw);
+    const ter = deps.getTerrain();
+
+    // Gentle slope-aware momentum boost downhill (makes rolling meadows feel alive!)
+    if (P.ground && ter && Math.hypot(wx, wz) > 0.1) {
+      const tn = ter.normalAt(P.pos.x, P.pos.z);
+      const downhill = wx * tn.x + wz * tn.z; // >0 moving downhill
+      if (downhill > 0.05) speed *= 1 + Math.min(0.08, downhill * 0.25);
+    }
+
+    // Luminous Sun-Dash: crisp burst across shadow gaps / burn zones (C, Right-Click, or dash action)
+    if (dashCd > 0) dashCd = Math.max(0, dashCd - dt);
+    if (consume('dash') && dashCd <= 0 && dashT <= 0) {
+      const allowed = !deps.onDash || deps.onDash();
+      if (allowed) {
+        dashT = 0.21;
+        dashCd = 1.25;
+        const moveMag = Math.hypot(wx, wz);
+        if (moveMag > 0.12) {
+          dashDirX = wx / moveMag;
+          dashDirZ = wz / moveMag;
+          P.face = Math.atan2(dashDirX, dashDirZ);
+        } else {
+          dashDirX = Math.sin(P.face);
+          dashDirZ = Math.cos(P.face);
+        }
+        P.vel.x = dashDirX * 15.2;
+        P.vel.z = dashDirZ * 15.2;
+        P.vel.y = Math.max(P.vel.y, P.ground ? 1.4 : 1.8);
+        deps.sfx('jump', { rate: 1.45 });
+        for (let i = 0; i < 16; i++) {
+          const a = rand() * 6.28;
+          deps.embers.emit(
+            P.pos.x,
+            P.pos.y + 0.45,
+            P.pos.z,
+            -dashDirX * rr(1.5, 4.2) + Math.cos(a) * 1.1,
+            rr(0.2, 1.5),
+            -dashDirZ * rr(1.5, 4.2) + Math.sin(a) * 1.1,
+            rr(0.3, 0.65),
+            0.09,
+            0.015,
+            0.95,
+            C(1.4, 2.8, 3.0),
+            C(2.4, 2.0, 0.8)
+          );
+        }
+      }
+    }
+
+    if (dashT > 0) {
+      dashT = Math.max(0, dashT - dt);
+      const dashSpd = 15.2 * (0.72 + 0.28 * (dashT / 0.21));
+      P.vel.x = dashDirX * dashSpd;
+      P.vel.z = dashDirZ * dashSpd;
+      dashTrailAcc += dt * 75;
+      while (dashTrailAcc >= 1) {
+        dashTrailAcc--;
+        deps.embers.emit(
+          P.pos.x + rr(-0.18, 0.18),
+          P.pos.y + rr(0.25, 0.75),
+          P.pos.z + rr(-0.18, 0.18),
+          -dashDirX * 1.2,
+          rr(0.1, 0.6),
+          -dashDirZ * 1.2,
+          0.35,
+          0.08,
+          0.01,
+          0.85,
+          C(1.2, 2.6, 3.0),
+          C(0.6, 1.4, 2.2)
+        );
+      }
+    } else {
+      // Crisp acceleration, snappy braking, responsive turnaround & controlled air steering
+      const hasInput = Math.hypot(wx, wz) > 0.08;
+      const curSpd = Math.hypot(P.vel.x, P.vel.z);
+      const reversing = hasInput && curSpd > 1.0 && (wx * P.vel.x + wz * P.vel.z) < 0;
+      const rate = P.ground
+        ? (reversing ? 28 : hasInput ? 18 : 24)
+        : (hasInput ? 10.5 : 3.5);
+      const k = 1 - Math.exp(-dt * rate);
+      P.vel.x += (wx * speed - P.vel.x) * k;
+      P.vel.z += (wz * speed - P.vel.z) * k;
+      if (hasInput) {
+        const tf = Math.atan2(wx, wz);
+        let d = tf - P.face;
+        d = Math.atan2(Math.sin(d), Math.cos(d));
+        P.face += d * Math.min(1, dt * 14);
+      }
+    }
+
+    P.climbing = false;
+    if (P.touchClimb && il > 0.3) {
+      const c = P.touchClimb;
+      const tx = c.x - P.pos.x;
+      const tz = c.z - P.pos.z;
+      const tl = Math.hypot(tx, tz) || 1;
+      if ((tx * wx + tz * wz) / tl > 0.3 && P.pos.y < c.climbTop - 0.3) {
+        P.climbing = true;
+        P.vel.y = 4.6;
+        P.jumps = 0;
+      }
+    }
+
+    // Coyote time (0.14s) + Jump buffer (0.14s) for ultra-responsive brook/log/ledge jumps!
+    P.coyote = P.ground ? 0.14 : Math.max(0, P.coyote - dt);
+    if (consume('jump')) jumpBufferT = 0.14;
+    else if (jumpBufferT > 0) jumpBufferT = Math.max(0, jumpBufferT - dt);
+
+    if (jumpBufferT > 0) {
+      if (P.ground || P.coyote > 0 || P.climbing) {
+        P.vel.y = 8.6;
+        P.jumps = 1;
+        P.ground = false;
+        P.coyote = 0;
+        jumpBufferT = 0;
+        deps.sfx('jump');
+      } else if (P.jumps < 2) {
+        P.vel.y = 7.8;
+        P.jumps = 2;
+        jumpBufferT = 0;
+        deps.sfx('jump', { rate: 1.2 });
+        for (let i = 0; i < 14; i++) {
+          deps.embers.emit(
+            P.pos.x,
+            P.pos.y + 0.2,
+            P.pos.z,
+            rr(-1.6, 1.6),
+            rr(-0.9, 0.2),
+            rr(-1.6, 1.6),
+            0.5,
+            0.07,
+            0.01,
+            0.85,
+            C(1.2, 2.6, 2.8),
+            C(0.3, 0.8, 1)
+          );
+        }
+      }
+    }
+
+    // Asymmetric gravity: crisp short-hop cut on jump release, subtle apex hang, grounded fall!
+    if (!P.climbing) {
+      if (dashT > 0) {
+        P.vel.y -= 6.5 * dt;
+      } else {
+        const jumpDown = !!(keys.Space || held('jumpHeld'));
+        const nearApex = !P.ground && Math.abs(P.vel.y) < 1.25;
+        const grav = nearApex
+          ? 16.5
+          : P.vel.y > 0
+            ? (jumpDown ? 21.5 : 35.0)
+            : 30.5;
+        P.vel.y -= grav * dt;
+      }
+    }
+    P.vel.y = Math.max(P.vel.y, -32);
+
+    const sub = 2;
+    const h = dt / sub;
+    const stepH = ter ? ter.stepHeight : STEP;
+    const boxes = deps.getBoxes();
+
+    for (let i = 0; i < sub; i++) {
+      const prevX = P.pos.x;
+      const prevY = P.pos.y;
+      const prevZ = P.pos.z;
+      const wasGround = P.ground;
+      P.pos.x += P.vel.x * h;
+      P.pos.z += P.vel.z * h;
+      resolveWalls();
+      if (ter) {
+        ter.resolvePlayer(P, prevX, prevY, prevZ, h, findBoxRampGround);
+        resolveWalls();
+      }
+      const ny = P.pos.y + P.vel.y * h;
+      const g = findGround(P.pos.x, P.pos.z, P.pos.y + stepH);
+      const thFloor = ter ? ter.groundAt(P.pos.x, P.pos.z) : -1e9;
+      if (P.vel.y <= 0 && ny <= g) {
+        if (!P.ground && P.vel.y < -6) {
+          landSq = Math.min(1, -P.vel.y / 16);
+          deps.sfx('land');
+        }
+        P.pos.y = g;
+        P.vel.y = 0;
+        P.ground = true;
+        P.jumps = 0;
+      } else if (ter && wasGround && P.vel.y <= 0 && ny > g && P.pos.y - g <= 0.28 && P.pos.y - g >= -stepH) {
+        P.pos.y = g;
+        P.vel.y = 0;
+        P.ground = true;
+        P.jumps = 0;
+      } else {
+        let y2 = ny;
+        if (P.vel.y > 0) {
+          for (let j = 0; j < boxes.length; j++) {
+            const b = boxes[j];
+            if (b.gap || b.thin || b.y0 < P.pos.y + P.h - 0.05 || b.y0 > y2 + P.h) continue;
+            const px = P.pos.x - b.x;
+            const pz = P.pos.z - b.z;
+            const lx = b.c * px - b.s * pz;
+            const lz = b.s * px + b.c * pz;
+            if (Math.abs(lx) < b.hw && Math.abs(lz) < b.hd) {
+              y2 = b.y0 - P.h;
+              P.vel.y = 0;
+            }
+          }
+        }
+        if (ter && y2 < thFloor) {
+          y2 = thFloor;
+          if (P.vel.y < 0) P.vel.y = 0;
+        }
+        P.pos.y = y2;
+        P.ground = P.vel.y <= 0 && Math.abs(P.pos.y - g) < 0.02;
+      }
+      resolveGapLanding();
+    }
+
+    if (!waterFaceContact && waterSplashT <= 0) waterSplashArmed = true;
+  }
+
+  function cameraNudge(pos: Vector3, dur = 0.85, slow = 0.25): void {
+    if (deps.capture || !pos) return;
+    nudgePos.copyFrom(pos);
+    nudgeDur = dur;
+    nudgeT = dur;
+    nudgeSlow = Math.max(nudgeSlow, slow);
+  }
+
+  function tickNudgeSlow(dt: number): number {
+    if (nudgeSlow > 0) {
+      nudgeSlow = Math.max(0, nudgeSlow - dt);
+      return 0.45;
+    }
+    return 1;
+  }
+
+  function updateCamera(camera: UniversalCamera, dt: number, celT: number, snap = false): void {
+    const tgt = camTmp.set(P.pos.x, P.pos.y + 1.0, P.pos.z);
+    const off = new Vector3(
+      Math.sin(camYaw) * Math.cos(camPitch),
+      Math.sin(camPitch),
+      Math.cos(camYaw) * Math.cos(camPitch)
+    );
+    let dist = camDist;
+    const celAmt = !deps.capture && celT > 0 ? Math.sin(clamp(celT / 1.6, 0, 1) * Math.PI) : 0;
+    const horizSpd = Math.hypot(P.vel.x, P.vel.z);
+    const dashBoost = dashT > 0 ? 1 : 0;
+    const wantFov = 60 + clamp((horizSpd - 6.0) * 0.75, 0, 4.5) + dashBoost * 4.0;
+    curFovDeg += (wantFov - curFovDeg) * Math.min(1, dt * 8);
+    camera.fov = (curFovDeg * Math.PI) / 180;
+    dist *= (1 - 0.28 * celAmt) * (1 + dashBoost * 0.08);
+    const boxes = deps.getBoxes();
+    for (let i = 0; i < boxes.length; i++) {
+      const b = boxes[i];
+      if (b.thin || b.noCam) continue;
+      const t = rayBox(b, tgt.x, tgt.y, tgt.z, off.x, off.y, off.z);
+      if (t >= 0 && t < dist) dist = Math.max(1.2, t - 0.3);
+    }
+    const want = tgt.add(off.scale(dist));
+    const ter = deps.getTerrain();
+    const camFloor = ter ? ter.groundAt(want.x, want.z) + 0.45 : 0.4;
+    want.y = Math.max(want.y, camFloor);
+    if (snap) {
+      camera.position.copyFrom(want);
+    } else {
+      Vector3.LerpToRef(camera.position, want, Math.min(1, dt * (10 - 6 * celAmt)), camera.position);
+    }
+    camLook.copyFrom(tgt);
+    if (nudgeT > 0 && !deps.capture) {
+      nudgeT = Math.max(0, nudgeT - dt);
+      const u = Math.sin(clamp(nudgeT / nudgeDur, 0, 1) * Math.PI);
+      nudgePos.subtractToRef(tgt, nudgeDir);
+      const len = Math.min(nudgeDir.length(), 14);
+      if (len > 0.1) {
+        nudgeDir.normalize();
+        camLook.addInPlace(nudgeDir.scale(len * 0.42 * u));
+      }
+    }
+    camera.setTarget(camLook);
+  }
+
+  return {
+    P,
+    findBoxRampGround,
+    findGround,
+    resolveWalls,
+    resolveGapLanding,
+    updatePlayer,
+    cameraNudge,
+    tickNudgeSlow,
+    updateCamera,
+    resetWaterHints() {
+      waterWadeHint = false;
+      waterSplashArmed = true;
+      waterFaceContact = false;
+      lastGapTakeoff = null;
+      waterSplashT = 0;
+    },
+    get landSq() { return landSq; },
+    set landSq(v: number) { landSq = v; },
+    get dashing() { return dashT > 0; },
+    get dashCooldown() { return dashCd; },
+    resetDash() { dashT = 0; dashCd = 0; jumpBufferT = 0; },
+    get camYaw() { return camYaw; },
+    set camYaw(v: number) { camYaw = v; },
+    get camPitch() { return camPitch; },
+    set camPitch(v: number) { camPitch = clamp(v, -0.25, 1.25); },
+    get camDist() { return camDist; },
+    set camDist(v: number) { camDist = clamp(v, 3, 16); },
+    get driveYaw() { return driveYaw; },
+    set driveYaw(v: number | null) { driveYaw = v; },
+    clearNudge() { nudgeT = 0; nudgeSlow = 0; },
+  };
+}

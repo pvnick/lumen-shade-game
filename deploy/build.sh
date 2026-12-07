@@ -24,9 +24,9 @@ else
 fi
 mkdir -p "$OUT"
 
-cd /tmp/tnpm 2>/dev/null || { mkdir -p /tmp/tnpm && cd /tmp/tnpm && npm init -y >/dev/null && npm i esbuild >/dev/null; }
-[ -x node_modules/.bin/esbuild ] || npm i esbuild >/dev/null
-npx esbuild "$GAME/main.js" --bundle --format=esm --minify --outfile=/tmp/tnpm/bundle.js "--alias:three=$GAME/vendor/three.module.js"
+cd "$ROOT"
+[ -d node_modules ] || npm install >/dev/null
+npx esbuild "$ROOT/src/main.ts" --bundle --format=esm --platform=browser --target=es2022 --minify --tree-shaking=true --outfile=/tmp/tnpm/bundle.js
 
 ROOT="$ROOT" GAME="$GAME" OUT="$OUT" python3 - <<'PY'
 import os, re, json, base64

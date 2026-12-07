@@ -1,3 +1,7 @@
-// Displayed in the menu and HUD. LUMEN_SHA is the last code commit at stamp time.
-export const LUMEN_VERSION = 'v7.2.3';
-export const LUMEN_SHA = '13e1a08';
+// src/core/version.ts
+var LUMEN_VERSION = "v7.2.3";
+var LUMEN_SHA = "13e1a08";
+export {
+  LUMEN_SHA,
+  LUMEN_VERSION
+};

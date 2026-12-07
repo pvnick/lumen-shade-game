@@ -1,0 +1,25 @@
+{
+  "name": "lumen-shade-game",
+  "version": "8.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Lumen: a dreamy 3D shade game built with TypeScript and Babylon.js",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "node scripts/build.mjs",
+    "build:release": "node scripts/build.mjs --minify",
+    "watch": "node scripts/build.mjs --watch",
+    "serve": "node scripts/dev.mjs",
+    "playtest": "node scripts/playtest.mjs",
+    "test:l1": "node scripts/test-l1-regression.mjs"
+  },
+  "dependencies": {
+    "@babylonjs/core": "^9.38.1",
+    "@babylonjs/loaders": "^9.38.1"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "puppeteer-core": "^26.0.0",
+    "typescript": "^5.9.3"
+  }
+}
