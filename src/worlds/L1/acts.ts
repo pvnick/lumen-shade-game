@@ -117,7 +117,7 @@ export const L1_ACTS_SPEC: Readonly<Record<string, ActBeatSpec>> = Object.freeze
     id: 'b5_gaze_opens',
     act: 3,
     name: 'Act 3 · Gaze Opens',
-    // Haunting Dormin eclipse mist: deep slate zenith, pale ash-violet horizon
+    // Haunting eclipse mist: deep slate zenith, pale ash-violet horizon
     skyTop: 0x3b4056,
     skyHor: 0xb8a6b4,
     skyMix: 0.72,
