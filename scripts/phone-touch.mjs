@@ -93,7 +93,9 @@ try {
     await page.evaluate(() => { window.__game.showTutorialTip?.(); });
     await new Promise((s) => setTimeout(s, 400));
     const playText = await page.evaluate(() => document.body.innerText);
-    r.tipText = await page.evaluate(() => (document.getElementById('trigPrompt')?.innerText || '').slice(0, 300));
+    r.tipText = await page.evaluate(() => (document.getElementById('tutHint')?.innerText || document.getElementById('tutSub')?.innerText || '').slice(0, 300));
+    r.noModal = await page.evaluate(() => !document.getElementById('trigPrompt'));
+    if (!r.noModal) r.fails.push('modal tutorial box (#trigPrompt) still exists');
     r.objText = await page.evaluate(() => (document.getElementById('tutObj')?.innerText || '').slice(0, 200));
     const m = playText.match(KEYBOARD);
     if (m) r.fails.push('in-game keyboard copy: ' + m[0]);
@@ -106,7 +108,7 @@ try {
         const x = OX, wz = OZ + z;
         G.teleport(x, G.groundAt(x, wz) + 0.05, wz);
         for (let i = 0; i < 4; i++) { G.meter = 100; G.step(1 / 30, 1); }
-        const t = document.getElementById('trigPrompt')?.innerText || '';
+        const t = G.v7.prompt ? G.v7.prompt.id : '';
         if (t && t !== last) { seen++; last = t; }
         const mm = document.body.innerText.match(re);
         if (mm) bad.push(`z=${z}: ${mm[0]} in "${(mm.input || '').slice(Math.max(0, mm.index - 40), mm.index + 40).replace(/\s+/g, ' ')}"`);

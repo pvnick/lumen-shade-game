@@ -161,6 +161,37 @@ export interface PromptSpec {
   duration?: number;
   once?: boolean;
   persist?: boolean;
+  /** One-line version for the non-modal tutorial styles (derived from the body when absent). */
+  short?: string;
+  /** Level-local [lx, lz] spot the hint teaches (style a places the hint there, style b draws its guide there). */
+  at?: [number, number];
+  /** Style b "teach by showing" demo: a ghost orb walks / jumps / uses from `from` to `at`. */
+  demo?: { kind: 'walk' | 'jump' | 'use' | 'beacon'; from?: [number, number] };
+}
+
+/** Non-modal tutorial presentation (Paul's phone pass): a in-world hints, b show + subtitle, c minimal stuck-only. */
+export type TutorialStyle = 'a' | 'b' | 'c';
+export const TUTORIAL_STYLES: { id: TutorialStyle; name: string }[] = [
+  { id: 'a', name: 'In-world hints (fade near the spot)' },
+  { id: 'b', name: 'Show me (glowing guide + subtitle)' },
+  { id: 'c', name: 'Minimal (one line only when stuck)' },
+];
+export const DEFAULT_TUTORIAL_STYLE: TutorialStyle = 'a';
+
+/** Strip markup and keep the first sentence (max ~110 chars) as the one-line hint. */
+export function shortHint(text: string): string {
+  const t = (text || '').replace(/\s+/g, ' ').trim();
+  let cut = t.length;
+  for (let i = 0; i < t.length; i++) {
+    const ch = t[i];
+    if ((ch === '!' || ch === '.' || ch === '?') && (i + 1 >= t.length || t[i + 1] === ' ') && i > 12) { cut = i + 1; break; }
+  }
+  let out = t.slice(0, cut);
+  if (out.length > 120) out = out.slice(0, 117).replace(/\s+\S*$/, '') + '…';
+  // an unbalanced ** or ` after the cut would leak raw markup
+  if ((out.match(/\*\*/g) || []).length % 2) out = out.replace(/\*\*(?!.*\*\*)/, '');
+  if ((out.match(/`/g) || []).length % 2) out = out.replace(/`(?!.*`)/, '');
+  return out;
 }
 
 export interface PromptActiveState {
@@ -175,8 +206,12 @@ export interface PromptActiveState {
   remaining: number;
   dur: number;
   dismissed: boolean;
-  readPaused: boolean;
-  readPausedFor: number;
+  short: string;
+  shortDesktop: string;
+  shortTouch: string;
+  at: [number, number] | null;
+  demo: PromptSpec['demo'] | null;
+  style: TutorialStyle;
 }
 
 export interface PromptStateSnapshot {
@@ -188,6 +223,11 @@ export interface PromptStateSnapshot {
   tone: 'info' | 'warn' | 'burn' | 'good';
   isTouch: boolean;
   remaining: number;
+  short: string;
+  at: [number, number] | null;
+  demo: PromptSpec['demo'] | null;
+  style: TutorialStyle;
+  /** always false: tutorial hints never pause play (kept for older tooling) */
   readPaused: boolean;
 }
 
@@ -309,37 +349,41 @@ export class PromptController {
   touchRewriteFn: (text: string) => string;
   seen: Set<string>;
   active: PromptActiveState | null;
+  /** a: in-world hint near the spot · b: glowing guide + bottom subtitle · c: minimal, only when stuck */
+  style: TutorialStyle;
   el: HTMLElement | null;
-  titleEl: HTMLElement | null;
-  textEl: HTMLElement | null;
-  btnEl: HTMLElement | null;
+  hintEl: HTMLElement | null;
+  subEl: HTMLElement | null;
+  stuckEl: HTMLElement | null;
   _bound: boolean;
 
   constructor(opts: PromptControllerOptions = {}) {
     this.isTouchFn = opts.isTouchFn || (() => false);
     this.touchRewriteFn = opts.touchRewriteFn || ((t) => t);
     this.seen = loadSeenPrompts();
-    this.active = null; // { id, title, text, desktop, touch, remaining, dur, dismissed }
+    this.active = null;
+    this.style = DEFAULT_TUTORIAL_STYLE;
     this.el = null;
-    this.titleEl = null;
-    this.textEl = null;
-    this.btnEl = null;
+    this.hintEl = null;
+    this.subEl = null;
+    this.stuckEl = null;
     this._bound = false;
   }
 
   bindDOM(): void {
     if (this._bound || typeof document === 'undefined') return;
     this._bound = true;
-    this.el = document.getElementById('trigPrompt');
-    this.titleEl = document.getElementById('trigPromptTitle');
-    this.textEl = document.getElementById('trigPromptText');
-    this.btnEl = document.getElementById('trigPromptDismiss');
-    if (this.btnEl) {
-      this.btnEl.addEventListener('click', (e) => {
-        e.stopPropagation();
-        this.dismiss();
-      });
-    }
+    this.hintEl = document.getElementById('tutHint');
+    this.subEl = document.getElementById('tutSub');
+    this.stuckEl = document.getElementById('tutStuck');
+    this.el = this.hintEl;
+  }
+
+  setStyle(style: TutorialStyle): void {
+    if (style !== 'a' && style !== 'b' && style !== 'c') return;
+    this.style = style;
+    if (this.active) this.active.style = style;
+    this.render();
   }
 
   hasSeen(key: string): boolean {
@@ -358,17 +402,23 @@ export class PromptController {
     this.clear();
   }
 
-  show(spec: PromptSpec, levelId = ''): boolean {
+  /** Style c only shows hints flagged `stuck` (or a manual re-read); a and b show every zone / coach hint. */
+  show(spec: PromptSpec & { stuck?: boolean; manual?: boolean }, levelId = ''): boolean {
     this.bindDOM();
     const key = spec.saveKey || `${levelId}:${spec.id || spec.title || 'prompt'}`;
     const once = spec.once !== false;
     const persist = spec.persist === true;
     if (once && persist && this.seen.has(key)) return false;
+    if (this.style === 'c' && !spec.stuck && !spec.manual) return false;
     const isTouch = !!this.isTouchFn();
     const desktopText = spec.desktop ?? spec.text ?? spec.body ?? '';
     const touchText = spec.touch ?? this.touchRewriteFn(desktopText);
     const text = isTouch ? touchText : desktopText;
-    const dur = spec.dur ?? spec.duration ?? 11.5;
+    const shortDesktop = spec.short || shortHint(desktopText);
+    const shortTouch = this.touchRewriteFn(shortDesktop);
+    const full = spec.dur ?? spec.duration ?? 11.5;
+    // short, self-fading hints: no reading pause, nothing to dismiss
+    const dur = this.style === 'c' ? 7 : Math.min(full, this.style === 'a' ? 7.5 : 6.5);
     const tone = spec.tone || 'info';
     this.active = {
       id: spec.id || key,
@@ -382,8 +432,12 @@ export class PromptController {
       remaining: dur,
       dur,
       dismissed: false,
-      readPaused: false,
-      readPausedFor: 0,
+      short: isTouch ? shortTouch : shortDesktop,
+      shortDesktop,
+      shortTouch,
+      at: spec.at || null,
+      demo: spec.demo || null,
+      style: this.style,
     };
     if (once && persist) this.markSeen(key);
     this.render();
@@ -403,66 +457,53 @@ export class PromptController {
     this.render();
   }
 
-  tick(dt: number, hideForModal = false, pausedForRead = false): void {
+  /** Countdown always runs: tutorial hints never freeze time (the old Safe Reading Pause is gone). */
+  tick(dt: number, hideForModal = false, _pausedForRead = false): void {
     if (!this.active) {
-      if (this.el && !this.el.classList.contains('hidden')) this.el.classList.add('hidden');
+      this.render();
       return;
     }
     if (hideForModal) {
-      if (this.el) this.el.classList.add('hidden');
+      for (const e of [this.hintEl, this.subEl, this.stuckEl]) if (e) e.classList.add('hidden');
       return;
     }
     const isTouch = !!this.isTouchFn();
     if (isTouch !== this.active.isTouch) {
       this.active.isTouch = isTouch;
       this.active.text = isTouch ? this.active.touch : this.active.desktop;
+      this.active.short = isTouch ? this.active.shortTouch : this.active.shortDesktop;
     }
-    const wasPaused = this.active.readPaused;
-    this.active.readPaused = !!pausedForRead;
-    if (pausedForRead) {
-      // Freeze the countdown while the player stands still to read so the tip never vanishes mid-sentence
-      if (dt > 0) this.active.readPausedFor += dt;
-      if (this.active.remaining < 1.2) this.active.remaining = 1.2;
-    } else {
-      // Once the player resumes moving after pausing to read, let the card clear cleanly after a short grace period
-      if (wasPaused && this.active.readPausedFor >= 1.2) {
-        this.active.remaining = Math.min(this.active.remaining, 3.6);
-      }
-      if (dt > 0 && this.active.remaining > 0) {
-        this.active.remaining -= dt;
-        if (this.active.remaining <= 0) {
-          this.active = null;
-        }
-      }
+    if (dt > 0 && this.active.remaining > 0) {
+      this.active.remaining -= dt;
+      if (this.active.remaining <= 0) this.active = null;
     }
     this.render();
   }
 
   render(): void {
     this.bindDOM();
-    if (!this.el) return;
-    if (!this.active) {
-      this.el.classList.add('hidden');
-      this.el.dataset.reading = '0';
-      return;
+    const a = this.active;
+    const target = !a ? null : a.style === 'a' ? this.hintEl : a.style === 'b' ? this.subEl : this.stuckEl;
+    for (const e of [this.hintEl, this.subEl, this.stuckEl]) {
+      if (e && e !== target) {
+        e.classList.add('hidden');
+        e.dataset.id = '';
+      }
     }
-    if (this.titleEl) {
-      this.titleEl.textContent = this.active.title || '';
-      this.titleEl.classList.toggle('hidden', !this.active.title);
+    if (!a || !target) return;
+    // Render safe escaped inline keycaps (`Key`) and **emphasis**
+    const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const html = esc(a.short).replace(/`([^`]+)`/g, '<kbd>$1</kbd>').replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+    if (target.dataset.id !== a.id || target.dataset.html !== html) {
+      target.innerHTML = html;
+      target.dataset.id = a.id;
+      target.dataset.html = html;
     }
-    if (this.textEl) {
-      // Render safe escaped inline keycaps (`Key`) and **emphasis** for scannable tutorial guidance
-      const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-      const formatted = esc(this.active.text)
-        .replace(/`([^`]+)`/g, '<kbd>$1</kbd>')
-        .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
-      this.textEl.innerHTML = formatted;
-    }
-    this.el.dataset.tone = this.active.tone || 'info';
-    this.el.dataset.reading = this.active.readPaused ? '1' : '0';
-    const fade = this.active.readPaused ? 1 : this.active.remaining < 0.7 ? clamp(this.active.remaining / 0.7, 0, 1) : 1;
-    this.el.style.opacity = fade.toFixed(2);
-    this.el.classList.remove('hidden');
+    target.dataset.tone = a.tone || 'info';
+    const age = a.dur - a.remaining;
+    const fade = Math.min(clamp(age / 0.35, 0, 1), clamp(a.remaining / 1.1, 0, 1));
+    target.style.opacity = fade.toFixed(2);
+    target.classList.remove('hidden');
   }
 
   get state(): PromptStateSnapshot | null {
@@ -476,7 +517,11 @@ export class PromptController {
       tone: this.active.tone,
       isTouch: this.active.isTouch,
       remaining: +this.active.remaining.toFixed(2),
-      readPaused: this.active.readPaused,
+      short: this.active.short,
+      at: this.active.at,
+      demo: this.active.demo,
+      style: this.active.style,
+      readPaused: false,
     };
   }
 }
@@ -544,6 +589,9 @@ function normalizeTriggerSpec(raw: any, idx: number): NormalizedTriggerSpec {
       dur: raw.prompt?.dur ?? raw.prompt?.duration ?? raw.dur ?? 11.5,
       once: raw.prompt?.once ?? once,
       persist: raw.prompt?.persist ?? raw.persist ?? false,
+      short: raw.prompt?.short,
+      at: raw.prompt?.at,
+      demo: raw.prompt?.demo,
     });
   }
   if (raw.fx) {

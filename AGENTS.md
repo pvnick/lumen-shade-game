@@ -72,8 +72,8 @@ This handbook defines the architecture, module map, non-negotiable invariants, a
 9. **Three Systematic Optical Trials (Original Terminology Only)**:
    - Use `createPuzzleSystem()` (`src/v7/puzzles.ts`) for all trial elements: glowing ground conduits, Trial Archways with Crystal Lock Orbs, rotatable Prism Mirrors (Golden Sunbeams also provide walkable light via `lightAt()`), Receptor Crystals, and sliding Shadow-Shutters (which sync live `BoxCollider` + `BoxOccluder`).
    - **Never reference copyrighted third-party game titles** anywhere in code, UI copy, comments, or documentation.
-10. **Safe Reading Pause**:
-    - Whenever a tutorial prompt is visible (`promptCtrl.state`) and the player has no active movement/action input, `readingPause` sets `effSimDt = 0`, freezing clock/orbit, drain/burn, and shade creep until the player moves or presses `Esc`. Keep `H` bound to re-open the current tip.
+10. **Non-Modal Tutorial Hints (no pausing)**:
+    - Paul's phone pass removed the modal tutorial box and the Safe Reading Pause: hints never freeze the clock, drain, or shade creep, and never need dismissing. `PromptController` (`src/v7/triggers.ts`) presents each zone / coach hint in one of three switchable styles (`?tutorial=a|b|c`, or the Feel Tuner): **a** a short in-world hint pinned over the spot it teaches that fades on its own (default), **b** a glowing guide ring + ghost demo at that spot (`src/engine/tutorial-guide.ts`, visual only) with a one-line subtitle, **c** minimal, a one-line hint only when the player seems stuck (no progress for 30 s or 2 deaths). Trigger prompts carry `short`, `at` and `demo`. `H` / tapping the objective re-shows the current tip. `__game.setForceReadingPause` survives only as a capture-tool freeze.
 11. **Player Control Surface**:
     - **No `R` restart shortcut** and **no `O` orbit-switching shortcut** for players. Level restart lives inside the `L` menu; orbit patterns escalate automatically across Acts (`binaryPattern: 'auto'`). Programmatic orbit switching is test-hook only (`__game.setOrbitPattern(...)`).
 

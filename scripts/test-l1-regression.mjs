@@ -297,17 +297,21 @@ try {
       G.hideCard();
       G.setTime(0.08);
       G.step(1 / 60, 10);
-      const tut1Title = document.getElementById('trigPromptTitle')?.textContent || '';
-      const tut1Text = document.getElementById('trigPromptText')?.textContent || '';
-      const tut1HasKbd = !!document.querySelector('#trigPromptText kbd');
+      // Phone pass item 3: the default style (a) shows a short, non-modal in-world hint (no box, no dismiss button)
+      const tut1Title = G.v7.prompt?.title || '';
+      const tut1Text = G.v7.prompt?.text || '';
+      const hintEl = document.getElementById('tutHint');
+      const tut1Hint = hintEl && !hintEl.classList.contains('hidden') ? hintEl.textContent || '' : '';
+      const tut1HasKbd = !!document.querySelector('#tutHint kbd');
+      const tut1NoModal = !document.getElementById('trigPrompt') && !document.getElementById('trigPromptDismiss');
       const obj1 = document.getElementById('tutObjStep')?.textContent || '';
       // Step into Searing Burn -> reactive burn coaching card must fire with tone="burn"
       G.setOrbitPattern('binary');
       G.teleport(ox + 2.2, G.groundAt(ox + 2.2, oz + 104) + 0.1, oz + 104);
       G.setTime((day * startF + 13.0) / day);
       G.step(1 / 60, 50);
-      const burnPromptTitle = document.getElementById('trigPromptTitle')?.textContent || '';
-      const burnPromptTone = document.getElementById('trigPrompt')?.dataset?.tone || '';
+      const burnPromptTitle = G.v7.prompt?.title || '';
+      const burnPromptTone = document.getElementById('tutHint')?.dataset?.tone || '';
       const obj6 = document.getElementById('tutObjStep')?.textContent || '';
 
       return {
@@ -332,7 +336,7 @@ try {
         shortPeak: +shortPeak.toFixed(2),
         holdPeak: +holdPeak.toFixed(2),
         autoPats: `${patA1}->${patA2}->${patA3}`,
-        tut1Ok: /WELCOME TO FIRST LIGHT/i.test(tut1Title) && tut1Text.length > 40 && tut1HasKbd && /Dawn Meadow/i.test(obj1),
+        tut1Ok: /WELCOME TO FIRST LIGHT/i.test(tut1Title) && tut1Text.length > 40 && tut1Hint.length > 12 && tut1Hint.length < 140 && tut1HasKbd && tut1NoModal && /Dawn Meadow/i.test(obj1),
         burnCoachOk: /BURN/i.test(burnPromptTitle) && burnPromptTone === 'burn' && /Spine Hollow/i.test(obj6),
         walkEndZ,
         latchFlipped,
@@ -350,7 +354,7 @@ try {
     check(deep.burnFlag && deep.burnRate <= deep.openRate * 2.2, `Dual-sun Burn: object shade under Anti-Sun burns ~3x faster (${deep.burnRate}/s vs open ${deep.openRate}/s)`);
     check(deep.holdPeak > deep.shortPeak + 0.35, `Variable jump height crisp (tap=${deep.shortPeak}m vs hold=${deep.holdPeak}m)`);
     check(deep.autoPats === 'binary->figure8->eclipse', `Auto orbital pattern escalates across Acts (${deep.autoPats})`);
-    check(deep.tut1Ok, 'Welcome prompt renders full body text + <kbd> badges + Dawn Meadow objective tracker');
+    check(deep.tut1Ok, 'Welcome hint shows as a short non-modal in-world line with <kbd> badges (no box, no dismiss) + Dawn Meadow objective tracker');
     check(deep.burnCoachOk, 'Reactive Searing Burn coaching fires with crimson tone="burn" and Spine Hollow tracker');
     check(deep.minCorridorExp > 0.62, `Opening corridor z=10..52 sunlit (min exp=${deep.minCorridorExp} > 0.62)`);
     check(deep.latchFlipped && deep.walkEndZ >= 66 && deep.minWalkM >= 15, `Real-physics Act 1 run: jumped brook+log, aimed Trial I Mirror=${deep.latchFlipped}, crossed Gate I to z=${deep.walkEndZ}m (minMeter=${deep.minWalkM})`);
@@ -376,70 +380,65 @@ try {
     });
     check(skipRes.skipped && skipRes.state === 'play' && skipRes.meter >= 95, `Hold-E sun skip at lamp advances time cleanly (${skipRes.f0} -> ${skipRes.f1}, meter=${skipRes.meter})`);
 
-    // B2. Safe Reading Pause: standing still with a tutorial card open freezes meter, clock, and prompt countdown even inside Searing Shade Burn!
-    const readPauseRes = await p.evaluate(() => {
+    // B2. Phone pass item 3: tutorial hints never pause play, and the three styles (a/b/c) present differently
+    const noPauseRes = await p.evaluate(() => {
       const G = __game;
       const ox = G.world.def.origin[0], oz = G.world.def.origin[1];
       const day = G.world.def.day || 160;
       const startF = G.world.def.startF || 0.08;
+      const vis = (id) => { const e = document.getElementById(id); return !!e && !e.classList.contains('hidden') && +(e.style.opacity || 1) > 0.05; };
       G.enter(1);
+      G.hideCard();
       G.setOrbitPattern('binary');
-      // Teleport into verified Searing Shade Burn spot (-48/s) behind Spine Hollow rock/tree during Anti-Sun crest
+      G.setForceReadingPause(false);
+      // standing still inside Searing Burn with a tip on screen: time, drain and the hint countdown keep running
       G.teleport(ox + 2.2, G.groundAt(ox + 2.2, oz + 104) + 0.1, oz + 104);
       G.setTime((day * startF + 13.0) / day);
-      G.step(1 / 60, 20); // settle into active burning state (meter drops from 100 -> ~85)
-      const statusBeforePause = G.v7.status;
-      const burnedBeforePause = G.meter < 95;
-
-      // Enable reading pause & show tutorial tip while standing still inside Searing Burn
-      G.setForceReadingPause(true);
-      G.showTutorialTip();
-      G.step(1 / 60, 2); // engage readingPause
-      const m0 = G.meter;
-      const c0 = G.clockT;
-      const r0 = G.prompt?.remaining || 0;
-      const rp0 = G.readingPause;
-      const ds0 = document.getElementById('trigPrompt')?.dataset.reading;
-
-      // Stand completely still for 2.5 seconds (would normally kill Foto in ~1.8s of Searing Burn!)
-      G.step(1 / 60, 150);
-      const m1 = G.meter;
-      const c1 = G.clockT;
-      const r1 = G.prompt?.remaining || 0;
-      const rp1 = G.readingPause;
-      const stateAfterRead = G.state;
-
-      // Press W to resume immediately
-      const xBeforeMove = G.P.pos.x;
-      const zBeforeMove = G.P.pos.z;
-      G.keys.KeyW = true;
       G.step(1 / 60, 20);
-      const rpWhileMoving = G.readingPause;
-      const c2 = G.clockT;
-      const movedDist = Math.hypot(G.P.pos.x - xBeforeMove, G.P.pos.z - zBeforeMove);
-      G.keys.KeyW = false;
-      G.setForceReadingPause(false);
-      return {
-        statusBeforePause,
-        burnedBeforePause,
-        rp0, rp1, ds0,
-        meterLoss: +(m0 - m1).toFixed(3),
-        clockDelta: +(c1 - c0).toFixed(3),
-        remDelta: +(r0 - r1).toFixed(3),
-        stateAfterRead,
-        rpWhileMoving,
-        resumedClockDelta: +(c2 - c1).toFixed(3),
-        movedDist: +movedDist.toFixed(2),
-      };
+      const statusBefore = G.v7.status;
+      G.showTutorialTip();
+      G.step(1 / 60, 2);
+      const m0 = G.meter, c0 = G.clockT, r0 = G.v7.prompt?.remaining || 0;
+      G.step(1 / 60, 30);
+      const m1 = G.meter, c1 = G.clockT, r1 = G.v7.prompt?.remaining || 0;
+      const paused = G.readingPause;
+      const out = { statusBefore, meterLoss: +(m0 - m1).toFixed(2), clockDelta: +(c1 - c0).toFixed(3), remDelta: +(r0 - r1).toFixed(2), paused, styles: {} };
+      // each style, from the zone trigger at Meadow Brook (tut_jump carries a spot + jump demo)
+      for (const st of ['a', 'b', 'c']) {
+        G.enter(1);
+        G.hideCard();
+        G.setTutorialStyle(st);
+        G.v7.resetPrompts();
+        G.setTime(0.1);
+        G.teleport(ox, G.groundAt(ox, oz + 30) + 0.1, oz + 30);
+        G.meter = 100;
+        G.step(1 / 30, 4);
+        const r = { style: G.tutorialStyle, id: G.v7.prompt?.id || null, hint: vis('tutHint'), sub: vis('tutSub'), stuck: vis('tutStuck'), guide: !!G.tutorialGuideActive, text: (G.v7.prompt?.short || '').slice(0, 80) };
+        // let the hint run out on its own (no dismiss needed)
+        const firstId = G.v7.prompt?.id;
+        for (let i = 0; i < 300 && G.v7.prompt && G.v7.prompt.id === firstId; i++) { G.meter = 100; G.step(1 / 30, 1); }
+        r.selfFaded = !G.v7.prompt || G.v7.prompt.id !== firstId;
+        if (st === 'c') {
+          // minimal: nothing until the player stands still long enough, then one line in #tutStuck
+          const sec = G.tutorialStuck.sec;
+          for (let i = 0; i < Math.ceil((sec + 8) * 30) && !G.v7.prompt; i++) { G.meter = 100; G.step(1 / 30, 1); }
+          G.step(1 / 30, 10); // let the one-liner fade in
+          r.stuckShown = vis('tutStuck') && G.v7.prompt?.id === 'stuck_hint';
+          r.stuckText = (document.getElementById('tutStuck')?.textContent || '').slice(0, 90);
+        }
+        out.styles[st] = r;
+      }
+      G.setTutorialStyle('a');
+      return out;
     });
+    const S = noPauseRes.styles;
     check(
-      readPauseRes.statusBeforePause === 'burning' && readPauseRes.burnedBeforePause &&
-      readPauseRes.rp0 && readPauseRes.rp1 && readPauseRes.ds0 === '1' &&
-      readPauseRes.meterLoss === 0 && readPauseRes.clockDelta === 0 && readPauseRes.remDelta === 0 &&
-      readPauseRes.stateAfterRead === 'play' && !readPauseRes.rpWhileMoving &&
-      readPauseRes.resumedClockDelta > 0.1 && readPauseRes.movedDist > 0.3,
-      `Safe Reading Pause freezes active Searing Burn (status=${readPauseRes.statusBeforePause}, meterLoss=${readPauseRes.meterLoss}, clockDelta=${readPauseRes.clockDelta}, remDelta=${readPauseRes.remDelta}) and resumes instantly on W (moved=${readPauseRes.movedDist}m)`
+      noPauseRes.statusBefore === 'burning' && !noPauseRes.paused && noPauseRes.meterLoss > 1 && noPauseRes.clockDelta > 0.3 && noPauseRes.remDelta > 0.3,
+      `No tutorial pause: with a tip on screen Searing Burn still drains (meterLoss=${noPauseRes.meterLoss}), the clock runs (+${noPauseRes.clockDelta}s) and the hint counts down (-${noPauseRes.remDelta}s)`
     );
+    check(S.a.id && S.a.hint && !S.a.sub && !S.a.stuck && !S.a.guide && S.a.selfFaded, `Tutorial style a: in-world hint near the spot, fades by itself (${JSON.stringify(S.a)})`);
+    check(S.b.id && S.b.sub && !S.b.hint && S.b.guide && S.b.selfFaded, `Tutorial style b: glowing guide + ghost demo + bottom subtitle, fades by itself (${JSON.stringify(S.b)})`);
+    check(!S.c.id && !S.c.hint && !S.c.sub && S.c.stuckShown, `Tutorial style c: silent on zone entry, one line only when stuck (${JSON.stringify(S.c)})`);
 
     // B2b. Creeping Shade Luminescence Drain in Bright Regular Sunlight + Sprint/Lamp Stop + KeyO Disabled (Dash removed)
     const creepDrainRes = await p.evaluate(() => {

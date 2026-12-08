@@ -149,29 +149,6 @@ button.alt{background:rgba(255,255,255,.14);color:#e9fbff;box-shadow:0 0 12px rg
   #ver{display:none}
 }
 #lvlToast{position:fixed;left:50%;top:calc(18px + env(safe-area-inset-top));transform:translateX(-50%);pointer-events:none;z-index:22;padding:7px 18px;border-radius:20px;background:rgba(8,12,28,.8);border:1px solid rgba(255,230,160,.32);color:#fff6d8;font-size:15px;letter-spacing:1.2px;text-shadow:0 0 8px #000;white-space:nowrap;transition:opacity .35s}
-#trigPrompt{position:fixed;left:50%;top:calc(56px + env(safe-area-inset-top));transform:translateX(-50%);z-index:21;display:flex;align-items:flex-start;gap:12px;max-width:min(520px,calc(100vw - 440px));min-width:min(320px,84vw);padding:11px 14px 11px 18px;border-radius:14px;background:rgba(10,15,28,.86);border:1px solid rgba(255,226,148,.52);box-shadow:0 6px 24px rgba(0,0,0,.55),0 0 18px rgba(255,220,130,.20);color:#fff8e6;text-shadow:0 1px 4px #000;pointer-events:auto;transition:opacity .25s,border-color .25s}
-#trigPrompt[data-tone="warn"]{border-color:rgba(198,142,255,.68);background:rgba(22,12,38,.88);box-shadow:0 6px 24px rgba(0,0,0,.6),0 0 18px rgba(176,104,255,.28)}
-#trigPrompt[data-tone="warn"] #trigPromptTitle{color:#dbb4ff}
-#trigPrompt[data-tone="burn"]{border-color:rgba(255,96,120,.78);background:rgba(40,10,20,.90);box-shadow:0 6px 24px rgba(0,0,0,.62),0 0 22px rgba(255,68,96,.38)}
-#trigPrompt[data-tone="burn"] #trigPromptTitle{color:#ff8496}
-#trigPrompt[data-tone="good"]{border-color:rgba(154,244,196,.65);background:rgba(10,28,24,.86);box-shadow:0 6px 24px rgba(0,0,0,.55),0 0 18px rgba(130,240,190,.24)}
-#trigPrompt[data-tone="good"] #trigPromptTitle{color:#a8ffce}
-#trigPrompt .tpBody{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1 1 auto}
-#trigPromptTitle{font-size:11px;font-weight:700;letter-spacing:2.2px;text-transform:uppercase;color:#ffd982;opacity:.96}
-#trigPromptText{font-size:14.5px;line-height:1.42;color:#f8f4e8}
-#trigPromptText strong{color:#ffe69a;font-weight:700}
-#trigPrompt[data-tone="burn"] #trigPromptText strong{color:#ff9aa8}
-#trigPrompt[data-tone="warn"] #trigPromptText strong{color:#e2c2ff}
-#trigPromptText kbd{display:inline-block;padding:1px 6px;margin:0 1px;font-size:12.5px;font-weight:700;border-radius:5px;background:rgba(255,244,210,.16);border:1px solid rgba(255,230,160,.45);color:#fff6d6;box-shadow:0 1px 0 rgba(0,0,0,.5)}
-#trigPrompt .tpNote{display:none;margin-top:4px;padding-top:5px;border-top:1px solid rgba(255,234,170,.2);font-size:11.5px;letter-spacing:.35px;color:#b8f5dc;opacity:.95}
-#trigPrompt .tpNote kbd{display:inline-block;padding:0 5px;font-size:10.5px;font-weight:700;border-radius:4px;background:rgba(184,245,220,.14);border:1px solid rgba(184,245,220,.4);color:#d8fff0}
-#trigPrompt[data-reading="1"]{box-shadow:0 8px 28px rgba(0,0,0,.62),0 0 22px rgba(140,242,198,.28)}
-#trigPrompt[data-reading="1"] .tpNote{display:block}
-#trigPromptDismiss{flex:0 0 auto;width:24px;height:24px;padding:0;border-radius:50%;font-size:16px;line-height:1;background:rgba(255,255,255,.14);color:#fff6de;box-shadow:none;display:flex;align-items:center;justify-content:center;margin-top:1px}
-#trigPromptDismiss:hover{background:rgba(255,226,148,.3)}
-@media (max-width: 960px) {
-  #trigPrompt{top:calc(108px + env(safe-area-inset-top));max-width:min(460px,88vw)}
-}
 #goalCallout{position:fixed;left:50%;top:calc(16px + env(safe-area-inset-top));transform:translateX(-50%);pointer-events:none;z-index:18;padding:6px 16px;border-radius:18px;background:rgba(8,12,28,.82);border:1px solid rgba(255,224,138,.44);color:#fff4d2;font-size:14px;letter-spacing:.4px;text-shadow:0 1px 4px #000;white-space:nowrap;max-width:88vw;overflow:hidden;text-overflow:ellipsis;transition:opacity .4s}
 #tutObj{position:fixed;left:24px;top:138px;pointer-events:none;z-index:17;display:flex;flex-direction:column;gap:2px;max-width:260px;padding:7px 12px;border-radius:11px;background:rgba(10,15,28,.72);border:1px solid rgba(255,226,148,.32);color:#f8f3e2;text-shadow:0 1px 4px #000;transition:opacity .25s}
 #tutObj .toStep{font-size:10px;letter-spacing:1.8px;text-transform:uppercase;color:#ffd982;opacity:.92}
@@ -191,3 +168,24 @@ button.alt{background:rgba(255,255,255,.14);color:#e9fbff;box-shadow:0 0 12px rg
 #evilStage[data-stage="3"] .esPips i{background:#d46cff;box-shadow:0 0 8px #ff8ae0}
 #evilStage.up{animation:esPulse 1.6s ease-in-out infinite}
 @keyframes esPulse{0%,100%{opacity:.75}50%{opacity:1;filter:brightness(1.25)}}
+
+/* Phone pass item 3: non-modal tutorial hints (no pop-up box, nothing to dismiss, play never pauses) */
+#tutHint,#tutSub,#tutStuck{pointer-events:none;z-index:21;color:#fbf6e6;transition:opacity .25s linear}
+#tutHint strong,#tutSub strong,#tutStuck strong{color:#ffe69a;font-weight:700}
+#tutHint kbd,#tutSub kbd,#tutStuck kbd{display:inline-block;padding:0 5px;margin:0 1px;font-size:.86em;font-weight:700;border-radius:4px;background:rgba(255,236,170,.16);border:1px solid rgba(255,236,170,.4);color:#fff3c8}
+/* a: in-world hint, a soft glass speech-tag pinned over the spot it teaches (main.ts positions it) */
+#tutHint{position:fixed;left:0;top:0;transform:translate(-50%,-100%);max-width:min(260px,70vw);padding:6px 11px 7px;border-radius:12px;font-size:13.5px;line-height:1.35;text-align:center;
+  background:rgba(28,22,44,.52);border:1px solid rgba(255,226,150,.42);box-shadow:0 0 16px rgba(255,214,120,.22);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+#tutHint::after{content:"";position:absolute;left:50%;bottom:-7px;width:10px;height:10px;transform:translateX(-50%) rotate(45deg);background:rgba(28,22,44,.52);border-right:1px solid rgba(255,226,150,.42);border-bottom:1px solid rgba(255,226,150,.42)}
+#tutHint.edge::after{display:none}
+#tutHint[data-tone="warn"]{border-color:rgba(206,160,255,.55)}
+#tutHint[data-tone="burn"]{border-color:rgba(255,120,140,.6)}
+#tutHint[data-tone="good"]{border-color:rgba(160,244,200,.55)}
+/* b: subtitle line at the bottom (the glowing guide in the world does the teaching) */
+#tutSub{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);max-width:min(620px,86vw);text-align:center;font-size:15px;line-height:1.35;
+  text-shadow:0 1px 3px rgba(0,0,0,.85),0 0 10px rgba(0,0,0,.55)}
+#tutSub[data-tone="burn"] strong{color:#ff9aa8}
+#tutSub[data-tone="warn"] strong{color:#e2c2ff}
+/* c: minimal one-liner, only when the player seems stuck */
+#tutStuck{position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top));transform:translateX(-50%);max-width:min(520px,84vw);text-align:center;font-size:13.5px;line-height:1.3;
+  padding:4px 12px;border-radius:999px;background:rgba(20,16,32,.45);text-shadow:0 1px 2px rgba(0,0,0,.7)}

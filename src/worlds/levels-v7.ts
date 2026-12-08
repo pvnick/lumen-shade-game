@@ -427,6 +427,9 @@ export const L1_FIRST_LIGHT: LevelDef = {
       prompt: {
         title: 'WELCOME TO FIRST LIGHT · THREE OPTICAL TRIALS',
         body: 'Move with `W A S D` and look with **Mouse**. Ahead stand **three Optical Trials** guarding the glowing **First Bloom**. Stay in golden **Sunlight** or **Lamps**, and grab golden **Sun-Motes** along the way!',
+        short: 'Walk north with `W A S D` and stay in golden **light**',
+        at: [0, 24],
+        demo: { kind: 'walk', from: [0, 13] },
         tone: 'info',
         dur: 13,
       },
@@ -438,6 +441,9 @@ export const L1_FIRST_LIGHT: LevelDef = {
       prompt: {
         title: 'MOVEMENT · JUMP, DOUBLE-JUMP & SPRINT',
         body: 'Press `Space` to leap **Meadow Brook** (hold for higher jumps, tap again mid-air to **double-jump**). Hold `Shift` to **Sprint** — speed shakes off creeping shade!',
+        short: 'Jump **Meadow Brook** with `Space` · tap again mid-air to **double-jump**',
+        at: [0, 37],
+        demo: { kind: 'jump', from: [0, 34.2] },
         tone: 'info',
         dur: 12,
       },
@@ -449,6 +455,9 @@ export const L1_FIRST_LIGHT: LevelDef = {
       prompt: {
         title: 'TRIAL I / 3 · THE SUN-PRISM MIRROR',
         body: 'Gate I has **1 Sun Lock Orb (☀)**. Trace its glowing ground **Conduit** to the shaded **Solar Receptor** on the **right**. Walk to the **Sun-Prism Mirror** on the **left** and press `F` to aim its live **Golden Sunbeam** straight into the Receptor!',
+        short: 'Turn the left **Sun-Prism Mirror** (`F`) until its beam hits the **Receptor**',
+        at: [3.6, 57.5],
+        demo: { kind: 'use', from: [0, 53] },
         tone: 'info',
         dur: 14,
       },
@@ -460,6 +469,9 @@ export const L1_FIRST_LIGHT: LevelDef = {
       prompt: {
         title: 'GOLDEN LAMPS & THE ORBITING ANTI-SUN',
         body: 'Rest inside **Stile Lamp** ahead! **Golden Lamps are your only safe sanctuary** when the violet **Anti-Sun** rises. Tap `E` at a lamp to wait, or **hold `E`** to fast-forward the orbiting suns.',
+        short: '**Golden Lamps** keep Foto safe · `E` to wait, hold `E` to skip ahead',
+        at: [0, 82],
+        demo: { kind: 'walk', from: [0, 74] },
         tone: 'good',
         dur: 13,
       },
@@ -471,6 +483,9 @@ export const L1_FIRST_LIGHT: LevelDef = {
       prompt: {
         title: 'SHADE CREEP & SEARING BURN (3×)',
         body: 'Stay clear of object shadows along the canyon! Under the Sun, shadows **creep toward Foto** if you linger. Under the **Anti-Sun**, open ground is manageable shade — while **object shadows BURN 3× faster**! Sprint (hold `Shift`) to **Spinegate Lamp**.',
+        short: 'Object shadows creep and burn · **Sprint** (hold `Shift`) to **Spinegate Lamp**',
+        at: [-2.5, 100],
+        demo: { kind: 'walk', from: [-2.5, 92] },
         tone: 'warn',
         dur: 13,
       },
@@ -482,6 +497,9 @@ export const L1_FIRST_LIGHT: LevelDef = {
       prompt: {
         title: 'FIGURE-8 ORBIT & CLOUD SHADOWS',
         body: 'The twin suns now weave a **Figure-8 orbit**. Pass between the **pink-flowering hedgerows**, dodge drifting cloud shadows, and reach **Hedgewatch Lamp** for Trial II.',
+        short: 'Weave the **pink hedgerows** and dodge cloud shadows to **Hedgewatch Lamp**',
+        at: [0, 150],
+        demo: { kind: 'beacon' },
         tone: 'info',
         dur: 12,
       },
@@ -493,6 +511,9 @@ export const L1_FIRST_LIGHT: LevelDef = {
       prompt: {
         title: 'TRIAL II / 3 · SHADOW-SHUTTER & SLUICE BELL',
         body: 'Gate II needs **2 Lock Orbs (0/2)**! **Left**: pull the **Shutter Lever** (`F`) to slide the stone Shadow-Shutter out of the beam lane, then aim the **Sun-Prism Mirror** (`F`) across the ditch. **Right**: jump Sluice Ditch (`Space`) and ring the **Sluice Bell** (`F`)!',
+        short: 'Gate II: open the left **Shutter** and aim its **Mirror** (`F`) · ring the right **Sluice Bell** (`F`)',
+        at: [2.4, 184.8],
+        demo: { kind: 'use', from: [0, 180] },
         tone: 'warn',
         dur: 14,
       },
@@ -504,6 +525,9 @@ export const L1_FIRST_LIGHT: LevelDef = {
       prompt: {
         title: 'TRIAL III / 3 · TWIN-SUN CONJUNCTION',
         body: 'The final Gate requires **BOTH orbiting suns**! **Right (☀)**: aim the **Sun-Prism** (`F`) in golden sunlight. **Left (☾)**: lower the **Basin Shutter** (`F` beside **Waystone Lamp**), aim the **Eclipse Prism** (`F`), and wait at the Lamp (`E`) until the **Anti-Sun** fires its **Violet Eclipse Beam**!',
+        short: 'Gate III needs **both suns**: aim the right **Sun-Prism** (`F`) · catch the **Anti-Sun** with the left **Eclipse Prism**',
+        at: [-5.4, 221.5],
+        demo: { kind: 'use', from: [0, 214] },
         tone: 'warn',
         dur: 15,
       },

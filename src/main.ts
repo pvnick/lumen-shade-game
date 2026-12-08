@@ -1,7 +1,7 @@
 // Lumen: Foto and the Moving Sun — TypeScript + Babylon.js 9.x main entry point.
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
-import { Vector3, Color3, Quaternion } from '@babylonjs/core/Maths/math';
+import { Vector3, Color3, Quaternion, Matrix } from '@babylonjs/core/Maths/math';
 
 import { LUMEN_VERSION, LUMEN_SHA, LUMEN_STAMP, LUMEN_BUILT_AT, LUMEN_CHANNEL } from './core/version.js';
 import { clamp, lerp, smooth, rand, rr, V3, C, hexToColor3 } from './core/math.js';
@@ -44,7 +44,8 @@ import { createPhysicsEngine, STEP } from './engine/physics.js';
 import { createEngineKit } from './engine/kit.js';
 
 import { createTerrain } from './v7/terrain.js';
-import { PromptController } from './v7/triggers.js';
+import { PromptController, DEFAULT_TUTORIAL_STYLE, type TutorialStyle } from './v7/triggers.js';
+import { createTutorialGuide } from './engine/tutorial-guide.js';
 import { V7FX } from './v7/v7fx.js';
 import { attachV7, resolveLevelParam, mazeWalls, evalMotion, makeExpAt } from './v7/movers.js';
 
@@ -324,7 +325,7 @@ function showCurrentTutorialTip(): void {
     body = 'All three Trials are solved and **Gate III** is open! Wait for golden sunlight (or grab a **Sun-Mote** and sprint) and leap up **Bloom Knoll** into the glowing **First Bloom**!';
     tone = 'good';
   }
-  promptCtrl.show({ id: 'manual_tut_tip', title, body, tone, dur: 12.5, once: false, persist: false }, W.def.id);
+  promptCtrl.show({ id: 'manual_tut_tip', title, body, tone, dur: 12.5, once: false, persist: false, manual: true }, W.def.id);
 }
 
 function coachOnce(
@@ -342,13 +343,8 @@ function coachOnce(
   promptCtrl.show({ id: `coach_${id}`, title, body, tone, dur, once: false, persist: false }, W.def?.id || 'l1');
 }
 
-function updateTutorialObjective(cardUp: boolean): void {
-  const wrap = $('tutObj');
-  if (!wrap) return;
-  if (state !== 'play' || cardUp || W.def?.id !== 'v7-first-light') {
-    wrap.classList.add('hidden');
-    return;
-  }
+/** Current Level 1 objective (step label + one-line HTML), shared by the objective pill and style c stuck hints. */
+function tutorialObjective(): { step: string; html: string } {
   const oz = W.def.origin ? W.def.origin[1] : 0;
   const lz = P.pos.z - oz;
   const sw = W.sw || [];
@@ -398,6 +394,18 @@ function updateTutorialObjective(cardUp: boolean): void {
     step = 'All 3 Trials Solved · Bloom Knoll';
     html = 'Ascend Bloom Knoll into the glowing <b>First Bloom</b>!';
   }
+  return { step, html };
+}
+
+function updateTutorialObjective(cardUp: boolean): void {
+  const wrap = $('tutObj');
+  if (!wrap) return;
+  // style c (minimal) keeps the screen clear: the objective only surfaces as a stuck hint
+  if (state !== 'play' || cardUp || W.def?.id !== 'v7-first-light' || promptCtrl.style === 'c') {
+    wrap.classList.add('hidden');
+    return;
+  }
+  const { step, html } = tutorialObjective();
   wrap.classList.remove('hidden');
   const key = `${step}|${html}`;
   if (key !== lastTutObjKey) {
@@ -408,8 +416,6 @@ function updateTutorialObjective(cardUp: boolean): void {
     if (sEl) sEl.textContent = `${step} · ${onTouch ? 'tap for tip' : 'H: tip'}`;
     if (tEl) tEl.innerHTML = onTouch ? touchifyText(html) : html;
     wrap.classList.toggle('tappable', onTouch);
-    const note = $('trigPromptNote');
-    if (note) note.innerHTML = onTouch ? '✦ Time paused — safe to read · move or tap × to continue' : '✦ Time paused — safe to read · move or press <kbd>Esc</kbd> to continue';
   }
 }
 
@@ -635,6 +641,108 @@ await loadArt();
 
 // ---------------------------------------------------------------- Engine Kit (K)
 const promptCtrl = new PromptController({ isTouchFn: () => !!(touch.isTouch || isTouch), touchRewriteFn: touchifyText });
+// Phone pass item 3: tutorial style a | b | c (?tutorial= wins, then the Feel Tuner's saved pick, then the default)
+const TUT_STYLE_KEY = 'lumenTutorialStyle';
+function resolveTutorialStyle(): TutorialStyle {
+  const q = (params.get('tutorial') || '').toLowerCase();
+  if (q === 'a' || q === 'b' || q === 'c') return q;
+  try {
+    const v = localStorage.getItem(TUT_STYLE_KEY);
+    if (v === 'a' || v === 'b' || v === 'c') return v;
+  } catch {
+    // storage blocked
+  }
+  return DEFAULT_TUTORIAL_STYLE;
+}
+promptCtrl.setStyle(resolveTutorialStyle());
+function setTutorialStyle(s: TutorialStyle, persist = true): boolean {
+  if (s !== 'a' && s !== 'b' && s !== 'c') return false;
+  promptCtrl.clear();
+  stuckBestZ = -1e9;
+  stuckSw = 0;
+  stuckT = 0;
+  stuckDeaths = 0;
+  stuckCool = 0;
+  promptCtrl.setStyle(s);
+  lastTutObjKey = '';
+  if (persist) {
+    try { localStorage.setItem(TUT_STYLE_KEY, s); } catch { /* storage blocked */ }
+  }
+  return true;
+}
+const tutGuide = createTutorialGuide(scene);
+// Style c stuck detector: no forward progress / no new switch for STUCK_SEC (or 2 deaths) -> one-line hint
+const STUCK_SEC = Math.max(5, +(params.get('stuck') || 30));
+let stuckT = 0;
+let stuckBestZ = -1e9;
+let stuckSw = 0;
+let stuckDeaths = 0;
+let stuckCool = 0;
+let stuckShown = 0;
+const objHtmlToMd = (h: string): string =>
+  h.replace(/<kbd>([^<]*)<\/kbd>/g, '`$1`').replace(/<b>([^<]*)<\/b>/g, '**$1**').replace(/&amp;/g, '&').replace(/&middot;/g, '·').replace(/&times;/g, '×').replace(/<[^>]+>/g, '');
+function tutToWorld(lx: number, lz: number): Vector3 {
+  const o = W.def?.origin || [0, 0];
+  const x = o[0] + lx;
+  const z = o[1] + lz;
+  return new Vector3(x, activeTerrain ? activeTerrain.groundAt(x, z) : findGround(x, z, 1e6), z);
+}
+const _hintProj = new Vector3();
+function updateTutorialPresentation(dt: number, simDt: number, resting: boolean, waiting: boolean, introHold: boolean): void {
+  const st = promptCtrl.state;
+  const isL1 = W.def?.id === 'v7-first-light';
+  // a: pin the in-world hint over the spot it teaches (falls back to just above Foto when that spot is off-screen)
+  const hintEl = $('tutHint');
+  if (st && st.style === 'a' && hintEl && !hintEl.classList.contains('hidden')) {
+    const cw = canvas.clientWidth || innerWidth;
+    const ch = canvas.clientHeight || innerHeight;
+    const vp = camera.viewport.toGlobal(cw, ch);
+    const tm = scene.getTransformMatrix();
+    const proj = (wp: Vector3) => Vector3.ProjectToRef(wp, Matrix.IdentityReadOnly, tm, vp, _hintProj).clone();
+    let edge = false;
+    let pr: Vector3 | null = null;
+    if (st.at && isL1) {
+      const wp = tutToWorld(st.at[0], st.at[1]);
+      wp.y += 2.6;
+      const p = proj(wp);
+      if (p.z > 0 && p.z < 1 && p.x > 20 && p.x < cw - 20 && p.y > 20 && p.y < ch - 20) pr = p;
+    }
+    if (!pr) {
+      pr = proj(new Vector3(P.pos.x, P.pos.y + 2.3, P.pos.z));
+      edge = !!(st.at && isL1);
+    }
+    const hw = (hintEl.offsetWidth || 200) / 2;
+    const hh = hintEl.offsetHeight || 40;
+    const x = clamp(pr.x, hw + 8, cw - hw - 8);
+    const y = clamp(pr.y, hh + 60, ch * 0.58);
+    hintEl.style.left = `${x.toFixed(0)}px`;
+    hintEl.style.top = `${y.toFixed(0)}px`;
+    hintEl.classList.toggle('edge', edge || Math.abs(x - pr.x) > 2 || Math.abs(y - pr.y) > 2);
+  }
+  // b: glowing guide ring + ghost demo at the hint's spot (subtitle text is rendered by PromptController)
+  tutGuide.update(dt, st && st.style === 'b' && st.at && isL1 ? { at: st.at, demo: st.demo, tone: st.tone } : null, tutToWorld, clamp((st?.remaining ?? 0) / 1.1, 0, 1));
+  // c: minimal, only a one-line hint when the player seems stuck
+  if (promptCtrl.style === 'c' && isL1 && state === 'play' && !introHold) {
+    const lz = P.pos.z - (W.def?.origin?.[1] || 0);
+    const swc = (W.sw || []).reduce((a: number, b: number) => a + (b ? 1 : 0), 0);
+    if (lz > stuckBestZ + 2.5 || swc > stuckSw) {
+      stuckBestZ = Math.max(stuckBestZ, lz);
+      stuckSw = Math.max(stuckSw, swc);
+      stuckT = 0;
+      stuckDeaths = 0;
+    } else if (!resting && !waiting) {
+      stuckT += simDt;
+    }
+    if (stuckCool > 0) stuckCool -= dt;
+    if (stuckCool <= 0 && !st && (stuckT > STUCK_SEC || stuckDeaths >= 2)) {
+      const o = tutorialObjective();
+      if (promptCtrl.show({ id: 'stuck_hint', short: objHtmlToMd(o.html), tone: 'info', once: false, persist: false, stuck: true }, W.def?.id || 'l1')) stuckShown++;
+      stuckCool = 30;
+      stuckT = 0;
+      stuckDeaths = 0;
+    }
+  }
+}
 const kitBundle = createEngineKit({
   babylon,
   texKit,
@@ -1504,6 +1612,11 @@ function enterWorld(i: number, opts: { noCard?: boolean; short?: boolean } = {})
   warnKeys.clear();
   evTick = -1;
   promptCtrl.clear();
+  stuckBestZ = -1e9;
+  stuckSw = 0;
+  stuckT = 0;
+  stuckDeaths = 0;
+  stuckCool = 0;
   for (const e of w.def ? sundialEvents(w) : []) delete e._last;
 
   const st = w.def?.start || [0, 0, -77, 0];
@@ -1595,6 +1708,7 @@ function startGame(level?: number, opts: { gesture?: boolean; defer?: boolean } 
 
 function die(cause?: string | boolean): void {
   if (state !== 'play') return;
+  stuckDeaths++;
   waiting = false;
   sunSkip = false;
   sunSkipInfo = { active: false, until: null, reason: null, atLamp: false, _rem: 0 };
@@ -2785,18 +2899,16 @@ function update(dt: number): void {
     touch.jumpQueued ||
     touch.restQueued ||
     touch.interactQueued;
-  const allowReadPause = (!FAST && !CAPTURE && !params.has('autoplay')) || forceReadingPause;
-  // Safe Reading Pause: when a tutorial prompt is on screen and the player stops moving to read,
-  // freeze sun orbit, luminescence drain/burn, and shade creep until they move or dismiss the card.
+  // Tutorial hints never pause play (Paul's phone pass: no modal boxes, no reading pause). The freeze
+  // survives only as a scripted tooling hook (__game.setForceReadingPause) for screenshot captures.
   readingPause =
-    allowReadPause &&
+    forceReadingPause &&
     state === 'play' &&
     !introHold &&
     !cardVisible() &&
     !isMenuOpen() &&
     !resting &&
     !waiting &&
-    !!promptCtrl.state &&
     !anyActiveInput;
   const effSimDt = readingPause ? 0 : simDt;
   const timeScale = resting ? 45 : waiting ? 12 : 1;
@@ -2843,6 +2955,7 @@ function update(dt: number): void {
   }
 
   promptCtrl.tick(dt, state !== 'play' || introHold || isMenuOpen(), readingPause);
+  updateTutorialPresentation(dt, simDt, resting, waiting, introHold);
   if (W.def) W.def.tick?.(W, K, introHold ? 0 : effSimDt, clockT, introHold || readingPause ? 0 : dt);
   if (state === 'play' && !introHold && !resting && !waiting) {
     if (readingPause) {
@@ -3676,6 +3789,10 @@ const gameApi: any = {
   get readingPause() { return readingPause; },
   setForceReadingPause: (v: boolean) => { forceReadingPause = !!v; },
   showTutorialTip: () => showCurrentTutorialTip(),
+  get tutorialStyle() { return promptCtrl.style; },
+  setTutorialStyle: (s: TutorialStyle) => setTutorialStyle(s, false),
+  get tutorialStuck() { return { t: +stuckT.toFixed(2), deaths: stuckDeaths, shown: stuckShown, cool: +stuckCool.toFixed(1), sec: STUCK_SEC }; },
+  get tutorialGuideActive() { return tutGuide.active; },
   get puzzles() { return W.puzzles ? W.puzzles.getState() : null; },
   rotateMirror: (id: string) => (W.puzzles ? W.puzzles.rotateMirror(id) : false),
   toggleShutter: (id: string) => (W.puzzles ? W.puzzles.toggleShutter(id) : false),
