@@ -813,7 +813,9 @@ html.touch #evLine {
   top: 50px; right: 0; font-size: 10.5px; line-height: 1.2; padding: 1px 7px; border-radius: 7px; white-space: nowrap;
   max-width: 46vw; overflow: hidden; text-overflow: ellipsis; background: rgba(0, 0, 0, 0.26); text-shadow: 0 1px 2px #000;
 }
-html.touch #evilStage { transform: scale(0.8); transform-origin: top right; }
+/* Sentinel v8.0.0-25de56c D1: the stage chip (~96 px wide) was centred in the 70 px dial, ran off the right edge and sat on the
+   event line. Park it to the LEFT of the dial, right-aligned to the dial's left edge, on the clock row. */
+html.touch #evilStage { position: absolute; right: calc(100% + 6px); top: 40px; margin: 0; transform: scale(0.8); transform-origin: top right; pointer-events: none; }
 
 /* Sentinel (Golden Dew follow-up): the clock label ("Dawn", bottom ~57 px) overlapped the Anti-Sun event
    line (top ~54 px) on phones. Drop the event line to 62 px in both orientations; portrait Menu follows below. */
