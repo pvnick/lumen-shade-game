@@ -31,7 +31,7 @@ export interface TuneValues {
   ambienceVolume: number;
   sfxVolume: number;
   // Level 1 atmosphere (visual only; never read by the shade/luminescence simulation)
-  atmoPreset: number; // 0 Canon Dawn · 1 Soft Peach Dawn · 2 Misty Lavender · 3 Golden Dew
+  atmoPreset: number; // 0 Canon Dawn · 1 Soft Peach Dawn · 2 Misty Lavender · 3 Golden Dew (default since Paul's pick, 2026-12-08)
   fogDepth: number; // 0 = flat baseline fog .. 2 = deep layered aerial haze
   skyDepth: number; // 0 = baseline sky gradient .. 2 = deep zenith / bright horizon band
   dawnMotes: number; // extra drifting dawn motes (0 = baseline ambient only)
@@ -73,7 +73,7 @@ export const TUNE_DEFAULTS: Readonly<TuneValues> = Object.freeze({
   musicVolume: 1,
   ambienceVolume: 1,
   sfxVolume: 1,
-  atmoPreset: 0,
+  atmoPreset: 3, // Golden Dew: Paul's pick as the default Level 1 dawn look (Canon Dawn stays selectable)
   fogDepth: 1,
   skyDepth: 1,
   dawnMotes: 1,
