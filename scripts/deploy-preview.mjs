@@ -70,6 +70,7 @@ name = "${WORKER}"
 main = "worker.js"
 compatibility_date = "2026-11-01"
 workers_dev = true
+preview_urls = false
 ${svc.map(([b, s]) => `[[services]]\nbinding = "${b}"\nservice = "${s}"\n`).join('\n')}`);
 console.log(`[deploy] built ${(worker.length / 1024 / 1024).toFixed(2)} MB worker for ${WORKER} @ ${sha} (${builtAt})`);
 if (dry) { console.log('[deploy] dry run: not deploying'); process.exit(0); }

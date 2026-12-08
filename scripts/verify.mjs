@@ -81,6 +81,16 @@ if (skipSolver || !build.ok) {
   };
 }
 
+// 3b. Gate-bypass regression (no trial gate can be jumped/dashed while unsolved; solved gates stay walkable)
+if (build.ok) {
+  const gb = await step('gate-bypass', process.execPath, ['scripts/gate-bypass.mjs'], { tail: 14 });
+  const gm = /GATES_SUMMARY (.*)/.exec(gb.out);
+  status.solver = { ...status.solver, gateBypass: gm ? JSON.parse(gm[1]) : { pass: false } };
+  status.solver.pass = status.solver.pass && gb.ok;
+} else {
+  status.solver = { ...status.solver, pass: false, gateBypass: { pass: false, skipped: true } };
+}
+
 // 4. Assets & web budgets
 const as = await step('assets', process.execPath, ['scripts/check-assets.mjs'], { tail: 20 });
 const am = /ASSETS_SUMMARY (.*)/.exec(as.out);

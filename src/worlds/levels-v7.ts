@@ -831,6 +831,35 @@ export const L1_FIRST_LIGHT: LevelDef = {
     ];
     w.puzzles = createPuzzleSystem(K, w, [OX, OZ], gAt, L1_TRIALS);
 
+    // Trial gate lines are sealed to full jump + double-jump + dash height (Sentinel v8.0.0 #1: Foto could hop onto
+    // the 2.4 m fence top beside Gate I and drop past an unsolved trial). Invisible, camera-transparent, non-occluding
+    // colliders cover each fence line edge to edge; the slice over the gate opening drops away once that gate's
+    // trial switches are solved (same rule as the gate movers and the solver's gate edges).
+    const GATE_LINES: { lz: number; halfOpen: number; open: (sw: number[]) => boolean }[] = [
+      { lz: 62, halfOpen: 2.1, open: (sw) => !!sw[0] },
+      { lz: 198, halfOpen: 2.2, open: (sw) => !!(sw[1] && sw[3]) },
+      { lz: 244, halfOpen: 2.3, open: (sw) => !!(sw[4] && sw[6]) },
+    ];
+    const BARRIER_X = 17;
+    const BARRIER_H = 14;
+    const barrier = (x1: number, x2: number, lz: number, idTag: string) => {
+      let lo = Infinity;
+      let hi = -Infinity;
+      for (let k = 0; k <= 8; k++) {
+        const g = gAt(x1 + ((x2 - x1) * k) / 8, lz);
+        lo = Math.min(lo, g);
+        hi = Math.max(hi, g);
+      }
+      const y0 = lo - 0.5;
+      return K.colBox(OX + (x1 + x2) * 0.5, y0, OZ + lz, x2 - x1, hi + BARRIER_H - y0, 0.7, 0, { occlude: false, noCam: true, id: idTag });
+    };
+    w._gateBarriers = GATE_LINES.map((g, i) => {
+      barrier(-BARRIER_X, -g.halfOpen, g.lz, `gateLine${i + 1}_w`);
+      barrier(g.halfOpen, BARRIER_X, g.lz, `gateLine${i + 1}_e`);
+      const gap = barrier(-g.halfOpen, g.halfOpen, g.lz, `gateLine${i + 1}_gap`);
+      return { box: gap, y0: gap.y0, y1: gap.y1, open: g.open };
+    });
+
     // Navigation graph: walkable valley lattice + exact anchor nodes + 5 jump edges + 2 gate edges
     const ter = physTerrain;
     const nodes: (NavNode & { lx: number; lz: number })[] = [];
@@ -1026,6 +1055,13 @@ export const L1_FIRST_LIGHT: LevelDef = {
   apply() {},
   tick(w: WorldInstance, K: EngineKit, dt: number, t: number, wallDt?: number) {
     if (w._groundedWorld) w._groundedWorld.tick(dt, t);
+    if (w._gateBarriers) {
+      for (const gb of w._gateBarriers) {
+        const isOpen = gb.open(w.sw || []);
+        gb.box.y0 = isOpen ? -1e4 : gb.y0;
+        gb.box.y1 = isOpen ? -1e4 + 1 : gb.y1;
+      }
+    }
     if (w.puzzles) {
       const antiShade = w.v7 && w.v7.antiSun ? w.v7.antiSun.shade : 0;
       const isDay = t < (w.day || 160);
