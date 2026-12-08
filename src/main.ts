@@ -3,14 +3,14 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import { Vector3, Color3, Quaternion } from '@babylonjs/core/Maths/math';
 
-import { LUMEN_VERSION, LUMEN_SHA } from './core/version.js';
+import { LUMEN_VERSION, LUMEN_SHA, LUMEN_STAMP, LUMEN_BUILT_AT, LUMEN_CHANNEL } from './core/version.js';
 import { clamp, lerp, smooth, rand, rr, V3, C, hexToColor3 } from './core/math.js';
 import { input, press, release, consume, held, endFrame, clearAll } from './core/input.js';
 import { lowLightWarnDue } from './core/warn.js';
 import { solveLevel, naiveCheck } from './core/solver.js';
 
 import { music } from './audio/music.js';
-import { sfx, sfxLog } from './audio/sfx.js';
+import { sfx, sfxLog, applySfxTune } from './audio/sfx.js';
 import { hooks as audioHooks, setAudioHooks, hookLog, clearHookLog, callAudioHook } from './audio/hooks.js';
 import {
   init as initV7Audio,
@@ -48,6 +48,8 @@ import { V7FX } from './v7/v7fx.js';
 import { attachV7, resolveLevelParam, mazeWalls, evalMotion, makeExpAt } from './v7/movers.js';
 
 import { V7_LEVELS } from './worlds/levels-v7.js';
+import { TUNE, evilStageMul } from './core/tune.js';
+import { applyLevelVariant, activeVariantId } from './core/preview.js';
 
 import type {
   BoxCollider,
@@ -109,13 +111,14 @@ addEventListener('keydown', earlyKeyDown);
 
 // Stamp version immediately
 function stampVersion(): void {
-  const stamp = `${LUMEN_VERSION} · ${LUMEN_SHA}`;
+  const stamp = LUMEN_STAMP;
   for (const id of ['ver', 'verStart', 'verLevels', 'verDone']) {
     const el = $(id);
     if (el) el.textContent = stamp;
   }
 }
 stampVersion();
+(window as any).__lumenBuild = Object.freeze({ version: LUMEN_VERSION, sha: LUMEN_SHA, builtAt: LUMEN_BUILT_AT, channel: LUMEN_CHANNEL, stamp: LUMEN_STAMP });
 
 // Level registry: index 0 is stub Vale (hidden in menu), index 1 is Level 1 (v7-first-light)
 const VALE_STUB: LevelDef = {
@@ -136,6 +139,8 @@ const VALE_STUB: LevelDef = {
   tick: () => {},
   reset: () => {},
 };
+// Preview builds only: `?variant=a|b|c` swaps in a solver-verified Level 1 timing variant.
+if (__LUMEN_PREVIEW__) applyLevelVariant(V7_LEVELS[0]);
 const LEVELS: LevelDef[] = [VALE_STUB, ...V7_LEVELS];
 const BASE_LEVEL_COUNT = LEVELS.length;
 const MENU_ORDER = LEVELS.map((_, i) => i).slice(1, BASE_LEVEL_COUNT);
@@ -219,7 +224,14 @@ const lighting = createLightingEngine(
   () => lamps,
   () => activeTerrain
 );
-const { sunDir, sunUp, sunExposure, nearLamp, collectRayOcc, transmitList } = lighting;
+const { sunDir, sunUp, sunExposure, nearLamp: nearLampBase, collectRayOcc, transmitList } = lighting;
+// Live gameplay lamp check honours the Feel Tuner's lamp safe radius (baseline multiplier 1 = unchanged).
+function nearLamp(p: Vector3): LampEntry | null {
+  const k = TUNE.lampSafeRadiusMul;
+  if (k === 1) return nearLampBase(p);
+  for (let i = 0; i < lamps.length; i++) if (Vector3.Distance(p, lamps[i].pos) < lamps[i].r * k) return lamps[i];
+  return null;
+}
 
 const keys: Record<string, boolean> = {};
 let state: GameState = 'start';
@@ -2681,7 +2693,7 @@ function update(dt: number): void {
   const effSimDt = readingPause ? 0 : simDt;
   const timeScale = resting ? 45 : waiting ? 12 : 1;
   if (state !== 'won' && state !== 'levelwon' && !introHold) {
-    clockT += effSimDt * timeScale;
+    clockT += effSimDt * timeScale * TUNE.sunCycleSpeed;
     if (clockT >= CYCLE) {
       clockT -= CYCLE;
       dayNum++;
@@ -2783,6 +2795,7 @@ function update(dt: number): void {
     const baseDrainCtx = { lampNear, resting, inGoal: inGoalNow, onCanopyFloor: false, status, isDay: sky.isDay, enteredWall: false };
     const baseDrainRate = currentDrainRate(baseDrainCtx);
     floorGloomT = 0;
+    const tuneM0 = meter;
     if (lampNear) {
       const prevM = meter;
       meter = Math.min(100, meter + 40 * effSimDt);
@@ -2855,6 +2868,7 @@ function update(dt: number): void {
     let v7Burning = false;
     let v7AntiShading = false;
     v7DrainPerSec = 0;
+    const evilMul = evilStageMul(P.pos.z - (W.def && W.def.origin ? W.def.origin[1] : 0));
     const isBinaryDualSun = !!(W.def && W.def.suns && W.def.suns.binary);
     if (W.v7 && !lampNear && !resting) {
       let baseRate =
@@ -2895,13 +2909,13 @@ function update(dt: number): void {
           v7EvilDraining = true;
           if (wasShaded && burnShieldT <= 0) {
             v7Burning = true;
-            const burnRate = -((sky.isDay ? W.rules.shade : W.rules.night) + 27 * evilSmooth);
+            const burnRate = -((sky.isDay ? W.rules.shade : W.rules.night) + 27 * evilSmooth * evilMul);
             meter = Math.max(0, v7PreMeter + burnRate * effSimDt);
             baseRate = burnRate;
             ex = 0;
           } else {
             v7AntiShading = true;
-            const antiRate = -(14 * evilSmooth);
+            const antiRate = -(14 * evilSmooth * evilMul);
             meter = Math.max(0, v7PreMeter + antiRate * effSimDt);
             baseRate = antiRate;
             ex = 0;
@@ -2929,7 +2943,7 @@ function update(dt: number): void {
     // Living object-shadow creep & searing ground-burn shader: strictly rooted in real object shadows
     const nearLForShade = lamps.length ? nearestLampTo(P.pos) : null;
     const tendrilRes = shadeTendrils.update({
-      dt: effSimDt,
+      dt: effSimDt * TUNE.movingShadeSpeed,
       time: animT,
       pos: P.pos,
       vel: P.vel,
@@ -2964,6 +2978,11 @@ function update(dt: number): void {
       }
     } else {
       creepingDrainActive = false;
+    }
+    // Feel Tuner: scale this frame's net luminescence loss (baseline multiplier 1 = unchanged).
+    if (TUNE.shadeDrainMul !== 1 && meter < tuneM0) {
+      meter = Math.max(0, tuneM0 + (meter - tuneM0) * TUNE.shadeDrainMul);
+      v7DrainPerSec *= TUNE.shadeDrainMul;
     }
 
     v7Status = !W.v7
@@ -3698,3 +3717,34 @@ gameApi.v7 = {
 };
 
 (window as any).__game = gameApi;
+
+// Preview-only Feel Tuner (`?tune=1` or backtick). Compiled out of release builds (LUMEN_PREVIEW = false).
+if (__LUMEN_PREVIEW__) {
+  (gameApi as any).variant = activeVariantId();
+  import('./ui/feel-tuner.js')
+    .then((m) =>
+      m.installFeelTuner({
+        variant: activeVariantId(),
+        respawn: () => {
+          if (state !== 'play') return false;
+          respawn();
+          return true;
+        },
+        jumpToStage: (stage: 1 | 2 | 3) => {
+          if (state !== 'play') return false;
+          const name = ({ 1: 'Stile Lamp', 2: 'Spinegate Lamp', 3: 'Crestwatch Lamp' } as const)[stage];
+          const L = lamps.find((l) => l.name === name);
+          if (!L) return false;
+          checkpoint = L;
+          respawn();
+          return true;
+        },
+        applyAudio: () => {
+          music.applyTuneMix();
+          applySfxTune();
+        },
+        flashHint: (t: string, s?: number) => flashHint(t, s),
+      })
+    )
+    .catch((err) => console.warn('Feel Tuner failed to load', err));
+}

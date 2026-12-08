@@ -1,4 +1,5 @@
 // Player physics, OBB/cylinder/ramp/gap/water collision, vine climbing, and orbit camera controller.
+import { TUNE } from '../core/tune.js';
 import { Vector3 } from '@babylonjs/core/Maths/math';
 import type { UniversalCamera } from '@babylonjs/core/Cameras/universalCamera';
 
@@ -341,7 +342,7 @@ export function createPhysicsEngine(deps: PhysicsDeps) {
     const wx = fx * iz + rx * ix;
     const wz = fz * iz + rz * ix;
 
-    let speed = keys.ShiftLeft || keys.ShiftRight || held('sprint') ? 9.0 : 5.8;
+    let speed = (keys.ShiftLeft || keys.ShiftRight || held('sprint') ? 9.0 / 5.8 : 1) * TUNE.walkSpeed;
     const W = deps.getWorld();
     if (W.v7 && W.v7.speedMul) speed *= W.v7.speedMul(P.pos, deps.getClockT(), W.sw);
     const ter = deps.getTerrain();
@@ -422,7 +423,7 @@ export function createPhysicsEngine(deps: PhysicsDeps) {
       const curSpd = Math.hypot(P.vel.x, P.vel.z);
       const reversing = hasInput && curSpd > 1.0 && (wx * P.vel.x + wz * P.vel.z) < 0;
       const rate = P.ground
-        ? (reversing ? 28 : hasInput ? 18 : 24)
+        ? (reversing ? 28 * (TUNE.decel / 24) : hasInput ? TUNE.accel : TUNE.decel)
         : (hasInput ? 10.5 : 3.5);
       const k = 1 - Math.exp(-dt * rate);
       P.vel.x += (wx * speed - P.vel.x) * k;
@@ -449,20 +450,20 @@ export function createPhysicsEngine(deps: PhysicsDeps) {
     }
 
     // Coyote time (0.14s) + Jump buffer (0.14s) for ultra-responsive brook/log/ledge jumps!
-    P.coyote = P.ground ? 0.14 : Math.max(0, P.coyote - dt);
-    if (consume('jump')) jumpBufferT = 0.14;
+    P.coyote = P.ground ? TUNE.coyoteMs / 1000 : Math.max(0, P.coyote - dt);
+    if (consume('jump')) jumpBufferT = TUNE.jumpBufferMs / 1000;
     else if (jumpBufferT > 0) jumpBufferT = Math.max(0, jumpBufferT - dt);
 
     if (jumpBufferT > 0) {
       if (P.ground || P.coyote > 0 || P.climbing) {
-        P.vel.y = 8.6;
+        P.vel.y = TUNE.jumpImpulse;
         P.jumps = 1;
         P.ground = false;
         P.coyote = 0;
         jumpBufferT = 0;
         deps.sfx('jump');
       } else if (P.jumps < 2) {
-        P.vel.y = 7.8;
+        P.vel.y = TUNE.jumpImpulse * (7.8 / 8.6);
         P.jumps = 2;
         jumpBufferT = 0;
         deps.sfx('jump', { rate: 1.2 });
@@ -497,7 +498,7 @@ export function createPhysicsEngine(deps: PhysicsDeps) {
           : P.vel.y > 0
             ? (jumpDown ? 21.5 : 35.0)
             : 30.5;
-        P.vel.y -= grav * dt;
+        P.vel.y -= grav * TUNE.gravityMul * dt;
       }
     }
     P.vel.y = Math.max(P.vel.y, -32);

@@ -1,4 +1,5 @@
 // Zero-dependency live-reload dev server + esbuild watcher for Lumen (TypeScript + Babylon.js).
+import { buildInfo, buildDefines } from './build-info.mjs';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -51,6 +52,7 @@ function notifyReload(reason) {
 
 // 1. Start esbuild watch mode (src/main.ts -> game/main.js)
 const ctx = await esbuild.context({
+  define: buildDefines(buildInfo({ channel: 'preview' })),
   entryPoints: [path.join(root, 'src/main.ts')],
   bundle: true,
   format: 'esm',

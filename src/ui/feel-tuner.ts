@@ -1,0 +1,306 @@
+// Preview-only Feel Tuner overlay (see PREVIEW_FEEL_TUNER_SPEC.md). Loaded from main.ts only when
+// LUMEN_PREVIEW is true, so release builds never contain this module.
+// Opens with `?tune=1` or the backtick key. Sliders mutate TUNE live (no reload).
+import { TUNE, TUNE_DEFAULTS, tuneDiff, resetTune, notifyTune, type TuneValues } from '../core/tune.js';
+import { exposedVariants, VARIANT_SLOTS } from '../core/preview.js';
+import { LUMEN_STAMP } from '../core/version.js';
+
+export interface FeelTunerHost {
+  variant: string;
+  respawn: () => boolean;
+  jumpToStage: (stage: 1 | 2 | 3) => boolean;
+  applyAudio: () => void;
+  flashHint: (text: string, sec?: number) => void;
+}
+
+interface SliderDef {
+  key: keyof TuneValues;
+  label: string;
+  min: number;
+  max: number;
+  step: number;
+  unit?: string;
+}
+
+const GROUPS: { title: string; sliders: SliderDef[] }[] = [
+  {
+    title: 'Foto Movement',
+    sliders: [
+      { key: 'walkSpeed', label: 'Walk speed', min: 3, max: 9, step: 0.1, unit: 'm/s' },
+      { key: 'accel', label: 'Acceleration', min: 4, max: 40, step: 0.5, unit: '/s' },
+      { key: 'decel', label: 'Deceleration', min: 4, max: 48, step: 0.5, unit: '/s' },
+      { key: 'jumpImpulse', label: 'Jump impulse', min: 5, max: 13, step: 0.1, unit: 'm/s' },
+      { key: 'gravityMul', label: 'Gravity', min: 0.5, max: 1.8, step: 0.01, unit: '×' },
+      { key: 'coyoteMs', label: 'Coyote time', min: 0, max: 300, step: 5, unit: 'ms' },
+      { key: 'jumpBufferMs', label: 'Jump buffer', min: 0, max: 300, step: 5, unit: 'ms' },
+    ],
+  },
+  {
+    title: 'Sun & Shade',
+    sliders: [
+      { key: 'sunCycleSpeed', label: 'Sun cycle speed', min: 0.25, max: 3, step: 0.05, unit: '×' },
+      { key: 'movingShadeSpeed', label: 'Moving-shade speed', min: 0, max: 3, step: 0.05, unit: '×' },
+      { key: 'shadeDrainMul', label: 'Shade drain rate', min: 0, max: 3, step: 0.05, unit: '×' },
+      { key: 'evilStage1Mul', label: 'Anti-Sun stage 1 ramp', min: 0, max: 3, step: 0.05, unit: '×' },
+      { key: 'evilStage2Mul', label: 'Anti-Sun stage 2 ramp', min: 0, max: 3, step: 0.05, unit: '×' },
+      { key: 'evilStage3Mul', label: 'Anti-Sun stage 3 ramp', min: 0, max: 3, step: 0.05, unit: '×' },
+      { key: 'lampSafeRadiusMul', label: 'Lamp safe radius', min: 0.5, max: 2.5, step: 0.05, unit: '×' },
+    ],
+  },
+  {
+    title: 'Atmosphere & Audio',
+    sliders: [
+      { key: 'dawnTintWarmth', label: 'Dawn tint warmth', min: 0, max: 1, step: 0.01 },
+      { key: 'dawnTintIntensity', label: 'Dawn tint intensity', min: 0, max: 1, step: 0.01 },
+      { key: 'shadeMuffleHz', label: 'Shade muffling cutoff', min: 150, max: 6000, step: 10, unit: 'Hz' },
+      { key: 'masterVolume', label: 'Master volume', min: 0, max: 1.5, step: 0.01 },
+      { key: 'musicVolume', label: 'Music volume', min: 0, max: 1.5, step: 0.01 },
+      { key: 'ambienceVolume', label: 'Ambience volume', min: 0, max: 1.5, step: 0.01 },
+      { key: 'sfxVolume', label: 'SFX volume', min: 0, max: 1.5, step: 0.01 },
+    ],
+  },
+];
+
+const AUDIO_KEYS = new Set<keyof TuneValues>(['masterVolume', 'musicVolume', 'ambienceVolume', 'sfxVolume']);
+const STORE_KEY = 'lumenFeelTuner';
+
+const CSS = `
+#feelTuner{position:fixed;top:10px;right:10px;z-index:9999;width:330px;max-height:calc(100vh - 20px);overflow:auto;
+  background:rgba(250,244,252,.94);color:#3a3550;border:1px solid #d9c9ea;border-radius:14px;
+  box-shadow:0 8px 28px rgba(60,40,90,.25);font:12px/1.35 system-ui,-apple-system,Segoe UI,sans-serif;padding:10px 12px}
+#feelTuner.hidden{display:none}
+#feelTuner h2{margin:0 0 2px;font-size:14px;color:#5b3f86}
+#feelTuner .ftStamp{font-size:10px;color:#8a7fa3;margin-bottom:6px}
+#feelTuner h3{margin:10px 0 4px;font-size:12px;color:#7a5aa8;border-top:1px solid #eadff3;padding-top:6px}
+#feelTuner .ftRow{display:grid;grid-template-columns:118px 1fr 58px;gap:6px;align-items:center;margin:2px 0}
+#feelTuner .ftRow.mod label{color:#b0487a;font-weight:600}
+#feelTuner input[type=range]{width:100%;accent-color:#c58be0}
+#feelTuner .ftVal{text-align:right;font-variant-numeric:tabular-nums}
+#feelTuner select,#feelTuner button{font:inherit;border-radius:8px;border:1px solid #cdb8e3;background:#fff;color:#3a3550;padding:3px 7px;cursor:pointer}
+#feelTuner button:hover{background:#f3e8fb}
+#feelTuner .ftBtns{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+#feelTuner .ftVar{display:flex;gap:6px;align-items:center}
+#feelTuner .ftNote{font-size:10px;color:#8a7fa3;margin-top:3px}
+#feelTuner textarea{width:100%;height:70px;font:10px ui-monospace,monospace;margin-top:6px;display:none}
+`;
+
+function fmt(v: number, step: number): string {
+  const d = step >= 1 ? 0 : step >= 0.1 ? 1 : 2;
+  return v.toFixed(d);
+}
+
+function loadStored(): void {
+  try {
+    const raw = sessionStorage.getItem(STORE_KEY);
+    if (!raw) return;
+    const o = JSON.parse(raw) || {};
+    for (const k of Object.keys(TUNE_DEFAULTS) as (keyof TuneValues)[]) {
+      if (typeof o[k] === 'number' && isFinite(o[k])) TUNE[k] = o[k];
+    }
+  } catch {}
+}
+
+function store(): void {
+  try {
+    sessionStorage.setItem(STORE_KEY, JSON.stringify(tuneDiff()));
+  } catch {}
+}
+
+export function tunedSnapshot(variant: string): Record<string, unknown> {
+  const diff = tuneDiff();
+  const baseline: Partial<TuneValues> = {};
+  for (const k of Object.keys(diff) as (keyof TuneValues)[]) baseline[k] = TUNE_DEFAULTS[k];
+  return { lumenFeelTuner: 1, build: LUMEN_STAMP, variant, tuned: diff, baseline };
+}
+
+export function installFeelTuner(host: FeelTunerHost): void {
+  if (document.getElementById('feelTuner')) return;
+  loadStored();
+  host.applyAudio();
+  notifyTune();
+
+  const style = document.createElement('style');
+  style.textContent = CSS;
+  document.head.appendChild(style);
+
+  const root = document.createElement('div');
+  root.id = 'feelTuner';
+  root.className = 'hidden';
+  root.setAttribute('data-preview-only', '1');
+  document.body.appendChild(root);
+
+  // Keep slider drags / key presses inside the panel from steering Foto or the camera.
+  for (const ev of ['keydown', 'keyup', 'pointerdown', 'mousedown', 'wheel', 'touchstart', 'contextmenu']) {
+    root.addEventListener(ev, (e) => {
+      if (ev === 'keydown' && (e as KeyboardEvent).key === '`') return;
+      e.stopPropagation();
+    });
+  }
+
+  const head = document.createElement('div');
+  head.innerHTML = `<h2>Feel Tuner <small style="font-weight:400;color:#8a7fa3">· preview only</small></h2><div class="ftStamp">${LUMEN_STAMP}</div>`;
+  root.appendChild(head);
+
+  // Variant switcher
+  const vars = exposedVariants();
+  const vWrap = document.createElement('div');
+  vWrap.className = 'ftVar';
+  vWrap.innerHTML = '<label for="ftVariant">Level 1 variant</label>';
+  const sel = document.createElement('select');
+  sel.id = 'ftVariant';
+  for (const slot of VARIANT_SLOTS) {
+    const o = document.createElement('option');
+    o.value = slot;
+    const spec = slot === 'default' ? null : vars[slot];
+    o.textContent = slot === 'default' ? 'default · repo baseline' : spec ? `${slot} · ${spec.label}` : `${slot} · (none yet)`;
+    if (slot !== 'default' && !spec) o.disabled = true;
+    sel.appendChild(o);
+  }
+  sel.value = (VARIANT_SLOTS as readonly string[]).includes(host.variant) ? host.variant : 'default';
+  sel.addEventListener('change', () => {
+    store();
+    const u = new URL(location.href);
+    if (sel.value === 'default') u.searchParams.delete('variant');
+    else u.searchParams.set('variant', sel.value);
+    u.searchParams.set('tune', '1');
+    location.href = u.toString();
+  });
+  vWrap.appendChild(sel);
+  root.appendChild(vWrap);
+  const vNote = document.createElement('div');
+  vNote.className = 'ftNote';
+  const spec = host.variant !== 'default' ? vars[host.variant] : null;
+  vNote.textContent = spec ? spec.note || '' : 'Switching reloads Level 1 with that solver-verified variant (tuned values carry over).';
+  root.appendChild(vNote);
+
+  const rows: { def: SliderDef; input: HTMLInputElement; val: HTMLElement; row: HTMLElement }[] = [];
+  const refresh = () => {
+    for (const r of rows) {
+      const v = TUNE[r.def.key];
+      r.input.value = String(v);
+      r.val.textContent = fmt(v, r.def.step) + (r.def.unit ? ' ' + r.def.unit : '');
+      r.row.classList.toggle('mod', Math.abs(v - TUNE_DEFAULTS[r.def.key]) > 1e-9);
+    }
+  };
+
+  for (const g of GROUPS) {
+    const h = document.createElement('h3');
+    h.textContent = g.title;
+    root.appendChild(h);
+    for (const def of g.sliders) {
+      const row = document.createElement('div');
+      row.className = 'ftRow';
+      const lab = document.createElement('label');
+      lab.textContent = def.label;
+      lab.htmlFor = 'ft_' + def.key;
+      lab.title = `${def.key} (default ${TUNE_DEFAULTS[def.key]})`;
+      const input = document.createElement('input');
+      input.type = 'range';
+      input.id = 'ft_' + def.key;
+      input.dataset.key = def.key;
+      input.min = String(def.min);
+      input.max = String(def.max);
+      input.step = String(def.step);
+      const val = document.createElement('span');
+      val.className = 'ftVal';
+      input.addEventListener('input', () => {
+        TUNE[def.key] = parseFloat(input.value);
+        if (AUDIO_KEYS.has(def.key)) host.applyAudio();
+        notifyTune();
+        store();
+        refresh();
+      });
+      lab.addEventListener('dblclick', () => {
+        TUNE[def.key] = TUNE_DEFAULTS[def.key];
+        if (AUDIO_KEYS.has(def.key)) host.applyAudio();
+        notifyTune();
+        store();
+        refresh();
+      });
+      row.append(lab, input, val);
+      root.appendChild(row);
+      rows.push({ def, input, val, row });
+    }
+  }
+
+  const out = document.createElement('textarea');
+  out.id = 'ftJson';
+  out.readOnly = true;
+
+  const btns = document.createElement('div');
+  btns.className = 'ftBtns';
+  const mk = (id: string, label: string, fn: () => void) => {
+    const b = document.createElement('button');
+    b.id = id;
+    b.textContent = label;
+    b.addEventListener('click', (e) => {
+      e.preventDefault();
+      fn();
+      (b as HTMLButtonElement).blur();
+    });
+    btns.appendChild(b);
+  };
+  mk('ftCopy', 'Copy Tuned JSON', () => {
+    const json = JSON.stringify(tunedSnapshot(host.variant), null, 2);
+    out.value = json;
+    out.style.display = 'block';
+    const done = () => host.flashHint('Feel Tuner JSON copied', 1.6);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(json).then(done, () => {
+        out.select();
+        host.flashHint('Clipboard blocked: JSON shown in the panel', 2.5);
+      });
+    } else {
+      out.select();
+      try {
+        document.execCommand('copy');
+        done();
+      } catch {}
+    }
+  });
+  mk('ftReset', 'Reset to Level Default', () => {
+    resetTune();
+    host.applyAudio();
+    notifyTune();
+    store();
+    refresh();
+    host.flashHint('Feel Tuner reset to repo defaults', 1.6);
+  });
+  mk('ftRespawn', 'Quick Respawn', () => {
+    if (!host.respawn()) host.flashHint('Start Level 1 first', 1.4);
+  });
+  for (const st of [1, 2, 3] as const) {
+    mk('ftStage' + st, `Stage ${st}`, () => {
+      if (!host.jumpToStage(st)) host.flashHint('Start Level 1 first', 1.4);
+      else host.flashHint(`Jumped to Anti-Sun stage ${st}`, 1.6);
+    });
+  }
+  root.appendChild(btns);
+  root.appendChild(out);
+  refresh();
+
+  const setOpen = (open: boolean) => {
+    root.classList.toggle('hidden', !open);
+    (window as any).__feelTuner.open = open;
+  };
+  (window as any).__feelTuner = {
+    open: false,
+    toggle: () => setOpen(root.classList.contains('hidden')),
+    snapshot: () => tunedSnapshot(host.variant),
+    variant: host.variant,
+  };
+  addEventListener(
+    'keydown',
+    (e) => {
+      if (e.key === '`' || e.code === 'Backquote') {
+        const t = e.target as HTMLElement | null;
+        if (t && (t.tagName === 'INPUT' && (t as HTMLInputElement).type === 'text')) return;
+        e.preventDefault();
+        e.stopPropagation();
+        setOpen(root.classList.contains('hidden'));
+      }
+    },
+    { capture: true }
+  );
+  if (new URLSearchParams(location.search).get('tune') === '1') setOpen(true);
+}

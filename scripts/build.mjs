@@ -2,13 +2,20 @@ import * as esbuild from 'esbuild';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { buildInfo, buildDefines } from './build-info.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
 const gameDir = path.join(root, 'game');
-const args = new Set(process.argv.slice(2));
+const argv = process.argv.slice(2);
+const args = new Set(argv);
 const watch = args.has('--watch');
-const minify = args.has('--minify') || args.has('--release');
+// --release: live channel (Feel Tuner + ?variant= compiled out). Implies --minify.
+const release = args.has('--release') || process.env.LUMEN_CHANNEL === 'release';
+const minify = args.has('--minify') || release;
+const outArg = argv.find((a) => a.startsWith('--outfile='));
+const info = buildInfo({ channel: release ? 'release' : 'preview' });
+const define = buildDefines(info);
 
 /** @type {import('esbuild').BuildOptions} */
 const mainOpts = {
@@ -17,8 +24,9 @@ const mainOpts = {
   format: 'esm',
   platform: 'browser',
   target: ['es2022'],
-  outfile: path.join(gameDir, 'main.js'),
+  outfile: outArg ? path.resolve(outArg.slice('--outfile='.length)) : path.join(gameDir, 'main.js'),
   sourcemap: !minify,
+  define,
   minify,
   treeShaking: true,
   logLevel: 'info',
@@ -46,11 +54,13 @@ async function buildOnce() {
         target: ['es2022'],
         outfile: path.join(root, e.out),
         treeShaking: true,
+        define,
       });
     }
   }
   const sz = fs.statSync(mainOpts.outfile).size;
-  console.log(`Built game/main.js (${(sz / 1024).toFixed(1)} KB) in ${Date.now() - t0} ms`);
+  console.log(`Built ${path.relative(root, mainOpts.outfile)} (${(sz / 1024).toFixed(1)} KB) in ${Date.now() - t0} ms · ${info.version} · ${info.sha} · ${info.channel} · ${info.builtAt}`);
+  fs.writeFileSync(path.join(gameDir, 'build-info.json'), JSON.stringify(info, null, 2) + '\n');
 }
 
 if (watch) {

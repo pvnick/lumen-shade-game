@@ -1,4 +1,5 @@
 // Lumen music: day / night themes crossfaded with the sun, plus deep-shade layer and per-world ambience/music.
+import { TUNE } from '../core/tune.js';
 
 const TRACKS = ['day', 'night', 'shade'] as const;
 const AMB_GAINS: Record<string, number> = {
@@ -25,6 +26,11 @@ let master: GainNode | null = null;
 let bus: GainNode | null = null;
 let lp: BiquadFilterNode | null = null;
 let drone: GainNode | null = null;
+// Feel Tuner mix nodes (unity gain at baseline): master out, music beds, ambience.
+let tuneOut: GainNode | null = null;
+let musTune: GainNode | null = null;
+let ambTune: GainNode | null = null;
+let shadeTune: GainNode | null = null;
 const gains: Record<string, GainNode> = {};
 let started = false;
 let ready = false;
@@ -63,7 +69,6 @@ const save = () => {
 const notify = () => listeners.forEach((f) => f({ volume, muted, ready }));
 const outLevel = () => (muted ? 0 : volume * volume);
 const LP_OPEN = 18000;
-const LP_SHUT = 650;
 const DUCK_MIN = 0.35;
 
 function srcFor(name: string): string {
@@ -226,7 +231,7 @@ function startAmbienceNode(id: string, buf: AudioBuffer): void {
   if (!ambDuck) {
     ambDuck = ctx.createGain();
     ambDuck.gain.value = ambDuckMul;
-    ambDuck.connect(bus);
+    ambDuck.connect(ambTune || bus);
   }
   const existing = ambNodes.get(id);
   const target = AMB_GAINS[id] ?? 0;
@@ -382,7 +387,10 @@ export const music = {
     ctx = new AC();
     master = ctx.createGain();
     master.gain.value = outLevel();
-    master.connect(ctx.destination);
+    tuneOut = ctx.createGain();
+    tuneOut.gain.value = TUNE.masterVolume;
+    master.connect(tuneOut);
+    tuneOut.connect(ctx.destination);
     lp = ctx.createBiquadFilter();
     lp.type = 'lowpass';
     lp.frequency.value = LP_OPEN;
@@ -391,16 +399,25 @@ export const music = {
     bus = ctx.createGain();
     bus.gain.value = 1;
     bus.connect(lp);
+    musTune = ctx.createGain();
+    musTune.gain.value = TUNE.musicVolume;
+    musTune.connect(bus);
+    shadeTune = ctx.createGain();
+    shadeTune.gain.value = TUNE.musicVolume;
+    shadeTune.connect(master);
+    ambTune = ctx.createGain();
+    ambTune.gain.value = TUNE.ambienceVolume;
+    ambTune.connect(bus);
     ambDuck = ctx.createGain();
     ambDuck.gain.value = ambDuckMul;
-    ambDuck.connect(bus);
+    ambDuck.connect(ambTune);
     drone = makeDrone();
     if (ctx.state === 'suspended') ctx.resume();
     const c = ctx;
     for (const name of TRACKS) {
       const g = c.createGain();
       g.gain.value = 0;
-      g.connect(name === 'shade' ? master : bus);
+      g.connect(name === 'shade' ? shadeTune! : musTune!);
       gains[name] = g;
       fetch(srcFor(name))
         .then((r) => {
@@ -443,7 +460,7 @@ export const music = {
     const tau = entering ? 0.22 : 0.3;
     const duck = 1 - (1 - DUCK_MIN) * s;
     bus.gain.setTargetAtTime(duck, t, tau);
-    lp.frequency.setTargetAtTime(LP_OPEN * Math.pow(LP_SHUT / LP_OPEN, Math.pow(s, 0.8)), t, tau);
+    lp.frequency.setTargetAtTime(LP_OPEN * Math.pow(Math.max(40, TUNE.shadeMuffleHz) / LP_OPEN, Math.pow(s, 0.8)), t, tau);
     gains.day && gains.day.gain.setTargetAtTime(d * 0.9, t, 1.2);
     gains.night && gains.night.gain.setTargetAtTime((1 - d) * 1.0, t, 1.2);
     const sh =
@@ -483,13 +500,22 @@ export const music = {
     ambDuck.gain.setTargetAtTime(v, t, k);
     return true;
   },
+  /** Feel Tuner: re-apply master/music/ambience tunables to the live graph. */
+  applyTuneMix() {
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    tuneOut && tuneOut.gain.setTargetAtTime(TUNE.masterVolume, t, 0.05);
+    musTune && musTune.gain.setTargetAtTime(TUNE.musicVolume, t, 0.05);
+    shadeTune && shadeTune.gain.setTargetAtTime(TUNE.musicVolume, t, 0.05);
+    ambTune && ambTune.gain.setTargetAtTime(TUNE.ambienceVolume, t, 0.05);
+  },
   setDayInsert(insert: { input: AudioNode; output: AudioNode } | null) {
     if (!ctx || !gains.day || !bus || !insert || !insert.input || !insert.output) return false;
     if (dayInsert === insert) return true;
     try { gains.day.disconnect(); } catch {}
     dayInsert = insert;
     gains.day.connect(insert.input);
-    insert.output.connect(bus);
+    insert.output.connect(musTune || bus);
     return true;
   },
 };

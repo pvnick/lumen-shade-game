@@ -26,7 +26,8 @@ mkdir -p "$OUT"
 
 cd "$ROOT"
 [ -d node_modules ] || npm install >/dev/null
-npx esbuild "$ROOT/src/main.ts" --bundle --format=esm --platform=browser --target=es2022 --minify --tree-shaking=true --outfile=/tmp/tnpm/bundle.js
+# Release channel: version/commit stamp injected at build time; Feel Tuner + ?variant= compiled out.
+mkdir -p /tmp/tnpm && node "$ROOT/scripts/build.mjs" --release --outfile=/tmp/tnpm/bundle.js
 
 ROOT="$ROOT" GAME="$GAME" OUT="$OUT" python3 - <<'PY'
 import os, re, json, base64

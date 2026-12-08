@@ -1,5 +1,6 @@
 // Lumen sound effects: MP3 samples with synthesized Web Audio fallbacks.
 import { music } from './music.js';
+import { TUNE } from '../core/tune.js';
 
 export const sfxLog: string[] = [];
 
@@ -63,13 +64,18 @@ function sfxSrc(file: string): string {
   return emb && emb[k] ? emb[k] : `audio/sfx/${file}`;
 }
 
+/** Feel Tuner: re-apply master x SFX volume to the SFX bus (0.9 = shipped bus gain). */
+export function applySfxTune(): void {
+  if (bus && busCtx) bus.gain.setTargetAtTime(0.9 * TUNE.masterVolume * TUNE.sfxVolume, busCtx.currentTime, 0.05);
+}
+
 function sfxOut(): GainNode | null {
   const ctx = music.ctx;
   if (!ctx) return null;
   if (busCtx !== ctx) {
     busCtx = ctx;
     bus = ctx.createGain();
-    bus.gain.value = 0.9;
+    bus.gain.value = 0.9 * TUNE.masterVolume * TUNE.sfxVolume;
     bus.connect(ctx.destination);
     noiseBuf = null;
   }

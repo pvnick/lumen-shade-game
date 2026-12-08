@@ -24,6 +24,7 @@ import '@babylonjs/core/Rendering/geometryBufferRendererSceneComponent';
 import '@babylonjs/core/Animations/animatable';
 
 import { clamp, lerp } from '../core/math.js';
+import { TUNE } from '../core/tune.js';
 import { MOBILE_PRESET } from '../ui/touch.js';
 import type { QualityTier } from '../types/index.js';
 
@@ -266,6 +267,11 @@ export function createBabylonContext(canvas: HTMLCanvasElement, initialQuality: 
     curves.shadowsHue = lerp(212, 266, anti);
     curves.shadowsDensity = 32 + anti * 36 + dark * 16;
     curves.highlightsDensity = lerp(24, 14, anti);
+    // Feel Tuner dawn tint: baseline intensity 0 keeps the shipped midtone grade (hue 44, density 8).
+    const dawnK = clamp(TUNE.dawnTintIntensity, 0, 1) * (1 - anti);
+    curves.midtonesHue = lerp(44, lerp(12, 52, clamp(TUNE.dawnTintWarmth, 0, 1)), dawnK);
+    curves.midtonesDensity = 8 + dawnK * 42;
+    curves.midtonesSaturation = dawnK * 30;
     scene.environmentIntensity = lerp(0.22, 0.12, anti);
 
     const ip = pipeline ? pipeline.imageProcessing : imgCfg;
