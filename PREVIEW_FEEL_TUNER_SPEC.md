@@ -14,6 +14,10 @@ Give the user direct, zero-latency control over game feel on the preview site—
   - **`Reset to Level Default`:** Restores repo baseline values.
   - **`Quick Respawn` / `Jump to Stage 1 | 2 | 3`:** Instant teleport buttons for testing evil-sun beats without replaying from spawn.
 
+### Phone pass (Dec 2026): simple panel by default
+- `?tune=1` / backtick opens a simple panel: a **Look** dropdown (Canon Dawn baseline, Soft Peach Dawn, Misty Lavender, Golden Dew), a **Tutorial style** dropdown (a in-world hints, b show + subtitle, c minimal), and a **Submit** button that applies both (the tutorial pick is saved; `?tutorial=` still wins). The read-only variant values line stays.
+- `?tune=dev` opens the full advanced panel (every slider group, the variant switcher, Copy JSON, Reset, Respawn, Stage jumps) plus the same preset dropdowns.
+
 ## 2. Unified Verifier Script (`npm run verify`)
 One deterministic command that `@Lumen Maker` loops against in `/goal` mode before ever handing a preview build to `@Lumen Sentinel`:
 

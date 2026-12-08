@@ -3980,6 +3980,8 @@ if (__LUMEN_PREVIEW__) {
           applySfxTune();
         },
         flashHint: (t: string, s?: number) => flashHint(t, s),
+        tutorialStyle: () => promptCtrl.style,
+        setTutorialStyle: (st: TutorialStyle) => setTutorialStyle(st, true),
       })
     )
     .catch((err) => console.warn('Feel Tuner failed to load', err));

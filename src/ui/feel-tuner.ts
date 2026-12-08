@@ -1,10 +1,12 @@
 // Preview-only Feel Tuner overlay (see PREVIEW_FEEL_TUNER_SPEC.md). Loaded from main.ts only when
 // LUMEN_PREVIEW is true, so release builds never contain this module.
-// Opens with `?tune=1` or the backtick key. Sliders mutate TUNE live (no reload).
+// Opens with `?tune=1` or the backtick key. Phone pass item 4: the default panel is two named-preset dropdowns
+// (Look + Tutorial style) and a Submit button; the advanced sliders only appear with `?tune=dev`.
 import { TUNE, TUNE_DEFAULTS, tuneDiff, resetTune, notifyTune, type TuneValues } from '../core/tune.js';
 import { exposedVariants, VARIANT_SLOTS } from '../core/preview.js';
 import { LUMEN_STAMP } from '../core/version.js';
 import { ATMO_PRESETS } from '../worlds/L1/atmosphere.js';
+import { TUTORIAL_STYLES, type TutorialStyle } from '../v7/triggers.js';
 
 export interface LevelValues {
   slot: string;
@@ -23,6 +25,8 @@ export interface FeelTunerHost {
   jumpToStage: (stage: 1 | 2 | 3) => boolean;
   applyAudio: () => void;
   flashHint: (text: string, sec?: number) => void;
+  tutorialStyle?: () => TutorialStyle;
+  setTutorialStyle?: (s: TutorialStyle) => boolean;
 }
 
 interface SliderDef {
@@ -123,6 +127,11 @@ const CSS = `
 #feelTuner .ftVar{display:flex;gap:6px;align-items:center}
 #feelTuner .ftNote{font-size:10px;color:#8a7fa3;margin-top:3px}
 #feelTuner .ftVarVals{font-size:10.5px;color:#d9cdf2;margin-top:3px;font-variant-numeric:tabular-nums}
+#feelTuner .ftPick{display:grid;grid-template-columns:96px 1fr;gap:6px 8px;align-items:center;margin:8px 0 4px}
+#feelTuner .ftPick select{width:100%;padding:6px 8px;font-size:13px}
+#feelTuner #ftSubmit{margin-top:8px;width:100%;padding:8px;font-size:13px;font-weight:700;background:#c58be0;color:#fff;border-color:#b070d4}
+#feelTuner #ftSubmit:hover{background:#b070d4}
+#feelTuner.simple{width:300px}
 #feelTuner textarea{width:100%;height:70px;font:10px ui-monospace,monospace;margin-top:6px;display:none}
 `;
 
@@ -179,9 +188,63 @@ export function installFeelTuner(host: FeelTunerHost): void {
     });
   }
 
+  const dev = new URLSearchParams(location.search).get('tune') === 'dev';
+  root.classList.toggle('simple', !dev);
   const head = document.createElement('div');
-  head.innerHTML = `<h2>Feel Tuner <small style="font-weight:400;color:#8a7fa3">· preview only</small></h2><div class="ftStamp">${LUMEN_STAMP}</div>`;
+  head.innerHTML = `<h2>Feel Tuner <small style="font-weight:400;color:#8a7fa3">· preview only${dev ? ' · dev' : ''}</small></h2><div class="ftStamp">${LUMEN_STAMP}</div>`;
   root.appendChild(head);
+
+  // Named presets: pick a Look and a Tutorial style, then Submit applies both (no sliders by default)
+  const pick = document.createElement('div');
+  pick.className = 'ftPick';
+  const lookLab = document.createElement('label');
+  lookLab.htmlFor = 'ftLook';
+  lookLab.textContent = 'Look';
+  const look = document.createElement('select');
+  look.id = 'ftLook';
+  ATMO_PRESETS.forEach((p, i) => {
+    const o = document.createElement('option');
+    o.value = String(i);
+    o.textContent = i === TUNE_DEFAULTS.atmoPreset ? `${p.name} (current default)` : p.name;
+    look.appendChild(o);
+  });
+  look.value = String(Math.round(TUNE.atmoPreset));
+  const tutLab = document.createElement('label');
+  tutLab.htmlFor = 'ftTutorial';
+  tutLab.textContent = 'Tutorial style';
+  const tut = document.createElement('select');
+  tut.id = 'ftTutorial';
+  for (const t of TUTORIAL_STYLES) {
+    const o = document.createElement('option');
+    o.value = t.id;
+    o.textContent = `${t.id} · ${t.name}`;
+    tut.appendChild(o);
+  }
+  tut.value = host.tutorialStyle ? host.tutorialStyle() : 'a';
+  const submit = document.createElement('button');
+  submit.id = 'ftSubmit';
+  submit.type = 'button';
+  submit.textContent = 'Submit';
+  pick.append(lookLab, look, tutLab, tut);
+  root.appendChild(pick);
+  root.appendChild(submit);
+  const applyPicks = (): { look: string; tutorial: string } => {
+    const li = Math.max(0, Math.min(ATMO_PRESETS.length - 1, parseInt(look.value, 10) || 0));
+    TUNE.atmoPreset = li;
+    notifyTune();
+    store();
+    const ts = tut.value as TutorialStyle;
+    if (host.setTutorialStyle) host.setTutorialStyle(ts);
+    refresh();
+    const res = { look: ATMO_PRESETS[li].name, tutorial: ts };
+    host.flashHint(`Applied: ${res.look} · tutorial style ${ts}`, 2.2);
+    return res;
+  };
+  submit.addEventListener('click', (e) => {
+    e.preventDefault();
+    applyPicks();
+    submit.blur();
+  });
 
   // Variant switcher
   const vars = exposedVariants();
@@ -204,16 +267,16 @@ export function installFeelTuner(host: FeelTunerHost): void {
     const u = new URL(location.href);
     if (sel.value === 'default') u.searchParams.delete('variant');
     else u.searchParams.set('variant', sel.value);
-    u.searchParams.set('tune', '1');
+    u.searchParams.set('tune', dev ? 'dev' : '1');
     location.href = u.toString();
   });
   vWrap.appendChild(sel);
-  root.appendChild(vWrap);
+  if (dev) root.appendChild(vWrap);
   const vNote = document.createElement('div');
   vNote.className = 'ftNote';
   const spec = host.variant !== 'default' ? vars[host.variant] : null;
   vNote.textContent = spec ? spec.note || '' : 'Switching reloads Level 1 with that solver-verified variant (tuned values carry over).';
-  root.appendChild(vNote);
+  if (dev) root.appendChild(vNote);
   // Read-only: the timing and rule values the running level actually uses (variant overrides included)
   const vVals = document.createElement('div');
   vVals.id = 'ftVarVals';
@@ -242,7 +305,7 @@ export function installFeelTuner(host: FeelTunerHost): void {
     }
   };
 
-  for (const g of GROUPS) {
+  for (const g of dev ? GROUPS : []) {
     const h = document.createElement('h3');
     h.textContent = g.title;
     root.appendChild(h);
@@ -347,8 +410,15 @@ export function installFeelTuner(host: FeelTunerHost): void {
       else host.flashHint(`Jumped to Anti-Sun stage ${st}`, 1.6);
     });
   }
-  root.appendChild(btns);
-  root.appendChild(out);
+  if (dev) {
+    root.appendChild(btns);
+    root.appendChild(out);
+  } else {
+    const more = document.createElement('div');
+    more.className = 'ftNote';
+    more.textContent = 'Advanced sliders: open with ?tune=dev';
+    root.appendChild(more);
+  }
   refresh();
 
   const setOpen = (open: boolean) => {
@@ -361,6 +431,13 @@ export function installFeelTuner(host: FeelTunerHost): void {
     open: false,
     toggle: () => setOpen(root.classList.contains('hidden')),
     snapshot: () => tunedSnapshot(host.variant),
+    dev,
+    /** Scripted access: choose presets in the dropdowns and press Submit. */
+    pick: (lookIdx: number, tutorial: TutorialStyle) => {
+      look.value = String(lookIdx);
+      tut.value = tutorial;
+      return applyPicks();
+    },
     variant: host.variant,
     /** Scripted access for Sentinel / screenshot tooling: set one tunable live. */
     set: (key: keyof TuneValues, value: number) => {
@@ -386,5 +463,6 @@ export function installFeelTuner(host: FeelTunerHost): void {
     },
     { capture: true }
   );
-  if (new URLSearchParams(location.search).get('tune') === '1') setOpen(true);
+  const tq = new URLSearchParams(location.search).get('tune');
+  if (tq === '1' || tq === 'dev') setOpen(true);
 }

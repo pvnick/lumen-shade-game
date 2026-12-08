@@ -37,6 +37,39 @@ try {
     if (!r.rt.live) fails.push(`${slot}: level not running`);
     if (!r.tuner.includes(`Day ${Math.round(r.rt.day)} s`)) fails.push(`${slot}: tuner does not show live day (${r.tuner})`);
     if (slot === 'default' ? /· var /.test(r.stamp) : !r.stamp.includes(`· var ${slot.toUpperCase()}`)) fails.push(`${slot}: stamp "${r.stamp}"`);
+    if (slot === 'default') {
+      // Phone pass item 4: ?tune=1 is two named-preset dropdowns + Submit, no sliders
+      const t = await page.evaluate(() => {
+        const root = document.getElementById('feelTuner');
+        const opts = (id) => [...(document.getElementById(id)?.querySelectorAll('option') || [])].map((o) => o.textContent);
+        const look = document.getElementById('ftLook'), tut = document.getElementById('ftTutorial');
+        const res = { open: !!root && !root.classList.contains('hidden'), sliders: root ? root.querySelectorAll('input[type=range]').length : -1, look: opts('ftLook'), tutorial: opts('ftTutorial'), submit: !!document.getElementById('ftSubmit') };
+        if (look && tut) {
+          look.value = String([...look.options].findIndex((o) => /Golden Dew/.test(o.textContent)));
+          tut.value = 'b';
+          document.getElementById('ftSubmit').click();
+          res.appliedStyle = window.__game.tutorialStyle;
+          res.appliedLook = window.__feelTuner.snapshot().tuned.atmoPreset;
+          window.__game.setTutorialStyle('a');
+          try { localStorage.removeItem('lumenTutorialStyle'); } catch {}
+        }
+        return res;
+      });
+      r.tunerUi = t;
+      if (!t.open) fails.push('tuner: ?tune=1 did not open the panel');
+      if (t.sliders !== 0) fails.push(`tuner: ${t.sliders} sliders in the default panel (want 0)`);
+      for (const n of ['Soft Peach Dawn', 'Misty Lavender', 'Golden Dew']) if (!t.look.some((o) => o.includes(n))) fails.push(`tuner: Look dropdown lacks ${n}`);
+      if (t.tutorial.length !== 3) fails.push(`tuner: Tutorial dropdown has ${t.tutorial.length} options`);
+      if (!t.submit || t.appliedStyle !== 'b' || t.appliedLook !== 3) fails.push(`tuner: Submit did not apply (style=${t.appliedStyle}, look=${t.appliedLook})`);
+      const dev = await browser.newPage();
+      await dev.setViewport({ width: 1280, height: 720 });
+      await dev.goto(url + '?autoplay&capture&fast&q=low&level=1&tune=dev', { waitUntil: 'load', timeout: 120000 });
+      await dev.waitForFunction('document.getElementById("ftLook")', { timeout: 120000 });
+      r.devSliders = await dev.evaluate(() => document.getElementById('feelTuner').querySelectorAll('input[type=range]').length);
+      if (r.devSliders < 20) fails.push(`tuner: ?tune=dev shows only ${r.devSliders} sliders`);
+      await dev.close();
+      console.log(`[variants] tuner: sliders=${t.sliders} look=${JSON.stringify(t.look)} tutorial=${JSON.stringify(t.tutorial)} submit->style ${t.appliedStyle}, look ${t.appliedLook}; ?tune=dev sliders=${r.devSliders}`);
+    }
     await page.close();
   }
   const base = rows.default && rows.default.rt;
