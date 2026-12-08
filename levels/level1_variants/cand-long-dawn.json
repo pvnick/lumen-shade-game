@@ -1,0 +1,1 @@
+{ "id": "cand-long-dawn", "label": "Long Dawn", "note": "Day phase +10% (176 s): more breathing room between Anti-Sun waves.", "overrides": { "day": 176 } }

@@ -1,0 +1,1 @@
+{ "id": "cand-generous-sun", "label": "Generous Sun", "note": "Sunlight refills faster (34/s) so open meadow feels safer; shade unchanged.", "overrides": { "rules": { "sun": 34 } } }

@@ -1,0 +1,1 @@
+{ "id": "cand-hungry-shade", "label": "Hungry Shade", "note": "Shade and dapple drain harder (shade 16/s, dapple 3.5/s); sun refill unchanged.", "overrides": { "rules": { "shade": 16, "dapple": 3.5 } } }

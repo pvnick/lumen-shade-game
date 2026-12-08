@@ -1,0 +1,1 @@
+{ "id": "cand-brisk-dawn", "label": "Brisk Dawn", "note": "Day phase -10% (144 s): tighter sun windows, more pressure.", "overrides": { "day": 144 } }

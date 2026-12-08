@@ -1,0 +1,1 @@
+{ "id": "cand-late-start", "label": "Later Dawn", "note": "Level starts later in the day (startF 0.11) so the first Anti-Sun beat arrives sooner.", "overrides": { "startF": 0.11 } }

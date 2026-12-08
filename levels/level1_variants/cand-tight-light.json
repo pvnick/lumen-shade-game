@@ -1,0 +1,1 @@
+{ "id": "cand-tight-light", "label": "Tight Light", "note": "Harsh: shade 18/s and sun 26/s. Expected to be pruned if it leaves no margin.", "overrides": { "rules": { "shade": 18, "sun": 26 } } }

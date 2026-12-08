@@ -1,0 +1,1 @@
+{ "id": "cand-long-night", "label": "Long Night", "note": "Night phase +25% (50 s): longer lamp waits.", "overrides": { "night": 50 } }
