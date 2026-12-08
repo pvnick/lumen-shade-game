@@ -11,11 +11,10 @@ import { Color3, Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math'
 import type { Scene } from '@babylonjs/core/scene';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 
-import { clamp, lerp, hexToLinearColor3 } from '../core/math.js';
+import { clamp, hexToLinearColor3 } from '../core/math.js';
 import {
   cylVD,
   icoVD,
-  coneVD,
   mergeGeos,
   translateVD,
   scaleVD,
@@ -58,192 +57,281 @@ function paintGradient(
   });
 }
 
-/** Build a solid gnarled 3D oak trunk + spreading boughs + buttress roots and a lush multi-lobe crown. */
-function buildOakPrototype(seed: number, highDetail: boolean): { bark: VertexData; leaves: VertexData } {
+// ---------------------------------------------------------------- Phone pass item 6: richer procedural flora
+// Hash-based 3D value noise (deterministic, no allocations) used to sculpt leafy clump silhouettes.
+function hash3(x: number, y: number, z: number, seed: number): number {
+  let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263) ^ Math.imul(z | 0, 2147483647) ^ Math.imul(seed | 0, 1274126177);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+function vnoise(x: number, y: number, z: number, seed: number): number {
+  const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z);
+  const xf = x - xi, yf = y - yi, zf = z - zi;
+  const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf), w = zf * zf * (3 - 2 * zf);
+  let acc = 0;
+  for (let k = 0; k < 8; k++) {
+    const dx = k & 1, dy = (k >> 1) & 1, dz = (k >> 2) & 1;
+    const wgt = (dx ? u : 1 - u) * (dy ? v : 1 - v) * (dz ? w : 1 - w);
+    acc += wgt * hash3(xi + dx, yi + dy, zi + dz, seed);
+  }
+  return acc;
+}
+function fbm(x: number, y: number, z: number, seed: number): number {
+  return vnoise(x, y, z, seed) * 0.62 + vnoise(x * 2.1, y * 2.1, z * 2.1, seed + 7) * 0.28 + vnoise(x * 4.3, y * 4.3, z * 4.3, seed + 13) * 0.10;
+}
+
+/**
+ * Leafy clump: an icosphere pushed out by fbm noise so the outline reads as bunched leaves, with normals
+ * bent toward the parent canopy centre (soft painterly lighting, no faceted ball look).
+ */
+function leafClump(
+  cx: number, cy: number, cz: number, rx: number, ry: number, rz: number,
+  sub: number, seed: number, amp: number, freq: number,
+  centre: [number, number, number], bend: number
+): VertexData {
+  const g = icoVD(1, sub);
+  const pos = g.positions as Float32Array;
+  for (let i = 0; i < pos.length; i += 3) {
+    const px = pos[i], py = pos[i + 1], pz = pos[i + 2];
+    const wx = px * rx + cx, wy = py * ry + cy, wz = pz * rz + cz;
+    const n = fbm(wx * freq, wy * freq, wz * freq, seed);
+    const k = 1 - amp * 0.55 + amp * n * 1.1;
+    pos[i] = px * rx * k + cx;
+    pos[i + 1] = py * ry * k + cy;
+    pos[i + 2] = pz * rz * k + cz;
+  }
+  const nor = new Float32Array(pos.length);
+  for (let i = 0; i < pos.length; i += 3) {
+    const lx = pos[i] - cx, ly = pos[i + 1] - cy, lz = pos[i + 2] - cz;
+    const ll = Math.hypot(lx, ly, lz) || 1;
+    const gx = pos[i] - centre[0], gy = pos[i + 1] - centre[1] + 0.35, gz = pos[i + 2] - centre[2];
+    const gl = Math.hypot(gx, gy, gz) || 1;
+    const nx = (lx / ll) * (1 - bend) + (gx / gl) * bend;
+    const ny = (ly / ll) * (1 - bend) + (gy / gl) * bend;
+    const nz = (lz / ll) * (1 - bend) + (gz / gl) * bend;
+    const inv = 1 / (Math.hypot(nx, ny, nz) || 1);
+    nor[i] = nx * inv;
+    nor[i + 1] = ny * inv;
+    nor[i + 2] = nz * inv;
+  }
+  g.normals = nor;
+  return g;
+}
+
+/** Paint foliage: height gradient, crown-interior ambient occlusion, sun-side warmth, per-clump hue shift. */
+function paintFoliage(
+  vd: VertexData, low: number, mid: number, high: number, yMin: number, yMax: number,
+  centre: [number, number, number], reach: number, clumpShift: number, rng: () => number
+): VertexData {
+  const cL = hexToLinearColor3(low), cM = hexToLinearColor3(mid), cH = hexToLinearColor3(high);
+  const tmp = new Color3();
+  return withColor(vd, (p, n, col) => {
+    const t = clamp((p.y - yMin) / Math.max(1e-4, yMax - yMin), 0, 1);
+    if (t < 0.5) Color3.LerpToRef(cL, cM, t * 2, col);
+    else Color3.LerpToRef(cM, cH, (t - 0.5) * 2, col);
+    // occlusion: points deep inside the crown or facing down are darker
+    const d = Math.hypot(p.x - centre[0], (p.y - centre[1]) * 1.3, p.z - centre[2]) / Math.max(0.01, reach);
+    const ao = clamp(0.52 + d * 0.55, 0.52, 1.0) * clamp(0.80 + n.y * 0.26, 0.6, 1.06);
+    // sun-side warmth (+x/+y, matching the dawn key) and a gentle per-clump hue shift
+    const warm = clamp(n.x * 0.5 + n.y * 0.5, 0, 1) * 0.10;
+    tmp.set(col.r * (1 + warm + clumpShift), col.g * (1 + warm * 0.6), col.b * (1 - warm * 0.4 - clumpShift * 0.5));
+    const j = 1 + (rng() - 0.5) * 0.06;
+    col.set(tmp.r * ao * j, tmp.g * ao * j, tmp.b * ao * j);
+  });
+}
+
+/** Sculpted oak: tapered curving trunk, root flare, forked boughs and a broad, gappy multi-clump crown. */
+export function buildOakPrototype(seed: number, highDetail: boolean): { bark: VertexData; leaves: VertexData } {
   const r = mulberry32(seed);
   const barkParts: VertexData[] = [];
   const leafParts: VertexData[] = [];
-  const segs = highDetail ? 7 : 5;
+  const segs = highDetail ? 8 : 6;
 
-  // Lower trunk (flared base -> mid trunk)
-  const t1 = cylVD(0.32, 0.52, 2.6, segs, false);
-  translateVD(t1, 0, 1.25, 0);
-  rotateZVD(t1, (r() - 0.5) * 0.08);
-  barkParts.push(paintGradient(t1, 0x7e6a56, 0xa8927a, 0, 2.6, 0.08, r));
-
-  // Upper trunk (gentle lean)
-  const leanX = (r() - 0.5) * 0.14;
-  const leanZ = (r() - 0.5) * 0.14;
-  const t2 = cylVD(0.20, 0.33, 2.2, segs, false);
-  translateVD(t2, 0, 1.05, 0);
-  rotateZVD(t2, leanX);
-  rotateXVD(t2, leanZ);
-  translateVD(t2, 0, 2.35, 0);
-  barkParts.push(paintGradient(t2, 0x927d68, 0xb8a38b, 2.2, 4.6, 0.07, r));
-
-  // Flared buttress roots gripping the earth
-  const rootCount = highDetail ? 4 : 3;
+  // Trunk: three stacked tapered segments with a gentle S-curve
+  const trunk: [number, number, number, number, number][] = [
+    // rTop, rBot, height, lean x, lean z
+    [0.36, 0.5, 1.7, (r() - 0.5) * 0.06, (r() - 0.5) * 0.06],
+    [0.27, 0.36, 1.5, (r() - 0.5) * 0.16, (r() - 0.5) * 0.16],
+    [0.18, 0.27, 1.4, (r() - 0.5) * 0.2, (r() - 0.5) * 0.2],
+  ];
+  let ty = -0.1, tx = 0, tz = 0;
+  for (const [rt, rb, h, lx, lz] of trunk) {
+    const c = cylVD(rt, rb, h, segs, false);
+    translateVD(c, 0, h * 0.5, 0);
+    rotateZVD(c, lx);
+    rotateXVD(c, lz);
+    translateVD(c, tx, ty, tz);
+    barkParts.push(paintGradient(c, 0x6a5746, 0x9c8670, ty, ty + h, 0.08, r));
+    tx += -Math.sin(lx) * h;
+    tz += Math.sin(lz) * h;
+    ty += h * 0.94;
+  }
+  // Root flare
+  const rootCount = highDetail ? 5 : 3;
   for (let i = 0; i < rootCount; i++) {
-    const ang = (i / rootCount) * Math.PI * 2 + (r() - 0.5) * 0.4;
-    const rt = cylVD(0.08, 0.24, 1.25, 5, false);
-    translateVD(rt, 0, 0.55, 0);
-    rotateZVD(rt, 0.95);
+    const ang = (i / rootCount) * Math.PI * 2 + (r() - 0.5) * 0.5;
+    const rt = cylVD(0.06, 0.24, 1.1 + r() * 0.3, 5, false);
+    translateVD(rt, 0, 0.5, 0);
+    rotateZVD(rt, 1.02);
     rotateYVD(rt, ang);
-    translateVD(rt, Math.cos(ang) * 0.18, -0.08, Math.sin(ang) * 0.18);
-    barkParts.push(paintGradient(rt, 0x74624f, 0x99846e, -0.2, 0.9, 0.06, r));
+    translateVD(rt, Math.cos(ang) * 0.2, -0.1, Math.sin(ang) * 0.2);
+    barkParts.push(paintGradient(rt, 0x5e4d3e, 0x8a7562, -0.2, 0.8, 0.06, r));
   }
 
-  // Spreading boughs + sculpted painterly crown lobes (zero alpha cards -> zero flicker/glitches!)
-  const boughCount = highDetail ? 5 : 4;
-  const crownTips: [number, number, number, number][] = [];
+  // Forked boughs and the crown clumps they carry
+  const crownC: [number, number, number] = [tx * 0.5, 5.3, tz * 0.5];
+  const clumps: [number, number, number, number][] = [];
+  const boughCount = highDetail ? 6 : 5;
   for (let i = 0; i < boughCount; i++) {
-    const ang = (i / boughCount) * Math.PI * 2 + (r() - 0.5) * 0.38;
-    const tilt = 0.52 + r() * 0.32;
-    const len = 1.85 + r() * 0.75;
-    const by = 3.2 + r() * 0.9;
-    const br = cylVD(0.07, 0.17, len, 5, false);
+    const ang = (i / boughCount) * Math.PI * 2 + (r() - 0.5) * 0.45;
+    const tilt = 0.62 + r() * 0.36;
+    const len = 1.9 + r() * 0.8;
+    const by = 2.7 + r() * 1.1;
+    const br = cylVD(0.06, 0.17, len, 5, false);
     translateVD(br, 0, len * 0.5, 0);
     rotateZVD(br, tilt);
     rotateYVD(br, ang);
-    translateVD(br, 0, by, 0);
-    barkParts.push(paintGradient(br, 0x8a7662, 0xb29d86, by, by + len, 0.06, r));
-
+    translateVD(br, tx * (by / 4.4), by, tz * (by / 4.4));
+    barkParts.push(paintGradient(br, 0x7a6552, 0xa8927c, by, by + len, 0.06, r));
     const reach = Math.sin(tilt) * len;
-    const tipX = -Math.cos(ang) * reach;
-    const tipZ = Math.sin(ang) * reach;
-    const tipY = by + Math.cos(tilt) * len;
-    crownTips.push([tipX, tipY + 0.35, tipZ, 1.35 + r() * 0.45]);
+    const ex = -Math.cos(ang) * reach + tx * (by / 4.4), ez = Math.sin(ang) * reach + tz * (by / 4.4), ey = by + Math.cos(tilt) * len;
+    // fork: a shorter twig continuing upward/outward from 60% along the bough
+    const fl = 0.9 + r() * 0.5;
+    const tw = cylVD(0.03, 0.08, fl, 4, false);
+    translateVD(tw, 0, fl * 0.5, 0);
+    rotateZVD(tw, tilt * 0.55);
+    rotateYVD(tw, ang + (r() - 0.5) * 0.9);
+    const fx = -Math.cos(ang) * reach * 0.6 + tx * (by / 4.4), fz = Math.sin(ang) * reach * 0.6 + tz * (by / 4.4), fy = by + Math.cos(tilt) * len * 0.6;
+    translateVD(tw, fx, fy, fz);
+    barkParts.push(paintGradient(tw, 0x7a6552, 0xa8927c, fy, fy + fl, 0.05, r));
+    clumps.push([ex, ey + 0.25, ez, 1.05 + r() * 0.35]);
+    clumps.push([fx * 0.9 + (r() - 0.5) * 0.4, fy + fl * 0.8 + 0.2, fz * 0.9 + (r() - 0.5) * 0.4, 0.85 + r() * 0.3]);
   }
-  // Central upper crown dome
-  crownTips.push([0, 5.55, 0, 1.85]);
-  crownTips.push([(r() - 0.5) * 0.8, 5.95, (r() - 0.5) * 0.8, 1.45]);
-
-  // Sculpted matte sage-olive foliage lobes with sunlit ochre tips & cool shadowed bottoms
-  const subdiv = highDetail ? 2 : 1;
-  for (const [cx, cy, cz, rad] of crownTips) {
-    const lobe = icoVD(rad, subdiv);
-    // Softly flatten and organically roughen each canopy puff
-    const pos = lobe.positions as Float32Array;
-    for (let i = 0; i < pos.length; i += 3) {
-      const px = pos[i], py = pos[i + 1], pz = pos[i + 2];
-      const wobble = 0.88 + 0.22 * Math.sin(px * 2.7 + seed) * Math.cos(pz * 2.5 - py * 1.9);
-      pos[i] = px * wobble * 1.12;
-      pos[i + 1] = py * wobble * 0.76;
-      pos[i + 2] = pz * wobble * 1.12;
-    }
-    translateVD(lobe, cx, cy, cz);
-    // Smooth outward spherical normals from crown center for soft painterly lighting
-    const nor = new Float32Array(pos.length);
-    for (let i = 0; i < pos.length; i += 3) {
-      const nx = pos[i] * 0.65;
-      const ny = (pos[i + 1] - 4.2) * 0.95 + 0.55;
-      const nz = pos[i + 2] * 0.65;
-      const inv = 1 / (Math.hypot(nx, ny, nz) || 1);
-      nor[i] = nx * inv;
-      nor[i + 1] = ny * inv;
-      nor[i + 2] = nz * inv;
-    }
-    lobe.normals = nor;
-    leafParts.push(paintGradient(lobe, 0x6e8c56, 0xc2d48e, 3.6, 7.2, 0.07, r));
+  // Upper crown fill so the canopy reads as one broad, slightly flat-topped oak dome with gaps
+  const fill = highDetail ? 5 : 3;
+  for (let i = 0; i < fill; i++) {
+    const a = r() * Math.PI * 2;
+    const d = r() * 1.2;
+    clumps.push([crownC[0] + Math.cos(a) * d, 5.7 + r() * 0.7, crownC[2] + Math.sin(a) * d, 1.15 + r() * 0.35]);
   }
+  clumps.push([crownC[0], 6.25, crownC[2], 1.25]);
 
+  const sub = highDetail ? 2 : 1;
+  for (let i = 0; i < clumps.length; i++) {
+    const [cx, cy, cz, rad] = clumps[i];
+    const g = leafClump(cx, cy, cz, rad * 1.12, rad * 0.8, rad * 1.12, sub, seed + i * 31, 0.62, 1.7, crownC, 0.45);
+    const shift = (r() - 0.5) * 0.12;
+    leafParts.push(paintFoliage(g, 0x3f5a35, 0x6e8c52, 0xc8d48c, 3.4, 7.4, crownC, 3.2, shift, r));
+  }
   return { bark: mergeGeos(barkParts), leaves: mergeGeos(leafParts) };
 }
 
-/** Build a dedicated 3D flowering bush model: woody stems + sculpted shrub foliage + clusters of 3D pink blossoms. */
-function buildPinkBushPrototype(seed: number, highDetail: boolean): { foliage: VertexData; flowers: VertexData } {
+/** Pink-flowering bush: a dense dome of leafy clumps with clustered five-petal pink blossoms and buds. */
+export function buildPinkBushPrototype(seed: number, highDetail: boolean): { foliage: VertexData; flowers: VertexData } {
   const r = mulberry32(seed);
   const foliageParts: VertexData[] = [];
   const flowerParts: VertexData[] = [];
+  const centre: [number, number, number] = [0, 0.42, 0];
 
-  // Woody stems visible near the base
-  const stemCount = highDetail ? 5 : 3;
+  // Woody stems peeking out at the base
+  const stemCount = highDetail ? 6 : 3;
   for (let i = 0; i < stemCount; i++) {
     const ang = (i / stemCount) * Math.PI * 2 + (r() - 0.5) * 0.5;
-    const st = cylVD(0.025, 0.055, 0.55, 4, false);
-    translateVD(st, 0, 0.25, 0);
-    rotateZVD(st, 0.45 + r() * 0.35);
+    const st = cylVD(0.02, 0.05, 0.5, 4, false);
+    translateVD(st, 0, 0.22, 0);
+    rotateZVD(st, 0.5 + r() * 0.35);
     rotateYVD(st, ang);
-    foliageParts.push(paintGradient(st, 0x3a3028, 0x56483c, 0, 0.6, 0.05, r));
+    foliageParts.push(paintGradient(st, 0x3a3028, 0x56483c, 0, 0.55, 0.05, r));
   }
 
-  // Multi-lobed 3D leafy shrub clusters (outer sunlit sage-emerald + deep shaded shrub interior)
-  const lobes: [number, number, number, number, number][] = [
-    [0.0, 0.58, 0.0, 0.72, 0.62],
-    [0.52, 0.44, 0.24, 0.54, 0.46],
-    [-0.50, 0.46, 0.28, 0.56, 0.48],
-    [0.24, 0.42, -0.52, 0.54, 0.45],
-    [-0.30, 0.44, -0.46, 0.52, 0.46],
-    [0.05, 0.88, -0.05, 0.46, 0.40],
-  ];
-  if (highDetail) {
-    lobes.push(
-      [0.64, 0.30, -0.26, 0.40, 0.34],
-      [-0.62, 0.32, -0.22, 0.42, 0.35]
-    );
+  // Leafy clumps on a golden-spiral dome (ellipsoid 0.74 x 0.6) + a core, so the outline is bunched, not a ball
+  const n = highDetail ? 14 : 9;
+  const clumps: [number, number, number, number][] = [[0, 0.5, 0, 0.5]];
+  const ga = Math.PI * (3 - Math.sqrt(5));
+  for (let i = 0; i < n; i++) {
+    const yN = 1 - (i + 0.5) / n; // 1 -> 0 (top to equator)
+    const rr = Math.sqrt(1 - yN * yN);
+    const a = i * ga + r() * 0.4;
+    const x = Math.cos(a) * rr * 0.62, z = Math.sin(a) * rr * 0.62;
+    const y = 0.3 + yN * 0.62;
+    clumps.push([x, y, z, 0.27 + r() * 0.1 + (1 - yN) * 0.05]);
+  }
+  for (let i = 0; i < clumps.length; i++) {
+    const [cx, cy, cz, rad] = clumps[i];
+    const g = leafClump(cx, cy, cz, rad * 1.1, rad * 0.92, rad * 1.1, highDetail ? 2 : 1, seed + i * 17, 0.7, 5.5, centre, 0.5);
+    const shift = (r() - 0.5) * 0.14;
+    foliageParts.push(paintFoliage(g, 0x3c5a34, 0x5e8a4c, 0xb0cc84, 0.0, 1.3, centre, 0.85, shift, r));
   }
 
-  const sub = highDetail ? 1 : 1;
-  for (const [lx, ly, lz, rx, ry] of lobes) {
-    const g = icoVD(1, sub);
-    const pos = g.positions as Float32Array;
-    for (let i = 0; i < pos.length; i += 3) {
-      const px = pos[i], py = pos[i + 1], pz = pos[i + 2];
-      const jag = 0.86 + 0.24 * Math.sin(px * 4.3 + lx * 5) * Math.cos(pz * 3.9 + py * 3.1);
-      pos[i] = px * rx * jag + lx;
-      pos[i + 1] = py * ry * jag + ly;
-      pos[i + 2] = pz * rx * jag + lz;
-    }
-    const nor = new Float32Array(pos.length);
-    for (let i = 0; i < pos.length; i += 3) {
-      const nx = pos[i];
-      const ny = Math.max(0.15, pos[i + 1] - 0.15);
-      const nz = pos[i + 2];
-      const inv = 1 / (Math.hypot(nx, ny, nz) || 1);
-      nor[i] = nx * inv;
-      nor[i + 1] = ny * inv;
-      nor[i + 2] = nz * inv;
-    }
-    g.normals = nor;
-    foliageParts.push(paintGradient(g, 0x5c804e, 0xa8c87e, 0.05, 1.25, 0.08, r));
-  }
-
-  // Vibrant 3D pink blossom clusters perched across the sunlit outer sides & crown of the shrub!
-  const pinkPalette = [0xff9ec2, 0xf67ba8, 0xffd0e2, 0xf08ab4];
-  const flowerCount = highDetail ? 26 : 15;
-  for (let i = 0; i < flowerCount; i++) {
-    const lobe = lobes[i % lobes.length];
-    const theta = (i / flowerCount) * Math.PI * 2 + (r() - 0.5) * 0.65;
-    const phi = 0.28 + r() * 1.15; // upper AND side surfaces so pink blossoms face the camera too!
-    const fx = lobe[0] + Math.sin(phi) * Math.cos(theta) * lobe[3] * 1.02;
-    const fy = lobe[1] + Math.cos(phi) * lobe[4] * 1.02;
-    const fz = lobe[2] + Math.sin(phi) * Math.sin(theta) * lobe[3] * 1.02;
-    if (fy < 0.20) continue;
-
-    const blossomSize = 0.15 + r() * 0.08;
+  // Blossom sprays: clusters of 3-4 open five-petal flowers + a bud, sitting just proud of the outer leaves
+  const pinkPalette = [0xff9ec2, 0xf67ba8, 0xffc4dc, 0xf08ab4, 0xe86c9e];
+  const sprays = highDetail ? 16 : 10;
+  const pv = (vs: number[], ix: number[], cHex: number, tipHex: number): VertexData => {
+    const vd = new VertexData();
+    vd.positions = new Float32Array(vs);
+    vd.indices = ix;
+    const nrm: number[] = [];
+    VertexData.ComputeNormals(vs, ix, nrm);
+    vd.normals = new Float32Array(nrm);
+    const c0 = hexToLinearColor3(cHex), c1 = hexToLinearColor3(tipHex);
+    return withColor(vd, (_p, _n, col, i) => {
+      Color3.LerpToRef(c0, c1, i % 4 === 0 ? 0.25 : 1, col);
+    });
+  };
+  for (let s = 0; s < sprays; s++) {
+    const yN = 0.15 + r() * 0.8;
+    const a = s * ga + r() * 0.5;
+    const per = highDetail ? 4 : 3;
     const pinkHex = pinkPalette[Math.floor(r() * pinkPalette.length)];
-    // 5-petal cup blossom (sculpted low-poly rosette + warm cream-gold center)
-    const petals = highDetail ? 5 : 4;
-    const yaw0 = r() * Math.PI * 2;
-    const tiltX = (r() - 0.5) * 0.85;
-    const tiltZ = (r() - 0.5) * 0.85;
-    for (let p = 0; p < petals; p++) {
-      const pa = yaw0 + (p / petals) * Math.PI * 2;
-      const pet = icoVD(blossomSize * 0.56, 0);
-      scaleVD(pet, 1.25, 0.42, 0.90);
-      translateVD(pet, blossomSize * 0.44, 0.02, 0);
-      rotateYVD(pet, pa);
-      rotateXVD(pet, tiltX);
-      rotateZVD(pet, tiltZ);
-      translateVD(pet, fx, fy, fz);
-      flowerParts.push(paintGradient(pet, pinkHex, 0xffe6f0, fy - 0.05, fy + 0.09, 0.05, r));
+    for (let f = 0; f <= per; f++) {
+      const jitA = a + (r() - 0.5) * 0.5, jitY = clamp(yN + (r() - 0.5) * 0.22, 0.08, 0.98);
+      const jr = Math.sqrt(1 - jitY * jitY);
+      const ox = Math.cos(jitA) * jr, oz = Math.sin(jitA) * jr;
+      const fx = ox * 0.9, fy = 0.34 + jitY * 0.8, fz = oz * 0.9;
+      // facing direction: outward from the bush centre
+      const nx = ox, ny = jitY + 0.25, nz = oz;
+      const nl = Math.hypot(nx, ny, nz) || 1;
+      const N = new Vector3(nx / nl, ny / nl, nz / nl);
+      const T = Vector3.Cross(N, Math.abs(N.y) > 0.9 ? new Vector3(1, 0, 0) : new Vector3(0, 1, 0)).normalize();
+      const B = Vector3.Cross(N, T).normalize();
+      if (f === per) {
+        // bud
+        const bud = icoVD(0.065 + r() * 0.025, 0);
+        scaleVD(bud, 1, 1.4, 1);
+        translateVD(bud, fx + N.x * 0.05, fy + N.y * 0.05, fz + N.z * 0.05);
+        flowerParts.push(paintGradient(bud, pinkHex, 0xffd6e6, fy - 0.05, fy + 0.08, 0.04, r));
+        continue;
+      }
+      const size = 0.13 + r() * 0.05;
+      const petals = 5;
+      const rot = r() * Math.PI * 2;
+      const vs: number[] = [];
+      const ix: number[] = [];
+      const C = new Vector3(fx, fy, fz).addInPlace(N.scale(0.02));
+      for (let p = 0; p < petals; p++) {
+        const pa = rot + (p / petals) * Math.PI * 2;
+        const da = Math.PI / petals * 0.85;
+        const dir = (ang: number, rad: number, lift: number) =>
+          C.add(T.scale(Math.cos(ang) * rad)).addInPlace(B.scale(Math.sin(ang) * rad)).addInPlace(N.scale(lift));
+        const p0 = C.add(N.scale(0.012));
+        const p1 = dir(pa - da, size * 0.75, 0.018);
+        const p2 = dir(pa, size, 0.03);
+        const p3 = dir(pa + da, size * 0.75, 0.018);
+        // front + back copies (separate vertices so each side gets its own normal): petals read from any angle
+        let base = vs.length / 3;
+        for (const v of [p0, p1, p2, p3]) vs.push(v.x, v.y, v.z);
+        ix.push(base, base + 2, base + 1, base, base + 3, base + 2);
+        base = vs.length / 3;
+        for (const v of [p0, p1, p2, p3]) vs.push(v.x, v.y, v.z);
+        ix.push(base, base + 1, base + 2, base, base + 2, base + 3);
+      }
+      flowerParts.push(pv(vs, ix, 0xffe8f0, pinkHex));
+      // golden centre
+      const ctr = icoVD(size * 0.22, 0);
+      translateVD(ctr, C.x + N.x * 0.02, C.y + N.y * 0.02, C.z + N.z * 0.02);
+      flowerParts.push(paintGradient(ctr, 0xf2cb6c, 0xfff4c2, C.y - 0.03, C.y + 0.03, 0.03, r));
     }
-    // Warm golden-cream pollen center
-    const ctr = coneVD(blossomSize * 0.26, blossomSize * 0.24, 5);
-    translateVD(ctr, fx, fy + 0.03, fz);
-    flowerParts.push(paintGradient(ctr, 0xf2cb6c, 0xfff4c2, fy, fy + 0.06, 0.03, r));
   }
-
   return { foliage: mergeGeos(foliageParts), flowers: mergeGeos(flowerParts) };
 }
 
