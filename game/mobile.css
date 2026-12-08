@@ -527,6 +527,18 @@ html.touch .cardP {
     max-width: 260px;
   }
 
+  /* Sentinel v8.0.0 #4: keep the tutorial objective clear of the Graphics label (#qual ends ~150px) */
+  html.touch #tutObj {
+    left: calc(16px + env(safe-area-inset-left));
+    top: calc(158px + env(safe-area-inset-top));
+    max-width: min(300px, 38vw);
+    padding: 5px 10px;
+  }
+
+  html.touch #tutObj .toText {
+    font-size: 12px;
+  }
+
   html.touch #sunDial {
     right: calc(16px + env(safe-area-inset-right));
     top: calc(6px + env(safe-area-inset-top));
