@@ -69,3 +69,16 @@ Visual-only tunables (never read by the shade/luminescence simulation, so solver
 | `lampGlow`, `crystalShimmer`, `sightlines` | `src/worlds/L1/glowfx.ts`: breathing lamp halos, receptor crystal / gate orb shimmer, and fog-piercing light pillars above Gates I-III (fade out once solved) and First Bloom. |
 
 `window.__feelTuner.set(key, value)` sets one tunable from scripts. `node scripts/capture-l1-spots.mjs --out=<dir> [--bundle=<old main.js>] [--prefix=before] [--set=atmoPreset=2] [--only=01,05]` captures the 8 fixed Level 1 camera spots for before/after comparisons.
+
+## Feel & Camera (Feel Tuner, overnight polish Slice 2)
+
+| Key | What it does |
+|---|---|
+| `airControl`, `airDrag` | Air steering rate with / without input (shipped 10.5 / 3.5). These move Foto, so changing them can affect the solver: re-run `npm run verify`. |
+| `squashStretch` | Take-off stretch and landing squash on Foto (landing squash now also shows on smaller drops). |
+| `landPuff` | Ring of dust motes on landing, scaled by fall speed. |
+| `camSmooth`, `camLookAhead` | Camera follow rate (shipped 10/s) and a smoothed lead toward where Foto is heading (capped at about 2 m; off in `?capture` runs). |
+| `feedbackFx` | Micro-feedback: cool violet puff and light-ring pop when Foto starts draining in shade, warm puff when safe again (bigger at lamps), golden sparkle fountain when any crystal / receptor / gate switch solves. |
+| `tensionFx` | Evil-sun tension in Stages II-III while the Anti-Sun dominates: faint camera tremor and a slight FOV squeeze (stronger in Stage III). |
+
+All Slice 2 effects are visual except `airControl` / `airDrag`, whose defaults equal the shipped constants. Coyote time and jump buffer keep their shipped 140 ms defaults (sliders in Foto Movement).

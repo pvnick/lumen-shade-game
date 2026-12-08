@@ -2122,6 +2122,67 @@ function updateParticles(dt: number, sky: { dayAmt: number }): void {
   ambient.update(dt, 0, 0, 0.3);
 }
 
+// ---------------------------------------------------------------- Micro-feedback (overnight polish Slice 2, visual only)
+const fbWarmA = C(1.9, 1.5, 0.75), fbWarmB = C(1.2, 0.7, 0.3);
+const fbCoolA = C(0.95, 0.7, 1.7), fbCoolB = C(0.45, 0.25, 0.85);
+const fbGoldA = C(2.0, 1.75, 0.9), fbGoldB = C(1.4, 1.0, 0.4);
+let fbPrevStatus: LightStatus | null = null;
+let fbPrevSw: number[] = [];
+let fbRingPop = 0;
+function fbBurst(n: number, cA: Color3, cB: Color3, up: number, rad = 0.5): void {
+  for (let i = 0; i < n; i++) {
+    const a = rand() * 6.283;
+    const sp = rr(0.6, 1.8);
+    embers.emit(P.pos.x + Math.cos(a) * rad, P.pos.y + rr(0.2, 1.0), P.pos.z + Math.sin(a) * rad, Math.cos(a) * sp, rr(0.2, up), Math.sin(a) * sp, rr(0.45, 0.9), 0.08, 0.02, 0.9, cA, cB);
+  }
+}
+function microFeedback(dt: number): void {
+  const k = clamp(TUNE.feedbackFx, 0, 2);
+  if (state !== 'play' || k <= 0 || CAPTURE) {
+    fbPrevStatus = status;
+    fbPrevSw = W.sw ? Array.from(W.sw as ArrayLike<number>) : [];
+    return;
+  }
+  // safe vs draining shade: a cool puff + ring pop when light starts draining, a warm one when it is safe again
+  if (fbPrevStatus && fbPrevStatus !== status) {
+    const wasSafe = fbPrevStatus !== 'shade';
+    const isSafe = status !== 'shade';
+    if (wasSafe && !isSafe) { fbBurst(Math.round(8 * k), fbCoolA, fbCoolB, 0.5); fbRingPop = 1; }
+    else if (!wasSafe && isSafe) { fbBurst(Math.round((status === 'lamp' ? 16 : 9) * k), fbWarmA, fbWarmB, 1.4); fbRingPop = 0.8; }
+    else if (status === 'lamp') { fbBurst(Math.round(14 * k), fbWarmA, fbWarmB, 1.4); fbRingPop = 0.8; }
+  }
+  fbPrevStatus = status;
+  // crystal / receptor / gate solved: golden sparkle fountain around Foto
+  if (W.sw) {
+    const sw = W.sw as ArrayLike<number>;
+    for (let i = 0; i < sw.length; i++) {
+      if (sw[i] && !fbPrevSw[i] && fbPrevSw.length === sw.length) { fbBurst(Math.round(26 * k), fbGoldA, fbGoldB, 3.2, 0.8); fbRingPop = 1.2; }
+    }
+    fbPrevSw = Array.from(sw);
+  }
+  if (fbRingPop > 0) {
+    fbRingPop = Math.max(0, fbRingPop - dt * 3.2);
+    const p = 1 + 0.35 * k * Math.sin(fbRingPop * Math.PI * 0.5);
+    lightRing.scaling.scaleInPlace(p);
+  }
+}
+
+/** Evil-sun tension (stages 2-3 while the Anti-Sun dominates): faint camera tremor + FOV squeeze. Visual only. */
+function applyTensionCam(dt: number): void {
+  const k = clamp(TUNE.tensionFx, 0, 2);
+  if (k <= 0 || CAPTURE || state !== 'play' || W.def?.id !== 'v7-first-light') return;
+  const stg = evilStageAt(P.pos.z - (W.def && W.def.origin ? W.def.origin[1] : 0));
+  if (stg < 2) return;
+  const anti = W.v7 && W.v7.antiSun ? clamp((W.v7.antiSun.shade - 0.2) / 0.5, 0, 1) : 0;
+  if (anti <= 0) return;
+  const a = anti * k * (stg === 3 ? 1 : 0.55);
+  const t = animT;
+  camera.position.x += (Math.sin(t * 17.3) * 0.6 + Math.sin(t * 31.7) * 0.4) * 0.012 * a;
+  camera.position.y += Math.sin(t * 23.1) * 0.01 * a;
+  camera.fov *= 1 - 0.025 * a;
+  void dt;
+}
+
 /** Level 1 evil-sun stage readability: HUD badge (Stage I-III pips) + violet screen-edge cue. Visual only. */
 let evilStageShown = 0;
 function updateEvilStageCue(): void {
@@ -2441,6 +2502,7 @@ function animate(dt: number): void {
       halo.mat.emissiveColor.copyFrom(hexToColor3(0x9ff8ff));
     }
   }
+  microFeedback(dt);
 
   for (const l of lamps) {
     for (const d of l.group.getDescendants(false)) {
@@ -2467,14 +2529,21 @@ function animate(dt: number): void {
   }
 
   physics.landSq = Math.max(0, physics.landSq - dt * 5);
+  physics.jumpSt = Math.max(0, physics.jumpSt - dt * 4.5);
+  physics.emitLandPuff(TUNE.landPuff);
   const celPunch = celT > 0 ? Math.sin((1.6 - celT) * Math.PI * 5) * 0.14 * clamp(celT / 1.2, 0, 1) : 0;
+  const ss = clamp(TUNE.squashStretch, 0, 2.5);
+  // squash on landing, stretch on take-off (volume-preserving-ish); celebration punch unchanged
+  const sq = physics.landSq * ss;
+  const st = Math.sin(physics.jumpSt * Math.PI * 0.5) * ss;
   player.scaling.set(
-    1 + 0.14 * physics.landSq - celPunch * 0.6,
-    1 - 0.22 * physics.landSq + celPunch,
-    1 + 0.14 * physics.landSq - celPunch * 0.6
+    1 + 0.14 * sq - 0.07 * st - celPunch * 0.6,
+    1 - 0.22 * sq + 0.15 * st + celPunch,
+    1 + 0.14 * sq - 0.07 * st - celPunch * 0.6
   );
 
   physics.updateCamera(camera, dt, celT, false);
+  applyTensionCam(dt);
 }
 
 // ---------------------------------------------------------------- Main update loop

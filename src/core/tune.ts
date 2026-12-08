@@ -12,6 +12,8 @@ export interface TuneValues {
   gravityMul: number; // multiplier on the asymmetric jump/fall gravity
   coyoteMs: number;
   jumpBufferMs: number;
+  airControl: number; // air steering rate with input (1/s)
+  airDrag: number; // air velocity settle rate without input (1/s)
   // Sun & shade
   sunCycleSpeed: number; // multiplier on the sun/orbit clock
   movingShadeSpeed: number; // multiplier on creeping object-shade (tendril) growth speed
@@ -38,6 +40,13 @@ export interface TuneValues {
   lampGlow: number; // lamp halo breathing
   crystalShimmer: number; // receptor crystal / gate orb shimmer
   sightlines: number; // fog-piercing landmark light pillars over the gates and First Bloom
+  // Feel (visual only; overnight polish Slice 2)
+  squashStretch: number; // jump stretch + landing squash amount
+  landPuff: number; // landing dust puff amount
+  camSmooth: number; // camera follow rate (1/s); higher = tighter
+  camLookAhead: number; // camera leads Foto's movement (0 = off)
+  feedbackFx: number; // micro-feedback: lamp/crystal/solve sparkles, safe vs draining shade pops
+  tensionFx: number; // evil-sun tension: camera tremor + halo flicker in stages 2-3 while the Anti-Sun dominates
 }
 
 export const TUNE_DEFAULTS: Readonly<TuneValues> = Object.freeze({
@@ -48,6 +57,8 @@ export const TUNE_DEFAULTS: Readonly<TuneValues> = Object.freeze({
   gravityMul: 1,
   coyoteMs: 140,
   jumpBufferMs: 140,
+  airControl: 10.5,
+  airDrag: 3.5,
   sunCycleSpeed: 1,
   movingShadeSpeed: 1,
   shadeDrainMul: 1,
@@ -71,6 +82,12 @@ export const TUNE_DEFAULTS: Readonly<TuneValues> = Object.freeze({
   lampGlow: 1,
   crystalShimmer: 1,
   sightlines: 1,
+  squashStretch: 1,
+  landPuff: 1,
+  camSmooth: 10,
+  camLookAhead: 1,
+  feedbackFx: 1,
+  tensionFx: 1,
 });
 
 export const TUNE: TuneValues = { ...TUNE_DEFAULTS };

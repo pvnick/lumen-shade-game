@@ -36,6 +36,19 @@ const GROUPS: { title: string; sliders: SliderDef[] }[] = [
       { key: 'gravityMul', label: 'Gravity', min: 0.5, max: 1.8, step: 0.01, unit: '×' },
       { key: 'coyoteMs', label: 'Coyote time', min: 0, max: 300, step: 5, unit: 'ms' },
       { key: 'jumpBufferMs', label: 'Jump buffer', min: 0, max: 300, step: 5, unit: 'ms' },
+      { key: 'airControl', label: 'Air control', min: 0, max: 30, step: 0.5, unit: '/s' },
+      { key: 'airDrag', label: 'Air drag', min: 0, max: 15, step: 0.25, unit: '/s' },
+    ],
+  },
+  {
+    title: 'Feel & Camera',
+    sliders: [
+      { key: 'squashStretch', label: 'Squash & stretch', min: 0, max: 2.5, step: 0.05, unit: '×' },
+      { key: 'landPuff', label: 'Landing puffs', min: 0, max: 3, step: 0.05, unit: '×' },
+      { key: 'camSmooth', label: 'Camera follow rate', min: 2, max: 25, step: 0.5, unit: '/s' },
+      { key: 'camLookAhead', label: 'Camera look-ahead', min: 0, max: 3, step: 0.05, unit: '×' },
+      { key: 'feedbackFx', label: 'Micro-feedback', min: 0, max: 2, step: 0.05, unit: '×' },
+      { key: 'tensionFx', label: 'Evil-sun tension', min: 0, max: 2, step: 0.05, unit: '×' },
     ],
   },
   {

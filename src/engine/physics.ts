@@ -48,6 +48,9 @@ export function createPhysicsEngine(deps: PhysicsDeps) {
   };
 
   let landSq = 0;
+  let jumpSt = 0; // jump stretch pulse (visual only)
+  let landPuffQ = 0; // pending landing puff strength (visual only, consumed by emitLandPuff)
+  const laSm = new Vector3(); // smoothed camera look-ahead offset
   let jumpBufferT = 0;
   let dashT = 0;
   let dashCd = 0;
@@ -424,7 +427,7 @@ export function createPhysicsEngine(deps: PhysicsDeps) {
       const reversing = hasInput && curSpd > 1.0 && (wx * P.vel.x + wz * P.vel.z) < 0;
       const rate = P.ground
         ? (reversing ? 28 * (TUNE.decel / 24) : hasInput ? TUNE.accel : TUNE.decel)
-        : (hasInput ? 10.5 : 3.5);
+        : (hasInput ? TUNE.airControl : TUNE.airDrag);
       const k = 1 - Math.exp(-dt * rate);
       P.vel.x += (wx * speed - P.vel.x) * k;
       P.vel.z += (wz * speed - P.vel.z) * k;
@@ -457,6 +460,7 @@ export function createPhysicsEngine(deps: PhysicsDeps) {
     if (jumpBufferT > 0) {
       if (P.ground || P.coyote > 0 || P.climbing) {
         P.vel.y = TUNE.jumpImpulse;
+        jumpSt = 1;
         P.jumps = 1;
         P.ground = false;
         P.coyote = 0;
@@ -464,6 +468,7 @@ export function createPhysicsEngine(deps: PhysicsDeps) {
         deps.sfx('jump');
       } else if (P.jumps < 2) {
         P.vel.y = TUNE.jumpImpulse * (7.8 / 8.6);
+        jumpSt = 0.8;
         P.jumps = 2;
         jumpBufferT = 0;
         deps.sfx('jump', { rate: 1.2 });
@@ -527,7 +532,10 @@ export function createPhysicsEngine(deps: PhysicsDeps) {
         if (!P.ground && P.vel.y < -6) {
           landSq = Math.min(1, -P.vel.y / 16);
           deps.sfx('land');
+        } else if (!P.ground && P.vel.y < -3.5) {
+          landSq = Math.max(landSq, Math.min(1, -P.vel.y / 16) * 0.6);
         }
+        if (!P.ground && P.vel.y < -3.5) landPuffQ = Math.max(landPuffQ, Math.min(1, (-P.vel.y - 3.5) / 10));
         P.pos.y = g;
         P.vel.y = 0;
         P.ground = true;
@@ -611,9 +619,24 @@ export function createPhysicsEngine(deps: PhysicsDeps) {
     if (snap) {
       camera.position.copyFrom(want);
     } else {
-      Vector3.LerpToRef(camera.position, want, Math.min(1, dt * (10 - 6 * celAmt)), camera.position);
+      const rate = Math.max(1, TUNE.camSmooth) * (1 - 0.6 * celAmt);
+      Vector3.LerpToRef(camera.position, want, Math.min(1, dt * rate), camera.position);
     }
     camLook.copyFrom(tgt);
+    // Look-ahead: lead the target toward where Foto is heading (smoothed; visual only, never in capture runs)
+    if (!deps.capture && TUNE.camLookAhead > 0 && !snap) {
+      const la = 0.32 * TUNE.camLookAhead;
+      let lx = P.vel.x * la, lz = P.vel.z * la;
+      const ll = Math.hypot(lx, lz), cap = 2.2 * Math.min(1.5, TUNE.camLookAhead);
+      if (ll > cap) { lx *= cap / ll; lz *= cap / ll; }
+      const k = Math.min(1, dt * 3);
+      laSm.x += (lx - laSm.x) * k;
+      laSm.z += (lz - laSm.z) * k;
+      camLook.x += laSm.x;
+      camLook.z += laSm.z;
+    } else if (snap) {
+      laSm.set(0, 0, 0);
+    }
     if (nudgeT > 0 && !deps.capture) {
       nudgeT = Math.max(0, nudgeT - dt);
       const u = Math.sin(clamp(nudgeT / nudgeDur, 0, 1) * Math.PI);
@@ -645,6 +668,20 @@ export function createPhysicsEngine(deps: PhysicsDeps) {
       waterSplashT = 0;
     },
     get landSq() { return landSq; },
+    get jumpSt() { return jumpSt; },
+    set jumpSt(v: number) { jumpSt = v; },
+    /** Emits (and clears) the pending landing dust puff; visual only. */
+    emitLandPuff(mul: number) {
+      const q = landPuffQ;
+      landPuffQ = 0;
+      if (q <= 0 || mul <= 0 || deps.capture) return;
+      const n = Math.round((5 + 11 * q) * Math.min(3, mul));
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * 6.283 + rr(-0.2, 0.2);
+        const sp = rr(1.1, 2.4) * (0.6 + 0.6 * q);
+        deps.embers.emit(P.pos.x + Math.cos(a) * 0.25, P.pos.y + 0.06, P.pos.z + Math.sin(a) * 0.25, Math.cos(a) * sp, rr(0.15, 0.55), Math.sin(a) * sp, rr(0.35, 0.7), 0.09, 0.22, 0.42, C(1.05, 0.98, 0.88), C(0.7, 0.66, 0.62));
+      }
+    },
     set landSq(v: number) { landSq = v; },
     get dashing() { return dashT > 0; },
     get dashCooldown() { return dashCd; },
