@@ -37,9 +37,6 @@ import {
 } from '../engine/geometry.js';
 import { RimMaterialPlugin } from '../engine/materials.js';
 
-// Screenshot A/B only (?drainplain): turns off the Golden Dew drain-shade readability boost
-const DRAIN_PLAIN = typeof location !== 'undefined' && new URLSearchParams(location.search).has('drainplain'); // screenshot A/B only
-
 const TAU = Math.PI * 2;
 const sat = (x: number): number => clamp(x, 0, 1);
 
@@ -932,19 +929,8 @@ export class EvilTintMaterialPlugin extends MaterialPluginBase {
                 + texture2D(uEvilTex, clamp(v7fc + vec2(-v7tx, v7tx), 0.0, 1.0)) * 0.17
                 + texture2D(uEvilTex, clamp(v7fc + vec2(v7tx, v7tx), 0.0, 1.0)) * 0.17) * v7inBox;
               float v7objShade = v7f.r * v7lampClear;
-              // Golden Dew readability: boundary of the draining shade (difference between the tap spread), used below
-              // for a violet edge line. Visual only; the CPU drain logic does not read this.
+              // Golden Dew readability tell (see 1c). Visual only; the CPU drain logic does not read this.
               float v7dew = clamp(uWaveExtra.z, 0.0, 1.0);
-              float v7tMax = 0.0;
-              float v7tMin = 1.0;
-              if (v7dew > 0.001) {
-                float v7ta = texture2D(uEvilTex, clamp(v7fc + vec2(-v7tx, -v7tx) * 2.2, 0.0, 1.0)).r;
-                float v7tb = texture2D(uEvilTex, clamp(v7fc + vec2(v7tx, -v7tx) * 2.2, 0.0, 1.0)).r;
-                float v7tc = texture2D(uEvilTex, clamp(v7fc + vec2(-v7tx, v7tx) * 2.2, 0.0, 1.0)).r;
-                float v7td = texture2D(uEvilTex, clamp(v7fc + vec2(v7tx, v7tx) * 2.2, 0.0, 1.0)).r;
-                v7tMax = max(max(v7ta, v7tb), max(v7tc, v7td)) * v7inBox * v7lampClear;
-                v7tMin = min(min(v7ta, v7tb), min(v7tc, v7td)) * v7inBox * v7lampClear;
-              }
               float v7soonShade = v7f.g * v7lampClear;
               float v7cloudOnly = v7f.b * v7lampClear;
 
@@ -963,15 +949,14 @@ export class EvilTintMaterialPlugin extends MaterialPluginBase {
                 ${colorVar} = mix(${colorVar}, v7coolShade, clamp(v7coreK * 0.24, 0.0, 0.24));
               }
 
-              // 1c) Golden Dew only: the warm grade washes the cool shade tint toward gold, so draining object/cloud
-              //     shade gets a deeper violet body and a violet rim right on its boundary (visual only).
+              // 1c) Golden Dew only: the warm grade washes shade toward gold, so draining shade gets one gentle tell:
+              //     a soft cool blue-grey (slightly desaturated, slightly darker) that fades in over a wide range so it
+              //     reads as natural cool shadow, never a coloured patch. Visual only.
               if (v7dew > 0.001) {
-                float v7drainK = smoothstep(0.12, 0.55, v7objShade);
-                vec3 v7violet = ${colorVar} * vec3(0.34, 0.20, 0.62) + vec3(0.035, 0.0, 0.075);
-                ${colorVar} = mix(${colorVar}, v7violet, clamp(v7drainK * 0.46 * v7dew, 0.0, 0.5));
-                float v7rimK = smoothstep(0.10, 0.45, v7tMax - v7tMin) * smoothstep(0.05, 0.35, max(v7tMax, v7objShade));
-                vec3 v7rimCol = vec3(0.62, 0.30, 1.05);
-                ${colorVar} = mix(${colorVar}, v7rimCol, clamp(v7rimK * 0.55 * v7dew, 0.0, 0.55));
+                float v7drainK = smoothstep(0.15, 0.80, v7objShade);
+                float v7lum = dot(${colorVar}, vec3(0.30, 0.59, 0.11));
+                vec3 v7cool = mix(${colorVar}, vec3(v7lum) * vec3(0.80, 0.88, 1.0), 0.55) * 0.80;
+                ${colorVar} = mix(${colorVar}, v7cool, clamp(v7drainK * 0.40 * v7dew, 0.0, 0.40));
               }
 
               // 2) Delicate gliding motion-telegraph ribbon showing where moving cloud/object shadows arrive in 2s!
@@ -2975,7 +2960,7 @@ export class V7FX {
       setWave: (oxW, ozRef, waveK, antiGain, phase, sweepX, sweepZ, wFig8, wEcl) => {
         uni.uWaveMeta.value.set(oxW, ozRef, waveK, antiGain);
         uni.uWaveParams.value.set(phase, sweepX, sweepZ, wFig8);
-        uni.uWaveExtra.value.set(wEcl, 1 / N, activeAtmoPreset().id === 'dew' && !DRAIN_PLAIN ? 1 : 0, 0);
+        uni.uWaveExtra.value.set(wEcl, 1 / N, activeAtmoPreset().id === 'dew' ? 1 : 0, 0);
       },
       setLamps: (lamps, px, pz) => {
         const sorted = (lamps || [])

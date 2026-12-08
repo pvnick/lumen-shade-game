@@ -133,8 +133,9 @@ void main(void) {
   if (mask <= 0.008) discard;
 
   float edge = smoothstep(0.04, 0.38, mask) * (1.0 - smoothstep(0.45, 0.85, mask));
-  vec3 shadowCore = vec3(0.022, 0.016, 0.046);
-  vec3 creepEdge = vec3(0.11, 0.05, 0.19);
+  // Natural cool shadow (blue-grey), matching the ground drain tell in v7fx — no violet mass.
+  vec3 shadowCore = vec3(0.030, 0.040, 0.062);
+  vec3 creepEdge = vec3(0.15, 0.19, 0.26);
   vec3 col = mix(shadowCore, creepEdge, edge * 0.52);
 
   // Under Anti-Sun dominance, creeping shadow fingers smolder crimson-violet along their leading veins
