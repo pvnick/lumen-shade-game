@@ -54,3 +54,18 @@ tracked changes gets a `-dirty` suffix. The preview stamp looks like `v8.0.0 · 
 `v8.0.0 · abc1234`. `window.__lumenBuild` carries the same fields. The preview Worker also serves `/build-info.json` and an
 `x-lumen-build` header. Generated bundles (`game/main.js`, `version.js`, `warn.js`, `orbits.js`) are git-ignored
 because each one is stamped with the commit that built it. Run `npm run build` (the `test:l1` and `playtest` scripts do this through their pre-hooks).
+
+## Level 1 Look (Feel Tuner group, overnight polish Slice 1)
+
+Visual-only tunables (never read by the shade/luminescence simulation, so solver results are unchanged):
+
+| Key | What it does |
+|---|---|
+| `atmoPreset` | Dawn preset select: 0 Canon Dawn, 1 Soft Peach Dawn, 2 Misty Lavender, 3 Golden Dew. Presets own Act 1 and fade to 25% as the evil sun escalates, so stages 2 and 3 stay legible. |
+| `fogDepth`, `skyDepth` | Layered aerial haze (nearer fog start leaning to the horizon colour) and a deeper zenith / brighter horizon band. 0 = the pre-polish look. |
+| `dawnMotes` | Extra slow, preset-coloured dawn motes in Level 1 daylight. |
+| `shadeDrama` | Less ambient fill with a cool lavender shadow cast and a slightly stronger warm key, so shade from both suns reads as cool shapes. |
+| `evilStageRead` | Evil-sun stage cues: the `#evilStage` badge under the sun dial (Stage I/II/III pips, pulsing while the Anti-Sun dominates), a violet screen-edge `#evilVig`, and a one-line hint on entering Stage II and III. |
+| `lampGlow`, `crystalShimmer`, `sightlines` | `src/worlds/L1/glowfx.ts`: breathing lamp halos, receptor crystal / gate orb shimmer, and fog-piercing light pillars above Gates I-III (fade out once solved) and First Bloom. |
+
+`window.__feelTuner.set(key, value)` sets one tunable from scripts. `node scripts/capture-l1-spots.mjs --out=<dir> [--bundle=<old main.js>] [--prefix=before] [--set=atmoPreset=2] [--only=01,05]` captures the 8 fixed Level 1 camera spots for before/after comparisons.

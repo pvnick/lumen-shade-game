@@ -4,6 +4,7 @@
 import { TUNE, TUNE_DEFAULTS, tuneDiff, resetTune, notifyTune, type TuneValues } from '../core/tune.js';
 import { exposedVariants, VARIANT_SLOTS } from '../core/preview.js';
 import { LUMEN_STAMP } from '../core/version.js';
+import { ATMO_PRESETS } from '../worlds/L1/atmosphere.js';
 
 export interface FeelTunerHost {
   variant: string;
@@ -20,6 +21,8 @@ interface SliderDef {
   max: number;
   step: number;
   unit?: string;
+  /** discrete choice rendered as a <select> (value = option index) */
+  options?: readonly string[];
 }
 
 const GROUPS: { title: string; sliders: SliderDef[] }[] = [
@@ -57,6 +60,20 @@ const GROUPS: { title: string; sliders: SliderDef[] }[] = [
       { key: 'musicVolume', label: 'Music volume', min: 0, max: 1.5, step: 0.01 },
       { key: 'ambienceVolume', label: 'Ambience volume', min: 0, max: 1.5, step: 0.01 },
       { key: 'sfxVolume', label: 'SFX volume', min: 0, max: 1.5, step: 0.01 },
+    ],
+  },
+  {
+    title: 'Level 1 Look',
+    sliders: [
+      { key: 'atmoPreset', label: 'Dawn preset', min: 0, max: ATMO_PRESETS.length - 1, step: 1, options: ATMO_PRESETS.map((p) => p.name) },
+      { key: 'fogDepth', label: 'Fog depth', min: 0, max: 2, step: 0.05 },
+      { key: 'skyDepth', label: 'Sky depth', min: 0, max: 2, step: 0.05 },
+      { key: 'dawnMotes', label: 'Dawn motes', min: 0, max: 3, step: 0.05, unit: '×' },
+      { key: 'shadeDrama', label: 'Dual-sun shade drama', min: 0, max: 2, step: 0.05 },
+      { key: 'evilStageRead', label: 'Evil-sun stage cues', min: 0, max: 2, step: 0.05 },
+      { key: 'lampGlow', label: 'Lamp glow', min: 0, max: 2, step: 0.05 },
+      { key: 'crystalShimmer', label: 'Crystal shimmer', min: 0, max: 2, step: 0.05 },
+      { key: 'sightlines', label: 'Landmark sightlines', min: 0, max: 2, step: 0.05 },
     ],
   },
 ];
@@ -173,12 +190,12 @@ export function installFeelTuner(host: FeelTunerHost): void {
   vNote.textContent = spec ? spec.note || '' : 'Switching reloads Level 1 with that solver-verified variant (tuned values carry over).';
   root.appendChild(vNote);
 
-  const rows: { def: SliderDef; input: HTMLInputElement; val: HTMLElement; row: HTMLElement }[] = [];
+  const rows: { def: SliderDef; input: HTMLInputElement | HTMLSelectElement; val: HTMLElement; row: HTMLElement }[] = [];
   const refresh = () => {
     for (const r of rows) {
       const v = TUNE[r.def.key];
       r.input.value = String(v);
-      r.val.textContent = fmt(v, r.def.step) + (r.def.unit ? ' ' + r.def.unit : '');
+      r.val.textContent = r.def.options ? '' : fmt(v, r.def.step) + (r.def.unit ? ' ' + r.def.unit : '');
       r.row.classList.toggle('mod', Math.abs(v - TUNE_DEFAULTS[r.def.key]) > 1e-9);
     }
   };
@@ -194,16 +211,29 @@ export function installFeelTuner(host: FeelTunerHost): void {
       lab.textContent = def.label;
       lab.htmlFor = 'ft_' + def.key;
       lab.title = `${def.key} (default ${TUNE_DEFAULTS[def.key]})`;
-      const input = document.createElement('input');
-      input.type = 'range';
+      let input: HTMLInputElement | HTMLSelectElement;
+      if (def.options) {
+        const s = document.createElement('select');
+        def.options.forEach((name, i) => {
+          const o = document.createElement('option');
+          o.value = String(i);
+          o.textContent = name;
+          s.appendChild(o);
+        });
+        input = s;
+      } else {
+        const r = document.createElement('input');
+        r.type = 'range';
+        r.min = String(def.min);
+        r.max = String(def.max);
+        r.step = String(def.step);
+        input = r;
+      }
       input.id = 'ft_' + def.key;
       input.dataset.key = def.key;
-      input.min = String(def.min);
-      input.max = String(def.max);
-      input.step = String(def.step);
       const val = document.createElement('span');
       val.className = 'ftVal';
-      input.addEventListener('input', () => {
+      input.addEventListener(def.options ? 'change' : 'input', () => {
         TUNE[def.key] = parseFloat(input.value);
         if (AUDIO_KEYS.has(def.key)) host.applyAudio();
         notifyTune();
@@ -290,6 +320,16 @@ export function installFeelTuner(host: FeelTunerHost): void {
     toggle: () => setOpen(root.classList.contains('hidden')),
     snapshot: () => tunedSnapshot(host.variant),
     variant: host.variant,
+    /** Scripted access for Sentinel / screenshot tooling: set one tunable live. */
+    set: (key: keyof TuneValues, value: number) => {
+      if (!(key in TUNE_DEFAULTS) || !Number.isFinite(value)) return false;
+      TUNE[key] = value;
+      if (AUDIO_KEYS.has(key)) host.applyAudio();
+      notifyTune();
+      store();
+      refresh();
+      return true;
+    },
   };
   addEventListener(
     'keydown',

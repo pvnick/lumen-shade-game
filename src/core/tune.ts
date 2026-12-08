@@ -1,5 +1,5 @@
-// Live game-feel tunables. Every default equals the shipped baseline, so release builds (where the
-// Feel Tuner UI is compiled out) behave exactly as before. The preview-only Feel Tuner
+// Live game-feel tunables. Every default is the shipped value, so release builds (where the
+// Feel Tuner UI is compiled out) behave exactly like an untouched preview. The preview-only Feel Tuner
 // (src/ui/feel-tuner.ts) mutates TUNE in place; gameplay code reads it every frame (zero reload).
 // The offline solver (src/core/solver.ts) keeps its own fixed constants and is NOT affected.
 
@@ -28,6 +28,16 @@ export interface TuneValues {
   musicVolume: number;
   ambienceVolume: number;
   sfxVolume: number;
+  // Level 1 atmosphere (visual only; never read by the shade/luminescence simulation)
+  atmoPreset: number; // 0 Canon Dawn · 1 Soft Peach Dawn · 2 Misty Lavender · 3 Golden Dew
+  fogDepth: number; // 0 = flat baseline fog .. 2 = deep layered aerial haze
+  skyDepth: number; // 0 = baseline sky gradient .. 2 = deep zenith / bright horizon band
+  dawnMotes: number; // extra drifting dawn motes (0 = baseline ambient only)
+  shadeDrama: number; // 0 = baseline .. 2 = cool deep dual-sun shade vs warm key light
+  evilStageRead: number; // strength of the evil-sun stage 1-3 cues (badge + violet edge)
+  lampGlow: number; // lamp halo breathing
+  crystalShimmer: number; // receptor crystal / gate orb shimmer
+  sightlines: number; // fog-piercing landmark light pillars over the gates and First Bloom
 }
 
 export const TUNE_DEFAULTS: Readonly<TuneValues> = Object.freeze({
@@ -52,6 +62,15 @@ export const TUNE_DEFAULTS: Readonly<TuneValues> = Object.freeze({
   musicVolume: 1,
   ambienceVolume: 1,
   sfxVolume: 1,
+  atmoPreset: 0,
+  fogDepth: 1,
+  skyDepth: 1,
+  dawnMotes: 1,
+  shadeDrama: 1,
+  evilStageRead: 1,
+  lampGlow: 1,
+  crystalShimmer: 1,
+  sightlines: 1,
 });
 
 export const TUNE: TuneValues = { ...TUNE_DEFAULTS };

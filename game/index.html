@@ -11,12 +11,13 @@
 <body>
 <canvas id="c"></canvas>
 <div id="vignette"></div>
+<div id="evilVig"></div>
 <div id="flash"></div>
 
 <div id="hud" class="hidden">
   <div id="meterWrap"><div id="meterLabel">LUMINESCENCE</div><div id="meter"><div id="meterFill"></div></div></div>
   <div id="status">SUN</div>
-  <div id="sunDial"><svg viewBox="0 0 120 66"><path d="M8 60 A52 52 0 0 1 112 60" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="2" stroke-dasharray="3 4"/><line x1="2" y1="60" x2="118" y2="60" stroke="rgba(255,255,255,0.5)" stroke-width="1.5"/><g id="dialMarks"></g><circle id="sunDot" cx="8" cy="60" r="6" fill="#ffd34d"/></svg><div id="clock">Morning</div><div id="evLine"></div></div>
+  <div id="sunDial"><svg viewBox="0 0 120 66"><path d="M8 60 A52 52 0 0 1 112 60" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="2" stroke-dasharray="3 4"/><line x1="2" y1="60" x2="118" y2="60" stroke="rgba(255,255,255,0.5)" stroke-width="1.5"/><g id="dialMarks"></g><circle id="sunDot" cx="8" cy="60" r="6" fill="#ffd34d"/></svg><div id="clock">Morning</div><div id="evLine"></div><div id="evilStage" class="hidden"><span class="esPips"><i></i><i></i><i></i></span><span id="evilStageTxt"></span></div></div>
   <div id="goalCallout" class="hidden"></div>
   <div id="tutObj" class="hidden" aria-live="polite"><div class="toStep" id="tutObjStep"></div><div class="toText" id="tutObjText"></div></div>
   <div id="trigPrompt" class="hidden" role="status" aria-live="polite"><div class="tpBody"><div id="trigPromptTitle" class="hidden"></div><div id="trigPromptText"></div><div id="trigPromptNote" class="tpNote">✦ Time paused — safe to read · move or press <kbd>Esc</kbd> to continue</div></div><button id="trigPromptDismiss" type="button" title="Dismiss" aria-label="Dismiss">&times;</button></div>

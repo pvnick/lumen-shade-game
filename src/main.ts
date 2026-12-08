@@ -49,7 +49,8 @@ import { V7FX } from './v7/v7fx.js';
 import { attachV7, resolveLevelParam, mazeWalls, evalMotion, makeExpAt } from './v7/movers.js';
 
 import { V7_LEVELS } from './worlds/levels-v7.js';
-import { TUNE, evilStageMul } from './core/tune.js';
+import { TUNE, evilStageMul, evilStageAt } from './core/tune.js';
+import { atmoMoteColor, EVIL_STAGE_CUE } from './worlds/L1/atmosphere.js';
 import { applyLevelVariant, activeVariantId } from './core/preview.js';
 
 import type {
@@ -166,6 +167,7 @@ const emberB = C(0.8, 0.15, 0.05);
 const smokeA = C(0.42, 0.36, 0.48);
 const smokeB = C(0.16, 0.13, 0.2);
 const moteC = C(1.6, 1.3, 0.8);
+const dawnMoteC = C(1.7, 1.45, 1.0);
 const ffC = [C(1.2, 2.6, 0.6), C(0.6, 2.4, 2.2), C(2.2, 1.6, 0.4)];
 const pollenC = [C(1.6, 1.1, 1.4), C(1.2, 1.1, 1.8), C(1.7, 1.5, 0.9), C(1.0, 1.6, 1.5)];
 
@@ -2097,7 +2099,9 @@ function updateParticles(dt: number, sky: { dayAmt: number }): void {
   smoke.update(dt, 0.25, 0.6, 0.25);
 
   const night = 1 - sky.dayAmt;
-  ambAcc += dt * (quality === 'high' ? 60 : 25);
+  const l1Dawn = W.def?.id === 'v7-first-light' ? clamp(TUNE.dawnMotes, 0, 3) * sky.dayAmt : 0;
+  ambAcc += dt * (quality === 'high' ? 60 : 25) * (1 + 0.9 * l1Dawn);
+  if (l1Dawn > 0) atmoMoteColor(dawnMoteC);
   while (ambAcc > 1) {
     ambAcc--;
     const a = rand() * 6.28;
@@ -2110,13 +2114,45 @@ function updateParticles(dt: number, sky: { dayAmt: number }): void {
     } else if (rand() < 0.35) {
       ambient.emit(x, P.pos.y + rr(0.2, 5), z, rr(-0.2, 0.2), rr(0.0, 0.12), rr(-0.2, 0.2), rr(5, 9), rr(0.06, 0.1), 0.05, 0.6 * sky.dayAmt, pollenC[Math.floor(rand() * pollenC.length)]);
     } else {
-      ambient.emit(x, P.pos.y + rr(0.2, 6), z, rr(-0.15, 0.15), rr(-0.05, 0.08), rr(-0.15, 0.15), rr(4, 8), 0.05, 0.05, 0.55 * sky.dayAmt, moteC);
+      // Level 1 dawn motes: slow, larger, preset-coloured drifting light that rises gently
+      if (l1Dawn > 0 && rand() < 0.45 * Math.min(1, l1Dawn)) ambient.emit(x, P.pos.y + rr(0.1, 4.5), z, rr(-0.1, 0.1), rr(0.03, 0.12), rr(-0.1, 0.1), rr(6, 10), rr(0.07, 0.12), 0.06, 0.7 * sky.dayAmt, dawnMoteC);
+      else ambient.emit(x, P.pos.y + rr(0.2, 6), z, rr(-0.15, 0.15), rr(-0.05, 0.08), rr(-0.15, 0.15), rr(4, 8), 0.05, 0.05, 0.55 * sky.dayAmt, moteC);
     }
   }
   ambient.update(dt, 0, 0, 0.3);
 }
 
+/** Level 1 evil-sun stage readability: HUD badge (Stage I-III pips) + violet screen-edge cue. Visual only. */
+let evilStageShown = 0;
+function updateEvilStageCue(): void {
+  const badge = $('evilStage');
+  const vig = $('evilVig');
+  if (!badge || !vig) return;
+  const isL1 = W.def?.id === 'v7-first-light' && state === 'play' && !cardVisible();
+  const lz = P.pos.z - (W.def && W.def.origin ? W.def.origin[1] : 0);
+  const stg = isL1 ? evilStageAt(lz) : 0;
+  const read = clamp(TUNE.evilStageRead, 0, 2);
+  if (!stg || read <= 0) {
+    badge.classList.add('hidden');
+    vig.style.opacity = '0';
+    if (isL1 && stg === 0) evilStageShown = 0;
+    return;
+  }
+  const anti = W.v7 && W.v7.antiSun ? clamp(W.v7.antiSun.shade / 0.6, 0, 1) : 0;
+  badge.classList.remove('hidden');
+  badge.dataset.stage = String(stg);
+  badge.classList.toggle('up', anti > 0.4);
+  const txt = $('evilStageTxt');
+  if (txt) txt.textContent = `Anti-Sun · Stage ${['', 'I', 'II', 'III'][stg]}`;
+  vig.style.opacity = (EVIL_STAGE_CUE[stg] * read * (0.35 + 0.65 * anti)).toFixed(3);
+  if (stg > evilStageShown) {
+    if (evilStageShown > 0) flashHint(stg === 3 ? 'The Anti-Sun\'s gaze opens: Stage III' : 'The Anti-Sun grows stronger: Stage II', 2.6);
+    evilStageShown = stg;
+  }
+}
+
 function updateHUD(sky: { isDay: boolean; f: number }, lampNear: LampEntry | null): void {
+  updateEvilStageCue();
   ui.fill.style.width = clamp(meter, 0, 100).toFixed(1) + '%';
   ui.fill.style.background = meter < 30 ? 'linear-gradient(90deg,#8a5cc8,#ff9a70)' : '';
   const inGoal = state === 'levelwon' || state === 'won' || !!(W.inGoalGlow && W.inGoalGlow(P.pos));

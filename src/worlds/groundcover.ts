@@ -60,8 +60,8 @@ export const GROUNDCOVER_BUDGETS: Readonly<Record<QualityTier, GroundcoverBudget
     wind: false,
     receiveShadow: false,
     layers: [
-      { id: 'tuft', packNode: null, cap: 340, minScale: 0.85, maxScale: 1.40, maxSlope: 0.40 },
-      { id: 'pebble', packNode: 'Pebble_A', cap: 56, minScale: 0.9, maxScale: 1.5, maxSlope: 0.55, edgeBias: true },
+      { id: 'tuft', packNode: null, cap: 400, minScale: 0.85, maxScale: 1.40, maxSlope: 0.40 },
+      { id: 'pebble', packNode: 'Pebble_A', cap: 88, minScale: 0.9, maxScale: 1.5, maxSlope: 0.55, edgeBias: true },
     ],
   },
   high: {
@@ -69,11 +69,11 @@ export const GROUNDCOVER_BUDGETS: Readonly<Record<QualityTier, GroundcoverBudget
     wind: true,
     receiveShadow: true,
     layers: [
-      { id: 'tuft', packNode: null, cap: 760, minScale: 0.85, maxScale: 1.50, maxSlope: 0.42 },
-      { id: 'grass_short', packNode: 'Grass_Short', cap: 140, minScale: 0.72, maxScale: 1.15, maxSlope: 0.34 },
+      { id: 'tuft', packNode: null, cap: 900, minScale: 0.85, maxScale: 1.50, maxSlope: 0.42 },
+      { id: 'grass_short', packNode: 'Grass_Short', cap: 190, minScale: 0.72, maxScale: 1.15, maxSlope: 0.34 },
       { id: 'grass_tall', packNode: 'Grass_Tall', cap: 85, minScale: 0.65, maxScale: 1.00, maxSlope: 0.32, act1Bias: true },
-      { id: 'clover', packNode: 'Clover', cap: 70, minScale: 0.78, maxScale: 1.20, maxSlope: 0.34, mossBias: true },
-      { id: 'pebble', packNode: 'Pebble_A', cap: 76, minScale: 0.85, maxScale: 1.5, maxSlope: 0.55, edgeBias: true },
+      { id: 'clover', packNode: 'Clover', cap: 92, minScale: 0.78, maxScale: 1.20, maxSlope: 0.34, mossBias: true },
+      { id: 'pebble', packNode: 'Pebble_A', cap: 130, minScale: 0.85, maxScale: 1.5, maxSlope: 0.55, edgeBias: true },
     ],
   },
 });

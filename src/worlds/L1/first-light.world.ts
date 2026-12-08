@@ -34,6 +34,8 @@ import {
   sampleHeight,
 } from '../terrain-gen.js';
 import { buildGroundcover } from '../groundcover.js';
+import { shapeActState, applyShadeDrama } from './atmosphere.js';
+import { TUNE } from '../../core/tune.js';
 import { buildSkyline } from '../skyline.js';
 import { placeCluster, buildMergedDressing } from '../dressing.js';
 import { buildPinkBushInstances, type FloraPlacement } from '../flora.js';
@@ -46,6 +48,9 @@ import {
 } from './acts.js';
 import { makeWallHook, makeWallExtras, upgradeL1Props, buildWater, waterEdgeStones } from '../props.js';
 import { L1_SPEC } from './L1-data.js';
+import { createL1GlowFx, GLOW_PARAMS } from './glowfx.js';
+
+export { GLOW_PARAMS };
 
 // Brook + Sluice ditch (local). Water surfaces sit on the terrain beds; collision is LD's water colBoxes, never a mesh.
 // v7.1.2 (design/levels 729c9c4, ART-L1.md "Water"): the brook ribbon is centred on its box (z 37.0), the ditch spans the whole lane.
@@ -869,6 +874,14 @@ export function buildWorld(K: EngineKit, w: WorldInstance, B?: { OX?: number; OZ
   w.artWallExtra = wallExtras;
   let propsUpgraded: any = null;
 
+  // 7c) Dawn look-dev glow FX (breathing lamp halos, crystal shimmer, fog-exempt landmark sightlines)
+  const glowFx = createL1GlowFx(K, w, {
+    origin: [OX, OZ],
+    groundAt: sampleH,
+    goalPos: meta.goalPos,
+    quality,
+  });
+
   // 8) Three-act Evil Sun runtime controller wired to ART-L1.md / L1.json triggers
   const actCtx = {
     _csDir: new Vector3(),
@@ -895,6 +908,7 @@ export function buildWorld(K: EngineKit, w: WorldInstance, B?: { OX?: number; OZ
     dressing: mergedDressing,
     pinkBushes,
     bloomBeacon,
+    glowFx,
     actsSpec: L1_ACTS_SPEC,
     get actState() {
       return actCtx.lastState;
@@ -923,6 +937,10 @@ export function buildWorld(K: EngineKit, w: WorldInstance, B?: { OX?: number; OZ
       if (bloomBeacon) {
         bloomBeacon.update(dt, K.animT || t || 0, actCtx.lastState?.pushback ?? 0);
       }
+      GLOW_PARAMS.lampGlow = TUNE.lampGlow;
+      GLOW_PARAMS.crystalShimmer = TUNE.crystalShimmer;
+      GLOW_PARAMS.sightlines = TUNE.sightlines;
+      glowFx.update(dt, K.animT || t || 0);
     },
 
     // Called from updateSky() after base sky/fog/hemi/sun & liftShade are computed
@@ -935,7 +953,7 @@ export function buildWorld(K: EngineKit, w: WorldInstance, B?: { OX?: number; OZ
         lastLampLit,
         goalReached: !!skyCtx.goalReached || lastLampLit,
       });
-      const st = evalL1Acts(prog.progress, prog.pushback);
+      const st = shapeActState(evalL1Acts(prog.progress, prog.pushback));
       actCtx.lastState = st;
       applyL1Acts(
         {
@@ -954,6 +972,7 @@ export function buildWorld(K: EngineKit, w: WorldInstance, B?: { OX?: number; OZ
         },
         st
       );
+      applyShadeDrama(skyCtx.hemi || K.hemiLight, skyCtx.sun || K.sunLight);
       syncSkyExtras(skyCtx);
       return st;
     },
