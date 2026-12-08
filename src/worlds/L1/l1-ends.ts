@@ -9,6 +9,7 @@
 //    posts toward an open pastel village (painted) with rooftops, chimney smoke and warm lantern glow in the haze.
 import { Color3 } from '@babylonjs/core/Maths/math';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Texture } from '@babylonjs/core/Materials/Textures/texture';
@@ -41,9 +42,10 @@ function paint(vd: VertexData, hex: number, tint = 1): VertexData {
  */
 function arcCard(o: {
   cx: number; cz: number; dir: 1 | -1; R: number; span: number; yb: (x: number, z: number) => number; H: number;
-  segs?: number; uRep?: number; alpha?: (v: number, u: number) => number; wobble?: (u: number) => number;
+  segs?: number; uRep?: number; alpha?: (v: number, u: number) => number; wobble?: (u: number) => number; rows?: number;
 }): VertexData {
   const segs = o.segs ?? 24;
+  const rows = Math.max(1, o.rows ?? 1); // extra rows let a card ramp its alpha over height (soft foot) instead of a hard bottom edge
   const pos: number[] = [], uv: number[] = [], col: number[] = [], idx: number[] = [];
   for (let i = 0; i <= segs; i++) {
     const u = i / segs;
@@ -52,14 +54,20 @@ function arcCard(o: {
     const z = o.cz + o.dir * o.R * Math.cos(th);
     const y0 = o.yb(x, z);
     const h = o.H * (o.wobble ? o.wobble(u) : 1);
-    pos.push(x, y0, z, x, y0 + h, z);
-    uv.push(u * (o.uRep ?? 1), 0, u * (o.uRep ?? 1), 1);
-    const a0 = o.alpha ? o.alpha(0, u) : 1, a1 = o.alpha ? o.alpha(1, u) : 1;
-    col.push(1, 1, 1, a0, 1, 1, 1, a1);
+    for (let j = 0; j <= rows; j++) {
+      const v = j / rows;
+      pos.push(x, y0 + h * v, z);
+      uv.push(u * (o.uRep ?? 1), v);
+      const a = o.alpha ? o.alpha(v, u) : 1;
+      col.push(1, 1, 1, a);
+    }
   }
+  const stride = rows + 1;
   for (let i = 0; i < segs; i++) {
-    const a = i * 2;
-    idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+    for (let j = 0; j < rows; j++) {
+      const a = i * stride + j, b = a + 1, c = a + stride, d = c + 1;
+      idx.push(a, b, c, b, d, c);
+    }
   }
   const vd = new VertexData();
   vd.positions = pos;
@@ -182,23 +190,27 @@ function groundMistTexture(scene: Scene): DynamicTexture {
   }, true);
 }
 
-/** Soft footprint of light: an elongated glow with a smaller heel, fading to nothing at the edges. */
+/** Soft light-print of Foto's cloven hoof: two small teardrops side by side (tip toward +v = the way Foto walks), glowing, no hard edge. */
 function lightPrintTexture(scene: Scene): DynamicTexture {
-  return canvasTex(scene, 'L1EndsLightPrintTex', 64, 128, (c) => {
-    const blob = (cx: number, cy: number, rx: number, ry: number, k: number) => {
+  return canvasTex(scene, 'L1EndsLightPrintTex', 64, 64, (c) => {
+    const drop = (cx: number) => {
       c.save();
-      c.translate(cx, cy);
-      c.scale(rx, ry);
-      const g = c.createRadialGradient(0, 0, 0, 0, 0, 1);
-      g.addColorStop(0, `rgba(255,244,214,${k})`);
-      g.addColorStop(0.45, `rgba(255,236,190,${k * 0.55})`);
-      g.addColorStop(1, 'rgba(255,232,180,0)');
+      c.translate(cx, 34);
+      // teardrop: rounder heel at the bottom, a narrower toe toward the top (canvas row 0 ends up at the top of the quad)
+      const g = c.createRadialGradient(0, 3, 0, 0, 3, 17);
+      g.addColorStop(0, 'rgba(255,246,220,0.95)');
+      g.addColorStop(0.5, 'rgba(255,236,190,0.6)');
+      g.addColorStop(1, 'rgba(255,230,176,0)');
       c.fillStyle = g;
-      c.fillRect(-1, -1, 2, 2);
+      c.scale(0.52, 1);
+      c.beginPath();
+      c.ellipse(0, 6, 15, 17, 0, 0, Math.PI * 2);
+      c.ellipse(0, -9, 10, 14, 0, 0, Math.PI * 2);
+      c.fill();
       c.restore();
     };
-    blob(32, 50, 20, 40, 0.9); // sole
-    blob(32, 104, 13, 16, 0.6); // heel
+    drop(23);
+    drop(41);
   });
 }
 
@@ -342,10 +354,11 @@ export function buildL1EndDressing(K: EngineKit, w: WorldInstance, origin: { OX:
   printMat.fogEnabled = false;
 
   const drift: { t: Texture; speed: number }[] = [];
-  const veil = (name: string, cx: number, cz: number, dir: 1 | -1, R: number, span: number, H: number, a: number, speed: number, idx: number, ground = false) => {
+  const portraitSkip: Mesh[] = []; // full-width translucent layers the painted card already implies: skipped on tall (portrait) screens to save fill-rate
+  const veil = (name: string, cx: number, cz: number, dir: 1 | -1, R: number, span: number, H: number, a: number, speed: number, idx: number, ground = false, lift = 0) => {
     const vd = arcCard({
       cx, cz, dir, R, span, H, segs: 28, uRep: Math.max(1, Math.round((R * span * 2) / 40)),
-      yb: (x, z) => gyW(x, z) - 0.6,
+      yb: (x, z) => gyW(x, z) - 0.6 + lift,
       alpha: (_v, u) => a * Math.min(1, Math.sin(Math.PI * u) * 2.2),
       wobble: (u) => 0.8 + 0.2 * Math.sin(u * 9.0 + R),
     });
@@ -353,8 +366,9 @@ export function buildL1EndDressing(K: EngineKit, w: WorldInstance, origin: { OX:
     m.alphaIndex = idx;
     return m;
   };
-  const card = (name: string, url: string, cx: number, cz: number, dir: 1 | -1, R: number, span: number, yb: number, H: number) => {
-    const vd = arcCard({ cx, cz, dir, R, span, H, segs: 32, yb: () => yb, alpha: () => 1 });
+  const card = (name: string, url: string, cx: number, cz: number, dir: 1 | -1, R: number, span: number, yb: number, H: number, foot = 0) => {
+    // foot = how far (0..1 of the card height) the bottom fades in; the south card needs it so its painted ground melts into the meadow
+    const vd = arcCard({ cx, cz, dir, R, span, H, segs: 32, yb: () => yb, rows: foot > 0 ? 8 : 1, alpha: (v) => (foot > 0 ? Math.min(1, Math.max(0, (v - foot * 0.35) / (foot * 0.65))) ** 1.4 : 1) });
     const m = add(name, [vd], cardMat(name + 'Mat', url), true);
     m.alphaIndex = 0;
     return m;
@@ -373,6 +387,7 @@ export function buildL1EndDressing(K: EngineKit, w: WorldInstance, origin: { OX:
     m.isPickable = false;
     m.alphaIndex = 6;
     meshes.push(m);
+    return m;
   };
 
   const oaks: FloraPlacement[] = [];
@@ -394,16 +409,19 @@ export function buildL1EndDressing(K: EngineKit, w: WorldInstance, origin: { OX:
     const tr = add('L1SouthTrail', [softRibbon(trail)], softMat, true);
     tr.alphaIndex = 1;
 
-    // Footprints of light trailing in out of the mist: soft, faint warm glows (Foto's light), fading toward the mist
+    // Footprints of light trailing in out of the mist: small cloven hoof prints (alternating left/right, turned along the trail),
+    // brightest by Foto's feet and thinning to nothing well before the mist, so they read as a trail of steps, not dashes.
     const prints: VertexData[] = [];
-    for (let i = 0; i < 8; i++) {
-      const z = 3 - i * 1.0;
+    for (let i = 0; i < 12; i++) {
+      const z = 3.4 - i * 0.78;
       const side = i % 2 ? 1 : -1;
-      const x = -1.6 + 1.4 * Math.sin(z * 0.16) + side * 0.24;
-      const f = quad(0.46, 1.3, -0.65);
-      rotateXVD(f, -Math.PI / 2); // lay flat on the ground, length along z
+      const x = -1.6 + 1.4 * Math.sin(z * 0.16) + side * 0.2;
+      const heading = Math.atan2(1.4 * 0.16 * Math.cos(z * 0.16), -1);
+      const f = quad(0.5, 0.58, -0.29);
+      rotateXVD(f, -Math.PI / 2); // lay flat on the ground, toe toward +z
+      rotateYVD(f, -heading * 0.9 + side * 0.07);
       translateVD(f, OX + x, gy(x, z) + 0.04, OZ + z);
-      const k = Math.max(0.12, 1 - i / 7) ** 1.1 * 1.05;
+      const k = Math.max(0, 1 - i / 11) ** 1.3 * 1.0;
       prints.push(withColor(f, (_p, _n, out) => out.set(k, k, k)));
     }
     const pm = add('L1SouthFootprints', prints, printMat, true);
@@ -436,17 +454,17 @@ export function buildL1EndDressing(K: EngineKit, w: WorldInstance, origin: { OX:
     bush(-5.8, -6.5, 0.95, 0.3); bush(6.8, -5.2, 1.05, 1.9); bush(9.5, -14, 0.9, 3.3); bush(-10.5, -9, 1.0, 4.6);
 
     // Light shafts slanting through the mist from the upper left
-    shafts('L1SouthShafts', [[-9, -22, 3.2, 22, -0.42], [-2, -28, 2.4, 20, -0.42], [6, -20, 2.0, 16, -0.4]]);
+    portraitSkip.push(shafts('L1SouthShafts', [[-9, -22, 3.2, 22, -0.42], [-2, -28, 2.4, 20, -0.42], [6, -20, 2.0, 16, -0.4]]));
 
     // Mist veils: the first sits right at the stop so the trail melts into it there
     // Nearest veil sits right at the z ~ -4 stop: soft where it meets the ground so the trail dissolves into mist
     veil('L1SouthVeil1', cx, cz, S, 14.5, 1.0, 4.2, 0.7, 0.006, 5, true);
-    veil('L1SouthVeil2', cx, cz, S, 24, 0.95, 5.0, 0.6, 0.004, 4);
-    veil('L1SouthVeil3', cx, cz, S, 30, 0.9, 3.0, 0.42, 0.003, 3);
-    veil('L1SouthVeil4', cx, cz, S, 35, 0.66, 3.4, 0.62, 0.002, 2);
+    veil('L1SouthVeil2', cx, cz, S, 24, 0.95, 5.0, 0.6, 0.004, 4, true, 0.9);
+    portraitSkip.push(veil('L1SouthVeil3', cx, cz, S, 30, 0.9, 3.0, 0.42, 0.003, 3, true, 1.1));
+    veil('L1SouthVeil4', cx, cz, S, 35, 0.66, 3.4, 0.62, 0.002, 2, true, 1.3);
 
     // Painted matte: misty dawn trail winding back into haze
-    card('L1SouthVista', SOUTH_VISTA_WEBP, cx, cz, S, 38, 0.6, gy(0, -6) - 1.6, 15);
+    card('L1SouthVista', SOUTH_VISTA_WEBP, cx, cz, S, 38, 0.6, gy(0, -6) - 1.6, 15, 0.3);
 
     // Faint glowing motes drifting in along the trail
     const motes: VertexData[] = [];
@@ -549,6 +567,58 @@ export function buildL1EndDressing(K: EngineKit, w: WorldInstance, origin: { OX:
 
     // Painted matte: the open village ahead (rooftops, chimney smoke, lantern glow), up a gentle rise
     card('L1NorthVista', NORTH_VISTA_WEBP, cx, cz, N, 42, 0.6, gy(0, 262) - 1.4, 15.5);
+  }
+
+  // South ledge fix (Sentinel D2): the far terrain skirt starts 10 m past the stop as a flat tan shelf that steps up unevenly (4.2 m on
+  // the left of x = 0, 2.1 m on the right) and cut the painted card and the trail off in a hard band. Visual only (the skirt is far
+  // scenery, never collision): flatten its first 32 m in front of the stop and grade its colour from the meadow's green into the
+  // painted vista's haze, so the ground simply carries on into the picture.
+  // (The skirt is built after the level, so this runs on the first frame(s) in which it exists.)
+  {
+    let tries = 0;
+    const fixSkirt = (): boolean => {
+      const skirt = scene.getMeshByName('TerrainFarSkirt') as Mesh | null;
+      const P = skirt?.getVerticesData(VertexBuffer.PositionKind, true, true);
+      const C = skirt?.getVerticesData(VertexBuffer.ColorKind, true, true);
+      if (!skirt || !P || !C || C.length / 4 !== P.length / 3) return false;
+      const near = hexToLinearColor3(0x86a64c), far = hexToLinearColor3(0xd6c690);
+      const ss = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+      for (let i = 0; i < P.length / 3; i++) {
+        const x = P[i * 3] - OX, z = P[i * 3 + 2] - OZ;
+        if (z > -9 || z < -46 || Math.abs(x) > 70) continue;
+        const t = Math.max(0, Math.min(1, (-10.1 - z) / 31.8));
+        const flat = 1 - ss(13, 30, Math.abs(x)); // the side hills keep their shape
+        P[i * 3 + 1] += (0.86 + 0.95 * t - P[i * 3 + 1]) * flat;
+        const k = ss(0.0, 0.42, t) * 0.95 * flat;
+        C[i * 4] += (near.r + (far.r - near.r) * k - C[i * 4]) * Math.max(flat, 0.0);
+        C[i * 4 + 1] += (near.g + (far.g - near.g) * k - C[i * 4 + 1]) * Math.max(flat, 0.0);
+        C[i * 4 + 2] += (near.b + (far.b - near.b) * k - C[i * 4 + 2]) * Math.max(flat, 0.0);
+      }
+      skirt.setVerticesData(VertexBuffer.PositionKind, P, false); // re-set (the skirt buffers are not updatable)
+      skirt.setVerticesData(VertexBuffer.ColorKind, C, false);
+      skirt.refreshBoundingInfo();
+      return true;
+    };
+    if (!fixSkirt()) {
+      const sObs = scene.onBeforeRenderObservable.add(() => {
+        if (fixSkirt() || ++tries > 600) scene.onBeforeRenderObservable.remove(sObs);
+      });
+      group.onDisposeObservable.add(() => scene.onBeforeRenderObservable.remove(sObs));
+    }
+  }
+
+  // Portrait cost fix (Sentinel D2): on a tall screen the south veils and shafts cover the whole width several layers deep (about 28 fps
+  // on the device). Two of the full-width layers are redundant with the painted card, so they are skipped while the canvas is portrait.
+  {
+    let wasTall: boolean | null = null;
+    const eng = scene.getEngine();
+    const tallObs = scene.onBeforeRenderObservable.add(() => {
+      const tall = eng.getRenderHeight() > eng.getRenderWidth() * 1.05;
+      if (tall === wasTall) return;
+      wasTall = tall;
+      for (const m of portraitSkip) m.setEnabled(!tall);
+    });
+    group.onDisposeObservable.add(() => scene.onBeforeRenderObservable.remove(tallObs));
   }
 
   // Flora: one instanced set for both ends (visual only: no shadow casters, no shade occluders)
