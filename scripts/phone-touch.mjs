@@ -56,6 +56,26 @@ try {
     for (const o of ['evLine', 'clock', 'qual', 'tRestart', 'tQual', 'tMenu']) if (hit(lay.ver, lay[o])) r.fails.push(`#ver overlaps ${o}`);
     for (const o of ['evLine', 'tRestart', 'tQual', 'tMenu']) if (hit(lay.qual, lay[o])) r.fails.push(`#qual overlaps ${o}`);
     if (!lay.ver) r.fails.push('#ver (build stamp) not visible');
+    // portrait: with the tutorial toast closed, the objective shows and clears the goal pill, HUD labels and controls
+    if (v.height > v.width) {
+      const dm = await page.evaluate(() => { const b = document.getElementById('trigPromptDismiss'); const p = document.getElementById('trigPrompt');
+        if (!p || p.classList.contains('hidden') || !b) return null; const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+      if (dm) await page.touchscreen.tap(dm.x, dm.y);
+      await page.evaluate(() => { for (let i = 0; i < 6; i++) window.__game.step(1 / 30, 1); });
+      await new Promise((s) => setTimeout(s, 350));
+      const pl = await page.evaluate(() => {
+        const box = (id) => { const e = document.getElementById(id); if (!e) return null; const cs = getComputedStyle(e); const b = e.getBoundingClientRect();
+          return cs.display === 'none' || cs.visibility === 'hidden' || e.classList.contains('hidden') || b.width === 0 ? null : { x: b.left, y: b.top, r: b.right, b: b.bottom }; };
+        const o = {}; for (const id of ['tutObj', 'goalCallout', 'trigPrompt', 'ver', 'qual', 'tRestart', 'tQual', 'tMenu', 'hudBottom', 'tDash', 'tJump', 'tSprint', 'tUse', 'tRest', 'stick']) o[id] = box(id);
+        o.objText = document.getElementById('tutObj')?.innerText || ''; return o;
+      });
+      r.portraitObj = pl.tutObj;
+      if (!pl.tutObj) r.fails.push(`portrait objective (#tutObj) not visible${pl.trigPrompt ? ' (tutorial toast still open)' : ''}`);
+      else {
+        if (pl.tutObj.b > v.height * 0.6) r.fails.push('portrait objective sits in the control area');
+        for (const o of ['goalCallout', 'trigPrompt', 'ver', 'qual', 'tRestart', 'tQual', 'tMenu', 'hudBottom', 'tDash', 'tJump', 'tSprint', 'tUse', 'tRest', 'stick']) if (hit(pl.tutObj, pl[o])) r.fails.push(`portrait objective overlaps ${o}`);
+      }
+    }
     // tap Dash -> a Luminous Dash starts on the next sim steps
     if (lay.tDash) {
       await page.evaluate(() => { const G = window.__game; G.meter = 100; G.yaw = Math.PI; });

@@ -798,3 +798,26 @@ html.touch #tutObj.tappable {
     font-size: 13px;
   }
 }
+
+/* Sentinel v8.0.0-fb3b7da: the tutorial objective was hidden in phone portrait (style.css hides #tutObj
+   below 780 px wide, which every portrait phone is). Show it under the goal pill (#goalCallout ~252-282)
+   and left-aligned, well above the touch controls (~584+). While a tutorial toast (#trigPrompt, top 214)
+   is open it covers that band, so the objective steps aside like the goal pill does. */
+@media (orientation: portrait) {
+  html.touch #tutObj:not(.hidden) {
+    display: flex;
+    left: calc(14px + env(safe-area-inset-left));
+    right: auto;
+    top: calc(292px + env(safe-area-inset-top));
+    max-width: min(300px, calc(100vw - 28px));
+    padding: 5px 10px;
+  }
+
+  html.touch #tutObj .toText {
+    font-size: 12px;
+  }
+
+  html.touch:has(#trigPrompt:not(.hidden)) #tutObj {
+    visibility: hidden;
+  }
+}
