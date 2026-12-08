@@ -183,11 +183,12 @@ html.touch #tUse {
 }
 
 /* Luminous Dash (C / Right-Click on desktop): left of the Rest/Use pair, in thumb reach */
+/* Portrait: sit above Sprint so the button never collides with the stick on narrow phones */
 html.touch #tDash {
-  right: calc(188px + env(safe-area-inset-right));
-  bottom: calc(66px + env(safe-area-inset-bottom));
-  width: 64px;
-  height: 64px;
+  right: calc(30px + env(safe-area-inset-right));
+  bottom: calc(200px + env(safe-area-inset-bottom));
+  width: 60px;
+  height: 60px;
   font-size: 14px;
 }
 

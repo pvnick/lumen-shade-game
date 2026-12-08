@@ -91,13 +91,22 @@ if (build.ok) {
   status.solver = { ...status.solver, pass: false, gateBypass: { pass: false, skipped: true } };
 }
 
+// 3c. Phone/touch regression (Dash button, touch-only copy, landscape HUD layout)
+if (build.ok) {
+  const ph = await step('phone-touch', process.execPath, ['scripts/phone-touch.mjs'], { tail: 10 });
+  const pm = /PHONE_SUMMARY (.*)/.exec(ph.out);
+  status.phone = { pass: ph.ok, ...(pm ? JSON.parse(pm[1]) : {}) };
+} else {
+  status.phone = { pass: false, skipped: true };
+}
+
 // 4. Assets & web budgets
 const as = await step('assets', process.execPath, ['scripts/check-assets.mjs'], { tail: 20 });
 const am = /ASSETS_SUMMARY (.*)/.exec(as.out);
 status.assets = { pass: as.ok, ...(am ? JSON.parse(am[1]) : {}) };
 
 // 5. Exit summary
-const pass = status.branch.pass && status.build.pass && status.solver.pass && status.assets.pass;
+const pass = status.branch.pass && status.build.pass && status.solver.pass && status.phone.pass && status.assets.pass;
 status.seconds = Math.round((Date.now() - t0) / 1000);
 console.log('\n```json\n' + JSON.stringify(status, null, 2) + '\n```');
 console.log('VERIFY_STATUS ' + JSON.stringify(status));

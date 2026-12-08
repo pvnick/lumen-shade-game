@@ -18,6 +18,7 @@
     "solve:l1": "node scripts/solver-l1.mjs",
     "solve:l1:variants": "node scripts/solver-l1.mjs --search",
     "test:gates": "node scripts/gate-bypass.mjs",
+    "test:phone": "node scripts/phone-touch.mjs",
     "check:assets": "node scripts/check-assets.mjs",
     "verify": "node scripts/verify.mjs",
     "deploy:preview": "node scripts/deploy-preview.mjs"
