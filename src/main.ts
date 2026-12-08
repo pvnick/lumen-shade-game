@@ -929,6 +929,18 @@ function ensureHudTray(): void {
     setOpen(!root.classList.contains('hudOpen'));
   });
   for (const ev of ['pointerdown', 'touchstart']) tray.addEventListener(ev, () => setOpen(true), { passive: true });
+  // Sentinel (Golden Dew follow-up): a tap anywhere outside the tray (and outside the "⋯" button) closes it.
+  // Capture phase so game controls that stop propagation still count; the tap itself still reaches the game.
+  document.addEventListener(
+    'pointerdown',
+    (e) => {
+      if (!root.classList.contains('hudOpen')) return;
+      const t = e.target as Node | null;
+      if (t && (tray.contains(t) || more.contains(t))) return;
+      setOpen(false);
+    },
+    { capture: true, passive: true }
+  );
 }
 
 function updateTouchVisibility(): void {

@@ -789,6 +789,11 @@ html.touch #hudTray {
   background: rgba(16, 14, 30, 0.74); border: 1px solid rgba(255, 255, 255, 0.16);
 }
 html.touch.hudOpen #hudTray { display: flex; }
+/* Sentinel (Golden Dew follow-up): in portrait the open tray covered the objective and goal pills
+   (top ~100-215 px). Drop it below them, left-aligned under the "⋯" button. */
+@media (orientation: portrait) {
+  html.touch #hudTray { top: calc(290px + env(safe-area-inset-top)); }
+}
 html.touch #hudTray #ver, html.touch #hudTray #qual, html.touch #hudTray #dist, html.touch #hudTray #music {
   position: static; display: block; transform: none; left: auto; right: auto; top: auto; bottom: auto; max-width: none;
   font-size: 11px; line-height: 1.3; opacity: 0.9; white-space: normal; overflow: visible; margin: 0; padding: 0; text-align: left;
@@ -810,9 +815,16 @@ html.touch #evLine {
 }
 html.touch #evilStage { transform: scale(0.8); transform-origin: top right; }
 
+/* Sentinel (Golden Dew follow-up): the clock label ("Dawn", bottom ~57 px) overlapped the Anti-Sun event
+   line (top ~54 px) on phones. Drop the event line to 62 px in both orientations; portrait Menu follows below. */
+html.touch #evLine { top: 62px; }
+
 html.touch #touch #tMenu {
   top: calc(74px + env(safe-area-inset-top)); right: calc(10px + env(safe-area-inset-right));
   height: 26px; min-width: 0; padding: 0 9px; font-size: 11.5px; border-radius: 13px;
+}
+@media (orientation: portrait) {
+  html.touch #touch #tMenu { top: calc(86px + env(safe-area-inset-top)); }
 }
 
 /* objective: one compact line, dims after 6 s (tap for the tip) */
@@ -854,7 +866,7 @@ html.touch #tutSub { bottom: calc(160px + env(safe-area-inset-bottom)); }
     max-width: calc(100vw - 140px - 200px - env(safe-area-inset-left) - env(safe-area-inset-right));
   }
   html.touch #touch #tMenu { top: calc(8px + env(safe-area-inset-top)); right: calc(92px + env(safe-area-inset-right)); }
-  html.touch #evLine { top: 50px; max-width: 30vw; }
+  html.touch #evLine { top: 62px; max-width: 30vw; }
   html.touch #goalCallout, html.touch #lvlToast { top: calc(52px + env(safe-area-inset-top)); }
   html.touch #hudTray { max-height: calc(100vh - 80px); overflow: auto; }
   html.touch #hudBottom { bottom: calc(10px + env(safe-area-inset-bottom)); max-width: 46vw; }

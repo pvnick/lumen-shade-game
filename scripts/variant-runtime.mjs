@@ -45,11 +45,17 @@ try {
         const look = document.getElementById('ftLook'), tut = document.getElementById('ftTutorial');
         const res = { open: !!root && !root.classList.contains('hidden'), sliders: root ? root.querySelectorAll('input[type=range]').length : -1, look: opts('ftLook'), tutorial: opts('ftTutorial'), submit: !!document.getElementById('ftSubmit') };
         if (look && tut) {
-          look.value = String([...look.options].findIndex((o) => /Golden Dew/.test(o.textContent)));
+          // Golden Dew is the default look: the dropdown must open on it
+          res.defaultLook = look.options[look.selectedIndex]?.textContent || '';
+          // Submit flow: pick a non-default look (Canon Dawn) + tutorial b, then restore Golden Dew
+          look.value = String([...look.options].findIndex((o) => /Canon Dawn/.test(o.textContent)));
           tut.value = 'b';
           document.getElementById('ftSubmit').click();
           res.appliedStyle = window.__game.tutorialStyle;
           res.appliedLook = window.__feelTuner.snapshot().tuned.atmoPreset;
+          look.value = String([...look.options].findIndex((o) => /Golden Dew/.test(o.textContent)));
+          document.getElementById('ftSubmit').click();
+          res.restoredLook = window.__feelTuner.snapshot().tuned.atmoPreset ?? 'default';
           window.__game.setTutorialStyle('a');
           try { localStorage.removeItem('lumenTutorialStyle'); } catch {}
         }
@@ -59,8 +65,10 @@ try {
       if (!t.open) fails.push('tuner: ?tune=1 did not open the panel');
       if (t.sliders !== 0) fails.push(`tuner: ${t.sliders} sliders in the default panel (want 0)`);
       for (const n of ['Soft Peach Dawn', 'Misty Lavender', 'Golden Dew']) if (!t.look.some((o) => o.includes(n))) fails.push(`tuner: Look dropdown lacks ${n}`);
+      if (!t.look.some((o) => o.includes('Canon Dawn'))) fails.push('tuner: Look dropdown lacks Canon Dawn');
+      if (!/Golden Dew \(current default\)/.test(t.defaultLook || '')) fails.push(`tuner: Look dropdown does not open on Golden Dew (${t.defaultLook})`);
       if (t.tutorial.length !== 3) fails.push(`tuner: Tutorial dropdown has ${t.tutorial.length} options`);
-      if (!t.submit || t.appliedStyle !== 'b' || t.appliedLook !== 3) fails.push(`tuner: Submit did not apply (style=${t.appliedStyle}, look=${t.appliedLook})`);
+      if (!t.submit || t.appliedStyle !== 'b' || t.appliedLook !== 0 || t.restoredLook !== 'default') fails.push(`tuner: Submit did not apply (style=${t.appliedStyle}, look=${t.appliedLook}, restored=${t.restoredLook})`);
       const dev = await browser.newPage();
       await dev.setViewport({ width: 1280, height: 720 });
       await dev.goto(url + '?autoplay&capture&fast&q=low&level=1&tune=dev', { waitUntil: 'load', timeout: 120000 });
