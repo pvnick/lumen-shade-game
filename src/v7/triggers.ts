@@ -538,7 +538,8 @@ function normalizeTriggerSpec(raw: any, idx: number): NormalizedTriggerSpec {
       id: raw.prompt?.id || id,
       title: raw.prompt?.title ?? raw.title ?? '',
       desktop: pText,
-      touch: raw.prompt?.touch ?? raw.touch ?? pText,
+      // no explicit touch copy: leave undefined so PromptController derives it (touchRewriteFn)
+      touch: raw.prompt?.touch ?? raw.touch,
       tone: raw.prompt?.tone ?? raw.tone ?? 'info',
       dur: raw.prompt?.dur ?? raw.prompt?.duration ?? raw.dur ?? 11.5,
       once: raw.prompt?.once ?? once,

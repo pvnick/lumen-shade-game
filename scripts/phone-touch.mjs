@@ -66,6 +66,24 @@ try {
     r.objText = await page.evaluate(() => (document.getElementById('tutObj')?.innerText || '').slice(0, 200));
     const m = playText.match(KEYBOARD);
     if (m) r.fails.push('in-game keyboard copy: ' + m[0]);
+    // walk the valley so every zone-triggered tutorial prompt / hint fires, and check each one's copy
+    r.sweep = await page.evaluate((src) => {
+      const re = new RegExp(src);
+      const G = window.__game, W = G.world, [OX, OZ] = W.def.origin, bad = [];
+      let seen = 0, last = '';
+      for (let z = 2; z <= 262; z += 4) {
+        const x = OX, wz = OZ + z;
+        G.teleport(x, G.groundAt(x, wz) + 0.05, wz);
+        for (let i = 0; i < 4; i++) { G.meter = 100; G.step(1 / 30, 1); }
+        const t = document.getElementById('trigPrompt')?.innerText || '';
+        if (t && t !== last) { seen++; last = t; }
+        const mm = document.body.innerText.match(re);
+        if (mm) bad.push(`z=${z}: ${mm[0]} in "${(mm.input || '').slice(Math.max(0, mm.index - 40), mm.index + 40).replace(/\s+/g, ' ')}"`);
+      }
+      return { prompts: seen, bad: bad.slice(0, 6) };
+    }, KEYBOARD.source);
+    for (const b of r.sweep.bad) r.fails.push('sweep keyboard copy ' + b);
+    if (r.sweep.prompts < 3) r.fails.push(`sweep saw only ${r.sweep.prompts} prompts`);
     if (shots) { fs.mkdirSync(shots, { recursive: true }); await page.screenshot({ path: path.join(shots, `phone-${v.id}.png`) }); }
     r.errors = errs;
     if (errs.length) r.fails.push(`${errs.length} page errors`);
