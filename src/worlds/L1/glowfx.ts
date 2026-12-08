@@ -3,7 +3,7 @@
 //   1) Lamp glow: soft ~3 s breathing warm halo/bloom pulse on every lamp (never changes light range or gameplay radius).
 //   2) Crystal shimmer: slow emissive sparkle + subtle rotation/bob + 1-draw-call additive shimmer shell on RecCrystal_* and Orb_*
 //      meshes, applied after puzzles.ts updates (preserving exact charge/latch sun & eclipse colours).
-//   3) Landmark sightlines: tall, fog-exempt, additive pastel-gold light pillars above Gates I/II/III and a brighter one
+//   3) Landmark sightlines: tall, fog-exempt, alpha-blended warm-gold light pillars above Gates I/II/III and a brighter one
 //      above First Bloom; solved/open gate pillars smoothly fade out. Unpickable, no collisions, no shadows.
 
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
@@ -139,18 +139,20 @@ function buildSightlinePillarVD(): VertexData {
       const fadeBot = smooth(0.0, 0.14, u);
       const fadeTop = Math.pow(Math.max(0, 1 - u), 0.85);
       const k = clamp(fadeBot * fadeTop * norm, 0, 1) * brightness;
-      cols[i * 4] = lerp(tintBot[0], tintTop[0], u) * k;
-      cols[i * 4 + 1] = lerp(tintBot[1], tintTop[1], u) * k;
-      cols[i * 4 + 2] = lerp(tintBot[2], tintTop[2], u) * k;
-      cols[i * 4 + 3] = 1.0;
+      // rgb carries the tint; the falloff lives in vertex alpha so the pillar alpha-blends as a
+      // solid warm band that reads against a bright pastel sky (additive white washed out)
+      cols[i * 4] = lerp(tintBot[0], tintTop[0], u);
+      cols[i * 4 + 1] = lerp(tintBot[1], tintTop[1], u);
+      cols[i * 4 + 2] = lerp(tintBot[2], tintTop[2], u);
+      cols[i * 4 + 3] = k;
     }
     vd.colors = cols;
     return vd;
   };
 
   // Concentric inner core + gossamer outer veil merged into 1 draw call per pillar
-  const core = buildSleeve(0.72, 0.28, 1.0, [1.0, 0.99, 0.92], [1.0, 0.96, 0.88]);
-  const veil = buildSleeve(2.0, 1.18, 0.66, [1.0, 0.91, 0.74], [1.0, 0.94, 0.82]);
+  const core = buildSleeve(0.72, 0.28, 1.0, [1.0, 0.98, 0.9], [1.0, 0.94, 0.84]);
+  const veil = buildSleeve(2.0, 1.18, 0.5, [1.0, 0.86, 0.66], [1.0, 0.9, 0.76]);
   return mergeGeos([core, veil]);
 }
 
@@ -207,8 +209,8 @@ export function createL1GlowFx(K: EngineKit, w: WorldInstance, opts: L1GlowFxOpt
       yOffset: 3.5,
       height: 34,
       radius: 1.05,
-      baseAlpha: isLow ? 0.16 : 0.23,
-      colorHex: 0xffe6aa,
+      baseAlpha: isLow ? 0.36 : 0.44,
+      colorHex: 0xffc768,
       phase: 0.0,
       isSolved: (sw) => !!sw[0],
     },
@@ -219,8 +221,8 @@ export function createL1GlowFx(K: EngineKit, w: WorldInstance, opts: L1GlowFxOpt
       yOffset: 3.7,
       height: 40,
       radius: 1.18,
-      baseAlpha: isLow ? 0.17 : 0.24,
-      colorHex: 0xffe6aa,
+      baseAlpha: isLow ? 0.37 : 0.46,
+      colorHex: 0xffc768,
       phase: 1.9,
       isSolved: (sw) => !!(sw[1] && sw[3]),
     },
@@ -231,8 +233,8 @@ export function createL1GlowFx(K: EngineKit, w: WorldInstance, opts: L1GlowFxOpt
       yOffset: 4.0,
       height: 44,
       radius: 1.25,
-      baseAlpha: isLow ? 0.18 : 0.25,
-      colorHex: 0xffe6aa,
+      baseAlpha: isLow ? 0.38 : 0.48,
+      colorHex: 0xffc768,
       phase: 3.8,
       isSolved: (sw) => !!(sw[4] && sw[6]),
     },
@@ -243,8 +245,8 @@ export function createL1GlowFx(K: EngineKit, w: WorldInstance, opts: L1GlowFxOpt
       yOffset: 4.9,
       height: 62,
       radius: 1.75,
-      baseAlpha: isLow ? 0.26 : 0.38,
-      colorHex: 0xfff2c4,
+      baseAlpha: isLow ? 0.46 : 0.58,
+      colorHex: 0xffd98c,
       phase: 5.4,
       isSolved: null,
     },
@@ -253,10 +255,13 @@ export function createL1GlowFx(K: EngineKit, w: WorldInstance, opts: L1GlowFxOpt
   const pillarVD = buildSightlinePillarVD();
   const basePillarMat = new StandardMaterial('L1SightlineBaseMat', scene);
   basePillarMat.disableLighting = true;
-  basePillarMat.emissiveColor = hexToColor3(0xffe6aa);
-  basePillarMat.alpha = 0.12;
+  // black diffuse so the (unlit) colour is exactly the warm emissive tint times the vertex tint
+  basePillarMat.diffuseColor = new Color3(0, 0, 0);
+  basePillarMat.specularColor = new Color3(0, 0, 0);
+  basePillarMat.emissiveColor = hexToColor3(0xffc768);
+  basePillarMat.alpha = 0.3;
   basePillarMat.disableDepthWrite = true;
-  basePillarMat.alphaMode = Constants.ALPHA_ADD;
+  basePillarMat.alphaMode = Constants.ALPHA_COMBINE;
   basePillarMat.backFaceCulling = false;
   basePillarMat.fogEnabled = false;
 
@@ -289,6 +294,7 @@ export function createL1GlowFx(K: EngineKit, w: WorldInstance, opts: L1GlowFxOpt
     mesh.checkCollisions = false;
     mesh.receiveShadows = false;
     mesh.applyFog = false;
+    mesh.hasVertexAlpha = true;
     // group 0 keeps depth testing, so pillars never paint over Foto or nearer walls
     mesh.alphaIndex = 2;
 
@@ -511,7 +517,7 @@ export function createL1GlowFx(K: EngineKit, w: WorldInstance, opts: L1GlowFxOpt
       if (camPos) {
         const horizDist = Math.hypot(camPos.x - p.wx, camPos.z - p.wz);
         // Gently widen angular footprint from afar so distant gates read through valley mist
-        distWiden = 1 + clamp((horizDist - 36) / 140, 0, 1.35);
+        distWiden = 1 + clamp((horizDist - 30) / 110, 0, 2.0);
         // Gently soften when standing directly underneath so gate lock orbs stay crisp
         nearSoft = p.isSolved
           ? lerp(0.42, 1.0, smooth(2.5, 11.0, horizDist))
@@ -522,7 +528,7 @@ export function createL1GlowFx(K: EngineKit, w: WorldInstance, opts: L1GlowFxOpt
       const hMul = 1 + 0.12 * (sk - 1);
       const rScaled = p.radius * distWiden;
       p.mesh.scaling.set(rScaled, p.height * hMul, rScaled);
-      p.mat.alpha = clamp(p.baseAlpha * sk * fadeVis * nearSoft * breath, 0, 0.6);
+      p.mat.alpha = clamp(p.baseAlpha * sk * fadeVis * nearSoft * breath, 0, 0.8);
       p.mesh.setEnabled(true);
     }
   }

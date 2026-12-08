@@ -25,6 +25,7 @@ import '@babylonjs/core/Animations/animatable';
 
 import { clamp, lerp } from '../core/math.js';
 import { TUNE } from '../core/tune.js';
+import { LOOK_GRADE, lookGradeLive } from '../core/look-grade.js';
 import { MOBILE_PRESET } from '../ui/touch.js';
 import type { QualityTier } from '../types/index.js';
 
@@ -272,10 +273,24 @@ export function createBabylonContext(canvas: HTMLCanvasElement, initialQuality: 
     curves.midtonesHue = lerp(44, lerp(12, 52, clamp(TUNE.dawnTintWarmth, 0, 1)), dawnK);
     curves.midtonesDensity = 8 + dawnK * 42;
     curves.midtonesSaturation = dawnK * 30;
+    // Level Look layer (L1 dawn presets) composes on top of the base grade; the Anti-Sun mutes it
+    const lk = lookGradeLive(performance.now()) * (1 - 0.8 * anti);
+    curves.highlightsHue = 40;
+    if (lk > 0) {
+      const g = LOOK_GRADE;
+      if (dawnK <= 0.001) {
+        curves.midtonesHue = g.midHue;
+        curves.midtonesDensity = 8 + g.midDensity * lk;
+        curves.midtonesSaturation = g.midSat * lk;
+      }
+      curves.highlightsHue = lerp(40, g.hiHue, Math.min(1, lk * 1.5));
+      curves.highlightsDensity += g.hiDensity * lk;
+      curves.globalSaturation += g.globalSat * lk;
+    }
     scene.environmentIntensity = lerp(0.22, 0.12, anti);
 
     const ip = pipeline ? pipeline.imageProcessing : imgCfg;
-    ip.exposure = baseExposure - anti * 0.14 - dark * 0.12;
+    ip.exposure = baseExposure - anti * 0.14 - dark * 0.12 + (lk > 0 ? LOOK_GRADE.exposure * lk : 0);
     ip.vignetteEnabled = true;
     ip.vignetteWeight = 1.85 + dark * 3.8 + anti * 0.8;
     ip.vignetteColor.set(

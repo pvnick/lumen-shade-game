@@ -61,7 +61,7 @@ Visual-only tunables (never read by the shade/luminescence simulation, so solver
 
 | Key | What it does |
 |---|---|
-| `atmoPreset` | Dawn preset select: 0 Canon Dawn, 1 Soft Peach Dawn, 2 Misty Lavender, 3 Golden Dew. Presets own Act 1 and fade to 25% as the evil sun escalates, so stages 2 and 3 stay legible. |
+| `atmoPreset` | Dawn preset select: 0 Canon Dawn, 1 Soft Peach Dawn, 2 Misty Lavender, 3 Golden Dew. The Look layer (`applyLookLayer` in `src/worlds/L1/atmosphere.ts`) composes on top of the act blend each frame (sky uniforms, fog, sun, hemi) and adds a per-preset colour grade via `src/core/look-grade.ts`; presets own Act 1 and fade to 30% as the evil sun escalates (the Anti-Sun also mutes the grade), so stages 2 and 3 stay legible. |
 | `fogDepth`, `skyDepth` | Layered aerial haze (nearer fog start leaning to the horizon colour) and a deeper zenith / brighter horizon band. 0 = the pre-polish look. |
 | `dawnMotes` | Extra slow, preset-coloured dawn motes in Level 1 daylight. |
 | `shadeDrama` | Less ambient fill with a cool lavender shadow cast and a slightly stronger warm key, so shade from both suns reads as cool shapes. |

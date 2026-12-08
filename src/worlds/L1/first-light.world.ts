@@ -34,7 +34,7 @@ import {
   sampleHeight,
 } from '../terrain-gen.js';
 import { buildGroundcover } from '../groundcover.js';
-import { shapeActState, applyShadeDrama } from './atmosphere.js';
+import { applyLookLayer, applyShadeDrama } from './atmosphere.js';
 import { TUNE } from '../../core/tune.js';
 import { buildSkyline } from '../skyline.js';
 import { placeCluster, buildMergedDressing } from '../dressing.js';
@@ -953,7 +953,7 @@ export function buildWorld(K: EngineKit, w: WorldInstance, B?: { OX?: number; OZ
         lastLampLit,
         goalReached: !!skyCtx.goalReached || lastLampLit,
       });
-      const st = shapeActState(evalL1Acts(prog.progress, prog.pushback));
+      const st = evalL1Acts(prog.progress, prog.pushback);
       actCtx.lastState = st;
       applyL1Acts(
         {
@@ -970,6 +970,11 @@ export function buildWorld(K: EngineKit, w: WorldInstance, B?: { OX?: number; OZ
           sunDir: K.sunDir,
           _csDir: actCtx._csDir,
         },
+        st
+      );
+      // Look layer composes on top of the act blend (never fed back into the act state)
+      applyLookLayer(
+        { skyU: skyCtx.skyU, scene: skyCtx.scene || K.scene, hemi: skyCtx.hemi || K.hemiLight, sun: skyCtx.sun || K.sunLight },
         st
       );
       applyShadeDrama(skyCtx.hemi || K.hemiLight, skyCtx.sun || K.sunLight);

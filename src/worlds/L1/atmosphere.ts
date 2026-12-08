@@ -5,11 +5,12 @@
 import { Color3 } from '@babylonjs/core/Maths/math';
 import { clamp, lerp, hexToColor3 } from '../../core/math.js';
 import { TUNE } from '../../core/tune.js';
+import { LOOK_GRADE } from '../../core/look-grade.js';
 
 export interface AtmoPreset {
   id: string;
   name: string;
-  /** 0 = canon palette (no tint); presets blend toward their palette by this amount in Act 1 */
+  /** strength of the sky / fog / light palette tint, composed after the act blend (0 = canon palette) */
   mix: number;
   skyTop: number;
   skyHor: number;
@@ -21,13 +22,36 @@ export interface AtmoPreset {
   fogNearMul: number;
   fogFarMul: number;
   sunMul: number;
+  /** colour-grade contribution (ColorCurves), composed on top of the base grade */
+  grade: { midHue: number; midDensity: number; midSat: number; hiHue: number; hiDensity: number; globalSat: number; exposure: number };
 }
 
 export const ATMO_PRESETS: readonly AtmoPreset[] = Object.freeze([
-  { id: 'canon', name: 'Canon Dawn', mix: 0, skyTop: 0x6f8fa8, skyHor: 0xf4e8d2, fog: 0xdcd8cc, sun: 0xfff2d8, hemi: 0x92a8bc, hemiGround: 0x3b4046, mote: 0xffd9a0, fogNearMul: 1, fogFarMul: 1, sunMul: 1 },
-  { id: 'peach', name: 'Soft Peach Dawn', mix: 0.72, skyTop: 0x8c8cb8, skyHor: 0xffd8c0, fog: 0xf0d4c6, sun: 0xffdcbc, hemi: 0xb4a4c2, hemiGround: 0x4a3c44, mote: 0xffc4a4, fogNearMul: 0.9, fogFarMul: 1, sunMul: 1.02 },
-  { id: 'lavender', name: 'Misty Lavender', mix: 0.78, skyTop: 0x7a78a8, skyHor: 0xe6d6ee, fog: 0xd6cce2, sun: 0xfff0ea, hemi: 0xa89ac6, hemiGround: 0x3c3850, mote: 0xe6d6ff, fogNearMul: 0.6, fogFarMul: 0.86, sunMul: 0.96 },
-  { id: 'dew', name: 'Golden Dew', mix: 0.72, skyTop: 0x76a0bc, skyHor: 0xfbe6b2, fog: 0xeee0be, sun: 0xffe4a4, hemi: 0xb2ba96, hemiGround: 0x44462e, mote: 0xfff0a0, fogNearMul: 1.05, fogFarMul: 1.06, sunMul: 1.07 },
+  {
+    id: 'canon', name: 'Canon Dawn', mix: 0,
+    skyTop: 0x6f8fa8, skyHor: 0xf4e8d2, fog: 0xdcd8cc, sun: 0xfff2d8, hemi: 0x92a8bc, hemiGround: 0x3b4046, mote: 0xffd9a0,
+    fogNearMul: 1, fogFarMul: 1, sunMul: 1,
+    // canon keeps its palette; the polish only eases the bleach a little so dawn colour reads
+    grade: { midHue: 38, midDensity: 10, midSat: 12, hiHue: 42, hiDensity: 6, globalSat: 10, exposure: 0.02 },
+  },
+  {
+    id: 'peach', name: 'Soft Peach Dawn', mix: 0.7,
+    skyTop: 0x9c8cc6, skyHor: 0xffbeae, fog: 0xf6c6ba, sun: 0xffc8b2, hemi: 0xc8a4c4, hemiGround: 0x503c46, mote: 0xffbca0,
+    fogNearMul: 0.9, fogFarMul: 1, sunMul: 1.03,
+    grade: { midHue: 6, midDensity: 36, midSat: 30, hiHue: 14, hiDensity: 22, globalSat: 14, exposure: 0.03 },
+  },
+  {
+    id: 'lavender', name: 'Misty Lavender', mix: 0.74,
+    skyTop: 0x7c70b6, skyHor: 0xe2cef2, fog: 0xd6c6ec, sun: 0xfbe6f4, hemi: 0xae9cdc, hemiGround: 0x3e3858, mote: 0xe4d0ff,
+    fogNearMul: 0.55, fogFarMul: 0.86, sunMul: 0.96,
+    grade: { midHue: 270, midDensity: 38, midSat: 26, hiHue: 286, hiDensity: 18, globalSat: 8, exposure: 0.02 },
+  },
+  {
+    id: 'dew', name: 'Golden Dew', mix: 0.7,
+    skyTop: 0x78a4c8, skyHor: 0xffe09a, fog: 0xf2dcaa, sun: 0xffdc90, hemi: 0xc8c290, hemiGround: 0x4a4630, mote: 0xfff09a,
+    fogNearMul: 1.05, fogFarMul: 1.06, sunMul: 1.08,
+    grade: { midHue: 46, midDensity: 38, midSat: 34, hiHue: 50, hiDensity: 26, globalSat: 16, exposure: 0.05 },
+  },
 ]);
 
 export function activeAtmoPreset(): AtmoPreset {
@@ -36,6 +60,8 @@ export function activeAtmoPreset(): AtmoPreset {
 }
 
 const _c = new Color3();
+const _deep = hexToColor3(0x4c5a8c);
+const _white = new Color3(1, 1, 1);
 const tintTo = (c: Color3, hex: number, k: number) => {
   if (k <= 0) return;
   Color3.LerpToRef(c, hexToColor3(hex), clamp(k, 0, 1), c);
@@ -50,42 +76,73 @@ export function atmoMoteColor(out?: { r: number; g: number; b: number }) {
 }
 
 /**
- * Reshape an evaluated act state in place before it is applied: preset palette (fading out as the
- * evil sun escalates so stage 2/3 stay legible), aerial fog depth, and sky gradient depth.
+ * Level 1 Look layer. Runs AFTER applyL1Acts has blended the act palette into the final sky
+ * uniforms, fog and lights, and composes on top of those final values (it never feeds the act
+ * state, so the act blend cannot dilute or overwrite it). updateSky() rebuilds every value from
+ * scratch each frame, so nothing accumulates.
+ *  - preset palette: sky zenith/horizon, fog, sun and hemi tint (fades as the evil sun escalates
+ *    so stage 2/3 stay legible; the relit pushback brings it back)
+ *  - aerial fog depth and sky gradient depth (TUNE.fogDepth / TUNE.skyDepth)
+ *  - preset colour grade, published to LOOK_GRADE for the renderer's syncGrading()
  */
-export function shapeActState(st: any): any {
-  if (!st) return st;
+export function applyLookLayer(ctx: { skyU?: any; scene?: any; hemi?: any; sun?: any }, st: any): void {
   const p = activeAtmoPreset();
-  // presets own Act 1 and fade to 25% by the Gaze stage; pushback (relit resolve) brings them back
-  const pb = clamp(st.pushback || 0, 0, 1);
-  const pk = clamp(p.mix * lerp(lerp(1, 0.25, clamp(st.progress / 0.9, 0, 1)), 1, pb), 0, 1);
+  const progress = st ? clamp(st.progress || 0, 0, 1) : 0;
+  const pb = st ? clamp(st.pushback || 0, 0, 1) : 0;
+  const stageK = lerp(lerp(1, 0.3, clamp(progress / 0.9, 0, 1)), 1, pb);
+  const pk = clamp(p.mix * stageK, 0, 1);
+  const skyU = ctx.skyU;
+  const scene = ctx.scene;
+  const top: Color3 | null = skyU && skyU.uTop ? skyU.uTop.value : null;
+  const hor: Color3 | null = skyU && skyU.uHor ? skyU.uHor.value : null;
+
   if (pk > 0) {
-    tintTo(st.skyTop, p.skyTop, pk);
-    tintTo(st.skyHor, p.skyHor, pk);
-    tintTo(st.fogColor, p.fog, pk);
-    tintTo(st.sunColor, p.sun, pk * 0.8);
-    tintTo(st.hemiColor, p.hemi, pk * 0.7);
-    tintTo(st.hemiGround, p.hemiGround, pk * 0.6);
-    st.fogNear *= lerp(1, p.fogNearMul, pk);
-    st.fogFar *= lerp(1, p.fogFarMul, pk);
-    st.sunMul *= lerp(1, p.sunMul, pk);
+    if (top) tintTo(top, p.skyTop, pk);
+    if (hor) tintTo(hor, p.skyHor, pk);
+    if (scene && scene.fogColor) tintTo(scene.fogColor, p.fog, pk);
+    if (ctx.sun) {
+      tintTo(ctx.sun.diffuse, p.sun, pk * 0.8);
+      if (ctx.sun.specular) ctx.sun.specular.copyFrom(ctx.sun.diffuse);
+      ctx.sun.intensity *= lerp(1, p.sunMul, pk);
+    }
+    if (ctx.hemi) {
+      tintTo(ctx.hemi.diffuse, p.hemi, pk * 0.7);
+      tintTo(ctx.hemi.groundColor, p.hemiGround, pk * 0.6);
+    }
+    if (scene) {
+      scene.fogStart *= lerp(1, p.fogNearMul, pk);
+      scene.fogEnd *= lerp(1, p.fogFarMul, pk);
+    }
   }
-  // Aerial fog depth: haze starts nearer and leans toward the horizon colour so distance reads in layers
+
+  // Aerial fog depth: haze begins nearer and leans to the horizon colour so distance reads in layers
   const fd = clamp(TUNE.fogDepth, 0, 2);
-  if (fd > 0) {
-    st.fogNear *= Math.max(0.25, 1 - 0.42 * fd);
-    st.fogFar *= Math.max(0.6, 1 - 0.1 * fd);
-    Color3.LerpToRef(st.fogColor, st.skyHor, clamp(0.3 * fd, 0, 0.6), st.fogColor);
+  if (fd > 0 && scene) {
+    scene.fogStart *= Math.max(0.25, 1 - 0.4 * fd);
+    scene.fogEnd *= Math.max(0.6, 1 - 0.1 * fd);
+    if (hor && scene.fogColor) Color3.LerpToRef(scene.fogColor, hor, clamp(0.32 * fd, 0, 0.6), scene.fogColor);
   }
-  // Sky depth: deepen the zenith and lift the horizon band for a taller, layered dawn sky
+  // Sky depth: deeper zenith and a brighter horizon band for a taller, layered dawn sky
   const sd = clamp(TUNE.skyDepth, 0, 2);
   if (sd > 0) {
-    st.skyTop.scaleToRef(Math.max(0.5, 1 - 0.18 * sd), _c);
-    Color3.LerpToRef(_c, hexToColor3(0x4c5a8c), clamp(0.22 * sd, 0, 0.5), st.skyTop);
-    Color3.LerpToRef(st.skyHor, Color3.White(), clamp(0.16 * sd, 0, 0.35), st.skyHor);
-    st.skyMix = clamp(st.skyMix + 0.08 * sd, 0, 1);
+    if (top) {
+      top.scaleToRef(Math.max(0.5, 1 - 0.16 * sd), _c);
+      Color3.LerpToRef(_c, _deep, clamp(0.2 * sd, 0, 0.45), top);
+    }
+    if (hor) Color3.LerpToRef(hor, _white, clamp(0.14 * sd, 0, 0.3), hor);
   }
-  return st;
+
+  // Colour grade (canon gets only its gentle de-bleach; presets carry their full dawn grade)
+  const g = p.grade;
+  LOOK_GRADE.t = typeof performance !== 'undefined' ? performance.now() : Date.now();
+  LOOK_GRADE.k = p.mix > 0 ? clamp(stageK, 0, 1) : clamp(lerp(1, 0.5, clamp(progress / 0.9, 0, 1)), 0, 1);
+  LOOK_GRADE.midHue = g.midHue;
+  LOOK_GRADE.midDensity = g.midDensity;
+  LOOK_GRADE.midSat = g.midSat;
+  LOOK_GRADE.hiHue = g.hiHue;
+  LOOK_GRADE.hiDensity = g.hiDensity;
+  LOOK_GRADE.globalSat = g.globalSat;
+  LOOK_GRADE.exposure = g.exposure;
 }
 
 /**
