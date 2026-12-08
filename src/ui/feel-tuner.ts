@@ -23,6 +23,8 @@ export interface FeelTunerHost {
   levelValues?: () => LevelValues;
   respawn: () => boolean;
   jumpToStage: (stage: 1 | 2 | 3) => boolean;
+  /** Dev-only teleport to either end of Level 1 (?tune=dev). */
+  jumpToEnd?: (which: 'north' | 'south') => boolean;
   applyAudio: () => void;
   flashHint: (text: string, sec?: number) => void;
   tutorialStyle?: () => TutorialStyle;
@@ -409,6 +411,25 @@ export function installFeelTuner(host: FeelTunerHost): void {
       if (!host.jumpToStage(st)) host.flashHint('Start Level 1 first', 1.4);
       else host.flashHint(`Jumped to Anti-Sun stage ${st}`, 1.6);
     });
+  }
+  if (dev && host.jumpToEnd) {
+    const jump = host.jumpToEnd;
+    for (const [id, which, label] of [['ftStageNorth', 'north', 'Stage: North End'], ['ftStageSouth', 'south', 'Stage: South End']] as const) {
+      mk(id, label, () => {
+        if (!jump(which)) host.flashHint('Start Level 1 first', 1.4);
+        else host.flashHint(`Jumped to the ${which} end`, 1.6);
+      });
+    }
+    // ?tune=dev&stage=north|south: jump once Level 1 is playing (dev only; ignored under ?tune=1 and absent in release)
+    const want = new URLSearchParams(location.search).get('stage');
+    if (want === 'north' || want === 'south') {
+      let tries = 0;
+      const tick = () => {
+        if (jump(want)) return;
+        if (++tries < 240) setTimeout(tick, 500);
+      };
+      setTimeout(tick, 500);
+    }
   }
   if (dev) {
     root.appendChild(btns);

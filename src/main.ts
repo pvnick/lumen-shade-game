@@ -4040,6 +4040,23 @@ if (__LUMEN_PREVIEW__) {
           respawn();
           return true;
         },
+        // Dev-only (?tune=dev buttons / ?stage=north|south): drop Foto at either end of Level 1 facing outward,
+        // so the end vistas can be checked without solving the gates. Not a checkpoint; nothing else changes.
+        jumpToEnd: (which: 'north' | 'south') => {
+          if (state !== 'play' || W === W0 || !W.def || W.def.id !== 'v7-first-light') return false;
+          const [ox, oz] = W.def.origin || [0, 0];
+          const lx = which === 'north' ? 1 : -1;
+          const lz = which === 'north' ? 246 : 8; // north: 8 m short of First Bloom (goal r 3.4), so it does not trigger
+          const x = ox + lx, z = oz + lz;
+          const y = W.terrain ? W.terrain.groundAt(x, z) : P.pos.y;
+          P.pos.set(x, y + 0.05, z);
+          P.vel.set(0, 0, 0);
+          P.climbing = false;
+          physics.camYaw = which === 'north' ? Math.PI : 0;
+          physics.camPitch = 0.12;
+          P.face = physics.camYaw - Math.PI;
+          return true;
+        },
         applyAudio: () => {
           music.applyTuneMix();
           applySfxTune();
