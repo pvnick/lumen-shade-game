@@ -4046,7 +4046,9 @@ if (__LUMEN_PREVIEW__) {
           if (state !== 'play' || W === W0 || !W.def || W.def.id !== 'v7-first-light') return false;
           const [ox, oz] = W.def.origin || [0, 0];
           const lx = which === 'north' ? 1 : -1;
-          const lz = which === 'north' ? 246 : 8; // north: 8 m short of First Bloom (goal r 3.4), so it does not trigger
+          // north: 5.5 m short of First Bloom (z 254, goal r 3.4), so it does not trigger. 248.5 rather than 246: a 3 m stone wall (z 244,
+          // y 4.1-7.1) sits right behind 246 and clamped the follow camera to ~1.3 m, i.e. inside Foto (Sentinel D4).
+          const lz = which === 'north' ? 248.5 : 8;
           const x = ox + lx, z = oz + lz;
           const y = W.terrain ? W.terrain.groundAt(x, z) : P.pos.y;
           P.pos.set(x, y + 0.05, z);
@@ -4055,6 +4057,7 @@ if (__LUMEN_PREVIEW__) {
           physics.camYaw = which === 'north' ? Math.PI : 0;
           physics.camPitch = 0.12;
           P.face = physics.camYaw - Math.PI;
+          physics.updateCamera(camera, 1, 0, true); // snap: otherwise the camera glides ~250 m from the old spot and sits inside Foto for 6+ s
           return true;
         },
         applyAudio: () => {
