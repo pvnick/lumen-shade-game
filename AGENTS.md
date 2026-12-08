@@ -54,8 +54,10 @@ This handbook defines the architecture, module map, non-negotiable invariants, a
 3. **Orthonormal Delta-Based Texel Snapping on `sunLight`**:
    - In `src/main.ts`, `sunLight` uses a `±58 m` orthographic shadow frustum (`SH = 58` in `src/engine/babylon.ts`) centered on Foto.
    - Because Level 1 sits at `OX = 21000`, light-space texel snapping MUST stay **delta-based** (`dR`, `dU` offsets added to `tgt`) along orthonormal light-right and light-up vectors. Do not revert to naive world-axis rounding or shrink the frustum below `±58 m` without verifying shadow stability across `z = 0..264`.
+   - Every quality tier filters its sun shadow map with PCF (high 2048 + PCF high, phone 2048 + PCF medium, low 1024 + PCF low). Unfiltered maps stair-step and pop as the suns move.
 4. **60 FPS Spatially-Culled Ground Shade Field + Traveling Wavefront Parity**:
    - `syncGroundShadeField()` in `src/main.ts` spatially culls `w.occ` around Foto (`54 × 54 m` field) and uploads live object/cloud shadow channels to `EvilTintMaterialPlugin` (`src/v7/v7fx.ts`).
+   - The field is read with a 5-tap tent filter (`uWaveExtra.y` = 1/cells) so shade draws as a smooth soft-edged shape, never a cell grid. Visual only: drain stays CPU-side.
    - The GPU traveling violet Anti-Sun wavefront shader MUST match `evalAntiWaveAt()` (`src/core/orbits.ts`) **1:1** so what the player sees on the ground matches CPU drain/burn physics exactly.
 5. **Clouds Projected Analytically (`v7cloudOnly`), Never via Directional Shadow Map**:
    - Cloud meshes use `cast: false` and are projected analytically per terrain height in `syncGroundShadeField()` (`out[2] = cNow`, sampled as `v7cloudOnly` in `EvilTintMaterialPlugin`), with a `+2.0 s` lookahead telegraph (`out[1]`). Do not attach high cloud meshes to `shadowGen`.
@@ -85,6 +87,8 @@ This handbook defines the architecture, module map, non-negotiable invariants, a
     - **Never attach `WindMaterialPlugin` to solid stone, rocks, walls, gates, or cottages** — foliage only.
 14. **Zero Negative Lights**:
     - Never use negative-intensity `DirectionalLight`s for the Anti-Sun (causes WebGL/Babylon specular & PBR artifacts). All Anti-Sun darkness and scorch effects are handled via `EvilTintMaterialPlugin`, sky/fog uniforms, and `tendrils.ts`.
+15. **Level 1 Side Fences Are Solid**:
+    - `src/worlds/L1/l1-fence.ts` builds the brown fence 0.16 m outside the east and west chains of `L1_WALKABLE_POLY`, plus a 40 m tall thin collider per run (`occlude:false`, `noCam:true`). The fence casts no sun shadow because it is not a shade occluder. If the walkable polygon changes, the fence follows it. `npm run test:fence` (in verify) must stay at 0 escapes / perches / softlocks.
 
 ---
 

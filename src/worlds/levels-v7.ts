@@ -8,6 +8,7 @@ import type { EngineKit, LevelDef, NavEdge, NavNode, WorldInstance } from '../ty
 import { createPuzzleSystem, type PuzzleTrialSpec } from '../v7/puzzles.js';
 import { buildWorld as buildFirstLightWorld, L1_THEME } from './L1/first-light.world.js';
 import { L1_SPEC } from './L1/L1-data.js';
+import { buildL1Fence } from './L1/l1-fence.js';
 
 function findDescendantByName(root: TransformNode | null | undefined, name: string): TransformNode | null {
   if (!root) return null;
@@ -569,6 +570,9 @@ export const L1_FIRST_LIGHT: LevelDef = {
     K.colBox(OX - 7.5, gAt(-7.5, 167), OZ + 167, 8.6, 2.2, 11.4, 0, { occlude: false, surface: 'grass' });
     K.colBox(OX + 7.5, gAt(7.5, 167), OZ + 167, 8.6, 2.2, 11.4, 0, { occlude: false, surface: 'grass' });
     K.colBox(OX - 8.0, gAt(-8.0, 180.5), OZ + 180.5, 5.6, 2.0, 4.4, 0, { occlude: false, surface: 'grass' });
+
+    // Phone pass item 7: brown fence along both long sides of the play space (solid, no shade)
+    buildL1Fence(K, w, L1_WALKABLE_POLY, { OX, OZ }, gAt);
 
     // Interactables & Systematic Optical Trials (3 escalating puzzles!)
     w.inter = w.inter || [];
