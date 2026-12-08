@@ -78,8 +78,8 @@ export function controlLabels(tp = touch.isTouch) {
 
 export const MOBILE_PRESET = {
   pixelRatioCap: 1,
-  shadowMap: 1024,
-  softShadows: false,
+  shadowMap: 2048,
+  softShadows: true,
   bloom: { strength: 0.24, radius: 0.35, threshold: 1.2 },
   composer: true,
   rtSamples: 0,

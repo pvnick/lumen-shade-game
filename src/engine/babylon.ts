@@ -229,11 +229,22 @@ export function createBabylonContext(canvas: HTMLCanvasElement, initialQuality: 
   let shadowGen = createShadowGen(sunLight, initialQuality);
   const shadowCasters = new Set<AbstractMesh>();
 
+  /**
+   * Phone pass shadow spec: every tier now filters (PCF), the phone tier doubles its map to 2048.
+   * Texel size at ±58 m: 2048 → 5.7 cm (was 11.3 cm unfiltered on phones = stair-stepped edges).
+   * The light frustum stays ±58 m and the texel snapping in main.ts keeps edges stable while Foto moves.
+   */
+  function shadowSpec(q: QualityTier): { map: number; quality: number } {
+    if (q === 'high') return { map: 2048, quality: ShadowGenerator.QUALITY_HIGH };
+    if (q === 'mobile') return { map: MOBILE_PRESET.shadowMap, quality: ShadowGenerator.QUALITY_MEDIUM };
+    return { map: 1024, quality: ShadowGenerator.QUALITY_LOW };
+  }
+
   function createShadowGen(light: DirectionalLight, q: QualityTier): ShadowGenerator {
-    const mapSz = q === 'high' ? 2048 : MOBILE_PRESET.shadowMap;
-    const sg = new ShadowGenerator(mapSz, light);
-    sg.usePercentageCloserFiltering = q === 'high';
-    if (q === 'high') sg.filteringQuality = ShadowGenerator.QUALITY_HIGH;
+    const spec = shadowSpec(q);
+    const sg = new ShadowGenerator(spec.map, light);
+    sg.usePercentageCloserFiltering = true;
+    sg.filteringQuality = spec.quality;
     sg.bias = 0.0005;
     sg.normalBias = 0.02;
     sg.darkness = 0;
@@ -383,8 +394,8 @@ export function createBabylonContext(canvas: HTMLCanvasElement, initialQuality: 
     engine.setHardwareScalingLevel(1 / dpr);
     engine.resize();
 
-    const wantMap = isHigh ? 2048 : MOBILE_PRESET.shadowMap;
-    if (shadowGen.mapSize !== wantMap || shadowGen.usePercentageCloserFiltering !== isHigh) {
+    const want = shadowSpec(q);
+    if (shadowGen.mapSize !== want.map || shadowGen.filteringQuality !== want.quality) {
       shadowGen.dispose();
       shadowGen = createShadowGen(sunLight, q);
       ctx.shadowGen = shadowGen;

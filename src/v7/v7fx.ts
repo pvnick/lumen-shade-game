@@ -96,7 +96,7 @@ export interface EvilTintUniforms {
   uEvilSoft: { value: number };
   uWaveMeta: { value: Vector4 };   // (OX, OZ + 130, waveK, antiGain)
   uWaveParams: { value: Vector4 }; // (phase, sweepX, sweepZ, wFig8)
-  uWaveExtra: { value: Vector4 };  // (wEcl, 0, 0, 0)
+  uWaveExtra: { value: Vector4 };  // (wEcl, 1/cells (field texel uv), 0, 0)
   uShadeLamps: { value: Vector4[] };
 }
 
@@ -918,7 +918,15 @@ export class EvilTintMaterialPlugin extends MaterialPluginBase {
               float v7inBox = smoothstep(0.0, 0.09, v7uv.x) * (1.0 - smoothstep(0.91, 1.0, v7uv.x))
                 * smoothstep(0.0, 0.09, v7uv.y) * (1.0 - smoothstep(0.91, 1.0, v7uv.y))
                 * uEvilRect.w;
-              vec4 v7f = texture2D(uEvilTex, clamp(v7uv, 0.0, 1.0)) * v7inBox;
+              // Phone pass: tent-filtered 5-tap read of the 1.5 m field so shade reads as one smooth
+              // soft-edged shape instead of a bilinear grid of cells (visual only; drain logic is CPU-side).
+              float v7tx = max(uWaveExtra.y, 0.0001) * 0.85;
+              vec2 v7fc = clamp(v7uv, 0.0, 1.0);
+              vec4 v7f = (texture2D(uEvilTex, v7fc) * 0.32
+                + texture2D(uEvilTex, clamp(v7fc + vec2(-v7tx, -v7tx), 0.0, 1.0)) * 0.17
+                + texture2D(uEvilTex, clamp(v7fc + vec2(v7tx, -v7tx), 0.0, 1.0)) * 0.17
+                + texture2D(uEvilTex, clamp(v7fc + vec2(-v7tx, v7tx), 0.0, 1.0)) * 0.17
+                + texture2D(uEvilTex, clamp(v7fc + vec2(v7tx, v7tx), 0.0, 1.0)) * 0.17) * v7inBox;
               float v7objShade = v7f.r * v7lampClear;
               float v7soonShade = v7f.g * v7lampClear;
               float v7cloudOnly = v7f.b * v7lampClear;
@@ -2915,7 +2923,7 @@ export class V7FX {
       uEvilSoft: { value: 0 },
       uWaveMeta: { value: new Vector4(0, 0, 0, 0) },
       uWaveParams: { value: new Vector4(0, -1, 0, 0) },
-      uWaveExtra: { value: new Vector4(0, 0, 0, 0) },
+      uWaveExtra: { value: new Vector4(0, 1 / N, 0, 0) },
       uShadeLamps: {
         value: Array.from({ length: 8 }, () => new Vector4(0, 0, 0, 0)),
       },
@@ -2939,7 +2947,7 @@ export class V7FX {
       setWave: (oxW, ozRef, waveK, antiGain, phase, sweepX, sweepZ, wFig8, wEcl) => {
         uni.uWaveMeta.value.set(oxW, ozRef, waveK, antiGain);
         uni.uWaveParams.value.set(phase, sweepX, sweepZ, wFig8);
-        uni.uWaveExtra.value.set(wEcl, 0, 0, 0);
+        uni.uWaveExtra.value.set(wEcl, 1 / N, 0, 0);
       },
       setLamps: (lamps, px, pz) => {
         const sorted = (lamps || [])
