@@ -17,7 +17,7 @@ import { Constants } from '@babylonjs/core/Engines/constants';
 import type { Scene } from '@babylonjs/core/scene';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import {
-  boxGeo, coneVD, cylVD, icoVD, mergeGeos, rotateYVD, rotateZVD, scaleVD, translateVD, vdToMesh, withColor,
+  boxGeo, coneVD, cylVD, icoVD, mergeGeos, rotateXVD, rotateYVD, rotateZVD, scaleVD, translateVD, vdToMesh, withColor,
 } from '../../engine/geometry.js';
 import { hexToLinearColor3 } from '../../core/math.js';
 import type { EngineKit, WorldInstance } from '../../types/index.js';
@@ -155,6 +155,53 @@ function mistTexture(scene: Scene): DynamicTexture {
   }, true);
 }
 
+/** Ground mist: transparent where it meets the ground (bottom), soft body, wispy transparent top — no hard line. */
+function groundMistTexture(scene: Scene): DynamicTexture {
+  return canvasTex(scene, 'L1EndsGroundMistTex', 256, 64, (c) => {
+    const img = c.createImageData(256, 64);
+    let seed = 11;
+    const rnd = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
+    const ph = Array.from({ length: 7 }, () => rnd());
+    const noise = (u: number) => {
+      const x = u * 7, i = Math.floor(x), t = x - i, s = t * t * (3 - 2 * t);
+      return ph[i % 7] * (1 - s) + ph[(i + 1) % 7] * s;
+    };
+    const ss = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+    for (let x = 0; x < 256; x++) {
+      const top = 0.62 + 0.3 * noise(x / 256);
+      for (let y = 0; y < 64; y++) {
+        const v = y / 63; // canvas row 0 ends up at v=0 (bottom)
+        const rise = ss(0.12, 0.5, v); // fade in above the ground line
+        const fall = 1 - ss(top * 0.55, top, v);
+        const a = rise * fall * 0.9;
+        const o = (y * 256 + x) * 4;
+        img.data[o] = 243; img.data[o + 1] = 226; img.data[o + 2] = 189; img.data[o + 3] = Math.round(255 * a);
+      }
+    }
+    c.putImageData(img, 0, 0);
+  }, true);
+}
+
+/** Soft footprint of light: an elongated glow with a smaller heel, fading to nothing at the edges. */
+function lightPrintTexture(scene: Scene): DynamicTexture {
+  return canvasTex(scene, 'L1EndsLightPrintTex', 64, 128, (c) => {
+    const blob = (cx: number, cy: number, rx: number, ry: number, k: number) => {
+      c.save();
+      c.translate(cx, cy);
+      c.scale(rx, ry);
+      const g = c.createRadialGradient(0, 0, 0, 0, 0, 1);
+      g.addColorStop(0, `rgba(255,244,214,${k})`);
+      g.addColorStop(0.45, `rgba(255,236,190,${k * 0.55})`);
+      g.addColorStop(1, 'rgba(255,232,180,0)');
+      c.fillStyle = g;
+      c.fillRect(-1, -1, 2, 2);
+      c.restore();
+    };
+    blob(32, 50, 20, 40, 0.9); // sole
+    blob(32, 104, 13, 16, 0.6); // heel
+  });
+}
+
 function shaftTexture(scene: Scene): DynamicTexture {
   return canvasTex(scene, 'L1EndsShaftTex', 64, 128, (c) => {
     const gx = c.createLinearGradient(0, 0, 64, 0);
@@ -239,8 +286,8 @@ export function buildL1EndDressing(K: EngineKit, w: WorldInstance, origin: { OX:
     m.fogEnabled = false; // painted with its own aerial perspective
     return m;
   };
-  const veilMat = (name: string, speed: number) => {
-    const t = mistTexture(scene);
+  const veilMat = (name: string, speed: number, ground = false) => {
+    const t = ground ? groundMistTexture(scene) : mistTexture(scene);
     t.name = name + 'Tex';
     const m = new StandardMaterial(name, scene);
     m.emissiveTexture = t;
@@ -281,15 +328,28 @@ export function buildL1EndDressing(K: EngineKit, w: WorldInstance, origin: { OX:
   glowMat.alpha = 0.85;
   glowMat.fogEnabled = false;
 
+  const printTex = lightPrintTexture(scene);
+  const printMat = new StandardMaterial('L1EndsLightPrintMat', scene);
+  printMat.emissiveTexture = printTex;
+  printMat.opacityTexture = printTex;
+  printMat.diffuseColor = Color3.Black();
+  printMat.emissiveColor = Color3.Black(); // warm tint baked into the texture; brightness from vertex colour
+  printMat.specularColor = Color3.Black();
+  printMat.disableLighting = true;
+  printMat.backFaceCulling = false;
+  printMat.disableDepthWrite = true;
+  printMat.alphaMode = Constants.ALPHA_ADD;
+  printMat.fogEnabled = false;
+
   const drift: { t: Texture; speed: number }[] = [];
-  const veil = (name: string, cx: number, cz: number, dir: 1 | -1, R: number, span: number, H: number, a: number, speed: number, idx: number) => {
+  const veil = (name: string, cx: number, cz: number, dir: 1 | -1, R: number, span: number, H: number, a: number, speed: number, idx: number, ground = false) => {
     const vd = arcCard({
       cx, cz, dir, R, span, H, segs: 28, uRep: Math.max(1, Math.round((R * span * 2) / 40)),
       yb: (x, z) => gyW(x, z) - 0.6,
       alpha: (_v, u) => a * Math.min(1, Math.sin(Math.PI * u) * 2.2),
       wobble: (u) => 0.8 + 0.2 * Math.sin(u * 9.0 + R),
     });
-    const m = add(name, [vd], veilMat(name + 'Mat', speed), true);
+    const m = add(name, [vd], veilMat(name + 'Mat', speed, ground), true);
     m.alphaIndex = idx;
     return m;
   };
@@ -334,18 +394,20 @@ export function buildL1EndDressing(K: EngineKit, w: WorldInstance, origin: { OX:
     const tr = add('L1SouthTrail', [softRibbon(trail)], softMat, true);
     tr.alphaIndex = 1;
 
-    // Footprints trailing in out of the mist
+    // Footprints of light trailing in out of the mist: soft, faint warm glows (Foto's light), fading toward the mist
     const prints: VertexData[] = [];
     for (let i = 0; i < 8; i++) {
       const z = 3 - i * 1.0;
       const side = i % 2 ? 1 : -1;
       const x = -1.6 + 1.4 * Math.sin(z * 0.16) + side * 0.24;
-      const f = icoVD(0.2, 0);
-      scaleVD(f, 0.9, 0.1, 1.7);
-      translateVD(f, OX + x, gy(x, z) + 0.05, OZ + z);
-      prints.push(paint(f, 0x9a8162, Math.max(0.5, 1 - i * 0.06)));
+      const f = quad(0.46, 1.3, -0.65);
+      rotateXVD(f, -Math.PI / 2); // lay flat on the ground, length along z
+      translateVD(f, OX + x, gy(x, z) + 0.04, OZ + z);
+      const k = Math.max(0.12, 1 - i / 7) ** 1.1 * 1.05;
+      prints.push(withColor(f, (_p, _n, out) => out.set(k, k, k)));
     }
-    add('L1SouthFootprints', prints);
+    const pm = add('L1SouthFootprints', prints, printMat, true);
+    pm.alphaIndex = 2;
 
     // Mossy standing stones: one by the stop, two more fading into the mist (midground depth)
     const stones: VertexData[] = [];
@@ -377,7 +439,8 @@ export function buildL1EndDressing(K: EngineKit, w: WorldInstance, origin: { OX:
     shafts('L1SouthShafts', [[-9, -22, 3.2, 22, -0.42], [-2, -28, 2.4, 20, -0.42], [6, -20, 2.0, 16, -0.4]]);
 
     // Mist veils: the first sits right at the stop so the trail melts into it there
-    veil('L1SouthVeil1', cx, cz, S, 14.5, 1.0, 2.8, 0.62, 0.006, 5);
+    // Nearest veil sits right at the z ~ -4 stop: soft where it meets the ground so the trail dissolves into mist
+    veil('L1SouthVeil1', cx, cz, S, 14.5, 1.0, 4.2, 0.7, 0.006, 5, true);
     veil('L1SouthVeil2', cx, cz, S, 24, 0.95, 5.0, 0.6, 0.004, 4);
     veil('L1SouthVeil3', cx, cz, S, 30, 0.9, 3.0, 0.42, 0.003, 3);
     veil('L1SouthVeil4', cx, cz, S, 35, 0.66, 3.4, 0.62, 0.002, 2);
