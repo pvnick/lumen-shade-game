@@ -1,1 +1,126 @@
-{ "generatedBy": "placeholder", "slots": {} }
+{
+  "generatedBy": "scripts/solver-l1.mjs --search",
+  "generatedAt": "2026-12-08T05:03:04.854Z",
+  "baseline": {
+    "minMeter": "16",
+    "softlockStates": 156
+  },
+  "candidates": [
+    {
+      "id": "cand-brisk-dawn",
+      "pass": true,
+      "margin25": true,
+      "minMeter": "25",
+      "rushingFails": true,
+      "softlocks": 0,
+      "states": 156
+    },
+    {
+      "id": "cand-generous-sun",
+      "pass": true,
+      "margin25": true,
+      "minMeter": "16",
+      "rushingFails": true,
+      "softlocks": 0,
+      "states": 156
+    },
+    {
+      "id": "cand-hungry-shade",
+      "pass": true,
+      "margin25": true,
+      "minMeter": "24",
+      "rushingFails": true,
+      "softlocks": 0,
+      "states": 156
+    },
+    {
+      "id": "cand-late-start",
+      "pass": true,
+      "margin25": true,
+      "minMeter": "13",
+      "rushingFails": true,
+      "softlocks": 0,
+      "states": 156
+    },
+    {
+      "id": "cand-long-dawn",
+      "pass": true,
+      "margin25": true,
+      "minMeter": "11",
+      "rushingFails": true,
+      "softlocks": 0,
+      "states": 156
+    },
+    {
+      "id": "cand-long-night",
+      "pass": true,
+      "margin25": true,
+      "minMeter": "16",
+      "rushingFails": true,
+      "softlocks": 0,
+      "states": 156
+    },
+    {
+      "id": "cand-tight-light",
+      "pass": true,
+      "margin25": true,
+      "minMeter": "19",
+      "rushingFails": true,
+      "softlocks": 0,
+      "states": 156
+    }
+  ],
+  "slots": {
+    "a": {
+      "id": "cand-brisk-dawn",
+      "label": "Brisk Dawn",
+      "note": "Day phase -10% (144 s): tighter sun windows, more pressure.",
+      "overrides": {
+        "day": 144
+      },
+      "solver": {
+        "beatable": true,
+        "rushingFails": true,
+        "noSoftlocks": true,
+        "minMeter": "25",
+        "softlockStates": 156
+      }
+    },
+    "b": {
+      "id": "cand-hungry-shade",
+      "label": "Hungry Shade",
+      "note": "Shade and dapple drain harder (shade 16/s, dapple 3.5/s); sun refill unchanged.",
+      "overrides": {
+        "rules": {
+          "shade": 16,
+          "dapple": 3.5
+        }
+      },
+      "solver": {
+        "beatable": true,
+        "rushingFails": true,
+        "noSoftlocks": true,
+        "minMeter": "24",
+        "softlockStates": 156
+      }
+    },
+    "c": {
+      "id": "cand-tight-light",
+      "label": "Tight Light",
+      "note": "Harsh: shade 18/s and sun 26/s. Expected to be pruned if it leaves no margin.",
+      "overrides": {
+        "rules": {
+          "shade": 18,
+          "sun": 26
+        }
+      },
+      "solver": {
+        "beatable": true,
+        "rushingFails": true,
+        "noSoftlocks": true,
+        "minMeter": "19",
+        "softlockStates": 156
+      }
+    }
+  }
+}
