@@ -953,10 +953,15 @@ export class EvilTintMaterialPlugin extends MaterialPluginBase {
               //     a soft cool blue-grey (slightly desaturated, slightly darker) that fades in over a wide range so it
               //     reads as natural cool shadow, never a coloured patch. Visual only.
               if (v7dew > 0.001) {
-                float v7drainK = smoothstep(0.15, 0.80, v7objShade);
+                float v7drainK = smoothstep(0.02, 0.22, v7objShade); // was (0.15, 0.80): in the meadow the field reads only ~0.1-0.3, so the tell barely showed
                 float v7lum = dot(${colorVar}, vec3(0.30, 0.59, 0.11));
-                vec3 v7cool = mix(${colorVar}, vec3(v7lum) * vec3(0.80, 0.88, 1.0), 0.55) * 0.80;
-                ${colorVar} = mix(${colorVar}, v7cool, clamp(v7drainK * 0.40 * v7dew, 0.0, 0.40));
+                // Sentinel D3: the old tint (0.80,0.88,1.0 @0.55, max 40%) left shade at ~(73,60,60) = warm grey. Pull it clearly toward
+                // steel blue-grey (b > g > r, no red lift, so never violet), let it reach ~80%, and add a small blue sky-bounce floor so
+                // near-black shade still reads cool. Pink flowers (b and r both above g) are guarded so they stay pink.
+                vec3 v7cool = mix(${colorVar}, vec3(v7lum) * vec3(0.50, 0.80, 1.34), 0.90) * 0.86
+                  + vec3(0.010, 0.032, 0.085);
+                float v7pink = smoothstep(0.12, 0.35, min(${colorVar}.r - ${colorVar}.g, ${colorVar}.b - ${colorVar}.g) / (v7lum + 0.03));
+                ${colorVar} = mix(${colorVar}, v7cool, clamp(v7drainK * 0.95 * v7dew, 0.0, 0.88) * (1.0 - v7pink));
               }
 
               // 2) Delicate gliding motion-telegraph ribbon showing where moving cloud/object shadows arrive in 2s!
