@@ -774,3 +774,27 @@ html.touch #tutObj.tappable {
   pointer-events: auto;
   cursor: pointer;
 }
+
+/* Sentinel v8.0.0-fb3b7da: phone portrait — the build stamp sat under the two-line sundial event
+   line (#evLine ends ~135px, x >= 174). Drop the stamp below it on one compact line and shift the
+   Graphics label down to match (the Restart/Gfx/Menu row starts at x 182, so both stay left of it). */
+@media (orientation: portrait) {
+  html.touch #ver {
+    top: calc(140px + env(safe-area-inset-top));
+    font-size: 11px;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+    max-width: calc(100vw - 28px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  html.touch #qual {
+    top: calc(158px + env(safe-area-inset-top));
+    max-width: min(150px, 40vw);
+  }
+
+  html.touch #evLine {
+    font-size: 13px;
+  }
+}

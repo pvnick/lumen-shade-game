@@ -1,7 +1,8 @@
 // Phone/touch regression (Sentinel v8.0.0-34f7024 #2-#4): on emulated touch phones (390x844 portrait and
 // 844x390 landscape) the Dash button exists, is visible, does not overlap other touch controls and triggers a
 // Luminous Dash; visible copy carries no keyboard/mouse wording; and in landscape the tutorial objective box
-// does not overlap the "Graphics" label. Exit 1 on any failure.
+// does not overlap the "Graphics" label; the build stamp and Graphics label clear the sundial event line and
+// the Restart/Gfx/Menu row. Exit 1 on any failure.
 // Usage: node scripts/phone-touch.mjs [--json=out.json] [--shots=dir]
 import fs from 'node:fs';
 import path from 'node:path';
@@ -42,7 +43,7 @@ try {
     const lay = await page.evaluate(() => {
       const box = (id) => { const e = document.getElementById(id); if (!e) return null; const cs = getComputedStyle(e); const b = e.getBoundingClientRect();
         return cs.display === 'none' || cs.visibility === 'hidden' || e.classList.contains('hidden') || b.width === 0 ? null : { x: b.left, y: b.top, r: b.right, b: b.bottom }; };
-      const ids = ['tDash', 'tJump', 'tSprint', 'tUse', 'tRest', 'stick', 'tMenu', 'qual', 'tutObj', 'ver', 'dist'];
+      const ids = ['tDash', 'tJump', 'tSprint', 'tUse', 'tRest', 'stick', 'tMenu', 'tQual', 'tRestart', 'qual', 'tutObj', 'ver', 'dist', 'evLine', 'clock'];
       const o = {}; for (const id of ids) o[id] = box(id); return o;
     });
     r.layout = lay;
@@ -51,6 +52,10 @@ try {
     for (const o of ['tJump', 'tSprint', 'tUse', 'tRest', 'stick', 'tMenu']) if (hit(lay.tDash, lay[o])) r.fails.push(`tDash overlaps ${o}`);
     if (hit(lay.tutObj, lay.qual)) r.fails.push('tutObj overlaps Graphics label (#qual)');
     if (hit(lay.tutObj, lay.ver)) r.fails.push('tutObj overlaps #ver');
+    // build stamp (#ver) and Graphics label must stay clear of the sundial event line and the top button row
+    for (const o of ['evLine', 'clock', 'qual', 'tRestart', 'tQual', 'tMenu']) if (hit(lay.ver, lay[o])) r.fails.push(`#ver overlaps ${o}`);
+    for (const o of ['evLine', 'tRestart', 'tQual', 'tMenu']) if (hit(lay.qual, lay[o])) r.fails.push(`#qual overlaps ${o}`);
+    if (!lay.ver) r.fails.push('#ver (build stamp) not visible');
     // tap Dash -> a Luminous Dash starts on the next sim steps
     if (lay.tDash) {
       await page.evaluate(() => { const G = window.__game; G.meter = 100; G.yaw = Math.PI; });
