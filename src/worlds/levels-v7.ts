@@ -9,6 +9,7 @@ import { createPuzzleSystem, type PuzzleTrialSpec } from '../v7/puzzles.js';
 import { buildWorld as buildFirstLightWorld, L1_THEME } from './L1/first-light.world.js';
 import { L1_SPEC } from './L1/L1-data.js';
 import { buildL1Fence } from './L1/l1-fence.js';
+import { buildL1EndDressing } from './L1/l1-ends.js';
 
 function findDescendantByName(root: TransformNode | null | undefined, name: string): TransformNode | null {
   if (!root) return null;
@@ -573,6 +574,8 @@ export const L1_FIRST_LIGHT: LevelDef = {
 
     // Phone pass item 7: brown fence along both long sides of the play space (solid, no shade)
     buildL1Fence(K, w, L1_WALKABLE_POLY, { OX, OZ }, gAt);
+    // Set dressing for the open south (start) and north (exit) ends of the fence: visual only, no collision
+    buildL1EndDressing(K, w, { OX, OZ }, gAt);
 
     // Interactables & Systematic Optical Trials (3 escalating puzzles!)
     w.inter = w.inter || [];
