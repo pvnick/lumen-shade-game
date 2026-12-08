@@ -65,7 +65,7 @@ const AUDIO_KEYS = new Set<keyof TuneValues>(['masterVolume', 'musicVolume', 'am
 const STORE_KEY = 'lumenFeelTuner';
 
 const CSS = `
-#feelTuner{position:fixed;top:10px;right:10px;z-index:9999;width:330px;max-height:calc(100vh - 20px);overflow:auto;
+#feelTuner{position:fixed;top:10px;right:10px;z-index:9999;box-sizing:border-box;width:354px;max-height:calc(100vh - 20px);overflow:auto;
   background:rgba(250,244,252,.94);color:#3a3550;border:1px solid #d9c9ea;border-radius:14px;
   box-shadow:0 8px 28px rgba(60,40,90,.25);font:12px/1.35 system-ui,-apple-system,Segoe UI,sans-serif;padding:10px 12px}
 #feelTuner.hidden{display:none}
@@ -282,6 +282,8 @@ export function installFeelTuner(host: FeelTunerHost): void {
   const setOpen = (open: boolean) => {
     root.classList.toggle('hidden', !open);
     (window as any).__feelTuner.open = open;
+    // a locked pointer would swallow clicks on the sliders and buttons
+    if (open && document.pointerLockElement) document.exitPointerLock?.();
   };
   (window as any).__feelTuner = {
     open: false,

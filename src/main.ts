@@ -1390,6 +1390,8 @@ function hideCard(silent = false): void {
 
 function lockPointer(): void {
   if (isTouch || !canvas.requestPointerLock || params.has('autoplay')) return;
+  // preview: keep the cursor free while the Feel Tuner is open so its controls stay clickable
+  if (__LUMEN_PREVIEW__ && (window as any).__feelTuner?.open) return;
   try {
     const r: any = canvas.requestPointerLock();
     if (r && r.catch) r.catch(() => {});
