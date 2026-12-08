@@ -508,7 +508,7 @@ export function buildMergedDressing(
   const instMat = new Matrix();
 
   for (const pl of placedList) {
-    // Route all Tree_Oak_* nodes to glitch-free sculpted 3D SotC oaks (zero alpha-card flicker or torn LOD1 trunks)
+    // Route all Tree_Oak_* nodes to glitch-free sculpted 3D oaks (zero alpha-card flicker or torn LOD1 trunks)
     if (pl.node.startsWith('Tree_Oak')) {
       const scVal = (pl.s ?? 1) * 1.12;
       oakPlacements.push({

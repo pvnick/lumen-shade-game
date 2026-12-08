@@ -154,7 +154,7 @@ function makeCrossedTuftGeometry(): VertexData {
   const col: number[] = [];
   const uvs: number[] = [];
   const idx: number[] = [];
-  // Sun-bleached golden-sage steppe blades (Shadow-of-the-Colossus aesthetic)
+  // Sun-bleached golden-sage steppe blades (dawn-meadow aesthetic)
   const cBot: [number, number, number, number] = [0.46, 0.48, 0.34, 1.0];
   const cTip: [number, number, number, number] = [0.80, 0.78, 0.56, 1.0];
 

@@ -1005,7 +1005,7 @@ function updateSky(): { isDay: boolean; f: number; dayAmt: number } {
   tmpC.set(0.78, 0.7, 0.9).scaleToRef(0.2 + 0.8 * dayAmt, tmpC);
   Color3.LerpToRef(scene.fogColor, tmpC, 0.18, scene.fogColor);
 
-  // Babylon DirectionalLight & HemisphericLight (calibrated for crisp, rich SotC sunlit-vs-shade contrast)
+  // Babylon DirectionalLight & HemisphericLight (calibrated for crisp, rich sunlit-vs-shade contrast)
   sunLight.intensity = 3.55 * smooth(0.02, 0.15, el) * (th ? (th.sun ?? 1) : 1);
   sunLight.diffuse.set(1.0, 0.88 - dusk * 0.25, 0.68 - dusk * 0.3);
   sunLight.specular.copyFrom(sunLight.diffuse);

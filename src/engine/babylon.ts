@@ -1,5 +1,5 @@
 // Babylon.js 9.x Engine, Scene, Camera, Lights, Soft PCF Shadows, Procedural IBL Environment,
-// SSAO2 Contact Occlusion, and Built-In DefaultRenderingPipeline (ACES, Dreamy SotC Bloom, ColorCurves, Vignette, Grain).
+// SSAO2 Contact Occlusion, and Built-In DefaultRenderingPipeline (ACES, Dreamy Bloom, ColorCurves, Vignette, Grain).
 import { Engine } from '@babylonjs/core/Engines/engine';
 import { Scene } from '@babylonjs/core/scene';
 import { UniversalCamera } from '@babylonjs/core/Cameras/universalCamera';
@@ -28,7 +28,7 @@ import { TUNE } from '../core/tune.js';
 import { MOBILE_PRESET } from '../ui/touch.js';
 import type { QualityTier } from '../types/index.js';
 
-// Dreamy Shadow of the Colossus (PS2 / Team ICO) halation bloom tuning
+// Dreamy halation bloom tuning
 export const BLOOM_STR = 0.46;
 export const BLOOM_RAD = 0.68;
 export const BLOOM_THR = 0.84;
@@ -157,13 +157,13 @@ export function createBabylonContext(canvas: HTMLCanvasElement, initialQuality: 
   scene.environmentTexture = createSotcEnvironmentTexture(scene, 32);
   scene.environmentIntensity = 0.22;
 
-  // Misty Forbidden Lands linear aerial haze (tuned per-act in acts.ts)
+  // Misty linear aerial haze (tuned per-act in acts.ts)
   scene.fogMode = Scene.FOGMODE_LINEAR;
   scene.fogColor = new Color3(0xdc / 255, 0xd8 / 255, 0xcc / 255);
   scene.fogStart = 58;
   scene.fogEnd = 260;
 
-  // Built-in Babylon ACES Filmic Tone Mapping + SotC ColorCurves + Vignette
+  // Built-in Babylon ACES Filmic Tone Mapping + ColorCurves + Vignette
   const imgCfg = scene.imageProcessingConfiguration;
   imgCfg.toneMappingEnabled = true;
   imgCfg.toneMappingType = ImageProcessingConfiguration.TONEMAPPING_ACES;
@@ -171,7 +171,7 @@ export function createBabylonContext(canvas: HTMLCanvasElement, initialQuality: 
   imgCfg.contrast = 1.10;
 
   const curves = new ColorCurves();
-  // Shadow of the Colossus bleached ochre-ivory sunlit haze & cool misty slate shadows
+  // bleached ochre-ivory sunlit haze & cool misty slate shadows
   curves.globalSaturation = -22;
   curves.highlightsHue = 40;
   curves.highlightsDensity = 24;
@@ -333,7 +333,7 @@ export function createBabylonContext(canvas: HTMLCanvasElement, initialQuality: 
       pipeline.imageProcessing.vignetteBlendMode = ImageProcessingConfiguration.VIGNETTEMODE_MULTIPLY;
       pipeline.imageProcessing.vignetteStretch = 0.35;
 
-      // Soft dreamy Shadow-of-the-Colossus halation bloom
+      // Soft dreamy halation bloom
       baseBloomWeight = isHigh ? BLOOM_STR : Math.max(MOBILE_PRESET.bloom.strength, 0.34);
       pipeline.bloomEnabled = true;
       pipeline.bloomThreshold = isHigh ? BLOOM_THR : 0.86;

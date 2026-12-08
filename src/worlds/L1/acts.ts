@@ -43,7 +43,7 @@ export const L1_ACTS_SPEC: Readonly<Record<string, ActBeatSpec>> = Object.freeze
     id: 'b1_dawn',
     act: 1,
     name: 'Act 1 · Dawn Meadow',
-    // Dreamy Shadow-of-the-Colossus Forbidden Lands sunlit mist
+    // Dreamy sunlit mist
     skyTop: 0x6f8fa8,
     skyHor: 0xf4e8d2,
     skyMix: 0.62,
@@ -142,7 +142,7 @@ export const L1_ACTS_SPEC: Readonly<Record<string, ActBeatSpec>> = Object.freeze
     id: 'b6_relight_resolve',
     act: 3,
     name: 'Act 3 · Relight Resolve',
-    // Radiant bleached golden-ivory sunrise breaking through the Forbidden Lands mist
+    // Radiant bleached golden-ivory sunrise breaking through the valley mist
     skyTop: 0x7698b2,
     skyHor: 0xfaf0da,
     skyMix: 0.60,

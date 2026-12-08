@@ -100,7 +100,7 @@ export const L1_WATER_EDGES = [
   },
 ];
 
-// Dreamy Shadow-of-the-Colossus Forbidden Lands lighting theme for L1 (Act 1 baseline, graded by acts.ts)
+// Dreamy lighting theme for L1 (Act 1 baseline, graded by acts.ts)
 export const L1_THEME = Object.freeze({
   skyTop: 0x6f8fa8,
   skyHor: 0xf4e8d2,
@@ -386,7 +386,7 @@ function buildFirstBloomBeacon(scene: Scene, gx: number, gy: number, gz: number,
 
   const haloMat = new StandardMaterial('FirstBloomHaloMat', scene);
   haloMat.disableLighting = true;
-  // Soft ethereal SotC shrine beam piercing the misty sky
+  // Soft ethereal shrine beam piercing the misty sky
   haloMat.emissiveColor = hexToColor3(0xffeec0);
   haloMat.alpha = quality === 'low' ? 0.10 : 0.14;
   haloMat.disableDepthWrite = true;

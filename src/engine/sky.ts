@@ -69,7 +69,7 @@ void main(void) {
   col += (vec3(0.15, 0.75, 0.6) + vec3(0.5, 0.15, 0.6) * (0.5 + 0.5 * sin(d.x * 4.0 + uTime * 0.03)))
     * band * uNight * 0.22;
 
-  // Dreamy misty horizon veil (Shadow-of-the-Colossus luminous aerial haze)
+  // Dreamy misty horizon veil (luminous aerial haze)
   float horHaze = pow(1.0 - clamp(h, 0.0, 1.0), 3.6);
   col = mix(col, uHor * 1.12, horHaze * 0.42 * (1.0 - uNight * 0.75));
 

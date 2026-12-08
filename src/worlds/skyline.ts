@@ -108,7 +108,7 @@ export const SKYLINE_PRESETS: Record<string, SkylinePreset> = {
         fogBlend: 0.44,
       },
       {
-        // Far misty Forbidden Lands ridge
+        // Far misty ridge
         radius: 405,
         segments: 84,
         baseY: -16,

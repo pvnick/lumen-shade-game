@@ -1366,7 +1366,7 @@ export class WaterRipplePlugin extends MaterialPluginBase {
               finalColor.rgb = mix(finalColor.rgb, vec3(0.86, 0.90, 0.88), 0.62);
               finalColor.a = clamp(_wedge * (0.58 + 0.48 * _wn), 0.0, 0.94);
             } else {
-              // Dreamy SotC sky Fresnel reflection + sunlit ripple glints
+              // Dreamy sky Fresnel reflection + sunlit ripple glints
               vec3 _wV = normalize(vEyePosition.xyz - vPositionW);
               float _wFr = pow(1.0 - max(dot(normalW, _wV), 0.0), 2.8);
               vec3 _wSky = vec3(0.84, 0.85, 0.80);

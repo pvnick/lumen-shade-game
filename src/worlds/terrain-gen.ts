@@ -93,7 +93,7 @@ export const BIOME_PRESETS: Record<string, BiomePreset> = {
     tileScale: 0.14,         // world metres -> UV (~7.1 m per tile, zero moire)
     pathTileScale: 0.17,     // ~5.9 m per tile on path/flagstone
     bankTileScale: 0.18,     // ~5.5 m per tile on steep banks
-    albedoLift: 1.14,        // sun-bleached Shadow-of-the-Colossus Forbidden Lands steppe calibration
+    albedoLift: 1.14,        // sun-bleached steppe calibration
     meadowTint: 0xe2dec4,    // sun-bleached dry sage-ochre steppe grass
     pathTint: 0xede4d0,      // dusty pale sandy trail
     flagTint: 0xe6e1d6,      // chalky ancient weathered shrine limestone

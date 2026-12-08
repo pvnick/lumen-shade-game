@@ -1,7 +1,7 @@
 // Glitch-free sculpted 3D Oak Trees & 3D Pink-Flowering Bushes for Lumen (Babylon.js + TypeScript).
 // Uses solid outward-facing PBR geometry + ThinInstances (2 draw calls for ALL trees, 2 for ALL bushes):
 //   - Zero alpha-sorting glitches, zero torn LOD1 trunks, zero z-fighting leaf cards
-//   - Weathered Shadow-of-the-Colossus sage-olive foliage & antique dusty-rose / sakura pink blossoms
+//   - Weathered sage-olive foliage & antique dusty-rose / sakura pink blossoms
 //   - Subtle wind sway ONLY on foliage crowns (never trunks or rocks)
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
@@ -118,7 +118,7 @@ function buildOakPrototype(seed: number, highDetail: boolean): { bark: VertexDat
   crownTips.push([0, 5.55, 0, 1.85]);
   crownTips.push([(r() - 0.5) * 0.8, 5.95, (r() - 0.5) * 0.8, 1.45]);
 
-  // Sculpted matte SotC sage-olive foliage lobes with sunlit ochre tips & cool shadowed bottoms
+  // Sculpted matte sage-olive foliage lobes with sunlit ochre tips & cool shadowed bottoms
   const subdiv = highDetail ? 2 : 1;
   for (const [cx, cy, cz, rad] of crownTips) {
     const lobe = icoVD(rad, subdiv);

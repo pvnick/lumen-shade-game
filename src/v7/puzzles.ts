@@ -287,7 +287,7 @@ export function createPuzzleSystem(
   const group = new TransformNode('PuzzleSystem', scene);
   group.parent = w.group;
 
-  // Shared sculpted stone & bronze materials (dreamy SotC ancient ruins palette)
+  // Shared sculpted stone & bronze materials (dreamy ancient ruins palette)
   const stoneMat = K.M(0x7c7b74, { roughness: 0.9, metalness: 0.05 });
   const darkStoneMat = K.M(0x4d4e56, { roughness: 0.88, metalness: 0.08 });
   const bronzeMat = K.M(0x9a7d48, { roughness: 0.42, metalness: 0.65 });
