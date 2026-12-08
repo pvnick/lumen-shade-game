@@ -765,3 +765,103 @@ html.touch #tutStuck { font-size: 12.5px; }
   html.touch #tutSub { bottom: calc(14px + env(safe-area-inset-bottom)); max-width: 52vw; }
   html.touch #tutStuck { top: calc(8px + env(safe-area-inset-top)); max-width: 46vw; }
 }
+
+/* ==========================================================================================
+   Phone pass item 1 (Paul, Dec 2026): less clutter, more game. Essentials only, smaller, pushed
+   to the edges; secondary info (stamp, graphics label, distance, music, Restart, Gfx) lives in a
+   tap-to-expand tray behind the "⋯" button; touch controls are smaller and translucent.
+   ========================================================================================== */
+html.touch #meterWrap { left: calc(12px + env(safe-area-inset-left)); top: calc(10px + env(safe-area-inset-top)); }
+html.touch #meterLabel { display: none; }
+html.touch #meter { width: 112px; height: 6px; }
+html.touch #status { left: calc(12px + env(safe-area-inset-left)); top: calc(21px + env(safe-area-inset-top)); font-size: 10.5px; letter-spacing: 0.8px; opacity: 0.9; }
+
+html.touch #hudMore {
+  position: fixed; left: calc(10px + env(safe-area-inset-left)); top: calc(40px + env(safe-area-inset-top));
+  width: 30px; height: 24px; padding: 0; border-radius: 12px; font-size: 16px; line-height: 1; pointer-events: auto; z-index: 24;
+  background: rgba(20, 18, 34, 0.28); color: rgba(255, 255, 255, 0.82); border: 1px solid rgba(255, 255, 255, 0.28);
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+}
+html.touch.hudOpen #hudMore { background: rgba(255, 236, 180, 0.3); }
+html.touch #hudTray {
+  display: none; position: fixed; left: calc(10px + env(safe-area-inset-left)); top: calc(70px + env(safe-area-inset-top)); z-index: 24;
+  flex-direction: column; gap: 6px; padding: 8px 10px; border-radius: 12px; max-width: min(300px, 78vw); pointer-events: auto;
+  background: rgba(16, 14, 30, 0.74); border: 1px solid rgba(255, 255, 255, 0.16);
+}
+html.touch.hudOpen #hudTray { display: flex; }
+html.touch #hudTray #ver, html.touch #hudTray #qual, html.touch #hudTray #dist, html.touch #hudTray #music {
+  position: static; display: block; transform: none; left: auto; right: auto; top: auto; bottom: auto; max-width: none;
+  font-size: 11px; line-height: 1.3; opacity: 0.9; white-space: normal; overflow: visible; margin: 0; padding: 0; text-align: left;
+}
+html.touch #hudTray #music { display: flex; align-items: center; gap: 6px; background: none; }
+html.touch #hudTray .trayRow { display: flex; gap: 6px; }
+html.touch #hudTray #tRestart, html.touch #hudTray #tQual {
+  position: static; height: 28px; min-width: 0; padding: 0 10px; font-size: 12px; border-radius: 14px;
+}
+html.touch #ver, html.touch #qual, html.touch #dist, html.touch #music { display: none; }
+html.touch #hudTray #ver, html.touch #hudTray #qual, html.touch #hudTray #dist { display: block; }
+
+html.touch #sunDial { right: calc(10px + env(safe-area-inset-right)); top: calc(6px + env(safe-area-inset-top)); width: 70px; }
+html.touch #sunDial svg { width: 70px; }
+html.touch #clock { font-size: 10px; }
+html.touch #evLine {
+  top: 50px; right: 0; font-size: 10.5px; line-height: 1.2; padding: 1px 7px; border-radius: 7px; white-space: nowrap;
+  max-width: 46vw; overflow: hidden; text-overflow: ellipsis; background: rgba(0, 0, 0, 0.26); text-shadow: 0 1px 2px #000;
+}
+html.touch #evilStage { transform: scale(0.8); transform-origin: top right; }
+
+html.touch #touch #tMenu {
+  top: calc(74px + env(safe-area-inset-top)); right: calc(10px + env(safe-area-inset-right));
+  height: 26px; min-width: 0; padding: 0 9px; font-size: 11.5px; border-radius: 13px;
+}
+
+/* objective: one compact line, dims after 6 s (tap for the tip) */
+html.touch #tutObj:not(.hidden) {
+  display: flex; left: calc(12px + env(safe-area-inset-left)); right: auto; top: calc(106px + env(safe-area-inset-top));
+  max-width: min(300px, calc(100vw - 24px)); padding: 3px 9px; transition: opacity 0.6s ease;
+  background: rgba(16, 14, 30, 0.32);
+}
+html.touch #tutObj .toStep { font-size: 9.5px; letter-spacing: 1px; }
+html.touch #tutObj .toText { font-size: 11.5px; }
+html.touch #tutObj.quiet { opacity: 0.5; }
+html.touch #tutObj.quiet .toStep { display: none; }
+html.touch #goalCallout { top: calc(152px + env(safe-area-inset-top)); font-size: 12px; padding: 4px 12px; }
+html.touch #lvlToast { top: calc(152px + env(safe-area-inset-top)); font-size: 12px; }
+
+html.touch #hudBottom { bottom: calc(200px + env(safe-area-inset-bottom)); max-width: 82vw; gap: 4px; }
+html.touch #prompt { font-size: 13px; padding: 4px 10px; background: rgba(16, 14, 30, 0.38); }
+html.touch #hint { font-size: 12.5px; }
+html.touch #lampArrowWrap { font-size: 12px; }
+
+/* smaller, translucent touch controls */
+html.touch #touch button, html.touch #stick {
+  background: rgba(255, 255, 255, 0.07); border: 1.2px solid rgba(255, 255, 255, 0.32); color: rgba(255, 255, 255, 0.85);
+  box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6); font-weight: 600;
+}
+html.touch #touch button.active { background: rgba(255, 240, 190, 0.26); border-color: rgba(255, 243, 176, 0.8); }
+html.touch #nub { background: radial-gradient(circle at 35% 35%, rgba(255, 250, 220, 0.6), rgba(158, 247, 255, 0.25)); box-shadow: none; }
+html.touch #stick { left: calc(16px + env(safe-area-inset-left)); bottom: calc(22px + env(safe-area-inset-bottom)); width: 104px; height: 104px; }
+html.touch #nub { left: 31px; top: 31px; width: 42px; height: 42px; }
+html.touch #tJump { right: calc(16px + env(safe-area-inset-right)); bottom: calc(22px + env(safe-area-inset-bottom)); width: 66px; height: 66px; font-size: 13px; }
+html.touch #tSprint { right: calc(22px + env(safe-area-inset-right)); bottom: calc(98px + env(safe-area-inset-bottom)); width: 52px; height: 52px; font-size: 11px; }
+html.touch #tRest { right: calc(94px + env(safe-area-inset-right)); bottom: calc(24px + env(safe-area-inset-bottom)); width: 50px; height: 50px; font-size: 11px; }
+html.touch #tUse { right: calc(90px + env(safe-area-inset-right)); bottom: calc(84px + env(safe-area-inset-bottom)); width: 50px; height: 50px; font-size: 11px; }
+html.touch #tutSub { bottom: calc(160px + env(safe-area-inset-bottom)); }
+
+@media (orientation: landscape) and (max-height: 540px) {
+  html.touch #tutObj:not(.hidden) {
+    left: calc(140px + env(safe-area-inset-left)); top: calc(8px + env(safe-area-inset-top));
+    max-width: calc(100vw - 140px - 200px - env(safe-area-inset-left) - env(safe-area-inset-right));
+  }
+  html.touch #touch #tMenu { top: calc(8px + env(safe-area-inset-top)); right: calc(92px + env(safe-area-inset-right)); }
+  html.touch #evLine { top: 50px; max-width: 30vw; }
+  html.touch #goalCallout, html.touch #lvlToast { top: calc(52px + env(safe-area-inset-top)); }
+  html.touch #hudTray { max-height: calc(100vh - 80px); overflow: auto; }
+  html.touch #hudBottom { bottom: calc(10px + env(safe-area-inset-bottom)); max-width: 46vw; }
+  html.touch #tutSub { bottom: calc(48px + env(safe-area-inset-bottom)); max-width: 50vw; }
+  html.touch #stick { left: calc(22px + env(safe-area-inset-left)); bottom: calc(16px + env(safe-area-inset-bottom)); }
+  html.touch #tJump { right: calc(18px + env(safe-area-inset-right)); bottom: calc(16px + env(safe-area-inset-bottom)); }
+  html.touch #tSprint { right: calc(24px + env(safe-area-inset-right)); bottom: calc(90px + env(safe-area-inset-bottom)); }
+  html.touch #tRest { right: calc(94px + env(safe-area-inset-right)); bottom: calc(18px + env(safe-area-inset-bottom)); }
+  html.touch #tUse { right: calc(94px + env(safe-area-inset-right)); bottom: calc(78px + env(safe-area-inset-bottom)); }
+}

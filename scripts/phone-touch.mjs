@@ -43,7 +43,7 @@ try {
     const lay = await page.evaluate(() => {
       const box = (id) => { const e = document.getElementById(id); if (!e) return null; const cs = getComputedStyle(e); const b = e.getBoundingClientRect();
         return cs.display === 'none' || cs.visibility === 'hidden' || e.classList.contains('hidden') || b.width === 0 ? null : { x: b.left, y: b.top, r: b.right, b: b.bottom }; };
-      const ids = ['tJump', 'tSprint', 'tUse', 'tRest', 'stick', 'tMenu', 'tQual', 'tRestart', 'qual', 'tutObj', 'ver', 'dist', 'evLine', 'clock'];
+      const ids = ['tJump', 'tSprint', 'tUse', 'tRest', 'stick', 'tMenu', 'tQual', 'tRestart', 'qual', 'tutObj', 'ver', 'dist', 'evLine', 'clock', 'hudMore', 'sunDial', 'meterWrap'];
       const o = {}; for (const id of ids) o[id] = box(id); return o;
     });
     r.layout = lay;
@@ -55,10 +55,37 @@ try {
     for (const o of ['tJump', 'tSprint', 'tUse', 'tRest']) if (!lay[o]) r.fails.push(`${o} not visible`);
     if (hit(lay.tutObj, lay.qual)) r.fails.push('tutObj overlaps Graphics label (#qual)');
     if (hit(lay.tutObj, lay.ver)) r.fails.push('tutObj overlaps #ver');
+    for (const o of ['tMenu', 'hudMore', 'sunDial', 'evLine', 'meterWrap']) if (hit(lay.tutObj, lay[o])) r.fails.push(`tutObj overlaps ${o}`);
     // build stamp (#ver) and Graphics label must stay clear of the sundial event line and the top button row
     for (const o of ['evLine', 'clock', 'qual', 'tRestart', 'tQual', 'tMenu']) if (hit(lay.ver, lay[o])) r.fails.push(`#ver overlaps ${o}`);
     for (const o of ['evLine', 'tRestart', 'tQual', 'tMenu']) if (hit(lay.qual, lay[o])) r.fails.push(`#qual overlaps ${o}`);
-    if (!lay.ver) r.fails.push('#ver (build stamp) not visible');
+    // Phone pass item 1: the stamp, Graphics label, distance, music, Restart and Gfx collapse into the "⋯" tray;
+    // the stamp must stay one tap away for QA, and the always-on HUD must stay small
+    r.hudCoverage = await page.evaluate(() => {
+      const ids = ['meterWrap', 'status', 'sunDial', 'evLine', 'tutObj', 'goalCallout', 'hudBottom', 'dist', 'qual', 'ver', 'music', 'tMenu', 'tQual', 'tRestart', 'hudMore', 'stick', 'tJump', 'tSprint', 'tUse', 'tRest'];
+      let a = 0;
+      for (const id of ids) { const e = document.getElementById(id); if (!e) continue; const cs = getComputedStyle(e); const b = e.getBoundingClientRect();
+        if (cs.display === 'none' || cs.visibility === 'hidden' || e.classList.contains('hidden') || !b.width || !e.offsetParent && cs.position !== 'fixed') continue; a += b.width * b.height; }
+      return +(100 * a / (innerWidth * innerHeight)).toFixed(1);
+    });
+    if (lay.ver) r.fails.push('#ver should sit in the collapsed tray, not on the play screen');
+    const more = await page.evaluate(() => { const b = document.getElementById('hudMore')?.getBoundingClientRect(); return b && b.width ? { x: b.left + b.width / 2, y: b.top + b.height / 2 } : null; });
+    if (!more) r.fails.push('no "⋯" tray button (#hudMore)');
+    else {
+      await page.touchscreen.tap(more.x, more.y);
+      await new Promise((s) => setTimeout(s, 250));
+      r.tray = await page.evaluate(() => {
+        const box = (id) => { const e = document.getElementById(id); if (!e) return null; const cs = getComputedStyle(e); const b = e.getBoundingClientRect();
+          return cs.display === 'none' || cs.visibility === 'hidden' || b.width === 0 ? null : { x: b.left, y: b.top, r: b.right, b: b.bottom, text: (e.textContent || '').slice(0, 80) }; };
+        return { ver: box('ver'), qual: box('qual'), tRestart: box('tRestart'), tQual: box('tQual') };
+      });
+      if (!r.tray.ver || !/v\d+\.\d+\.\d+ · \w+/.test(r.tray.ver.text)) r.fails.push(`tray does not show the build stamp (${JSON.stringify(r.tray.ver)})`);
+      else if (r.tray.ver.r > v.width || r.tray.ver.b > v.height) r.fails.push('tray stamp off-screen');
+      if (!r.tray.tRestart || !r.tray.tQual) r.fails.push('tray lacks Restart / Gfx');
+      await page.touchscreen.tap(more.x, more.y);
+      await new Promise((s) => setTimeout(s, 150));
+    }
+    if (r.hudCoverage > 20) r.fails.push(`HUD covers ${r.hudCoverage}% of the screen (cap 20%; a59ff0b was ~31-33% plus an ~18% tutorial box)`);
     // portrait: with the tutorial toast closed, the objective shows and clears the goal pill, HUD labels and controls
     if (v.height > v.width) {
       const dm = await page.evaluate(() => { const b = document.getElementById('trigPromptDismiss'); const p = document.getElementById('trigPrompt');
@@ -122,7 +149,7 @@ try {
     if (errs.length) r.fails.push(`${errs.length} page errors`);
     r.pass = r.fails.length === 0;
     results.push(r);
-    console.log(`[phone] ${v.id}: ${r.pass ? 'PASS' : 'FAIL'} sprint=${r.sprinted} tip="${r.tipText.replace(/\s+/g, ' ').slice(0, 90)}" obj="${r.objText.replace(/\s+/g, ' ')}"`);
+    console.log(`[phone] ${v.id}: ${r.pass ? 'PASS' : 'FAIL'} hud=${r.hudCoverage}% sprint=${r.sprinted} tip="${r.tipText.replace(/\s+/g, ' ').slice(0, 90)}" obj="${r.objText.replace(/\s+/g, ' ')}"`);
     for (const f of r.fails) console.log('   FAIL', f);
     await page.close();
   }
@@ -132,5 +159,5 @@ try {
 }
 if (jsonArg) fs.writeFileSync(jsonArg, JSON.stringify(results, null, 2));
 const pass = results.length === VIEWS.length && results.every((r) => r.pass);
-console.log(`PHONE_SUMMARY ${JSON.stringify({ pass, views: results.map((r) => ({ view: r.view, pass: r.pass, fails: r.fails })) })}`);
+console.log(`PHONE_SUMMARY ${JSON.stringify({ pass, views: results.map((r) => ({ view: r.view, pass: r.pass, hudCoverage: r.hudCoverage, fails: r.fails })) })}`);
 process.exit(pass ? 0 : 1);

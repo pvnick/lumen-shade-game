@@ -285,6 +285,7 @@ let prevSw1 = 0;
 let prevT2Solved = 0;
 let prevT3Solved = 0;
 let lastTutObjKey = '';
+let tutObjChangedAt = 0;
 
 function showCurrentTutorialTip(): void {
   if (state !== 'play' || isIntroHold() || cardVisible() || W.def?.id !== 'v7-first-light') return;
@@ -408,8 +409,11 @@ function updateTutorialObjective(cardUp: boolean): void {
   const { step, html } = tutorialObjective();
   wrap.classList.remove('hidden');
   const key = `${step}|${html}`;
+  // phones: the objective dims to a quiet line 6 s after it changes (tap it for the tip)
+  wrap.classList.toggle('quiet', !!(touch.isTouch || isTouch) && performance.now() - tutObjChangedAt > 6000);
   if (key !== lastTutObjKey) {
     lastTutObjKey = key;
+    tutObjChangedAt = performance.now();
     const sEl = $('tutObjStep');
     const tEl = $('tutObjText');
     const onTouch = !!(touch.isTouch || isTouch);
@@ -714,7 +718,8 @@ function updateTutorialPresentation(dt: number, simDt: number, resting: boolean,
     const hw = (hintEl.offsetWidth || 200) / 2;
     const hh = hintEl.offsetHeight || 40;
     const x = clamp(pr.x, hw + 8, cw - hw - 8);
-    const y = clamp(pr.y, hh + 60, ch * 0.58);
+    // keep clear of the top HUD + goal pill (portrait ~190 px, landscape ~96 px) and of the touch controls
+    const y = clamp(pr.y, hh + (ch > cw ? 196 : 96), ch * 0.58);
     hintEl.style.left = `${x.toFixed(0)}px`;
     hintEl.style.top = `${y.toFixed(0)}px`;
     hintEl.classList.toggle('edge', edge || Math.abs(x - pr.x) > 2 || Math.abs(y - pr.y) > 2);
@@ -882,6 +887,50 @@ const ui = {
 const MODAL_IDS = ['start', 'levels', 'lvlCard', 'lvlDone', 'dead', 'win'];
 let touchHiddenReason: string | null = 'start';
 
+// Phone pass item 1: on touch screens the secondary HUD (build stamp, graphics label, distance line, music,
+// Restart and Gfx) collapses into a small tray behind a "⋯" button, so the game gets the screen.
+let hudTrayBuilt = false;
+let hudTrayTimer = 0;
+function ensureHudTray(): void {
+  if (hudTrayBuilt) return;
+  const hud = $('hud');
+  if (!hud) return;
+  hudTrayBuilt = true;
+  const more = document.createElement('button');
+  more.id = 'hudMore';
+  more.type = 'button';
+  more.textContent = '⋯';
+  more.title = 'Build stamp, graphics, restart, music';
+  more.setAttribute('aria-label', 'More: build stamp, graphics, restart, music');
+  const tray = document.createElement('div');
+  tray.id = 'hudTray';
+  for (const id of ['ver', 'qual', 'dist', 'music']) {
+    const e = $(id);
+    if (e) tray.appendChild(e);
+  }
+  const row = document.createElement('div');
+  row.className = 'trayRow';
+  for (const id of ['tRestart', 'tQual']) {
+    const e = $(id);
+    if (e) row.appendChild(e);
+  }
+  tray.appendChild(row);
+  hud.append(more, tray);
+  const root = document.documentElement;
+  const setOpen = (open: boolean) => {
+    root.classList.toggle('hudOpen', open);
+    clearTimeout(hudTrayTimer);
+    if (open) hudTrayTimer = window.setTimeout(() => root.classList.remove('hudOpen'), 9000);
+  };
+  for (const ev of ['pointerdown', 'touchstart', 'mousedown']) more.addEventListener(ev, (e) => e.stopPropagation(), { passive: true });
+  more.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setOpen(!root.classList.contains('hudOpen'));
+  });
+  for (const ev of ['pointerdown', 'touchstart']) tray.addEventListener(ev, () => setOpen(true), { passive: true });
+}
+
 function updateTouchVisibility(): void {
   let reason: string | null = null;
   for (const id of MODAL_IDS) {
@@ -908,6 +957,7 @@ function updateTouchVisibility(): void {
   } else {
     if (elT) elT.classList.remove('hidden');
   }
+  if (activeTouch) ensureHudTray();
 }
 
 if (typeof MutationObserver !== 'undefined') {
@@ -2069,9 +2119,12 @@ function updateTelegraphs(dt: number): void {
       const lampTxt = waiting
         ? sunSkip ? 'skipping ⏩' : 'waiting ⏩'
         : nearLamp(P.pos) ? `${L.actL} ${L.rest} to wait` : 'sprint past shade';
-      el.textContent = touchCopy(inAnti
-        ? `${patName} · Sun ${rem}s (dodge shade!) · ${lampTxt}`
-        : `${patName} · Anti-Sun ${rem}s · ${lampTxt}`);
+      // phones get the essentials only (phone pass item 1): which sun is next and when
+      el.textContent = touch.isTouch || isTouch
+        ? waiting ? `${inAnti ? '☀' : '☾'} ${rem}s · ${sunSkip ? 'skipping' : 'waiting'}` : inAnti ? `☀ Sun in ${rem}s` : `☾ Anti-Sun in ${rem}s`
+        : touchCopy(inAnti
+          ? `${patName} · Sun ${rem}s (dodge shade!) · ${lampTxt}`
+          : `${patName} · Anti-Sun ${rem}s · ${lampTxt}`);
       el.className = inAnti || rem <= 4 ? 'soon' : '';
     } else if (nextGo && W.def && state === 'play') {
       const L = ctl();
