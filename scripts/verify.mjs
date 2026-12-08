@@ -100,13 +100,23 @@ if (build.ok) {
   status.phone = { pass: false, skipped: true };
 }
 
+// 3d. Variant runtime: each exposed ?variant= really changes the running level's timing / rules,
+//     the Feel Tuner shows those values, and the on-screen stamp names the variant
+if (build.ok) {
+  const vr = await step('variant-runtime', process.execPath, ['scripts/variant-runtime.mjs'], { tail: 12 });
+  const vm = /VARIANT_SUMMARY (.*)/.exec(vr.out);
+  status.variants = { pass: vr.ok, ...(vm ? JSON.parse(vm[1]) : {}) };
+} else {
+  status.variants = { pass: false, skipped: true };
+}
+
 // 4. Assets & web budgets
 const as = await step('assets', process.execPath, ['scripts/check-assets.mjs'], { tail: 20 });
 const am = /ASSETS_SUMMARY (.*)/.exec(as.out);
 status.assets = { pass: as.ok, ...(am ? JSON.parse(am[1]) : {}) };
 
 // 5. Exit summary
-const pass = status.branch.pass && status.build.pass && status.solver.pass && status.phone.pass && status.assets.pass;
+const pass = status.branch.pass && status.build.pass && status.solver.pass && status.phone.pass && status.variants.pass && status.assets.pass;
 status.seconds = Math.round((Date.now() - t0) / 1000);
 console.log('\n```json\n' + JSON.stringify(status, null, 2) + '\n```');
 console.log('VERIFY_STATUS ' + JSON.stringify(status));

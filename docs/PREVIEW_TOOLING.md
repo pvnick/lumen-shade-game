@@ -46,7 +46,10 @@ level or config data and re-runs `npm run verify`.
 ## `?variant=default|a|b|c`
 The dropdown at the top of the tuner reloads with `?variant=` and keeps `tune=1`. Each slot is a solver-verified Level 1
 timing/rules override from `levels/level1_variants/exposed.json`. `?variantSpec=<json>` is a preview-only hook the solver
-uses to test candidates that are not exposed yet. `__game.variant` reports the active slot.
+uses to test candidates that are not exposed yet. `__game.variant` reports the active slot. The overrides apply to the running level, not only the
+solver: the tuner shows a read-only line with the live Day/Night/Start and drain/refill rates, `__game.variantRuntime()`
+returns the same values, and the on-screen stamp gains `· var A|B|C` for a non-default slot. `scripts/variant-runtime.mjs`
+(part of `npm run verify`) fails if any exposed slot's runtime values match default or the tuner/stamp don't show them.
 
 ## Build stamp
 `scripts/build-info.mjs` injects the version, commit, UTC build time, and channel through esbuild `define`. A tree with uncommitted

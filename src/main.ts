@@ -113,7 +113,9 @@ addEventListener('keydown', earlyKeyDown);
 
 // Stamp version immediately
 function stampVersion(): void {
-  const stamp = LUMEN_STAMP;
+  // preview builds tag a non-default ?variant= on the on-screen stamp so testers can tell runs apart
+  const vid = __LUMEN_PREVIEW__ ? activeVariantId() : 'default';
+  const stamp = vid === 'default' ? LUMEN_STAMP : `${LUMEN_STAMP} · var ${vid.replace(/^spec:/, '').toUpperCase()}`;
   for (const id of ['ver', 'verStart', 'verLevels', 'verDone']) {
     const el = $(id);
     if (el) el.textContent = stamp;
@@ -142,7 +144,10 @@ const VALE_STUB: LevelDef = {
   reset: () => {},
 };
 // Preview builds only: `?variant=a|b|c` swaps in a solver-verified Level 1 timing variant.
-if (__LUMEN_PREVIEW__) applyLevelVariant(V7_LEVELS[0]);
+if (__LUMEN_PREVIEW__) {
+  applyLevelVariant(V7_LEVELS[0]);
+  stampVersion();
+}
 const LEVELS: LevelDef[] = [VALE_STUB, ...V7_LEVELS];
 const BASE_LEVEL_COUNT = LEVELS.length;
 const MENU_ORDER = LEVELS.map((_, i) => i).slice(1, BASE_LEVEL_COUNT);
@@ -3840,10 +3845,25 @@ gameApi.v7 = {
 // Preview-only Feel Tuner (`?tune=1` or backtick). Compiled out of release builds (LUMEN_PREVIEW = false).
 if (__LUMEN_PREVIEW__) {
   (gameApi as any).variant = activeVariantId();
+  // Live Level 1 timing / rule values the running world uses (the variant overrides land here)
+  const levelValues = () => {
+    const w: any = W && W !== W0 ? W : null;
+    const d: any = LEVELS[1];
+    return {
+      slot: activeVariantId(),
+      live: !!w,
+      day: w ? w.day : d.day ?? 160,
+      night: w ? w.night : d.night ?? 40,
+      startF: w ? w.startF : d.startF ?? 0.08,
+      rules: { ...((w ? w.rules : d.rules) || {}) },
+    };
+  };
+  (gameApi as any).variantRuntime = levelValues;
   import('./ui/feel-tuner.js')
     .then((m) =>
       m.installFeelTuner({
         variant: activeVariantId(),
+        levelValues,
         respawn: () => {
           if (state !== 'play') return false;
           respawn();

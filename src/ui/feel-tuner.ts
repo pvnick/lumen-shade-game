@@ -6,8 +6,19 @@ import { exposedVariants, VARIANT_SLOTS } from '../core/preview.js';
 import { LUMEN_STAMP } from '../core/version.js';
 import { ATMO_PRESETS } from '../worlds/L1/atmosphere.js';
 
+export interface LevelValues {
+  slot: string;
+  live: boolean;
+  day: number;
+  night: number;
+  startF: number;
+  rules: Record<string, number>;
+}
+
 export interface FeelTunerHost {
   variant: string;
+  /** live Level 1 timing / rule values (reflect the active ?variant= overrides) */
+  levelValues?: () => LevelValues;
   respawn: () => boolean;
   jumpToStage: (stage: 1 | 2 | 3) => boolean;
   applyAudio: () => void;
@@ -111,6 +122,7 @@ const CSS = `
 #feelTuner .ftBtns{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
 #feelTuner .ftVar{display:flex;gap:6px;align-items:center}
 #feelTuner .ftNote{font-size:10px;color:#8a7fa3;margin-top:3px}
+#feelTuner .ftVarVals{font-size:10.5px;color:#d9cdf2;margin-top:3px;font-variant-numeric:tabular-nums}
 #feelTuner textarea{width:100%;height:70px;font:10px ui-monospace,monospace;margin-top:6px;display:none}
 `;
 
@@ -202,6 +214,23 @@ export function installFeelTuner(host: FeelTunerHost): void {
   const spec = host.variant !== 'default' ? vars[host.variant] : null;
   vNote.textContent = spec ? spec.note || '' : 'Switching reloads Level 1 with that solver-verified variant (tuned values carry over).';
   root.appendChild(vNote);
+  // Read-only: the timing and rule values the running level actually uses (variant overrides included)
+  const vVals = document.createElement('div');
+  vVals.id = 'ftVarVals';
+  vVals.className = 'ftVarVals';
+  root.appendChild(vVals);
+  const fmtN = (n: unknown, dp = 1) => (typeof n === 'number' && isFinite(n) ? String(+n.toFixed(dp)) : '–');
+  const renderVals = () => {
+    if (!host.levelValues) return;
+    const v = host.levelValues();
+    const r = v.rules || {};
+    const txt =
+      `Variant ${v.slot}${v.live ? '' : ' (not started)'} · Day ${fmtN(v.day, 0)} s · Night ${fmtN(v.night, 0)} s · Start ${fmtN(v.startF, 2)}` +
+      ` · Shade −${fmtN(r.shade)}/s · Dapple −${fmtN(r.dapple)}/s · Night −${fmtN(r.night)}/s · Sun +${fmtN(r.sun)}/s`;
+    if (vVals.textContent !== txt) vVals.textContent = txt;
+  };
+  renderVals();
+  setInterval(renderVals, 1000);
 
   const rows: { def: SliderDef; input: HTMLInputElement | HTMLSelectElement; val: HTMLElement; row: HTMLElement }[] = [];
   const refresh = () => {
