@@ -39,7 +39,11 @@ if (!h.includes('<script type="module" src="main.js"></script>')) throw new Erro
 const web = h.replace('<script type="module" src="main.js"></script>', () => '<script type="module">' + js.replace(/<\/script>/g, '<\\/script>') + '</script>');
 const buildJson = JSON.stringify({ version: info.version, sha, builtAt, channel: 'preview', branch, worker: WORKER });
 
-const worker = `const HTML = ${JSON.stringify(web)};
+// Foto's GLB: the shared lumen-asset-foto Worker also backs LIVE, so the preview serves its own copy of game/assets/foto.glb
+// (bundled as a binary module) and never touches that shared asset Worker.
+fs.copyFileSync(path.join(game, 'assets', 'foto.glb'), path.join(out, 'foto.glb'));
+const worker = `import FOTO_GLB from './foto.glb';
+const HTML = ${JSON.stringify(web)};
 const BUILD = ${buildJson};
 export default { async fetch(request, env) { const u = new URL(request.url);
   if (u.pathname === '/build-info.json') return new Response(JSON.stringify(BUILD), { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
@@ -51,7 +55,7 @@ export default { async fetch(request, env) { const u = new URL(request.url);
   if (u.pathname.startsWith('/audio/music/')) return new Response('not found', { status: 404 });
   if (u.pathname.startsWith('/audio/ambience/') || u.pathname.startsWith('/audio/sfx/')) return env.ASSET_AUDIO.fetch(request);
   if (u.pathname.startsWith('/assets/v7/') || u.pathname.startsWith('/audio/v7/') || u.pathname.startsWith('/assets/worlds/tex/')) return env.ASSET_V7.fetch(request);
-  if (u.pathname === '/assets/foto.glb') return env.ASSET_FOTO.fetch(request);
+  if (u.pathname === '/assets/foto.glb') return new Response(FOTO_GLB, { headers: { 'content-type': 'model/gltf-binary', 'cache-control': 'no-cache' } });
   const AP = { 'lumen-trees-elder.glb': 'ASSET_FOREST', 'lumen-temple.glb': 'ASSET_FOREST', 'lumen-trees.glb': 'ASSET_NATURE',
     'lumen-foliage.glb': 'ASSET_NATURE', 'lumen-village.glb': 'ASSET_WORLD', 'lumen-mystic.glb': 'ASSET_WORLD' };
   if (u.pathname.startsWith('/assets/vines/')) return env.ASSET_FOREST.fetch(request);
@@ -71,6 +75,11 @@ main = "worker.js"
 compatibility_date = "2026-11-01"
 workers_dev = true
 preview_urls = false
+[[rules]]
+type = "Data"
+globs = ["**/*.glb"]
+fallthrough = true
+
 ${svc.map(([b, s]) => `[[services]]\nbinding = "${b}"\nservice = "${s}"\n`).join('\n')}`);
 console.log(`[deploy] built ${(worker.length / 1024 / 1024).toFixed(2)} MB worker for ${WORKER} @ ${sha} (${builtAt})`);
 if (dry) { console.log('[deploy] dry run: not deploying'); process.exit(0); }
