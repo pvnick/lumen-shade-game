@@ -433,7 +433,7 @@ export function evalBinarySuns(
   // across the valley floor toward right/west-south-west, rotating subtly as the suns cross the sky!
   const sweepAng = (200 - 22 * f) * D2R; // cos ≈ -0.94 (East->West), sin ≈ -0.34 (North->South)
   const sweepDir: [number, number] = [Math.cos(sweepAng), Math.sin(sweepAng)];
-  // 240 m wavelength over 26 s period => ~9.2 m/s creeping purple wavefront (outrunnable with Dash!)
+  // 240 m wavelength over 26 s period => ~9.2 m/s creeping purple wavefront (outrunnable at a sprint)
   const waveK = (Math.PI * 2) / 240;
 
   return {

@@ -436,8 +436,8 @@ export const L1_FIRST_LIGHT: LevelDef = {
       once: true,
       when: { zMin: 24, zMax: 42 },
       prompt: {
-        title: 'MOVEMENT · JUMP, DOUBLE-JUMP & DASH',
-        body: 'Press `Space` to leap **Meadow Brook** (hold for higher jumps, tap again mid-air to **double-jump**). Press `C` or `Right-Click` to **Luminous Dash** — free in sunlight and breaks creeping shade!',
+        title: 'MOVEMENT · JUMP, DOUBLE-JUMP & SPRINT',
+        body: 'Press `Space` to leap **Meadow Brook** (hold for higher jumps, tap again mid-air to **double-jump**). Hold `Shift` to **Sprint** — speed shakes off creeping shade!',
         tone: 'info',
         dur: 12,
       },
@@ -470,7 +470,7 @@ export const L1_FIRST_LIGHT: LevelDef = {
       when: { zMin: 89, zMax: 130 },
       prompt: {
         title: 'SHADE CREEP & SEARING BURN (3×)',
-        body: 'Stay clear of object shadows along the canyon! Under the Sun, shadows **creep toward Foto** if you linger. Under the **Anti-Sun**, open ground is manageable shade — while **object shadows BURN 3× faster**! Sprint or `C` Dash to **Spinegate Lamp**.',
+        body: 'Stay clear of object shadows along the canyon! Under the Sun, shadows **creep toward Foto** if you linger. Under the **Anti-Sun**, open ground is manageable shade — while **object shadows BURN 3× faster**! Sprint (hold `Shift`) to **Spinegate Lamp**.',
         tone: 'warn',
         dur: 13,
       },
@@ -492,7 +492,7 @@ export const L1_FIRST_LIGHT: LevelDef = {
       when: { zMin: 175, zMax: 196 },
       prompt: {
         title: 'TRIAL II / 3 · SHADOW-SHUTTER & SLUICE BELL',
-        body: 'Gate II needs **2 Lock Orbs (0/2)**! **Left**: pull the **Shutter Lever** (`F`) to slide the stone Shadow-Shutter out of the beam lane, then aim the **Sun-Prism Mirror** (`F`) across the ditch. **Right**: jump Sluice Ditch (`Space`/`C`) and ring the **Sluice Bell** (`F`)!',
+        body: 'Gate II needs **2 Lock Orbs (0/2)**! **Left**: pull the **Shutter Lever** (`F`) to slide the stone Shadow-Shutter out of the beam lane, then aim the **Sun-Prism Mirror** (`F`) across the ditch. **Right**: jump Sluice Ditch (`Space`) and ring the **Sluice Bell** (`F`)!',
         tone: 'warn',
         dur: 14,
       },
@@ -831,7 +831,7 @@ export const L1_FIRST_LIGHT: LevelDef = {
     ];
     w.puzzles = createPuzzleSystem(K, w, [OX, OZ], gAt, L1_TRIALS);
 
-    // Trial gate lines are sealed to full jump + double-jump + dash height (Sentinel v8.0.0 #1: Foto could hop onto
+    // Trial gate lines are sealed to full jump + double-jump + sprint-jump height (Sentinel v8.0.0 #1: Foto could hop onto
     // the 2.4 m fence top beside Gate I and drop past an unsolved trial). Invisible, camera-transparent, non-occluding
     // colliders cover each fence line edge to edge; the slice over the gate opening drops away once that gate's
     // trial switches are solved (same rule as the gate movers and the solver's gate edges).

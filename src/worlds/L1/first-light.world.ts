@@ -798,7 +798,7 @@ export function buildWorld(K: EngineKit, w: WorldInstance, B?: { OX?: number; OZ
     bloomBeacon.group.parent = w.group;
   }
 
-  // 7a) Collectible Golden Sun-Motes along rewarding jump/dash lines (1 draw call via ThinInstances)
+  // 7a) Collectible Golden Sun-Motes along rewarding jump/sprint lines (1 draw call via ThinInstances)
   const moteCoords: [number, number, number][] = [
     [0.0, 24.0, 0.95],     // Dawn Meadow warmup
     [0.0, 37.0, 2.05],     // Mid-air over Meadow Brook jump!
@@ -812,7 +812,7 @@ export function buildWorld(K: EngineKit, w: WorldInstance, B?: { OX?: number; OZ
     [-3.5, 190.0, 2.05],   // Over Sluice Ditch crossing!
     [-1.8, 202.0, 1.05],   // Approach to Crestwatch
     [0.0, 222.0, 1.15],    // Two-Sun Basin mid-sprint
-    [-2.8, 240.0, 1.15],   // Waystone -> Bloom Knoll dash line
+    [-2.8, 240.0, 1.15],   // Waystone -> Bloom Knoll sprint line
     [2.8, 240.0, 1.15],    // Alternate east line
   ];
   const sunMotes = moteCoords.map(([lx, lz, hOff], idx) => {

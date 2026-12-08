@@ -29,7 +29,6 @@ export interface PhysicsDeps {
   sfx: any;
   embers: any;
   flashHint: (text: string, sec?: number) => void;
-  onDash?: () => boolean;
   capture: boolean;
 }
 
@@ -52,11 +51,7 @@ export function createPhysicsEngine(deps: PhysicsDeps) {
   let landPuffQ = 0; // pending landing puff strength (visual only, consumed by emitLandPuff)
   const laSm = new Vector3(); // smoothed camera look-ahead offset
   let jumpBufferT = 0;
-  let dashT = 0;
-  let dashCd = 0;
-  let dashDirX = 0;
-  let dashDirZ = 1;
-  let dashTrailAcc = 0;
+  let sprintHeld = false;
   let waterWadeHint = false;
   let waterSplashArmed = true;
   let waterFaceContact = false;
@@ -345,7 +340,8 @@ export function createPhysicsEngine(deps: PhysicsDeps) {
     const wx = fx * iz + rx * ix;
     const wz = fz * iz + rz * ix;
 
-    let speed = (keys.ShiftLeft || keys.ShiftRight || held('sprint') ? 9.0 / 5.8 : 1) * TUNE.walkSpeed;
+    sprintHeld = !!(keys.ShiftLeft || keys.ShiftRight || held('sprint'));
+    let speed = (sprintHeld ? 9.0 / 5.8 : 1) * TUNE.walkSpeed;
     const W = deps.getWorld();
     if (W.v7 && W.v7.speedMul) speed *= W.v7.speedMul(P.pos, deps.getClockT(), W.sw);
     const ter = deps.getTerrain();
@@ -357,86 +353,21 @@ export function createPhysicsEngine(deps: PhysicsDeps) {
       if (downhill > 0.05) speed *= 1 + Math.min(0.08, downhill * 0.25);
     }
 
-    // Luminous Sun-Dash: crisp burst across shadow gaps / burn zones (C, Right-Click, or dash action)
-    if (dashCd > 0) dashCd = Math.max(0, dashCd - dt);
-    if (consume('dash') && dashCd <= 0 && dashT <= 0) {
-      const allowed = !deps.onDash || deps.onDash();
-      if (allowed) {
-        dashT = 0.21;
-        dashCd = 1.25;
-        const moveMag = Math.hypot(wx, wz);
-        if (moveMag > 0.12) {
-          dashDirX = wx / moveMag;
-          dashDirZ = wz / moveMag;
-          P.face = Math.atan2(dashDirX, dashDirZ);
-        } else {
-          dashDirX = Math.sin(P.face);
-          dashDirZ = Math.cos(P.face);
-        }
-        P.vel.x = dashDirX * 15.2;
-        P.vel.z = dashDirZ * 15.2;
-        P.vel.y = Math.max(P.vel.y, P.ground ? 1.4 : 1.8);
-        deps.sfx('jump', { rate: 1.45 });
-        for (let i = 0; i < 16; i++) {
-          const a = rand() * 6.28;
-          deps.embers.emit(
-            P.pos.x,
-            P.pos.y + 0.45,
-            P.pos.z,
-            -dashDirX * rr(1.5, 4.2) + Math.cos(a) * 1.1,
-            rr(0.2, 1.5),
-            -dashDirZ * rr(1.5, 4.2) + Math.sin(a) * 1.1,
-            rr(0.3, 0.65),
-            0.09,
-            0.015,
-            0.95,
-            C(1.4, 2.8, 3.0),
-            C(2.4, 2.0, 0.8)
-          );
-        }
-      }
-    }
-
-    if (dashT > 0) {
-      dashT = Math.max(0, dashT - dt);
-      const dashSpd = 15.2 * (0.72 + 0.28 * (dashT / 0.21));
-      P.vel.x = dashDirX * dashSpd;
-      P.vel.z = dashDirZ * dashSpd;
-      dashTrailAcc += dt * 75;
-      while (dashTrailAcc >= 1) {
-        dashTrailAcc--;
-        deps.embers.emit(
-          P.pos.x + rr(-0.18, 0.18),
-          P.pos.y + rr(0.25, 0.75),
-          P.pos.z + rr(-0.18, 0.18),
-          -dashDirX * 1.2,
-          rr(0.1, 0.6),
-          -dashDirZ * 1.2,
-          0.35,
-          0.08,
-          0.01,
-          0.85,
-          C(1.2, 2.6, 3.0),
-          C(0.6, 1.4, 2.2)
-        );
-      }
-    } else {
-      // Crisp acceleration, snappy braking, responsive turnaround & controlled air steering
-      const hasInput = Math.hypot(wx, wz) > 0.08;
-      const curSpd = Math.hypot(P.vel.x, P.vel.z);
-      const reversing = hasInput && curSpd > 1.0 && (wx * P.vel.x + wz * P.vel.z) < 0;
-      const rate = P.ground
-        ? (reversing ? 28 * (TUNE.decel / 24) : hasInput ? TUNE.accel : TUNE.decel)
-        : (hasInput ? TUNE.airControl : TUNE.airDrag);
-      const k = 1 - Math.exp(-dt * rate);
-      P.vel.x += (wx * speed - P.vel.x) * k;
-      P.vel.z += (wz * speed - P.vel.z) * k;
-      if (hasInput) {
-        const tf = Math.atan2(wx, wz);
-        let d = tf - P.face;
-        d = Math.atan2(Math.sin(d), Math.cos(d));
-        P.face += d * Math.min(1, dt * 14);
-      }
+    // Crisp acceleration, snappy braking, responsive turnaround & controlled air steering
+    const hasInput = Math.hypot(wx, wz) > 0.08;
+    const curSpd = Math.hypot(P.vel.x, P.vel.z);
+    const reversing = hasInput && curSpd > 1.0 && (wx * P.vel.x + wz * P.vel.z) < 0;
+    const rate = P.ground
+      ? (reversing ? 28 * (TUNE.decel / 24) : hasInput ? TUNE.accel : TUNE.decel)
+      : (hasInput ? TUNE.airControl : TUNE.airDrag);
+    const k = 1 - Math.exp(-dt * rate);
+    P.vel.x += (wx * speed - P.vel.x) * k;
+    P.vel.z += (wz * speed - P.vel.z) * k;
+    if (hasInput) {
+      const tf = Math.atan2(wx, wz);
+      let d = tf - P.face;
+      d = Math.atan2(Math.sin(d), Math.cos(d));
+      P.face += d * Math.min(1, dt * 14);
     }
 
     P.climbing = false;
@@ -493,9 +424,7 @@ export function createPhysicsEngine(deps: PhysicsDeps) {
 
     // Asymmetric gravity: crisp short-hop cut on jump release, subtle apex hang, grounded fall!
     if (!P.climbing) {
-      if (dashT > 0) {
-        P.vel.y -= 6.5 * dt;
-      } else {
+      {
         const jumpDown = !!(keys.Space || held('jumpHeld'));
         const nearApex = !P.ground && Math.abs(P.vel.y) < 1.25;
         const grav = nearApex
@@ -600,11 +529,10 @@ export function createPhysicsEngine(deps: PhysicsDeps) {
     let dist = camDist;
     const celAmt = !deps.capture && celT > 0 ? Math.sin(clamp(celT / 1.6, 0, 1) * Math.PI) : 0;
     const horizSpd = Math.hypot(P.vel.x, P.vel.z);
-    const dashBoost = dashT > 0 ? 1 : 0;
-    const wantFov = 60 + clamp((horizSpd - 6.0) * 0.75, 0, 4.5) + dashBoost * 4.0;
+    const wantFov = 60 + clamp((horizSpd - 6.0) * 0.75, 0, 4.5);
     curFovDeg += (wantFov - curFovDeg) * Math.min(1, dt * 8);
     camera.fov = (curFovDeg * Math.PI) / 180;
-    dist *= (1 - 0.28 * celAmt) * (1 + dashBoost * 0.08);
+    dist *= 1 - 0.28 * celAmt;
     const boxes = deps.getBoxes();
     for (let i = 0; i < boxes.length; i++) {
       const b = boxes[i];
@@ -683,9 +611,9 @@ export function createPhysicsEngine(deps: PhysicsDeps) {
       }
     },
     set landSq(v: number) { landSq = v; },
-    get dashing() { return dashT > 0; },
-    get dashCooldown() { return dashCd; },
-    resetDash() { dashT = 0; dashCd = 0; jumpBufferT = 0; },
+    /** Sprint held (keyboard Shift or the touch Sprint button). Sprint is Foto's only burst move. */
+    get sprinting() { return sprintHeld; },
+    resetMotion() { jumpBufferT = 0; },
     get camYaw() { return camYaw; },
     set camYaw(v: number) { camYaw = v; },
     get camPitch() { return camPitch; },

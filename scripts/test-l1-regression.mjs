@@ -219,7 +219,7 @@ try {
       G.step(1 / 60, 5);
       const evilBehindWall = G.v7.evilAt(ox + 2.0, G.groundAt(ox + 2.0, oz + 225) + 0.5, oz + 225);
 
-      // 7) Dual-Sun Physics + Creeping Object Shade + Variable Jump + Luminous Dash + Sun-Motes + Auto Orbit Escalation
+      // 7) Dual-Sun Physics + Creeping Object Shade + Variable Jump + Sun-Motes + Auto Orbit Escalation
       G.enter(1);
       G.setOrbitPattern('binary');
       G.teleport(ox + 2.2, G.groundAt(ox + 2.2, oz + 104) + 0.1, oz + 104);
@@ -441,7 +441,7 @@ try {
       `Safe Reading Pause freezes active Searing Burn (status=${readPauseRes.statusBeforePause}, meterLoss=${readPauseRes.meterLoss}, clockDelta=${readPauseRes.clockDelta}, remDelta=${readPauseRes.remDelta}) and resumes instantly on W (moved=${readPauseRes.movedDist}m)`
     );
 
-    // B2b. Creeping Shade Luminescence Drain in Bright Regular Sunlight + Dash/Lamp Stop + KeyO Disabled
+    // B2b. Creeping Shade Luminescence Drain in Bright Regular Sunlight + Sprint/Lamp Stop + KeyO Disabled (Dash removed)
     const creepDrainRes = await p.evaluate(() => {
       const G = __game;
       const ox = G.world.def.origin[0], oz = G.world.def.origin[1];
@@ -472,11 +472,11 @@ try {
       const antiAfter = G.world.v7?.antiSun?.shade || 0;
       const hudStatusText = document.getElementById('status')?.textContent || '';
 
-      // Luminous Dash west (-X, away from spineWall into open sunlight) snaps creeping shade off & stops drain immediately
-      G.keys.KeyD = true;
-      G.dash();
-      G.step(1 / 60, 18);
-      G.keys.KeyD = false;
+      // Sprint west (-X, away from spineWall into open sunlight) sheds creeping shade & stops the drain (Dash was removed)
+      const hasDash = typeof G.dash === 'function' || 'dashing' in G || !!document.getElementById('tDash');
+      G.keys.KeyD = true; G.keys.ShiftLeft = true;
+      G.step(1 / 60, 30);
+      G.keys.KeyD = false; G.keys.ShiftLeft = false;
       const creepAfterDash = +(G.tendrilCreep || 0).toFixed(3);
       const mAfterDash = +G.meter.toFixed(1);
 
@@ -498,6 +498,7 @@ try {
         hudStatusText,
         creepAfterDash,
         mAfterDash,
+        hasDash,
         creepInLamp,
         mInLamp,
       };
@@ -508,9 +509,9 @@ try {
       creepDrainRes.antiStart < 0.05 && creepDrainRes.antiAfter < 0.05 &&
       creepDrainRes.creepPeak > 0.5 && creepDrainRes.mAfterCreep < creepDrainRes.mStart - 10 &&
       /CREEPING SHADE/i.test(creepDrainRes.hudStatusText) &&
-      creepDrainRes.creepAfterDash < 0.25 && creepDrainRes.mAfterDash >= creepDrainRes.mAfterCreep - 0.5 &&
+      creepDrainRes.creepAfterDash < 0.25 && creepDrainRes.mAfterDash >= creepDrainRes.mAfterCreep - 0.5 && !creepDrainRes.hasDash &&
       creepDrainRes.creepInLamp < 0.05 && creepDrainRes.mInLamp >= 99.5,
-      `Creeping shade drains Foto in bright sunlight (sunExp=${creepDrainRes.sunExp}->${creepDrainRes.sunExpAfter}, creep=${creepDrainRes.creepPeak}, meter ${creepDrainRes.mStart}->${creepDrainRes.mAfterCreep}, hud='${creepDrainRes.hudStatusText}'), Dash stops it (creep=${creepDrainRes.creepAfterDash}, m=${creepDrainRes.mAfterDash}), Lamp refills (m=${creepDrainRes.mInLamp})`
+      `Creeping shade drains Foto in bright sunlight (sunExp=${creepDrainRes.sunExp}->${creepDrainRes.sunExpAfter}, creep=${creepDrainRes.creepPeak}, meter ${creepDrainRes.mStart}->${creepDrainRes.mAfterCreep}, hud='${creepDrainRes.hudStatusText}'), Sprint stops it, no Dash left (hasDash=${creepDrainRes.hasDash}, creep=${creepDrainRes.creepAfterDash}, m=${creepDrainRes.mAfterDash}), Lamp refills (m=${creepDrainRes.mInLamp})`
     );
 
     // B3. All 3 Systematic Optical Trials end-to-end verification

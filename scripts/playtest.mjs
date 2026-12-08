@@ -311,20 +311,19 @@ try {
     assert(dualSunTest.creep > 0.4 && dualSunTest.enabled && dualSunTest.state === 'play', `Searing ground burn & object creep active (creep=${dualSunTest.creep}, meter=${dualSunTest.meter})`);
     await p.screenshot({ path: path.join(shotDir, '03c-L1-searing-burn.png') });
 
-    // Capture Figure-8 & Eclipse orbital pattern screenshots + verify Luminous Dash & Sun-Mote pickup!
+    // Capture Figure-8 & Eclipse orbital pattern screenshots + verify sprint & Sun-Mote pickup (Dash removed)
     const orbitPatternsRes = await p.evaluate(() => {
       const G = __game;
       const ox = G.world.def.origin[0], oz = G.world.def.origin[1];
       G.enter(1);
-      // Test Luminous Dash + Sun-Mote pickup at (0, 24)
+      // Test sprint + Sun-Mote pickup at (0, 24)
       G.teleport(ox, G.groundAt(ox, oz + 20.5) + 0.1, oz + 20.5);
       G.setTime(0.08);
       G.step(1 / 60, 4);
       const z0 = G.P.pos.z;
-      G.keys.KeyW = true;
-      G.dash();
-      G.step(1 / 60, 16);
-      G.keys.KeyW = false;
+      G.keys.KeyW = true; G.keys.ShiftLeft = true;
+      G.step(1 / 60, 30);
+      G.keys.KeyW = false; G.keys.ShiftLeft = false;
       const dashDist = +(G.P.pos.z - z0).toFixed(2);
       const motesAfter = G.sunMotesCollected;
 
@@ -335,8 +334,8 @@ try {
       const f8o = G.v7.orbitAt();
       return { dashDist, motesAfter, f8Pat, f8Mid: [(f8o.good[0] + f8o.evil[0]) * 0.5, (f8o.good[1] + f8o.evil[1]) * 0.5, (f8o.good[2] + f8o.evil[2]) * 0.5] };
     });
-    console.log('Dash & Orbit test:', JSON.stringify(orbitPatternsRes));
-    assert(orbitPatternsRes.dashDist >= 3.0, `Luminous Dash bursts cleanly (${orbitPatternsRes.dashDist}m in 0.27s)`);
+    console.log('Sprint & Orbit test:', JSON.stringify(orbitPatternsRes));
+    assert(orbitPatternsRes.dashDist >= 3.0, `Sprint carries Foto forward (${orbitPatternsRes.dashDist}m in 0.5s)`);
     assert(orbitPatternsRes.motesAfter >= 1, `Collected golden Sun-Mote (${orbitPatternsRes.motesAfter})`);
     assert(orbitPatternsRes.f8Pat === 'figure8', `Switched to Figure-8 orbital pattern (${orbitPatternsRes.f8Pat})`);
 

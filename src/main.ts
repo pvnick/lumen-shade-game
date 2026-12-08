@@ -297,15 +297,15 @@ function showCurrentTutorialTip(): void {
   let body = '';
   let tone: 'info' | 'warn' | 'burn' | 'good' = 'info';
   if (lz < 48) {
-    title = 'WARMUP · MOVEMENT, JUMP & DASH';
-    body = 'Move with `W A S D` and look with **Mouse**. Hold `Space` to jump **Meadow Brook** & the **Fallen Oak Log** (tap twice to double-jump), press `C` / `Right-Click` to **Luminous Dash**, and grab golden **Sun-Motes** (+18% light & 1.4 s burn shield)!';
+    title = 'WARMUP · MOVEMENT, JUMP & SPRINT';
+    body = 'Move with `W A S D` and look with **Mouse**. Hold `Space` to jump **Meadow Brook** & the **Fallen Oak Log** (tap twice to double-jump), hold `Shift` to **Sprint**, and grab golden **Sun-Motes** (+18% light & 1.4 s burn shield)!';
   } else if (!t1Done && lz < 64) {
     title = 'TRIAL I / 3 · THE SUN-PRISM MIRROR';
     body = 'Trace the glowing ground **Conduit** from Gate I to the shaded **Solar Receptor** on the **right**. Walk to the **Sun-Prism Mirror** on the **left** and press `F` until its live **Golden Sunbeam** strikes the Receptor to unlock Gate I!';
     tone = 'info';
   } else if (lz < 137) {
     title = 'JOURNEY TO TRIAL II · LAMPS & SEARING BURN';
-    body = 'Rest inside **Stile Lamp** or **Spinegate Lamp** (`E` to wait / hold `E` to skip). When the violet **Anti-Sun** rises, open ground turns to twilight shade — and **object shadows BURN 3× faster**! Dash (`C`) to break creeping shade.';
+    body = 'Rest inside **Stile Lamp** or **Spinegate Lamp** (`E` to wait / hold `E` to skip). When the violet **Anti-Sun** rises, open ground turns to twilight shade — and **object shadows BURN 3× faster**! Sprint (hold `Shift`) to shake off creeping shade.';
     tone = 'warn';
   } else if (lz < 175) {
     title = 'JOURNEY TO TRIAL II · FIGURE-8 ORBIT';
@@ -313,7 +313,7 @@ function showCurrentTutorialTip(): void {
     tone = 'info';
   } else if (!t2Done && lz < 200) {
     title = 'TRIAL II / 3 · SHADOW-SHUTTER & SLUICE BELL';
-    body = 'Gate II needs **2 Lock Orbs**! **Left**: pull the **Shutter Lever** (`F`) to slide the stone Shadow-Shutter aside, then rotate the **Sun-Prism** (`F`) so its golden beam crosses the ditch into the Receptor. **Right**: jump Sluice Ditch (`Space`/`C`) and ring the **Sluice Bell** (`F`)!';
+    body = 'Gate II needs **2 Lock Orbs**! **Left**: pull the **Shutter Lever** (`F`) to slide the stone Shadow-Shutter aside, then rotate the **Sun-Prism** (`F`) so its golden beam crosses the ditch into the Receptor. **Right**: jump Sluice Ditch (`Space`) and ring the **Sluice Bell** (`F`)!';
     tone = 'warn';
   } else if (!t3Done && lz < 245) {
     title = 'TRIAL III / 3 · TWIN-SUN CONJUNCTION';
@@ -321,7 +321,7 @@ function showCurrentTutorialTip(): void {
     tone = 'warn';
   } else {
     title = 'FINALE · ASCEND TO FIRST BLOOM!';
-    body = 'All three Trials are solved and **Gate III** is open! Wait for golden sunlight (or grab a **Sun-Mote** + Dash `C`) and leap up **Bloom Knoll** into the glowing **First Bloom**!';
+    body = 'All three Trials are solved and **Gate III** is open! Wait for golden sunlight (or grab a **Sun-Mote** and sprint) and leap up **Bloom Knoll** into the glowing **First Bloom**!';
     tone = 'good';
   }
   promptCtrl.show({ id: 'manual_tut_tip', title, body, tone, dur: 12.5, once: false, persist: false }, W.def.id);
@@ -366,7 +366,7 @@ function updateTutorialObjective(cardUp: boolean): void {
     html = 'Walk north (<kbd>WASD</kbd>) &amp; touch the glowing <b>Sun-Mote</b>';
   } else if (lz < 48) {
     step = 'Warmup · Brook & Log';
-    html = 'Jump (<kbd>Space</kbd>) or Dash (<kbd>C</kbd>) over Brook &amp; Oak Log';
+    html = 'Jump (<kbd>Space</kbd>) over Brook &amp; Oak Log · double-jump for height';
   } else if (!t1Done && lz < 64) {
     step = 'Trial I / 3 · The Sun-Prism (0/1 ☀)';
     html = 'Rotate the left <b>Sun-Prism Mirror</b> (<kbd>F</kbd>) to shine into the right Receptor';
@@ -426,18 +426,7 @@ const physics = createPhysicsEngine({
   sfx,
   embers,
   flashHint,
-  onDash: () => {
-    const inAntiNow = !!(W.v7 && W.v7.antiSun && W.v7.antiSun.shade > 0.26);
-    const inSunSafe = clockT < DAY && !inAntiNow && expSmooth > 0.62;
-    const inSafe = status === 'lamp' || status === 'sun' || inSunSafe;
-    if (!inSafe) {
-      if (meter <= 8) return false;
-      meter = Math.max(2, meter - 6);
-    }
-    shadeTendrils.snapOff();
-    creepingDrainActive = false;
-    return true;
-  },
+
   capture: CAPTURE,
 });
 const { P, findGround } = physics;
@@ -1460,7 +1449,7 @@ function enterWorld(i: number, opts: { noCard?: boolean; short?: boolean } = {})
   lastTutObjKey = '';
   shadeTendrils.reset();
   creepingDrainActive = false;
-  physics.resetDash();
+  physics.resetMotion();
   w.resetSunMotes?.();
   deathCause = null;
   floorGloomT = 0;
@@ -1641,8 +1630,8 @@ function die(cause?: string | boolean): void {
       v7Status === 'burning'
         ? "Searing Shade Burn (3× damage) drained Foto's light! Stay out of wall, tree, bush, and cloud shadows when the Anti-Sun rises — or wait in a golden Lamp (E)."
         : v7Status === 'antiShade'
-          ? "The Anti-Sun's shade drained Foto's light. Shelter inside a golden Lamp (E) when the Anti-Sun rises, or Dash (C) cleanly to the next Lamp!"
-          : "The creeping shade drained Foto's light. Keep moving or Dash (C) away from nearby object shadows!";
+          ? "The Anti-Sun's shade drained Foto's light. Shelter inside a golden Lamp (E) when the Anti-Sun rises, or sprint cleanly to the next Lamp!"
+          : "The creeping shade drained Foto's light. Keep moving or sprint away from nearby object shadows!";
     W.v7.lastDeathKind = v7Status;
     if (dtEl) dtEl.textContent = touchCopy(`${v7Reason} Foto will rekindle at the ${cpLabel}.`);
     if (W !== W0) flashHint(v7Reason, 4.0);
@@ -1707,7 +1696,7 @@ function respawn(): void {
   wasInLamp = true;
   shadeTendrils.reset();
   creepingDrainActive = false;
-  physics.resetDash();
+  physics.resetMotion();
   state = menuOpen ? 'paused' : 'play';
   setHidden('dead', true);
   ui.flash.style.opacity = '0';
@@ -1965,7 +1954,7 @@ function updateTelegraphs(dt: number): void {
       const patName = patKey === 'figure8' ? 'Figure-8' : patKey === 'eclipse' ? 'Eclipse' : 'Binary';
       const lampTxt = waiting
         ? sunSkip ? 'skipping ⏩' : 'waiting ⏩'
-        : nearLamp(P.pos) ? `${L.actL} ${L.rest} to wait` : 'C dash';
+        : nearLamp(P.pos) ? `${L.actL} ${L.rest} to wait` : 'sprint past shade';
       el.textContent = touchCopy(inAnti
         ? `${patName} · Sun ${rem}s (dodge shade!) · ${lampTxt}`
         : `${patName} · Anti-Sun ${rem}s · ${lampTxt}`);
@@ -2271,7 +2260,7 @@ function updateHUD(sky: { isDay: boolean; f: number }, lampNear: LampEntry | nul
       hint = hudWarn
         ? 'Foto is going dark! Get into the light!'
         : creepingDrainActive
-          ? "Creeping shade is draining Foto's light! Move or Dash (C)!"
+          ? "Creeping shade is draining Foto's light! Sprint away or reach a Lamp!"
           : "The shade is drinking Foto's light...";
     }
     else if (sky.isDay && sky.f > 0.8 && !inGoal) hint = 'The sun is setting. Find a lamp to rest at.';
@@ -2737,7 +2726,6 @@ function update(dt: number): void {
     touch.consumeLook();
   }
   if (touch.jumpQueued) press('jump');
-  if (touch.dashQueued) press('dash');
   if (touch.restQueued) press('rest');
   if (touch.interactQueued) press('interact');
   if (touch.restartQueued) press('restart');
@@ -2795,7 +2783,6 @@ function update(dt: number): void {
     input.jumpHeld ||
     input.restHeld ||
     touch.jumpQueued ||
-    touch.dashQueued ||
     touch.restQueued ||
     touch.interactQueued;
   const allowReadPause = (!FAST && !CAPTURE && !params.has('autoplay')) || forceReadingPause;
@@ -2810,8 +2797,7 @@ function update(dt: number): void {
     !resting &&
     !waiting &&
     !!promptCtrl.state &&
-    !anyActiveInput &&
-    !physics.dashing;
+    !anyActiveInput;
   const effSimDt = readingPause ? 0 : simDt;
   const timeScale = resting ? 45 : waiting ? 12 : 1;
   if (state !== 'won' && state !== 'levelwon' && !introHold) {
@@ -3073,7 +3059,7 @@ function update(dt: number): void {
       inLamp: !!lampNear || inGoalNow || resting,
       inShade: status === 'shade' || v7EvilDraining,
       isBurning: v7Burning,
-      dashing: physics.dashing,
+      sprinting: physics.sprinting && Math.hypot(P.vel.x, P.vel.z) > 7.2,
       antiShade: W.v7 && W.v7.antiSun ? W.v7.antiSun.shade : 0,
       nearestLamp: nearLForShade ? { x: nearLForShade.pos.x, z: nearLForShade.pos.z, r: nearLForShade.r } : null,
       shadeCasters: W.shadeCasters || null,
@@ -3184,7 +3170,7 @@ function update(dt: number): void {
         coachOnce(
           'first_burn',
           'SEARING SHADE BURN (3× DAMAGE)!',
-          'You stepped into an **object\'s shadow** while the **Anti-Sun** is active — double-shade burns 3× faster! Press `C` / `Right-Click` to **Dash** into open ground or a golden **Lamp**!',
+          'You stepped into an **object\'s shadow** while the **Anti-Sun** is active — double-shade burns 3× faster! Sprint (hold `Shift`) into open ground or a golden **Lamp**!',
           'burn',
           9.5,
           true
@@ -3202,7 +3188,7 @@ function update(dt: number): void {
         coachOnce(
           'first_creep',
           'OBJECT SHADOWS ARE CREEPING!',
-          'Shadows from nearby objects reach toward Foto when you linger slowly! Keep moving, **Dash** (`C`) to break free, or step into bright sunlight / a golden **Lamp**.',
+          'Shadows from nearby objects reach toward Foto when you linger slowly! Keep moving, **Sprint** (hold `Shift`) to break free, or step into bright sunlight / a golden **Lamp**.',
           'warn',
           9.0,
           false
@@ -3390,7 +3376,6 @@ addEventListener('keydown', (e) => {
     else if (state === 'levelwon') press('confirm');
     else if (state === 'play') press('jump');
   }
-  if (e.code === 'KeyC' && state === 'play') press('dash');
   if (e.code === 'Enter') {
     if (state === 'start' && !isMenuOpen()) { e.preventDefault(); startGame(V7_LEVEL ?? firstUnsolved(), { defer: true }); return; }
     if (state === 'levelwon') press('confirm');
@@ -3411,10 +3396,6 @@ canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 canvas.addEventListener('click', () => { if (state === 'play' && !isMenuOpen()) lockPointer(); });
 canvas.addEventListener('mousedown', (e) => {
   if (isIntroHold() && !isMenuOpen()) { press('begin'); hideCard(); return; }
-  if (e.button === 2 && state === 'play') {
-    press('dash');
-    return;
-  }
   dragging = true;
 });
 addEventListener('mouseup', () => { dragging = false; });
@@ -3699,8 +3680,7 @@ const gameApi: any = {
   rotateMirror: (id: string) => (W.puzzles ? W.puzzles.rotateMirror(id) : false),
   toggleShutter: (id: string) => (W.puzzles ? W.puzzles.toggleShutter(id) : false),
   get sunMotesCollected() { return sunMotesCollected; },
-  dash: () => press('dash'),
-  get dashing() { return physics.dashing; },
+  get sprinting() { return physics.sprinting; },
   get orbitPattern() { return W.v7?.orbitPattern || 'auto'; },
   get activeOrbitPattern() { return W.v7?.activeOrbitPattern || 'binary'; },
   setOrbitPattern: (pat: 'auto' | 'binary' | 'figure8' | 'eclipse') => { W.v7?.setOrbitPattern?.(pat); },

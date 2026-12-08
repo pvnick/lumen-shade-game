@@ -168,7 +168,8 @@ export interface TendrilUpdateInput {
   inLamp: boolean;
   inShade: boolean;
   isBurning?: boolean;
-  dashing?: boolean;
+  /** Sprinting at full speed sheds creeping shade (Sprint replaced the removed Luminous Dash). */
+  sprinting?: boolean;
   antiShade: number;
   nearestLamp?: { x: number; z: number; r: number } | null;
   shadeCasters?: ShadeCasterSource[] | null;
@@ -299,7 +300,7 @@ export function createShadeTendrils(scene: Scene): ShadeTendrilsController {
     mesh.setEnabled(false);
   }
 
-  /** Called when Foto performs a Luminous Dash or enters a Lamp — snaps creeping shade cleanly off! */
+  /** Called when Foto grabs a Sun-Mote or enters a Lamp — snaps creeping shade cleanly off! */
   function snapOff(): void {
     creep = Math.min(creep, 0.08);
     lingerT = 0;
@@ -467,7 +468,7 @@ export function createShadeTendrils(scene: Scene): ShadeTendrilsController {
       inLamp,
       inShade,
       isBurning,
-      dashing,
+      sprinting,
       antiShade,
       nearestLamp,
       shadeCasters,
@@ -480,7 +481,7 @@ export function createShadeTendrils(scene: Scene): ShadeTendrilsController {
     // Probe continuously every frame (fast distance-culled loop) so anchors glide smoothly with sun & clouds
     probeObjectShadows(pos, sunDir, antiShade, shadeCasters, occluders);
 
-    if (inLamp || dashing) {
+    if (inLamp || sprinting) {
       lingerT = 0;
       creep = Math.max(0, creep - dt * 3.4);
       if (inLamp) {
@@ -584,7 +585,7 @@ export function createShadeTendrils(scene: Scene): ShadeTendrilsController {
     }
 
     // Siphon glowing luminescence motes back toward the shadow-casting object as creeping shade reaches Foto!
-    if (emitSiphon && creep > 0.20 && !inLamp && !dashing && activeSourceCount > 0) {
+    if (emitSiphon && creep > 0.20 && !inLamp && !sprinting && activeSourceCount > 0) {
       siphonAcc += dt * (4 + creep * 16);
       while (siphonAcc >= 1) {
         siphonAcc -= 1;
@@ -617,7 +618,7 @@ export function createShadeTendrils(scene: Scene): ShadeTendrilsController {
       }
     }
 
-    const draining = !inLamp && !dashing && activeSourceCount > 0 && creep > 0.20;
+    const draining = !inLamp && !sprinting && activeSourceCount > 0 && creep > 0.20;
     const drainFrac = draining ? clamp((creep - 0.20) / 0.80, 0, 1) : 0;
     const rampIn = draining ? clamp((creep - 0.18) / 0.08, 0, 1) : 0;
     // Smoothly ramps from ~4/s as tendrils reach Foto up to 18/s when latched;

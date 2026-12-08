@@ -5,7 +5,6 @@
 export type InputAction =
   | 'jump'
   | 'jumpHeld'
-  | 'dash'
   | 'rest'
   | 'restHeld'
   | 'sprint'
@@ -17,7 +16,6 @@ export type InputAction =
 export const input: Record<InputAction, boolean> = {
   jump: false,
   jumpHeld: false,
-  dash: false,
   rest: false,
   restHeld: false,
   sprint: false,
@@ -27,7 +25,7 @@ export const input: Record<InputAction, boolean> = {
   restart: false,
 };
 
-const EDGES: readonly InputAction[] = ['jump', 'dash', 'rest', 'interact', 'confirm', 'begin', 'restart'];
+const EDGES: readonly InputAction[] = ['jump', 'rest', 'interact', 'confirm', 'begin', 'restart'];
 
 export function press(action: InputAction): void {
   if (action in input) input[action] = true;

@@ -1,5 +1,5 @@
 // Gate-bypass regression (Sentinel v8.0.0-34f7024 #1): with every trial unsolved, scripted jump / double-jump /
-// dash / sprint sequences launched at each closed gate line (Gate I z=62, Gate II z=198, Gate III z=244) across
+// extra-tap / sprint sequences (Luminous Dash was removed) launched at each closed gate line (Gate I z=62, Gate II z=198, Gate III z=244) across
 // the whole valley width must never put Foto on the far side. Exit 1 on any crossing.
 // Usage: node scripts/gate-bypass.mjs [--json=out.json]
 import fs from 'node:fs';
@@ -25,9 +25,9 @@ try {
     const clear = () => { for (const k of Object.keys(K)) K[k] = false; };
     const gates = [{ name: 'Gate I', z: 62 }, { name: 'Gate II', z: 198 }, { name: 'Gate III', z: 244 }];
     const seqs = [
-      { id: 'sentinel', hold: 1.5, gap: 0.3, dashAt: 0.4 },
-      { id: 'quick', hold: 0.25, gap: 0.15, dashAt: 0.2 },
-      { id: 'late-dash', hold: 0.9, gap: 0.35, dashAt: 0.7 },
+      { id: 'sentinel', hold: 1.5, gap: 0.3, tapAt: 0.4 },
+      { id: 'quick', hold: 0.25, gap: 0.15, tapAt: 0.2 },
+      { id: 'late-tap', hold: 0.9, gap: 0.35, tapAt: 0.7 },
     ];
     const out = { runs: 0, crossings: [], maxHeight: 0 };
     for (const g of gates) {
@@ -60,10 +60,10 @@ try {
             K.Space = false;
             watch(s.gap);
             G.jump();
-            watch(s.dashAt);
-            G.dash();
+            watch(s.tapAt);
+            K.Space = true; G.jump(); // extra mid-air tap (no third jump may exist)
             watch(2.5);
-            K.ShiftLeft = false;
+            K.Space = false; K.ShiftLeft = false;
             watch(3);
             clear();
             out.runs++;
@@ -103,7 +103,7 @@ try {
 }
 const byGate = {};
 for (const c of res.crossings) byGate[c.gate] = (byGate[c.gate] || 0) + 1;
-console.log(`[gates] ${res.runs} scripted jump/dash runs at closed Gates I-III, peak jump height ${res.maxHeight.toFixed(2)} m, crossings: ${res.crossings.length} ${JSON.stringify(byGate)}`);
+console.log(`[gates] ${res.runs} scripted jump/double-jump/sprint-jump runs at closed Gates I-III, peak jump height ${res.maxHeight.toFixed(2)} m, crossings: ${res.crossings.length} ${JSON.stringify(byGate)}`);
 for (const c of res.crossings.slice(0, 12)) console.log('   BYPASS', JSON.stringify(c));
 if (jsonArg) fs.writeFileSync(jsonArg.slice(7), JSON.stringify(res, null, 2));
 const openOk = Object.values(res.openPass || {}).length === 3 && Object.values(res.openPass).every((dz) => dz > 1.5);

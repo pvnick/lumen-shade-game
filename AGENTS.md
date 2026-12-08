@@ -29,7 +29,7 @@ This handbook defines the architecture, module map, non-negotiable invariants, a
 | `src/engine/lighting.ts` | Sun exposure raycasting (`sunExposure`, `transmitList`) against `w.occ` occluders. |
 | `src/engine/materials.ts` | Shared PBR/Standard material helpers and `WindMaterialPlugin` (foliage sway only). |
 | `src/engine/tendrils.ts` | Living object-shadow creep (`createShadeTendrils`): GPU ground sheet shader + CPU active luminescence siphon/drain rooted strictly in real world objects (`w.shadeCasters` & `w.occ`). |
-| `src/engine/foto.ts`, `physics.ts`, `sky.ts`, `particles.ts`, `geometry.ts`, `kit.ts`, `assets.ts`, `art-hooks.ts`, `textures.ts` | Foto character rig/animations, movement/jump/double-jump/Luminous Dash physics, dual-sun sky dome, particle systems, procedural geometry builders, world-building kit (`EngineKit`), GLB asset loader. |
+| `src/engine/foto.ts`, `physics.ts`, `sky.ts`, `particles.ts`, `geometry.ts`, `kit.ts`, `assets.ts`, `art-hooks.ts`, `textures.ts` | Foto character rig/animations, movement/jump/double-jump/sprint physics (Luminous Dash was removed in the phone pass; Sprint is the only burst move), dual-sun sky dome, particle systems, procedural geometry builders, world-building kit (`EngineKit`), GLB asset loader. |
 | `src/v7/puzzles.ts` | Unified optical puzzle system (`createPuzzleSystem`): glowing ThinInstanced ground conduits, Trial Archways with Crystal Lock Orbs, rotatable Prism Mirrors with live volumetric Sun/Eclipse beams, Receptor Crystals, and sliding Shadow-Shutters. |
 | `src/v7/movers.ts` | Moving walls, gates, and drifting clouds (`evalMotion`, `attachV7`, `makeExpAt`). |
 | `src/v7/v7fx.ts` | Visual FX & `EvilTintMaterialPlugin` (ground shade field texture sampling, cloud shadows via `v7cloudOnly`, Anti-Sun wavefront tinting, Searing Burn scorch veins, lamp ward cutouts, Counter-Sun sky visuals). |
@@ -63,7 +63,7 @@ This handbook defines the architecture, module map, non-negotiable invariants, a
    - **No umbral walls** (`zones: []` in L1) and **no wall-occlusion "lee"** sheltering Foto from the Anti-Sun.
    - Under Anti-Sun dominance: open ground = manageable Anti-Sun Shade (`-14 * anti / s`); real object/cloud shadow = **Searing Shade Burn (~3× faster damage)** unless protected by a Sun-Mote burn shield (`1.4 s`) or standing inside a Golden Lamp.
 7. **Creeping Object Shade Actively Drains Luminescence**:
-   - In `src/engine/tendrils.ts`, lingering slowly near real object shadows grows tendrils toward Foto and applies `extraDrain` — overriding passive sunlight refill until Foto moves fast, Luminous Dashes (`C` / Right-Click), grabs a Sun-Mote, or enters a Golden Lamp.
+   - In `src/engine/tendrils.ts`, lingering slowly near real object shadows grows tendrils toward Foto and applies `extraDrain` — overriding passive sunlight refill until Foto moves fast or sprints away (full-speed Sprint sheds creep), grabs a Sun-Mote, or enters a Golden Lamp. There is no Dash.
    - Slot locking (`slotKeys[0..3]`) prevents anchor popping; keep sources strictly bound to real physical casters (`w.shadeCasters` and `w.occ`).
 8. **Continuous C∞ Orbit Morphing**:
    - `evalBinarySuns()` in `src/core/orbits.ts` uses a unified continuous orbital phase with smoothstep blend weights (`wFig8`, `wEcl`) across Acts (`Binary → Figure-8 → Eclipse`). Never introduce discontinuous phase jumps or shadow snaps when crossing Act boundaries.

@@ -41,7 +41,7 @@ export function qualityLabel(q: QualityTier, isTouch: boolean): string {
 
 /**
  * Rewrites desktop control copy (markdown backticks, <kbd>, or plain text) into touch wording:
- * WASD -> Stick, Mouse -> Drag, Space -> Jump, C / Right-Click -> Dash, F -> Use, E -> Rest, Esc -> ×, H -> tap the objective.
+ * WASD -> Stick, Mouse -> Drag, Space -> Jump, Shift -> Sprint, F -> Use, E -> Rest, Esc -> ×, H -> tap the objective.
  * Pure and idempotent; callers decide when touch copy applies (Sentinel v8.0.0 #2/#3).
  */
 export function touchifyText(text: string): string {
@@ -54,15 +54,10 @@ export function touchifyText(text: string): string {
     .replace(K('WASD'), '$1Stick$2')
     .replace(/\bW A S D\b|\bWASD\b/g, 'the Stick')
     .replace(/\*\*Mouse\*\*/g, '**Drag**')
-    // Dash: drop the key hint after the word Dash, then map the remaining key references
-    .replace(/(\*\*)?(Luminous )?Dash(\*\*)? ?\((`|<kbd>)?C(`|<\/kbd>)?\)/g, (_m, b1 = '', l = '', b2 = '') => `${b1}${l}Dash${b2}`)
-    .replace(/Dash `C`/g, 'Dash')
-    .replace(/(`|<kbd>)C(`|<\/kbd>) ?(\/|or) ?(`|<kbd>)Right-Click(`|<\/kbd>)/g, '$1Dash$2')
-    .replace(/\bC \/ Right-Click\b/g, 'Dash')
-    .replace(K('Right-Click'), '$1Dash$2')
-    .replace(K('C'), '$1Dash$2')
-    .replace(/\(C\)/g, '(Dash)')
-    .replace(/\bC dash\b/g, 'Dash')
+    .replace(/ ?\(hold (`|<kbd>)Shift(`|<\/kbd>)\)/g, '')
+    .replace(/(h|H)old (`|<kbd>)Shift(`|<\/kbd>) to (\*\*)?Sprint(\*\*)?/g, '$1old $4Sprint$5')
+    .replace(/hold (`|<kbd>)Shift(`|<\/kbd>)/gi, 'hold $1Sprint$2')
+    .replace(K('Shift'), '$1Sprint$2')
     .replace(/Jump \((`|<kbd>)Space(`|<\/kbd>)\)/g, 'Jump')
     .replace(K('Space'), '$1Jump$2')
     .replace(/\(Space\)/g, '(Jump)')
@@ -72,7 +67,7 @@ export function touchifyText(text: string): string {
     .replace(/(?:press|tap) (`|<kbd>)Esc(`|<\/kbd>)/gi, 'tap ×')
     .replace(K('Esc'), '×')
     .replace(K('H'), 'tap the objective')
-    .replace(/\b(P|p)ress (`|<kbd>|\*\*)?(Use|Rest|Jump|Dash|Stick|Next)\b/g, (_m, p, o = '', w) => `${p === 'P' ? 'T' : 't'}ap ${o}${w}`);
+    .replace(/\b(P|p)ress (`|<kbd>|\*\*)?(Use|Rest|Jump|Sprint|Stick|Next)\b/g, (_m, p, o = '', w) => `${p === 'P' ? 'T' : 't'}ap ${o}${w}`);
 }
 
 export function controlLabels(tp = touch.isTouch) {
@@ -137,7 +132,6 @@ let elStick: HTMLElement | null = null;
 let elNub: HTMLElement | null = null;
 let elJump: HTMLElement | null = null;
 let elSprint: HTMLElement | null = null;
-let elDash: HTMLElement | null = null;
 let elUse: HTMLElement | null = null;
 let elRest: HTMLElement | null = null;
 let elMenu: HTMLElement | null = null;
@@ -165,7 +159,7 @@ function allowScroll(target: EventTarget | null): boolean {
 
 function isControlTarget(target: EventTarget | null): boolean {
   if (!target || typeof (target as Element).closest !== 'function') return false;
-  return !!(target as Element).closest('#stick, #tutObj, #tJump, #tSprint, #tDash, #tUse, #tRest, #tMenu, #tQual, #tRestart, button, input, .panel, #music');
+  return !!(target as Element).closest('#stick, #tutObj, #tJump, #tSprint, #tUse, #tRest, #tMenu, #tQual, #tRestart, button, input, .panel, #music');
 }
 
 function syncTouchClasses(): void {
@@ -246,7 +240,6 @@ export const touch = {
   look: { dx: 0, dy: 0 },
   zoom: 0,
   jumpQueued: false,
-  dashQueued: false,
   restQueued: false,
   interactQueued: false,
   menuQueued: false,
@@ -273,7 +266,6 @@ export const touch = {
     elNub = document.getElementById('nub');
     elJump = document.getElementById('tJump');
     elSprint = document.getElementById('tSprint');
-    elDash = document.getElementById('tDash');
     elUse = document.getElementById('tUse');
     elRest = document.getElementById('tRest');
     elMenu = document.getElementById('tMenu');
@@ -344,10 +336,6 @@ export const touch = {
     bindTapBtn(elJump, () => {
       touch.jumpQueued = true;
       if (apiRef && typeof apiRef.onJump === 'function') apiRef.onJump();
-    });
-    bindTapBtn(elDash, () => {
-      touch.dashQueued = true;
-      if (apiRef && typeof apiRef.onDash === 'function') apiRef.onDash();
     });
     bindTapBtn(elUse, () => {
       touch.interactQueued = true;
@@ -536,7 +524,6 @@ export const touch = {
 
   consume() {
     touch.jumpQueued = false;
-    touch.dashQueued = false;
     touch.restQueued = false;
     touch.interactQueued = false;
     touch.menuQueued = false;
