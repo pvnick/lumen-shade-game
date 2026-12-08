@@ -2617,6 +2617,7 @@ function update(dt: number): void {
     touch.consumeLook();
   }
   if (touch.jumpQueued) press('jump');
+  if (touch.dashQueued) press('dash');
   if (touch.restQueued) press('rest');
   if (touch.interactQueued) press('interact');
   if (touch.restartQueued) press('restart');
@@ -2674,6 +2675,7 @@ function update(dt: number): void {
     input.jumpHeld ||
     input.restHeld ||
     touch.jumpQueued ||
+    touch.dashQueued ||
     touch.restQueued ||
     touch.interactQueued;
   const allowReadPause = (!FAST && !CAPTURE && !params.has('autoplay')) || forceReadingPause;

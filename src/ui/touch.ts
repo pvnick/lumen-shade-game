@@ -101,6 +101,7 @@ let elStick: HTMLElement | null = null;
 let elNub: HTMLElement | null = null;
 let elJump: HTMLElement | null = null;
 let elSprint: HTMLElement | null = null;
+let elDash: HTMLElement | null = null;
 let elUse: HTMLElement | null = null;
 let elRest: HTMLElement | null = null;
 let elMenu: HTMLElement | null = null;
@@ -128,7 +129,7 @@ function allowScroll(target: EventTarget | null): boolean {
 
 function isControlTarget(target: EventTarget | null): boolean {
   if (!target || typeof (target as Element).closest !== 'function') return false;
-  return !!(target as Element).closest('#stick, #tJump, #tSprint, #tUse, #tRest, #tMenu, #tQual, #tRestart, button, input, .panel, #music');
+  return !!(target as Element).closest('#stick, #tJump, #tSprint, #tDash, #tUse, #tRest, #tMenu, #tQual, #tRestart, button, input, .panel, #music');
 }
 
 function syncTouchClasses(): void {
@@ -209,6 +210,7 @@ export const touch = {
   look: { dx: 0, dy: 0 },
   zoom: 0,
   jumpQueued: false,
+  dashQueued: false,
   restQueued: false,
   interactQueued: false,
   menuQueued: false,
@@ -235,6 +237,7 @@ export const touch = {
     elNub = document.getElementById('nub');
     elJump = document.getElementById('tJump');
     elSprint = document.getElementById('tSprint');
+    elDash = document.getElementById('tDash');
     elUse = document.getElementById('tUse');
     elRest = document.getElementById('tRest');
     elMenu = document.getElementById('tMenu');
@@ -305,6 +308,10 @@ export const touch = {
     bindTapBtn(elJump, () => {
       touch.jumpQueued = true;
       if (apiRef && typeof apiRef.onJump === 'function') apiRef.onJump();
+    });
+    bindTapBtn(elDash, () => {
+      touch.dashQueued = true;
+      if (apiRef && typeof apiRef.onDash === 'function') apiRef.onDash();
     });
     bindTapBtn(elUse, () => {
       touch.interactQueued = true;
@@ -493,6 +500,7 @@ export const touch = {
 
   consume() {
     touch.jumpQueued = false;
+    touch.dashQueued = false;
     touch.restQueued = false;
     touch.interactQueued = false;
     touch.menuQueued = false;

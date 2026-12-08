@@ -128,6 +128,13 @@ body.modal-open #touch * {
   border-radius: 50%;
 }
 
+#touch #tDash {
+  position: absolute;
+  padding: 0;
+  border-radius: 50%;
+  border-color: rgba(255, 228, 150, 0.7);
+}
+
 /* Portrait default positions (touch mode) */
 html.touch #stick {
   left: calc(20px + env(safe-area-inset-left));
@@ -172,6 +179,15 @@ html.touch #tUse {
   bottom: calc(110px + env(safe-area-inset-bottom));
   width: 62px;
   height: 62px;
+  font-size: 14px;
+}
+
+/* Luminous Dash (C / Right-Click on desktop): left of the Rest/Use pair, in thumb reach */
+html.touch #tDash {
+  right: calc(188px + env(safe-area-inset-right));
+  bottom: calc(66px + env(safe-area-inset-bottom));
+  width: 64px;
+  height: 64px;
   font-size: 14px;
 }
 
@@ -589,9 +605,17 @@ html.touch .cardP {
     font-size: 14px;
   }
 
+  html.touch #tDash {
+    right: calc(176px + env(safe-area-inset-right));
+    bottom: calc(54px + env(safe-area-inset-bottom));
+    width: 58px;
+    height: 58px;
+    font-size: 14px;
+  }
+
   html.touch #dist {
-    /* v7.1.1: tRest's left edge is ~168px from the right; keep a gap on iPhone 14 landscape */
-    max-width: calc(100vw - 400px - env(safe-area-inset-left) - env(safe-area-inset-right));
+    /* tDash's left edge is ~234px from the right (tRest was ~168px); keep a gap on iPhone 14 landscape */
+    max-width: calc(100vw - 470px - env(safe-area-inset-left) - env(safe-area-inset-right));
   }
 
   html.touch #hudBottom {
