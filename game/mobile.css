@@ -755,3 +755,9 @@ html.touch:has(#trigPrompt:not(.hidden)) #goalCallout {
     max-width: max(200px, calc(100vw - 200px - 340px));
   }
 }
+
+/* Touch: the tutorial objective doubles as the "show tip" button (no H key on phones) */
+html.touch #tutObj.tappable {
+  pointer-events: auto;
+  cursor: pointer;
+}

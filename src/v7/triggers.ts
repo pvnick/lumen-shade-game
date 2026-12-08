@@ -144,6 +144,8 @@ export interface TriggerSystem {
 
 export interface PromptControllerOptions {
   isTouchFn?: () => boolean;
+  /** Derives touch copy from desktop copy when a prompt has no explicit `touch` text. */
+  touchRewriteFn?: (text: string) => string;
 }
 
 export interface PromptSpec {
@@ -304,6 +306,7 @@ function saveSeenPrompts(set: Set<string>): void {
 
 export class PromptController {
   isTouchFn: () => boolean;
+  touchRewriteFn: (text: string) => string;
   seen: Set<string>;
   active: PromptActiveState | null;
   el: HTMLElement | null;
@@ -314,6 +317,7 @@ export class PromptController {
 
   constructor(opts: PromptControllerOptions = {}) {
     this.isTouchFn = opts.isTouchFn || (() => false);
+    this.touchRewriteFn = opts.touchRewriteFn || ((t) => t);
     this.seen = loadSeenPrompts();
     this.active = null; // { id, title, text, desktop, touch, remaining, dur, dismissed }
     this.el = null;
@@ -362,7 +366,7 @@ export class PromptController {
     if (once && persist && this.seen.has(key)) return false;
     const isTouch = !!this.isTouchFn();
     const desktopText = spec.desktop ?? spec.text ?? spec.body ?? '';
-    const touchText = spec.touch ?? desktopText;
+    const touchText = spec.touch ?? this.touchRewriteFn(desktopText);
     const text = isTouch ? touchText : desktopText;
     const dur = spec.dur ?? spec.duration ?? 11.5;
     const tone = spec.tone || 'info';

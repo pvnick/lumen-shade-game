@@ -39,6 +39,42 @@ export function qualityLabel(q: QualityTier, isTouch: boolean): string {
   return isTouch ? `Graphics: ${name} (tap Gfx to switch)` : `Graphics: ${name} (Q to switch)`;
 }
 
+/**
+ * Rewrites desktop control copy (markdown backticks, <kbd>, or plain text) into touch wording:
+ * WASD -> Stick, Mouse -> Drag, Space -> Jump, C / Right-Click -> Dash, F -> Use, E -> Rest, Esc -> ×, H -> tap the objective.
+ * Pure and idempotent; callers decide when touch copy applies (Sentinel v8.0.0 #2/#3).
+ */
+export function touchifyText(text: string): string {
+  if (!text || typeof text !== 'string') return text;
+  const K = (re: string) => new RegExp('(`|<kbd>)' + re + '(`|</kbd>)', 'g');
+  return text
+    .replace(/Move with `W A S D` and look with \*\*Mouse\*\*/g, 'Move with the **Stick** and look by **dragging** the screen')
+    .replace(/Walk north \(<kbd>WASD<\/kbd>\)/g, 'Walk north (<kbd>Stick</kbd>)')
+    .replace(K('W A S D'), '$1Stick$2')
+    .replace(K('WASD'), '$1Stick$2')
+    .replace(/\bW A S D\b|\bWASD\b/g, 'the Stick')
+    .replace(/\*\*Mouse\*\*/g, '**Drag**')
+    // Dash: drop the key hint after the word Dash, then map the remaining key references
+    .replace(/(\*\*)?(Luminous )?Dash(\*\*)? ?\((`|<kbd>)?C(`|<\/kbd>)?\)/g, (_m, b1 = '', l = '', b2 = '') => `${b1}${l}Dash${b2}`)
+    .replace(/Dash `C`/g, 'Dash')
+    .replace(/(`|<kbd>)C(`|<\/kbd>) ?(\/|or) ?(`|<kbd>)Right-Click(`|<\/kbd>)/g, '$1Dash$2')
+    .replace(/\bC \/ Right-Click\b/g, 'Dash')
+    .replace(K('Right-Click'), '$1Dash$2')
+    .replace(K('C'), '$1Dash$2')
+    .replace(/\(C\)/g, '(Dash)')
+    .replace(/\bC dash\b/g, 'Dash')
+    .replace(/Jump \((`|<kbd>)Space(`|<\/kbd>)\)/g, 'Jump')
+    .replace(K('Space'), '$1Jump$2')
+    .replace(/\(Space\)/g, '(Jump)')
+    .replace(K('F'), '$1Use$2')
+    .replace(K('E'), '$1Rest$2')
+    .replace(/\(E\)/g, '(Rest)')
+    .replace(/(?:press|tap) (`|<kbd>)Esc(`|<\/kbd>)/gi, 'tap ×')
+    .replace(K('Esc'), '×')
+    .replace(K('H'), 'tap the objective')
+    .replace(/\b(P|p)ress (`|<kbd>|\*\*)?(Use|Rest|Jump|Dash|Stick|Next)\b/g, (_m, p, o = '', w) => `${p === 'P' ? 'T' : 't'}ap ${o}${w}`);
+}
+
 export function controlLabels(tp = touch.isTouch) {
   return tp
     ? { touch: true, act: 'Tap', actL: 'tap', rest: 'Rest', use: 'Use', next: 'Next' }
@@ -129,7 +165,7 @@ function allowScroll(target: EventTarget | null): boolean {
 
 function isControlTarget(target: EventTarget | null): boolean {
   if (!target || typeof (target as Element).closest !== 'function') return false;
-  return !!(target as Element).closest('#stick, #tJump, #tSprint, #tDash, #tUse, #tRest, #tMenu, #tQual, #tRestart, button, input, .panel, #music');
+  return !!(target as Element).closest('#stick, #tutObj, #tJump, #tSprint, #tDash, #tUse, #tRest, #tMenu, #tQual, #tRestart, button, input, .panel, #music');
 }
 
 function syncTouchClasses(): void {
@@ -532,7 +568,7 @@ export const touch = {
 
   rewriteHint(text: string): string {
     if (!touch.isTouch || !text || typeof text !== 'string') return text;
-    return text
+    return touchifyText(text)
       .replace(/\bMove or (?:press|tap)\s+(<[^>]+>)?E(<\/[^>]+>)?\b/gi, (_, o = '', c = '') => `Move or tap ${o}Rest${c}`)
       .replace(/\bE or move\b/gi, 'tap Rest or move')
       .replace(/\b(P|p)ress\s+(<[^>]+>)?E(<\/[^>]+>)?\b/g, (_, p, o = '', c = '') => `${p === 'P' ? 'T' : 't'}ap ${o}Rest${c}`)

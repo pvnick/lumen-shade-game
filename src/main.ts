@@ -26,6 +26,7 @@ import {
   nextQuality,
   qualityLabel,
   controlLabels,
+  touchifyText,
   applyMossSafety,
   MOBILE_PRESET,
 } from './ui/touch.js';
@@ -251,8 +252,11 @@ const cardVisible = () => !($('lvlCard')?.classList.contains('hidden') ?? true);
 const isIntroHold = () => state === 'play' && cardVisible();
 const ctl = () => controlLabels(isTouch || touch.isTouch);
 
+/** Touch players get touch control wording everywhere (Sentinel v8.0.0 #2/#3). */
+const touchCopy = (t: string): string => (touch.isTouch || isTouch ? touchifyText(t) : t);
+
 function flashHint(t: string, s = 3): void {
-  const msg = touch.rewriteHint(t);
+  const msg = touchCopy(touch.rewriteHint(t));
   if (isIntroHold() || cardVisible()) {
     queuedHint = { text: msg, dur: s };
     return;
@@ -393,8 +397,12 @@ function updateTutorialObjective(cardUp: boolean): void {
     lastTutObjKey = key;
     const sEl = $('tutObjStep');
     const tEl = $('tutObjText');
-    if (sEl) sEl.textContent = `${step} · H: tip`;
-    if (tEl) tEl.innerHTML = html;
+    const onTouch = !!(touch.isTouch || isTouch);
+    if (sEl) sEl.textContent = `${step} · ${onTouch ? 'tap for tip' : 'H: tip'}`;
+    if (tEl) tEl.innerHTML = onTouch ? touchifyText(html) : html;
+    wrap.classList.toggle('tappable', onTouch);
+    const note = $('trigPromptNote');
+    if (note) note.innerHTML = onTouch ? '✦ Time paused — safe to read · move or tap × to continue' : '✦ Time paused — safe to read · move or press <kbd>Esc</kbd> to continue';
   }
 }
 
@@ -630,7 +638,7 @@ async function loadArt(): Promise<void> {
 await loadArt();
 
 // ---------------------------------------------------------------- Engine Kit (K)
-const promptCtrl = new PromptController({ isTouchFn: () => !!(touch.isTouch || isTouch) });
+const promptCtrl = new PromptController({ isTouchFn: () => !!(touch.isTouch || isTouch), touchRewriteFn: touchifyText });
 const kitBundle = createEngineKit({
   babylon,
   texKit,
@@ -1617,7 +1625,7 @@ function die(cause?: string | boolean): void {
   const reason = c === 'fell' ? 'Foto fell into the gloom.' : c === 'night' ? 'Night swallowed the last of his light.' : 'The shade drank the last of his light.';
   const cpLabel = checkpoint ? checkpoint.name : 'entrance';
   const dtEl = $('deadText');
-  if (dtEl) dtEl.textContent = `${reason} Foto will rekindle at the ${cpLabel}.`;
+  if (dtEl) dtEl.textContent = touchCopy(`${reason} Foto will rekindle at the ${cpLabel}.`);
   if (W !== W0) flashHint(reason, 2.5);
   if (W.v7 && c === 'shade' && (v7Status === 'burning' || v7Status === 'antiShade' || v7Status === 'umbral')) {
     const v7Reason =
@@ -1627,7 +1635,7 @@ function die(cause?: string | boolean): void {
           ? "The Anti-Sun's shade drained Foto's light. Shelter inside a golden Lamp (E) when the Anti-Sun rises, or Dash (C) cleanly to the next Lamp!"
           : "The creeping shade drained Foto's light. Keep moving or Dash (C) away from nearby object shadows!";
     W.v7.lastDeathKind = v7Status;
-    if (dtEl) dtEl.textContent = `${v7Reason} Foto will rekindle at the ${cpLabel}.`;
+    if (dtEl) dtEl.textContent = touchCopy(`${v7Reason} Foto will rekindle at the ${cpLabel}.`);
     if (W !== W0) flashHint(v7Reason, 4.0);
   } else if (W.v7) {
     W.v7.lastDeathKind = null;
@@ -1949,9 +1957,9 @@ function updateTelegraphs(dt: number): void {
       const lampTxt = waiting
         ? sunSkip ? 'skipping ⏩' : 'waiting ⏩'
         : nearLamp(P.pos) ? `${L.actL} ${L.rest} to wait` : 'C dash';
-      el.textContent = inAnti
+      el.textContent = touchCopy(inAnti
         ? `${patName} · Sun ${rem}s (dodge shade!) · ${lampTxt}`
-        : `${patName} · Anti-Sun ${rem}s · ${lampTxt}`;
+        : `${patName} · Anti-Sun ${rem}s · ${lampTxt}`);
       el.className = inAnti || rem <= 4 ? 'soon' : '';
     } else if (nextGo && W.def && state === 'play') {
       const L = ctl();
@@ -2165,7 +2173,7 @@ function updateHUD(sky: { isDay: boolean; f: number }, lampNear: LampEntry | nul
     else if (sky.isDay && sky.f > 0.8 && !inGoal) hint = 'The sun is setting. Find a lamp to rest at.';
     else if (P.touchClimb) hint = 'Push into the glowing vines to climb.';
   }
-  ui.hint.textContent = hint;
+  ui.hint.textContent = touchCopy(hint);
 
   const it = state === 'play' && !cardUp ? nearestInter() : null;
   const L = ctl();
@@ -3358,6 +3366,8 @@ touch.mount(mobileApi);
 
 // Button bindings
 $('playBtn')?.addEventListener('click', () => startGame(V7_LEVEL ?? firstUnsolved(), { defer: true }));
+// Touch has no H key: tapping the objective box re-opens the current tutorial tip.
+$('tutObj')?.addEventListener('click', () => { if (touch.isTouch || isTouch) showCurrentTutorialTip(); });
 $('respawnBtn')?.addEventListener('click', () => respawn());
 $('lvlDoneLevels')?.addEventListener('click', (e) => { e.stopPropagation(); setHidden('lvlDone', true); toggleLevelMenu(); });
 $('levelsBtn')?.addEventListener('click', (e) => { e.stopPropagation(); toggleLevelMenu(); });
