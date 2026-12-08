@@ -60,7 +60,7 @@ async function buildOnce() {
   }
   const sz = fs.statSync(mainOpts.outfile).size;
   console.log(`Built ${path.relative(root, mainOpts.outfile)} (${(sz / 1024).toFixed(1)} KB) in ${Date.now() - t0} ms · ${info.version} · ${info.sha} · ${info.channel} · ${info.builtAt}`);
-  fs.writeFileSync(path.join(gameDir, 'build-info.json'), JSON.stringify(info, null, 2) + '\n');
+  fs.writeFileSync(outArg ? mainOpts.outfile + '.build-info.json' : path.join(gameDir, 'build-info.json'), JSON.stringify(info, null, 2) + '\n');
 }
 
 if (watch) {
