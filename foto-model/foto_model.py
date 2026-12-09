@@ -67,6 +67,8 @@ def build_body():
     # neck
     S.capsule(P(0, 0.16, 0.52), P(0, 0.28, 0.63), 0.064)
     # chest ruff tufts
+    # NOTE: these tufts leave a forward tip + shadow notch. It is smoothed AFTER the build by apply_chest_patches.sh
+    # (chest_patches.json via patch_chest_bump.py; run_build.sh calls it). Changing the tufts here means re-tuning that JSON.
     for x, f, z, dx in [(0, 0.235, 0.43, 0), (0.04, 0.22, 0.425, 0.5), (-0.04, 0.22, 0.425, -0.5), (0.02, 0.24, 0.40, 0.2), (-0.02, 0.24, 0.40, -0.2)]:
         S.ellip(P(x, f, z), (0.07, 0.03, 0.022), axis=P(dx * 0.3, 0.6, -1), up=P(0, 1, 0), stiff=1.5)
     # head
