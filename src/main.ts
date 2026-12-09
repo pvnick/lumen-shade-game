@@ -148,6 +148,29 @@ const VALE_STUB: LevelDef = {
 if (__LUMEN_PREVIEW__) {
   applyLevelVariant(V7_LEVELS[0]);
   stampVersion();
+  // Stale-tab guard: a phone tab opened before the latest preview deploy keeps running the old JS + Foto model.
+  // Check /build-info.json (no-store) on load, every 2 min and whenever the tab comes back; if the deployed sha differs,
+  // show a small tap-to-reload banner. Silent on any fetch error (local dev without the file, offline).
+  let staleShown = false;
+  const checkBuild = (): void => {
+    if (staleShown || typeof fetch !== 'function') return;
+    fetch(`build-info.json?cb=${Date.now()}`, { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((b: any) => {
+        if (!b || !b.sha || b.sha === LUMEN_SHA || staleShown) return;
+        staleShown = true;
+        const el = document.createElement('button');
+        el.id = 'staleBuild';
+        el.textContent = `Newer preview build ${b.sha} is live (this tab runs ${LUMEN_SHA}). Tap to reload.`;
+        el.style.cssText = 'position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:99999;max-width:92vw;padding:6px 12px;border-radius:14px;border:1px solid rgba(255,230,160,.6);background:rgba(20,24,34,.88);color:#ffe9b0;font:600 12px system-ui,sans-serif;';
+        el.addEventListener('click', () => location.reload());
+        document.body.appendChild(el);
+      })
+      .catch(() => {});
+  };
+  setTimeout(checkBuild, 4000);
+  setInterval(checkBuild, 120000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkBuild(); });
 }
 const LEVELS: LevelDef[] = [VALE_STUB, ...V7_LEVELS];
 const BASE_LEVEL_COUNT = LEVELS.length;
@@ -465,7 +488,8 @@ let deathPuff = false;
 let lampGlowDim = 1;
 const fxPos = new Vector3();
 
-const FOTO_SRC = (typeof window !== 'undefined' && (window as any).LUMEN_FOTO) || 'assets/foto.glb';
+// Preview: the GLB URL carries the build sha so a page and its Foto model always come from the same deploy (no mixed old/new).
+const FOTO_SRC = (typeof window !== 'undefined' && (window as any).LUMEN_FOTO) || (__LUMEN_PREVIEW__ ? `assets/foto.glb?v=${LUMEN_SHA}` : 'assets/foto.glb');
 loadFoto(scene, FOTO_SRC, {
   scale: 1.15,
   glow: 0.36,
