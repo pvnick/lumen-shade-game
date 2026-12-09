@@ -1,5 +1,0 @@
-[
-  {"note": "pass 1 (fbe5af0): soften the forward chest-ruff tip", "spheres": [{"c": [0, -0.27, 0.375], "r": [0.11, 0.08, 0.075]}], "lift": 0.03, "back": 0.03, "normals": true},
-  {"note": "pass 2 (Sentinel cycle 2): lower ruff ledge/notch at the centre", "spheres": [{"c": [0, -0.245, 0.372], "r": [0.10, 0.06, 0.05]}], "lift": 0.012, "back": 0.035, "normals": true},
-  {"note": "pass 3 (Sentinel cycle 2): near/far-side tuft tips", "spheres": [{"c": [0.055, -0.24, 0.395], "r": [0.05, 0.055, 0.05]}, {"c": [-0.055, -0.24, 0.395], "r": [0.05, 0.055, 0.05]}], "lift": 0.008, "back": 0.03, "normals": true}
-]

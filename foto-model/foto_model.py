@@ -66,11 +66,9 @@ def build_body():
     S.ellip(P(0, -0.15, 0.465), (0.09, 0.12, 0.098), axis=P(0, 1, -0.05))
     # neck
     S.capsule(P(0, 0.16, 0.52), P(0, 0.28, 0.63), 0.064)
-    # chest ruff tufts
-    # NOTE: these tufts leave a forward tip + shadow notch. It is smoothed AFTER the build by apply_chest_patches.sh
-    # (chest_patches.json via patch_chest_bump.py; run_build.sh calls it). Changing the tufts here means re-tuning that JSON.
-    for x, f, z, dx in [(0, 0.235, 0.43, 0), (0.04, 0.22, 0.425, 0.5), (-0.04, 0.22, 0.425, -0.5), (0.02, 0.24, 0.40, 0.2), (-0.02, 0.24, 0.40, -0.2)]:
-        S.ellip(P(x, f, z), (0.07, 0.03, 0.022), axis=P(dx * 0.3, 0.6, -1), up=P(0, 1, 0), stiff=1.5)
+    # chest: no ruff tufts. The old five forward/down-pointing tufts made a lump with a shadow notch under it (side view, below the
+    # neck, worst in idle), and the post-build vertex patches (patch_chest_bump.py chain) only trimmed its tip. Without them the
+    # front profile runs in one smooth curve from the neck down to the forelegs in bind, idle and rest poses.
     # head
     S.ellip(P(0, 0.33, 0.715), (0.146, 0.14, 0.13), axis=P(1, 0, 0))
     S.ellip(P(0, 0.435, 0.658), (0.054, 0.062, 0.042), axis=P(0, 1, -0.1))   # short muzzle
