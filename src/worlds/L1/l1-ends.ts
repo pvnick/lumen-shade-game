@@ -7,7 +7,7 @@
 //    into the first mist veil right at the stop so the edge reads as "the way you came", not a wall.
 //  - North end (z = 264, past First Bloom): the path runs on through a timber archway with a signpost and lantern
 //    posts toward an open pastel village (painted) with rooftops, chimney smoke and warm lantern glow in the haze.
-import { Color3 } from '@babylonjs/core/Maths/math';
+import { Color3, Vector3 } from '@babylonjs/core/Maths/math';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
@@ -354,6 +354,7 @@ export function buildL1EndDressing(K: EngineKit, w: WorldInstance, origin: { OX:
   printMat.fogEnabled = false;
 
   const drift: { t: Texture; speed: number }[] = [];
+  const tiltFade: Mesh[] = []; // south mist layers: faded out as the camera tilts down onto them (no flat ribbons / hard intersections)
   const portraitSkip: Mesh[] = []; // full-width translucent layers the painted card already implies: skipped on tall (portrait) screens to save fill-rate
   const veil = (name: string, cx: number, cz: number, dir: 1 | -1, R: number, span: number, H: number, a: number, speed: number, idx: number, ground = false, lift = 0) => {
     const vd = arcCard({
@@ -427,6 +428,37 @@ export function buildL1EndDressing(K: EngineKit, w: WorldInstance, origin: { OX:
     const pm = add('L1SouthFootprints', prints, printMat, true);
     pm.alphaIndex = 2;
 
+    // Ground haze across the seam where the textured meadow ends (z ~ -10) and the flat far skirt begins: a horizontal strip lying on the
+    // ground whose alpha fades smoothly to nothing on every side, so there is no vertical edge and no depth intersection to catch the eye
+    // when the camera tilts down (the mist curtains fade out in that case; see tiltFade).
+    {
+      const hz = hexToLinearColor3(HAZE);
+      const rows: [number, number][] = [[-2, 0], [-5, 0.22], [-8, 0.42], [-10.1, 0.5], [-13, 0.44], [-17, 0.3], [-22, 0.14], [-27, 0]];
+      const xs = [-24, -18, -12, -6, 0, 6, 12, 18, 24];
+      const ss = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+      const pos: number[] = [], col: number[] = [], idx: number[] = [];
+      for (const [z, a] of rows) {
+        for (const x of xs) {
+          const t = Math.max(0, Math.min(1, (-10.1 - z) / 31.8));
+          const y = z > -10.1 ? gy(x, Math.max(z, -6)) + 0.05 : 1.0 + 0.8 * t + 0.07; // follows the flattened skirt
+          pos.push(OX + x, y, OZ + z);
+          col.push(hz.r, hz.g, hz.b, a * (1 - ss(14, 24, Math.abs(x))));
+        }
+      }
+      const W = xs.length;
+      for (let r = 0; r < rows.length - 1; r++) for (let c = 0; c < W - 1; c++) {
+        const a = r * W + c, b = a + 1, d = a + W, e = d + 1;
+        idx.push(a, d, b, b, d, e);
+      }
+      const vd = new VertexData();
+      vd.positions = pos; vd.indices = idx; vd.colors = col;
+      const n: number[] = [];
+      VertexData.ComputeNormals(pos, idx, n);
+      vd.normals = n;
+      const hm = add('L1SouthGroundHaze', [vd], softMat, true);
+      hm.alphaIndex = 3;
+    }
+
     // Mossy standing stones: one by the stop, two more fading into the mist (midground depth)
     const stones: VertexData[] = [];
     const stone = (x: number, z: number, s: number, lean: number) => {
@@ -454,14 +486,16 @@ export function buildL1EndDressing(K: EngineKit, w: WorldInstance, origin: { OX:
     bush(-5.8, -6.5, 0.95, 0.3); bush(6.8, -5.2, 1.05, 1.9); bush(9.5, -14, 0.9, 3.3); bush(-10.5, -9, 1.0, 4.6);
 
     // Light shafts slanting through the mist from the upper left
-    portraitSkip.push(shafts('L1SouthShafts', [[-9, -22, 3.2, 22, -0.42], [-2, -28, 2.4, 20, -0.42], [6, -20, 2.0, 16, -0.4]]));
+    const sh = shafts('L1SouthShafts', [[-9, -22, 3.2, 22, -0.42], [-2, -28, 2.4, 20, -0.42], [6, -20, 2.0, 16, -0.4]]);
+    portraitSkip.push(sh); tiltFade.push(sh);
 
     // Mist veils: the first sits right at the stop so the trail melts into it there
     // Nearest veil sits right at the z ~ -4 stop: soft where it meets the ground so the trail dissolves into mist
-    veil('L1SouthVeil1', cx, cz, S, 14.5, 1.0, 4.2, 0.7, 0.006, 5, true);
-    veil('L1SouthVeil2', cx, cz, S, 24, 0.95, 5.0, 0.6, 0.004, 4, true, 0.9);
-    portraitSkip.push(veil('L1SouthVeil3', cx, cz, S, 30, 0.9, 3.0, 0.42, 0.003, 3, true, 1.1));
-    veil('L1SouthVeil4', cx, cz, S, 35, 0.66, 3.4, 0.62, 0.002, 2, true, 1.3);
+    tiltFade.push(veil('L1SouthVeil1', cx, cz, S, 14.5, 1.0, 4.2, 0.7, 0.006, 5, true));
+    tiltFade.push(veil('L1SouthVeil2', cx, cz, S, 24, 0.95, 5.0, 0.6, 0.004, 4, true, 0.9));
+    const v3 = veil('L1SouthVeil3', cx, cz, S, 30, 0.9, 3.0, 0.42, 0.003, 3, true, 1.1);
+    portraitSkip.push(v3); tiltFade.push(v3);
+    tiltFade.push(veil('L1SouthVeil4', cx, cz, S, 35, 0.66, 3.4, 0.62, 0.002, 2, true, 1.3));
 
     // Painted matte: misty dawn trail winding back into haze
     card('L1SouthVista', SOUTH_VISTA_WEBP, cx, cz, S, 38, 0.6, gy(0, -6) - 1.6, 15, 0.3);
@@ -588,7 +622,10 @@ export function buildL1EndDressing(K: EngineKit, w: WorldInstance, origin: { OX:
         if (z > -9 || z < -46 || Math.abs(x) > 70) continue;
         const t = Math.max(0, Math.min(1, (-10.1 - z) / 31.8));
         const flat = 1 - ss(13, 30, Math.abs(x)); // the side hills keep their shape
-        P[i * 3 + 1] += (0.86 + 0.95 * t - P[i * 3 + 1]) * flat;
+        // Meet the terrain edge (y 1.0 at z -10) with no gap: the original skirt tucks 0.14 m below it and 0.1 m outward, which showed
+        // up as a thin dark seam line when the camera looks down. Ring 0 now starts 2 cm under the terrain edge, then rises gently.
+        if (z > -10.4) P[i * 3 + 2] = OZ - 9.98;
+        P[i * 3 + 1] += ((t < 0.01 ? 0.98 : 1.0 + 0.8 * t) - P[i * 3 + 1]) * flat;
         const k = ss(0.0, 0.42, t) * 0.95 * flat;
         C[i * 4] += (near.r + (far.r - near.r) * k - C[i * 4]) * Math.max(flat, 0.0);
         C[i * 4 + 1] += (near.g + (far.g - near.g) * k - C[i * 4 + 1]) * Math.max(flat, 0.0);
@@ -605,6 +642,28 @@ export function buildL1EndDressing(K: EngineKit, w: WorldInstance, origin: { OX:
       });
       group.onDisposeObservable.add(() => scene.onBeforeRenderObservable.remove(sObs));
     }
+  }
+
+  // Mist ribbons fix (Sentinel D-new-1): the south mist curtains are painted to be seen near the horizon. With the camera tilted down onto
+  // them they show up as flat, crisp-edged diagonal ribbons (and hard intersections with the ground). So they fade out smoothly as the
+  // view pitches down (fully gone by about 25 degrees below the horizon) and are left alone at the level camera. Visual only.
+  {
+    const tmp = new Vector3();
+    let last = -1;
+    const fadeObs = scene.onBeforeRenderObservable.add(() => {
+      const cam = scene.activeCamera;
+      let k = 1;
+      if (cam && cam.globalPosition.z < OZ + 30) {
+        cam.getDirectionToRef(Vector3.Forward(), tmp);
+        const fy = scene.useRightHandedSystem ? -tmp.y : tmp.y; // forward.y (negative = looking down), handedness-safe
+        k = 1 - Math.min(1, Math.max(0, (-fy - 0.18) / 0.2)); // look-down 0.18 -> full mist, 0.38 -> none
+        k = k * k * (3 - 2 * k);
+      }
+      if (Math.abs(k - last) < 0.004) return;
+      last = k;
+      for (const m of tiltFade) { m.visibility = k; m.isVisible = k > 0.01; }
+    });
+    group.onDisposeObservable.add(() => scene.onBeforeRenderObservable.remove(fadeObs));
   }
 
   // Portrait cost fix (Sentinel D2): on a tall screen the south veils and shafts cover the whole width several layers deep (about 28 fps
