@@ -285,7 +285,9 @@ export function createBabylonContext(canvas: HTMLCanvasElement, initialQuality: 
     curves.midtonesDensity = 8 + dawnK * 42;
     curves.midtonesSaturation = dawnK * 30;
     // Level Look layer (L1 dawn presets) composes on top of the base grade; the Anti-Sun mutes it
-    const lk = lookGradeLive(performance.now()) * (1 - 0.8 * anti);
+    // Sentinel D3: creeping/deep shade (uDark > 0, no Anti-Sun) loses the golden look and cools toward steel blue-grey (no violet)
+    const coolK = clamp(dark * 2.2, 0, 1) * (1 - anti);
+    const lk = lookGradeLive(performance.now()) * (1 - 0.8 * anti) * (1 - 0.85 * coolK);
     curves.highlightsHue = 40;
     if (lk > 0) {
       const g = LOOK_GRADE;
@@ -297,6 +299,12 @@ export function createBabylonContext(canvas: HTMLCanvasElement, initialQuality: 
       curves.highlightsHue = lerp(40, g.hiHue, Math.min(1, lk * 1.5));
       curves.highlightsDensity += g.hiDensity * lk;
       curves.globalSaturation += g.globalSat * lk;
+    }
+    if (coolK > 0.001) {
+      curves.midtonesHue = lerp(curves.midtonesHue, 214, coolK);
+      curves.midtonesDensity += 16 * coolK;
+      curves.midtonesSaturation = lerp(curves.midtonesSaturation, 24, coolK);
+      curves.globalSaturation -= 12 * coolK;
     }
     scene.environmentIntensity = lerp(0.22, 0.12, anti);
 

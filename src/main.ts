@@ -2407,6 +2407,7 @@ function updateHUD(sky: { isDay: boolean; f: number }, lampNear: LampEntry | nul
   const vigAmt = inShadeFx ? clamp(shadeAmt * (0.65 + 0.35 * (1 - meter / 100)) + (hudStatus === 'shade' ? 0.15 : 0), 0, 1) : 0;
   const desatAmt = inShadeFx ? clamp(shadeAmt * (0.55 + 0.35 * (1 - meter / 100)), 0, 0.78) : 0;
   ui.vig.style.opacity = String(vigAmt);
+  ui.vig.style.setProperty('--anti', (W.v7 && W.v7.antiSun && W.v7.antiSun.enabled ? clamp(W.v7.antiSun.shade * 1.25, 0, 1) : 0).toFixed(2));
   canvas.style.filter = quality !== 'high' && desatAmt > 0.02 ? `saturate(${(1 - desatAmt * 0.6).toFixed(2)})` : '';
 
   babylon.gradeUniforms.uDark = inShadeFx ? clamp(shadeAmt * (0.55 + 0.45 * (1 - meter / 100)), 0, 1) : 0;

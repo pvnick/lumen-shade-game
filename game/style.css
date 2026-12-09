@@ -1,7 +1,9 @@
 html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:"Trebuchet MS",system-ui,sans-serif;color:#fff;user-select:none;-webkit-user-select:none}
 #c{display:block;width:100vw;height:100vh;touch-action:none}
 .hidden{display:none!important}
-#vignette{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,rgba(20,0,40,0) 26%,rgba(48,10,82,.65) 68%,rgba(18,0,38,.96) 100%);transition:opacity .18s}
+/* Shade vignette: cool steel slate (Sentinel D3: the old violet one made creeping shade read mauve). The violet layer only fades in with the Anti-Sun (--anti). */
+#vignette{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,rgba(10,24,38,0) 26%,rgba(24,38,50,.52) 68%,rgba(8,14,24,.9) 100%);transition:opacity .18s}
+#vignette::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(20,0,40,0) 26%,rgba(48,10,82,.65) 68%,rgba(18,0,38,.96) 100%);opacity:var(--anti,0)}
 #flash{position:fixed;inset:0;pointer-events:none;background:#0a0010;opacity:0;transition:opacity .6s}
 #hud{position:fixed;inset:0;pointer-events:none}
 #meterWrap{position:absolute;left:24px;top:22px}
