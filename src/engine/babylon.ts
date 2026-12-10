@@ -133,6 +133,8 @@ export interface BabylonContext {
   getDrawStats: () => { calls: number; tris: number };
   resize: () => void;
   renderFrame: () => void;
+  /** Resolves once the GPU has finished everything submitted so far (a 1-pixel readback forces the sync). */
+  settleGpu: () => Promise<void>;
 }
 
 export function createBabylonContext(canvas: HTMLCanvasElement, initialQuality: QualityTier): BabylonContext {
@@ -473,6 +475,9 @@ export function createBabylonContext(canvas: HTMLCanvasElement, initialQuality: 
     renderFrame() {
       syncGrading();
       scene.render();
+    },
+    async settleGpu() {
+      await engine.readPixels(0, 0, 1, 1, true, true);
     },
   };
 

@@ -18,6 +18,7 @@ const TIER_KBPS: Record<IntroVariant, number> = { hd: 6200, sd: 2520, ld: 870 };
 
 export const INTRO_SEEN_KEY = 'lumenIntroSeen';
 const GIVE_UP_NO_PROGRESS_MS = 15000;
+const HOLD_START_MAX_MS = 15000; // longest the first frame waits for the game build (about 2-5 s on real hardware); then it plays anyway
 const DOWNGRADE_CHECK_AFTER_MS = 4000;
 const DOWNGRADE_COOLDOWN_MS = 5000;
 const GATE_AHEAD_SEC = 25;
@@ -158,6 +159,11 @@ export interface PlayIntroOpts {
   isReady?: () => boolean;
   /** The video has buffered ahead (or the intro is closing): good moment to load / build the game behind it. */
   onBuffered?: () => void;
+  /** Hold the start of playback (the file keeps downloading) until this returns true, at most `holdStartMaxMs`.
+   *  Used to build Level 1 behind the overlay BEFORE the first frame: that build blocks the main thread for seconds and,
+   *  done mid-playback, froze the video (Sentinel cebb919 [Low]). The loading ring and Skip are up meanwhile. */
+  holdStart?: () => boolean;
+  holdStartMaxMs?: number;
   params?: URLSearchParams;
 }
 
@@ -218,6 +224,8 @@ export function playIntro(opts: PlayIntroOpts = {}): Promise<IntroEnd> {
     let lastBuf = 0;
     let lastRS = 0;
     let lastCT = 0;
+    let holdingStart = false;
+    let healthyAtStart = false; // the start was held for the game build and the file had already buffered well ahead meanwhile
     let resumeAt = 0;
     const shownAt = performance.now();
     const padPrev: boolean[] = [];
@@ -358,7 +366,7 @@ export function playIntro(opts: PlayIntroOpts = {}): Promise<IntroEnd> {
       lastBuf = 0; lastRS = 0; lastProgressAt = performance.now();
       video.src = introDebug.src;
       video.load();
-      tryPlay(false);
+      if (!holdingStart) tryPlay(false); // while the start is held the release below plays the new file
       return true;
     };
 
@@ -391,9 +399,10 @@ export function playIntro(opts: PlayIntroOpts = {}): Promise<IntroEnd> {
       lastBuf = Math.max(lastBuf, buf); lastRS = rs; lastCT = ct;
       // release the held game downloads + start building the game once there is buffer ahead
       const dur = isFinite(video.duration) && video.duration > 0 ? video.duration : INTRO_MEDIA.durationSec;
-      // (a healthy download: >= 10 s buffered ahead while buffering at >= 2x real time, or 25 s ahead, or all of it)
+      // (a healthy download: >= 10 s buffered ahead while buffering at >= 2x real time - the wall clock includes any start hold,
+      // so a held start that already has 10 s buffered counts as healthy - or 25 s ahead, or all of it)
       const ratio = buf / Math.max((now - srcSetAt) / 1000, 0.5);
-      if (started && ct >= GATE_MIN_PLAY_SEC && ((buf - ct >= GATE_HEALTHY_AHEAD_SEC && ratio >= 2) || buf - ct >= GATE_AHEAD_SEC || buf >= dur - 0.5)) bufferedOnce();
+      if (started && ct >= GATE_MIN_PLAY_SEC && ((buf - ct >= GATE_HEALTHY_AHEAD_SEC && (ratio >= 2 || healthyAtStart)) || buf - ct >= GATE_AHEAD_SEC || buf >= dur - 0.5)) bufferedOnce();
       // slow start: buffered seconds per wall second under 1.2 after a few seconds -> step to a lighter file
       const since = now - srcSetAt;
       if (!(buf >= dur - 0.5) && since > DOWNGRADE_CHECK_AFTER_MS && now - lastDowngradeAt > DOWNGRADE_COOLDOWN_MS) {
@@ -440,6 +449,25 @@ export function playIntro(opts: PlayIntroOpts = {}): Promise<IntroEnd> {
     });
 
     video.src = introDebug.src!;
-    tryPlay(false);
+    if (opts.holdStart) {
+      setLoading(true);
+      // The real start comes later, outside the Play gesture. Strict autoplay policies (iOS Safari, Chrome's user-gesture-required)
+      // only let an element play with sound if it was started from a gesture, so unlock this one now: play() inside the gesture,
+      // then pause() at once (the file keeps downloading, nothing is shown or heard).
+      try { video.muted = false; const unlock = video.play(); video.pause(); if (unlock && typeof unlock.catch === 'function') unlock.catch(() => {}); } catch { /* the later play() falls back to the click-to-begin panel */ }
+      holdingStart = true;
+      const hs = performance.now();
+      const cap = opts.holdStartMaxMs ?? HOLD_START_MAX_MS;
+      const tick = () => {
+        if (done) return;
+        let ok = false;
+        try { ok = !!opts.holdStart!(); } catch { ok = true; }
+        if (ok || performance.now() - hs > cap) { holdingStart = false; healthyAtStart = bufEnd() >= GATE_HEALTHY_AHEAD_SEC; note('start-released', `${Math.round(performance.now() - hs)} ms${ok ? '' : ' (cap)'}`); tryPlay(false); return; }
+        // the wait is for the game build, not the network: a file that is already playable must not trip the no-progress give-up
+        if (video.readyState >= 3) lastProgressAt = performance.now();
+        setTimeout(tick, 50);
+      };
+      tick();
+    } else tryPlay(false);
   });
 }

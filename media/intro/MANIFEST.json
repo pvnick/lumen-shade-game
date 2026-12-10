@@ -1,17 +1,17 @@
 {
- "note": "MP4s are not committed (keeps git history small). Masters live in /workspace/lumen-cutscene-plan/ingame-media/final/ ; copy them to media/intro/ before deploy-preview. Deploy checks these hashes. v9 (Dec 10, 2026) replaces v8: shot 6 temple jitter fixed; same duration/frames, audio bit-identical per tier.",
+ "note": "MP4s are not committed (keeps git history small). Masters live in /workspace/lumen-cutscene-plan/ingame-media/final/ ; copy them to media/intro/ before deploy-preview. Deploy checks these hashes. v10 (Dec 10, 2026) replaces v9: shot 6 now has one clean Anti-Sun moved up-left, never touching the tree or foliage (the v9 temple fix is kept); same duration/frames (1376), audio identical to v9 per tier.",
  "files": {
-  "lumen-intro-v9-1080.mp4": {
-   "bytes": 44390119,
-   "sha256": "82570293c9af1ab8ce51ab26795a44cae3a9ea9c5d9afdcc80fea71b5b01aa93"
+  "lumen-intro-v10-1080.mp4": {
+   "bytes": 44338898,
+   "sha256": "ce25464d731f64528adc93e5a5573b8b9b63f7b600761556b4b59f3a90fabc30"
   },
-  "lumen-intro-v9-540.mp4": {
-   "bytes": 6227017,
-   "sha256": "0e51c22c656b0d1b0731fad2fa84c925ed813c47ee1917711ab59c5954cc4be3"
+  "lumen-intro-v10-540.mp4": {
+   "bytes": 6228262,
+   "sha256": "259afbb3802a016e68c2f12138f10c587f013ef28d9324c887d5059d41f64998"
   },
-  "lumen-intro-v9-720.mp4": {
-   "bytes": 18064559,
-   "sha256": "341b9ec71299cb57c542c8eda0034a8cee4f1b40834207c5335206339514aa1d"
+  "lumen-intro-v10-720.mp4": {
+   "bytes": 18060822,
+   "sha256": "a6b68472e593fa5943cc41ba3ff5ba5406de55d9727a48c7c5627d213ed5c147"
   }
  }
 }

@@ -10,6 +10,7 @@
 // Fix cycle 2 (Sentinel QA on 6ace3f9): every input shielded through the closing fade + grace with the game kept paused until the overlay
 // is gone, no ERR_ABORTED on a natural end (1080 + 720, real playback), the L1 card waits for input after the intro (touch 844x390 + desktop),
 // no tier switch / rewind after the first frame on a healthy or degrading link.
+// Cycle 3 (Sentinel retest of cebb919): 3 unthrottled full-length playbacks fail on any stall over 300 ms or a loading ring after the first frame.
 // --local starts a small range-capable static server over game/ (+ media/intro) instead of using the deployed Worker.
 import puppeteer from 'puppeteer-core';
 import fs from 'node:fs';
@@ -101,7 +102,7 @@ const S = (p) => p.evaluate(() => ({
   vmuted: (document.getElementById('introVideo') || {}).muted ?? null,
   levelsOpen: !document.getElementById('levels').classList.contains('hidden'),
 }));
-const waitPlaying = (p, ms = 20000) => p.waitForFunction('(() => { const v = document.getElementById("introVideo"); return v && v.currentTime > 0.3 && !v.paused; })()', { timeout: ms });
+const waitPlaying = (p, ms = 45000) => p.waitForFunction('(() => { const v = document.getElementById("introVideo"); return v && v.currentTime > 0.3 && !v.paused; })()', { timeout: ms });
 const waitGone = (p, ms = 15000) => p.waitForFunction('!document.getElementById("introVid")', { timeout: ms });
 const lsSnap = (p) => p.evaluate(() => JSON.stringify(Object.keys(localStorage).sort().map((k) => [k, localStorage.getItem(k)])));
 const shot = (p, n) => p.screenshot({ path: path.join(SHOTS, n + '.png') });
@@ -110,7 +111,12 @@ const clickPlay = async (p, mobile) => { if (mobile) { await p.waitForSelector('
 const ONLY = (process.argv.find((a) => a.startsWith('--only=')) || '').slice(7);
 async function run(name, fn) {
   if (ONLY && !new RegExp(ONLY).test(name)) return;
+  const before = new Set(browser.browserContexts());
   try { await fn(); } catch (e) { check(false, name + ' (threw)', String(e && e.message).slice(0, 300)); }
+  finally {
+    // a test that threw must not leave its page rendering (software GL) and starve the tests after it
+    for (const c of browser.browserContexts()) if (!before.has(c)) await c.close().catch(() => {});
+  }
 }
 
 // ---------- DESKTOP first run, repeat, ?intro=1
@@ -369,6 +375,8 @@ await run('no black gap (end)', async () => {
   await waitPrep(p);
   const prepAt = await p.evaluate(() => ({ vt: document.getElementById('introVideo').currentTime, st: __game.state }));
   check(prepAt.st === 'start' && prepAt.vt > 0, 'finding1: Level 1 is built while the intro is still playing (game state untouched)', JSON.stringify(prepAt));
+  // the audio downloads are released once the video is healthy and has played a moment (GATE_MIN_PLAY_SEC), not at the first frame
+  await p.waitForFunction('__game.intro.debug.gateReleasedAt !== null', { timeout: 30000 }).catch(() => {});
   const dbg0 = await p.evaluate(() => JSON.parse(JSON.stringify(__game.intro.debug)));
   check(dbg0.gatedRequests > 0 && dbg0.gateReleasedAt !== null && !dbg0.gateHeld, 'finding2: game audio downloads were held while the video buffered, then released', JSON.stringify({ gated: dbg0.gatedRequests, rel: dbg0.gateReleasedAt }));
   await p.evaluate(() => { const v = document.getElementById('introVideo'); v.currentTime = Math.max(0, v.duration - 3); });
@@ -716,6 +724,94 @@ await run('no switch after first frame', async () => {
   check(afterPlay.length === 0 && maxBack < 0.3, `fix4: a mid-stream slowdown never switches tier or rewinds (downgrades after first frame: ${afterPlay.length}, max rewind ${maxBack.toFixed(2)} s)`, JSON.stringify(dbg.log.filter((e) => e.ev === 'downgrade')));
   await ctx.close();
 });
+
+// =====================================================================================================================
+// Cycle 3 (Sentinel retest of cebb919 [Low]): no mid-playback freeze on an UNTHROTTLED desktop. Building Level 1 (and the GPU backlog
+// of its warm-up frames) used to freeze the video for 1.5-2.5 s at 9-13 s. The build now finishes BEFORE the first frame, so from the
+// first frame to the end of the video: no presented-frame gap or main-thread (rAF) gap over 300 ms, no loading ring, no 'waiting'.
+// 3 full runs, each in a fresh browser context (cold cache), real playback to the natural end, no network or CPU throttling.
+// =====================================================================================================================
+// ---- Slow device: the build alone used up the prep budget (?prepbudget=0 forces that), so the first frame is not held for the warm-up
+// renders; they run behind the closing fade instead (its loading ring covers the level not being ready). Playback must still be smooth.
+await run('deferred warm-up (slow device)', async () => {
+  const ctx = await browser.createBrowserContext();
+  const p = await newPage(ctx);
+  await p.evaluateOnNewDocument(() => {
+    const R = window.__d = { vf: [], playingAt: null };
+    const hook = () => {
+      const v = document.getElementById('introVideo');
+      if (v && !v.__h) { v.__h = 1; const cb = (now) => { R.vf.push(Math.round(now)); v.requestVideoFrameCallback(cb); }; v.requestVideoFrameCallback(cb); v.addEventListener('playing', () => { if (R.playingAt === null) R.playingAt = Math.round(performance.now()); }); }
+      requestAnimationFrame(hook);
+    };
+    requestAnimationFrame(hook);
+  });
+  await boot(p, '?intro=1&intro_q=1080&prepbudget=0');
+  await p.click('#playBtn');
+  await waitPlaying(p);
+  await sleep(6000);
+  const pre = await p.evaluate(() => { const v = document.getElementById('introVideo'); const sp = document.getElementById('introSpin'); return { prep: __game.intro.prep(), ct: v.currentTime, spin: !!sp && !sp.classList.contains('hidden'), vf: window.__d.vf.filter((t) => t >= window.__d.playingAt), log: __game.intro.debug.log.map((e) => e.ev) }; });
+  let maxGap = 0; for (let i = 1; i < pre.vf.length; i++) maxGap = Math.max(maxGap, pre.vf[i] - pre.vf[i - 1]);
+  check(pre.prep.built && pre.prep.deferred && !pre.prep.ready, 'deferred: the level is built, the warm-up is deferred (not run during playback)', JSON.stringify({ ...pre.prep, promise: undefined }));
+  check(pre.ct > 3 && !pre.spin && maxGap < 300, `deferred: smooth playback meanwhile (${pre.vf.length} presented frames, largest gap ${maxGap} ms, no ring)`, pre.log.join(','));
+  await p.evaluate(() => { const v = document.getElementById('introVideo'); v.currentTime = Math.max(0, v.duration - 3); });
+  const fr = await sampleTransition(p, 'deferred-end', 90000);
+  const bb = bareBlack(fr);
+  const s = await S(p);
+  check(fr.some((f) => f.spin) && bb.length === 0, `deferred: at the end the loading ring covers the warm-up, never bare black (${fr.length} sampled frames, ${fr.filter((f) => f.spin).length} with the ring)`, JSON.stringify(bb.slice(0, 3)));
+  check(s.state === 'play' && (await domNow(p)).card && !s.overlay, 'deferred: then the game starts with the Level 1 card showing', JSON.stringify({ state: s.state, ov: s.overlay }));
+  check(p.errs.length === 0, 'deferred: no console errors', p.errs.join(' | ').slice(0, 300));
+  await ctx.close();
+});
+
+for (let n = 1; n <= 3; n++) {
+  await run(`stall run ${n}`, async () => {
+    const ctx = await browser.createBrowserContext();
+    const p = await newPage(ctx);
+    await p.evaluateOnNewDocument(() => {
+      const R = window.__stall = { vf: [], raf: [], ring: [], playingAt: null, finishAt: null, waiting: 0 };
+      let last = performance.now();
+      const f = (t) => { R.raf.push([Math.round(t), Math.round(t - last)]); last = t; requestAnimationFrame(f); };
+      requestAnimationFrame(f);
+      const hook = () => {
+        const v = document.getElementById('introVideo');
+        if (v && !v.__h) {
+          v.__h = 1;
+          const cb = (now, m) => { R.vf.push([Math.round(now), +m.mediaTime.toFixed(3)]); v.requestVideoFrameCallback(cb); };
+          v.requestVideoFrameCallback(cb);
+          v.addEventListener('playing', () => { if (R.playingAt === null) R.playingAt = Math.round(performance.now()); });
+          v.addEventListener('waiting', () => { if (R.playingAt !== null && R.finishAt === null) R.waiting++; });
+          v.addEventListener('ended', () => { if (R.finishAt === null) R.finishAt = Math.round(performance.now()); });
+        }
+        requestAnimationFrame(hook);
+      };
+      requestAnimationFrame(hook);
+      setInterval(() => {
+        const sp = document.getElementById('introSpin');
+        if (R.playingAt !== null && R.finishAt === null && sp && !sp.classList.contains('hidden')) R.ring.push(Math.round(performance.now()));
+      }, 40);
+    });
+    await boot(p, '?intro=1&intro_q=1080');
+    const tClick = await p.evaluate(() => Math.round(performance.now()));
+    await p.click('#playBtn');
+    await p.waitForFunction('window.__stall.finishAt !== null', { timeout: 200000, polling: 500 });
+    const r = await p.evaluate(() => ({ ...window.__stall, log: JSON.parse(JSON.stringify(__game.intro.debug.log)), variant: __game.intro.debug.variant }));
+    const t0 = r.playingAt;
+    const firstFrameS = ((t0 - tClick) / 1000).toFixed(1);
+    check(r.playingAt !== null && r.variant === 'hd', `stall ${n}: 1080p played; first frame ${firstFrameS} s after Play (the game is built behind the loading ring first)`, r.variant);
+    check(+firstFrameS < 20, `stall ${n}: first frame within 20 s of Play (cap 15 s) (${firstFrameS} s)`);
+    const after = r.vf.filter((x) => x[0] >= t0);
+    const gaps = [];
+    for (let i = 1; i < after.length; i++) { const g = after[i][0] - after[i - 1][0]; if (g > 300) gaps.push({ at_s: +((after[i - 1][0] - t0) / 1000).toFixed(2), ms: g, media: after[i - 1][1] }); }
+    const lead = after.length ? after[0][0] - t0 : 1e9;
+    const rafGaps = r.raf.filter((x) => x[0] - x[1] >= t0 && x[0] <= r.finishAt && x[1] > 300).map((x) => ({ at_s: +((x[0] - x[1] - t0) / 1000).toFixed(2), ms: x[1] }));
+    check(after.length > 1000 && lead < 1000, `stall ${n}: ${after.length} presented frames, first within ${lead} ms of 'playing'`);
+    check(gaps.length === 0, `stall ${n}: no presented-frame stall over 300 ms from the first frame to the end`, JSON.stringify(gaps));
+    check(rafGaps.length === 0, `stall ${n}: no main-thread (rAF) stall over 300 ms during playback`, JSON.stringify(rafGaps));
+    check(r.ring.length === 0, `stall ${n}: the loading ring never reappears after the first frame`, `${r.ring.length} samples`);
+    check(r.waiting === 0 && !r.log.some((e) => e.ev === 'waiting' || e.ev === 'downgrade'), `stall ${n}: no 'waiting' event, no tier change`, JSON.stringify(r.log.filter((e) => e.ev === 'waiting' || e.ev === 'downgrade')));
+    await ctx.close();
+  });
+}
 
 if (localSrv) localSrv.close();
 await browser.close();

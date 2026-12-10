@@ -1806,30 +1806,57 @@ function holdGameAudio(): () => void {
     if (wasRunning && cc && cc.state === 'suspended') cc.resume().catch(() => {});
   };
 }
-// Level 1 is loaded and built BEHIND the intro (once the video has buffered ahead), including a few warm-up renders so
-// shaders are compiled, so the intro's end fades straight into the Level 1 card. If the viewer skips before that is
-// done, the overlay shows a loading ring on the fade instead of bare black.
-interface IntroPrep { started: boolean; ready: boolean; failed: boolean; promise: Promise<void> | null }
-const introPrep: IntroPrep = { started: false, ready: false, failed: false, promise: null };
+// Level 1 is loaded and built BEHIND the intro, including a couple of warm-up renders so shaders are compiled and the GPU has
+// drained, so the intro's end fades straight into the Level 1 card. The build blocks the main thread for seconds and the warm-up
+// frames can back the GPU up, so it all happens BEFORE the first frame (the intro's loading ring is up meanwhile, Skip works);
+// done mid-playback it froze the video for 1.5-2.5 s (Sentinel cebb919 [Low]). If the viewer skips before it is done, the
+// overlay shows a loading ring on the fade instead of bare black.
+// Soft budget: the synchronous build cannot be interrupted, so on a slow device it alone may take seconds. If it has already used
+// PREP_BUDGET_MS by the time it ends, the first frame is not held any longer for the warm-up renders + GPU drain: the video starts
+// and the warm-up runs when the video ends, behind the closing fade (its loading ring already covers a level that is not ready).
+// `?prepbudget=<ms>` overrides it (0 = always defer; used by the tests).
+const PREP_BUDGET_MS = 4000;
+interface IntroPrep { started: boolean; built: boolean; deferred: boolean; ready: boolean; failed: boolean; promise: Promise<void> | null }
+const introPrep: IntroPrep = { started: false, built: false, deferred: false, ready: false, failed: false, promise: null };
+let introWarmPromise: Promise<void> | null = null;
 const nextFrame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
-function prepareLevelBehindIntro(level: number): Promise<void> {
-  if (introPrep.promise) return introPrep.promise;
-  introPrep.started = true;
-  introPrep.promise = (async () => {
+/** A couple of real frames so shaders are compiled, then wait until the GPU has finished them. Software / slow GPUs queue them
+ *  for seconds, and that backlog would otherwise delay the video's frames right after playback starts (Sentinel cebb919 [Low]). */
+function warmUpLevel(): Promise<void> {
+  if (introWarmPromise) return introWarmPromise;
+  introWarmPromise = (async () => {
     try {
-      try { await loadL1PacksIfNeeded(); } catch {}
-      await nextFrame();
-      await new Promise((r) => setTimeout(r, 60));
-      enterWorld(level); // state stays 'start' and the loop is held, so nothing runs; the level card is already up
       const t = performance.now();
       for (let i = 0; i < 90; i++) {
         await nextFrame();
         try { renderScene(); } catch {}
         let ok = false;
         try { ok = scene.isReady(); } catch { ok = true; }
-        if ((ok && i >= 3) || performance.now() - t > 10000) break;
+        if ((ok && i >= 1) || performance.now() - t > 10000) break;
       }
+      try { await babylon.settleGpu(); } catch {}
       introPrep.ready = true;
+    } catch (e) {
+      introPrep.failed = true;
+      console.warn('Lumen: level warm-up behind the intro failed; it will load after the intro', e);
+    }
+  })();
+  return introWarmPromise;
+}
+function prepareLevelBehindIntro(level: number): Promise<void> {
+  if (introPrep.promise) return introPrep.promise;
+  introPrep.started = true;
+  const t0 = performance.now();
+  const budget = params.has('prepbudget') ? Math.max(0, +params.get('prepbudget')! || 0) : PREP_BUDGET_MS;
+  introPrep.promise = (async () => {
+    try {
+      try { await loadL1PacksIfNeeded(); } catch {}
+      await nextFrame();
+      await new Promise((r) => setTimeout(r, 60));
+      enterWorld(level); // state stays 'start' and the loop is held, so nothing runs; the level card is already up
+      introPrep.built = true;
+      if (performance.now() - t0 >= budget) introPrep.deferred = true; // the warm-up waits for the end of the video
+      else await warmUpLevel();
     } catch (e) {
       introPrep.failed = true;
       console.warn('Lumen: level prep behind the intro failed; it will load after the intro', e);
@@ -1850,8 +1877,9 @@ function enterPreparedGame(): void {
 function beginNewGame(level: number): void {
   if (!wantsFirstRunIntro()) { releaseBackgroundFetches(); startGame(level, { defer: true }); return; }
   introForceUsed = true;
-  introPrep.started = introPrep.ready = introPrep.failed = false;
+  introPrep.started = introPrep.built = introPrep.deferred = introPrep.ready = introPrep.failed = false;
   introPrep.promise = null;
+  introWarmPromise = null;
   setHidden('start', true);
   setHidden('levels', true);
   setHidden('hud', true);
@@ -1861,16 +1889,17 @@ function beginNewGame(level: number): void {
   if (!CAPTURE && !NORENDER) { music.start(); ensureV7Audio(); }
   const restore = holdGameAudio();
   introHoldsLoop = true;
+  void prepareLevelBehindIntro(level);
   void playIntro({
     params,
     isReady: () => introPrep.ready,
-    onBuffered: () => { void prepareLevelBehindIntro(level); },
+    holdStart: () => introPrep.ready || introPrep.failed || introPrep.deferred,
     onDone: async (reason) => {
       if (reason !== 'failed') markIntroSeen();
       releaseBackgroundFetches();
       void prepareLevelBehindIntro(level);
       // wait (the overlay shows its loading ring) until the level is built, with a safety cap
-      await Promise.race([introPrep.promise, new Promise((r) => setTimeout(r, 40000))]);
+      await Promise.race([introPrep.promise!.then(() => (introPrep.deferred && !introPrep.ready && !introPrep.failed ? warmUpLevel() : undefined)), new Promise((r) => setTimeout(r, 40000))]);
       // The game stays paused (state 'start', loop held) while the overlay fades: nothing the viewer presses during the fade can
       // reach or start it. It is entered only once the overlay is gone (below). The HUD is shown so the fade reveals the card.
       if (introPrep.ready) setHidden('hud', false);
