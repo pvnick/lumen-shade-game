@@ -661,9 +661,10 @@ await run('card timer control (no intro)', async () => {
   await p.click('#playBtn');
   await p.waitForFunction('__game.state === "play" && __game.cardVisible', { timeout: 90000 });
   const t0 = await p.evaluate(() => __game.cardTimer);
-  await sleep(4000);
+  // poll: the timer counts game time, and headless swiftshader renders slowly (about 0.3 fps), so give it up to 90 s
+  await p.waitForFunction(`__game.cardTimer.t <= ${t0.t - 0.3}`, { timeout: 90000 }).catch(() => {});
   const t1 = await p.evaluate(() => __game.cardTimer);
-  check(!t0.waits && t1.t < t0.t, `fix3 control: outside the first-run intro the card keeps its normal 9 s timer (unchanged; ${t0.t.toFixed(2)} -> ${t1.t.toFixed(2)})`);
+  check(!t0.waits && t1.t <= t0.t - 0.3, `fix3 control: outside the first-run intro the card keeps its normal 9 s timer (unchanged; ${t0.t.toFixed(2)} -> ${t1.t.toFixed(2)})`);
   await ctx.close();
 });
 
