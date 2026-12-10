@@ -1886,6 +1886,18 @@ function showIntroCard(): void {
   showCard(w);
   cardWaitsForInput = true;
 }
+/** Resolves once the scene has really drawn a frame (scene.onAfterRenderObservable) AFTER the level is entered and its card / HUD are up,
+ *  and the browser has had a frame to present it. The intro keeps its loading ring until then, so the closing fade never shows a
+ *  bare black screen: the overlay only starts to fade once the game behind it has been drawn. Capped, so it can never hang. */
+function drawFrameBehindOverlay(capMs = 3000): Promise<void> {
+  return new Promise<void>((resolve) => {
+    let done = false;
+    const fin = () => { if (done) return; done = true; requestAnimationFrame(() => requestAnimationFrame(() => resolve())); };
+    try { scene.onAfterRenderObservable.addOnce(() => fin()); } catch { fin(); return; }
+    requestAnimationFrame(() => { try { renderScene(); } catch { fin(); } });
+    setTimeout(fin, capMs);
+  });
+}
 function enterPreparedGame(): void {
   setHidden('start', true);
   setHidden('levels', true);
@@ -1931,7 +1943,10 @@ function beginNewGame(level: number): void {
       // The game stays paused (state 'start', loop held) while the overlay fades: nothing the viewer presses during the fade can
       // reach or start it. It is entered only once the overlay is gone (below). The HUD is shown so the fade reveals the card.
       showIntroCard(); // before the fade, so the fade reveals the card (the card lives in #hud)
-      if (introPrep.built && !introPrep.failed) setHidden('hud', false);
+      if (introPrep.built && !introPrep.failed) {
+        setHidden('hud', false);
+        await drawFrameBehindOverlay(); // the ring stays up until the game has drawn a frame behind the overlay
+      }
       restore();
       armGestureAudioUnlock();
     },

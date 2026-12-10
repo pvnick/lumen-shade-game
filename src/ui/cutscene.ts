@@ -332,7 +332,8 @@ export function playIntro(opts: PlayIntroOpts = {}): Promise<IntroEnd> {
       setTimeout(async () => {
         if (!ready) abortMedia();
         try { await opts.onDone?.(reason); } catch (e) { console.warn('Lumen intro: onDone failed', e); }
-        if (started) setLoading(false);
+        // the loading ring (if it is up) stays and fades out together with the overlay: onDone has already waited for the game to
+        // draw a frame behind it, so there is never a bare black moment
         root.classList.add('out');
         setTimeout(() => {
           abortMedia();
