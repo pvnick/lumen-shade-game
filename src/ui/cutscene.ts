@@ -177,6 +177,42 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, props: Record<string,
   return e;
 }
 
+// ------------------------------------------------------------------ preload on the title screen
+// The player's <video> is created and starts buffering (preload='auto', paused) while the viewer is still on the title screen, with
+// the tier chosen from the link and screen at that moment; playIntro() adopts it, so Play only has to call play() inside the gesture.
+let preloaded: { video: HTMLVideoElement; tier: IntroVariant; at: number } | null = null;
+function styleVideo(video: HTMLVideoElement): void {
+  video.setAttribute('playsinline', '');
+  video.setAttribute('webkit-playsinline', '');
+  video.setAttribute('disableremoteplayback', '');
+}
+export function preloadIntro(params: URLSearchParams = new URLSearchParams(location.search)): void {
+  if (preloaded || running || typeof document === 'undefined') return;
+  const tier = pickIntroVariant(params);
+  const video = document.createElement('video');
+  video.id = 'introVideo';
+  video.preload = 'auto';
+  video.playsInline = true;
+  video.controls = false;
+  video.disablePictureInPicture = true;
+  styleVideo(video);
+  video.src = tierUrl(tier);
+  video.load();
+  preloaded = { video, tier, at: performance.now() };
+  note('preload', `${tier} ${video.src}`);
+}
+/** Test/diagnostic view of the title-screen preload. */
+export function preloadState(): { tier: string; readyState: number; bufferedSec: number; duration: number; src: string } | null {
+  if (!preloaded) return null;
+  const v = preloaded.video;
+  return { tier: preloaded.tier, readyState: v.readyState, bufferedSec: v.buffered.length ? v.buffered.end(v.buffered.length - 1) : 0, duration: v.duration, src: v.currentSrc || v.src };
+}
+function dropPreload(): void {
+  if (!preloaded) return;
+  try { preloaded.video.removeAttribute('src'); preloaded.video.load(); } catch {}
+  preloaded = null;
+}
+
 /** Play the intro once. Resolves with how it ended after the overlay has faded out. */
 export function playIntro(opts: PlayIntroOpts = {}): Promise<IntroEnd> {
   if (running) return Promise.resolve('failed');
@@ -190,10 +226,13 @@ export function playIntro(opts: PlayIntroOpts = {}): Promise<IntroEnd> {
   const root = el('div', { id: 'introVid', className: 'introVid' });
   root.setAttribute('role', 'dialog');
   root.setAttribute('aria-label', 'Intro cutscene');
-  const video = el('video', { id: 'introVideo', preload: 'auto', playsInline: true, controls: false, disablePictureInPicture: true }, root);
-  video.setAttribute('playsinline', '');
-  video.setAttribute('webkit-playsinline', '');
-  video.setAttribute('disableremoteplayback', '');
+  const pre = preloaded && preloaded.tier === tier ? preloaded : null;
+  if (!pre) dropPreload();
+  preloaded = null;
+  const video = pre ? pre.video : el('video', { id: 'introVideo', preload: 'auto', playsInline: true, controls: false, disablePictureInPicture: true });
+  root.appendChild(video);
+  styleVideo(video);
+  if (pre) note('preload-adopted', `buffered ${(video.buffered.length ? video.buffered.end(video.buffered.length - 1) : 0).toFixed(1)} s, readyState ${video.readyState}`);
   const bar = el('div', { id: 'introBar', className: 'introBar' }, root);
   const spin = el('div', { id: 'introSpin', className: 'introSpin hidden' }, bar);
   el('i', {}, spin);
@@ -209,6 +248,10 @@ export function playIntro(opts: PlayIntroOpts = {}): Promise<IntroEnd> {
   el('h1', { textContent: 'Lumen' }, panel);
   el('p', { className: 'sub', textContent: 'The story begins with sound.' }, panel);
   const beginBtn = el('button', { id: 'introBeginBtn', type: 'button', textContent: touchy ? 'Tap to begin' : 'Click to begin' }, panel);
+  // Shown only when a delayed start (after the game build) was refused with sound and had to play muted.
+  const soundBtn = el('button', { id: 'introSound', className: 'alt introSound hidden', type: 'button', textContent: touchy ? '🔇 Tap for sound' : '🔇 Click for sound' }, root);
+  Object.assign(soundBtn.style, { position: 'absolute', left: '22px', bottom: 'calc(22px + env(safe-area-inset-bottom))', zIndex: '3', fontSize: '16px',
+    padding: '9px 18px', borderRadius: '999px', cursor: 'pointer', background: 'rgba(10,14,30,.72)', color: '#e9fbff', border: '1px solid rgba(180,230,255,.45)' });
   document.body.appendChild(root);
   requestAnimationFrame(() => root.classList.add('on'));
 
@@ -218,7 +261,7 @@ export function playIntro(opts: PlayIntroOpts = {}): Promise<IntroEnd> {
     let monitor = 0;
     let padRaf = 0;
     let bufferedCalled = false;
-    let srcSetAt = performance.now();
+    let srcSetAt = pre ? pre.at : performance.now();
     let lastDowngradeAt = 0;
     let lastProgressAt = performance.now();
     let lastBuf = 0;
@@ -281,14 +324,15 @@ export function playIntro(opts: PlayIntroOpts = {}): Promise<IntroEnd> {
       bufferedOnce();
       const ready = !!opts.isReady?.();
       root.classList.add(ready ? 'closingFast' : 'closing');
-      if (!ready) setLoading(true, true); else setLoading(false);
+      // no picture was ever shown (stalled / failed / skipped before the first frame): the ring stays up while the black overlay fades
+      if (!ready || !started) setLoading(true, true); else setLoading(false);
       // when the game is already built behind the overlay the whole overlay (video included) fades straight into it;
       // otherwise the video fades to black and a loading ring sits on the black until the game is ready.
       const delay = ready || reason === 'failed' ? 0 : 450;
       setTimeout(async () => {
         if (!ready) abortMedia();
         try { await opts.onDone?.(reason); } catch (e) { console.warn('Lumen intro: onDone failed', e); }
-        setLoading(false);
+        if (started) setLoading(false);
         root.classList.add('out');
         setTimeout(() => {
           abortMedia();
@@ -418,13 +462,41 @@ export function playIntro(opts: PlayIntroOpts = {}): Promise<IntroEnd> {
       if (now - lastProgressAt > GIVE_UP_NO_PROGRESS_MS) fail(started ? 'stalled-no-progress' : 'no-progress');
     }, 500);
 
-    const tryPlay = (fromGesture: boolean) => {
+    const tryPlay = (fromGesture: boolean, delayed = false) => {
       video.muted = false;
       const p = video.play();
       if (!p || typeof p.then !== 'function') return;
       p.then(() => { begin.classList.add('hidden'); introDebug.needsGesture = false; })
         .catch((err: any) => {
           if (done) return;
+          if (err && err.name === 'NotAllowedError' && delayed && !video.muted) {
+            // Only in this edge case: the start was held for the game build, so play() ran outside the Play gesture and the browser
+            // refused it WITH sound. Muted playback needs no gesture: play muted, with a visible button to turn the sound on
+            // (any tap / key does it too). Sound is never muted otherwise.
+            video.muted = true;
+            note('muted-autoplay');
+            soundBtn.classList.remove('hidden');
+            const unmute = () => {
+              if (video.muted) { video.muted = false; note('unmuted'); }
+              soundBtn.classList.add('hidden');
+              removeEventListener('pointerdown', unmute, true); removeEventListener('keydown', unmute, true); removeEventListener('touchstart', unmute, true);
+            };
+            soundBtn.addEventListener('click', (e) => { e.stopPropagation(); unmute(); });
+            addEventListener('pointerdown', unmute, true);
+            addEventListener('keydown', unmute, true);
+            addEventListener('touchstart', unmute, true);
+            const again = video.play();
+            if (again && typeof again.catch === 'function') again.catch(() => { // even muted playback refused: the click-to-begin panel
+              video.muted = false;
+              note('needs-gesture');
+              introDebug.needsGesture = true;
+              lastProgressAt = performance.now();
+              setLoading(false);
+              begin.classList.remove('hidden');
+              beginBtn.focus({ preventScroll: true });
+            });
+            return;
+          }
           if (err && err.name === 'NotAllowedError' && !fromGesture) {
             // sound blocked without a gesture: ask for one (in the game's panel style)
             note('needs-gesture');
@@ -448,13 +520,20 @@ export function playIntro(opts: PlayIntroOpts = {}): Promise<IntroEnd> {
       tryPlay(true);
     });
 
-    video.src = introDebug.src!;
-    if (opts.holdStart) {
+    if (!pre) video.src = introDebug.src!;
+    let ready0 = true;
+    if (opts.holdStart) { try { ready0 = !!opts.holdStart(); } catch { ready0 = true; } }
+    healthyAtStart = bufEnd() >= GATE_HEALTHY_AHEAD_SEC; // preloaded on the title screen: well buffered already
+    if (ready0) {
+      // The game is built (title-screen prep): play() runs inside the Play gesture. If the title-screen preload was too slow for this
+      // tier (the monitor below has not been running yet), step down first instead of starting a file that would stall.
+      const waited = performance.now() - srcSetAt, got = bufEnd();
+      const dur0 = isFinite(video.duration) && video.duration > 0 ? video.duration : INTRO_MEDIA.durationSec;
+      if (pre && waited > DOWNGRADE_CHECK_AFTER_MS && got < 1.5 && got < dur0 - 0.5 && downgrade(`slow ${got.toFixed(1)}s in ${(waited / 1000).toFixed(1)}s (title preload)`, (got / (waited / 1000)) * TIER_KBPS[tier])) { /* downgrade() starts the lighter file */ }
+      else tryPlay(false);
+    } else {
+      // The build is not done yet: loading ring + Skip until it is (or the cap), then play. That play() is outside the gesture.
       setLoading(true);
-      // The real start comes later, outside the Play gesture. Strict autoplay policies (iOS Safari, Chrome's user-gesture-required)
-      // only let an element play with sound if it was started from a gesture, so unlock this one now: play() inside the gesture,
-      // then pause() at once (the file keeps downloading, nothing is shown or heard).
-      try { video.muted = false; const unlock = video.play(); video.pause(); if (unlock && typeof unlock.catch === 'function') unlock.catch(() => {}); } catch { /* the later play() falls back to the click-to-begin panel */ }
       holdingStart = true;
       const hs = performance.now();
       const cap = opts.holdStartMaxMs ?? HOLD_START_MAX_MS;
@@ -462,12 +541,12 @@ export function playIntro(opts: PlayIntroOpts = {}): Promise<IntroEnd> {
         if (done) return;
         let ok = false;
         try { ok = !!opts.holdStart!(); } catch { ok = true; }
-        if (ok || performance.now() - hs > cap) { holdingStart = false; healthyAtStart = bufEnd() >= GATE_HEALTHY_AHEAD_SEC; note('start-released', `${Math.round(performance.now() - hs)} ms${ok ? '' : ' (cap)'}`); tryPlay(false); return; }
+        if (ok || performance.now() - hs > cap) { holdingStart = false; healthyAtStart = bufEnd() >= GATE_HEALTHY_AHEAD_SEC; note('start-released', `${Math.round(performance.now() - hs)} ms${ok ? '' : ' (cap)'}`); tryPlay(false, true); return; }
         // the wait is for the game build, not the network: a file that is already playable must not trip the no-progress give-up
         if (video.readyState >= 3) lastProgressAt = performance.now();
         setTimeout(tick, 50);
       };
       tick();
-    } else tryPlay(false);
+    }
   });
 }

@@ -129,6 +129,16 @@ for (const mobile of [false, true]) {
     const pre = await S(p);
     check(pre.state === 'start' && !pre.seen && pre.ctx === 'none', `${tag}: fresh load at title, no seen flag, no AudioContext`, JSON.stringify({ s: pre.state, seen: pre.seen, ctx: pre.ctx }));
     await shot(p, `${tag}-00-title`);
+    // a viewer who reads the title for a moment: the video buffers (paused) and Level 1 is built behind the title screen
+    await p.waitForFunction('(() => { const q = __game.intro.preload(); return q && q.readyState >= 3 && q.bufferedSec > 3; })()', { timeout: 60000 });
+    const b1 = await p.evaluate(() => __game.intro.preload());
+    await sleep(1500);
+    const b2 = await p.evaluate(() => __game.intro.preload());
+    check(b1.tier === (mobile ? 'sd' : 'hd') && b2.bufferedSec >= b1.bufferedSec && b2.bufferedSec > 3, `${tag}: the ${b1.tier} video preloads (paused) on the title screen: ${b1.bufferedSec.toFixed(1)} s -> ${b2.bufferedSec.toFixed(1)} s buffered, readyState ${b2.readyState}`, JSON.stringify(b2));
+    await p.waitForFunction('__game.intro.prep().ready', { timeout: 90000, polling: 250 });
+    const pr = await p.evaluate(() => __game.intro.prep());
+    check(pr.ready && pr.cardPending && (await S(p)).state === 'start', `${tag}: Level 1 is built behind the title screen (card held back, game still at the title)`, JSON.stringify(pr));
+    check(!(await p.evaluate(() => { const c = document.getElementById('lvlCard'); return c && !c.classList.contains('hidden') && getComputedStyle(c).opacity > 0.05; })), `${tag}: no level card showing over the title screen`);
     await clickPlay(p, mobile);
     await sleep(900);
     const s1 = await S(p);
@@ -138,6 +148,7 @@ for (const mobile of [false, true]) {
     const s2 = await S(p);
     check(s2.dbg.variant === (mobile ? 'sd' : 'hd'), `${tag}: picks the ${mobile ? '720p' : '1080p'} file`, s2.dbg.src);
     check(s2.vmuted === false, `${tag}: plays with sound (not muted) after the Play gesture`, `needsGesture=${s2.dbg.needsGesture}`);
+    check(!s2.dbg.log.some((e) => e.ev === 'start-released' || e.ev === 'muted-autoplay' || e.ev === 'needs-gesture') && s2.dbg.log.some((e) => e.ev === 'preload-adopted') && s2.dbg.tiers.length === 1, `${tag}: the prepared video starts straight from the Play gesture (no hold, no mute, no tier change)`, JSON.stringify(s2.dbg.log.map((e) => e.ev)));
     check(s2.ctx !== 'running', `${tag}: game AudioContext held (not running) during the intro`, s2.ctx);
     check(s2.state === 'start' || s2.state !== 'play', `${tag}: game not running underneath (state ${s2.state})`);
     await sleep(2500);
@@ -415,24 +426,25 @@ await run('no black gap (early skip)', async () => {
 await run('throttled network', async () => {
   const ctx = await browser.createBrowserContext();
   const p = await newPage(ctx);
-  await boot(p, '?intro=1&__dl=10');
+  // the page itself loads at full speed; only the intro video is slow (its preload starts at boot, on the title screen)
   const cdp = await p.createCDPSession();
   await cdp.send('Network.enable');
-  await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: Math.round(780 * 1000 / 8), uploadThroughput: 500000 });
+  await cdp.send('Network.emulateNetworkConditionsByRule', { offline: false, matchedNetworkConditions: [{ urlPattern: new URL(URL0).origin + '/media/intro/*', latency: 150, downloadThroughput: Math.round(780 * 1000 / 8), uploadThroughput: 500000 }] });
+  await boot(p, '?intro=1&__dl=10');
   const tPlay = Date.now();
   await p.click('#playBtn');
-  await sleep(1200);
-  const d1 = await domNow(p);
-  const s1 = await S(p);
+  // the build runs first (ring + Skip), then the slow preload steps down; the ring is up while any of that waits
+  let d1 = await domNow(p), s1 = await S(p);
+  for (let i = 0; i < 20 && !(d1.ov && d1.spin && s1.skipVisible); i++) { await sleep(150); d1 = await domNow(p); s1 = await S(p); }
   check(d1.ov && d1.spin && s1.skipVisible, 'finding2: loading ring + Skip visible while the video is still loading (780 kb/s)', JSON.stringify(d1));
   await shot(p, 'fix-03-loading-ring');
   await p.waitForFunction('(() => { const v = document.getElementById("introVideo"); return v && v.currentTime > 0.4 && !v.paused; })()', { timeout: 90000 });
   const s2 = await S(p);
-  check(s2.dbg.firstFrameAt !== null && s2.dbg.tiers.length > 1 && s2.dbg.variant === 'ld', `finding2: slow start stepped down to the 540p tier (${s2.dbg.tiers.join('>')}) and playback began after ${((Date.now() - tPlay) / 1000).toFixed(1)} s`, s2.dbg.src);
+  check(s2.dbg.firstFrameAt !== null && s2.dbg.tiers.length > 1 && s2.dbg.variant === 'ld', `finding2: slow start stepped down to the 540p tier (${s2.dbg.tiers.join('>')}) and playback began after ${((Date.now() - tPlay) / 1000).toFixed(1)} s`, s2.dbg.src + ' ' + JSON.stringify(s2.dbg.log));
   const audioAfterPlay = p.audioReqs.filter((t) => t >= tPlay).length;
   check(audioAfterPlay === 0 && s2.dbg.gateHeld, `finding2: no game audio requests competed with the video on the slow link (${audioAfterPlay})`, `gated=${s2.dbg.gatedRequests}`);
   await shot(p, 'fix-04-throttled-playing');
-  await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+  await cdp.send('Network.emulateNetworkConditionsByRule', { offline: false, matchedNetworkConditions: [{ urlPattern: new URL(URL0).origin + '/media/intro/*', latency: 0, downloadThroughput: -1, uploadThroughput: -1 }] });
   await p.keyboard.press('Escape');
   await p.waitForFunction('!document.getElementById("introVid") && __game.state === "play"', { timeout: 90000 });
   check(!(await p.evaluate(() => __game.intro.debug.gateHeld)), 'finding2: held downloads released when the intro closed');
@@ -453,7 +465,7 @@ await run('stalled network', async () => {
   const dur = (Date.now() - t) / 1000;
   const lg = await dbgLog(p);
   check(lg.some((e) => e.ev === 'fail' && /no-progress/.test(e.detail || '')), `finding2: gave up from lack of download progress after ${dur.toFixed(1)} s (not a flat load timeout)`, JSON.stringify(lg.filter((e) => e.ev === 'fail')));
-  check(bareBlack(fr).length === 0 && (await S(p)).state === 'play' && (await domNow(p)).card, 'finding2: after giving up it fades cleanly into the Level 1 card (no bare black)');
+  check(bareBlack(fr).length === 0 && (await S(p)).state === 'play' && (await domNow(p)).card, 'finding2: after giving up it fades cleanly into the Level 1 card (no bare black)', JSON.stringify({ bare: bareBlack(fr).length, st: (await S(p)).state, dom: await domNow(p), prep: await p.evaluate(() => __game.intro.prep()), log: lg.map((e) => e.ev + '@' + e.t) }));
   await ctx.close();
 });
 
@@ -567,7 +579,7 @@ for (const when of ['not ready (early skip)', 'ready (level already built)']) {
         const ov = !!document.getElementById('introVid');
         const fin = __game.intro.debug.log.some((e) => e.ev === 'finish');
         if (fin) press();
-        rec.samples.push({ t: Math.round(performance.now() - t0), ov, fin, state: __game.state, card: __game.cardVisible, hold: __game.introHold, lockPtr: !!document.pointerLockElement, clock: __game.clockT });
+        rec.samples.push({ t: Math.round(performance.now() - t0), a: Math.round(performance.now()), ov, fin, state: __game.state, card: __game.cardVisible, hold: __game.introHold, lockPtr: !!document.pointerLockElement, clock: __game.clockT });
         if (!ov && rec.tOverlayGone === null) { rec.tOverlayGone = performance.now(); rec.tGoneRel = Math.round(performance.now() - t0); }
         if (rec.tOverlayGone !== null && performance.now() - rec.tOverlayGone > 1600) clearInterval(iv);
       }, 40);
@@ -584,7 +596,11 @@ for (const when of ['not ready (early skip)', 'ready (level already built)']) {
     await p.waitForFunction('window.__fade.tOverlayGone !== null && performance.now() - window.__fade.tOverlayGone > 1700', { timeout: 120000 });
     const rec = await p.evaluate(() => window.__fade);
     const under = rec.samples.filter((x) => x.fin && x.ov);              // overlay still up after the skip
-    const after = rec.samples.filter((x) => !x.ov && x.fin && x.t <= rec.tGoneRel + 900); // the 1 s grace; later keys may start the game
+    // The 1 s grace is measured on the player's own clock (overlay removed -> shield down), not from when this 40 ms sampler first
+    // noticed the overlay was gone: on a busy software-GPU box the sampler can lag by 0.4 s, which pushed the window past the shield.
+    const lg = await p.evaluate(() => __game.intro.debug.log);
+    const removedAt = (lg.find((e) => e.ev === 'removed') || {}).t, shieldDownAt = (lg.find((e) => e.ev === 'shield-down') || {}).t;
+    const after = rec.samples.filter((x) => !x.ov && x.fin && x.a >= removedAt && x.a <= shieldDownAt - 60);
     const playingBehind = under.filter((x) => x.state === 'play' && !x.hold);
     check(rec.keys >= 10 && under.length >= 2, `fix1 [${when}]: key storm covered the whole closing fade (${rec.keys} keys, ${under.length} samples with the overlay up)`);
     check(playingBehind.length === 0, `fix1 [${when}]: the game stays paused (card up / not playing) for the whole fade`, JSON.stringify(playingBehind.slice(0, 2)));
@@ -592,7 +608,8 @@ for (const when of ['not ready (early skip)', 'ready (level already built)']) {
     check(Math.abs(clk1 - clk0) < 0.05, `fix1 [${when}]: the game clock does not advance while the overlay is up (${clk0.toFixed(3)} -> ${clk1.toFixed(3)})`);
     check(under.every((x) => x.card || x.state !== 'play'), `fix1 [${when}]: the L1 card is never dismissed behind the overlay`);
     const lastWithCard = after.length && after.every((x) => x.card);
-    check(after.length >= 3 && lastWithCard, `fix1 [${when}]: the L1 card is still up for the 1 s grace after the overlay is removed (${after.length} samples)`, JSON.stringify(after.filter((x) => !x.card).slice(0, 2)));
+    check(shieldDownAt - removedAt >= 950 && shieldDownAt - removedAt < 1400, `fix1 [${when}]: the input shield stays up for 1 s after the overlay is removed (${shieldDownAt - removedAt} ms)`);
+    check(after.length >= 3 && lastWithCard, `fix1 [${when}]: the L1 card is still up for the 1 s grace after the overlay is removed (${after.length} samples)`, JSON.stringify({ prep: await p.evaluate(() => __game.intro.prep()), timer: await p.evaluate(() => __game.cardTimer), s: after.filter((x) => !x.card).slice(0, 2) }));
     await shot(p, `fix2-01-fade-shield-${when.startsWith('ready') ? 'ready' : 'early'}`);
     await ctx.close();
   });
@@ -791,13 +808,16 @@ for (let n = 1; n <= 3; n++) {
       }, 40);
     });
     await boot(p, '?intro=1&intro_q=1080');
+    // run 2: the viewer lingers on the title (prep is done at Play); runs 1 and 3 press Play at once (the hold path)
+    if (n === 2) await p.waitForFunction('__game.intro.prep().ready', { timeout: 90000, polling: 250 });
     const tClick = await p.evaluate(() => Math.round(performance.now()));
     await p.click('#playBtn');
     await p.waitForFunction('window.__stall.finishAt !== null', { timeout: 200000, polling: 500 });
     const r = await p.evaluate(() => ({ ...window.__stall, log: JSON.parse(JSON.stringify(__game.intro.debug.log)), variant: __game.intro.debug.variant }));
     const t0 = r.playingAt;
     const firstFrameS = ((t0 - tClick) / 1000).toFixed(1);
-    check(r.playingAt !== null && r.variant === 'hd', `stall ${n}: 1080p played; first frame ${firstFrameS} s after Play (the game is built behind the loading ring first)`, r.variant);
+    check(r.playingAt !== null && r.variant === 'hd', `stall ${n}: 1080p played; first frame ${firstFrameS} s after Play (${n === 2 ? 'lingered on the title: built already' : 'pressed at once: built behind the loading ring first'})`, r.variant);
+    if (n === 2) check(+firstFrameS < 1.5, `stall 2: prepared in advance: first frame ${firstFrameS} s after Play (< 1.5 s)`);
     check(+firstFrameS < 20, `stall ${n}: first frame within 20 s of Play (cap 15 s) (${firstFrameS} s)`);
     const after = r.vf.filter((x) => x[0] >= t0);
     const gaps = [];

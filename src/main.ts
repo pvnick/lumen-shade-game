@@ -54,7 +54,7 @@ import { V7_LEVELS } from './worlds/levels-v7.js';
 import { TUNE, evilStageMul, evilStageAt } from './core/tune.js';
 import { atmoMoteColor, EVIL_STAGE_CUE } from './worlds/L1/atmosphere.js';
 import { applyLevelVariant, activeVariantId } from './core/preview.js';
-import { playIntro, isIntroPlaying, introSeen, markIntroSeen, introDebug, INTRO_SEEN_KEY, pickIntroVariant, holdBackgroundFetches, releaseBackgroundFetches, inputShielded } from './ui/cutscene.js';
+import { playIntro, preloadIntro, preloadState, isIntroPlaying, introSeen, markIntroSeen, introDebug, INTRO_SEEN_KEY, pickIntroVariant, holdBackgroundFetches, releaseBackgroundFetches, inputShielded } from './ui/cutscene.js';
 
 import type {
   BoxCollider,
@@ -1754,7 +1754,10 @@ function enterWorld(i: number, opts: { noCard?: boolean; short?: boolean } = {})
   setHidden('lvlDone', true);
   setHidden('win', true);
   if (state === 'levelwon' || state === 'won' || state === 'dead') state = 'play';
-  if (w.def && !opts.noCard) {
+  // The intro's card is up and the viewer has not dismissed it: a later re-entry (the fallback startGame) must not swap it for the short toast.
+  if (w.def && introCardShown && !opts.noCard && cardVisible()) {
+    cardWaitsForInput = true;
+  } else if (w.def && !opts.noCard) {
     if (opts.short || seenCards.has(w.def.id)) showShortCard(w);
     else showCard(w);
   } else {
@@ -1816,8 +1819,8 @@ function holdGameAudio(): () => void {
 // and the warm-up runs when the video ends, behind the closing fade (its loading ring already covers a level that is not ready).
 // `?prepbudget=<ms>` overrides it (0 = always defer; used by the tests).
 const PREP_BUDGET_MS = 4000;
-interface IntroPrep { started: boolean; built: boolean; deferred: boolean; ready: boolean; failed: boolean; promise: Promise<void> | null }
-const introPrep: IntroPrep = { started: false, built: false, deferred: false, ready: false, failed: false, promise: null };
+interface IntroPrep { level: number; cardPending: boolean; started: boolean; built: boolean; deferred: boolean; ready: boolean; failed: boolean; promise: Promise<void> | null }
+const introPrep: IntroPrep = { level: -1, cardPending: false, started: false, built: false, deferred: false, ready: false, failed: false, promise: null };
 let introWarmPromise: Promise<void> | null = null;
 const nextFrame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
 /** A couple of real frames so shaders are compiled, then wait until the GPU has finished them. Software / slow GPUs queue them
@@ -1843,9 +1846,12 @@ function warmUpLevel(): Promise<void> {
   })();
   return introWarmPromise;
 }
-function prepareLevelBehindIntro(level: number): Promise<void> {
+/** `title`: started from the idle title screen (before any Play gesture): the level card is held back until the intro is over. */
+function prepareLevelBehindIntro(level: number, title = false): Promise<void> {
   if (introPrep.promise) return introPrep.promise;
   introPrep.started = true;
+  introPrep.level = level;
+  introPrep.cardPending = title;
   const t0 = performance.now();
   const budget = params.has('prepbudget') ? Math.max(0, +params.get('prepbudget')! || 0) : PREP_BUDGET_MS;
   introPrep.promise = (async () => {
@@ -1853,9 +1859,11 @@ function prepareLevelBehindIntro(level: number): Promise<void> {
       try { await loadL1PacksIfNeeded(); } catch {}
       await nextFrame();
       await new Promise((r) => setTimeout(r, 60));
-      enterWorld(level); // state stays 'start' and the loop is held, so nothing runs; the level card is already up
+      const tb = title ? performance.now() : t0; // title prep is idle time: only the synchronous build counts against the budget
+      // Once Play was pressed the intro may already be revealing the card, so a prebuild that finishes late must not hide it (noCard).
+      enterWorld(level, title && !introForceUsed ? { noCard: true } : {}); // state stays 'start', so nothing runs; the card is already up (non-title)
       introPrep.built = true;
-      if (performance.now() - t0 >= budget) introPrep.deferred = true; // the warm-up waits for the end of the video
+      if (performance.now() - tb >= budget) introPrep.deferred = true; // the warm-up waits for the end of the video
       else await warmUpLevel();
     } catch (e) {
       introPrep.failed = true;
@@ -1863,6 +1871,20 @@ function prepareLevelBehindIntro(level: number): Promise<void> {
     }
   })();
   return introPrep.promise;
+}
+/** The Level 1 card after the intro, shown exactly once per intro: the full card (never the short toast), waiting for a key / tap.
+ *  The title-screen prebuild enters the world with noCard, so this is what puts the card up; calling it again (onDone during the
+ *  fade, then when the overlay is gone) changes nothing, and it never re-shows a card the viewer has already dismissed. */
+let introCardShown = false;
+let titlePrepTimer = 0;
+function showIntroCard(): void {
+  if (introCardShown || !introPrep.built || introPrep.failed) return;
+  const w = W;
+  if (!w.def) return;
+  introCardShown = true;
+  introPrep.cardPending = false;
+  showCard(w);
+  cardWaitsForInput = true;
 }
 function enterPreparedGame(): void {
   setHidden('start', true);
@@ -1877,9 +1899,15 @@ function enterPreparedGame(): void {
 function beginNewGame(level: number): void {
   if (!wantsFirstRunIntro()) { releaseBackgroundFetches(); startGame(level, { defer: true }); return; }
   introForceUsed = true;
-  introPrep.started = introPrep.built = introPrep.deferred = introPrep.ready = introPrep.failed = false;
-  introPrep.promise = null;
-  introWarmPromise = null;
+  introCardShown = false;
+  if (titlePrepTimer) { clearTimeout(titlePrepTimer); titlePrepTimer = 0; } // no title-screen prebuild (noCard) can start after Play
+  // A title-screen prep for this level (see the boot code) is kept: the game is usually already built when Play is pressed.
+  if (!(introPrep.promise && !introPrep.failed && introPrep.level === level)) {
+    introPrep.started = introPrep.built = introPrep.deferred = introPrep.ready = introPrep.failed = false;
+    introPrep.promise = null;
+    introPrep.cardPending = false;
+    introWarmPromise = null;
+  }
   setHidden('start', true);
   setHidden('levels', true);
   setHidden('hud', true);
@@ -1902,14 +1930,16 @@ function beginNewGame(level: number): void {
       await Promise.race([introPrep.promise!.then(() => (introPrep.deferred && !introPrep.ready && !introPrep.failed ? warmUpLevel() : undefined)), new Promise((r) => setTimeout(r, 40000))]);
       // The game stays paused (state 'start', loop held) while the overlay fades: nothing the viewer presses during the fade can
       // reach or start it. It is entered only once the overlay is gone (below). The HUD is shown so the fade reveals the card.
-      if (introPrep.ready) setHidden('hud', false);
+      showIntroCard(); // before the fade, so the fade reveals the card (the card lives in #hud)
+      if (introPrep.built && !introPrep.failed) setHidden('hud', false);
       restore();
       armGestureAudioUnlock();
     },
   }).then(() => {
     // the overlay is gone (the input shield stays up for one more second)
     introHoldsLoop = false;
-    if (introPrep.ready) enterPreparedGame();
+    if (introPrep.ready) { showIntroCard(); enterPreparedGame(); } // the overlay is gone: the card is up (no-op if already shown)
+    else if (introPrep.built && !introPrep.failed) { showIntroCard(); enterPreparedGame(); } // built on the title, only the warm-up was deferred
     else { startGame(level, { defer: true }); cardWaitsForInput = true; }
   }).finally(() => releaseBackgroundFetches());
 }
@@ -3941,12 +3971,25 @@ removeEventListener('keydown', earlyKeyDown);
 // A first-run intro is coming: hold the game's audio downloads from boot (the Play click's own gesture handlers start
 // the music before beginNewGame runs). They are released when the video has buffered, when the intro ends, or if a
 // game starts without it.
+const titleIdle = wantsFirstRunIntro() && !params.has('autoplay') && pendingStartAction === null;
 if (wantsFirstRunIntro()) holdBackgroundFetches();
 
 if (params.has('autoplay')) startGame(V7_LEVEL ?? 1, { gesture: false });
 else if (pendingStartAction === 'play') beginNewGame(V7_LEVEL ?? firstUnsolved());
 else if (pendingStartAction === 'levels') toggleLevelMenu();
 pendingStartAction = null;
+
+// While the viewer is still on the title screen: start buffering the intro video (paused, chosen tier) and build Level 1 behind
+// the title, so Play only has to call video.play() inside its gesture.
+if (titleIdle && state === 'start' && !isIntroPlaying()) {
+  preloadIntro(params);
+  if (params.get('titleprep') !== '0') {
+    titlePrepTimer = window.setTimeout(() => {
+      titlePrepTimer = 0;
+      if (state === 'start' && !isIntroPlaying() && !introPrep.promise && wantsFirstRunIntro()) void prepareLevelBehindIntro(V7_LEVEL ?? firstUnsolved(), true);
+    }, +(params.get('titleprepdelay') ?? 1200) || 0);
+  }
+}
 
 if (CAPTURE || FAST) loop();
 else requestAnimationFrame(loop);
@@ -3955,7 +3998,7 @@ if (!STANDALONE) setTimeout(prefetchL1Packs, 0);
 // ---------------------------------------------------------------- window.__game API
 const gameApi: any = {
   music,
-  intro: { debug: introDebug, seenKey: INTRO_SEEN_KEY, seen: () => introSeen(), playing: () => isIntroPlaying(), holdsLoop: () => introHoldsLoop, pick: (q = '') => pickIntroVariant(new URLSearchParams(q)), prep: () => ({ ...introPrep, promise: undefined }) },
+  intro: { debug: introDebug, preload: () => preloadState(), seenKey: INTRO_SEEN_KEY, seen: () => introSeen(), playing: () => isIntroPlaying(), holdsLoop: () => introHoldsLoop, pick: (q = '') => pickIntroVariant(new URLSearchParams(q)), prep: () => ({ ...introPrep, promise: undefined }) },
   sfx,
   sfxLog,
   touch,
