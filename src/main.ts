@@ -53,6 +53,7 @@ import { V7_LEVELS } from './worlds/levels-v7.js';
 import { TUNE, evilStageMul, evilStageAt } from './core/tune.js';
 import { atmoMoteColor, EVIL_STAGE_CUE } from './worlds/L1/atmosphere.js';
 import { applyLevelVariant, activeVariantId } from './core/preview.js';
+import { playIntro, isIntroPlaying, introSeen, markIntroSeen, introDebug, INTRO_SEEN_KEY } from './ui/cutscene.js';
 
 import type {
   BoxCollider,
@@ -1762,6 +1763,78 @@ function enterWorld(i: number, opts: { noCard?: boolean; short?: boolean } = {})
   try { scene.isReady(true); } catch {}
 }
 
+// ---------------------------------------------------------------- Intro cutscene (first start of a new game)
+// Plays once before Level 1 on the first Play (localStorage flag), `?intro=1` forces it, `?intro=0` disables it.
+// Headless test runs (navigator.webdriver) and capture/fast/norender/autoplay/standalone builds skip it unless forced.
+let introHoldsLoop = false;
+let introForceUsed = false;
+function introAllowed(): boolean {
+  if (CAPTURE || FAST || NORENDER || STANDALONE || params.has('autoplay')) return false;
+  return params.get('intro') !== '0';
+}
+function wantsFirstRunIntro(): boolean {
+  if (!introAllowed() || isIntroPlaying()) return false;
+  if (params.get('intro') === '1' && !introForceUsed) return true;
+  if (navigator.webdriver) return false;
+  return !introSeen();
+}
+/** Pause game music / SFX while the intro plays; returns a function that resumes them. */
+function holdGameAudio(): () => void {
+  const c = music.ctx;
+  const wasRunning = !!c && c.state === 'running';
+  if (c && wasRunning) c.suspend().catch(() => {});
+  return () => {
+    const cc = music.ctx;
+    if (wasRunning && cc && cc.state === 'suspended') cc.resume().catch(() => {});
+  };
+}
+function beginNewGame(level: number): void {
+  if (!wantsFirstRunIntro()) { startGame(level, { defer: true }); return; }
+  introForceUsed = true;
+  setHidden('start', true);
+  setHidden('levels', true);
+  setHidden('hud', true);
+  // Unlock the game's AudioContext inside this gesture (iOS), then hold it silent until the intro is over.
+  if (!CAPTURE && !NORENDER) { music.start(); ensureV7Audio(); }
+  const restore = holdGameAudio();
+  introHoldsLoop = true;
+  // Preload Level 1 while the intro plays, so the game starts at once afterwards.
+  try { void loadL1PacksIfNeeded(); } catch {}
+  void playIntro({
+    params,
+    onDone: (reason) => {
+      if (reason !== 'failed') markIntroSeen();
+      introHoldsLoop = false;
+      restore();
+      armGestureAudioUnlock();
+      startGame(level, { defer: true });
+      const t1 = performance.now();
+      return new Promise<void>((res) => {
+        const wait = () => (state === 'play' || performance.now() - t1 > 4000 ? res() : setTimeout(wait, 40));
+        wait();
+      });
+    },
+  });
+}
+/** Level select "Watch Intro": replays the intro and returns to level select. Never touches the seen flag or progress. */
+function watchIntroFromLevels(): void {
+  if (isIntroPlaying()) return;
+  const lv = $('levels');
+  lv?.classList.add('hidden');
+  document.exitPointerLock?.();
+  const restore = holdGameAudio();
+  introHoldsLoop = true;
+  void playIntro({
+    params,
+    onDone: () => {
+      introHoldsLoop = false;
+      lv?.classList.remove('hidden');
+      restore();
+      updateTouchVisibility();
+    },
+  });
+}
+
 function startGame(level?: number, opts: { gesture?: boolean; defer?: boolean } = {}): void {
   setHidden('start', true);
   setHidden('hud', false);
@@ -1982,6 +2055,14 @@ function toggleLevelMenu(): void {
   const list = $('levelList');
   if (list) {
     list.innerHTML = '';
+    if (introAllowed()) {
+      const ib = document.createElement('button');
+      ib.className = 'lvlBtn lvlIntro';
+      ib.id = 'watchIntroBtn';
+      ib.innerHTML = '<span>Watch Intro</span><small>The opening cutscene · about a minute</small>';
+      ib.onclick = (e) => { e.stopPropagation(); watchIntroFromLevels(); };
+      list.appendChild(ib);
+    }
     MENU_ORDER.forEach((i) => {
       const n = levelNames[i];
       const b = document.createElement('button');
@@ -3580,7 +3661,7 @@ addEventListener('keydown', (e) => {
     else if (state === 'play') press('jump');
   }
   if (e.code === 'Enter') {
-    if (state === 'start' && !isMenuOpen()) { e.preventDefault(); startGame(V7_LEVEL ?? firstUnsolved(), { defer: true }); return; }
+    if (state === 'start' && !isMenuOpen()) { e.preventDefault(); beginNewGame(V7_LEVEL ?? firstUnsolved()); return; }
     if (state === 'levelwon') press('confirm');
     else if (state === 'dead' && deadT > deadUiT() && !isMenuOpen()) press('confirm');
   }
@@ -3616,7 +3697,7 @@ const mobileApi = {
   canvas,
   keys,
   setKey: (code: string, down: boolean) => { keys[code] = down; },
-  unlock: () => { if (!CAPTURE) music.start(); },
+  unlock: () => { if (!CAPTURE && !isIntroPlaying()) music.start(); },
   onBegin: () => { press('begin'); if (isIntroHold() && !isMenuOpen()) hideCard(); },
   onJump: () => {
     press('begin');
@@ -3661,7 +3742,7 @@ const mobileApi = {
 touch.mount(mobileApi);
 
 // Button bindings
-$('playBtn')?.addEventListener('click', () => startGame(V7_LEVEL ?? firstUnsolved(), { defer: true }));
+$('playBtn')?.addEventListener('click', () => beginNewGame(V7_LEVEL ?? firstUnsolved()));
 // Touch has no H key: tapping the objective box re-opens the current tutorial tip.
 $('tutObj')?.addEventListener('click', () => { if (touch.isTouch || isTouch) showCurrentTutorialTip(); });
 $('respawnBtn')?.addEventListener('click', () => respawn());
@@ -3733,7 +3814,7 @@ function loop(): void {
   fpsLastFrame = now;
   const dt = Math.min((now - lastLoopMs) / 1000, 1 / 20);
   lastLoopMs = now;
-  if (state === 'start' && !CAPTURE && !FAST) {
+  if ((state === 'start' || introHoldsLoop) && !CAPTURE && !FAST) {
     requestAnimationFrame(loop);
     return;
   }
@@ -3757,7 +3838,7 @@ $('levelsBtn')?.removeEventListener('click', earlyLevelsClick);
 removeEventListener('keydown', earlyKeyDown);
 
 if (params.has('autoplay')) startGame(V7_LEVEL ?? 1, { gesture: false });
-else if (pendingStartAction === 'play') startGame(V7_LEVEL ?? firstUnsolved(), { defer: true });
+else if (pendingStartAction === 'play') beginNewGame(V7_LEVEL ?? firstUnsolved());
 else if (pendingStartAction === 'levels') toggleLevelMenu();
 pendingStartAction = null;
 
@@ -3768,6 +3849,7 @@ if (!STANDALONE) setTimeout(prefetchL1Packs, 0);
 // ---------------------------------------------------------------- window.__game API
 const gameApi: any = {
   music,
+  intro: { debug: introDebug, seenKey: INTRO_SEEN_KEY, seen: () => introSeen(), playing: () => isIntroPlaying(), holdsLoop: () => introHoldsLoop },
   sfx,
   sfxLog,
   touch,
