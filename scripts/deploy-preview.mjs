@@ -5,6 +5,7 @@
 import { execSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { root } from './lib-browser.mjs';
 
 const WORKER = 'lumen-shade-game-preview';
@@ -42,7 +43,84 @@ const buildJson = JSON.stringify({ version: info.version, sha, builtAt, channel:
 // Foto's GLB: the shared lumen-asset-foto Worker also backs LIVE, so the preview serves its own copy of game/assets/foto.glb
 // (bundled as a binary module) and never touches that shared asset Worker.
 fs.copyFileSync(path.join(game, 'assets', 'foto.glb'), path.join(out, 'foto.glb'));
+// Intro cutscene video (src/ui/intro-media.ts): Workers static assets cap a file at 25 MiB, so each MP4 from media/intro/
+// is uploaded as <= 20 MiB byte parts under /media-parts/ and the Worker serves the whole file at its versioned
+// /media/intro/<name>.mp4 URL with Range (206), Content-Length, ETag and a one-year immutable cache.
+const PART = 20 * 1024 * 1024;
+const pub = path.join(out, 'public');
+fs.mkdirSync(path.join(pub, 'media-parts'), { recursive: true });
+const introSrc = fs.readFileSync(path.join(root, 'src/ui/intro-media.ts'), 'utf8');
+const introNames = [...introSrc.matchAll(/'media\/intro\/([\w.-]+\.mp4)'/g)].map((m) => m[1]);
+if (introNames.length < 2) throw new Error('intro-media.ts: expected the hd and sd file names');
+const MEDIA = {};
+for (const name of introNames) {
+  const f = path.join(root, 'media/intro', name);
+  if (!fs.existsSync(f)) throw new Error(`intro video missing: media/intro/${name}`);
+  const buf = fs.readFileSync(f);
+  const etag = '"' + crypto.createHash('sha256').update(buf).digest('hex').slice(0, 32) + '"';
+  const parts = [];
+  for (let o = 0, i = 0; o < buf.length; o += PART, i++) {
+    const rel = `media-parts/${name}.part${String(i).padStart(3, '0')}`;
+    fs.writeFileSync(path.join(pub, rel), buf.subarray(o, Math.min(o + PART, buf.length)));
+    parts.push({ path: '/' + rel, size: Math.min(PART, buf.length - o) });
+  }
+  MEDIA['/media/intro/' + name] = { size: buf.length, etag, parts };
+  console.log(`[deploy] intro media ${name}: ${(buf.length / 1048576).toFixed(2)} MiB in ${parts.length} part(s)`);
+}
 const worker = `import FOTO_GLB from './foto.glb';
+const MEDIA = ${JSON.stringify(MEDIA)};
+async function serveMedia(request, env, m) {
+  const total = m.size;
+  const base = { 'content-type': 'video/mp4', 'accept-ranges': 'bytes', 'cache-control': 'public, max-age=31536000, immutable', etag: m.etag, 'access-control-allow-origin': '*', 'timing-allow-origin': '*' };
+  if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('method not allowed', { status: 405, headers: { allow: 'GET, HEAD' } });
+  let start = 0, end = total - 1, partial = false;
+  const rh = request.headers.get('range');
+  const ifr = request.headers.get('if-range');
+  if (rh && (!ifr || ifr === m.etag)) {
+    const mm = /^bytes=(\\d*)-(\\d*)$/.exec(rh.trim());
+    if (mm && (mm[1] !== '' || mm[2] !== '')) {
+      if (mm[1] === '') start = Math.max(0, total - Number(mm[2]));
+      else { start = Number(mm[1]); end = mm[2] === '' ? total - 1 : Math.min(Number(mm[2]), total - 1); }
+      if (start > end || start >= total) return new Response(null, { status: 416, headers: { ...base, 'content-range': 'bytes */' + total } });
+      partial = true;
+    }
+  } else if (request.headers.get('if-none-match') === m.etag) return new Response(null, { status: 304, headers: base });
+  const len = end - start + 1;
+  const headers = { ...base, 'content-length': String(len) };
+  if (partial) headers['content-range'] = 'bytes ' + start + '-' + end + '/' + total;
+  const status = partial ? 206 : 200;
+  if (request.method === 'HEAD') return new Response(null, { status, headers });
+  const { readable, writable } = new FixedLengthStream(len);
+  const origin = new URL(request.url).origin;
+  (async () => {
+    let off = 0;
+    try {
+      for (const p of m.parts) {
+        const a = Math.max(start, off), b = Math.min(end, off + p.size - 1);
+        if (a <= b) {
+          const ra = a - off, rb = b - off;
+          const r = await env.ASSETS.fetch(new Request(origin + p.path, { headers: { range: 'bytes=' + ra + '-' + rb } }));
+          if (!r.ok || !r.body) throw new Error('part ' + p.path + ' ' + r.status);
+          if (r.status === 206) await r.body.pipeTo(writable, { preventClose: true });
+          else {
+            // the asset layer ignored the range: skip / cut the bytes ourselves
+            const rd = r.body.getReader(), w = writable.getWriter();
+            let pos = 0;
+            for (;;) { const { done, value } = await rd.read(); if (done) break;
+              const s0 = Math.max(ra - pos, 0), s1 = Math.min(rb + 1 - pos, value.length);
+              if (s1 > s0) await w.write(value.subarray(s0, s1));
+              pos += value.length; if (pos > rb) { await rd.cancel(); break; } }
+            w.releaseLock();
+          }
+        }
+        off += p.size;
+        if (off > end) break;
+      }
+      await writable.close();
+    } catch (e) { await writable.abort(e); }
+  })();
+  return new Response(readable, { status, headers });
+}
 const HTML = ${JSON.stringify(web)};
 const BUILD = ${buildJson};
 export default { async fetch(request, env) { const u = new URL(request.url);
@@ -55,6 +133,9 @@ export default { async fetch(request, env) { const u = new URL(request.url);
   if (u.pathname.startsWith('/audio/music/')) return new Response('not found', { status: 404 });
   if (u.pathname.startsWith('/audio/ambience/') || u.pathname.startsWith('/audio/sfx/')) return env.ASSET_AUDIO.fetch(request);
   if (u.pathname.startsWith('/assets/v7/') || u.pathname.startsWith('/audio/v7/') || u.pathname.startsWith('/assets/worlds/tex/')) return env.ASSET_V7.fetch(request);
+  const MV = MEDIA[u.pathname];
+  if (MV) return serveMedia(request, env, MV);
+  if (u.pathname.startsWith('/media/') || u.pathname.startsWith('/media-parts/')) return new Response('not found', { status: 404, headers: { 'cache-control': 'no-store' } });
   if (u.pathname === '/assets/foto.glb') return new Response(FOTO_GLB, { headers: { 'content-type': 'model/gltf-binary', 'cache-control': 'no-cache' } });
   const AP = { 'lumen-trees-elder.glb': 'ASSET_FOREST', 'lumen-temple.glb': 'ASSET_FOREST', 'lumen-trees.glb': 'ASSET_NATURE',
     'lumen-foliage.glb': 'ASSET_NATURE', 'lumen-village.glb': 'ASSET_WORLD', 'lumen-mystic.glb': 'ASSET_WORLD' };
@@ -75,6 +156,12 @@ main = "worker.js"
 compatibility_date = "2026-11-01"
 workers_dev = true
 preview_urls = false
+[assets]
+directory = "./public"
+binding = "ASSETS"
+not_found_handling = "none"
+run_worker_first = true
+
 [[rules]]
 type = "Data"
 globs = ["**/*.glb"]
