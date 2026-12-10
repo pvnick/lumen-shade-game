@@ -242,6 +242,10 @@ export function playIntro(opts: PlayIntroOpts = {}): Promise<IntroEnd> {
       try { opts.onBuffered?.(); } catch (e) { console.warn('Lumen intro: onBuffered failed', e); }
     };
 
+    // Stop the video download cleanly once the intro is over. When the viewer skips while the file is still
+    // streaming, Chrome cancels the open range request and reports it as `net::ERR_ABORTED` (Network panel / DevTools
+    // protocol). That is deliberate and benign: no console error, nothing the viewer sees. It can't be avoided without
+    // letting the whole file download. Playing to the end leaves no failed request.
     const abortMedia = () => {
       try { video.pause(); } catch {}
       try { video.removeAttribute('src'); video.load(); } catch {}
