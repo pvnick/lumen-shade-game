@@ -57,6 +57,8 @@ for (const name of introNames) {
   const f = path.join(root, 'media/intro', name);
   if (!fs.existsSync(f)) throw new Error(`intro video missing: media/intro/${name}`);
   const buf = fs.readFileSync(f);
+  const man = JSON.parse(fs.readFileSync(path.join(root, 'media/intro/MANIFEST.json'), 'utf8')).files[name];
+  if (!man || man.sha256 !== crypto.createHash('sha256').update(buf).digest('hex')) throw new Error(`media/intro/${name} does not match media/intro/MANIFEST.json`);
   const etag = '"' + crypto.createHash('sha256').update(buf).digest('hex').slice(0, 32) + '"';
   const parts = [];
   for (let o = 0, i = 0; o < buf.length; o += PART, i++) {

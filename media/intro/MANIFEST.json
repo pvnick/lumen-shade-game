@@ -1,0 +1,13 @@
+{
+ "note": "MP4s are not committed (keeps git history small). Masters live in /workspace/lumen-cutscene-plan/ingame-media/final/ ; copy them to media/intro/ before deploy-preview. Deploy checks these hashes.",
+ "files": {
+  "lumen-intro-v8-1080.mp4": {
+   "bytes": 44364871,
+   "sha256": "e1f54d7823d023efcb27512dc724aa1df87e2b76d085572b6c1124f38c5774d3"
+  },
+  "lumen-intro-v8-720.mp4": {
+   "bytes": 18051644,
+   "sha256": "1086610548a095ad861dd7361dd26cc05698af328b65dd0e9f9c6fef6ba16107"
+  }
+ }
+}
