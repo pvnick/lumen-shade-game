@@ -94,6 +94,7 @@ export function playIntro(opts: PlayIntroOpts = {}): Promise<IntroEnd> {
   const keysHint = el('div', { id: 'introKeys', className: 'introKeys' }, root);
   const touchy = matchMedia('(pointer: coarse)').matches || document.documentElement.classList.contains('touch');
   keysHint.textContent = touchy ? 'Tap to skip' : 'Esc · Space · Enter to skip';
+  el('div', { className: 'introRotate', textContent: 'Turn your phone sideways for a bigger picture' }, root);
   const begin = el('div', { id: 'introBegin', className: 'introBegin hidden' }, root);
   const panel = el('div', { className: 'panel' }, begin);
   el('h1', { textContent: 'Lumen' }, panel);

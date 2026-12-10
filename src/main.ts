@@ -1778,12 +1778,22 @@ function wantsFirstRunIntro(): boolean {
   if (navigator.webdriver) return false;
   return !introSeen();
 }
-/** Pause game music / SFX while the intro plays; returns a function that resumes them. */
+/** Pause game music / SFX while the intro plays; returns a function that resumes them. The game's AudioContext can be
+ *  created or resumed by gesture handlers that run around the click (touch unlock, music.start), so while the intro
+ *  holds the audio, any switch back to 'running' is suspended again. */
 function holdGameAudio(): () => void {
-  const c = music.ctx;
-  const wasRunning = !!c && c.state === 'running';
-  if (c && wasRunning) c.suspend().catch(() => {});
+  let wasRunning = !!music.ctx && music.ctx.state === 'running';
+  let held = true;
+  const enforce = () => {
+    const c = music.ctx;
+    if (!held || !c) return;
+    if (c.state === 'running') { wasRunning = true; c.suspend().catch(() => {}); }
+  };
+  enforce();
+  const iv = setInterval(enforce, 100);
   return () => {
+    held = false;
+    clearInterval(iv);
     const cc = music.ctx;
     if (wasRunning && cc && cc.state === 'suspended') cc.resume().catch(() => {});
   };
