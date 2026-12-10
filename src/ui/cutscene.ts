@@ -1,33 +1,58 @@
 // Intro cutscene player: a full-screen <video> over the game with a Skip button (visible from the first frame),
 // Esc / Space / Enter, a tap on touch screens, and gamepad B / Start. Captions are burned into the video.
 // Plays with sound after a user gesture; if the browser still blocks sound, a click-to-begin panel appears.
-// Any failure (error, missing file, load stall, mid-play stall) ends the intro silently so the game always starts.
+//
+// Robustness (Sentinel QA cycle 1):
+//  - three quality tiers (1080p / 720p / 540p); slow links start on the lighter ones and a slow start steps down a tier
+//  - a soft loading ring beside Skip until the first frame, and again whenever playback is waiting for data
+//  - non-critical game downloads (audio mp3s) are held back until the video has buffered ahead (or the intro is over)
+//  - giving up is decided on download progress (nothing buffered for GIVE_UP_NO_PROGRESS_MS), never a flat timeout
+//  - the download is aborted cleanly (pause, drop src, load()) and input is swallowed for ~1 s after the intro closes
 import { INTRO_MEDIA } from './intro-media';
 
 export type IntroEnd = 'ended' | 'skipped' | 'failed';
-export type IntroVariant = 'hd' | 'sd';
+export type IntroVariant = 'hd' | 'sd' | 'ld';
+const TIER_ORDER: IntroVariant[] = ['hd', 'sd', 'ld'];
+/** Average bitrate of each encode (kb/s), from the file sizes over 57.3 s. */
+const TIER_KBPS: Record<IntroVariant, number> = { hd: 6200, sd: 2520, ld: 870 };
 
 export const INTRO_SEEN_KEY = 'lumenIntroSeen';
-const LOAD_TIMEOUT_MS = 9000;
-const STALL_TIMEOUT_MS = 10000;
+const GIVE_UP_NO_PROGRESS_MS = 15000;
+const DOWNGRADE_CHECK_AFTER_MS = 4000;
+const DOWNGRADE_COOLDOWN_MS = 5000;
+const GATE_AHEAD_SEC = 25;
+const GATE_HEALTHY_AHEAD_SEC = 10;
+const GATE_MIN_PLAY_SEC = 1.5;
 const TAP_GRACE_MS = 600;
+export const INPUT_SHIELD_MS = 1000;
 
 export interface IntroLogEntry { t: number; ev: string; detail?: string }
 export interface IntroDebug {
   active: boolean;
   variant: IntroVariant | null;
   src: string | null;
+  tiers: IntroVariant[];
   reason: IntroEnd | null;
   skipVia: string | null;
   needsGesture: boolean;
   plays: number;
+  loading: boolean;
+  loaderShownAt: number | null;
+  firstFrameAt: number | null;
+  gateHeld: boolean;
+  gatedRequests: number;
+  gateReleasedAt: number | null;
+  shieldedInputs: number;
   log: IntroLogEntry[];
 }
-export const introDebug: IntroDebug = { active: false, variant: null, src: null, reason: null, skipVia: null, needsGesture: false, plays: 0, log: [] };
+export const introDebug: IntroDebug = {
+  active: false, variant: null, src: null, tiers: [], reason: null, skipVia: null, needsGesture: false, plays: 0,
+  loading: false, loaderShownAt: null, firstFrameAt: null, gateHeld: false, gatedRequests: 0, gateReleasedAt: null, shieldedInputs: 0, log: [],
+};
 const t0 = typeof performance !== 'undefined' ? performance.now() : 0;
 function note(ev: string, detail?: string): void {
   introDebug.log.push({ t: Math.round(performance.now() - t0), ev, detail });
-  if (introDebug.log.length > 120) introDebug.log.shift();
+  if (introDebug.log.length > 160) introDebug.log.shift();
 }
 
 export function introSeen(): boolean {
@@ -37,27 +62,102 @@ export function markIntroSeen(): void {
   try { localStorage.setItem(INTRO_SEEN_KEY, '1'); } catch {}
 }
 
-/** Pick the lighter 720p file on small screens, Save-Data, slow connections, or `?intro_q=720`. */
+// ------------------------------------------------------------------ tier choice
+/** Pick the file for this device/link. `?intro_q=1080|720|540` (or hd|sd|ld) overrides.
+ *  Slow links (Save-Data, 2g/3g, downlink estimate under 3.5 Mb/s) get the ~1 Mb/s 540p file,
+ *  mid links (under 8 Mb/s) and small screens the 720p file, everything else the 1080p file. */
 export function pickIntroVariant(params: URLSearchParams = new URLSearchParams(location.search)): IntroVariant {
   const q = params.get('intro_q');
+  if (q === '540' || q === 'ld') return 'ld';
   if (q === '720' || q === 'sd') return 'sd';
   if (q === '1080' || q === 'hd') return 'hd';
+  let tier: IntroVariant = 'hd';
   const conn: any = (navigator as any).connection;
   if (conn) {
-    if (conn.saveData) return 'sd';
-    if (/^(slow-2g|2g|3g)$/.test(String(conn.effectiveType || ''))) return 'sd';
-    if (typeof conn.downlink === 'number' && conn.downlink > 0 && conn.downlink < 3) return 'sd';
+    const et = String(conn.effectiveType || '');
+    if (conn.saveData || /^(slow-2g|2g|3g)$/.test(et)) return 'ld';
+    const dl = typeof conn.downlink === 'number' ? conn.downlink : 0;
+    if (dl > 0 && dl < 3.5) return 'ld';
+    if (dl > 0 && dl < 8) tier = 'sd';
   }
   const w = innerWidth || screen.width;
   const h = innerHeight || screen.height;
-  if (Math.min(w, h) < 600 || Math.max(w, h) < 1000) return 'sd';
-  return 'hd';
+  if (Math.min(w, h) < 600 || Math.max(w, h) < 1000) tier = 'sd';
+  return tier;
+}
+function tierUrl(t: IntroVariant): string {
+  return new URL(INTRO_MEDIA[t], location.href).href;
 }
 
+// ------------------------------------------------------------------ background fetch gate
+// While the video buffers, the game's own audio downloads (about 60 mp3 requests) would fight it for bandwidth.
+// holdBackgroundFetches() delays those until releaseBackgroundFetches() (called once the video has buffered ahead,
+// or when the intro ends). Only audio files are held; the intro video and everything else are untouched.
+let gateActive = false;
+let gateOrigFetch: typeof fetch | null = null;
+let gateWaiters: (() => void)[] = [];
+const GATED = /(?:^|\/)audio\/[^?#]*\.mp3(?:[?#]|$)/i;
+export function holdBackgroundFetches(): void {
+  if (gateActive || typeof window === 'undefined' || typeof window.fetch !== 'function') return;
+  gateActive = true;
+  introDebug.gateHeld = true;
+  introDebug.gatedRequests = 0;
+  introDebug.gateReleasedAt = null;
+  const orig = (gateOrigFetch = window.fetch.bind(window));
+  window.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
+    if (!gateActive) return orig(input, init);
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : (input as Request).url;
+    if (!GATED.test(url)) return orig(input, init);
+    introDebug.gatedRequests++;
+    return new Promise<Response>((res, rej) => { gateWaiters.push(() => orig(input, init).then(res, rej)); });
+  }) as typeof fetch;
+  note('gate-hold');
+}
+export function releaseBackgroundFetches(): void {
+  if (!gateActive) return;
+  gateActive = false;
+  introDebug.gateHeld = false;
+  introDebug.gateReleasedAt = Math.round(performance.now() - t0);
+  if (gateOrigFetch) window.fetch = gateOrigFetch;
+  gateOrigFetch = null;
+  const w = gateWaiters;
+  gateWaiters = [];
+  note('gate-release', `${w.length} held`);
+  for (const f of w) f();
+}
+
+// ------------------------------------------------------------------ input shield
+let shieldTimer = 0;
+let shieldUp = false;
+/** True while the input shield is up (the intro's closing fade and the second after it). */
+export function inputShielded(): boolean { return shieldUp; }
+const SHIELD_EVENTS = ['keydown', 'pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'touchstart', 'touchend', 'wheel'];
+function shieldHandler(e: Event): void {
+  introDebug.shieldedInputs++;
+  e.stopImmediatePropagation();
+  if (e.cancelable && e.type !== 'touchstart' && e.type !== 'wheel') e.preventDefault();
+}
+/** Swallow keys / taps / clicks (capture phase, before the game sees them) until `releaseInputShield(ms)` runs out. */
+export function raiseInputShield(): void {
+  clearTimeout(shieldTimer);
+  shieldUp = true;
+  for (const ev of SHIELD_EVENTS) { removeEventListener(ev, shieldHandler, true); addEventListener(ev, shieldHandler, { capture: true, passive: false }); }
+}
+export function releaseInputShield(afterMs = INPUT_SHIELD_MS): void {
+  clearTimeout(shieldTimer);
+  shieldTimer = window.setTimeout(() => { shieldUp = false; for (const ev of SHIELD_EVENTS) removeEventListener(ev, shieldHandler, true); note('shield-down'); }, afterMs);
+}
+
+// ------------------------------------------------------------------ player
 export interface PlayIntroOpts {
-  /** Called once the viewer is done (ended / skipped / failed), while the screen is black. The overlay fades
-   *  out after the returned promise settles, so the game can be entered first and fade in underneath. */
+  /** Called when the viewer is done (ended / skipped / failed), while the overlay still covers the game.
+   *  The overlay fades out after the returned promise settles, so the game can be entered first. */
   onDone?: (reason: IntroEnd) => void | Promise<void>;
+  /** True when the game behind the overlay is already built, so the overlay can fade straight into it. When false
+   *  at the end, a loading ring is shown on the black instead of bare black. */
+  isReady?: () => boolean;
+  /** The video has buffered ahead (or the intro is closing): good moment to load / build the game behind it. */
+  onBuffered?: () => void;
   params?: URLSearchParams;
 }
 
@@ -76,11 +176,10 @@ export function playIntro(opts: PlayIntroOpts = {}): Promise<IntroEnd> {
   if (running) return Promise.resolve('failed');
   running = true;
   const params = opts.params ?? new URLSearchParams(location.search);
-  const variant = pickIntroVariant(params);
-  const src = new URL(variant === 'sd' ? INTRO_MEDIA.sd : INTRO_MEDIA.hd, location.href).href;
-  Object.assign(introDebug, { active: true, variant, src, reason: null, skipVia: null, needsGesture: false });
+  let tier = pickIntroVariant(params);
+  Object.assign(introDebug, { active: true, variant: tier, src: tierUrl(tier), tiers: [tier], reason: null, skipVia: null, needsGesture: false, loading: false, loaderShownAt: null, firstFrameAt: null, shieldedInputs: 0 });
   introDebug.plays++;
-  note('start', `${variant} ${src}`);
+  note('start', `${tier} ${introDebug.src}`);
 
   const root = el('div', { id: 'introVid', className: 'introVid' });
   root.setAttribute('role', 'dialog');
@@ -89,7 +188,11 @@ export function playIntro(opts: PlayIntroOpts = {}): Promise<IntroEnd> {
   video.setAttribute('playsinline', '');
   video.setAttribute('webkit-playsinline', '');
   video.setAttribute('disableremoteplayback', '');
-  const skip = el('button', { id: 'introSkip', className: 'alt introSkip', type: 'button', textContent: 'Skip ›' }, root);
+  const bar = el('div', { id: 'introBar', className: 'introBar' }, root);
+  const spin = el('div', { id: 'introSpin', className: 'introSpin hidden' }, bar);
+  el('i', {}, spin);
+  const spinTxt = el('span', { textContent: 'Loading…' }, spin);
+  const skip = el('button', { id: 'introSkip', className: 'alt introSkip', type: 'button', textContent: 'Skip ›' }, bar);
   skip.title = 'Skip intro (Esc, Space or Enter)';
   const keysHint = el('div', { id: 'introKeys', className: 'introKeys' }, root);
   const touchy = matchMedia('(pointer: coarse)').matches || document.documentElement.classList.contains('touch');
@@ -106,41 +209,81 @@ export function playIntro(opts: PlayIntroOpts = {}): Promise<IntroEnd> {
   return new Promise<IntroEnd>((resolve) => {
     let done = false;
     let started = false;
-    let loadTimer = 0;
-    let stallTimer = 0;
+    let monitor = 0;
     let padRaf = 0;
+    let bufferedCalled = false;
+    let srcSetAt = performance.now();
+    let lastDowngradeAt = 0;
+    let lastProgressAt = performance.now();
+    let lastBuf = 0;
+    let lastRS = 0;
+    let lastCT = 0;
+    let resumeAt = 0;
     const shownAt = performance.now();
     const padPrev: boolean[] = [];
 
-    const clearTimers = () => { clearTimeout(loadTimer); clearTimeout(stallTimer); cancelAnimationFrame(padRaf); };
+    const bufEnd = (): number => {
+      try { const b = video.buffered; return b.length ? b.end(b.length - 1) : 0; } catch { return 0; }
+    };
+    const setLoading = (on: boolean, centred = false) => {
+      if (introDebug.loading !== on) {
+        introDebug.loading = on;
+        if (on) introDebug.loaderShownAt = Math.round(performance.now() - t0);
+      }
+      spin.classList.toggle('hidden', !on);
+      root.classList.toggle('loadingCentre', on && centred);
+      spinTxt.textContent = centred ? 'Loading Lumen…' : 'Loading…';
+    };
+    setLoading(true);
+    const bufferedOnce = () => {
+      if (bufferedCalled) return;
+      bufferedCalled = true;
+      releaseBackgroundFetches();
+      try { opts.onBuffered?.(); } catch (e) { console.warn('Lumen intro: onBuffered failed', e); }
+    };
+
+    const abortMedia = () => {
+      try { video.pause(); } catch {}
+      try { video.removeAttribute('src'); video.load(); } catch {}
+    };
+
     const finish = (reason: IntroEnd, via?: string) => {
       if (done) return;
       done = true;
       introDebug.reason = reason;
       if (via) introDebug.skipVia = via;
       note('finish', `${reason}${via ? ' via ' + via : ''}`);
-      clearTimers();
+      clearInterval(monitor);
+      cancelAnimationFrame(padRaf);
+      raiseInputShield();
       removeEventListener('keydown', onKey, true);
-      removeEventListener('keyup', swallowKey, true);
       try { video.pause(); } catch {}
-      root.classList.add('closing');
-      const fadeVideo = reason === 'failed' ? 0 : 450;
+      bufferedOnce();
+      const ready = !!opts.isReady?.();
+      root.classList.add(ready ? 'closingFast' : 'closing');
+      if (!ready) setLoading(true, true); else setLoading(false);
+      // when the game is already built behind the overlay the whole overlay (video included) fades straight into it;
+      // otherwise the video fades to black and a loading ring sits on the black until the game is ready.
+      const delay = ready || reason === 'failed' ? 0 : 450;
       setTimeout(async () => {
+        if (!ready) abortMedia();
         try { await opts.onDone?.(reason); } catch (e) { console.warn('Lumen intro: onDone failed', e); }
+        setLoading(false);
         root.classList.add('out');
         setTimeout(() => {
-          try { video.removeAttribute('src'); video.load(); } catch {}
+          abortMedia();
           root.remove();
+          note('removed');
           running = false;
           introDebug.active = false;
+          releaseInputShield(INPUT_SHIELD_MS);
           resolve(reason);
-        }, reason === 'failed' ? 250 : 900);
-      }, fadeVideo);
+        }, 900);
+      }, delay);
     };
     const fail = (why: string) => { if (!done) { note('fail', why); finish('failed'); } };
 
-    // keyboard: swallow everything while the intro is up so the game never sees it
-    function swallowKey(e: KeyboardEvent): void { e.stopImmediatePropagation(); }
+    // keys: swallow everything while the intro is up so the game never sees it (the input shield takes over on close)
     function onKey(e: KeyboardEvent): void {
       e.stopImmediatePropagation();
       if (e.repeat) return;
@@ -151,7 +294,6 @@ export function playIntro(opts: PlayIntroOpts = {}): Promise<IntroEnd> {
       }
     }
     addEventListener('keydown', onKey, true);
-    addEventListener('keyup', swallowKey, true);
 
     skip.addEventListener('click', (e) => { e.stopPropagation(); finish('skipped', 'button'); });
     for (const ev of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'touchstart', 'touchend', 'wheel', 'contextmenu']) {
@@ -187,19 +329,69 @@ export function playIntro(opts: PlayIntroOpts = {}): Promise<IntroEnd> {
     };
     padRaf = requestAnimationFrame(pollPad);
 
-    const armStall = () => {
-      clearTimeout(stallTimer);
-      stallTimer = window.setTimeout(() => fail('stalled'), STALL_TIMEOUT_MS);
+    // ---- tiers: step down to a lighter file when the download can't keep up
+    // `kbps` = the measured download rate: jump straight to the heaviest lighter tier it can carry (else the lightest)
+    const downgrade = (why: string, kbps = 0) => {
+      const i = TIER_ORDER.indexOf(tier);
+      if (i < 0 || i >= TIER_ORDER.length - 1 || done) return false;
+      let next = i + 1;
+      while (next < TIER_ORDER.length - 1 && kbps < TIER_KBPS[TIER_ORDER[next]] * 1.25) next++;
+      tier = TIER_ORDER[next];
+      introDebug.variant = tier;
+      introDebug.src = tierUrl(tier);
+      introDebug.tiers.push(tier);
+      note('downgrade', `${why} -> ${tier}`);
+      resumeAt = started ? video.currentTime : 0;
+      srcSetAt = lastDowngradeAt = performance.now();
+      lastBuf = 0; lastRS = 0; lastProgressAt = performance.now();
+      video.src = introDebug.src;
+      video.load();
+      tryPlay(false);
+      return true;
     };
-    video.addEventListener('error', () => fail('error ' + (video.error ? video.error.code : '?')));
-    video.addEventListener('ended', () => finish('ended'));
-    video.addEventListener('playing', () => {
-      if (!started) { started = true; note('playing', `muted=${video.muted}`); }
-      clearTimeout(loadTimer);
-      clearTimeout(stallTimer);
+
+    video.addEventListener('error', () => {
+      if (done) return;
+      // a hard error on a heavier tier (e.g. one file missing) tries the next lighter one before giving up
+      if (!downgrade('error ' + (video.error ? video.error.code : '?'), Infinity)) fail('error ' + (video.error ? video.error.code : '?'));
     });
-    video.addEventListener('waiting', () => { if (started) { note('waiting'); armStall(); } });
-    video.addEventListener('timeupdate', () => { if (started) clearTimeout(stallTimer); });
+    video.addEventListener('ended', () => finish('ended'));
+    video.addEventListener('loadedmetadata', () => {
+      if (resumeAt > 0) { try { video.currentTime = resumeAt; } catch {} resumeAt = 0; }
+    });
+    video.addEventListener('playing', () => {
+      if (!started) { started = true; introDebug.firstFrameAt = Math.round(performance.now() - t0); note('playing', `${tier} muted=${video.muted}`); }
+      lastProgressAt = performance.now();
+      setLoading(false);
+    });
+    video.addEventListener('waiting', () => { if (started && !done) { note('waiting', `ct=${video.currentTime.toFixed(1)} buf=${bufEnd().toFixed(1)}`); setLoading(true); } });
+    video.addEventListener('canplay', () => { if (started && !done && !video.paused) setLoading(false); });
+    video.addEventListener('timeupdate', () => { if (started && !done && video.readyState >= 3) setLoading(false); });
+
+    // ---- one monitor decides everything about slow / stalled downloads, from buffer progress
+    monitor = window.setInterval(() => {
+      if (done) return;
+      const now = performance.now();
+      const buf = bufEnd();
+      const rs = video.readyState;
+      const ct = video.currentTime;
+      if (buf > lastBuf + 0.05 || rs > lastRS || ct > lastCT + 0.05) lastProgressAt = now;
+      lastBuf = Math.max(lastBuf, buf); lastRS = rs; lastCT = ct;
+      // release the held game downloads + start building the game once there is buffer ahead
+      const dur = isFinite(video.duration) && video.duration > 0 ? video.duration : INTRO_MEDIA.durationSec;
+      // (a healthy download: >= 10 s buffered ahead while buffering at >= 2x real time, or 25 s ahead, or all of it)
+      const ratio = buf / Math.max((now - srcSetAt) / 1000, 0.5);
+      if (started && ct >= GATE_MIN_PLAY_SEC && ((buf - ct >= GATE_HEALTHY_AHEAD_SEC && ratio >= 2) || buf - ct >= GATE_AHEAD_SEC || buf >= dur - 0.5)) bufferedOnce();
+      // slow start: buffered seconds per wall second under 1.2 after a few seconds -> step to a lighter file
+      const since = now - srcSetAt;
+      if (!(buf >= dur - 0.5) && since > DOWNGRADE_CHECK_AFTER_MS && now - lastDowngradeAt > DOWNGRADE_COOLDOWN_MS) {
+        const gained = Math.max(buf - resumeAt, 0);
+        if (!started ? gained < 1.5 : gained / (since / 1000) < 1.2 && buf - ct < 6 && since < 40000) downgrade(`slow ${gained.toFixed(1)}s in ${(since / 1000).toFixed(1)}s`, (gained / (since / 1000)) * TIER_KBPS[tier]);
+      }
+      // give up only when nothing has moved for a long time
+      if (!begin.classList.contains('hidden')) lastProgressAt = now; // waiting for the viewer's click, not for the network
+      if (now - lastProgressAt > GIVE_UP_NO_PROGRESS_MS) fail(started ? 'stalled-no-progress' : 'no-progress');
+    }, 500);
 
     const tryPlay = (fromGesture: boolean) => {
       video.muted = false;
@@ -212,7 +404,8 @@ export function playIntro(opts: PlayIntroOpts = {}): Promise<IntroEnd> {
             // sound blocked without a gesture: ask for one (in the game's panel style)
             note('needs-gesture');
             introDebug.needsGesture = true;
-            clearTimeout(loadTimer);
+            lastProgressAt = performance.now();
+            setLoading(false);
             begin.classList.remove('hidden');
             beginBtn.focus({ preventScroll: true });
             return;
@@ -225,12 +418,12 @@ export function playIntro(opts: PlayIntroOpts = {}): Promise<IntroEnd> {
       e.stopPropagation();
       note('begin-click');
       begin.classList.add('hidden');
-      loadTimer = window.setTimeout(() => { if (!started) fail('load-timeout'); }, LOAD_TIMEOUT_MS);
+      lastProgressAt = performance.now();
+      setLoading(true);
       tryPlay(true);
     });
 
-    loadTimer = window.setTimeout(() => { if (!started) fail('load-timeout'); }, LOAD_TIMEOUT_MS);
-    video.src = src;
+    video.src = introDebug.src!;
     tryPlay(false);
   });
 }

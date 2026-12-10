@@ -196,8 +196,17 @@ button.alt{background:rgba(255,255,255,.14);color:#e9fbff;box-shadow:0 0 12px rg
 .introVid.on{opacity:1}
 .introVid.out{opacity:0;transition:opacity .9s ease;pointer-events:none}
 .introVid video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;transition:opacity .45s ease}
-.introVid.closing video,.introVid.closing .introSkip,.introVid.closing .introKeys,.introVid.closing .introRotate{opacity:0}
-.introSkip{position:absolute;top:calc(18px + env(safe-area-inset-top));right:calc(18px + env(safe-area-inset-right));z-index:2;font-size:18px;padding:9px 26px;transition:opacity .3s ease}
+.introVid.closing video,.introVid.closing .introSkip,.introVid.closing .introKeys,.introVid.closing .introRotate,.introVid.closingFast .introSkip,.introVid.closingFast .introKeys,.introVid.closingFast .introRotate{opacity:0}
+.introBar{position:absolute;top:calc(18px + env(safe-area-inset-top));right:calc(18px + env(safe-area-inset-right));z-index:2;display:flex;align-items:center;gap:14px}
+.introSkip{font-size:18px;padding:9px 26px;transition:opacity .3s ease}
+.introSpin{display:flex;align-items:center;gap:9px;font-size:14px;color:rgba(233,251,255,.8);letter-spacing:.4px;text-shadow:0 1px 3px #000;transition:opacity .3s ease;pointer-events:none}
+.introSpin.hidden{display:none}
+.introSpin i{width:20px;height:20px;border-radius:50%;border:2px solid rgba(180,230,255,.25);border-top-color:#9ef7ff;box-shadow:0 0 10px rgba(160,240,255,.35);animation:introSpin 1s linear infinite}
+@keyframes introSpin{to{transform:rotate(360deg)}}
+.introVid.loadingCentre .introBar{top:auto;right:auto;left:50%;bottom:calc(14% + env(safe-area-inset-bottom));transform:translateX(-50%)}
+.introVid.loadingCentre .introSkip{display:none}
+.introVid.loadingCentre .introSpin{font-size:17px}
+.introVid.loadingCentre .introSpin i{width:26px;height:26px}
 .introVid .introSkip{background:rgba(10,14,30,.62);color:#e9fbff;border:1px solid rgba(180,230,255,.45);box-shadow:0 0 14px rgba(120,200,255,.35)}
 .introRotate{position:absolute;left:0;right:0;bottom:calc(28px + env(safe-area-inset-bottom));text-align:center;font-size:14px;color:rgba(233,251,255,.6);pointer-events:none;display:none}
 @media (orientation:portrait) and (pointer:coarse){.introRotate{display:block}}

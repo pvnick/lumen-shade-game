@@ -54,7 +54,7 @@ import { V7_LEVELS } from './worlds/levels-v7.js';
 import { TUNE, evilStageMul, evilStageAt } from './core/tune.js';
 import { atmoMoteColor, EVIL_STAGE_CUE } from './worlds/L1/atmosphere.js';
 import { applyLevelVariant, activeVariantId } from './core/preview.js';
-import { playIntro, isIntroPlaying, introSeen, markIntroSeen, introDebug, INTRO_SEEN_KEY } from './ui/cutscene.js';
+import { playIntro, isIntroPlaying, introSeen, markIntroSeen, introDebug, INTRO_SEEN_KEY, pickIntroVariant, holdBackgroundFetches, releaseBackgroundFetches, inputShielded } from './ui/cutscene.js';
 
 import type {
   BoxCollider,
@@ -283,6 +283,8 @@ const queuedCues = new Map<string | null, { text: string; dur: number } | null>(
 const isMenuOpen = () => !($('levels')?.classList.contains('hidden') ?? true);
 const cardVisible = () => !($('lvlCard')?.classList.contains('hidden') ?? true);
 const isIntroHold = () => state === 'play' && cardVisible();
+/** A tap / key may dismiss the level card (not while the intro's input shield is up: a second skip must not leak). */
+const cardTapOk = () => isIntroHold() && !isMenuOpen() && !inputShielded();
 const ctl = () => controlLabels(isTouch || touch.isTouch);
 
 /** Touch players get touch control wording everywhere (Sentinel v8.0.0 #2/#3). */
@@ -1801,33 +1803,77 @@ function holdGameAudio(): () => void {
     if (wasRunning && cc && cc.state === 'suspended') cc.resume().catch(() => {});
   };
 }
+// Level 1 is loaded and built BEHIND the intro (once the video has buffered ahead), including a few warm-up renders so
+// shaders are compiled, so the intro's end fades straight into the Level 1 card. If the viewer skips before that is
+// done, the overlay shows a loading ring on the fade instead of bare black.
+interface IntroPrep { started: boolean; ready: boolean; failed: boolean; promise: Promise<void> | null }
+const introPrep: IntroPrep = { started: false, ready: false, failed: false, promise: null };
+const nextFrame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
+function prepareLevelBehindIntro(level: number): Promise<void> {
+  if (introPrep.promise) return introPrep.promise;
+  introPrep.started = true;
+  introPrep.promise = (async () => {
+    try {
+      try { await loadL1PacksIfNeeded(); } catch {}
+      await nextFrame();
+      await new Promise((r) => setTimeout(r, 60));
+      enterWorld(level); // state stays 'start' and the loop is held, so nothing runs; the level card is already up
+      const t = performance.now();
+      for (let i = 0; i < 90; i++) {
+        await nextFrame();
+        try { renderScene(); } catch {}
+        let ok = false;
+        try { ok = scene.isReady(); } catch { ok = true; }
+        if ((ok && i >= 3) || performance.now() - t > 10000) break;
+      }
+      introPrep.ready = true;
+    } catch (e) {
+      introPrep.failed = true;
+      console.warn('Lumen: level prep behind the intro failed; it will load after the intro', e);
+    }
+  })();
+  return introPrep.promise;
+}
+function enterPreparedGame(): void {
+  setHidden('start', true);
+  setHidden('levels', true);
+  setHidden('hud', false);
+  state = 'play';
+  if (touch.isTouch || isTouch) touch.show();
+  updateTouchVisibility();
+  lockPointer();
+}
 function beginNewGame(level: number): void {
-  if (!wantsFirstRunIntro()) { startGame(level, { defer: true }); return; }
+  if (!wantsFirstRunIntro()) { releaseBackgroundFetches(); startGame(level, { defer: true }); return; }
   introForceUsed = true;
+  introPrep.started = introPrep.ready = introPrep.failed = false;
+  introPrep.promise = null;
   setHidden('start', true);
   setHidden('levels', true);
   setHidden('hud', true);
+  // The game's ~60 audio downloads were already held back at boot (see below) so the video gets the bandwidth.
+  holdBackgroundFetches();
   // Unlock the game's AudioContext inside this gesture (iOS), then hold it silent until the intro is over.
   if (!CAPTURE && !NORENDER) { music.start(); ensureV7Audio(); }
   const restore = holdGameAudio();
   introHoldsLoop = true;
-  // Preload Level 1 while the intro plays, so the game starts at once afterwards.
-  try { void loadL1PacksIfNeeded(); } catch {}
   void playIntro({
     params,
-    onDone: (reason) => {
+    isReady: () => introPrep.ready,
+    onBuffered: () => { void prepareLevelBehindIntro(level); },
+    onDone: async (reason) => {
       if (reason !== 'failed') markIntroSeen();
+      releaseBackgroundFetches();
+      void prepareLevelBehindIntro(level);
+      // wait (the overlay shows its loading ring) until the level is built, with a safety cap
+      await Promise.race([introPrep.promise, new Promise((r) => setTimeout(r, 40000))]);
       introHoldsLoop = false;
       restore();
       armGestureAudioUnlock();
-      startGame(level, { defer: true });
-      const t1 = performance.now();
-      return new Promise<void>((res) => {
-        const wait = () => (state === 'play' || performance.now() - t1 > 4000 ? res() : setTimeout(wait, 40));
-        wait();
-      });
+      if (introPrep.ready) enterPreparedGame();
+      else startGame(level, { defer: true });
     },
-  });
+  }).finally(() => releaseBackgroundFetches());
 }
 /** Level select "Watch Intro": replays the intro and returns to level select. Never touches the seen flag or progress. */
 function watchIntroFromLevels(): void {
@@ -1849,6 +1895,7 @@ function watchIntroFromLevels(): void {
 }
 
 function startGame(level?: number, opts: { gesture?: boolean; defer?: boolean } = {}): void {
+  if (!isIntroPlaying()) releaseBackgroundFetches();
   setHidden('start', true);
   setHidden('hud', false);
   setHidden('levels', true);
@@ -3659,7 +3706,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyM') { music.toggleMute(); flashHint(music.muted ? 'Music off (M)' : 'Music on (M)', 1.5); return; }
   if (e.code === 'Minus' || e.code === 'NumpadSubtract') { music.setVolume(music.volume - 0.1); flashHint(`Music volume ${Math.round(music.volume * 100)}%`, 1.2); return; }
   if (e.code === 'Equal' || e.code === 'NumpadAdd') { music.setVolume(music.volume + 0.1); flashHint(`Music volume ${Math.round(music.volume * 100)}%`, 1.2); return; }
-  if (isIntroHold() && !isMenuOpen()) {
+  if (cardTapOk()) {
     if (e.code === 'Space') e.preventDefault();
     press('begin');
     hideCard();
@@ -3692,7 +3739,7 @@ addEventListener('keyup', (e) => {
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 canvas.addEventListener('click', () => { if (state === 'play' && !isMenuOpen()) lockPointer(); });
 canvas.addEventListener('mousedown', (e) => {
-  if (isIntroHold() && !isMenuOpen()) { press('begin'); hideCard(); return; }
+  if (cardTapOk()) { press('begin'); hideCard(); return; }
   dragging = true;
 });
 addEventListener('mouseup', () => { dragging = false; });
@@ -3711,16 +3758,16 @@ const mobileApi = {
   keys,
   setKey: (code: string, down: boolean) => { keys[code] = down; },
   unlock: () => { if (!CAPTURE && !isIntroPlaying()) music.start(); },
-  onBegin: () => { press('begin'); if (isIntroHold() && !isMenuOpen()) hideCard(); },
+  onBegin: () => { press('begin'); if (cardTapOk()) hideCard(); },
   onJump: () => {
     press('begin');
-    if (isIntroHold() && !isMenuOpen()) { hideCard(); return; }
+    if (cardTapOk()) { hideCard(); return; }
     if (state === 'levelwon' || (state === 'dead' && deadT > deadUiT() && !isMenuOpen())) press('confirm');
     else press('jump');
   },
   onRestDown: () => {
     press('begin');
-    if (isIntroHold() && !isMenuOpen()) { hideCard(); return; }
+    if (cardTapOk()) { hideCard(); return; }
     input.restHeld = true;
   },
   onRestUp: (isTap: boolean) => {
@@ -3729,19 +3776,19 @@ const mobileApi = {
   },
   onInteract: () => {
     press('begin');
-    if (isIntroHold() && !isMenuOpen()) { hideCard(); return; }
+    if (cardTapOk()) { hideCard(); return; }
     press('interact');
   },
   onSprintDown: () => {
     press('begin');
-    if (isIntroHold() && !isMenuOpen()) hideCard();
+    if (cardTapOk()) hideCard();
     press('sprint');
   },
   onSprintUp: () => { release('sprint'); },
   onRestart: () => { press('begin'); press('restart'); },
   onMenu: () => { toggleLevelMenu(); },
   onQuality: () => { setQuality(nextQuality(quality)); },
-  onHideCard: () => { press('begin'); hideCard(); },
+  onHideCard: () => { press('begin'); if (!inputShielded()) hideCard(); },
   onTouchChange: () => {
     const qEl = $('qual');
     if (qEl) qEl.textContent = qualityLabel(quality, isTouch || touch.isTouch);
@@ -3850,6 +3897,11 @@ $('playBtn')?.removeEventListener('click', earlyPlayClick);
 $('levelsBtn')?.removeEventListener('click', earlyLevelsClick);
 removeEventListener('keydown', earlyKeyDown);
 
+// A first-run intro is coming: hold the game's audio downloads from boot (the Play click's own gesture handlers start
+// the music before beginNewGame runs). They are released when the video has buffered, when the intro ends, or if a
+// game starts without it.
+if (wantsFirstRunIntro()) holdBackgroundFetches();
+
 if (params.has('autoplay')) startGame(V7_LEVEL ?? 1, { gesture: false });
 else if (pendingStartAction === 'play') beginNewGame(V7_LEVEL ?? firstUnsolved());
 else if (pendingStartAction === 'levels') toggleLevelMenu();
@@ -3862,7 +3914,7 @@ if (!STANDALONE) setTimeout(prefetchL1Packs, 0);
 // ---------------------------------------------------------------- window.__game API
 const gameApi: any = {
   music,
-  intro: { debug: introDebug, seenKey: INTRO_SEEN_KEY, seen: () => introSeen(), playing: () => isIntroPlaying(), holdsLoop: () => introHoldsLoop },
+  intro: { debug: introDebug, seenKey: INTRO_SEEN_KEY, seen: () => introSeen(), playing: () => isIntroPlaying(), holdsLoop: () => introHoldsLoop, pick: (q = '') => pickIntroVariant(new URLSearchParams(q)), prep: () => ({ ...introPrep, promise: undefined }) },
   sfx,
   sfxLog,
   touch,
