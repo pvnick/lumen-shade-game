@@ -1,17 +1,17 @@
 {
- "note": "MP4s are not committed (keeps git history small). Masters live in /workspace/lumen-cutscene-plan/ingame-media/final/ ; copy them to media/intro/ before deploy-preview. Deploy checks these hashes.",
+ "note": "MP4s are not committed (keeps git history small). Masters live in /workspace/lumen-cutscene-plan/ingame-media/final/ ; copy them to media/intro/ before deploy-preview. Deploy checks these hashes. v9 (Dec 10, 2026) replaces v8: shot 6 temple jitter fixed; same duration/frames, audio bit-identical per tier.",
  "files": {
-  "lumen-intro-v8-1080.mp4": {
-   "bytes": 44364871,
-   "sha256": "e1f54d7823d023efcb27512dc724aa1df87e2b76d085572b6c1124f38c5774d3"
+  "lumen-intro-v9-1080.mp4": {
+   "bytes": 44390119,
+   "sha256": "82570293c9af1ab8ce51ab26795a44cae3a9ea9c5d9afdcc80fea71b5b01aa93"
   },
-  "lumen-intro-v8-540.mp4": {
-   "bytes": 6228227,
-   "sha256": "31600f9c56212a33e9027cbdded99d37e4122c6d5af08e56dcd0900eea062134"
+  "lumen-intro-v9-540.mp4": {
+   "bytes": 6227017,
+   "sha256": "0e51c22c656b0d1b0731fad2fa84c925ed813c47ee1917711ab59c5954cc4be3"
   },
-  "lumen-intro-v8-720.mp4": {
-   "bytes": 18051644,
-   "sha256": "1086610548a095ad861dd7361dd26cc05698af328b65dd0e9f9c6fef6ba16107"
+  "lumen-intro-v9-720.mp4": {
+   "bytes": 18064559,
+   "sha256": "341b9ec71299cb57c542c8eda0034a8cee4f1b40834207c5335206339514aa1d"
   }
  }
 }
