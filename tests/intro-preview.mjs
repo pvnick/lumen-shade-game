@@ -25,6 +25,9 @@ const browser = await puppeteer.launch({
 
 const PAD_INIT = () => {
   Object.defineProperty(navigator, 'webdriver', { get: () => false });
+  // headless Chrome reports a ~1.6 Mbps estimate; pin a normal broadband connection unless the test asks for Save-Data
+  const slow = /[?&]__slow=1/.test(location.search);
+  Object.defineProperty(navigator, 'connection', { get: () => ({ effectiveType: slow ? '3g' : '4g', downlink: slow ? 0.7 : 10, saveData: slow, addEventListener() {}, removeEventListener() {} }) });
   const pad = { index: 0, id: 'fake pad', connected: true, mapping: 'standard', axes: [0, 0, 0, 0], timestamp: 0, buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) };
   window.__fakePad = pad;
   navigator.getGamepads = () => [pad, null, null, null];
@@ -197,6 +200,20 @@ await run('desktop skip paths', async () => {
     if (via === 'ended') await shot(p, 'desktop-06-after-natural-end');
   }
   check(p.errs.length === 0, 'desktop: no console/page errors (skip paths)', p.errs.join(' | ').slice(0, 400));
+  await ctx.close();
+});
+
+// ---------- slow connection / Save-Data picks the 720p file on desktop
+await run('desktop slow connection', async () => {
+  const ctx = await browser.createBrowserContext();
+  const p = await newPage(ctx);
+  await boot(p, '?intro=1&__slow=1');
+  await p.click('#playBtn');
+  await waitPlaying(p);
+  const s = await S(p);
+  check(s.dbg.variant === 'sd', 'desktop with Save-Data / 3g connection: picks the 720p file', s.dbg.src);
+  await p.keyboard.press('Escape');
+  await waitGone(p);
   await ctx.close();
 });
 
