@@ -14,3 +14,4 @@ game/build-info.json
 
 # Intro stand-in encodes (v7) are never committed; only the final versioned encodes are
 media/intro/*v7s*
+game/media

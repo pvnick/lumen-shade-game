@@ -1535,7 +1535,19 @@ function playUnlockTick() { // a 1-sample silent buffer inside the gesture frees
 
 function setMasterFade(v, tau) { if (sfxMaster && ctx) ramp(sfxMaster.gain, v, tau); }
 
+// External hold (the intro cutscene): treated like a hidden page, and no gesture or glitch-retry resumes the context
+// until it is released.
+let extHold = false;
+export function setExternalHold(v) {
+  v = !!v;
+  if (extHold === v) return;
+  extHold = v;
+  if (v) onHidden();
+  else if (typeof document === 'undefined' || !document.hidden) onShown();
+}
+
 function tryResume(gesture) {
+  if (extHold) return;
   if (!ctx || typeof ctx.resume !== 'function' || ctx.state === 'running' || ctx.state === 'closed') return;
   if (!gesture && !life.gestured) return;
   if (typeof document !== 'undefined' && document.hidden && !gesture) return;
@@ -1557,6 +1569,7 @@ function onHidden() {
 }
 
 function onShown() {
+  if (extHold) return;
   const was = lifeHidden;
   lifeHidden = false;
   if (life.hideTimer) { clearTimeout(life.hideTimer); life.hideTimer = 0; }
@@ -1948,6 +1961,7 @@ const api = {
   hooks,
   cues,
   getMusicInsert,
+  setExternalHold,
   connectAudioHooks,
   pulseHeartbeat,
   setMusicMute,

@@ -17,6 +17,7 @@ import {
   loadSamples as loadV7AudioSamples,
   getMusicInsert as getV7MusicInsert,
   hooks as v7AudioHooks,
+  setExternalHold as setV7AudioHold,
 } from '../game/audio/v7/v7audio.js';
 
 import {
@@ -1784,6 +1785,7 @@ function wantsFirstRunIntro(): boolean {
 function holdGameAudio(): () => void {
   let wasRunning = !!music.ctx && music.ctx.state === 'running';
   let held = true;
+  setV7AudioHold(true);
   const enforce = () => {
     const c = music.ctx;
     if (!held || !c) return;
@@ -1794,6 +1796,7 @@ function holdGameAudio(): () => void {
   return () => {
     held = false;
     clearInterval(iv);
+    setV7AudioHold(false);
     const cc = music.ctx;
     if (wasRunning && cc && cc.state === 'suspended') cc.resume().catch(() => {});
   };
