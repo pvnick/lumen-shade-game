@@ -7,6 +7,9 @@
 // Fix cycle 1 (Sentinel QA on cc75ad7): no black gap between the intro's end and the Level 1 card (sampled pixels + DOM),
 // loading ring under a throttled / stalled network with tier step-down and progress-based give-up, tier choice,
 // double-skip swallowed (keys, taps, gamepad), no ERR_ABORTED after skip / end, audio downloads held while the video buffers.
+// Fix cycle 2 (Sentinel QA on 6ace3f9): every input shielded through the closing fade + grace with the game kept paused until the overlay
+// is gone, no ERR_ABORTED on a natural end (1080 + 720, real playback), the L1 card waits for input after the intro (touch 844x390 + desktop),
+// no tier switch / rewind after the first frame on a healthy or degrading link.
 // --local starts a small range-capable static server over game/ (+ media/intro) instead of using the deployed Worker.
 import puppeteer from 'puppeteer-core';
 import fs from 'node:fs';
@@ -525,6 +528,192 @@ await run('abort cleanliness', async () => {
     check(p.errs.length === 0, `finding4: no console errors after ${how}`, p.errs.join(' | ').slice(0, 300));
     await ctx.close();
   }
+});
+
+
+// =====================================================================================================================
+// Fix cycle 2 (Sentinel QA on 6ace3f9)
+// =====================================================================================================================
+
+// ---- Fix 1: every input is shielded from the moment the fade starts; gameplay stays paused until the overlay is gone
+for (const when of ['not ready (early skip)', 'ready (level already built)']) {
+  await run(`fade shield ${when}`, async () => {
+    const ctx = await browser.createBrowserContext();
+    const p = await newPage(ctx);
+    await boot(p, '?intro=1');
+    await p.click('#playBtn');
+    await waitPlaying(p);
+    if (when.startsWith('ready')) { await sleep(2500); await waitPrep(p).catch(() => {}); } else await sleep(2200);
+    // page-side recorder + key storm from the first moment of the skip until 1.6 s after the overlay is gone
+    await p.evaluate(() => {
+      const rec = window.__fade = { samples: [], keys: 0, tOverlayGone: null };
+      const codes = ['Escape', 'Space', 'Enter', 'KeyA', 'KeyW', 'KeyE', 'KeyF'];
+      let i = 0;
+      const press = () => {
+        const code = codes[i++ % codes.length];
+        for (const [type, tgt] of [['keydown', document.body], ['keyup', document.body], ['keydown', document], ['keyup', document]]) tgt.dispatchEvent(new KeyboardEvent(type, { code, key: code, bubbles: true, cancelable: true }));
+        rec.keys++;
+      };
+      const t0 = performance.now();
+      const iv = setInterval(() => {
+        const ov = !!document.getElementById('introVid');
+        const fin = __game.intro.debug.log.some((e) => e.ev === 'finish');
+        if (fin) press();
+        rec.samples.push({ t: Math.round(performance.now() - t0), ov, fin, state: __game.state, card: __game.cardVisible, hold: __game.introHold, lockPtr: !!document.pointerLockElement, clock: __game.clockT });
+        if (!ov && rec.tOverlayGone === null) { rec.tOverlayGone = performance.now(); rec.tGoneRel = Math.round(performance.now() - t0); }
+        if (rec.tOverlayGone !== null && performance.now() - rec.tOverlayGone > 1600) clearInterval(iv);
+      }, 40);
+    });
+    await p.keyboard.press('Escape'); // the skip itself
+    // real key presses (CDP) during the fade too, until 0.8 s after the overlay is gone (still inside the 1 s grace)
+    const realKeys = ['Escape', 'Space', 'Enter', 'KeyA'];
+    for (let i = 0; i < 40; i++) {
+      const st = await p.evaluate(() => ({ g: window.__fade.tGoneRel ?? null, now: performance.now(), tg: window.__fade.tOverlayGone }));
+      if (st.tg !== null && st.now - st.tg > 700) break;
+      await p.keyboard.press(realKeys[i % realKeys.length]);
+      await sleep(50);
+    }
+    await p.waitForFunction('window.__fade.tOverlayGone !== null && performance.now() - window.__fade.tOverlayGone > 1700', { timeout: 120000 });
+    const rec = await p.evaluate(() => window.__fade);
+    const under = rec.samples.filter((x) => x.fin && x.ov);              // overlay still up after the skip
+    const after = rec.samples.filter((x) => !x.ov && x.fin && x.t <= rec.tGoneRel + 900); // the 1 s grace; later keys may start the game
+    const playingBehind = under.filter((x) => x.state === 'play' && !x.hold);
+    check(rec.keys >= 10 && under.length >= 2, `fix1 [${when}]: key storm covered the whole closing fade (${rec.keys} keys, ${under.length} samples with the overlay up)`);
+    check(playingBehind.length === 0, `fix1 [${when}]: the game stays paused (card up / not playing) for the whole fade`, JSON.stringify(playingBehind.slice(0, 2)));
+    const clk0 = under.length ? under[0].clock : 0, clk1 = under.length ? under[under.length - 1].clock : 0;
+    check(Math.abs(clk1 - clk0) < 0.05, `fix1 [${when}]: the game clock does not advance while the overlay is up (${clk0.toFixed(3)} -> ${clk1.toFixed(3)})`);
+    check(under.every((x) => x.card || x.state !== 'play'), `fix1 [${when}]: the L1 card is never dismissed behind the overlay`);
+    const lastWithCard = after.length && after.every((x) => x.card);
+    check(after.length >= 3 && lastWithCard, `fix1 [${when}]: the L1 card is still up for the 1 s grace after the overlay is removed (${after.length} samples)`, JSON.stringify(after.filter((x) => !x.card).slice(0, 2)));
+    await shot(p, `fix2-01-fade-shield-${when.startsWith('ready') ? 'ready' : 'early'}`);
+    await ctx.close();
+  });
+}
+
+// ---- Fix 2: no ERR_ABORTED when it plays to its natural end (real playback, no seeking), 1080 and 720; one tier only
+for (const q of ['1080', '720']) {
+  await run(`natural end ${q}`, async () => {
+    const ctx = await browser.createBrowserContext();
+    const p = await newPage(ctx);
+    await boot(p, `?intro=1&intro_q=${q}`);
+    await p.click('#playBtn');
+    await waitPlaying(p);
+    await p.waitForFunction('!document.getElementById("introVid")', { timeout: 150000 });
+    await sleep(2500);
+    const d = await p.evaluate(() => JSON.parse(JSON.stringify(__game.intro.debug)));
+    const vf = p.failed.filter((f) => /\/media\/intro\//.test(f));
+    check(d.reason === 'ended' && d.tiers.length === 1, `fix2 [${q}]: played through on a single tier (${d.tiers.join('>')}), ended naturally (${d.reason})`);
+    check(vf.length === 0, `fix2 [${q}]: natural end leaves no failed (ERR_ABORTED) intro video request`, vf.join(' | '));
+    check(p.errs.length === 0, `fix2 [${q}]: no console errors`, p.errs.join(' | ').slice(0, 200));
+    await ctx.close();
+  });
+}
+await run('watch intro aborts', async () => {
+  const ctx = await browser.createBrowserContext();
+  const p = await newPage(ctx);
+  await boot(p);
+  await p.waitForSelector('#levelsBtn', { visible: true });
+  await p.click('#levelsBtn');
+  await p.waitForSelector('#watchIntroBtn', { visible: true });
+  await p.click('#watchIntroBtn');
+  await waitPlaying(p);
+  await sleep(2500);
+  await p.keyboard.press('Escape');
+  await waitGone(p, 30000);
+  await sleep(1500);
+  const vf = p.failed.filter((f) => /\/media\/intro\//.test(f));
+  check(vf.length <= 1 && vf.every((f) => /ERR_ABORTED/.test(f)), `fix2: Watch Intro skipped mid-stream logs at most one (deliberate) cancel (${vf.length})`, vf.join(' | '));
+  await ctx.close();
+});
+
+// ---- Fix 3: the L1 card after the intro waits for input (landscape touch 844x390 and desktop)
+for (const mobile of [true, false]) {
+  await run(`card waits ${mobile ? 'landscape touch' : 'desktop'}`, async () => {
+    const ctx = await browser.createBrowserContext();
+    const p = await newPage(ctx, { mobile });
+    if (mobile) await p.setViewport({ width: 844, height: 390, deviceScaleFactor: 2, isMobile: true, hasTouch: true, isLandscape: true });
+    await boot(p, '?intro=1');
+    await clickPlay(p, mobile);
+    await waitPlaying(p);
+    await sleep(3000);
+    await waitPrep(p).catch(() => {});
+    if (mobile) await p.tap('#introSkip'); else await p.keyboard.press('Escape');
+    await waitGone(p, 90000);
+    await sleep(1500); // past the input grace
+    const c0 = await p.evaluate(() => __game.cardTimer);
+    await sleep(9000); // real time: the game loop is running under the card (frames are slow under swiftshader, so game time moves slowly)
+    const r = await p.evaluate(() => ({ card: __game.cardVisible, hold: __game.introHold, state: __game.state, timer: __game.cardTimer, op: document.getElementById('lvlCard').style.opacity }));
+    check(r.card && r.hold && r.state === 'play' && r.timer.waits && r.timer.t === c0.t && r.timer.t > 0, `fix3 [${mobile ? '844x390 touch' : 'desktop'}]: with no input the L1 card stays up and its 9 s auto-dismiss timer is suspended (timer ${c0.t} -> ${r.timer.t})`, JSON.stringify(r));
+    await shot(p, `fix2-02-card-waits-${mobile ? 'landscape' : 'desktop'}`);
+    // and one input starts the game
+    if (mobile) await p.touchscreen.tap(422, 195); else await p.keyboard.press('Space');
+    await sleep(600);
+    const r2 = await p.evaluate(() => ({ card: __game.cardVisible, state: __game.state }));
+    check(!r2.card && r2.state === 'play', `fix3 [${mobile ? '844x390 touch' : 'desktop'}]: one tap / key then dismisses the card and play begins`, JSON.stringify(r2));
+    await ctx.close();
+  });
+}
+
+await run('card timer control (no intro)', async () => {
+  const ctx = await browser.createBrowserContext();
+  const p = await newPage(ctx);
+  await boot(p, '?intro=0');
+  await p.click('#playBtn');
+  await p.waitForFunction('__game.state === "play" && __game.cardVisible', { timeout: 90000 });
+  const t0 = await p.evaluate(() => __game.cardTimer);
+  await sleep(4000);
+  const t1 = await p.evaluate(() => __game.cardTimer);
+  check(!t0.waits && t1.t < t0.t, `fix3 control: outside the first-run intro the card keeps its normal 9 s timer (unchanged; ${t0.t.toFixed(2)} -> ${t1.t.toFixed(2)})`);
+  await ctx.close();
+});
+
+// ---- Fix 4: no tier switch after the first frame; a healthy unthrottled link never steps down or rewinds
+await run('healthy link no switch', async () => {
+  const ctx = await browser.createBrowserContext();
+  const p = await newPage(ctx);
+  await boot(p, '?intro=1');
+  await p.click('#playBtn');
+  await waitPlaying(p);
+  const trace = [];
+  const t0 = Date.now();
+  let ended = false;
+  while (Date.now() - t0 < 60000 && !ended) {
+    const x = await p.evaluate(() => { const v = document.getElementById('introVideo'); const sp = document.getElementById('introSpin'); return v ? { ct: v.currentTime, src: v.currentSrc.split('/').pop(), spin: !!sp && !sp.classList.contains('hidden') } : null; });
+    if (!x) ended = true; else trace.push({ w: Date.now() - t0, ...x });
+    await sleep(300);
+  }
+  const dbg = await p.evaluate(() => JSON.parse(JSON.stringify(__game.intro.debug)));
+  let maxBack = 0;
+  for (let i = 1; i < trace.length; i++) maxBack = Math.max(maxBack, trace[i - 1].ct - trace[i].ct);
+  const srcs = [...new Set(trace.map((x) => x.src))];
+  check(dbg.tiers.length === 1 && !dbg.log.some((e) => e.ev === 'downgrade'), `fix4: healthy link: no step-down (${dbg.tiers.join('>')}), log has no downgrade`, JSON.stringify(dbg.log.filter((e) => e.ev === 'downgrade')));
+  check(srcs.length === 1, `fix4: the video source never changed during playback (${srcs.join(', ')})`);
+  check(maxBack < 0.3, `fix4: playback never rewound (largest backwards jump ${maxBack.toFixed(2)} s over ${trace.length} samples)`);
+  check(!trace.some((x) => x.w > 4000 && x.spin && x.ct > 1), 'fix4: no "Loading" ring after the first seconds of healthy playback', JSON.stringify(trace.filter((x) => x.spin).slice(0, 3)));
+  await ctx.close();
+});
+await run('no switch after first frame', async () => {
+  // a link that starts fast then degrades: the player must keep the tier it started with (no rewind), not switch mid-stream
+  const ctx = await browser.createBrowserContext();
+  const p = await newPage(ctx);
+  await boot(p, '?intro=1&__dl=10');
+  const cdp = await p.createCDPSession();
+  await cdp.send('Network.enable');
+  await p.click('#playBtn');
+  await waitPlaying(p);
+  await sleep(1500);
+  await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 200, downloadThroughput: Math.round(300 * 1000 / 8), uploadThroughput: 500000 });
+  const t0 = Date.now(); let maxBack = 0, prev = 0;
+  while (Date.now() - t0 < 40000) {
+    const ct = await p.evaluate(() => { const v = document.getElementById('introVideo'); return v ? v.currentTime : -1; });
+    if (ct < 0) break;
+    maxBack = Math.max(maxBack, prev - ct); prev = ct;
+    await sleep(400);
+  }
+  const dbg = await p.evaluate(() => JSON.parse(JSON.stringify(__game.intro.debug)));
+  const afterPlay = dbg.log.filter((e) => e.ev === 'downgrade' && dbg.firstFrameAt !== null && e.t > dbg.firstFrameAt);
+  check(afterPlay.length === 0 && maxBack < 0.3, `fix4: a mid-stream slowdown never switches tier or rewinds (downgrades after first frame: ${afterPlay.length}, max rewind ${maxBack.toFixed(2)} s)`, JSON.stringify(dbg.log.filter((e) => e.ev === 'downgrade')));
+  await ctx.close();
 });
 
 if (localSrv) localSrv.close();

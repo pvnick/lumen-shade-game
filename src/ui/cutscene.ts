@@ -246,8 +246,16 @@ export function playIntro(opts: PlayIntroOpts = {}): Promise<IntroEnd> {
     // streaming, Chrome cancels the open range request and reports it as `net::ERR_ABORTED` (Network panel / DevTools
     // protocol). That is deliberate and benign: no console error, nothing the viewer sees. It can't be avoided without
     // letting the whole file download. Playing to the end leaves no failed request.
+    // When the whole file is already buffered (a natural end, or a skip near the end) its request has completed, so there
+    // is nothing to cancel and the element is only paused: tearing it down (removeAttribute('src') + load()) is what
+    // would otherwise show up as a failed request. The element is removed with the overlay.
+    let mediaStopped = false;
     const abortMedia = () => {
+      if (mediaStopped) return;
+      mediaStopped = true;
       try { video.pause(); } catch {}
+      const dur = isFinite(video.duration) && video.duration > 0 ? video.duration : INTRO_MEDIA.durationSec;
+      if (video.ended || bufEnd() >= dur - 0.25) return;
       try { video.removeAttribute('src'); video.load(); } catch {}
     };
 
@@ -390,7 +398,11 @@ export function playIntro(opts: PlayIntroOpts = {}): Promise<IntroEnd> {
       const since = now - srcSetAt;
       if (!(buf >= dur - 0.5) && since > DOWNGRADE_CHECK_AFTER_MS && now - lastDowngradeAt > DOWNGRADE_COOLDOWN_MS) {
         const gained = Math.max(buf - resumeAt, 0);
-        if (!started ? gained < 1.5 : gained / (since / 1000) < 1.2 && buf - ct < 6 && since < 40000) downgrade(`slow ${gained.toFixed(1)}s in ${(since / 1000).toFixed(1)}s`, (gained / (since / 1000)) * TIER_KBPS[tier]);
+        // Only BEFORE the first frame. Once it is playing the tier is never switched (a switch restarts the download and
+        // rewinds), and a healthy link must not be mistaken for a slow one: Chrome stops buffering ~15-20 s ahead, which
+        // looks like a falling buffer rate. A stall after the first frame shows the loading ring and waits (give-up is
+        // progress-based).
+        if (!started && gained < 1.5) downgrade(`slow ${gained.toFixed(1)}s in ${(since / 1000).toFixed(1)}s`, (gained / (since / 1000)) * TIER_KBPS[tier]);
       }
       // give up only when nothing has moved for a long time
       if (!begin.classList.contains('hidden')) lastProgressAt = now; // waiting for the viewer's click, not for the network

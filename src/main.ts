@@ -851,6 +851,8 @@ let spotSkipCache = { wid: -1, x: 1e9, y: 1e9, z: 1e9, t: -1e9, sw: '', ok: fals
 let hudDt = 1 / 60;
 let lodT = 0;
 let cardT = 0;
+/** After the intro the Level 1 card waits for a key / tap instead of auto-fading after cardT (9 s of game time). Cleared by hideCard. */
+let cardWaitsForInput = false;
 let toastT = 0;
 let goalCalloutT = 0;
 let cardFullCount = 0;
@@ -1577,6 +1579,7 @@ function hideCard(silent = false): void {
   const wasVisible = cardVisible();
   setHidden('lvlCard', true);
   cardT = 0;
+  cardWaitsForInput = false;
   flushQueuedCues();
   updateTouchVisibility();
   if (!silent && wasVisible && state === 'play' && toastT <= 0) showGoalCallout(W);
@@ -1838,6 +1841,7 @@ function enterPreparedGame(): void {
   setHidden('start', true);
   setHidden('levels', true);
   setHidden('hud', false);
+  if (cardVisible()) cardWaitsForInput = true; // the viewer has just watched a cutscene: the card waits for a key / tap
   state = 'play';
   if (touch.isTouch || isTouch) touch.show();
   updateTouchVisibility();
@@ -1867,12 +1871,17 @@ function beginNewGame(level: number): void {
       void prepareLevelBehindIntro(level);
       // wait (the overlay shows its loading ring) until the level is built, with a safety cap
       await Promise.race([introPrep.promise, new Promise((r) => setTimeout(r, 40000))]);
-      introHoldsLoop = false;
+      // The game stays paused (state 'start', loop held) while the overlay fades: nothing the viewer presses during the fade can
+      // reach or start it. It is entered only once the overlay is gone (below). The HUD is shown so the fade reveals the card.
+      if (introPrep.ready) setHidden('hud', false);
       restore();
       armGestureAudioUnlock();
-      if (introPrep.ready) enterPreparedGame();
-      else startGame(level, { defer: true });
     },
+  }).then(() => {
+    // the overlay is gone (the input shield stays up for one more second)
+    introHoldsLoop = false;
+    if (introPrep.ready) enterPreparedGame();
+    else { startGame(level, { defer: true }); cardWaitsForInput = true; }
   }).finally(() => releaseBackgroundFetches());
 }
 /** Level select "Watch Intro": replays the intro and returns to level select. Never touches the seen flag or progress. */
@@ -3097,7 +3106,7 @@ function update(dt: number): void {
     if (state === 'dead' && deadT > deadUiT() && !isMenuOpen()) respawn();
   }
 
-  if (cardT > 0 && state === 'play') {
+  if (cardT > 0 && state === 'play' && !cardWaitsForInput) {
     cardT -= dt;
     const cEl = $('lvlCard');
     if (cEl) cEl.style.opacity = String(clamp(cardT / 1.2, 0, 1));
@@ -3700,6 +3709,9 @@ addEventListener('blur', clearInput);
 document.addEventListener('visibilitychange', () => { if (document.hidden) clearInput(); });
 
 addEventListener('keydown', (e) => {
+  // the intro owns the keyboard while it plays and through its closing fade + grace (belt and braces: its capture-phase shield
+  // already stops these events; this also covers events that target the window itself)
+  if (isIntroPlaying() || inputShielded()) return;
   if (e.code === 'KeyL' || (e.code === 'Escape' && isMenuOpen())) { toggleLevelMenu(); return; }
   if (e.code === 'Escape' && promptCtrl.state) { promptCtrl.dismiss(); return; }
   if (e.code === 'KeyQ') { setQuality(nextQuality(quality)); return; }
@@ -3971,6 +3983,8 @@ const gameApi: any = {
   get checkpoint() { return checkpoint ? checkpoint.name : null; },
   get introHold() { return isIntroHold(); },
   get cardVisible() { return cardVisible(); },
+  /** Level-card auto-dismiss timer (game seconds left) and whether it is suspended waiting for input (after the intro). */
+  get cardTimer() { return { t: cardT, waits: cardWaitsForInput }; },
   get deathCause() { return deathCause; },
   get menuOpen() { return isMenuOpen(); },
   hideCard: () => hideCard(),

@@ -14,3 +14,5 @@ Tiers (see src/ui/cutscene.ts pickIntroVariant): 540p for Save-Data, 2g/3g or a 
 Slow links: the player measures how many seconds of video arrive per second, and on a slow start jumps straight to the heaviest tier that rate can carry (usually 540p); the game's ~60 audio downloads are held back until the video has buffered. It gives up only when nothing at all has downloaded for 15 s (not on a flat timeout), and then fades into the game.
 
 Console note: when the viewer skips, the player cancels the download that is still streaming (pause, removeAttribute('src'), load()). Chrome reports a cancelled media range request as `net::ERR_ABORTED` in the Network panel / DevTools protocol. It is deliberate and harmless (no console error, nothing user-visible); it cannot be avoided short of downloading the whole file. When the video plays to its end there is no failed request.
+
+Tier switches happen only before the first frame (never mid-playback: a switch restarts the download and rewinds). After a natural end the video element is only paused, not torn down, because its request has already completed.
