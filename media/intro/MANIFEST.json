@@ -1,17 +1,17 @@
 {
- "note": "MP4s are not committed (keeps git history small). Masters live in /workspace/lumen-cutscene-plan/ingame-media/final/ ; copy them to media/intro/ before deploy-preview. Deploy checks these hashes. v15 (Dec 11, 2026) replaces v14: shot 3 = the v14 village piece (source 3.30-6.42 s, 0.80x) dissolved (0.42 s) into the approved lamp-woods clip (clip-lamp-woods-1080, frames 0-26 = 1.125 s, 0.80x), cut 14 frames before the descending shadows take tree shapes; shot 3 slot 4.75 s; later shots and captions 1.833 s earlier than v13; 55.5 s / 1332 frames.",
+ "note": "MP4s are not committed (keeps git history small). Masters live in /workspace/lumen-cutscene-plan/ingame-media/final/ ; copy them to media/intro/ before deploy-preview. Deploy checks these hashes. v16 (Dec 11, 2026) replaces v15: shot 3 = the v14 village piece (source 3.30-6.42 s, 0.80x) dissolved (0.42 s) into Paul's approved woods take 3 (clip-lamp-woods3-1080, 0.5-5.0 s, 0.70x with motion interpolation): the claw-like shadows creep in and gather in a ring around the light; shot 3 slot 9.75 s; later shots and captions 3.167 s later than v13; 60.5 s / 1452 frames.",
  "files": {
-  "lumen-intro-v15-1080.mp4": {
-   "bytes": 42933031,
-   "sha256": "0488605a57d72cd401f9478f1e4ddeed6a06516282a1bf3390bc7daa665fb20e"
+  "lumen-intro-v16-1080.mp4": {
+   "bytes": 46847364,
+   "sha256": "3d5cde3b296da914ff922b09c2940020019b5030714bf8d5729ced2938c5064f"
   },
-  "lumen-intro-v15-540.mp4": {
-   "bytes": 6030032,
-   "sha256": "e3c464a65aa20f57d80c58252fe8b7612dd6c4f337777b1e5546764ddebbaece"
+  "lumen-intro-v16-540.mp4": {
+   "bytes": 6573406,
+   "sha256": "fa51a72381af14e9c3d9c7b8ab5d86c321d70e98f36fbdf31b2731429ff869fd"
   },
-  "lumen-intro-v15-720.mp4": {
-   "bytes": 17434945,
-   "sha256": "9581c662aa859fc523d62f689fe467452a9b141a9331f5111d72e3282190ffb9"
+  "lumen-intro-v16-720.mp4": {
+   "bytes": 19078721,
+   "sha256": "a596a92c89bb939d663b68778d09b4410b0f45fedd867736c86a86d08b03c8d5"
   }
  }
 }
