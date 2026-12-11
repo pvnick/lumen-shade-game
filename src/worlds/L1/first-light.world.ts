@@ -37,6 +37,7 @@ import { buildGroundcover } from '../groundcover.js';
 import { applyLookLayer, applyShadeDrama } from './atmosphere.js';
 import { TUNE } from '../../core/tune.js';
 import { buildSkyline } from '../skyline.js';
+import { buildSkyTemple } from '../sky-temple.js';
 import { placeCluster, buildMergedDressing } from '../dressing.js';
 import { buildPinkBushInstances, type FloraPlacement } from '../flora.js';
 import {
@@ -550,6 +551,16 @@ export function applyL1ArtV714(zones: any[]): any[] {
 }
 
 // Build grounded Level 1 world against LD's final L1.json (with legacy grid fallback if opts.rows supplied without terrain)
+// Temple of Light placement (level-local metres; +X = east / screen-left: it hangs just left of the First Bloom beam, as in the intro's meadow shot).
+// It drifts north with the camera (TEMPLE_PARALLAX of the camera's progress) like a far sky layer, so it holds the
+// same spot in the upper-right sky for the whole level instead of climbing off the top of the screen near the goal.
+export const TEMPLE_LX = 50;
+export const TEMPLE_LZ = 440;
+export const TEMPLE_LIFT = 22;
+export const TEMPLE_SCALE = 2.3;
+export const TEMPLE_YAW = 0.4;
+export const TEMPLE_PARALLAX = 0.85;
+
 export function buildWorld(K: EngineKit, w: WorldInstance, B?: { OX?: number; OZ?: number }, opts: any = {}) {
   const scene = K.scene;
   const quality: QualityTier =
@@ -622,6 +633,20 @@ export function buildWorld(K: EngineKit, w: WorldInstance, B?: { OX?: number; OZ
     quality,
   });
   skyline.mesh.parent = w.group;
+
+  // 4b) Temple of Light (Paul, Dec 11 2026: "in the foreground ... just like in the intro cutscene").
+  //     Floats far beyond the north end, east of the First Bloom sight-line (screen-left of the beam),
+  //     high above the hills: never over Foto or the path, no shadows, no colliders, no occluders. 2 draw calls.
+  const templeBaseY = Math.max(terrain.groundAt(OX, OZ + 4), terrain.groundAt(OX, OZ + 228)) + TEMPLE_LIFT;
+  const skyTemple = buildSkyTemple(scene, {
+    position: new Vector3(OX + TEMPLE_LX, templeBaseY, OZ + TEMPLE_LZ),
+    scale: TEMPLE_SCALE,
+    yaw: TEMPLE_YAW,
+    fogColor: L1_THEME.fog,
+    haze: 0.05,
+    parent: w.group,
+  });
+  (w as any).skyTemple = skyTemple;
 
   // 5) Groundcover instanced scatter (strictly off paths, W zones, lamp rings, and central sightline)
   const groundcover = buildGroundcover(scene, terrain, meta, {
@@ -904,6 +929,7 @@ export function buildWorld(K: EngineKit, w: WorldInstance, B?: { OX?: number; OZ
     skirtMesh: builtTerrain.skirtMesh,
     groundMat,
     skyline,
+    skyTemple,
     groundcover,
     dressing: mergedDressing,
     pinkBushes,
@@ -941,6 +967,11 @@ export function buildWorld(K: EngineKit, w: WorldInstance, B?: { OX?: number; OZ
       GLOW_PARAMS.crystalShimmer = TUNE.crystalShimmer;
       GLOW_PARAMS.sightlines = TUNE.sightlines;
       glowFx.update(dt, K.animT || t || 0);
+      skyTemple.update(K.animT || t || 0);
+      if (K.camera) {
+        const camLz = clamp(K.camera.position.z - OZ, 0, 264);
+        skyTemple.root.position.z = OZ + TEMPLE_LZ + TEMPLE_PARALLAX * camLz;
+      }
     },
 
     // Called from updateSky() after base sky/fog/hemi/sun & liftShade are computed
@@ -972,6 +1003,9 @@ export function buildWorld(K: EngineKit, w: WorldInstance, B?: { OX?: number; OZ
         },
         st
       );
+      skyTemple.setFogColor((skyCtx.scene || K.scene).fogColor);
+      skyTemple.setTint(st.skylineTint, st.skylineMix);
+      skyTemple.setCorruption(clamp((st.skylineMix - 0.08) / 0.46, 0, 1));
       // Look layer composes on top of the act blend (never fed back into the act state)
       applyLookLayer(
         { skyU: skyCtx.skyU, scene: skyCtx.scene || K.scene, hemi: skyCtx.hemi || K.hemiLight, sun: skyCtx.sun || K.sunLight },
@@ -986,6 +1020,7 @@ export function buildWorld(K: EngineKit, w: WorldInstance, B?: { OX?: number; OZ
       quality,
       terrain: builtTerrain.stats,
       skyline: skyline.stats,
+      skyTemple: skyTemple.stats,
       groundcover: groundcover.stats,
       dressing: mergedDressing ? mergedDressing.stats : null,
       pinkBushes: { calls: pinkBushes.calls, tris: pinkBushes.tris, count: bushPlacements.length },
