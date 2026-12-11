@@ -1,17 +1,17 @@
 {
- "note": "MP4s are not committed (keeps git history small). Masters live in /workspace/lumen-cutscene-plan/ingame-media/final/ ; copy them to media/intro/ before deploy-preview. Deploy checks these hashes. v13 (Dec 10, 2026) replaces v12: shot 3 keeps the 3.30 s in-point (past the moth-to-snail morph) and now ends at source 7.25 s, before the creature merges into the owl; the 3.95 s is slowed to 0.60x with motion interpolation (minterpolate mci) to fill the 6.58 s slot without duplicated-frame judder; same duration/frames (1376).",
+ "note": "MP4s are not committed (keeps git history small). Masters live in /workspace/lumen-cutscene-plan/ingame-media/final/ ; copy them to media/intro/ before deploy-preview. Deploy checks these hashes. v14 (Dec 11, 2026) replaces v13: shot 3 (in-point 3.30 s) now ends at source 6.42 s, before the dissolve to the owl-alone scene; the 3.12 s is slowed only to 0.80x with motion interpolation, so shot 3's slot is shortened to 3.833 s plus a 7-frame hold of the last frame = 4.125 s (no stretch); later shots and captions move 2.458 s earlier; 54.875 s / 1317 frames.",
  "files": {
-  "lumen-intro-v13-1080.mp4": {
-   "bytes": 44325825,
-   "sha256": "5e5ba3277b95d3d7b94d5fabdbb71a1d0bac70ea6e8ac26277494b8e28f7d83e"
+  "lumen-intro-v14-1080.mp4": {
+   "bytes": 42475029,
+   "sha256": "3338a301d550c0039e6e7a70fc7694567098fd060f43ae005334b164d8d040e1"
   },
-  "lumen-intro-v13-540.mp4": {
-   "bytes": 6230841,
-   "sha256": "0e5e064227c17d205fe537800cf8901c25da542a12f058b549d4b5548cbc9fbb"
+  "lumen-intro-v14-540.mp4": {
+   "bytes": 5960239,
+   "sha256": "20beb675a5210bb819c331297b33006296410aa0988293336a1972555b2e3963"
   },
-  "lumen-intro-v13-720.mp4": {
-   "bytes": 18047009,
-   "sha256": "587a5191bb851969caa3b0b9e1b38a08b53154e2cdfa0b11c954088b4f1dd03f"
+  "lumen-intro-v14-720.mp4": {
+   "bytes": 17229473,
+   "sha256": "4f4a10fefbcf293a5affa92bf219841afceff5a94d1e64e37f024ae6a01b8aec"
   }
  }
 }
