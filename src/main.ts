@@ -2257,7 +2257,8 @@ let fpsOn = params.has('fps');
 let fpsLastFrame = performance.now();
 let fpsUiT = 0;
 let fpsFirst = true;
-const fpsSamples: { t: number; ms: number }[] = [];
+let fpsWorst = 0;
+let fpsWorstT = 0;
 let fpsStats = { fps: 60, ms: 16.7, worst: 16.7, calls: 0, tris: 0 };
 
 function renderFpsOverlay(): void {
@@ -2790,7 +2791,9 @@ function animateFoto(dt: number, spd: number): void {
   else { clip = 'sprint'; ts = clamp(spd / 9, 0.8, 1.3); }
 
   if (P.jumps > lastJumps && P.jumps === 2 && foto.groups.jump) {
-    foto.groups.jump.reset();
+    // Double jump: restart the jump clip from frame 0 with no blend (a hard restart, as before)
+    foto.groups.jump.stop();
+    foto.groups.jump.enableBlending = false;
     foto.groups.jump.start(false, 1);
   }
   lastJumps = P.jumps;
@@ -3915,29 +3918,18 @@ $('levelsClose')?.addEventListener('click', (e) => { e.stopPropagation(); toggle
 
 // ---------------------------------------------------------------- Render Loop & Stats
 function recordFrameStats(now: number, frameMs: number): void {
-  fpsSamples.push({ t: now, ms: frameMs });
-  const cutoff = now - 1000;
-  while (fpsSamples.length > 1 && fpsSamples[0].t < cutoff) fpsSamples.shift();
-  let sum = 0;
-  let worst = 0;
-  for (let i = 0; i < fpsSamples.length; i++) {
-    const m = fpsSamples[i].ms;
-    sum += m;
-    if (m > worst) worst = m;
-  }
-  const n = fpsSamples.length;
-  const avgMs = n ? sum / n : frameMs;
-  const span = n > 1 ? Math.max(now - fpsSamples[0].t, avgMs) : Math.max(frameMs, 1);
-  const rollFps = n > 1 ? ((n - 1) * 1000) / span : frameMs > 0 ? 1000 / frameMs : 60;
-  fps = rollFps;
+  // Babylon's PerformanceMonitor gives the rolling fps / frame time. It is sampled here rather than through
+  // engine.beginFrame (which feeds engine.getFps) because beginFrame would also start engine.getDeltaTime(), which the
+  // custom loop has always left at 0 and which drives scene animation ratio and the L1 mist drift.
+  const mon = babylon.engine.performanceMonitor;
+  mon.sampleFrame(now);
+  const live = mon.averageFrameTime > 0;
+  fps = live ? mon.averageFPS : frameMs > 0 ? 1000 / frameMs : 60;
+  const avgMs = live ? mon.averageFrameTime : frameMs;
+  if (now - fpsWorstT >= 1000) { fpsWorstT = now; fpsWorst = 0; }
+  fpsWorst = Math.max(fpsWorst, frameMs);
   const stats = NORENDER ? { calls: 0, tris: 0 } : babylon.getDrawStats();
-  fpsStats = {
-    fps: +rollFps.toFixed(1),
-    ms: +avgMs.toFixed(2),
-    worst: +worst.toFixed(2),
-    calls: stats.calls,
-    tris: stats.tris,
-  };
+  fpsStats = { fps: +fps.toFixed(1), ms: +avgMs.toFixed(2), worst: +fpsWorst.toFixed(2), calls: stats.calls, tris: stats.tris };
   if (fpsOn && now - fpsUiT >= 500) {
     fpsUiT = now;
     renderFpsOverlay();

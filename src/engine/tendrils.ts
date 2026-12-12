@@ -4,7 +4,8 @@
 //   2. Under Anti-Sun dominance (uAnti > 0.25): every real object's cast shadow on the ground IGNITES with pulsing
 //      crimson-amethyst scorch veins (SEARING BURN — 3x faster damage!), visually telegraphing deadly double-shade zones!
 //   3. Golden Lamps cleanly repel both creeping shade and searing burn right at the Lamp ward ring.
-import { Mesh } from '@babylonjs/core/Meshes/mesh';
+import type { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 import { ShaderMaterial } from '@babylonjs/core/Materials/shaderMaterial';
@@ -204,20 +205,8 @@ export interface ShadeTendrilsController {
 export function createShadeTendrils(scene: Scene): ShadeTendrilsController {
   const root = new TransformNode('ShadeTendrilsRoot', scene);
 
-  const vertsSide = GRID_N + 1;
-  const totalVerts = vertsSide * vertsSide;
-  const positions = new Float32Array(totalVerts * 3);
-  const indices: number[] = [];
-
-  for (let iz = 0; iz < GRID_N; iz++) {
-    for (let ix = 0; ix < GRID_N; ix++) {
-      const a = iz * vertsSide + ix;
-      const b = a + 1;
-      const c = a + vertsSide;
-      const d = c + 1;
-      indices.push(a, c, b, b, c, d);
-    }
-  }
+  const mesh = MeshBuilder.CreateGround('ShadeTendrils', { width: SHEET_HALF * 2, height: SHEET_HALF * 2, subdivisions: GRID_N, updatable: true }, scene);
+  const positions = mesh.getVerticesData(VertexBuffer.PositionKind) as Float32Array;
 
   const mat = new ShaderMaterial(
     'ShadeCreepMat',
@@ -246,9 +235,6 @@ export function createShadeTendrils(scene: Scene): ShadeTendrilsController {
   mat.zOffset = -2;
   mat.zOffsetUnits = -2;
 
-  const mesh = new Mesh('ShadeTendrils', scene);
-  mesh.setVerticesData(VertexBuffer.PositionKind, positions, true);
-  mesh.setIndices(new Uint16Array(indices));
   mesh.material = mat;
   mesh.isPickable = false;
   mesh.alwaysSelectAsActiveMesh = true;

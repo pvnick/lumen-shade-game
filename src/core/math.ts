@@ -23,11 +23,7 @@ export const V3 = (x = 0, y = 0, z = 0): Vector3 => new Vector3(x, y, z);
 
 /** Convert 0xRRGGBB hex integer or (r, g, b) floats in [0..1] to Babylon Color3 (sRGB space for albedo/emissive). */
 export function hexToColor3(hex: number): Color3 {
-  return new Color3(
-    ((hex >> 16) & 255) / 255,
-    ((hex >> 8) & 255) / 255,
-    (hex & 255) / 255
-  );
+  return Color3.FromHexString('#' + (hex & 0xffffff).toString(16).padStart(6, '0'));
 }
 
 /** Convert sRGB Color3 to linear Color3 (matches Three.js Color.setHex internal linear conversion for shaders/vertex colors). */
@@ -36,11 +32,7 @@ export function srgbToLinearChannel(c: number): number {
 }
 
 export function hexToLinearColor3(hex: number): Color3 {
-  return new Color3(
-    srgbToLinearChannel(((hex >> 16) & 255) / 255),
-    srgbToLinearChannel(((hex >> 8) & 255) / 255),
-    srgbToLinearChannel((hex & 255) / 255)
-  );
+  return hexToColor3(hex).toLinearSpace(true);
 }
 
 export function C(r: number | Color3, g?: number, b?: number): Color3 {
