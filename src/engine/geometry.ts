@@ -22,26 +22,11 @@ import type { BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture
 import { hexToColor3 } from '../core/math.js';
 
 export function cloneVD(src: VertexData): VertexData {
-  const out = new VertexData();
-  if (src.positions) out.positions = new Float32Array(src.positions);
-  if (src.normals) out.normals = new Float32Array(src.normals);
-  if (src.uvs) out.uvs = new Float32Array(src.uvs);
-  if (src.colors) out.colors = new Float32Array(src.colors);
-  if (src.indices) out.indices = new Uint32Array(src.indices);
-  return out;
+  return src.clone();
 }
 
 export function translateVD(vd: VertexData, dx: number, dy: number, dz: number): VertexData {
-  const pos = vd.positions;
-  if (!pos) return vd;
-  const arr = pos instanceof Float32Array ? pos : new Float32Array(pos);
-  for (let i = 0; i < arr.length; i += 3) {
-    arr[i] += dx;
-    arr[i + 1] += dy;
-    arr[i + 2] += dz;
-  }
-  vd.positions = arr;
-  return vd;
+  return vd.transform(Matrix.Translation(dx, dy, dz));
 }
 
 export function scaleVD(vd: VertexData, sx: number, sy: number, sz: number): VertexData {
@@ -115,68 +100,64 @@ export function fillColorVD(vd: VertexData, color: number | Color3): VertexData 
   return vd;
 }
 
+/** Up-facing (0,1,0) normals for geometry that has none. */
+export function upNormalsVD(n: number): Float32Array {
+  const nor = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) nor[i * 3 + 1] = 1;
+  return nor;
+}
+
+/** Sequential triangle-list indices for non-indexed geometry. */
+export function seqIndicesVD(n: number): Uint32Array {
+  const idx = new Uint32Array(n);
+  for (let i = 0; i < n; i++) idx[i] = i;
+  return idx;
+}
+
+/** 4-component RGBA vertex colors from RGB/RGBA input (missing -> white). */
+export function rgbaColorsVD(col: ArrayLike<number> | null | undefined, n: number): Float32Array {
+  const out = new Float32Array(n * 4);
+  if (!col) return out.fill(1);
+  if (col.length === n * 4) {
+    out.set(col);
+  } else if (col.length === n * 3) {
+    for (let i = 0; i < n; i++) {
+      out[i * 4] = col[i * 3];
+      out[i * 4 + 1] = col[i * 3 + 1];
+      out[i * 4 + 2] = col[i * 3 + 2];
+      out[i * 4 + 3] = 1;
+    }
+  }
+  return out;
+}
+
+/** Merge prepared parts (same attribute set) with Babylon's VertexData.merge into a fresh 32-bit indexed VertexData. */
+export function mergePartsVD(parts: VertexData[], withUv = true, withColor = false): VertexData {
+  const out = new VertexData();
+  out.positions = new Float32Array(0);
+  out.normals = new Float32Array(0);
+  if (withUv) out.uvs = new Float32Array(0);
+  if (withColor) out.colors = new Float32Array(0);
+  out.indices = new Uint32Array(0);
+  if (parts.length) out.merge(parts, true, true);
+  return out;
+}
+
 /** Merge multiple VertexData instances cleanly into a single indexed VertexData (4-float colors). */
 export function mergeGeos(list: VertexData[]): VertexData {
-  let nv = 0;
-  let ni = 0;
-  let hasColors = false;
-  for (const g of list) {
-    if (!g || !g.positions) continue;
-    const n = g.positions.length / 3;
-    nv += n;
-    ni += g.indices ? g.indices.length : n;
-    if (g.colors) hasColors = true;
-  }
-  const pos = new Float32Array(nv * 3);
-  const nor = new Float32Array(nv * 3);
-  const uv = new Float32Array(nv * 2);
-  const col = hasColors ? new Float32Array(nv * 4) : null;
-  const idx = new Uint32Array(ni);
-  let vo = 0;
-  let io = 0;
-  for (const g of list) {
-    if (!g || !g.positions) continue;
-    const n = g.positions.length / 3;
-    pos.set(g.positions as Float32Array, vo * 3);
-    if (g.normals) {
-      nor.set(g.normals as Float32Array, vo * 3);
-    } else {
-      for (let i = 0; i < n; i++) nor[(vo + i) * 3 + 1] = 1;
-    }
-    if (g.uvs) uv.set(g.uvs as Float32Array, vo * 2);
-    if (col) {
-      if (g.colors) {
-        if (g.colors.length === n * 4) {
-          col.set(g.colors as Float32Array, vo * 4);
-        } else if (g.colors.length === n * 3) {
-          for (let i = 0; i < n; i++) {
-            col[(vo + i) * 4] = g.colors[i * 3];
-            col[(vo + i) * 4 + 1] = g.colors[i * 3 + 1];
-            col[(vo + i) * 4 + 2] = g.colors[i * 3 + 2];
-            col[(vo + i) * 4 + 3] = 1;
-          }
-        }
-      } else {
-        col.fill(1, vo * 4, (vo + n) * 4);
-      }
-    }
-    if (g.indices) {
-      const a = g.indices;
-      for (let i = 0; i < a.length; i++) idx[io + i] = a[i] + vo;
-      io += a.length;
-    } else {
-      for (let i = 0; i < n; i++) idx[io + i] = vo + i;
-      io += n;
-    }
-    vo += n;
-  }
-  const out = new VertexData();
-  out.positions = pos;
-  out.normals = nor;
-  out.uvs = uv;
-  if (col) out.colors = col;
-  out.indices = idx;
-  return out;
+  const src = list.filter((g) => g && g.positions);
+  const hasColors = src.some((g) => g.colors);
+  const parts = src.map((g) => {
+    const n = g.positions!.length / 3;
+    const vd = new VertexData();
+    vd.positions = g.positions;
+    vd.normals = g.normals ?? upNormalsVD(n);
+    vd.uvs = g.uvs ?? new Float32Array(n * 2);
+    if (hasColors) vd.colors = g.colors && g.colors.length === n * 4 ? g.colors : rgbaColorsVD(g.colors, n);
+    vd.indices = g.indices ?? seqIndicesVD(n);
+    return vd;
+  });
+  return mergePartsVD(parts, true, hasColors);
 }
 
 /** Box VertexData with world-scaled UVs (1/s repeat per metre), matching Three.js boxGeo(w,h,d,s). */

@@ -20,6 +20,7 @@ import type { Scene } from '@babylonjs/core/scene';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 
 import { hexToColor3 } from '../core/math.js';
+import { mergePartsVD, rgbaColorsVD, seqIndicesVD, upNormalsVD } from '../engine/geometry.js';
 import type { AssetLib } from '../engine/assets.js';
 import type { QualityTier } from '../types/index.js';
 import { buildOakTreeInstances, type FloraPlacement } from './flora.js';
@@ -310,126 +311,44 @@ interface MergeBucket {
 }
 
 function mergeBucketsToGeo(items: MergeBucketItem[], wantUv: boolean, wantColor: boolean): VertexData {
-  let totalVerts = 0;
-  let totalIdx = 0;
-  for (const it of items) {
-    const n = it.pos.length / 3;
-    totalVerts += n;
-    totalIdx += it.idx ? it.idx.length : n;
-  }
-  const positions = new Float32Array(totalVerts * 3);
-  const normals = new Float32Array(totalVerts * 3);
-  const uvs = wantUv ? new Float32Array(totalVerts * 2) : null;
-  // Babylon.js always requires 4-float RGBA vertex colors
-  const colors = wantColor ? new Float32Array(totalVerts * 4) : null;
-  const indices = new Uint32Array(totalIdx);
-
-  const vTmp = new Vector3();
-  const nTmp = new Vector3();
   const invMat = new Matrix();
   const normMat = new Matrix();
-  let vOff = 0;
-  let iOff = 0;
-
-  for (const it of items) {
-    const { pos, nor, uv, col, idx, mat4, tint } = it;
+  const nTmp = new Vector3();
+  const parts = items.map(({ pos, nor, uv, col, idx, mat4, tint }) => {
     const n = pos.length / 3;
-    const det = mat4.determinant();
-    const flipWinding = det < 0;
-    mat4.invertToRef(invMat);
-    invMat.transposeToRef(normMat);
-
-    const colStride = col ? (col.length === n * 4 ? 4 : 3) : 0;
-
-    for (let k = 0; k < n; k++) {
-      vTmp.set(pos[k * 3], pos[k * 3 + 1], pos[k * 3 + 2]);
-      Vector3.TransformCoordinatesToRef(vTmp, mat4, vTmp);
-      const o3 = (vOff + k) * 3;
-      positions[o3] = vTmp.x;
-      positions[o3 + 1] = vTmp.y;
-      positions[o3 + 2] = vTmp.z;
-
-      if (nor) {
-        nTmp.set(nor[k * 3], nor[k * 3 + 1], nor[k * 3 + 2]);
-        Vector3.TransformNormalToRef(nTmp, normMat, nTmp);
+    const vd = new VertexData();
+    vd.positions = Float32Array.from(pos);
+    vd.indices = idx ? Uint32Array.from(idx) : seqIndicesVD(n);
+    vd.transform(mat4); // positions, plus the winding flip for mirrored (det < 0) placements
+    if (nor) {
+      // Inverse-transpose normals, normalised; mirrored placements also negate them (legacy look, kept as-is)
+      const flip = mat4.determinant() < 0 ? -1 : 1;
+      mat4.invertToRef(invMat);
+      invMat.transposeToRef(normMat);
+      const out = new Float32Array(n * 3);
+      for (let k = 0; k < n; k++) {
+        Vector3.TransformNormalFromFloatsToRef(nor[k * 3], nor[k * 3 + 1], nor[k * 3 + 2], normMat, nTmp);
         if (nTmp.lengthSquared() > 1e-10) nTmp.normalize();
         else nTmp.set(0, 1, 0);
-        if (flipWinding) nTmp.scaleInPlace(-1);
-      } else {
-        nTmp.set(0, 1, 0);
+        nTmp.scaleInPlace(flip).toArray(out, k * 3);
       }
-      normals[o3] = nTmp.x;
-      normals[o3 + 1] = nTmp.y;
-      normals[o3 + 2] = nTmp.z;
-
-      if (uvs) {
-        const o2 = (vOff + k) * 2;
-        if (uv) {
-          uvs[o2] = uv[k * 2];
-          uvs[o2 + 1] = uv[k * 2 + 1];
-        } else {
-          uvs[o2] = 0;
-          uvs[o2 + 1] = 0;
-        }
-      }
-      if (colors) {
-        const o4 = (vOff + k) * 4;
-        if (tint) {
-          colors[o4] = tint[0];
-          colors[o4 + 1] = tint[1];
-          colors[o4 + 2] = tint[2];
-          colors[o4 + 3] = 1.0;
-        } else if (col && colStride > 0) {
-          colors[o4] = col[k * colStride];
-          colors[o4 + 1] = col[k * colStride + 1];
-          colors[o4 + 2] = col[k * colStride + 2];
-          colors[o4 + 3] = colStride === 4 ? col[k * colStride + 3] : 1.0;
-        } else {
-          colors[o4] = 1.0;
-          colors[o4 + 1] = 1.0;
-          colors[o4 + 2] = 1.0;
-          colors[o4 + 3] = 1.0;
-        }
-      }
-    }
-
-    if (idx) {
-      if (flipWinding) {
-        for (let k = 0; k < idx.length; k += 3) {
-          indices[iOff + k] = idx[k] + vOff;
-          indices[iOff + k + 1] = idx[k + 2] + vOff;
-          indices[iOff + k + 2] = idx[k + 1] + vOff;
-        }
-      } else {
-        for (let k = 0; k < idx.length; k++) {
-          indices[iOff + k] = idx[k] + vOff;
-        }
-      }
-      iOff += idx.length;
+      vd.normals = out;
     } else {
-      if (flipWinding) {
-        for (let k = 0; k < n; k += 3) {
-          indices[iOff + k] = vOff + k;
-          indices[iOff + k + 1] = vOff + k + 2;
-          indices[iOff + k + 2] = vOff + k + 1;
-        }
-      } else {
-        for (let k = 0; k < n; k++) {
-          indices[iOff + k] = vOff + k;
-        }
-      }
-      iOff += n;
+      vd.normals = upNormalsVD(n);
     }
-    vOff += n;
-  }
-
-  const vd = new VertexData();
-  vd.positions = positions;
-  vd.normals = normals;
-  if (uvs) vd.uvs = uvs;
-  if (colors) vd.colors = colors;
-  vd.indices = indices;
-  return vd;
+    if (wantUv) vd.uvs = uv ? Float32Array.from(uv) : new Float32Array(n * 2);
+    if (wantColor) {
+      if (tint) {
+        const c = new Float32Array(n * 4);
+        for (let k = 0; k < n; k++) c.set([tint[0], tint[1], tint[2], 1], k * 4);
+        vd.colors = c;
+      } else {
+        vd.colors = rgbaColorsVD(col, n);
+      }
+    }
+    return vd;
+  });
+  return mergePartsVD(parts, wantUv, wantColor);
 }
 
 export interface MergedDressingResult {
