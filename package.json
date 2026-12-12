@@ -22,6 +22,8 @@
     "test:phone": "node scripts/phone-touch.mjs",
     "check:assets": "node scripts/check-assets.mjs",
     "verify": "node scripts/verify.mjs",
+    "check:levels": "node scripts/validate-levels.mjs",
+    "dump:l1": "node scripts/dump-l1-resolved.mjs",
     "deploy:preview": "node scripts/deploy-preview.mjs"
   },
   "dependencies": {
@@ -34,6 +36,7 @@
     "eslint": "^9.39.5",
     "puppeteer-core": "^26.0.0",
     "typescript": "^5.9.3",
-    "typescript-eslint": "^8.75.0"
+    "typescript-eslint": "^8.75.0",
+    "zod": "^3.25.76"
   }
 }

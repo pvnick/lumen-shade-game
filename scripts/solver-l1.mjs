@@ -6,7 +6,8 @@
 //                   can actually hold there (arrival state and every later progression state), at 3 phases of
 //                   the sun cycle, the goal is still reachable. Zero enumerated states = FAIL, never a pass.
 // Runs on the default level and every exposed ?variant= (a|b|c). `--search` also runs every candidate in
-// levels/level1_variants/cand-*.json, prunes failures, and writes the top 3 distinct survivors to exposed.json.
+// levels/level1_variants/cand-*.json, prunes failures, writes the top 3 distinct survivors to the level folder's
+// levels/first-light/variants.json (what the game reads) and the search report to levels/level1_variants/exposed.json.
 // Usage: node scripts/solver-l1.mjs [--search] [--only=default,a] [--json=out.json]
 import fs from 'node:fs';
 import path from 'node:path';
@@ -24,14 +25,15 @@ if (!fs.existsSync(path.join(root, 'game/main.js'))) {
   process.exit(2);
 }
 
-const exposed = JSON.parse(fs.readFileSync(path.join(vdir, 'exposed.json'), 'utf8'));
+const variantsFile = path.join(root, 'levels/first-light/variants.json');
+const variants = JSON.parse(fs.readFileSync(variantsFile, 'utf8'));
 const targets = [{ slot: 'default', spec: null }];
 if (SEARCH) {
   for (const f of fs.readdirSync(vdir).filter((f) => /^cand-.*\.json$/.test(f)).sort()) {
     targets.push({ slot: 'cand', spec: JSON.parse(fs.readFileSync(path.join(vdir, f), 'utf8')) });
   }
 } else {
-  for (const s of ['a', 'b', 'c']) if (exposed.slots && exposed.slots[s]) targets.push({ slot: s, spec: exposed.slots[s] });
+  for (const s of ['a', 'b', 'c']) if (variants[s]) targets.push({ slot: s, spec: variants[s] });
 }
 const only = onlyArg ? new Set(onlyArg.slice(7).split(',')) : null;
 const run = only ? targets.filter((t) => only.has(t.slot) || (t.spec && only.has(t.spec.id))) : targets;
@@ -166,9 +168,10 @@ if (SEARCH) {
     generatedBy: 'scripts/solver-l1.mjs --search', generatedAt: new Date().toISOString(),
     baseline: base ? { minMeter: base.beatable.plan.minMeter, softlockStates: base.noSoftlocks.runs } : null,
     candidates: results.filter((r) => r.slot === 'cand').map((r) => ({ id: r.id, pass: r.pass, margin25: r.beatable.margin25.ok, minMeter: r.beatable.plan.minMeter, rushingFails: r.rushingFails.pass, softlocks: r.noSoftlocks.softlocks, states: r.noSoftlocks.runs })),
-    slots,
+    slots: 'levels/first-light/variants.json',
   };
   fs.writeFileSync(path.join(vdir, 'exposed.json'), JSON.stringify(doc, null, 2) + '\n');
+  fs.writeFileSync(variantsFile, JSON.stringify(slots, null, 2) + '\n');
   console.log(`[solver] search: ${survivors.length} survivors; exposed ${Object.entries(slots).map(([k, v]) => k + '=' + v.id).join(', ') || 'none'}`);
   if (!base || !base.pass) exit = 1;
 } else if (results.some((r) => !r.pass)) exit = 1;

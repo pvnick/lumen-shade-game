@@ -8,9 +8,9 @@ fails if any of it leaks into a release build.
 
 | Command | What it does |
 | --- | --- |
-| `npm run verify` | Runs the whole gate: branch guard (fails on `main`/`master`/`production`), `tsc --noEmit`, ESLint, preview build, `test:l1`, the Level 1 3-check solver on default plus every exposed variant, the gate-bypass and phone/touch regressions, and the asset/web budget check. It prints a JSON status block and `verify: PASS` or `verify: FAIL`. Logs go to `/tmp/lumen-verify/`. Runtime is about 10 to 15 minutes, mostly the No Softlocks sweep. |
+| `npm run verify` | Runs the whole gate: branch guard (fails on `main`/`master`/`production`), level-file validation (`npm run check:levels`), `tsc --noEmit`, ESLint, preview build, `test:l1`, the Level 1 3-check solver on default plus every exposed variant, the gate-bypass and phone/touch regressions, and the asset/web budget check. It prints a JSON status block and `verify: PASS` or `verify: FAIL`. Logs go to `/tmp/lumen-verify/`. Runtime is about 10 to 15 minutes, mostly the No Softlocks sweep. |
 | `npm run solve:l1` | Runs the 3-check solver on its own (default plus exposed `a`/`b`/`c`). Set `LUMEN_SOLVER_CONC` to change parallelism (default 4 Chromium instances). |
-| `npm run solve:l1:variants` | Runs the solver on every `levels/level1_variants/cand-*.json`, prunes failures, and writes the top 3 distinct survivors to `exposed.json` as slots `a`/`b`/`c`. |
+| `npm run solve:l1:variants` | Runs the solver on every `levels/level1_variants/cand-*.json`, prunes failures, and writes the top 3 distinct survivors to `levels/first-light/variants.json` as slots `a`/`b`/`c` (search report: `exposed.json`). |
 | `npm run test:gates` | Gate-bypass regression: 621 scripted jump / double-jump / dash runs across the full width of closed Gates I-III must never reach the far side; solved gates must stay walkable. |
 | `npm run test:phone` | Phone regression at 390x844 and 844x390 with touch emulation: the Dash button is visible, clear of the other controls, and dashes when tapped; visible copy has no keyboard or mouse wording; in landscape the tutorial objective stays clear of the Graphics label. |
 | `npm run check:assets` | Checks GLB triangle, size, and texture ceilings, audio KB ceilings, assets named in code that are missing, bundle sizes, and that preview code is stripped from release. |
@@ -45,7 +45,7 @@ level or config data and re-runs `npm run verify`.
 
 ## `?variant=default|a|b|c`
 The dropdown at the top of the tuner reloads with `?variant=` and keeps `tune=1`. Each slot is a solver-verified Level 1
-timing/rules override from `levels/level1_variants/exposed.json`. `?variantSpec=<json>` is a preview-only hook the solver
+timing/rules override from `levels/first-light/variants.json`. `?variantSpec=<json>` is a preview-only hook the solver
 uses to test candidates that are not exposed yet. `__game.variant` reports the active slot. The overrides apply to the running level, not only the
 solver: the tuner shows a read-only line with the live Day/Night/Start and drain/refill rates, `__game.variantRuntime()`
 returns the same values, and the on-screen stamp gains `· var A|B|C` for a non-default slot. `scripts/variant-runtime.mjs`

@@ -2,7 +2,7 @@
 // In release builds __LUMEN_PREVIEW__ is the literal `false`, so every branch below folds away and
 // `?variant=` / `?variantSpec=` are ignored (the live game always runs the repo-default Level 1).
 import type { LevelDef } from '../types/index.js';
-import exposed from '../../levels/level1_variants/exposed.json';
+import { L1_VARIANTS } from '../levels/first-light.js';
 
 export const LUMEN_PREVIEW: boolean = __LUMEN_PREVIEW__;
 
@@ -21,10 +21,10 @@ export interface VariantSpec {
 
 export const VARIANT_SLOTS = ['default', 'a', 'b', 'c'] as const;
 
-/** Solver-verified survivors exposed on preview as `?variant=a|b|c`. */
+/** Solver-verified survivors exposed on preview as `?variant=a|b|c` (levels/first-light/variants.json). */
 export function exposedVariants(): Record<string, VariantSpec | null> {
   if (!__LUMEN_PREVIEW__) return {};
-  const slots = ((exposed as any) && (exposed as any).slots) || {};
+  const slots: Record<string, VariantSpec | undefined> = L1_VARIANTS || {};
   return { a: slots.a || null, b: slots.b || null, c: slots.c || null };
 }
 

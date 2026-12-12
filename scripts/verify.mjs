@@ -1,5 +1,5 @@
 // Unified preview verifier (PREVIEW_FEEL_TUNER_SPEC.md §2). One deterministic command:
-//   1. preview branch guard   2. typecheck + lint + preview build + L1 regression tests
+//   1. preview branch guard   2. level-file validation (Zod schema) + typecheck + lint + preview build + L1 regression tests
 //   3. Level 1 3-check solver (default + every exposed ?variant=)   4. asset & web budgets
 //   5. one compact status block for the Maker handoff report.
 // Exit code 0 only if everything passes. `--skip-solver` exists for local iteration but prints FAIL.
@@ -52,6 +52,7 @@ if (!guardOk) {
 
 // 2. Typecheck, lint, preview build, regression tests
 const npx = 'npx';
+const levels = await step('levels', process.execPath, ['scripts/validate-levels.mjs'], { tail: 20 });
 const tc = await step('typecheck', npx, ['tsc', '--noEmit']);
 const lint = await step('lint', npx, ['eslint', 'src', '--max-warnings=200']);
 const build = await step('build-preview', process.execPath, ['scripts/build.mjs']);
@@ -61,7 +62,8 @@ const testM = /Summary: (\d+) passed, (\d+) failed/.exec(tests.out);
 let info = {};
 try { info = JSON.parse(fs.readFileSync(path.join(root, 'game/build-info.json'), 'utf8')); } catch {}
 status.build = {
-  pass: tc.ok && lint.ok && build.ok && tests.ok,
+  pass: levels.ok && tc.ok && lint.ok && build.ok && tests.ok,
+  levels: levels.ok,
   typecheck: tc.ok, lint: lint.ok, lintWarnings: lintM ? +lintM[3] : 0, previewBuild: build.ok,
   tests: tests.ok ? `test:l1 ${testM ? testM[1] + ' passed' : 'pass'}` : 'test:l1 FAIL',
   stamp: info.sha ? `${info.version} · ${info.sha} · ${info.channel} ${info.builtAt}` : null,

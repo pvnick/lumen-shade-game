@@ -1,542 +1,73 @@
-// Lumen v7 Level 1 ("First Light") definition — Babylon.js + TypeScript.
-// Focused on Level 1 (V7_LEVELS = [L1_FIRST_LIGHT]); preserves 100% of L1 gameplay, spec, nav graph, and art hooks.
+// Lumen v7 Level 1 ("First Light") — Babylon.js + TypeScript.
+// Level data lives in levels/first-light/ (level.json + heights.json + variants.json, schema in src/levels/schema.ts).
+// This file keeps the code: the nav builder, the three gate-line barriers, and the per-frame tick
+// (the Sluice Bell behaviour is in L1/l1-bell.ts).
 
-import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
-
-import { boxGeo, cylVD, coneVD, vdToMesh } from '../engine/geometry.js';
-import type { EngineKit, LevelDef, NavEdge, NavNode, WorldInstance } from '../types/index.js';
+import { westernGaze } from '../levels/behaviours.js';
+import { L1_HEIGHTS, L1_LEVEL as L } from '../levels/first-light.js';
+import type { EngineKit, LevelDef, NavEdge, NavNode, Vec2Tuple, WorldInstance } from '../types/index.js';
 import { createPuzzleSystem, type PuzzleTrialSpec } from '../v7/puzzles.js';
 import { buildWorld as buildFirstLightWorld, L1_THEME } from './L1/first-light.world.js';
-import { L1_SPEC } from './L1/L1-data.js';
+import { buildSluiceBell } from './L1/l1-bell.js';
 import { buildL1Fence } from './L1/l1-fence.js';
 import { buildL1EndDressing } from './L1/l1-ends.js';
 
-function findDescendantByName(root: TransformNode | null | undefined, name: string): TransformNode | null {
-  if (!root) return null;
-  if (root.name === name) return root;
-  const found = root.getDescendants(false, (n) => n.name === name);
-  return (found[0] as TransformNode) || null;
-}
-
-// Optional prop placement via AssetLib, with optional fallback
-function placeArt(
-  K: EngineKit,
-  w: WorldInstance,
-  name: string,
-  x: number,
-  y: number,
-  z: number,
-  o: Record<string, any> = {}
-): TransformNode | boolean {
-  if (K.lib && K.lib.has(name)) {
-    if (o.clone) return K.placeClone(name, x, y, z, o) || false;
-    K.artInst(
-      name,
-      { x, y, z, yaw: o.yaw || 0, s: o.s ?? 1, sx: o.sx, sy: o.sy, sz: o.sz },
-      { cast: o.cast !== false }
-    );
-    return true;
-  }
-  if (o.fallback) o.fallback(K, w, x, y, z, o);
-  return false;
-}
-
 // ================================================================ L1 First Light (grounded dawn-meadow tutorial + 3-act Counter-Sun)
+const THEMES: Record<string, any> = { 'first-light': L1_THEME };
+
 function buildL1Terrain() {
-  const src = L1_SPEC.terrain;
+  const t = L.terrain;
   return {
-    origin: src.origin,
-    size: src.size,
-    res: src.res,
-    nX: src.nX,
-    nZ: src.nZ,
-    heights: Float32Array.from(src.heights),
-    surface: src.surface || 'grass',
-    maxSlopeDeg: 20,
-    stepHeight: 0.5,
-    triangulation: 'v00-v11',
-    mesh: false, // rendered by Art's 5-surface WebP splat terrain in first-light.world.ts
-    surfaces: [
-      { rect: [-2.2, 7, 2.2, 13], surface: 'stone' },
-      { rect: [-4, 246, 4, 260], surface: 'stone' },
-      { rect: [-10, 35.5, 10, 38.5], surface: 'stone' },
-      { rect: [-14.5, 188.5, 14.5, 191.5], surface: 'stone' },
-    ],
+    origin: t.origin,
+    size: t.size,
+    res: t.res,
+    nX: t.nX,
+    nZ: t.nZ,
+    heights: Float32Array.from(L1_HEIGHTS),
+    surface: t.surface || 'grass',
+    maxSlopeDeg: t.maxSlopeDeg,
+    stepHeight: t.stepHeight,
+    triangulation: t.triangulation,
+    mesh: t.mesh, // false: rendered by Art's 5-surface WebP splat terrain in first-light.world.ts
+    surfaces: t.surfaces,
   };
 }
 
-// L1 Western Gaze (LD ORBIT-L1.md, design/levels de6e298): the counter-sun's pendulum, 20 deg above the western
-// horizon, azimuth 180 +/- 34 on a 20 s ping-pong; intensity 0 for the first quarter of each leg.
-const L1_EVIL_MOTION = (() => {
-  const el = (20 * Math.PI) / 180;
-  const A = (34 * Math.PI) / 180;
-  const uo = 0.25;
-  const dir = (a: number): [number, number, number] => [
-    -Math.cos(a) * Math.cos(el),
-    Math.sin(el),
-    Math.sin(a) * Math.cos(el),
-  ];
-  return {
-    type: 'keys',
-    period: 20,
-    unit: 'f',
-    mode: 'pingpong',
-    keys: [
-      { at: 0, p: dir(-A), i: 0 },
-      { at: uo - 0.01, p: dir(-A + 2 * A * (uo - 0.01)), i: 0 },
-      { at: uo, p: dir(-A + 2 * A * uo), i: 1 },
-      { at: 1, p: dir(A), i: 1 },
-    ],
-  };
-})();
-
-const L1_WALKABLE_POLY: [number, number][] = [
-  [-12, 0],
-  [12, 0],
-  [12, 34],
-  [10, 34],
-  [10, 56],
-  [12, 56],
-  [12, 86],
-  [8, 86],
-  [8, 138],
-  [14, 138],
-  [14, 154],
-  [8, 158],
-  [8, 174],
-  [14, 178],
-  [14, 246],
-  [10, 246],
-  [10, 264],
-  [-10, 264],
-  [-10, 246],
-  [-14, 246],
-  [-14, 178],
-  [-8, 174],
-  [-8, 158],
-  [-14, 154],
-  [-14, 138],
-  [-8, 138],
-  [-8, 86],
-  [-12, 86],
-  [-12, 56],
-  [-10, 56],
-  [-10, 34],
-  [-12, 34],
-];
+const L1_WALKABLE_POLY = L.bounds.walkable as [number, number][];
 
 export const L1_FIRST_LIGHT: LevelDef = {
-  id: 'v7-first-light',
-  name: 'First Light',
-  sub: 'Three Optical Trials · Two-Sun Dawn Valley',
-  goalName: 'First Bloom',
-  intro: 'Solve three systematic Light & Shade Trials beneath the orbiting Sun and Anti-Sun: redirect Sunbeams, slide Shadow-Shutters, and harness the Anti-Sun to unlock First Bloom!',
-  outro: 'Foto completed all three Optical Trials and kindled the First Bloom — mastering Light, Shade, and the Twin Suns.',
-  origin: [21000, 0],
-  day: 160,
-  night: 40,
-  startF: 0.08,
-  floorY: -12,
-  killY: -10,
-  drainMul: 1.5,
-  rules: { shade: 14, night: 14, dapple: 3, sun: 30, wall: 50, evil: 40 },
-  theme: { ...L1_THEME },
-  // 7 systematic trial switches:
-  //   0: Trial I Sun Receptor (Gate 1)
-  //   1: Trial II West Sluice Bell, 2: Trial II East Shutter, 3: Trial II East Sun Receptor (Gate 2 = [1, 3])
-  //   4: Trial III West Sun Receptor, 5: Trial III East Basin Shutter, 6: Trial III East Eclipse Receptor (Gate 3 = [4, 6])
-  swInit: () => [0, 0, 0, 0, 0, 0, 0],
+  id: L.id,
+  name: L.name,
+  sub: L.sub,
+  goalName: L.goalName,
+  intro: L.intro,
+  outro: L.outro,
+  origin: L.origin as Vec2Tuple,
+  day: L.day,
+  night: L.night,
+  startF: L.startF,
+  floorY: L.floorY,
+  killY: L.killY,
+  drainMul: L.drainMul,
+  rules: { ...L.rules },
+  theme: { ...THEMES[L.theme] },
+  // one switch per level.json switches[] entry (names there); all start at 0
+  swInit: () => L.switches.map(() => 0),
   terrain: buildL1Terrain(),
-  bounds: { walkable: L1_WALKABLE_POLY, lips: 0.5 },
-  startLamp: { x: 0, z: 10, kind: 'shrine', name: 'Dawn Shrine', face: 0, offset: [1.4, 0.4] }, // v7.1.1: east of the shrine (LD de6e298); off the default camera axis
-  colBoxes: L1_SPEC.colBoxes,
-  walls: [
-    { id: 'cairnEave', height: 2.4, thick: 1.6, color: 9143156, segments: [[6, 68, 6, 74]] },
-    { id: 'spineWall', height: 4, thick: 1.6, color: 8024680, segments: [[3.6, 88, 3.6, 130]] },
-    { id: 'eastRidgeWall', height: 8.5, thick: 1.6, color: 7104095, segments: [[7.5, 212, 7.5, 244]] },
-    { id: 'westEscarpment', height: 12, thick: 4, color: 6056018, segments: [[-20, 0, -20, 196]], y: 1.0 },
-    { id: 'spineStepA', height: 0.2, thick: 1.0, occlude: false, color: 10130052, segments: [[-8.4, 88.5, 8.4, 88.5]] },
-    { id: 'spineStepB', height: 0.4, thick: 1.0, occlude: false, color: 10130052, segments: [[-8.4, 89.5, 8.4, 89.5]] },
-    { id: 'spineStepC', height: 0.2, thick: 1.0, occlude: false, color: 10130052, segments: [[-8.4, 90.5, 8.4, 90.5]] },
-    {
-      id: 'jumpLogs',
-      height: 0.8,
-      thick: 1.2,
-      occlude: false,
-      castShadow: true,
-      color: 7163703,
-      segments: [
-        [-10.6, 47, 10.6, 47],
-        [-2.5, 167, 2.5, 167],
-      ],
-    },
-    {
-      id: 'fences',
-      height: 2.4,
-      thick: 0.7,
-      occlude: false,
-      castShadow: true,
-      color: 8086347,
-      segments: [
-        [-13, 62, -2.1, 62],
-        [2.1, 62, 13, 62],
-        [-14, 198, -2.2, 198],
-        [2.2, 198, 14, 198],
-      ],
-    },
-    {
-      id: 'sanctumWall',
-      height: 2.6,
-      thick: 0.85,
-      occlude: false,
-      castShadow: true,
-      color: 7565428,
-      segments: [
-        [-14, 244, -2.3, 244],
-        [2.3, 244, 14, 244],
-      ],
-    },
-  ],
-  // Umbral walls removed: hazards are pure light vs shade (walls, high clouds, orbiting Anti-Sun + creeping shade tendrils)
+  bounds: { walkable: L1_WALKABLE_POLY, lips: L.bounds.lips },
+  startLamp: L.startLamp,
+  colBoxes: L.colBoxes,
+  walls: L.walls,
   zones: [],
-  movers: [
-    {
-      id: 'pastureGate',
-      motion: {
-        type: 'keys',
-        period: 1,
-        unit: 'f',
-        mode: 'clamp',
-        trigger: { sw: 0, on: 1, rest: 0 },
-        keys: [
-          { at: 0, p: [0, 1, 62] },
-          { at: 1, p: [0, -6, 62] },
-        ],
-      },
-      target: { kind: 'wall', size: [4.2, 2.2, 0.6], occlude: false, color: 9268818 },
-    },
-    {
-      id: 'sluiceGate',
-      motion: {
-        type: 'keys',
-        period: 1,
-        unit: 'f',
-        mode: 'clamp',
-        trigger: { allSw: [1, 3], on: 1, rest: 0 },
-        keys: [
-          { at: 0, p: [0, 3, 198] },
-          { at: 1, p: [0, -6, 198] },
-        ],
-      },
-      target: { kind: 'wall', size: [4.4, 2.8, 0.8], occlude: false, color: 7297652 },
-    },
-    {
-      id: 'sanctumGate',
-      motion: {
-        type: 'keys',
-        period: 1,
-        unit: 'f',
-        mode: 'clamp',
-        trigger: { allSw: [4, 6], on: 1, rest: 0 },
-        keys: [
-          { at: 0, p: [0, 4.1, 244] },
-          { at: 1, p: [0, -6, 244] },
-        ],
-      },
-      target: { kind: 'wall', size: [4.6, 3.0, 0.85], occlude: false, color: 6644088 },
-    },
-    {
-      id: 'meadowCloudIntro',
-      audioKind: 'cloud',
-      telegraph: { lead: 2.75 },
-      motion: {
-        type: 'path',
-        points: [
-          [-14, 27.0, 154],
-          [14, 27.0, 154],
-        ],
-        period: 22,
-        phase: 0,
-        mode: 'pingpong',
-        ease: 'smooth',
-      },
-      target: { kind: 'cloud', r: 8.5, sy: 0.32, t: 0.08, puffs: 5 },
-    },
-    {
-      id: 'hedgeCloud',
-      audioKind: 'cloud',
-      telegraph: { lead: 2.75 },
-      motion: {
-        type: 'path',
-        points: [
-          [14, 29.0, 167],
-          [-14, 29.0, 167],
-        ],
-        period: 24,
-        phase: 0,
-        mode: 'pingpong',
-        ease: 'smooth',
-      },
-      target: { kind: 'cloud', r: 9.0, sy: 0.32, t: 0.08, puffs: 5 },
-    },
-    {
-      id: 'driftCloud1',
-      audioKind: 'cloud',
-      telegraph: { lead: 2.75 },
-      motion: {
-        type: 'path',
-        points: [
-          [-8.0, 31.0, 221],
-          [-8.0, 31.0, 169],
-        ],
-        period: 36,
-        phase: 0.385,
-        mode: 'pingpong',
-        ease: 'smooth',
-      },
-      target: { kind: 'cloud', r: 9.0, sy: 0.32, t: 0.08, puffs: 5 },
-    },
-    {
-      id: 'driftCloud2',
-      audioKind: 'cloud',
-      telegraph: { lead: 2.75 },
-      motion: {
-        type: 'path',
-        points: [
-          [4.0, 32.0, 221],
-          [4.0, 32.0, 169],
-        ],
-        period: 36,
-        phase: 0.385,
-        mode: 'pingpong',
-        ease: 'smooth',
-      },
-      target: { kind: 'cloud', r: 9.0, sy: 0.32, t: 0.08, puffs: 5 },
-    },
-    {
-      id: 'act3Cloud',
-      audioKind: 'cloud',
-      telegraph: { lead: 2.75 },
-      motion: {
-        type: 'path',
-        points: [
-          [14, 34.0, 237],
-          [-14, 34.0, 237],
-        ],
-        period: 22,
-        phase: 0.25,
-        mode: 'pingpong',
-        ease: 'smooth',
-      },
-      target: { kind: 'cloud', r: 9.2, sy: 0.32, t: 0.08, puffs: 5 },
-    },
-  ],
-  art: {
-    models: { pastureGate: 'Gate_Pasture', sluiceGate: 'Gate_Sluice', cloud: { node: 'Cloud_Puff', cast: false } },
-    walls: {
-      fences: { node: 'Fence_Meadow', section: 2.1, cast: true },
-      jumpLogs: { node: 'Log_Oak', cast: true },
-    },
-    zones: {},
-    sky: {
-      cloudBank: {
-        node: 'Cloud_Bank',
-        fit: 'none',
-        slots: [
-          [-46, 54, 70],
-          [-54, 62, 170],
-          [42, 58, 130],
-        ],
-      },
-    },
-    swap: {},
-    organicTint: true,
-  },
+  movers: L.movers,
+  art: L.art,
   // Binary orbiting suns: Regular Sun puts out light; Anti-Sun orbits around it and puts out shade.
-  // No wall-occlusion "lee": ONLY Lamps are safe in the dark!
-  suns: {
-    binary: true,
-    binaryPeriod: 26,
-    binaryPattern: 'auto',
-    good: { intensity: 1, effect: 'charge' },
-    evil: {
-      color: 0xb828ff,
-      intensity: 1,
-      effect: 'drain',
-      rate: 27,
-      threshold: 0.26,
-      window: [0.0, 1.0],
-      motion: L1_EVIL_MOTION,
-      telegraph: { lead: 2.75 },
-    },
-  },
-  marks: [
-    { f: 0.25, label: 'Morning', color: '#ffe082', go: true },
-    { f: 0.50, label: 'Noon', color: '#a8f0c0', go: true },
-    { f: 0.75, label: 'Dusk', color: '#c4a8f0', go: false },
-  ],
-  rooms: [
-    { id: 'act1_meadow', rect: [-16, 0, 16, 84], role: 'default', counterSunMode: 'full' },
-    { id: 'act2_spine', rect: [-16, 84, 16, 138], role: 'default', counterSunMode: 'full' },
-    { id: 'act2_hedges', rect: [-16, 138, 16, 206], role: 'default', counterSunMode: 'full' },
-    { id: 'act3_basin', rect: [-16, 206, 16, 266], role: 'combine', counterSunMode: 'full' },
-  ],
-  events: [
-    {
-      id: 'b1_dawn',
-      once: true,
-      when: { f: 0.08 },
-      fx: { birds: 1.0, dread: 0.0, counterSunMode: 'full' },
-    },
-    { id: 'b2_first_shade', once: true, when: { zMin: 68 }, fx: { lampHint: 'Stile Lamp' } },
-    {
-      id: 'b3_quiet_rise',
-      once: true,
-      when: { or: [{ f: 0.24 }, { zMin: 84 }] },
-      fx: { birds: 0.0, birdsFade: 1.5, dread: 0.35, dreadFade: 3.0, counterSunMode: 'full', announce: false },
-    },
-    {
-      id: 'b4_creeping_dark',
-      once: true,
-      when: { zMin: 135 },
-      fx: { dread: 0.65, dreadFade: 2.0, counterSunMode: 'full' },
-    },
-    {
-      id: 'b5_gaze_opens',
-      once: true,
-      when: { zMin: 206 },
-      fx: { dread: 0.9, dreadFade: 1.5, counterSunMode: 'full' },
-    },
-    {
-      id: 'b6_relight_resolve',
-      once: true,
-      when: { goal: 'First Bloom' },
-      fx: {
-        bloomPulse: true,
-        birds: 0.35,
-        dread: 0.2,
-        keepCounterSunHorizon: true,
-        counterSunMode: 'faint',
-        audio: 'onRelightResolve',
-      },
-    },
-  ],
-  triggers: [
-    {
-      id: 'tut_walk',
-      once: true,
-      when: { zMin: 8, zMax: 22 },
-      prompt: {
-        title: 'WELCOME TO FIRST LIGHT · THREE OPTICAL TRIALS',
-        body: 'Move with `W A S D` and look with **Mouse**. Ahead stand **three Optical Trials** guarding the glowing **First Bloom**. Stay in golden **Sunlight** or **Lamps**, and grab golden **Sun-Motes** along the way!',
-        short: 'Walk north with `W A S D` and stay in golden **light**',
-        at: [0, 24],
-        demo: { kind: 'walk', from: [0, 13] },
-        tone: 'info',
-        dur: 13,
-      },
-    },
-    {
-      id: 'tut_jump',
-      once: true,
-      when: { zMin: 24, zMax: 42 },
-      prompt: {
-        title: 'MOVEMENT · JUMP, DOUBLE-JUMP & SPRINT',
-        body: 'Press `Space` to leap **Meadow Brook** (hold for higher jumps, tap again mid-air to **double-jump**). Hold `Shift` to **Sprint** — speed shakes off creeping shade!',
-        short: 'Jump **Meadow Brook** with `Space` · tap again mid-air to **double-jump**',
-        at: [0, 37],
-        demo: { kind: 'jump', from: [0, 34.2] },
-        tone: 'info',
-        dur: 12,
-      },
-    },
-    {
-      id: 'tut_trial1',
-      once: true,
-      when: { zMin: 49, zMax: 61 },
-      prompt: {
-        title: 'TRIAL I / 3 · THE SUN-PRISM MIRROR',
-        body: 'Gate I has **1 Sun Lock Orb (☀)**. Trace its glowing ground **Conduit** to the shaded **Solar Receptor** on the **right**. Walk to the **Sun-Prism Mirror** on the **left** and press `F` to aim its live **Golden Sunbeam** straight into the Receptor!',
-        short: 'Turn the left **Sun-Prism Mirror** (`F`) until its beam hits the **Receptor**',
-        at: [3.6, 57.5],
-        demo: { kind: 'use', from: [0, 53] },
-        tone: 'info',
-        dur: 14,
-      },
-    },
-    {
-      id: 'tut_lamp',
-      once: true,
-      when: { zMin: 66, zMax: 87 },
-      prompt: {
-        title: 'GOLDEN LAMPS & THE ORBITING ANTI-SUN',
-        body: 'Rest inside **Stile Lamp** ahead! **Golden Lamps are your only safe sanctuary** when the violet **Anti-Sun** rises. Tap `E` at a lamp to wait, or **hold `E`** to fast-forward the orbiting suns.',
-        short: '**Golden Lamps** keep Foto safe · `E` to wait, hold `E` to skip ahead',
-        at: [0, 82],
-        demo: { kind: 'walk', from: [0, 74] },
-        tone: 'good',
-        dur: 13,
-      },
-    },
-    {
-      id: 'tut_spine',
-      once: true,
-      when: { zMin: 89, zMax: 130 },
-      prompt: {
-        title: 'SHADE CREEP & SEARING BURN (3×)',
-        body: 'Stay clear of object shadows along the canyon! Under the Sun, shadows **creep toward Foto** if you linger. Under the **Anti-Sun**, open ground is manageable shade — while **object shadows BURN 3× faster**! Sprint (hold `Shift`) to **Spinegate Lamp**.',
-        short: 'Object shadows creep and burn · **Sprint** (hold `Shift`) to **Spinegate Lamp**',
-        at: [-2.5, 100],
-        demo: { kind: 'walk', from: [-2.5, 92] },
-        tone: 'warn',
-        dur: 13,
-      },
-    },
-    {
-      id: 'tut_shade',
-      once: true,
-      when: { zMin: 133, zMax: 162 },
-      prompt: {
-        title: 'FIGURE-8 ORBIT & CLOUD SHADOWS',
-        body: 'The twin suns now weave a **Figure-8 orbit**. Pass between the **pink-flowering hedgerows**, dodge drifting cloud shadows, and reach **Hedgewatch Lamp** for Trial II.',
-        short: 'Weave the **pink hedgerows** and dodge cloud shadows to **Hedgewatch Lamp**',
-        at: [0, 150],
-        demo: { kind: 'beacon' },
-        tone: 'info',
-        dur: 12,
-      },
-    },
-    {
-      id: 'tut_trial2',
-      once: true,
-      when: { zMin: 175, zMax: 196 },
-      prompt: {
-        title: 'TRIAL II / 3 · SHADOW-SHUTTER & SLUICE BELL',
-        body: 'Gate II needs **2 Lock Orbs (0/2)**! **Left**: pull the **Shutter Lever** (`F`) to slide the stone Shadow-Shutter out of the beam lane, then aim the **Sun-Prism Mirror** (`F`) across the ditch. **Right**: jump Sluice Ditch (`Space`) and ring the **Sluice Bell** (`F`)!',
-        short: 'Gate II: open the left **Shutter** and aim its **Mirror** (`F`) · ring the right **Sluice Bell** (`F`)',
-        at: [2.4, 184.8],
-        demo: { kind: 'use', from: [0, 180] },
-        tone: 'warn',
-        dur: 14,
-      },
-    },
-    {
-      id: 'tut_trial3',
-      once: true,
-      when: { zMin: 204, zMax: 242 },
-      prompt: {
-        title: 'TRIAL III / 3 · TWIN-SUN CONJUNCTION',
-        body: 'The final Gate requires **BOTH orbiting suns**! **Right (☀)**: aim the **Sun-Prism** (`F`) in golden sunlight. **Left (☾)**: lower the **Basin Shutter** (`F` beside **Waystone Lamp**), aim the **Eclipse Prism** (`F`), and wait at the Lamp (`E`) until the **Anti-Sun** fires its **Violet Eclipse Beam**!',
-        short: 'Gate III needs **both suns**: aim the right **Sun-Prism** (`F`) · catch the **Anti-Sun** with the left **Eclipse Prism**',
-        at: [-5.4, 221.5],
-        demo: { kind: 'use', from: [0, 214] },
-        tone: 'warn',
-        dur: 15,
-      },
-    },
-  ],
+  suns: { ...L.suns, evil: { ...L.suns.evil, motion: westernGaze(L.suns.evil.motion) } },
+  marks: L.marks,
+  rooms: L.rooms,
+  events: L.events,
+  triggers: L.triggers,
   build(K: EngineKit, w: WorldInstance) {
-    const scene = K.scene;
     const [OX, OZ] = L1_FIRST_LIGHT.origin!;
     const physTerrain = w.terrain;
     const gAt = (lx: number, lz: number): number => (physTerrain ? physTerrain.groundAt(OX + lx, OZ + lz) : 0);
@@ -547,30 +78,16 @@ export const L1_FIRST_LIGHT: LevelDef = {
     // Restore engine physics/solver terrain instance (with resolvePlayer, inBounds, raycastSun, v00->v11 groundAt)
     w.terrain = physTerrain;
 
-    // 7 non-start lamps: every Trial Courtyard now has a Golden Entrance Lamp!
-    //   Trial I: Courtyard Lamp (0, 51.5)
-    //   Act 2: Stile Lamp (0, 82), Spinegate Lamp (0, 135)
-    //   Trial II: Hedgewatch Lamp (0, 178)
-    //   Trial III: Crestwatch Lamp (0, 210), Waystone Lamp (0, 232)
-    //   Goal: First Bloom (0, 254)
-    const lampDefs = [
-      { x: 2.2, z: 51.2, kind: 'post', name: 'Courtyard Lamp' },
-      { x: 0, z: 82, kind: 'post', name: 'Stile Lamp' },
-      { x: 0, z: 135, kind: 'post', name: 'Spinegate Lamp' },
-      { x: 0, z: 178, kind: 'post', name: 'Hedgewatch Lamp' },
-      { x: 0, z: 210, kind: 'post', name: 'Crestwatch Lamp' },
-      { x: 0, z: 232, kind: 'post', name: 'Waystone Lamp' },
-      { x: 0, z: 254, kind: 'shrine', name: 'First Bloom', goal: true },
-    ];
-    for (const ld of lampDefs) {
+    // Lamps (level.json lamps; the goal lamp is the First Bloom shrine) and the goal ring
+    for (const ld of L.lamps) {
       K.lamp(OX + ld.x, gAt(ld.x, ld.z), OZ + ld.z, ld.kind, ld.name);
     }
-    w.goal = { x: OX, y: gAt(0, 254), z: OZ + 254, r: 3.4 };
+    w.goal = { x: OX + L.goal.x, y: gAt(L.goal.x, L.goal.z), z: OZ + L.goal.z, r: L.goal.r };
 
-    // Solid colliders for the 3 natural pink-flowering bush hedgerows (replaces umbral hedge zones)
-    K.colBox(OX - 7.5, gAt(-7.5, 167), OZ + 167, 8.6, 2.2, 11.4, 0, { occlude: false, surface: 'grass' });
-    K.colBox(OX + 7.5, gAt(7.5, 167), OZ + 167, 8.6, 2.2, 11.4, 0, { occlude: false, surface: 'grass' });
-    K.colBox(OX - 8.0, gAt(-8.0, 180.5), OZ + 180.5, 5.6, 2.0, 4.4, 0, { occlude: false, surface: 'grass' });
+    // Ground-snapped solid colliders (level.json groundBoxes: the pink-flowering bush hedgerows)
+    for (const b of L.groundBoxes) {
+      K.colBox(OX + b.x, gAt(b.x, b.z), OZ + b.z, b.w, b.h, b.d, b.yaw, { occlude: b.occlude, surface: b.surface });
+    }
 
     // Phone pass item 7: brown fence along both long sides of the play space (solid, no shade)
     buildL1Fence(K, w, L1_WALKABLE_POLY, { OX, OZ }, gAt);
@@ -582,290 +99,19 @@ export const L1_FIRST_LIGHT: LevelDef = {
     w._bells = [];
     w._gateCues = []; // seconds until each gate-open cue (sfx 'open' = open.mp3); counted down in wall time, cleared by reset()
 
-    // Sluice Bell (Trial II West Orb: sw[1])
-    {
-      const lx2 = -7.5;
-      const lz2 = 192;
-      const ly2 = gAt(lx2, lz2);
-      let bellNode: TransformNode | null = null;
-      const bm = placeArt(K, w, 'Bell_Root', OX + lx2, ly2, OZ + lz2, { s: 1.0, clone: true, cast: true });
-      bellNode = bm && typeof bm !== 'boolean' ? findDescendantByName(bm, 'Bell_Root_Bell') : null;
-      if (bellNode && bellNode.rotationQuaternion) {
-        bellNode.rotation.copyFrom(bellNode.rotationQuaternion.toEulerAngles());
-        bellNode.rotationQuaternion = null;
-      }
-      if (!bm) {
-        const bg = new TransformNode('SluiceBell', scene);
-        bg.position.set(OX + lx2, ly2, OZ + lz2);
-        const frame = vdToMesh('SluiceBellFrame', cylVD(0.12, 0.15, 1.6, 8), K.mat.darkwood, scene);
-        frame.position.y = 0.8;
-        frame.receiveShadows = true;
-        frame.parent = bg;
-        K.addShadowCaster(frame, false);
-        const bellMat = K.M(0xe6c870, { emissive: 0x705418, roughness: 0.35, metalness: 0.65 });
-        const bell = vdToMesh('SluiceBellMesh', coneVD(0.32, 0.52, 10), bellMat, scene);
-        bell.position.y = 1.35;
-        bell.receiveShadows = true;
-        bell.parent = bg;
-        K.addShadowCaster(bell, false);
-        bg.parent = w.group;
-        bellNode = bell;
-      }
-      const bellRec = bellNode ? { node: bellNode, t: -1 } : null;
-      if (bellRec) w._bells.push(bellRec);
-      w.inter.push({
-        pos: K.V3(OX + lx2, ly2, OZ + lz2),
-        r: 2.6,
-        sfx: 'bell',
-        label: () => (w.sw[1] ? 'Sluice Bell (Orb locked ✓)' : 'Ring Sluice Bell (Trial II Orb)'),
-        use: () => {
-          w.sw[1] = 1;
-          if (bellRec) bellRec.t = 0;
-        },
-        say: () =>
-          w.sw[3]
-            ? 'The Sluice Bell chimes — both Trial II Orbs ignite and Gate II opens!'
-            : 'The Sluice Bell locks Gate II\'s right Orb (1/2)! Power the left Solar Receptor to open Gate II.',
-      });
-    }
+    // Named-behaviour interactables (the Sluice Bell, Trial II west orb)
+    for (const it of L.interactables) buildSluiceBell(K, w, it, OX, OZ, gAt);
 
-    // Build all 3 Optical Trials with glowing ground conduits, Gate Lock Orbs, Prism Mirrors & Shadow-Shutters!
-    const L1_TRIALS: PuzzleTrialSpec[] = [
-      {
-        id: 'trial1_sun_prism',
-        trialNum: 1,
-        name: 'The Sun-Prism',
-        gate: {
-          id: 'pastureGate',
-          trialNum: 1,
-          name: 'Gate I (Pasture Gate)',
-          lx: 0,
-          lz: 62,
-          width: 4.2,
-          height: 3.1,
-          orbs: [{ id: 't1_sun', polarity: 'sun', swIdx: 0 }],
-        },
-        receptors: [
-          {
-            id: 't1_rec',
-            name: 'Trial I Solar Receptor',
-            polarity: 'sun',
-            lx: -4.8,
-            lz: 57.5,
-            swIdx: 0,
-            hoodOpenDir: '+x',
-            conduitPoints: [
-              [-4.8, 57.5],
-              [-4.8, 61.1],
-              [-1.3, 61.1],
-              [0.0, 61.7],
-            ],
-          },
-        ],
-        mirrors: [
-          {
-            id: 't1_mirror',
-            name: 'Sun-Prism Mirror',
-            polarity: 'sun',
-            lx: 3.6,
-            lz: 57.5,
-            yawAngles: [0.85, -0.55, -Math.PI * 0.5],
-            initialIdx: 0,
-            solutionIdx: 2,
-            targetReceptorId: 't1_rec',
-            maxRange: 11.5,
-            swIdx: 0,
-          },
-        ],
-      },
-      {
-        id: 'trial2_shadow_chime',
-        trialNum: 2,
-        name: 'Shadow & Chime',
-        gate: {
-          id: 'sluiceGate',
-          trialNum: 2,
-          name: 'Gate II (Sluice Gate)',
-          lx: 0,
-          lz: 198,
-          width: 4.4,
-          height: 3.3,
-          orbs: [
-            { id: 't2_bell', polarity: 'sun', swIdx: 1 },
-            { id: 't2_sun', polarity: 'sun', swIdx: 3 },
-          ],
-        },
-        shutters: [
-          {
-            id: 't2_shutter',
-            name: 'East Shadow-Shutter',
-            swIdx: 2,
-            lx: 5.6,
-            lz: 186.6,
-            w: 4.2,
-            h: 3.4,
-            d: 0.85,
-            slideOffset: [4.8, 0, 0],
-            leverLx: 2.4,
-            leverLz: 184.8,
-            conduitPoints: [
-              [2.4, 184.8],
-              [3.8, 184.8],
-              [5.6, 186.1],
-            ],
-          },
-        ],
-        receptors: [
-          {
-            id: 't2_rec',
-            name: 'Trial II Solar Receptor',
-            polarity: 'sun',
-            lx: 5.6,
-            lz: 194.0,
-            swIdx: 3,
-            hoodOpenDir: '-z',
-            conduitPoints: [
-              [5.6, 194.0],
-              [5.6, 196.6],
-              [1.4, 196.6],
-              [1.15, 197.6],
-            ],
-          },
-        ],
-        mirrors: [
-          {
-            id: 't2_mirror',
-            name: 'East Sun-Prism Mirror',
-            polarity: 'sun',
-            lx: 5.6,
-            lz: 182.2,
-            yawAngles: [-0.85, 0.72, 0],
-            initialIdx: 0,
-            solutionIdx: 2,
-            targetReceptorId: 't2_rec',
-            maxRange: 14.5,
-            swIdx: 3,
-          },
-        ],
-        bellConduits: [
-          {
-            id: 't2_bell_c',
-            swIdx: 1,
-            polarity: 'sun',
-            points: [
-              [-7.5, 192.0],
-              [-7.5, 196.6],
-              [-1.4, 196.6],
-              [-1.15, 197.6],
-            ],
-          },
-        ],
-      },
-      {
-        id: 'trial3_twin_sun',
-        trialNum: 3,
-        name: 'Twin-Sun Conjunction',
-        gate: {
-          id: 'sanctumGate',
-          trialNum: 3,
-          name: 'Gate III (Twin-Sun Gate)',
-          lx: 0,
-          lz: 244,
-          width: 4.6,
-          height: 3.55,
-          orbs: [
-            { id: 't3_sun', polarity: 'sun', swIdx: 4 },
-            { id: 't3_eclipse', polarity: 'eclipse', swIdx: 6 },
-          ],
-        },
-        shutters: [
-          {
-            id: 't3_shutter',
-            name: 'Basin Shadow-Shutter',
-            swIdx: 5,
-            lx: 4.0,
-            lz: 230.0,
-            w: 3.6,
-            h: 3.6,
-            d: 0.85,
-            slideOffset: [0, -4.1, 0],
-            leverLx: 2.1,
-            leverLz: 231.5,
-            conduitPoints: [
-              [2.1, 231.5],
-              [4.0, 231.5],
-              [4.0, 230.5],
-            ],
-          },
-        ],
-        receptors: [
-          {
-            id: 't3_sun_rec',
-            name: 'Basin Solar Receptor',
-            polarity: 'sun',
-            lx: -5.4,
-            lz: 238.5,
-            swIdx: 4,
-            hoodOpenDir: '-z',
-            conduitPoints: [
-              [-5.4, 238.5],
-              [-5.4, 242.4],
-              [-1.4, 242.4],
-              [-1.15, 243.6],
-            ],
-          },
-          {
-            id: 't3_ecl_rec',
-            name: 'Basin Eclipse Receptor',
-            polarity: 'eclipse',
-            lx: 4.0,
-            lz: 238.5,
-            swIdx: 6,
-            hoodOpenDir: '-z',
-            conduitPoints: [
-              [4.0, 238.5],
-              [4.0, 242.4],
-              [1.4, 242.4],
-              [1.15, 243.6],
-            ],
-          },
-        ],
-        mirrors: [
-          {
-            id: 't3_sun_mirror',
-            name: 'West Sun-Prism Mirror',
-            polarity: 'sun',
-            lx: -5.4,
-            lz: 221.5,
-            yawAngles: [0.85, -0.75, 0],
-            initialIdx: 0,
-            solutionIdx: 2,
-            targetReceptorId: 't3_sun_rec',
-            maxRange: 19.0,
-            swIdx: 4,
-          },
-          {
-            id: 't3_ecl_mirror',
-            name: 'East Eclipse Prism',
-            polarity: 'eclipse',
-            lx: 4.0,
-            lz: 221.5,
-            yawAngles: [-0.85, 0.65, 0],
-            initialIdx: 0,
-            solutionIdx: 2,
-            targetReceptorId: 't3_ecl_rec',
-            maxRange: 19.0,
-            swIdx: 6,
-          },
-        ],
-      },
-    ];
+    // Build all 3 Optical Trials (level.json trials) with glowing ground conduits, Gate Lock Orbs, Prism Mirrors &
+    // Shadow-Shutters. Cloned per build so a rebuild never sees state from an earlier run.
+    const L1_TRIALS = structuredClone(L.trials) as PuzzleTrialSpec[];
     w.puzzles = createPuzzleSystem(K, w, [OX, OZ], gAt, L1_TRIALS);
 
     // Trial gate lines are sealed to full jump + double-jump + sprint-jump height (Sentinel v8.0.0 #1: Foto could hop onto
     // the 2.4 m fence top beside Gate I and drop past an unsolved trial). Invisible, camera-transparent, non-occluding
     // colliders cover each fence line edge to edge; the slice over the gate opening drops away once that gate's
-    // trial switches are solved (same rule as the gate movers and the solver's gate edges).
+    // trial switches are solved (same rule as the gate movers; the solver's gate edges ask for more on Gates II and III,
+    // see the GATE SWITCH MISMATCH note at the gated nav edges below).
     const GATE_LINES: { lz: number; halfOpen: number; open: (sw: number[]) => boolean }[] = [
       { lz: 62, halfOpen: 2.1, open: (sw) => !!sw[0] },
       { lz: 198, halfOpen: 2.2, open: (sw) => !!(sw[1] && sw[3]) },
@@ -1036,6 +282,13 @@ export const L1_FIRST_LIGHT: LevelDef = {
     addEdge(id.knoll_s, id.knoll_n, 'jump');
 
     // Explicit gated edges (Trial I Gate 1, Trial II Gate 2, Trial III Gate 3)
+    // GATE SWITCH MISMATCH (kept on purpose; also in docs/LEVEL_FORMAT.md, "Known mismatch: gate switches").
+    // These solver gate edges need every switch of the trial: Gate II = sw 1 + 2 + 3 (bell, shutter, receptor) and
+    // Gate III = sw 4 + 5 + 6. The real gates open on the orb switches only: the gate movers (level.json
+    // movers[].motion.trigger.allSw) and the gate-line barriers above use Gate II = 1 + 3 and Gate III = 4 + 6.
+    // So the solver is stricter than the game. The shutter (2 / 5) is meant to be what lets the receptor (3 / 6) latch,
+    // which is presumably why the solver asks for it. Level format Phase 1 keeps today's behaviour exactly; do not
+    // "fix" one side without re-running the solver, gate-bypass and the softlock check on every variant.
     addEdge(id.pgate_s, id.pgate_n, 'walk', { gate: (_w2, sw) => !!sw[0], gateAll: true, gateName: 'pastureGate' });
     addEdge(id.sgate_s, id.sgate_n, 'walk', {
       gate: (_w2, sw) => !!(sw[1] && sw[2] && sw[3]),

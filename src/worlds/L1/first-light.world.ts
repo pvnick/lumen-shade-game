@@ -47,7 +47,7 @@ import {
   applyL1Acts,
 } from './acts.js';
 import { makeWallHook, makeWallExtras, upgradeL1Props, buildWater, waterEdgeStones } from '../props.js';
-import { L1_SPEC } from './L1-data.js';
+import { L1_ART_SPEC } from '../../levels/first-light.js';
 import { createL1GlowFx, GLOW_PARAMS } from './glowfx.js';
 
 export { GLOW_PARAMS };
@@ -520,12 +520,12 @@ export function applyL1ArtV714(zones: any[]): any[] {
   return Array.isArray(zones) ? zones.slice() : [];
 }
 
-// Build grounded Level 1 world against LD's final L1.json (with legacy grid fallback if opts.rows supplied without terrain)
+// Build grounded Level 1 world against the level folder's art spec (levels/first-light, L1_ART_SPEC), with legacy grid fallback if opts.rows supplied without terrain
 export function buildWorld(K: EngineKit, w: WorldInstance, B?: { OX?: number; OZ?: number }, opts: any = {}) {
   const scene = K.scene;
   const quality: QualityTier =
     opts.quality || K.rawQuality || (typeof window !== 'undefined' && (window as any).__game?.quality) || K.quality || 'high';
-  const spec = opts.l1Spec || (opts.useLegacyGrid ? null : L1_SPEC);
+  const spec = opts.l1Spec || (opts.useLegacyGrid ? null : L1_ART_SPEC);
   const OX = B?.OX ?? spec?.origin?.[0] ?? w.def?.origin?.[0] ?? 21000;
   const OZ = B?.OZ ?? spec?.origin?.[1] ?? w.def?.origin?.[1] ?? 0;
 
