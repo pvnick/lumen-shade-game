@@ -1,6 +1,7 @@
 // Procedural Canvas Textures & DreamTex (WebP data URI) cache with synchronous GPU readiness.
 import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture';
 import { Texture } from '@babylonjs/core/Materials/Textures/texture';
+import { BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture';
 import type { Scene } from '@babylonjs/core/scene';
 
 import { DREAM } from '../assets/dreamtex.js';
@@ -101,45 +102,27 @@ export function createTextureKit(scene: Scene) {
     else e.wait.push(cb);
   }
 
+  // Dream colour maps load straight from their WebP data URLs through Babylon's Texture; boot awaits them all
+  // (preloadDreamTextures) so every one is GPU-ready, visible and non-black on frame 0.
+  const dreamTexs: Texture[] = [];
+
   function preloadDreamTextures(): Promise<void> {
-    const keys = Object.keys(DREAM);
-    return Promise.all(
-      keys.map(
-        (k) =>
-          new Promise<void>((resolve) => {
-            if (dreamImgs[k]?.img) {
-              resolve();
-              return;
-            }
-            dreamImage(k, () => resolve());
-          })
-      )
-    ).then(() => {});
+    const decoded = Object.keys(DREAM).map((k) => new Promise<void>((resolve) => dreamImage(k, () => resolve())));
+    const uploaded = new Promise<void>((resolve) => BaseTexture.WhenAllReady(dreamTexs, resolve));
+    return Promise.all([...decoded, uploaded]).then(() => {});
   }
 
-  function dreamTex(key: string, repeat = 1): DynamicTexture {
-    // 512px canvas backed DynamicTexture ensures non-black immediate fallback and synchronous image blit once decoded
-    const dt = new DynamicTexture(`dream_${key}`, 512, scene, true);
-    dt.wrapU = Texture.WRAP_ADDRESSMODE;
-    dt.wrapV = Texture.WRAP_ADDRESSMODE;
-    dt.uScale = repeat;
-    dt.vScale = repeat;
-    dt.anisotropicFilteringLevel = 8;
-    dt.gammaSpace = true;
-    const ctx = dt.getContext() as unknown as CanvasRenderingContext2D;
-    ctx.fillStyle = '#8b9980';
-    ctx.fillRect(0, 0, 512, 512);
-    dt.update(true);
-
-    dreamImage(key, (im) => {
-      const sz = Math.min(1024, Math.max(im.naturalWidth || 512, 256));
-      if (dt.getSize().width !== sz) dt.scaleTo(sz, sz);
-      const c2 = dt.getContext() as unknown as CanvasRenderingContext2D;
-      c2.drawImage(im, 0, 0, sz, sz);
-      dt.update(true);
-      (dt as any)._dreamLoaded = true;
-    });
-    return dt;
+  function dreamTex(key: string, repeat = 1): Texture {
+    const t = new Texture(DREAM[key], scene, { noMipmap: false, invertY: true, samplingMode: Texture.TRILINEAR_SAMPLINGMODE });
+    t.name = 'dream_' + key;
+    t.wrapU = Texture.WRAP_ADDRESSMODE;
+    t.wrapV = Texture.WRAP_ADDRESSMODE;
+    t.uScale = repeat;
+    t.vScale = repeat;
+    t.anisotropicFilteringLevel = 8;
+    t.gammaSpace = true;
+    dreamTexs.push(t);
+    return t;
   }
 
   function dreamNormal(key: string, repeat = 1, strength = 2.5): DynamicTexture {
@@ -238,7 +221,7 @@ export function createTextureKit(scene: Scene) {
 
   const baseGroundNoise = canvasTex(256, (g, s) => noiseFill(g, s, '#ffffff', 2600, 0.16, 3), 70);
 
-  const tex: Record<string, DynamicTexture> = {
+  const tex: Record<string, Texture> = {
     leafDense: leafTexture(true),
     leafLight: leafTexture(false),
     bark: dreamTex('bark', 1),
