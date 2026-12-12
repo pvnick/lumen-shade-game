@@ -251,7 +251,7 @@ export function buildL1EndDressing(K: EngineKit, w: WorldInstance, origin: { OX:
   const group = new TransformNode('L1EndDressing', scene);
   group.parent = w.group;
   // Temple of Light: painted backdrop card on the far horizon (see temple-horizon.ts)
-  const templeCard = buildTempleHorizon(scene, group);
+  const templeCard = buildTempleHorizon(scene, group, K.rawQuality || K.quality);
   const templeObs = scene.onBeforeRenderObservable.add(() => templeCard.update());
   group.onDisposeObservable.add(() => scene.onBeforeRenderObservable.remove(templeObs));
   const hazeC = hexToLinearColor3(HAZE);

@@ -1,87 +1,113 @@
-// Temple of Light as painted background art on Level 1 (Paul, Dec 11 2026: the temple should be "part of the art,
-// not a rendered model", "the background, like the intro video").
-// One flat card carrying the temple cut out of the intro's own painted meadow frame. It hangs in the sky like a
-// backdrop: placed along a fixed view direction from the camera (so it holds the same spot on screen all level, far
-// on the horizon), inside the far plane. It is drawn in the
-// transparent pass after the sky and skyline; the card sits in open sky above the hills.
-// Visual only: unlit, not pickable, no shadows, no colliders, not in w.occ / w.shadeCasters.
+// Temple of Light as painted sky art on Level 1 (Paul, Dec 11 2026: "part of the art, not a rendered model",
+// "the background, like the intro video"; target frame paul-ref-intro-sky.jpg: a small temple on a golden cloud,
+// high in the upper-left sky, far away, visible from the level start).
+// One flat card with the supplied TEMPLE_CLOUD_CARD art (512 px; 256 px on mobile/low), embedded as WebP.
+// Skybox-style: the card sits at a fixed WORLD offset from the camera position and ignores camera rotation, so it
+// stays put in the sky as Foto walks and slides naturally when the player turns the camera. It is billboarded.
+// Visual only: unlit, alpha-blended, no depth write, not pickable, no shadows, no colliders, not in w.occ / w.shadeCasters.
 import { Color3, Vector3 } from '@babylonjs/core/Maths/math';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder';
-import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
+import { ShaderMaterial } from '@babylonjs/core/Materials/shaderMaterial';
+import { Effect } from '@babylonjs/core/Materials/effect';
 import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import type { Scene } from '@babylonjs/core/scene';
-import type { Camera } from '@babylonjs/core/Cameras/camera';
 
-import { TEMPLE_HORIZON_WEBP } from './l1-ends-art.js';
+import { TEMPLE_CLOUD_CARD_512_WEBP, TEMPLE_CLOUD_CARD_256_WEBP } from './l1-ends-art.js';
 
-// Placement, as fractions of the viewport measured on the 1280x720 normal gameplay camera (0,0 = top-left).
-// Left of the First Bloom beam (screen centre), below the goal banner, above the horizon hills.
-export const TEMPLE_CARD_SCREEN_X = 0.455;
-export const TEMPLE_CARD_SCREEN_Y = 0.145;
-/** Card height as a fraction of the viewport height. */
-export const TEMPLE_CARD_SCREEN_H = 0.105;
-export const TEMPLE_CARD_ALPHA = 1.0;
-const DIST = 420;
-const FWD = new Vector3(0, 0, -1); // the camera looks down its local -Z
-const RIGHT = new Vector3(1, 0, 0);
-const UP = new Vector3(0, 1, 0); // metres in front of the camera (< camera.maxZ 700, beyond all Level 1 scenery)
+// Placement. OFFSET is the card centre relative to the camera, in world metres (+X = east = screen-left when facing
+// north, +Z = north, +Y = up). SIZE is the card's world width (= height, the art is square).
+export const TEMPLE_CARD_OFFSET = new Vector3(72, 84, 440);
+export const TEMPLE_CARD_SIZE = 128;
+/** Light aerial haze toward the horizon colour (0..1). Kept low so the magenta veins stay readable. */
+export const TEMPLE_CARD_HAZE = 0.14;
+export const TEMPLE_CARD_ALPHA = 0.96;
+const HAZE_COLOR = new Color3(0.93, 0.89, 0.8);
+
+Effect.ShadersStore['lumenTempleCardVertexShader'] = `
+precision highp float;
+attribute vec3 position;
+attribute vec2 uv;
+uniform mat4 worldViewProjection;
+varying vec2 vUv;
+void main(void) {
+  vUv = uv;
+  gl_Position = worldViewProjection * vec4(position, 1.0);
+}
+`;
+
+Effect.ShadersStore['lumenTempleCardFragmentShader'] = `
+precision highp float;
+varying vec2 vUv;
+uniform sampler2D uTex;
+uniform vec3 uHazeCol;
+uniform vec3 uTintCol;
+uniform float uHaze;
+uniform float uTintMix;
+uniform float uAlpha;
+void main(void) {
+  vec4 t = texture2D(uTex, vUv);
+  vec3 c = t.rgb;
+  // magenta/violet veins: blue and red well above green. Protect them from the haze so the glow stays readable.
+  float vein = smoothstep(0.06, 0.22, min(c.b, c.r) - c.g) * smoothstep(0.25, 0.5, c.b);
+  c = mix(c, uTintCol * dot(c, vec3(0.3, 0.59, 0.11)) * 1.15, uTintMix * 0.5);
+  float lum = dot(c, vec3(0.3, 0.59, 0.11));
+  vec3 hazed = mix(c, uHazeCol * (0.75 + 0.3 * lum), uHaze);
+  c = mix(hazed, c, vein);
+  gl_FragColor = vec4(c, t.a * uAlpha);
+}
+`;
 
 export interface TempleHorizonHandle {
   mesh: Mesh;
   update: () => void;
-  stats: { calls: number; tris: number };
+  setTint: (c: Color3 | number, mix?: number) => void;
+  stats: { calls: number; tris: number; texSize: number };
 }
 
-export function buildTempleHorizon(scene: Scene, parent: any): TempleHorizonHandle {
-  const tex = new Texture(TEMPLE_HORIZON_WEBP, scene, false, true, Texture.TRILINEAR_SAMPLINGMODE);
+export function buildTempleHorizon(scene: Scene, parent: any, quality = 'high'): TempleHorizonHandle {
+  const small = quality === 'mobile' || quality === 'low';
+  const tex = new Texture(small ? TEMPLE_CLOUD_CARD_256_WEBP : TEMPLE_CLOUD_CARD_512_WEBP, scene, false, true, Texture.TRILINEAR_SAMPLINGMODE);
   tex.hasAlpha = true;
-  const aspect = 167 / 169;
-  const mat = new StandardMaterial('L1TempleHorizonMat', scene);
-  mat.emissiveTexture = tex;
-  mat.opacityTexture = tex;
-  mat.emissiveColor = Color3.Black();
-  mat.diffuseColor = Color3.Black();
-  mat.specularColor = Color3.Black();
-  mat.disableLighting = true;
+  const mat = new ShaderMaterial('L1TempleHorizonMat', scene, { vertex: 'lumenTempleCard', fragment: 'lumenTempleCard' }, {
+    attributes: ['position', 'uv'],
+    uniforms: ['worldViewProjection', 'uHazeCol', 'uTintCol', 'uHaze', 'uTintMix', 'uAlpha'],
+    samplers: ['uTex'],
+    needAlphaBlending: true,
+  });
+  mat.setTexture('uTex', tex);
+  mat.setColor3('uHazeCol', HAZE_COLOR);
+  mat.setColor3('uTintCol', Color3.White());
+  mat.setFloat('uHaze', TEMPLE_CARD_HAZE);
+  mat.setFloat('uTintMix', 0);
+  mat.setFloat('uAlpha', TEMPLE_CARD_ALPHA);
   mat.backFaceCulling = false;
   mat.disableDepthWrite = true;
-  mat.transparencyMode = 2;
   mat.fogEnabled = false;
-  mat.alpha = TEMPLE_CARD_ALPHA;
-  const mesh = MeshBuilder.CreatePlane('L1TempleHorizonCard', { width: aspect, height: 1 }, scene);
+
+  const mesh = MeshBuilder.CreatePlane('L1TempleHorizonCard', { width: 1, height: 1 }, scene);
   mesh.material = mat;
   if (parent) mesh.parent = parent;
+  mesh.scaling.set(TEMPLE_CARD_SIZE, TEMPLE_CARD_SIZE, 1);
+  mesh.billboardMode = Mesh.BILLBOARDMODE_ALL;
   mesh.isPickable = false;
   mesh.receiveShadows = false;
   mesh.checkCollisions = false;
   mesh.applyFog = false;
   mesh.alwaysSelectAsActiveMesh = true;
   mesh.alphaIndex = 0;
-  mesh.billboardMode = Mesh.BILLBOARDMODE_ALL;
 
   const update = (): void => {
-    const cam = scene.activeCamera as Camera | null;
+    const cam = scene.activeCamera;
     if (!cam) return;
-    const engine = scene.getEngine();
-    const rw = engine.getRenderWidth(), rh = engine.getRenderHeight();
-    const viewAspect = rw / Math.max(1, rh);
-    const tanV = Math.tan(cam.fov / 2); // fov is vertical
-    const camPos = cam.globalPosition ?? cam.position;
-    const fwd = cam.getDirection(FWD);
-    const right = cam.getDirection(RIGHT);
-    const up = cam.getDirection(UP);
-    const ndcX = TEMPLE_CARD_SCREEN_X * 2 - 1;
-    const ndcY = 1 - TEMPLE_CARD_SCREEN_Y * 2;
-    const hWorld = TEMPLE_CARD_SCREEN_H * 2 * DIST * tanV;
-    mesh.scaling.set(hWorld, hWorld, 1);
-    const ox = ndcX * DIST * tanV * viewAspect;
-    const oy = ndcY * DIST * tanV;
-    mesh.position.set(
-      camPos.x + fwd.x * DIST + right.x * ox + up.x * oy,
-      camPos.y + fwd.y * DIST + right.y * ox + up.y * oy,
-      camPos.z + fwd.z * DIST + right.z * ox + up.z * oy
-    );
+    const p = cam.globalPosition ?? cam.position;
+    const parentPos = mesh.parent ? (mesh.parent as any).getAbsolutePosition?.() : null;
+    const px = parentPos ? parentPos.x : 0, py = parentPos ? parentPos.y : 0, pz = parentPos ? parentPos.z : 0;
+    mesh.position.set(p.x + TEMPLE_CARD_OFFSET.x - px, p.y + TEMPLE_CARD_OFFSET.y - py, p.z + TEMPLE_CARD_OFFSET.z - pz);
   };
-  return { mesh, update, stats: { calls: 1, tris: 2 } };
+  const setTint = (c: Color3 | number, mix = 0): void => {
+    mat.setColor3('uTintCol', c instanceof Color3 ? c : Color3.FromHexString('#' + c.toString(16).padStart(6, '0')));
+    mat.setFloat('uTintMix', Math.max(0, Math.min(1, mix)));
+  };
+  return { mesh, update, setTint, stats: { calls: 1, tris: 2, texSize: small ? 256 : 512 } };
 }
