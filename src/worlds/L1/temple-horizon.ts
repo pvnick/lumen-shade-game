@@ -17,7 +17,7 @@ import { TEMPLE_CLOUD_CARD_512_WEBP, TEMPLE_CLOUD_CARD_256_WEBP } from './l1-end
 
 // Placement. OFFSET is the card centre relative to the camera, in world metres (+X = east = screen-left when facing
 // north, +Z = north, +Y = up). SIZE is the card's world width (= height, the art is square).
-export const TEMPLE_CARD_OFFSET = new Vector3(-70, 104, 440);
+export const TEMPLE_CARD_OFFSET = new Vector3(63, 81, 440);
 export const TEMPLE_CARD_SIZE = 79;
 /** Light aerial haze toward the horizon colour (0..1). Kept low so the magenta veins stay readable. */
 export const TEMPLE_CARD_HAZE = 0.14;
