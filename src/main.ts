@@ -2040,6 +2040,9 @@ function die(cause?: string | boolean): void {
   const c = cause === true ? 'fell' : cause || (clockT >= DAY ? 'night' : 'shade');
   deathCause = c;
   state = 'dead';
+  // Desktop play locks the pointer to the canvas, which sends every mouse event to the canvas, so a click on
+  // Rekindle never reached the button (Sentinel 9433fff). Free the cursor while Foto is down; respawn re-locks it.
+  if (document.pointerLockElement) document.exitPointerLock?.();
   deadT = 0;
   deaths++;
   meter = 0;
