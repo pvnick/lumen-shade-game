@@ -190,17 +190,36 @@ const skyDome = createSkyDome(scene, texKit.tex.skyPano, windTimeRef);
 const skyU = skyDome.uniforms;
 
 // Particle systems
-const embers = new PSys(scene, 260, true, babylon.pxScale, windTimeRef, 'embers');
-const smoke = new PSys(scene, 220, false, babylon.pxScale, windTimeRef, 'smoke');
-const ambient = new PSys(scene, 420, true, babylon.pxScale, windTimeRef, 'ambient');
-const emberA = C(3.0, 1.4, 0.4);
-const emberB = C(0.8, 0.15, 0.05);
-const smokeA = C(0.42, 0.36, 0.48);
-const smokeB = C(0.16, 0.13, 0.2);
-const moteC = C(1.6, 1.3, 0.8);
+// Particle B ("warm and magical"): ~420 live particles on high (embers 100 + smoke 80 + motes 240), one shared soft-dot
+// texture, 3 draw calls (one per system). Phones ('mobile') and 'low' cap the motes at 200 / 150 and shorten + shrink the
+// smoke so overdraw stays moderate. Only caps and life/size multipliers change by tier; emission code and rand() use are the same.
+const embers = new PSys(scene, 100, true, babylon.pxScale, windTimeRef, 'embers');
+const smoke = new PSys(scene, 80, false, babylon.pxScale, windTimeRef, 'smoke');
+const ambient = new PSys(scene, 240, true, babylon.pxScale, windTimeRef, 'ambient');
+const PARTICLE_TIERS: Record<QualityTier, { embers: number; smoke: number; ambient: number; smokeLife: number; smokeSize: number; moteSize: number }> = {
+  high: { embers: 100, smoke: 80, ambient: 240, smokeLife: 1, smokeSize: 1.1, moteSize: 1.35 },
+  mobile: { embers: 70, smoke: 50, ambient: 200, smokeLife: 0.7, smokeSize: 0.9, moteSize: 1.3 },
+  low: { embers: 50, smoke: 36, ambient: 150, smokeLife: 0.55, smokeSize: 0.8, moteSize: 1.2 },
+};
+function applyParticleTier(q: QualityTier): void {
+  const t = PARTICLE_TIERS[q] || PARTICLE_TIERS.high;
+  embers.setTier(t.embers);
+  smoke.setTier(t.smoke, t.smokeLife, t.smokeSize);
+  ambient.setTier(t.ambient, 1, t.moteSize);
+}
+applyParticleTier(quality);
+// Warm gold and white everywhere; magenta only as a faint tinge in the death puff (deathSmokeA/B).
+const emberA = C(3.0, 2.1, 0.8);
+const emberB = C(1.0, 0.45, 0.12);
+const smokeA = C(0.52, 0.45, 0.4);
+const smokeB = C(0.2, 0.16, 0.14);
+const deathSmokeA = C(0.62, 0.46, 0.55);
+const deathSmokeB = C(0.26, 0.17, 0.23);
+const emberWhite = C(1.7, 1.55, 1.2);
+const moteC = C(1.7, 1.4, 0.8);
 const dawnMoteC = C(1.7, 1.45, 1.0);
-const ffC = [C(1.2, 2.6, 0.6), C(0.6, 2.4, 2.2), C(2.2, 1.6, 0.4)];
-const pollenC = [C(1.6, 1.1, 1.4), C(1.2, 1.1, 1.8), C(1.7, 1.5, 0.9), C(1.0, 1.6, 1.5)];
+const ffC = [C(2.4, 1.9, 0.7), C(2.0, 1.8, 1.2), C(2.2, 1.6, 0.5)];
+const pollenC = [C(1.8, 1.5, 0.9), C(1.7, 1.6, 1.2), C(1.7, 1.5, 0.9), C(1.6, 1.4, 1.0)];
 
 const creepPoints = createShadeCreepPoints(scene, babylon.pxScale, 64);
 const lampBeacon = createLampBeacon(scene, texKit.glowTex);
@@ -1136,8 +1155,8 @@ function emitCelebration(x: number, y: number, z: number): void {
   for (let i = 0; i < 120; i++) {
     const a = rand() * 6.28;
     const sp = rr(0.6, 4.2);
-    const c0 = i % 3 === 0 ? C(3.2, 2.6, 1.0) : i % 3 === 1 ? C(1.2, 3.0, 3.0) : C(3.0, 1.6, 2.4);
-    embers.emit(x, y + 0.9, z, Math.cos(a) * sp, rr(1.4, 5.2), Math.sin(a) * sp, rr(1.1, 2.6), 0.14, 0.02, 1, c0, C(1.4, 2.4, 2.8));
+    const c0 = i % 3 === 0 ? C(3.2, 2.6, 1.0) : i % 3 === 1 ? C(2.6, 2.4, 1.8) : C(3.0, 2.2, 0.9);
+    embers.emit(x, y + 0.9, z, Math.cos(a) * sp, rr(1.4, 5.2), Math.sin(a) * sp, rr(1.1, 2.6), 0.14, 0.02, 1, c0, emberWhite);
   }
 }
 
@@ -2028,7 +2047,7 @@ function die(cause?: string | boolean): void {
   for (let i = 0; i < 90; i++) {
     const a = rand() * 6.28;
     const s = rr(0.3, 1.4);
-    smoke.emit(P.pos.x + rr(-0.3, 0.3), P.pos.y + rr(0.2, 0.9), P.pos.z + rr(-0.3, 0.3), Math.cos(a) * s, rr(0.6, 2), Math.sin(a) * s, rr(1.5, 3), 0.25, 1.4, 0.55, smokeA, smokeB);
+    smoke.emit(P.pos.x + rr(-0.3, 0.3), P.pos.y + rr(0.2, 0.9), P.pos.z + rr(-0.3, 0.3), Math.cos(a) * s, rr(0.6, 2), Math.sin(a) * s, rr(1.5, 3), 0.25, 1.4, 0.55, deathSmokeA, deathSmokeB);
   }
   for (let i = 0; i < 70; i++) {
     const a = rand() * 6.28;
@@ -2284,6 +2303,7 @@ function setQuality(q: QualityTier): void {
   quality = q;
   try { localStorage.setItem('lumenQuality', q); } catch {}
   babylon.setQuality(q);
+  applyParticleTier(q);
   updateGrassQuality(q);
   applyMossSafety(W.group, q, texKit.tex);
   const qEl = $('qual');
@@ -2497,6 +2517,47 @@ function updateTelegraphs(dt: number): void {
 }
 
 // ---------------------------------------------------------------- Particles, HUD & Animation
+// Ember sparks beside lit spots: every lamp near Foto sheds a few slow gold sparks, and the First Bloom beam rains
+// them up its whole column. Uses its own tiny PRNG (mulberry32), never the shared seeded rand(), so the solver's and
+// the game's rand() sequence is untouched.
+let sparkSeed = 0x1f3a9c5;
+function sparkRand(): number {
+  sparkSeed = (sparkSeed + 0x6d2b79f5) | 0;
+  let t = Math.imul(sparkSeed ^ (sparkSeed >>> 15), 1 | sparkSeed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+const sparkAcc = new Map<object, number>();
+const sparkGold = C(2.8, 2.1, 0.8);
+const sparkWhite = C(1.9, 1.7, 1.2);
+function lampEmberSparks(dt: number): void {
+  if (state !== 'play' || !lamps.length || dt <= 0) return;
+  const goal = W.goal;
+  for (const l of lamps) {
+    const dx = l.pos.x - P.pos.x;
+    const dz = l.pos.z - P.pos.z;
+    const d2 = dx * dx + dz * dz;
+    const isGoal = !!goal && Math.abs(l.pos.x - goal.x) < 1 && Math.abs(l.pos.z - goal.z) < 1;
+    if (d2 > (isGoal ? 60 * 60 : 26 * 26)) continue;
+    // the First Bloom beam stays alive from far off; ordinary lamps only close up
+    const near = isGoal ? Math.min(1, 2.2 - Math.sqrt(d2) / 30) : Math.min(1, 1.6 - Math.sqrt(d2) / 16);
+    if (near <= 0) continue;
+    let acc = (sparkAcc.get(l) || 0) + dt * (isGoal ? 11 : 4.5) * near;
+    while (acc > 1) {
+      acc--;
+      const a = sparkRand() * 6.283;
+      const rad = (isGoal ? 0.5 : 0.3) + sparkRand() * (isGoal ? 1.3 : 0.7);
+      const lift = isGoal ? sparkRand() * 7 : sparkRand() * 0.6;
+      embers.emit(
+        l.pos.x + Math.cos(a) * rad, l.pos.y + 0.4 + lift, l.pos.z + Math.sin(a) * rad,
+        Math.cos(a) * 0.12, 0.35 + sparkRand() * 0.9, Math.sin(a) * 0.12,
+        1.3 + sparkRand() * 1.4, 0.05 + sparkRand() * 0.05, 0.015, 0.85,
+        sparkRand() < 0.7 ? sparkGold : sparkWhite, emberB
+      );
+    }
+    sparkAcc.set(l, acc);
+  }
+}
 let emberAcc = 0;
 let smokeAcc = 0;
 let ambAcc = 0;
@@ -2517,13 +2578,20 @@ function updateParticles(dt: number, sky: { dayAmt: number }): void {
       smoke.emit(c.x + Math.cos(a) * 0.2, c.y + rr(-0.25, 0.35), c.z + Math.sin(a) * 0.2, rr(-0.2, 0.2) + P.vel.x * 0.15, rr(0.4, 1.0), rr(-0.2, 0.2) + P.vel.z * 0.15, rr(1.4, 2.6), 0.25, rr(1.0, 1.7), 0.45 + 0.3 * shadeAmt, smokeA, smokeB);
     }
   }
+  lampEmberSparks(dt);
   embers.update(dt, 0.6, 0.8, 0.4);
   smoke.update(dt, 0.25, 0.6, 0.25);
 
   const night = 1 - sky.dayAmt;
   const l1Dawn = W.def?.id === 'v7-first-light' ? clamp(TUNE.dawnMotes, 0, 3) * sky.dayAmt : 0;
   ambAcc += dt * (quality === 'high' ? 60 : 25) * (1 + 0.9 * l1Dawn);
-  if (l1Dawn > 0) atmoMoteColor(dawnMoteC);
+  if (l1Dawn > 0) {
+    atmoMoteColor(dawnMoteC);
+    // B: keep the dawn motes gold-white whatever the act's preset tint is
+    dawnMoteC.r = dawnMoteC.r * 0.35 + 1.75 * 0.65;
+    dawnMoteC.g = dawnMoteC.g * 0.35 + 1.5 * 0.65;
+    dawnMoteC.b = dawnMoteC.b * 0.35 + 0.95 * 0.65;
+  }
   while (ambAcc > 1) {
     ambAcc--;
     const a = rand() * 6.28;
@@ -2546,7 +2614,7 @@ function updateParticles(dt: number, sky: { dayAmt: number }): void {
 
 // ---------------------------------------------------------------- Micro-feedback (overnight polish Slice 2, visual only)
 const fbWarmA = C(1.9, 1.5, 0.75), fbWarmB = C(1.2, 0.7, 0.3);
-const fbCoolA = C(0.95, 0.7, 1.7), fbCoolB = C(0.45, 0.25, 0.85);
+const fbCoolA = C(1.9, 1.7, 1.3), fbCoolB = C(1.0, 0.8, 0.5); // warm white (was violet): B keeps the palette gold and white
 const fbGoldA = C(2.0, 1.75, 0.9), fbGoldB = C(1.4, 1.0, 0.4);
 let fbPrevStatus: LightStatus | null = null;
 let fbPrevSw: number[] = [];
@@ -3371,7 +3439,7 @@ function update(dt: number): void {
           for (let k = 0; k < 22; k++) {
             const a = rand() * 6.28;
             const sp = rr(0.8, 3.2);
-            embers.emit(sm.x, sm.y, sm.z, Math.cos(a) * sp, rr(0.6, 2.8), Math.sin(a) * sp, rr(0.5, 1.1), 0.11, 0.02, 1, C(3.2, 2.7, 0.9), C(1.4, 2.8, 3.0));
+            embers.emit(sm.x, sm.y, sm.z, Math.cos(a) * sp, rr(0.6, 2.8), Math.sin(a) * sp, rr(0.5, 1.1), 0.11, 0.02, 1, C(3.2, 2.7, 0.9), emberWhite);
           }
           flashHint(`Sun-Mote gathered (+18% light · ${sunMotesCollected}/${W.sunMotes.length})`, 2.0);
           if (sunMotesCollected === 1) {
@@ -3396,7 +3464,7 @@ function update(dt: number): void {
       for (let k = 0; k < 28; k++) {
         const a = (k / 28) * Math.PI * 2;
         const sp = rr(2.2, 4.4);
-        embers.emit(P.pos.x, P.pos.y + 0.5, P.pos.z, Math.cos(a) * sp, rr(0.4, 1.8), Math.sin(a) * sp, rr(0.45, 0.85), 0.12, 0.02, 0.95, C(3.2, 2.5, 0.9), C(1.6, 2.2, 1.0));
+        embers.emit(P.pos.x, P.pos.y + 0.5, P.pos.z, Math.cos(a) * sp, rr(0.4, 1.8), Math.sin(a) * sp, rr(0.45, 0.85), 0.12, 0.02, 0.95, C(3.2, 2.5, 0.9), C(2.0, 1.8, 1.0));
       }
     }
     wasInLamp = !!lampNear;
@@ -3754,7 +3822,7 @@ function update(dt: number): void {
     if (celT > 0.25 && rand() < dt * 28) {
       const a = rand() * 6.28;
       const sp = rr(0.4, 2.2);
-      embers.emit(P.pos.x, P.pos.y + 0.9, P.pos.z, Math.cos(a) * sp, rr(1.2, 3.2), Math.sin(a) * sp, rr(0.7, 1.4), 0.11, 0.02, 0.95, C(3, 2.5, 1.1), C(1.2, 2.4, 2.8));
+      embers.emit(P.pos.x, P.pos.y + 0.9, P.pos.z, Math.cos(a) * sp, rr(1.2, 3.2), Math.sin(a) * sp, rr(0.7, 1.4), 0.11, 0.02, 0.95, C(3, 2.5, 1.1), emberWhite);
     }
   }
   const bloomExtra = Math.max(
@@ -4140,6 +4208,10 @@ const gameApi: any = {
   get toastVisible() { return !($('lvlToast')?.classList.contains('hidden') ?? true); },
   toggleFps,
   get fpsStats() { return { ...fpsStats }; },
+  /** live / cap per particle system (debug + capture) */
+  get particles() {
+    return { embers: [embers.live, embers.cap], smoke: [smoke.live, smoke.cap], ambient: [ambient.live, ambient.cap], total: embers.live + smoke.live + ambient.live };
+  },
   babylon,
 };
 

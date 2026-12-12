@@ -88,7 +88,13 @@ function softDotTexture(scene: Scene): RawTexture {
  * sprites, capped at the old 96 px on screen.
  */
 export class PSys {
+  /** allocated capacity (the high-tier cap) */
   readonly n: number;
+  /** live cap for the current quality tier (<= n) */
+  cap: number;
+  /** multiplies every emitted life / size (no rand involved), so low tiers get shorter, smaller puffs */
+  lifeScale = 1;
+  sizeScale = 1;
   i = 0;
   readonly ps: ParticleSystem;
   private seq = 0;
@@ -105,6 +111,7 @@ export class PSys {
     name = 'psys'
   ) {
     this.n = n;
+    this.cap = n;
     this.pxRef = pxRef;
     this.timeRef = timeRef;
     const ps = (this.ps = new ParticleSystem(name, n, scene));
@@ -145,8 +152,11 @@ export class PSys {
   ): void {
     const slot = this.i;
     this.i = (this.i + 1) % this.n;
+    life *= this.lifeScale;
+    s0 *= this.sizeScale;
+    s1 *= this.sizeScale;
     const parts = this.ps.particles;
-    if (parts.length + this.queue.length >= this.n) {
+    if (parts.length + this.queue.length >= this.cap) {
       // Full: replace the oldest particle, like the old ring buffer
       let oldest = -1;
       for (let k = 0; k < parts.length; k++) {
@@ -157,6 +167,24 @@ export class PSys {
     }
     this.queue.push({ x, y, z, vx, vy, vz, life, max: life, s0, s1, a0, c0, c1, slot, seq: this.seq++, live: false });
     this.ps.manualEmitCount = this.queue.length;
+  }
+
+  /** Quality tier: live-particle cap (clamped to the allocation) and life / size multipliers. Trims the oldest if over the new cap. */
+  setTier(cap: number, lifeScale = 1, sizeScale = 1): void {
+    this.cap = Math.max(1, Math.min(this.n, Math.floor(cap)));
+    this.lifeScale = lifeScale;
+    this.sizeScale = sizeScale;
+    const parts = this.ps.particles;
+    while (parts.length > this.cap) {
+      let oldest = 0;
+      for (let k = 1; k < parts.length; k++) if ((parts[k].metadata as PSysSpec).seq < (parts[oldest].metadata as PSysSpec).seq) oldest = k;
+      parts.splice(oldest, 1);
+    }
+  }
+
+  /** live particles (drawn + queued) */
+  get live(): number {
+    return this.ps.particles.length + this.queue.length;
   }
 
   update(dt: number, buoy = 0, drag = 0, wobble = 0): void {
