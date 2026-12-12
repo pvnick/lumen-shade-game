@@ -165,13 +165,6 @@ export const L1_ACTS_SPEC: Readonly<Record<string, ActBeatSpec>> = Object.freeze
   },
 });
 
-export const L1_ACTS_ALIAS = Object.freeze({
-  act1: L1_ACTS_SPEC.b1_dawn,
-  act2: L1_ACTS_SPEC.b3_quiet_rise,
-  act3: L1_ACTS_SPEC.b5_gaze_opens,
-  act3Relieved: L1_ACTS_SPEC.b6_relight_resolve,
-});
-
 function lerpHex(a: number, b: number, t: number): Color3 {
   return Color3.Lerp(hexToColor3(a), hexToColor3(b), clamp(t, 0, 1));
 }

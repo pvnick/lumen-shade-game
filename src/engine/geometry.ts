@@ -86,20 +86,6 @@ export function withColor(
   return vd;
 }
 
-export function fillColorVD(vd: VertexData, color: number | Color3): VertexData {
-  const col = color instanceof Color3 ? color : hexToColor3(color);
-  const count = (vd.positions?.length || 0) / 3;
-  const c = new Float32Array(count * 4);
-  for (let i = 0; i < count; i++) {
-    c[i * 4] = col.r;
-    c[i * 4 + 1] = col.g;
-    c[i * 4 + 2] = col.b;
-    c[i * 4 + 3] = 1;
-  }
-  vd.colors = c;
-  return vd;
-}
-
 /** Up-facing (0,1,0) normals for geometry that has none. */
 export function upNormalsVD(n: number): Float32Array {
   const nor = new Float32Array(n * 3);

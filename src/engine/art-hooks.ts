@@ -147,24 +147,3 @@ export function artFitGeo(
   return g;
 }
 
-export function tileArtAlong(
-  K: EngineKit,
-  ms: ArtModelSpec | string | null | undefined,
-  len: number,
-  size: [number, number, number | null] | null,
-  place: (mdl: TransformNode, k: number, n: number) => void
-): TransformNode[] {
-  if (!ms) return [];
-  const spec: ArtModelSpec = typeof ms === 'string' ? { node: ms } : ms;
-  const n = spec.section ? Math.max(1, Math.round(len / spec.section)) : 1;
-  const pieces: TransformNode[] = [];
-  for (let k = 0; k < n; k++) {
-    const slot: [number, number, number] | null =
-      size && size.length ? [size[0], size[1], size[2] != null ? size[2] : len / n] : null;
-    const mdl = artModel(K, spec, slot);
-    if (!mdl) return [];
-    place(mdl, k, n);
-    pieces.push(mdl);
-  }
-  return pieces;
-}

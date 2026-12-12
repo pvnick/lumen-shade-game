@@ -123,9 +123,6 @@ export function resetTune(): void {
 
 type TuneListener = (t: TuneValues) => void;
 const listeners: TuneListener[] = [];
-export function onTuneChange(f: TuneListener): void {
-  listeners.push(f);
-}
 export function notifyTune(): void {
   for (const f of listeners) f(TUNE);
 }

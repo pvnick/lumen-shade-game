@@ -50,5 +50,5 @@ __game.renderOnce();          // renders 1 frame for screenshot
 ## Verification
 
 ```bash
-node tests/playtest-hooks.mjs
+npm run test:l1   # scripts/test-l1-regression.mjs covers ?fast and ?norender (it replaced tests/playtest-hooks.mjs)
 ```

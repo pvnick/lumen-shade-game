@@ -12,11 +12,6 @@ export const SAMPLES: readonly [number, number, number][] = [
   [0, 0.9, 0],
 ];
 
-export const SAMPLES_FAST: readonly [number, number, number][] = [
-  [0, 0.55, 0],
-  [0, 0.9, 0],
-];
-
 export function rayBox(
   o: BoxCollider | BoxOccluder,
   ox: number,

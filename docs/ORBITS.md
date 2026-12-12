@@ -12,8 +12,8 @@ Level Designer specs a unique pattern per level (see `design/levels/v7/grounded/
 It is pure and deterministic: a pose is a function of `(t, switches)` only.
 
 Code: `game/orbits.js` (math), `game/movers.js` (motion type `sunorbit`, the inverse look, the anti-light),
-`game/main.js` (sky-shader uniforms `uAnti*` and the visibility ladder). Tests: `tests/orbits.mjs` (node) and
-`tests/orbit-sky.mjs` (browser).
+`game/main.js` (sky-shader uniforms `uAnti*` and the visibility ladder). Tests: Level 1's orbit, sky and anti-light checks run in
+`scripts/test-l1-regression.mjs`.
 
 ## Azimuth convention
 
@@ -89,7 +89,7 @@ as a top-level `orbit: { world, good, evil, eclipse }` that the engine copies in
 The top-level `orbit.eclipse: { sepDeg, swell, dim, lead }` turns each conjunction (the suns closer than `sepDeg`, good
 sun up) into a window of the existing eclipse rule.
 
-Equivalences, checked by `tests/orbits.mjs`:
+Equivalences (the old node unit check, `tests/orbits.mjs`, was retired because it could not start):
 
 - The built-in day arc is `LEGACY_GOOD_ORBIT = { period: 'day', mode: 'clamp', sweep: [0, 180], node: 0, tilt: 29.39 }`.
 - L1's Western Gaze (EVIL_MOTION keys) is `{ period: 20, mode: 'pingpong', sweep: [-34, 34], node: 180, tilt: 90, lat: 20,
@@ -156,7 +156,7 @@ The orbit drives Sound's L1 orbit-phase cues through two hooks in `game/audio-ho
 | `onMoverTelegraph('evil', dir, 2.75, 'gaze-pulse')` | Once, `suns.evil.telegraph.lead` (2.75 s) before an intensity rise 0→1, `full` only | Direction of the bad sun at the rise |
 | `onSundialMark(label, f)` | Once per crossing of each `def.marks[].f` | v7audio ticks (orrery-tick) only for `/ridge/i`. On L1 today that is East Ridge at f 0.52; it moves with LD's f 0.47 once v7.1.1 lands that data |
 
-The last values sent are on `__game.v7.orbit.anti.audio`. `tests/orbit-sky.mjs` checks the following:
+The last values sent are on `__game.v7.orbit.anti.audio`. `scripts/test-l1-regression.mjs` checks the following (it replaced `tests/orbit-sky.mjs`):
 - Act 1 sends only `faint`.
 - Act 2 sends only `smudge` and no gaze-pulse.
 - Act 3 sends `full`, with az inside 146–214 and at least one gaze-pulse.

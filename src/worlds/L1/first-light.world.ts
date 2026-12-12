@@ -512,38 +512,9 @@ function polishL1Lamps(K: EngineKit, w: WorldInstance, quality: string): void {
 // so the existing merged fx.umbralBand (veil 1.5, motes, violet-white rim — same path as hedgeS/hedgeN) draws the
 // new 6 x 5 m box and the leftover north-bank slab by the Sluice Bell goes away. 0 extra draw calls. Idempotent.
 export const DRIFT_HEDGE_V713 = Object.freeze({ x: -8.0, z: 180.5, w: 6.0, d: 5.0 });
-export function applyDriftHedgeV713(zones: any[]): any[] {
-  if (!zones || !zones.length) return zones || [];
-  return zones.map((z) => {
-    if (z.id !== 'driftHedgeW' || !z.shape || z.shape.type !== 'box') return z;
-    const s = z.shape;
-    const t = DRIFT_HEDGE_V713;
-    if (s.x === t.x && s.z === t.z && s.w === t.w && s.d === t.d) return z;
-    return { ...z, shape: { ...s, type: 'box', x: t.x, z: t.z, w: t.w, d: t.d } };
-  });
-}
 
 // v7.1.4 (design/levels af78c98, ART-L1.md): inject act3RidgeGate so the merged umbralBand can draw it
 // even if w.def still has a stale zone list. Idempotent. Also syncs driftCloudFront mech (veil already follows len).
-export const ACT3_RIDGE_GATE_V714 = Object.freeze({
-  id: 'act3RidgeGate',
-  kind: 'wall',
-  mech: 'static',
-  windows: [[0, 0.52]],
-  telegraph: { lead: 2.75 },
-  shape: { type: 'box', x: 0, z: 241, w: 24.0, d: 9.0 },
-});
-export const DRIFT_CLOUD_V714 = Object.freeze({
-  type: 'cloud',
-  axis: 'z',
-  from: 208,
-  dir: -1,
-  speed: 2.0,
-  len: 16,
-  period: 32,
-  phase: 22,
-  count: 1,
-});
 export function applyL1ArtV714(zones: any[]): any[] {
   // Umbral walls removed from Level 1 — return empty list when no zones are defined
   return Array.isArray(zones) ? zones.slice() : [];

@@ -777,6 +777,63 @@ try {
     check(errs.length === 0, `Suite 3 zero runtime errors (${errs.join(' | ')})`);
     await p.close();
   }
+  // ====================================================================
+  // SUITE 4: Mover rules ported from the retired tests/movers.mjs (evalMotion unit checks + pose determinism)
+  // ====================================================================
+  {
+    const p = await browser.newPage();
+    await p.setViewport({ width: 1280, height: 720 });
+    const errs = [];
+    p.on('pageerror', (e) => errs.push('pageerror: ' + e.message));
+    p.on('console', (m) => { if (m.type() === 'error') errs.push('console.error: ' + m.text()); });
+    await p.goto(url + '?fast&norender&autoplay&q=high&level=v7-first-light', { waitUntil: 'load', timeout: 60000 });
+    await p.waitForFunction('window.__game && window.__game.step && window.__game.renderOnce', { timeout: 30000 });
+
+    const mv = await p.evaluate(() => {
+      const G = __game;
+      G.hideCard();
+      const w = G.world, K = G.K;
+      // Determinism: a mover's pose at time t is a pure function of t (no state carried between evaluations)
+      const snap = (t) => {
+        K.setSunAt(t);
+        w.def.apply(w, K, t, true, w.sw);
+        return w.v7.movers.map((m) => ({ id: m.id, p: m.pose.p.slice(), yaw: m.pose.yaw, u: m.pose.u }));
+      };
+      const a = snap(12.3);
+      snap(47.8);
+      snap(99.1);
+      snap(0.5);
+      const b = snap(12.3);
+      const ev = G.v7.evalMotion;
+      const ctx = { day: 120, cycle: 150 };
+      const path = (mode, extra) => ({ type: 'path', points: [[0, 0, 0], [10, 0, 0]], period: 10, mode, ...(extra || {}) });
+      const orbit = { type: 'orbit', center: [1, 2, 3], radius: 5, axis: 'y', period: 20, dir: 1 };
+      return {
+        n: a.length,
+        identical: JSON.stringify(a) === JSON.stringify(b),
+        pLoop0: ev(path('loop'), 2.5, [], ctx),
+        pLoopWrap: ev(path('loop'), 12.5, [], ctx),
+        pPingMid: ev(path('pingpong'), 5, [], ctx),
+        pPingBack: ev(path('pingpong'), 7.5, [], ctx),
+        pOnceEnd: ev(path('once'), 15, [], ctx),
+        orb0: ev(orbit, 0, [], ctx),
+        orbQ: ev(orbit, 5, [], ctx),
+        keysClamp: ev({ type: 'keys', period: 10, unit: 's', mode: 'clamp', keys: [{ at: 0, p: [0, 0, 0], i: 0 }, { at: 4, p: [8, 0, 0], i: 1 }] }, 9, [], ctx),
+        trigOff: ev(path('loop', { trigger: { sw: 0, on: 1, rest: 0.2 } }), 5, [0], ctx),
+        trigOn: ev(path('loop', { trigger: { sw: 0, on: 1, rest: 0.2 } }), 5, [1], ctx),
+      };
+    });
+    const ap = (x, y, e = 1e-3) => Math.abs(x - y) <= e;
+    check(mv.n > 0 && mv.identical, `Mover poses at t=12.3 identical before/after other times (${mv.n} movers)`);
+    check(ap(mv.pLoop0.p[0], 2.5) && ap(mv.pLoopWrap.p[0], 2.5), 'evalMotion path loop wraps');
+    check(ap(mv.pPingMid.p[0], 10) && ap(mv.pPingBack.p[0], 5), 'evalMotion path pingpong reverses');
+    check(ap(mv.pOnceEnd.p[0], 10) && ap(mv.pOnceEnd.u, 1), 'evalMotion path once clamps at the end');
+    check(ap(mv.orb0.p[0], 6) && ap(mv.orb0.p[2], 3) && ap(mv.orbQ.p[0], 1) && ap(mv.orbQ.p[2], 8), 'evalMotion orbit positions');
+    check(ap(mv.keysClamp.p[0], 8) && ap(mv.keysClamp.i, 1), 'evalMotion keys clamp past the last key');
+    check(ap(mv.trigOff.p[0], 2) && ap(mv.trigOn.p[0], 5), 'evalMotion trigger holds rest pose vs active pose');
+    check(errs.length === 0, `Suite 4 zero runtime errors (${errs.join(' | ')})`);
+    await p.close();
+  }
 } finally {
   if (browser) await browser.close();
   srv.close();

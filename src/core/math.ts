@@ -9,9 +9,6 @@ export const smooth = (a: number, b: number, x: number): number => {
 
 // Deterministic Park-Miller LCG (exact parity with legacy seed = 20261130)
 let _seed = 20261130;
-export function resetSeed(s = 20261130): void {
-  _seed = s;
-}
 export function rand(): number {
   _seed = (_seed * 16807) % 2147483647;
   return (_seed - 1) / 2147483646;

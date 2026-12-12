@@ -1792,7 +1792,6 @@ export function buildTerrainMesh(
 }
 
 // Convenience alias matching legacy naming expectations
-export const buildGroundedTerrain = buildTerrainMesh;
 
 export function buildSkirtRing(
   scene: Scene,
