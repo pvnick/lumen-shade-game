@@ -60,7 +60,8 @@ export function createPhysicsEngine(deps: PhysicsDeps) {
 
   let camYaw = Math.PI;
   let camPitch = 0.22;
-  let camDist = 7;
+  // Default follow distance. Was 7 (camera height above Foto = sin(pitch) * dist, so height scales with it at the same angle); widened ~17% to 8.2.
+  let camDist = 8.2;
   let curFovDeg = 60;
   let driveYaw: number | null = null;
   let nudgeT = 0;
@@ -526,7 +527,9 @@ export function createPhysicsEngine(deps: PhysicsDeps) {
       Math.sin(camPitch),
       Math.cos(camYaw) * Math.cos(camPitch)
     );
-    let dist = camDist;
+    // Phones in portrait see far less sideways at the same vertical FOV, and the HUD takes the top: pull back up to 12% more as the aspect drops toward 0.5.
+    const aspect = camera.getEngine().getAspectRatio(camera);
+    let dist = camDist * (aspect < 1 ? 1 + 0.12 * clamp((1 - aspect) / 0.5, 0, 1) : 1);
     const celAmt = !deps.capture && celT > 0 ? Math.sin(clamp(celT / 1.6, 0, 1) * Math.PI) : 0;
     const horizSpd = Math.hypot(P.vel.x, P.vel.z);
     const wantFov = 60 + clamp((horizSpd - 6.0) * 0.75, 0, 4.5);
