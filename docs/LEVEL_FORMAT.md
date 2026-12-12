@@ -166,6 +166,39 @@ carried verbatim from the old L1.json. **Not gameplay**: changing it moves dress
   decisions over a grid of places, times and switch states, and the meter drain rule per status.
 - `node scripts/compare-l1-dumps.mjs <before> <after>`: every JSON byte-identical, every height array bit-identical.
 
+## No-softlock check (reachable states)
+
+`npm run verify` runs `scripts/solver-l1.mjs`: Beatable and Rushing Fails are single solver runs; No Softlocks uses the
+reachable-state checker (`src/core/reachability.ts`, `__game.reach`). `--legacy-softlock` runs the old enumeration
+(checkpoint x every switch state along the plan x 3 fixed sun phases) for comparison.
+
+1. **Reachable states**: BFS over (segment Foto stands in, switch state) from (0, `swInit`), over the data alone: Foto
+   can use any anchor `act` in its segment and cross a gate line either way while that gate is open (its `solverNeeds`),
+   so switches turned off behind Foto (toggles, `set v: 0`) are followed. Segments are cut along z at the gate lines,
+   which the gate barriers span (the gate-bypass check proves nothing crosses a closed one). Level 1: 16 distinct
+   switch states, 40 (segment, state) pairs (Foto can open a gate, set switches past it and walk back), not 2^7.
+2. **Per trial, chained at sanctuaries**: from each checkpoint (start and every Golden Lamp) the search must reach the
+   first lamp past the next gate (the goal for the last segment) alive. Lamps refill Foto and let him wait out any
+   phase, and every arrival state there is a reachable state of that segment, which is checked from that lamp, so all
+   legs passing chains to "the goal is reachable from everywhere". Cutting at lamps rather than at the gate keeps the
+   meter honest across a gate.
+3. **Symmetry pruning**: in the solver's model switches only act through gated edges when `swAffectsLight` is off (if
+   it is on, pruning is disabled). States that agree on the switches of the gates a leg must cross, plus any earlier
+   gate whose switches vary in that segment, are interchangeable: one representative per class.
+4. **Sun-window buckets**: start times come from the level's orbits through the same orbit code the game runs
+   (`orbits-data.ts skyAt` -> `evalBinarySuns`; the Anti-Sun via the game's spatial wave test
+   `evalAntiWaveAt(pose, x, z) > suns.evil.threshold` at the checkpoint): in each third of the day, the first moment a
+   sun-lit and an Anti-Sun-dominant window is open (windows spanning into a third count), plus dawn, late dusk
+   (15 s before nightfall) and nightfall, deduped within 1 s.
+
+Fail-closed checks: gates sharing a barrier line, a gate nav pair that does not straddle its line, a segment that is
+never reached, and a search that hits `maxExpansions` (tagged in the failure) all fail the check.
+
+Known limits: segments are 1-D (z) cuts, fine while gate barriers span the valley. Non-binary orbits still use the
+valley-wide approximation in `skyAt` (no `suns.evil.window`). The solver itself simulates the binary suns at the
+spawn's valley progress (`binaryProgress()` reads the player's z, which the solver does not move), so it never
+models the later acts' orbit blends; the buckets use the game's orbit at each checkpoint. This predates Commit B.
+
 ## Design note: exporting the puzzle to an SMT solver (not built)
 
 The data is shaped so the finishability question can be exported as constraints for an SMT solver such as Z3:

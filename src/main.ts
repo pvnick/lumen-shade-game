@@ -53,7 +53,8 @@ import { attachV7, resolveLevelParam, mazeWalls, evalMotion, makeExpAt } from '.
 import { V7_LEVELS } from './worlds/levels-v7.js';
 import { TUNE, TUNE_DEFAULTS, evilStageMul, evilStageAt } from './core/tune.js';
 import { activateLevelPhysics, activePhysics } from './levels/physics.js';
-import { runHook, swSnapshot } from './levels/define.js';
+import { levelResolved, runHook, swSnapshot } from './levels/define.js';
+import { checkSoftlocksReachable, type Checkpoint } from './core/reachability.js';
 import { atmoMoteColor, EVIL_STAGE_CUE } from './worlds/L1/atmosphere.js';
 import { applyLevelVariant, activeVariantId } from './core/preview.js';
 import { playIntro, preloadIntro, preloadState, isIntroPlaying, introSeen, markIntroSeen, introDebug, INTRO_SEEN_KEY, pickIntroVariant, holdBackgroundFetches, releaseBackgroundFetches, inputShielded } from './ui/cutscene.js';
@@ -4101,6 +4102,15 @@ const gameApi: any = {
     if (W.id !== i) enterWorld(i, { noCard: true });
     hideCard();
     return solveLevel(K, W, opts || {});
+  },
+  // No-softlock check over reachable states, per trial, in sun-window buckets (src/core/reachability.ts)
+  reach: (i: number, checkpoints: Checkpoint[]) => {
+    if (W.id !== i) enterWorld(i, { noCard: true });
+    hideCard();
+    const R = levelResolved(W.def?.id);
+    if (!R) return null;
+    const sky = { day: W.day, startF: W.startF, sun: R.sun, anti: R.antiSun };
+    return checkSoftlocksReachable(W, R.spec.data, sky, checkpoints, (o) => solveLevel(K, W, o));
   },
   naive: (i: number) => {
     if (W.id !== i) enterWorld(i, { noCard: true });

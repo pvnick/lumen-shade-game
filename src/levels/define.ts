@@ -14,6 +14,7 @@ import { compileOrbit, type CompiledOrbit, type CustomOrbitFn, type OrbitInput }
 import { registerLevelPhysics, resolvePhysics, rulesOf, type LevelPhysics, type LevelPhysicsInput } from './physics.js';
 
 const hooksById = new Map<string, LevelHooks>();
+const resolvedById = new Map<string, ResolvedLevel>();
 
 /** Read-only view a hook gets: where things are, never a way to change switches or gates. */
 export interface HookCtx {
@@ -100,7 +101,7 @@ export function resolveLevel<B extends Record<string, unknown>>(spec: LevelSpec<
   registerLevelPhysics(L.id, physics);
   if (spec.hooks) hooksById.set(L.id, spec.hooks);
   else hooksById.delete(L.id);
-  return {
+  const out: ResolvedLevel<B> = {
     spec,
     heights: spec.heights.rows.flat().map((n) => n / 1000),
     physics,
@@ -110,6 +111,13 @@ export function resolveLevel<B extends Record<string, unknown>>(spec: LevelSpec<
     antiSun,
     suns,
   };
+  resolvedById.set(L.id, out as unknown as ResolvedLevel);
+  return out;
+}
+
+/** The resolved level for a level id (null for levels without a level folder). */
+export function levelResolved(levelId: string | undefined): ResolvedLevel | null {
+  return (levelId && resolvedById.get(levelId)) || null;
 }
 
 /** Flavour hooks for a level id (empty when it has none). */

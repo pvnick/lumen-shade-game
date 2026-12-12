@@ -18,6 +18,8 @@ export interface SolveOptions {
   start?: number;
   sw0?: number[];
   m0?: number;
+  /** node to reach (default nav.goal); the per-trial reachability check targets a segment exit */
+  goal?: number;
 }
 
 export interface SolveStep {
@@ -77,6 +79,7 @@ export function solveLevel(K: EngineKit, w: WorldInstance, opts: SolveOptions = 
   const maxExp = opts.maxExpansions ?? 600000;
   const FLOOR = opts.margin ?? 0.5;
   const BAN = new Set(opts.ban || []);
+  const GOAL = opts.goal ?? nav.goal;
   const p = K.V3();
   const swKey = (sw: number[]) => sw.join('');
   const keyDep = !!def.swAffectsLight;
@@ -354,7 +357,7 @@ export function solveLevel(K: EngineKit, w: WorldInstance, opts: SolveOptions = 
     const l = pop();
     if (l.dead) continue;
     exp++;
-    if (l.node === nav.goal) {
+    if (l.node === GOAL) {
       found = l;
       break;
     }

@@ -2,7 +2,7 @@
 // used by the game (compiled into the engine's suns data), the validator (sanity + per-trial sun windows) and the
 // solver's sun-window buckets. Named behaviours (binaryAuto, westernGaze) are presets that expand to these params.
 // Sky convention (as src/core/orbits.ts): azimuth degrees, 0 = east (+X), 90 = north (+Z), 180 = west (-X).
-import { evalBinarySuns, type BinaryOrbitOpts } from '../core/orbits.js';
+import { evalAntiWaveAt, evalBinarySuns, type BinaryOrbitOpts } from '../core/orbits.js';
 
 export type OrbitEasing = 'linear' | 'smooth';
 export type OrbitMode = 'pingpong' | 'loop';
@@ -276,12 +276,25 @@ export interface SkyContext {
 }
 
 /** Both bodies at level time t, for a player at valley progress 0..1 (binary auto pattern), by the game's own math. */
-export function skyAt(ctx: SkyContext, t: number, progress: number): SkyAt {
+export interface SkyPlace {
+  /** local valley coordinates of the place (level origin removed) */
+  lx: number;
+  lz: number;
+  /** the level's suns.evil.threshold */
+  threshold: number;
+}
+
+/**
+ * When `at` is given (binary orbits), Anti-Sun dominance is the game's own spatial test at that place
+ * (src/v7/movers.ts evilAt: evalAntiWaveAt(pose, lx, lz) > suns.evil.threshold, only by day); without it, the
+ * valley-wide antiShade > 0.25 approximation used by the validator.
+ */
+export function skyAt(ctx: SkyContext, t: number, progress: number, at?: SkyPlace): SkyAt {
   if (ctx.sun.binary) {
     const b = ctx.sun.binary;
     const pose = evalBinarySuns(t, ctx.day, b.period, ctx.startF, b.pattern, progress, b.opts);
     const sunEl = elOf(pose.sun);
-    const antiDominant = pose.antiShade > 0.25;
+    const antiDominant = at ? t < ctx.day && evalAntiWaveAt(pose, at.lx, at.lz) > at.threshold : pose.antiShade > 0.25;
     return { sunEl, sunLit: sunEl > 0 && !antiDominant && t < ctx.day, antiEl: elOf(pose.anti), antiDominant };
   }
   const s = keysAt(ctx.sun.motion!, cycleU(ctx.sun.motion!, t));
@@ -313,11 +326,11 @@ export function maxElevation(c: CompiledOrbit, day: number, startF: number): num
 }
 
 /** Sorted [start, end) second intervals within the day where pred holds, sampled every dt. */
-export function windows(ctx: SkyContext, progress: number, pred: (s: SkyAt) => boolean, dt = 0.25): [number, number][] {
+export function windows(ctx: SkyContext, progress: number, pred: (s: SkyAt) => boolean, dt = 0.25, at?: SkyPlace): [number, number][] {
   const out: [number, number][] = [];
   let open = -1;
   for (let t = 0; t <= ctx.day; t += dt) {
-    const on = t < ctx.day && pred(skyAt(ctx, t, progress));
+    const on = t < ctx.day && pred(skyAt(ctx, t, progress, at));
     if (on && open < 0) open = t;
     if (!on && open >= 0) {
       out.push([open, t]);
