@@ -1,4 +1,4 @@
-// Level file schema (Zod 4, imported as zod/v4: its types infer correctly with this repo's strictNullChecks: false). One source of truth for the shape of levels/<level>/level.json, heights.json and
+// Level file schema (Zod's v4 API via the zod/v4 subpath of zod 3.25, imported as zod/v4: its types infer correctly with this repo's strictNullChecks: false). One source of truth for the shape of levels/<level>/level.json, heights.json and
 // variants.json: the TypeScript types below are inferred from these schemas, and scripts/validate-levels.mjs
 // (run by npm run verify) checks every level folder against them plus the cross-reference rules in
 // checkLevelRefs(). The game bundle imports only the inferred types (type-only), so Zod never ships to players.
@@ -19,8 +19,8 @@ export const TerrainSchema = z
     origin: V2,
     size: V2,
     res: num.positive(),
-    nX: int.positive(),
-    nZ: int.positive(),
+    nX: int.min(2),
+    nZ: int.min(2),
     /** file name of the exact height grid, relative to the level folder */
     heights: z.string().regex(/^[\w.-]+\.json$/),
     surface: z.string(),
@@ -36,8 +36,8 @@ export const TerrainSchema = z
 export const HeightsSchema = z
   .object({
     unit: z.literal(0.001),
-    nX: int.positive(),
-    nZ: int.positive(),
+    nX: int.min(2),
+    nZ: int.min(2),
     rows: z.array(z.array(int.min(-100000).max(100000))),
   })
   .strict()
@@ -113,7 +113,7 @@ const Mover = z
 // ---------------------------------------------------------------- suns (evil-sun motion is a named behaviour)
 /** Named behaviour "westernGaze": the counter-sun's pendulum low over the western horizon (resolved in src/levels/behaviours.ts). */
 const WesternGaze = z
-  .object({ behaviour: z.literal('westernGaze'), period: num.positive(), elevationDeg: num, swingDeg: num, unlitLeg: num.min(0).max(1) })
+  .object({ behaviour: z.literal('westernGaze'), period: num.positive(), elevationDeg: num, swingDeg: num, unlitLeg: num.min(0.01).max(1) })
   .strict();
 const Suns = z
   .object({
@@ -168,7 +168,7 @@ const Trigger = z
   .strict();
 
 // ---------------------------------------------------------------- interactables (named behaviours) and trials
-/** Named behaviour "sluiceBell": rings, sets sw, and names the pair switch in its line (src/worlds/levels-v7.ts). */
+/** Named behaviour "sluiceBell": rings, sets sw, and names the pair switch in its line (src/worlds/L1/l1-bell.ts). */
 const Interactable = z
   .object({ id: z.string(), behaviour: z.literal('sluiceBell'), x: num, z: num, r: num.positive(), sw: swIdx, pairSw: swIdx })
   .strict();
@@ -274,7 +274,7 @@ export const LevelSchema = z
     drainMul: num.positive(),
     rules: Rules,
     /** theme id resolved in code (e.g. "first-light" -> L1_THEME) */
-    theme: z.string(),
+    theme: z.enum(['first-light']),
     /** one entry per puzzle switch; swInit starts them all at 0 */
     switches: z.array(z.object({ sw: swIdx, name: z.string() }).strict()).min(1),
     terrain: TerrainSchema,
@@ -344,8 +344,11 @@ export function checkLevelRefs(L: LevelFile, H: HeightsFile | null): string[] {
   dup('wall id', L.walls.map((w) => w.id));
   dup('trigger id', L.triggers.map((t) => t.id));
   dup('event id', L.events.map((e) => e.id));
+  dup('trigger/event id (the trigger runner keeps one fired set for both)', [...L.triggers.map((t) => t.id), ...L.events.map((e) => e.id)]);
   dup('lamp name', [L.startLamp.name, ...L.lamps.map((l) => l.name)]);
   dup('trial id', L.trials.map((t) => t.id));
+  if (L.terrain.heights !== 'heights.json') out.push('terrain.heights must be "heights.json" (src/levels/first-light.ts imports that file)');
+  for (const it of L.interactables) if (it.sw === it.pairSw) out.push('interactable ' + it.id + ': sw and pairSw must differ');
   const goals = L.lamps.filter((l) => l.goal);
   if (goals.length !== 1) out.push('exactly one lamp must have goal: true (found ' + goals.length + ')');
   for (const m of L.movers) {

@@ -10,11 +10,11 @@ authoritative**: do not copy it back in. Edit the level folder, then run `npm ru
 | `heights.json` | The exact terrain height grid: `rows[z][x]`, `nZ` rows of `nX` integers, in steps of 0.001 m (`"unit": 0.001`). |
 | `variants.json` | Preview `?variant=a|b|c` slots: small overrides of `day`, `night`, `startF` and `rules`. |
 
-Schema: `src/levels/schema.ts` (Zod 4, imported as `zod/v4`). The TypeScript types (`LevelFile`, `HeightsFile`,
-`VariantsFile`) are inferred from it. `scripts/validate-levels.mjs` (`npm run check:levels`, and the first step of
+Schema: `src/levels/schema.ts` (Zod's v4 API, imported as `zod/v4` from zod 3.25). The TypeScript types (`LevelFile`, `HeightsFile`,
+`VariantsFile`) are inferred from it. `scripts/validate-levels.mjs` (`npm run check:levels`, and the step right after the branch guard in
 `npm run verify`) checks every `levels/*/level.json` folder against the schema and the cross-reference rules in
 `checkLevelRefs()`: switch indices in range, unique ids, mirror targets in the same trial, trial gates that are
-movers, one goal lamp, and a heights grid that matches the terrain size. Objects are strict, so a misspelt key fails.
+movers, one goal lamp, and a heights grid that matches the terrain size. Objects are strict, so a misspelt key fails (except the free-form dressing `acts`, `zones` and `waterEdges`).
 The game imports the JSON with type-only schema imports, so Zod is not in the player bundle.
 
 ## Heights

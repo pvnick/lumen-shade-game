@@ -34,7 +34,7 @@ This handbook defines the architecture, module map, non-negotiable invariants, a
 | `src/v7/movers.ts` | Moving walls, gates, and drifting clouds (`evalMotion`, `attachV7`, `makeExpAt`). |
 | `src/v7/v7fx.ts` | Visual FX & `EvilTintMaterialPlugin` (ground shade field texture sampling, cloud shadows via `v7cloudOnly`, Anti-Sun wavefront tinting, Searing Burn scorch veins, lamp ward cutouts, Counter-Sun sky visuals). |
 | `src/v7/terrain.ts`, `triggers.ts`, `zones.ts` | Heightmap terrain collision/queries (`groundAt`, `normalAt`, `inBounds`), tutorial triggers/events, zone evaluation. |
-| `src/worlds/levels-v7.ts` | Level 1 (`L1_FIRST_LIGHT`) definition: rules, switches (`sw[0..6]`), walls, movers/clouds, lamps, `L1_TRIALS` optical trials, triggers, and `w.nav` navigation graph. |
+| `src/worlds/levels-v7.ts` | Level 1 (`L1_FIRST_LIGHT`) code: builds the def from `levels/first-light/level.json` (rules, switches, walls, movers, lamps, trials and triggers live there), the gate-line barriers, the tick, and the `w.nav` navigation graph. |
 | `src/worlds/L1/first-light.world.ts` | Level 1 art assembly: 5-surface splat terrain, sculpted ThinInstanced 3D oaks & pink-flowering bushes, cottages/rocks/props, `w.shadeCasters` & `w.occ` registration, Sun-Motes, and stream/First Bloom visuals. |
 | `src/worlds/L1/acts.ts` | Act lighting mood transitions. |
 | `levels/first-light/` | Level 1 data: `level.json`, exact `heights.json`, preview `variants.json`. The only source of truth (the design repo's L1.json is not). Schema `src/levels/schema.ts`; see `docs/LEVEL_FORMAT.md`. |
