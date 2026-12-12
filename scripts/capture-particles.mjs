@@ -23,11 +23,18 @@ await new Promise((r) => srv.listen(0, '127.0.0.1', r));
 const url = remote || 'http://127.0.0.1:' + srv.address().port + '/';
 const browser = await launch('particles');
 const errs = []; const bad = []; const stats = {};
-const SPOTS = [
+// fromGoal: Foto stands that many metres south of the First Bloom goal, looking north at its beam
+const ALL_SPOTS = [
   { id: '1-start', z: 4, f: 0.08, warm: 300, after: 0 },
   { id: '2-beam', z: 228, f: 0.1, warm: 300, after: 0 },
   { id: '3-death', z: 10, f: 0.4, warm: 120, after: 15, die: true },
+  { id: 'beam-006', fromGoal: 6, f: 0.1, warm: 240, after: 0 },
+  { id: 'beam-042', fromGoal: 42, f: 0.1, warm: 240, after: 0 },
+  { id: 'beam-117', fromGoal: 117, f: 0.1, warm: 240, after: 0 },
+  { id: 'beam-244', fromGoal: 244, f: 0.1, warm: 240, after: 0 },
 ];
+const only = arg('only', '');
+const SPOTS = only ? ALL_SPOTS.filter((s) => only.split(',').includes(s.id)) : ALL_SPOTS.slice(0, 3);
 try {
   const page = await browser.newPage();
   page.on('pageerror', (e) => errs.push(e.message));
@@ -41,8 +48,10 @@ try {
     await page.evaluate((s) => {
       const G = window.__game, W = G.world, [OX, OZ] = W.def.origin;
       document.querySelectorAll('#trigPrompt').forEach((e) => e.classList.add('hidden'));
-      G.teleport(OX, G.groundAt(OX, OZ + s.z) + 0.05, OZ + s.z);
-      G.P.vel.set(0, 0, 0); G.P.face = 0; G.yaw = Math.PI; G.pitch = 0.2; G.dist = 7;
+      const gz = s.fromGoal != null ? W.goal.z - s.fromGoal : OZ + s.z;
+      const gx = s.fromGoal != null ? W.goal.x : OX;
+      G.teleport(gx, G.groundAt(gx, gz) + 0.05, gz);
+      G.P.vel.set(0, 0, 0); G.P.face = 0; G.yaw = Math.PI; G.pitch = 0.2; G.dist = s.dist;
       G.setTime(s.f); G.meter = 100;
       const run = (n) => { for (let i = 0; i < n; i += 3) { G.frame(Math.min(3, n - i), false); G.frame(0, true); } };
       run(s.warm);
@@ -51,7 +60,7 @@ try {
       if (s.die) { G.die('shade'); run(s.after); }
       const dd = document.getElementById('dead'); if (dd) dd.style.display = 'none';
       G.frame(1, true);
-    }, s);
+    }, { ...s, dist: Number(arg('dist', '8.2')) });
     await new Promise((r) => setTimeout(r, 300));
     stats[s.id] = await page.evaluate(() => { const G = window.__game; const i = G.info(); return { calls: i.calls, tris: i.tris, particles: G.particles || null, q: G.quality }; });
     await page.screenshot({ path: path.join(out, prefix + '-' + s.id + '.png'), type: 'png' });
