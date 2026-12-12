@@ -24,6 +24,7 @@ import { hexToLinearColor3 } from '../../core/math.js';
 import type { EngineKit, WorldInstance } from '../../types/index.js';
 import { buildOakTreeInstances, buildPinkBushInstances, type FloraPlacement } from '../flora.js';
 import { NORTH_VISTA_WEBP, SOUTH_VISTA_WEBP } from './l1-ends-art.js';
+import { buildTempleHorizon } from './temple-horizon.js';
 
 type GAt = (lx: number, lz: number) => number;
 const HAZE = 0xf3e2bd; // Golden Dew dawn haze (close to the preset fog 0xf2dcaa, a touch paler)
@@ -249,6 +250,10 @@ export function buildL1EndDressing(K: EngineKit, w: WorldInstance, origin: { OX:
   const scene = K.scene;
   const group = new TransformNode('L1EndDressing', scene);
   group.parent = w.group;
+  // Temple of Light: painted backdrop card on the far horizon (see temple-horizon.ts)
+  const templeCard = buildTempleHorizon(scene, group);
+  const templeObs = scene.onBeforeRenderObservable.add(() => templeCard.update());
+  group.onDisposeObservable.add(() => scene.onBeforeRenderObservable.remove(templeObs));
   const hazeC = hexToLinearColor3(HAZE);
   const gy = (x: number, z: number) => gAt(x, z);
   const gyW = (x: number, z: number) => gAt(x - OX, Math.max(-6, Math.min(z - OZ, 262)));
