@@ -6,7 +6,8 @@ import path from 'node:path';
 import { gameDir, launch } from './lib-browser.mjs';
 
 const arg = (k, d = null) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : d; };
-const mainJs = path.resolve(arg('main'));
+const remote = arg('url', '');
+const mainJs = remote ? '' : path.resolve(arg('main'));
 const out = path.resolve(arg('out', '/tmp/particles'));
 const prefix = arg('prefix', 'shot');
 const q = arg('q', 'high');
@@ -19,7 +20,7 @@ const srv = http.createServer((req, res) => {
   fs.readFile(full, (e, d) => { if (e) { res.writeHead(404); res.end(); return; } res.writeHead(200, { 'content-type': MIME[path.extname(full)] || 'application/octet-stream' }); res.end(d); });
 });
 await new Promise((r) => srv.listen(0, '127.0.0.1', r));
-const url = 'http://127.0.0.1:' + srv.address().port + '/';
+const url = remote || 'http://127.0.0.1:' + srv.address().port + '/';
 const browser = await launch('particles');
 const errs = []; const bad = []; const stats = {};
 const SPOTS = [
