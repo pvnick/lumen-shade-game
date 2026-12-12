@@ -113,20 +113,16 @@ export async function loadFoto(
   }
 
   const groups: Record<string, AnimationGroup> = {};
-  const weights: Record<string, number> = {};
-  const fadeRates: Record<string, number> = {};
   const clips: string[] = [];
 
   for (const ag of container.animationGroups) {
     ag.stop();
-    ag.enableBlending = false;
     groups[ag.name] = ag;
-    weights[ag.name] = 0;
-    fadeRates[ag.name] = 0;
     clips.push(ag.name);
   }
 
   let currentName: string | null = null;
+  let fadeSec = 0;
 
   const api: FotoController = {
     root,
@@ -140,19 +136,12 @@ export async function loadFoto(
       if (!next) return;
       next.speedRatio = timeScale;
       if (currentName === name) return;
-
-      const fadeRate = fade > 1e-4 ? 1 / fade : 100;
-      for (const k of Object.keys(groups)) {
-        if (k === name) continue;
-        if (groups[k].isPlaying) fadeRates[k] = -fadeRate;
-      }
-
-      const loop = !ONCE.has(name);
-      next.reset();
-      next.start(loop, timeScale);
-      next.setWeightForAllAnimatables(fade > 1e-4 ? 0.01 : 1.0);
-      weights[name] = fade > 1e-4 ? 0.01 : 1.0;
-      fadeRates[name] = fadeRate;
+      // Babylon's built-in blending: the new clip fades in from the current pose over fade seconds
+      for (const k of clips) if (groups[k].isPlaying) groups[k].stop();
+      fadeSec = fade > 1e-4 ? fade : 0;
+      next.enableBlending = fadeSec > 0;
+      next.blendingSpeed = fadeSec > 0 ? 1 / (60 * fadeSec) : 1;
+      next.start(!ONCE.has(name), timeScale);
       currentName = name;
     },
     get current() {
@@ -173,22 +162,8 @@ export async function loadFoto(
       }
     },
     update(dt: number) {
-      // Advance animation groups deterministically via manual frame stepping or weight blending
-      for (const name of clips) {
-        const ag = groups[name];
-        const rate = fadeRates[name];
-        if (!ag.isPlaying && rate === 0) continue;
-        if (rate !== 0) {
-          weights[name] = clamp(weights[name] + rate * dt, 0, 1);
-          ag.setWeightForAllAnimatables(weights[name]);
-          if (weights[name] <= 0 && rate < 0) {
-            ag.stop();
-            fadeRates[name] = 0;
-          } else if (weights[name] >= 1 && rate > 0) {
-            fadeRates[name] = 0;
-          }
-        }
-      }
+      // blendingSpeed is per rendered frame; dt / fade keeps the crossfade seconds-based at any frame rate
+      if (currentName && fadeSec > 0) groups[currentName].blendingSpeed = Math.max(dt, 1e-4) / fadeSec;
     },
   };
 
