@@ -59,6 +59,10 @@ interface PSysSpec {
   s0: number; s1: number; a0: number;
   c0: Color3; c1: Color3;
   slot: number; seq: number; live: boolean;
+  /** smallest on-screen size in px (0 = none), so far-off sparks stay visible */
+  minPx: number;
+  /** kept when the system is full: the oldest non-kept particle is replaced first */
+  keep: boolean;
 }
 
 const softDots = new WeakMap<Scene, RawTexture>();
@@ -148,7 +152,9 @@ export class PSys {
     s1: number,
     a0: number,
     c0: Color3,
-    c1: Color3 = c0
+    c1: Color3 = c0,
+    minPx = 0,
+    keep = false
   ): void {
     const slot = this.i;
     this.i = (this.i + 1) % this.n;
@@ -157,15 +163,19 @@ export class PSys {
     s1 *= this.sizeScale;
     const parts = this.ps.particles;
     if (parts.length + this.queue.length >= this.cap) {
-      // Full: replace the oldest particle, like the old ring buffer
+      // Full: replace the oldest particle, like the old ring buffer (oldest non-kept one first)
       let oldest = -1;
+      let oldestFree = -1;
       for (let k = 0; k < parts.length; k++) {
-        if (oldest < 0 || (parts[k].metadata as PSysSpec).seq < (parts[oldest].metadata as PSysSpec).seq) oldest = k;
+        const m = parts[k].metadata as PSysSpec;
+        if (oldest < 0 || m.seq < (parts[oldest].metadata as PSysSpec).seq) oldest = k;
+        if (!m.keep && (oldestFree < 0 || m.seq < (parts[oldestFree].metadata as PSysSpec).seq)) oldestFree = k;
       }
+      if (oldestFree >= 0) oldest = oldestFree;
       if (oldest >= 0) parts.splice(oldest, 1);
       else this.queue.shift();
     }
-    this.queue.push({ x, y, z, vx, vy, vz, life, max: life, s0, s1, a0, c0, c1, slot, seq: this.seq++, live: false });
+    this.queue.push({ x, y, z, vx, vy, vz, life, max: life, s0, s1, a0, c0, c1, slot, seq: this.seq++, live: false, minPx, keep });
     this.ps.manualEmitCount = this.queue.length;
   }
 
@@ -212,7 +222,9 @@ export class PSys {
       pos.y += v.y * dt;
       pos.z += (v.z + Math.cos(t0 * 1.7 + s.slot) * wobble) * dt;
       const dist = vm ? Math.max(Math.abs(vm[2] * pos.x + vm[6] * pos.y + vm[10] * pos.z + vm[14]), 0.1) : 1;
-      p.size = Math.min(lerp(s.s0, s.s1, t), maxPx * dist);
+      let size = lerp(s.s0, s.s1, t);
+      if (s.minPx > 0) size = Math.max(size, (s.minPx * dist) / Math.max(this.pxRef.value, 1e-6));
+      p.size = Math.min(size, maxPx * dist);
       p.angle = 0;
       p.scale.set(1, 1);
       p.color.set(
@@ -234,9 +246,10 @@ export function createShadeCreepPoints(scene: Scene, pxRef: { value: number }, m
   const alpha = new Float32Array(maxPts);
   const col = new Float32Array(maxPts * 3);
   for (let i = 0; i < maxPts; i++) {
-    col[i * 3] = 0xb4 / 255;
-    col[i * 3 + 1] = 0x78 / 255;
-    col[i * 3 + 2] = 1.0;
+    // dim ember amber (was violet b478ff): B keeps every particle warm; only the death puff carries a magenta tinge
+    col[i * 3] = 0.85;
+    col[i * 3 + 1] = 0.5;
+    col[i * 3 + 2] = 0.22;
     size[i] = 1.1;
   }
 

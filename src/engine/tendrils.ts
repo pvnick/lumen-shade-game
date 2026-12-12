@@ -267,10 +267,10 @@ export function createShadeTendrils(scene: Scene): ShadeTendrilsController {
   ];
   const uFoto = new Vector3();
   const uLamp = new Vector4(0, 0, 4.5, 0);
-  const cCyan = new Color3(1.1, 2.2, 2.4);
-  const cDark = new Color3(0.28, 0.12, 0.48);
-  const cBurnA = new Color3(3.2, 0.55, 0.72);
-  const cBurnB = new Color3(1.4, 0.15, 0.95);
+  const cCyan = new Color3(2.3, 1.95, 1.2); // siphoned light: warm white (was pale cyan; B keeps particles gold and white)
+  const cDark = new Color3(0.45, 0.28, 0.12);
+  const cBurnA = new Color3(3.2, 1.55, 0.45); // searing sparks: hot orange-gold (was crimson-pink)
+  const cBurnB = new Color3(1.2, 0.35, 0.08);
 
   function reset(): void {
     creep = 0;

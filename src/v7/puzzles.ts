@@ -378,7 +378,7 @@ export function createPuzzleSystem(
         : polarity === 'shutter'
           ? C(3.0, 1.8, 0.6)
           : C(3.2, 2.6, 0.9);
-    const c1 = polarity === 'eclipse' ? C(1.2, 0.4, 2.2) : C(1.4, 2.6, 2.8);
+    const c1 = polarity === 'eclipse' ? C(1.2, 0.4, 2.2) : C(2.2, 1.5, 0.6); // only the eclipse burst stays violet
     for (let i = 0; i < count; i++) {
       const a = rand() * Math.PI * 2;
       const sp = rr(0.9, 3.4);

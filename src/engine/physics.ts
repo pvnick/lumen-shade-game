@@ -98,8 +98,8 @@ export function createPhysicsEngine(deps: PhysicsDeps) {
         0.06,
         0.02,
         0.9,
-        C(0.55, 1.4, 1.7),
-        C(0.9, 1.7, 1.8)
+        C(1.6, 1.5, 1.2),
+        C(1.3, 1.25, 1.1)
       );
     }
     if (!waterWadeHint) {
@@ -416,8 +416,8 @@ export function createPhysicsEngine(deps: PhysicsDeps) {
             0.07,
             0.01,
             0.85,
-            C(1.2, 2.6, 2.8),
-            C(0.3, 0.8, 1)
+            C(2.8, 2.3, 1.3),
+            C(1.0, 0.65, 0.3)
           );
         }
       }

@@ -2530,6 +2530,36 @@ function sparkRand(): number {
 const sparkAcc = new Map<object, number>();
 const sparkGold = C(2.8, 2.1, 0.8);
 const sparkWhite = C(1.9, 1.7, 1.2);
+const sparkGoldDim = C(1.8, 1.15, 0.4);
+const sparkBeamGold = C(2.6, 1.6, 0.45);
+// far beam sparks (standard blend, so 0-1 colours): deep amber-gold, a few lighter gold; paler golds vanish against the pale beam and sky
+const beamSparkFar = C(1.0, 0.5, 0.05);
+const beamSparkFarWhite = C(1.0, 0.74, 0.22);
+const beamSparkFarEnd = C(0.9, 0.42, 0.04); // deeper gold than the pale beam so the sparks read against it
+// Gold motes around Foto (concept B): a small kept swarm drifting within ~3.5 m of him, sized and bright enough to
+// read on daylit grass, with a 3 px floor on screen. Also sparkRand(), never the shared rand().
+const fotoMoteRate: Record<QualityTier, number> = { high: 13, mobile: 10, low: 7 };
+// kept near 1-2 (additive): brighter values clip to white on daylit grass and lose the gold
+const fotoMoteGold = C(1.9, 1.3, 0.38);
+const fotoMoteWhite = C(1.75, 1.5, 0.95);
+const fotoMoteFade = C(1.5, 0.95, 0.28);
+let fotoMoteAcc = 0;
+function fotoMotes(dt: number, dayAmt: number): void {
+  if (state !== 'play' || dt <= 0) return;
+  fotoMoteAcc += dt * (fotoMoteRate[quality] || 10) * (0.55 + 0.45 * dayAmt);
+  while (fotoMoteAcc > 1) {
+    fotoMoteAcc--;
+    const a = sparkRand() * 6.283;
+    const rad = 0.7 + sparkRand() * 2.8;
+    ambient.emit(
+      P.pos.x + Math.cos(a) * rad, P.pos.y + 0.25 + sparkRand() * 2.4, P.pos.z + Math.sin(a) * rad,
+      (sparkRand() - 0.5) * 0.25, 0.05 + sparkRand() * 0.14, (sparkRand() - 0.5) * 0.25,
+      4 + sparkRand() * 3, 0.09 + sparkRand() * 0.05, 0.06, 1,
+      sparkRand() < 0.75 ? fotoMoteGold : fotoMoteWhite, fotoMoteFade,
+      3, true
+    );
+  }
+}
 function lampEmberSparks(dt: number): void {
   if (state !== 'play' || !lamps.length || dt <= 0) return;
   const goal = W.goal;
@@ -2538,21 +2568,39 @@ function lampEmberSparks(dt: number): void {
     const dz = l.pos.z - P.pos.z;
     const d2 = dx * dx + dz * dz;
     const isGoal = !!goal && Math.abs(l.pos.x - goal.x) < 1 && Math.abs(l.pos.z - goal.z) < 1;
-    if (d2 > (isGoal ? 60 * 60 : 26 * 26)) continue;
-    // the First Bloom beam stays alive from far off; ordinary lamps only close up
-    const near = isGoal ? Math.min(1, 2.2 - Math.sqrt(d2) / 30) : Math.min(1, 1.6 - Math.sqrt(d2) / 16);
+    if (d2 > (isGoal ? 400 * 400 : 26 * 26)) continue;
+    // the First Bloom beam sparks from anywhere in the level (Sentinel c079284: none past ~6 m); ordinary lamps only close up
+    const dist = Math.sqrt(d2);
+    const near = isGoal ? 1 : Math.min(1, 1.6 - dist / 16);
     if (near <= 0) continue;
-    let acc = (sparkAcc.get(l) || 0) + dt * (isGoal ? 11 : 4.5) * near;
+    // Far from the beam (> 30 m) its sparks go into the smoke system: standard alpha blending, so solid gold dots read
+    // against the pale beam and bright sky, where additive gold washes out to nothing.
+    const far = isGoal && dist > 30;
+    let acc = (sparkAcc.get(l) || 0) + dt * (isGoal ? (far ? 22 : 11) : 4.5) * near;
     while (acc > 1) {
       acc--;
       const a = sparkRand() * 6.283;
-      const rad = (isGoal ? 0.5 : 0.3) + sparkRand() * (isGoal ? 1.3 : 0.7);
-      const lift = isGoal ? sparkRand() * 7 : sparkRand() * 0.6;
+      if (far) {
+        const rad = 1.5 + sparkRand() * (3 + Math.min(6, dist / 40)); // mostly outside the beam's own orange halo, where amber reads
+        const lift = sparkRand() * (10 + Math.min(30, dist / 6));
+        smoke.emit(
+          l.pos.x + Math.cos(a) * rad, l.pos.y + 0.4 + lift, l.pos.z + Math.sin(a) * rad,
+          Math.cos(a) * 0.2, 0.5 + sparkRand() * 1.0, Math.sin(a) * 0.2,
+          1.6 + sparkRand() * 1.2, 0.14 + sparkRand() * 0.08, 0.06, 1.6, // a0 > 1 holds full alpha for the first half of life
+          sparkRand() < 0.75 ? beamSparkFar : beamSparkFarWhite, beamSparkFarEnd,
+          16 + Math.min(8, dist / 30) // on-screen floor grows with distance so the beam still sparks from the start meadow
+        );
+        continue;
+      }
+      const rad = (isGoal ? 0.5 : 0.3) + sparkRand() * (isGoal ? 1.6 : 0.7);
+      const lift = isGoal ? sparkRand() * 9 : sparkRand() * 0.6;
+      const sz = isGoal ? 0.09 + sparkRand() * 0.07 : 0.05 + sparkRand() * 0.05;
       embers.emit(
         l.pos.x + Math.cos(a) * rad, l.pos.y + 0.4 + lift, l.pos.z + Math.sin(a) * rad,
         Math.cos(a) * 0.12, 0.35 + sparkRand() * 0.9, Math.sin(a) * 0.12,
-        1.3 + sparkRand() * 1.4, 0.05 + sparkRand() * 0.05, 0.015, 0.85,
-        sparkRand() < 0.7 ? sparkGold : sparkWhite, emberB
+        1.3 + sparkRand() * 1.4, sz, isGoal ? 0.04 : 0.015, isGoal ? 1 : 0.85,
+        sparkRand() < 0.7 ? (isGoal ? sparkBeamGold : sparkGold) : sparkWhite, isGoal ? sparkGoldDim : emberB,
+        isGoal ? 3 : 0
       );
     }
     sparkAcc.set(l, acc);
@@ -2609,6 +2657,7 @@ function updateParticles(dt: number, sky: { dayAmt: number }): void {
       else ambient.emit(x, P.pos.y + rr(0.2, 6), z, rr(-0.15, 0.15), rr(-0.05, 0.08), rr(-0.15, 0.15), rr(4, 8), 0.05, 0.05, 0.55 * sky.dayAmt, moteC);
     }
   }
+  fotoMotes(dt, sky.dayAmt);
   ambient.update(dt, 0, 0, 0.3);
 }
 
