@@ -1,4 +1,4 @@
-// Babylon.js Particle Systems (PSys), God-Ray Shafts, Ground Fog Planes, Shade Creep, and Lamp Beacon.
+// Babylon.js CPU ParticleSystem (PSys), God-Ray Shafts, Ground Fog Planes, Shade Creep, and Lamp Beacon.
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
@@ -7,13 +7,18 @@ import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Constants } from '@babylonjs/core/Engines/constants';
 import { Effect } from '@babylonjs/core/Materials/effect';
 import { Vector3, Color3 } from '@babylonjs/core/Maths/math';
+import { ParticleSystem } from '@babylonjs/core/Particles/particleSystem';
+import '@babylonjs/core/Particles/particleSystemComponent';
+import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
+import { Texture } from '@babylonjs/core/Materials/Textures/texture';
+import { ImageProcessingConfiguration } from '@babylonjs/core/Materials/imageProcessingConfiguration';
 import type { Scene } from '@babylonjs/core/scene';
 import type { BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture';
 
 import { lerp } from '../core/math.js';
 import { cylVD, ringVD, translateVD, rotateXVD, vdToMesh, createBillboardGlow } from './geometry.js';
 
-// Register custom point-cloud shader for embers, smoke, ambient motes, and shade creep
+// Custom point-cloud shader for the shade-creep shimmer
 Effect.ShadersStore['lumenPointsVertexShader'] = /* glsl */ `
 precision highp float;
 attribute vec3 position;
@@ -47,25 +52,47 @@ void main(void) {
 }
 `;
 
-/** Point-cloud particle system matching Lumen's PSys API in Babylon.js. */
+interface PSysSpec {
+  x: number; y: number; z: number;
+  vx: number; vy: number; vz: number;
+  life: number; max: number;
+  s0: number; s1: number; a0: number;
+  c0: Color3; c1: Color3;
+  slot: number; seq: number; live: boolean;
+}
+
+const softDots = new WeakMap<Scene, RawTexture>();
+
+/** White disc whose alpha is smoothstep(0.5, 0, r): the old point-sprite falloff, baked once per scene. */
+function softDotTexture(scene: Scene): RawTexture {
+  let t = softDots.get(scene);
+  if (t) return t;
+  const N = 128;
+  const px = new Uint8Array(N * N * 4).fill(255);
+  for (let y = 0; y < N; y++) {
+    for (let x = 0; x < N; x++) {
+      const k = Math.min(1, Math.max(0, (0.5 - Math.hypot((x + 0.5) / N - 0.5, (y + 0.5) / N - 0.5)) / 0.5));
+      px[(y * N + x) * 4 + 3] = Math.round(k * k * (3 - 2 * k) * 255);
+    }
+  }
+  t = RawTexture.CreateRGBATexture(px, N, N, scene, true, false, Texture.TRILINEAR_SAMPLINGMODE);
+  t.name = 'lumenSoftDot';
+  softDots.set(scene, t);
+  return t;
+}
+
+/**
+ * Lumen's PSys API on a CPU Babylon ParticleSystem. emit() queues a particle (manualEmitCount); update(dt) integrates
+ * every live one with the game's own dt (buoyancy, drag, wobble, per-particle size/alpha/colour ramps), so callers'
+ * seeded rand() use and the look stay exactly as before. Billboards are world-sized like the old perspective point
+ * sprites, capped at the old 96 px on screen.
+ */
 export class PSys {
   readonly n: number;
   i = 0;
-  pos: Float32Array;
-  size: Float32Array;
-  alpha: Float32Array;
-  col: Float32Array;
-  vel: Float32Array;
-  life: Float32Array;
-  max: Float32Array;
-  s0: Float32Array;
-  s1: Float32Array;
-  a0: Float32Array;
-  c0: Float32Array;
-  c1: Float32Array;
-  mesh: Mesh;
-  mat: ShaderMaterial;
-  private _dirty = true;
+  readonly ps: ParticleSystem;
+  private seq = 0;
+  private queue: PSysSpec[] = [];
   private pxRef: { value: number };
   private timeRef: { value: number };
 
@@ -80,44 +107,26 @@ export class PSys {
     this.n = n;
     this.pxRef = pxRef;
     this.timeRef = timeRef;
-    this.pos = new Float32Array(n * 3);
-    this.size = new Float32Array(n);
-    this.alpha = new Float32Array(n);
-    this.col = new Float32Array(n * 3);
-    this.vel = new Float32Array(n * 3);
-    this.life = new Float32Array(n);
-    this.max = new Float32Array(n);
-    this.s0 = new Float32Array(n);
-    this.s1 = new Float32Array(n);
-    this.a0 = new Float32Array(n);
-    this.c0 = new Float32Array(n * 3);
-    this.c1 = new Float32Array(n * 3);
-
-    this.mat = new ShaderMaterial(
-      name + '_mat',
-      scene,
-      { vertex: 'lumenPoints', fragment: 'lumenPoints' },
-      {
-        attributes: ['position', 'aSize', 'aAlpha', 'aColor'],
-        uniforms: ['worldViewProjection', 'worldView', 'uPx'],
-        needAlphaBlending: true,
-      }
-    );
-    this.mat.pointsCloud = true;
-    this.mat.disableDepthWrite = true;
-    this.mat.backFaceCulling = false;
-    this.mat.alphaMode = additive ? Constants.ALPHA_ADD : Constants.ALPHA_COMBINE;
-
-    this.mesh = new Mesh(name, scene);
-    this.mesh.setVerticesData(VertexBuffer.PositionKind, this.pos, true);
-    this.mesh.setVerticesBuffer(new VertexBuffer(scene.getEngine(), this.size, 'aSize', true, false, 1));
-    this.mesh.setVerticesBuffer(new VertexBuffer(scene.getEngine(), this.alpha, 'aAlpha', true, false, 1));
-    this.mesh.setVerticesBuffer(new VertexBuffer(scene.getEngine(), this.col, 'aColor', true, false, 3));
-    this.mesh.material = this.mat;
-    this.mesh.alwaysSelectAsActiveMesh = true;
-    this.mesh.isPickable = false;
-    this.mesh.applyFog = false;
-    this.mesh.renderingGroupId = 1;
+    const ps = (this.ps = new ParticleSystem(name, n, scene));
+    ps.particleTexture = softDotTexture(scene);
+    ps.blendMode = additive ? ParticleSystem.BLENDMODE_ADD : ParticleSystem.BLENDMODE_STANDARD;
+    ps.emitter = Vector3.Zero();
+    ps.emitRate = 0;
+    ps.manualEmitCount = 0;
+    ps.minSize = ps.maxSize = 0; // invisible until update() applies the queued spec
+    ps.minLifeTime = ps.maxLifeTime = 1e9;
+    ps.renderingGroupId = 1;
+    const ip = new ImageProcessingConfiguration();
+    ip.isEnabled = false; // the old point shader never ran image processing in-shader
+    ps.imageProcessingConfiguration = ip;
+    ps.startPositionFunction = (_m, pos, p) => {
+      const s = this.queue.shift();
+      if (!s) return;
+      p.metadata = s;
+      pos.set(s.x, s.y, s.z);
+    };
+    ps.updateFunction = () => {}; // all motion happens in update(dt)
+    ps.start();
   }
 
   emit(
@@ -134,63 +143,59 @@ export class PSys {
     c0: Color3,
     c1: Color3 = c0
   ): void {
-    const i = this.i;
+    const slot = this.i;
     this.i = (this.i + 1) % this.n;
-    this.pos[i * 3] = x;
-    this.pos[i * 3 + 1] = y;
-    this.pos[i * 3 + 2] = z;
-    this.vel[i * 3] = vx;
-    this.vel[i * 3 + 1] = vy;
-    this.vel[i * 3 + 2] = vz;
-    this.life[i] = life;
-    this.max[i] = life;
-    this.s0[i] = s0;
-    this.s1[i] = s1;
-    this.a0[i] = a0;
-    this.c0[i * 3] = c0.r;
-    this.c0[i * 3 + 1] = c0.g;
-    this.c0[i * 3 + 2] = c0.b;
-    this.c1[i * 3] = c1.r;
-    this.c1[i * 3 + 1] = c1.g;
-    this.c1[i * 3 + 2] = c1.b;
-    this._dirty = true;
+    const parts = this.ps.particles;
+    if (parts.length + this.queue.length >= this.n) {
+      // Full: replace the oldest particle, like the old ring buffer
+      let oldest = -1;
+      for (let k = 0; k < parts.length; k++) {
+        if (oldest < 0 || (parts[k].metadata as PSysSpec).seq < (parts[oldest].metadata as PSysSpec).seq) oldest = k;
+      }
+      if (oldest >= 0) parts.splice(oldest, 1);
+      else this.queue.shift();
+    }
+    this.queue.push({ x, y, z, vx, vy, vz, life, max: life, s0, s1, a0, c0, c1, slot, seq: this.seq++, live: false });
+    this.ps.manualEmitCount = this.queue.length;
   }
 
   update(dt: number, buoy = 0, drag = 0, wobble = 0): void {
-    this.mat.setFloat('uPx', this.pxRef.value);
     const t0 = this.timeRef.value;
-    let alive = false;
-    for (let i = 0; i < this.n; i++) {
-      if (this.life[i] <= 0) {
-        if (this.alpha[i] !== 0) {
-          this.alpha[i] = 0;
-          alive = true;
-        }
-        continue;
+    const cam = this.ps.getScene()?.activeCamera;
+    const vm = cam ? cam.getViewMatrix().m : null;
+    const maxPx = 96 / Math.max(this.pxRef.value, 1e-6);
+    const parts = this.ps.particles;
+    let w = 0;
+    for (let k = 0; k < parts.length; k++) {
+      const p = parts[k];
+      const s = p.metadata as PSysSpec | null;
+      if (!s || s.life <= 0) continue;
+      if (!s.live) {
+        s.live = true;
+        p.direction.set(s.vx, s.vy, s.vz);
       }
-      alive = true;
-      this.life[i] -= dt;
-      const t = 1 - this.life[i] / this.max[i];
-      const k = i * 3;
-      this.vel[k + 1] += buoy * dt;
-      const dmp = 1 - drag * dt;
-      this.vel[k] *= dmp;
-      this.vel[k + 1] *= dmp;
-      this.vel[k + 2] *= dmp;
-      this.pos[k] += (this.vel[k] + Math.sin(t0 * 2 + i) * wobble) * dt;
-      this.pos[k + 1] += this.vel[k + 1] * dt;
-      this.pos[k + 2] += (this.vel[k + 2] + Math.cos(t0 * 1.7 + i) * wobble) * dt;
-      this.size[i] = lerp(this.s0[i], this.s1[i], t);
-      this.alpha[i] = this.a0[i] * (t < 0.15 ? t / 0.15 : 1 - (t - 0.15) / 0.85);
-      for (let c = 0; c < 3; c++) this.col[k + c] = lerp(this.c0[k + c], this.c1[k + c], t);
+      s.life -= dt;
+      const t = 1 - s.life / s.max;
+      const v = p.direction;
+      v.y += buoy * dt;
+      v.scaleInPlace(1 - drag * dt);
+      const pos = p.position;
+      pos.x += (v.x + Math.sin(t0 * 2 + s.slot) * wobble) * dt;
+      pos.y += v.y * dt;
+      pos.z += (v.z + Math.cos(t0 * 1.7 + s.slot) * wobble) * dt;
+      const dist = vm ? Math.max(Math.abs(vm[2] * pos.x + vm[6] * pos.y + vm[10] * pos.z + vm[14]), 0.1) : 1;
+      p.size = Math.min(lerp(s.s0, s.s1, t), maxPx * dist);
+      p.angle = 0;
+      p.scale.set(1, 1);
+      p.color.set(
+        lerp(s.c0.r, s.c1.r, t),
+        lerp(s.c0.g, s.c1.g, t),
+        lerp(s.c0.b, s.c1.b, t),
+        Math.max(0, s.a0 * (t < 0.15 ? t / 0.15 : 1 - (t - 0.15) / 0.85))
+      );
+      parts[w++] = p;
     }
-    if (alive || this._dirty) {
-      this._dirty = false;
-      this.mesh.updateVerticesData(VertexBuffer.PositionKind, this.pos, false, false);
-      this.mesh.updateVerticesData('aSize', this.size, false, false);
-      this.mesh.updateVerticesData('aAlpha', this.alpha, false, false);
-      this.mesh.updateVerticesData('aColor', this.col, false, false);
-    }
+    parts.length = w;
   }
 }
 
