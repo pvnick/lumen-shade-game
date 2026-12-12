@@ -1,9 +1,10 @@
-// Named behaviours that level files reference by id. A level.json names the behaviour and its parameters;
-// the code that turns them into engine data lives here (or, for interactables with art, in the level module).
+// Named behaviours that level files reference by id. Orbit behaviours are presets of the declarative orbit data
+// (src/levels/orbits-data.ts expandOrbit); interactable behaviours with art (sluiceBell) are registered by the level's
+// level.ts behaviours object.
+import { compileOrbit } from './orbits-data.js';
 
-/** "westernGaze" params, as written in level.json suns.evil.motion */
+/** "westernGaze" preset params (level.ts orbits.antiSun) */
 export interface WesternGazeParams {
-  behaviour: 'westernGaze';
   period: number;
   elevationDeg: number;
   swingDeg: number;
@@ -14,23 +15,8 @@ export interface WesternGazeParams {
 /**
  * L1 Western Gaze (LD ORBIT-L1.md, design/levels de6e298): the counter-sun's pendulum, elevationDeg above the
  * western horizon, azimuth 180 +/- swingDeg on a period-second ping-pong; intensity 0 for the first unlitLeg of
- * each leg. Produces the engine's 'keys' motion (same numbers, bit for bit, as the old inline L1_EVIL_MOTION).
+ * each leg. Now a preset: expands to a swing orbit, compiled to the same engine 'keys' motion bit for bit.
  */
 export function westernGaze(o: WesternGazeParams) {
-  const el = (o.elevationDeg * Math.PI) / 180;
-  const A = (o.swingDeg * Math.PI) / 180;
-  const uo = o.unlitLeg;
-  const dir = (a: number): [number, number, number] => [-Math.cos(a) * Math.cos(el), Math.sin(el), Math.sin(a) * Math.cos(el)];
-  return {
-    type: 'keys',
-    period: o.period,
-    unit: 'f',
-    mode: 'pingpong',
-    keys: [
-      { at: 0, p: dir(-A), i: 0 },
-      { at: uo - 0.01, p: dir(-A + 2 * A * (uo - 0.01)), i: 0 },
-      { at: uo, p: dir(-A + 2 * A * uo), i: 1 },
-      { at: 1, p: dir(A), i: 1 },
-    ],
-  };
+  return compileOrbit({ preset: 'westernGaze', ...o }).motion!;
 }

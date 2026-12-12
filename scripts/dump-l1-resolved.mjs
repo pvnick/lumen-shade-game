@@ -82,6 +82,22 @@ for (const slot of slots) {
     const ARTKEYS = ['id', 'origin', 'terrain', 'bounds', 'startLamp', 'spawn', 'lamps', 'zones', 'walls', 'acts', 'rooms', 'waterEdges'];
     const spec = gw && gw.spec;
     out.groundedSpec = spec ? Object.fromEntries(ARTKEYS.map((k) => [k, k === 'terrain' ? ser({ ...spec.terrain, heights: undefined }) : ser(spec[k])])) : null;
+    // resolved orbits + physics, observed through the runtime (same APIs on main and the branch):
+    // both suns every 0.5 s over a full day+night (switches all off and all on), light->rate decisions over a grid of
+    // places / times / switch states, and the meter drain rule for each status.
+    const v7 = w.v7;
+    const allOff = Array(NSW).fill(0), allOn = Array(NSW).fill(1);
+    out.orbitSamples = v7 && v7.orbitAt ? [allOff, allOn].map((sw) => { const a = []; for (let t = 0; t < w.day + w.night; t += 0.5) a.push(ser(v7.orbitAt(t, sw))); return a; }) : null;
+    const rs = [];
+    if (v7 && v7.evalRate && G.K && G.K.V3) {
+      for (const sw of [allOff, [1, 1, 0, 1, 0, 0, 0], allOn]) for (let lz = 10; lz <= 250; lz += 20) for (const lx of [-8, 0, 8]) for (const t of [5, 40, 80, 120, 150, 170]) {
+        const p = G.K.V3(); p.x = 21000 + lx; p.z = lz; p.y = (G.groundAt ? G.groundAt(21000 + lx, lz) : 0) + 0.5;
+        const e = v7.evalRate(p, t, sw);
+        rs.push([lz, lx, t, sw.join(''), e.rate, e.evil, e.evilExtra, e.good, !!e.eclipse]);
+      }
+    }
+    out.rateSamples = rs;
+    out.drainRule = G.currentDrainRate ? [true, false].flatMap((isDay) => ['sun', 'dapple', 'shade'].map((status) => [isDay, status, G.currentDrainRate({ isDay, status })])).concat([[true, 'canopy', G.currentDrainRate({ isDay: true, onCanopyFloor: true })]]) : null;
     out.plan = { ok: !!plan.ok, steps: (plan.steps || []).map((s) => ser(s)), minMeter: plan.minMeter, tEndF: plan.tEndF };
     const toB64 = (f32) => { const u8 = new Uint8Array(f32.buffer, f32.byteOffset, f32.byteLength); let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
     const toB64f64 = (f64) => { const u8 = new Uint8Array(f64.buffer); let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };

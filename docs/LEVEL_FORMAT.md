@@ -1,77 +1,184 @@
-# Level format (Level 1, Phase 1)
+# Level format
 
-Level 1 ("First Light") data lives in one folder, `levels/first-light/`. The folder is the **only source of truth**
-for Level 1 data. The design repo's `design/levels/v7/grounded/L1.json` (origin/design/levels) is **no longer
-authoritative**: do not copy it back in. Edit the level folder, then run `npm run verify`.
+Each level is one folder under `levels/<name>/`. The folder is the **only source of truth** for that level (Level 1 is
+`levels/first-light/`; the design repo's old `L1.json` is **not authoritative**, do not copy it back). Edit the folder,
+then run `npm run verify`.
 
 | File | What it holds |
 |---|---|
-| `level.json` | Everything else: timing and drain rules, switches, terrain settings, bounds, lamps, colliders, walls, movers, trials, interactables, suns, sundial marks, rooms, events, tutorial triggers, art model hooks, and the dressing-plan inputs. |
-| `heights.json` | The exact terrain height grid: `rows[z][x]`, `nZ` rows of `nX` integers, in steps of 0.001 m (`"unit": 0.001`). |
-| `variants.json` | Preview `?variant=a|b|c` slots: small overrides of `day`, `night`, `startF` and `rules`. |
+| `level.ts` | The entry point: `export default defineLevel({ data, heights, variants, orbits, physics, behaviours, hooks })`. Orbits and physics blocks, named behaviour builders, flavour hooks. Typed from the Zod schema, so editors autocomplete every field. |
+| `level.json` | Layout and puzzle logic: timing, switches, terrain settings, bounds, lamps, colliders, walls, movers, trials (with their switch logic), interactables, **navigation**, **gates**, sun look and effect, sundial marks, rooms, events, tutorial triggers, art hooks, dressing-plan inputs. |
+| `heights.json` | The exact terrain height grid: `rows[z][x]`, `nZ` rows of `nX` integers, in steps of 0.001 m. |
+| `variants.json` | Optional preview `?variant=a|b|c` slots: small overrides of `day`, `night`, `startF` and the light `rules`. |
 
-Schema: `src/levels/schema.ts` (Zod's v4 API, imported as `zod/v4` from zod 3.25). The TypeScript types (`LevelFile`, `HeightsFile`,
-`VariantsFile`) are inferred from it. `scripts/validate-levels.mjs` (`npm run check:levels`, and the step right after the branch guard in
-`npm run verify`) checks every `levels/*/level.json` folder against the schema and the cross-reference rules in
-`checkLevelRefs()`: switch indices in range, unique ids, mirror targets in the same trial, trial gates that are
-movers, one goal lamp, and a heights grid that matches the terrain size. Objects are strict, so a misspelt key fails (except the free-form dressing `acts`, `zones` and `waterEdges`).
-The game imports the JSON with type-only schema imports, so Zod is not in the player bundle.
+Schema: `src/levels/schema.ts` (Zod v4 API via `zod/v4`). `scripts/validate-levels.mjs` (in `npm run verify`) checks every
+folder: the JSON against the schema, cross-references (`checkLevelRefs`), the level.ts orbits and physics blocks, orbit
+sanity and per-trial light windows (`checkLevelOrbits`), and runs a self-test that a set of broken edits is rejected.
+The game imports schema types only, so Zod never ships to players.
+
+## The hard rule: finishability is data
+
+Everything that decides whether a level can be finished is declarative data the solver and the softlock check read:
+switches, which switches open which gate (`gates[]`), nav nodes, walk/jump/gated edges and blockers (`navigation`), and
+the gate-line barriers (`gates[].barrier`, `gateBarrier`). **No gating in callbacks.** Hooks and behaviours get a read-only
+context and no way to set switches.
+
+## level.ts
+
+```ts
+export default defineLevel({
+  data: data as unknown as LevelFile,
+  heights: heights as HeightsFile,
+  variants: variants as unknown as VariantsFile,
+  orbits: {
+    sun: { preset: 'binaryAuto', period: 26 },
+    antiSun: { preset: 'westernGaze', period: 20, elevationDeg: 20, swingDeg: 34, unlitLeg: 0.25 },
+  },
+  physics: { light: { shade: 14, night: 14, dapple: 3, sun: 30, wall: 50, evil: 40, drainMul: 1.5 } },
+  behaviours: { sluiceBell: buildSluiceBell },
+  hooks: {},
+});
+```
+
+`resolveLevel()` (`src/levels/define.ts`) turns this into what the engine reads (`rules`, `drainMul`, `suns`, heights) and
+registers the level's physics and hooks by level id. Level 1 resolves to exactly the values it had before the
+format existed (proved by `dump-l1-resolved` / `compare-l1-dumps`, byte-identical on default, a, b, c).
+
+### Hooks (flavour only)
+
+`onTrialSolved(trialId, ctx)` (a gate's `gameNeeds` all came on), `onFotoDies(ctx, cause)`, `onEnterRoom(roomId, ctx)` (level.json
+`rooms[]`), `onSkyEvent(eventId, ctx)` (a level.json trigger or event fired: sky changes, cutscene beats), `hint(ctx)`,
+and `orbits` (custom orbit functions). `onTrialSolved` fires once per trial per run. A throwing hook is logged and ignored. `ctx` has
+the level id, time, a frozen copy of the switches, and `sfx` where the engine has one. `hint` is declared for authors but not called
+by the engine yet (Level 1 has no hooks).
+
+### Named behaviours
+
+Code a level names by id: `interactables[].behaviour` (e.g. `sluiceBell`) must be registered in level.ts `behaviours`
+(the validator checks). Orbit behaviours are presets of the orbit data (`binaryAuto`, `westernGaze`). Engine-named kinds:
+mover motions `keys` / `path`, triggers `{ sw }` / `{ allSw }`, tutorial demos `walk` / `jump` / `use` / `beacon`, theme
+`first-light`.
+
+## Navigation and gates (level.json)
+
+- `navigation.start` / `goal`: local (x, z) of the solver's start and goal nodes.
+- `navigation.anchors[]`: named nodes `{ name, at: [x, z], act? }`; `act: { sw, kind: 'set' | 'toggle', v, label }` is what Foto does there.
+- `navigation.lattice`: walkable grid `{ x: [min, max], z: [min, max], step, inBoundsPad, anchorClear, link, sampleStep }`;
+  lattice nodes skip blocked points and points within `anchorClear` of an anchor; nodes within `link` m are linked unless a blocker cuts the line.
+- `navigation.blockers[]`: segments `{ from, to, radius, note }` walk links may not cross (walls, fences, logs, water).
+- `navigation.jumps` / `links`: explicit jump and walk edges between named nodes.
+- `gates[]`: `{ id, trial, nav: [a, b], solverNeeds?, gameNeeds, barrier: { lz, halfOpen } }` (`solverNeeds` defaults to `gameNeeds`). The solver's gated edge
+  needs `solverNeeds`; the game's gate mover, gate orbs and gate-line barrier use `gameNeeds`. The validator requires
+  `gameNeeds` == the mover's `trigger.allSw` == the trial's gate orbs, and `gameNeeds` inside `solverNeeds` (the solver may be
+  stricter than the game, never looser). Every `solverNeeds` switch needs a navigation anchor `act` that sets it, and a
+  jump or gated edge always replaces a lattice walk edge between the same two nodes (a gate can't be walked round).
+- `gateBarrier`: `{ halfWidth, height, depth }` of the invisible gate-line colliders.
+
+Built by `src/levels/nav.ts` (`buildNav`, `buildGateBarriers`).
+
+### Known mismatch: gate switches (kept on purpose)
+
+| Gate | `solverNeeds` | `gameNeeds` (mover, orbs, barrier) |
+|---|---|---|
+| Gate I (pastureGate) | 0 | 0 |
+| Gate II (sluiceGate) | 1 + 2 + 3 (bell, shutter, receptor) | 1 + 3 (the two orbs) |
+| Gate III (sanctumGate) | 4 + 5 + 6 | 4 + 6 (the two orbs) |
+
+Any fix changes one list and must re-run the solver (default and every variant), gate-bypass and the softlock check.
+
+## Modular trials (level.json trials[].logic)
+
+`logic: { sets, reads, imports?, unlocks }`. Every switch is set by exactly one trial. A trial's receptors, mirrors and
+shutters may only set switches in its `sets`; its gate orbs and bell conduits may only read switches in its `reads`. Reading a
+switch another trial sets must be declared as a hand-off: `imports: [{ trial, sw: [...] }]`; the validator rejects undeclared
+cross-trial reads. `unlocks` names the gate (or the trial it hands off to). An interactable's `sw` belongs to the trial that
+sets it, and its `pairSw` must be read by that trial.
+
+## Orbits (level.ts orbits)
+
+`orbits: { sun, antiSun? }`. Each body is a preset or full params (`src/levels/orbits-data.ts`). Common fields:
+`period` (s, > 0), `phase` (cycle fraction), `direction` (1 or -1), `easing` (`linear` | `smooth`).
+
+| kind | fields |
+|---|---|
+| `binary` | the Sun/Anti-Sun pair dancing round a shared centre: `pattern` (`auto` escalates binary -> figure8 -> eclipse down the valley), `azimuthDeg: [start, sweep]` (66, 48), `elevationDeg` (16.5) + `swingDeg` (6.5 at midday), `tiltDeg` (dance plane), `minElevationDeg` / `maxElevationDeg` (6.5 / 76). Period >= 18 s. |
+| `swing` | pendulum: `azimuthDeg` (centre, 180 = west), `elevationDeg`, `swingDeg` (<= 80: key directions interpolate linearly), `tiltDeg` (tilts the swing plane about the ray to its centre), `unlitLeg` (0, or 0.01..0.99: unlit lead-in of each leg), `mode` (`pingpong` default / `loop`) |
+| `path` | a full sky path sampled into keys: `arc { azimuthDeg, spanDeg, elevationDeg, riseDeg }`, `ellipse { azimuthDeg, elevationDeg, radiusDeg: [az, el], tiltDeg }`, `tiltedCircle { azimuthDeg, elevationDeg, radiusDeg, tiltDeg }` (circle round a pole at the centre tipped `tiltDeg` toward the zenith); `litLegs: [[from, to], ...]` in cycle time (lit and unlit legs), `samples`. Arcs default to `pingpong`, closed shapes to `loop`. |
+| `custom` | escape hatch: `fn` names `hooks.orbits[fn] = (u) => ({ azDeg, elDeg, i? })`; sampled into keys (non-finite output or `i` outside 0..1 is rejected) |
+
+Presets: `{ preset: 'binaryAuto', period }` = `{ kind: 'binary', pattern: 'auto', period }`;
+`{ preset: 'westernGaze', period, elevationDeg, swingDeg, unlitLeg }` = a west-centred pingpong `swing`.
+The binary pair's `phase` defaults to 0.25 cycle (the shipped offset). `antiSun` can't be binary: the pair is set on `sun`
+and places both bodies. Level 1 uses both presets. Note: while the binary pair is on, the engine places both suns from the pair; the Anti-Sun's
+westernGaze motion is still compiled into `suns.evil.motion` exactly as before (it is what non-binary code paths read).
+
+Validation: the schema rejects a period of 0 or less and a binary period under the engine's 18 s clamp; the sun must
+rise above the horizon; and each trial must get a light window of at least 2 s at its place in the valley (sun for
+sun receptors, Anti-Sun dominance for eclipse receptors), computed by the same orbit code the game runs. The solver
+is still the full proof.
+
+## Physics (level.ts physics)
+
+Deep-merged over `PHYSICS_BASE` (`src/levels/physics.ts`), which holds the values the game shipped with. Leave out what you don't change.
+
+| block | fields (base) |
+|---|---|
+| `light` | `shade` 14, `night` 14, `dapple` 3, `sun` 30, `wall` 50, `evil` 40 (drain / refill per second), `drainMul` 1.5 |
+| `thresholds` | `sunAbove` 0.62, `dappleAbove` 0.26 (light value -> sun / dapple / shade), `shadedAtOrBelow` 0.52 (Anti-Sun burns instead of shades) |
+| `antiSun` | `burnRate` 27, `openRate` 14 (per unit Anti-Sun strength) |
+| `movement` | `walkSpeed` 5.8, `sprintMul` 9/5.8, `accel` 18, `decel` 24, `jumpImpulse` 8.6, `doubleJumpMul` 7.8/8.6, `gravityMul` 1, `gravity { apex 16.5, riseHeld 21.5, riseCut 35, fall 30.5 }`, `coyoteMs` 140, `jumpBufferMs` 140, `airControl` 10.5, `airDrag` 3.5 |
+
+Movement values that are also Feel Tuner sliders (`TUNE`) are written into TUNE when the level loads, only where the level
+differs from the shipped default and the slider is untouched. The solver reads the same thresholds and light rules.
+Variants still override `rules` (the light block) per slot.
+
+## Add a new level
+
+1. Copy `levels/_template/` to `levels/<name>/` and change `id`, `name` and the texts in level.json.
+2. Terrain: set `terrain.nX/nZ/res/size` and fill heights.json (integer mm, `nZ` rows of `nX`).
+3. Switches: one `switches[]` entry per switch. Trials: components with `swIdx`, and `logic { sets, reads, unlocks }`.
+4. Gates: a gate mover with `trigger.allSw`, the matching trial `gate.orbs`, and a `gates[]` entry with `solverNeeds`, `gameNeeds`, nav endpoints and barrier.
+5. Navigation: start, goal, anchors (with `act` where Foto flips a switch), lattice, blockers, jumps, links.
+6. level.ts: orbits (preset or params), physics (only what differs), behaviours for any `interactables[].behaviour`, flavour hooks.
+7. `npm run check:levels` until it passes, then wire the level into `src/worlds/levels-v7.ts` / the level registry and run the solver.
 
 ## Heights
 
-Heights are integers in millimetres, not a PNG. A browser reads a PNG through an 8-bit canvas, and Level 1 uses 441
-distinct heights, so a PNG would need two-channel packing and could not be edited by hand. The loader
-(`src/levels/first-light.ts`) turns each integer back into metres with `n / 1000`, which is the correctly rounded
-double for the old decimal. The heights are bit-identical to the old `L1-data.ts` values (checked as Float32 and
-Float64).
-
-## Named behaviours
-
-Code a level needs is named in `level.json` by id and lives in TypeScript:
-
-- mover motion types `keys` and `path`, and switch triggers `{ sw }` / `{ allSw }` (engine, `src/v7/movers.ts`)
-- `suns.evil.motion.behaviour: "westernGaze"`: the counter-sun's pendulum over the western horizon (`src/levels/behaviours.ts`)
-- `interactables[].behaviour: "sluiceBell"`: the Trial II bell (`src/worlds/L1/l1-bell.ts`)
-- tutorial trigger demo kinds `walk`, `jump`, `use`, `beacon`
-- `theme: "first-light"`: resolves to `L1_THEME` in `first-light.world.ts`
-
-Still in code on purpose (Phase 1): the nav builder (anchors, blockers, jump and gate edges) and the three gate-line
-barriers in `src/worlds/levels-v7.ts`, and the art layer in `src/worlds/L1/`.
+Integers in millimetres, not a PNG (a browser reads PNGs through an 8-bit canvas; Level 1 has 441 distinct heights).
+`n / 1000` is the correctly rounded double for each old decimal, so heights are bit-identical (Float32 and Float64).
 
 ## Dressing plan inputs
 
-`level.json` `dressing` holds what the art layer's dressing plan reads (`terrainFromSpec`: groundcover and
-set-dressing keep-clear areas, path markers, room footprints, water edges): `spawn`, `lamps`, `acts`, `walls`,
-`zones`, `rooms`, `waterEdges`. They were carried over verbatim from the old L1.json, so the dressing stays the
-same, and they are **not gameplay**. Some differ from the gameplay lists on purpose (for example `dressing.lamps`
-lists 5 lamps, `dressing.walls` still has `leeMonolith`, `dressing.zones` keeps the old umbral zones as keep-clear
-areas). Changing them moves dressing, not colliders.
-
-## Known mismatch: gate switches
-
-**Kept on purpose. Phase 1 does not change it.** The code comment is at the gated nav edges in
-`src/worlds/levels-v7.ts` ("GATE SWITCH MISMATCH").
-
-| Gate | Solver gate edge (`levels-v7.ts` nav) | Gate mover (`level.json` movers) and gate-line barrier |
-|---|---|---|
-| Gate I (pastureGate) | sw 0 | sw 0 |
-| Gate II (sluiceGate) | sw 1 + 2 + 3 (bell, shutter, receptor) | sw 1 + 3 (the two orbs) |
-| Gate III (sanctumGate) | sw 4 + 5 + 6 | sw 4 + 6 (the two orbs) |
-
-The solver is stricter than the game for Gates II and III. Any fix has to change one side and re-run the solver
-(default and every variant), gate-bypass and the softlock check.
+`level.json dressing` holds what the art layer's dressing plan reads (spawn, lamps, acts, walls, zones, rooms, waterEdges),
+carried verbatim from the old L1.json. **Not gameplay**: changing it moves dressing, not colliders.
 
 ## Variants
 
-`variants.json` is what the game reads for `?variant=a|b|c` (preview builds only). `npm run solve:l1:variants`
-runs every `levels/level1_variants/cand-*.json`, writes the top 3 survivors to `variants.json`, and writes the
-search report to `levels/level1_variants/exposed.json`.
+`variants.json` is what the game reads for `?variant=a|b|c` (preview builds only). `npm run solve:l1:variants` runs every
+`levels/level1_variants/cand-*.json` and writes the top 3 survivors here.
 
 ## Parity tools
 
-- `node scripts/dump-l1-resolved.mjs --out=<dir>`: after a build, dumps the resolved Level 1 for default, a, b and c.
-  The dump has the level def after variants, world values, the solver nav map with truth tables for every gate
-  (all 128 switch states), gate barriers, colliders, lamps, interactables, dressing meta, the art spec, a
-  `groundAt` grid, the solver plan, and the raw height arrays.
-- `node scripts/compare-l1-dumps.mjs <before> <after>`: every JSON must be byte-identical and every height array
-  bit-identical.
+- `node scripts/dump-l1-resolved.mjs --out=<dir>`: after a build, dumps resolved Level 1 for default, a, b, c: the def after
+  variants, world values, nav map with truth tables for every gate (all 128 switch states), gate barriers, colliders,
+  lamps, interactables, dressing meta, art spec, a `groundAt` grid, the solver plan, raw height arrays, and the resolved
+  orbits and physics as the runtime sees them: both suns every 0.5 s over day + night (switches off / on), light -> rate
+  decisions over a grid of places, times and switch states, and the meter drain rule per status.
+- `node scripts/compare-l1-dumps.mjs <before> <after>`: every JSON byte-identical, every height array bit-identical.
+
+## Design note: exporting the puzzle to an SMT solver (not built)
+
+The data is shaped so the finishability question can be exported as constraints for an SMT solver such as Z3:
+
+- **State**: one boolean per switch per step (`sw[i][k]`), Foto's nav node per step (an integer over `navigation` nodes), and a
+  time bucket per step (the sun windows from `orbits`, computed by the same orbit code; see `windows()` in orbits-data.ts).
+- **Transitions**: move along an edge (walk/jump always; a gated edge only if `AND(sw[n][k] for n in solverNeeds)`); or act at an
+  anchor (`set`: `sw[a.sw][k+1] = v`; `toggle`: negate), with every other switch unchanged (frame axioms).
+- **Light**: a receptor act is allowed only in a time bucket where its polarity's window is open at that place; the meter is a
+  linear integer/real budget per step from `physics.light` rates and edge lengths.
+- **Modularity**: `trials[].logic` gives each trial its own switch set, so each trial is a small sub-problem, chained by `unlocks` /
+  `imports`.
+- **Queries**: Beatable = goal reachable within K steps; softlock = exists a reachable state from which the goal is unreachable
+  (bounded model checking, or IC3/PDR via Z3's Spacer on the same transition relation).
+
+Nothing in hooks can change these constraints, which is what makes the export sound.

@@ -4,6 +4,8 @@
 // checkLevelRefs(). The game bundle imports only the inferred types (type-only), so Zod never ships to players.
 // Format notes: docs/LEVEL_FORMAT.md.
 import { z } from 'zod/v4';
+import { compileOrbit, maxElevation, windows, type CustomOrbitFn, type SkyContext } from './orbits-data.js';
+import { PHYSICS_BASE } from './physics.js';
 
 const num = z.number().finite();
 const int = z.number().int();
@@ -110,23 +112,66 @@ const Mover = z
   })
   .strict();
 
-// ---------------------------------------------------------------- suns (evil-sun motion is a named behaviour)
-/** Named behaviour "westernGaze": the counter-sun's pendulum low over the western horizon (resolved in src/levels/behaviours.ts). */
-const WesternGaze = z
-  .object({ behaviour: z.literal('westernGaze'), period: num.positive(), elevationDeg: num, swingDeg: num, unlitLeg: num.min(0.01).max(1) })
-  .strict();
+// ---------------------------------------------------------------- suns (look and effect; where they move is level.ts orbits)
 const Suns = z
   .object({
-    binary: z.boolean(),
-    binaryPeriod: num,
-    binaryPattern: z.string(),
     good: z.object({ intensity: num, effect: z.literal('charge') }).strict(),
     evil: z
       .object({
         color: int, intensity: num, effect: z.literal('drain'), rate: num, threshold: num,
-        window: V2, motion: WesternGaze, telegraph: z.object({ lead: num }).strict(),
+        window: V2, telegraph: z.object({ lead: num }).strict(),
       })
       .strict(),
+  })
+  .strict();
+
+// ---------------------------------------------------------------- solver navigation + gates (everything that decides finishability)
+const NavAct = z.object({ sw: swIdx, kind: z.enum(['set', 'toggle']), v: int, label: z.string() }).strict();
+export const NavigationSchema = z
+  .object({
+    /** local (x, z) of the solver's start and goal nodes */
+    start: V2,
+    goal: V2,
+    /** named nodes; an act is what Foto does there (sets a switch) */
+    anchors: z.array(z.object({ name: z.string().regex(/^[a-z][\w]*$/), at: V2, act: NavAct.optional() }).strict()),
+    /** walkable lattice: x/z ranges and step (m), terrain inBounds pad, anchor keep-clear radius, walk-link length, blocker sample step */
+    lattice: z
+      .object({ x: V2, z: V2, step: num.positive(), inBoundsPad: num.min(0), anchorClear: num.min(0), link: num.positive(), sampleStep: num.positive() })
+      .strict(),
+    /** segments walk links may not cross (walls, fences, logs, water) */
+    blockers: z.array(z.object({ from: V2, to: V2, radius: num.positive(), note: z.string().optional() }).strict()),
+    /** jump edges between two named nodes */
+    jumps: z.array(z.tuple([z.string(), z.string()])),
+    /** extra walk links between two named nodes */
+    links: z.array(z.tuple([z.string(), z.string()])),
+  })
+  .strict();
+export const GateSchema = z
+  .object({
+    /** the gate mover id (also trials[].gate.id) */
+    id: z.string(),
+    /** trial that unlocks it */
+    trial: z.string(),
+    /** solver gated edge between two named nav nodes */
+    nav: z.tuple([z.string(), z.string()]),
+    /** switches the solver's gated edge needs (default: gameNeeds) */
+    solverNeeds: z.array(swIdx).min(1).optional(),
+    /** switches the game's gate opens on (gate mover trigger.allSw, gate orbs, gate-line barrier) */
+    gameNeeds: z.array(swIdx).min(1),
+    /** invisible gate-line barrier: local z of the line and half width of the opening */
+    barrier: z.object({ lz: num, halfOpen: num.positive() }).strict(),
+  })
+  .strict();
+export const GateBarrierSchema = z.object({ halfWidth: num.positive(), height: num.positive(), depth: num.positive() }).strict();
+/** A trial's declared switch logic: what it sets, what it reads, and what it unlocks. */
+const TrialLogic = z
+  .object({
+    sets: z.array(swIdx),
+    reads: z.array(swIdx),
+    /** reads of switches another trial sets: must be declared here (hand-off) */
+    imports: z.array(z.object({ trial: z.string(), sw: z.array(swIdx).min(1) }).strict()).optional(),
+    /** gate id this trial opens, or a hand-off target trial id */
+    unlocks: z.string(),
   })
   .strict();
 
@@ -179,6 +224,7 @@ const Trial = z
     id: z.string(),
     trialNum: TrialNum,
     name: z.string(),
+    logic: TrialLogic,
     gate: z
       .object({
         id: z.string(), trialNum: TrialNum, name: z.string(),
@@ -255,7 +301,7 @@ const Dressing = z
   .strict();
 
 // ---------------------------------------------------------------- the level file
-const Rules = z.object({ shade: num, night: num, dapple: num, sun: num, wall: num, evil: num }).strict();
+export const Rules = z.object({ shade: num, night: num, dapple: num, sun: num, wall: num, evil: num }).strict();
 export const LevelSchema = z
   .object({
     format: z.literal(1),
@@ -271,8 +317,6 @@ export const LevelSchema = z
     startF: num.min(0).max(1),
     floorY: num,
     killY: num,
-    drainMul: num.positive(),
-    rules: Rules,
     /** theme id resolved in code (e.g. "first-light" -> L1_THEME) */
     theme: z.enum(['first-light']),
     /** one entry per puzzle switch; swInit starts them all at 0 */
@@ -287,6 +331,9 @@ export const LevelSchema = z
     walls: z.array(Wall),
     zones: z.array(z.never()),
     movers: z.array(Mover),
+    navigation: NavigationSchema,
+    gates: z.array(GateSchema).min(1),
+    gateBarrier: GateBarrierSchema,
     interactables: z.array(Interactable),
     trials: z.array(Trial),
     art: Art,
@@ -298,6 +345,129 @@ export const LevelSchema = z
     dressing: Dressing,
   })
   .strict();
+
+// ---------------------------------------------------------------- level.ts blocks: orbits and physics
+const Dir = z.union([z.literal(1), z.literal(-1)]);
+const Easing = z.enum(['linear', 'smooth']);
+const Mode = z.enum(['pingpong', 'loop']);
+const Leg = z.tuple([num.min(0).max(1), num.min(0).max(1)]).refine(([a, b]) => a < b, 'a lit leg is [from, to] with from < to');
+const orbitCommon = { period: num.positive(), phase: num.optional(), direction: Dir.optional(), easing: Easing.optional() };
+export const OrbitSchema = z.union([
+  z.object({ preset: z.literal('binaryAuto'), period: num.positive() }).strict(),
+  z
+    .object({ preset: z.literal('westernGaze'), period: num.positive(), elevationDeg: num.min(-90).max(90), swingDeg: num.positive().max(80), unlitLeg: num.min(0.01).max(0.99) })
+    .strict(),
+  z
+    .object({
+      kind: z.literal('binary'), pattern: z.enum(['auto', 'binary', 'figure8', 'eclipse']),
+      period: num.positive(), phase: num.optional(), direction: Dir.optional(),
+      azimuthDeg: V2.optional(), elevationDeg: num.optional(), swingDeg: num.optional(), tiltDeg: num.optional(),
+      minElevationDeg: num.min(-90).max(90).optional(), maxElevationDeg: num.min(-90).max(90).optional(),
+    })
+    .strict()
+    .refine((o) => (o.minElevationDeg ?? 6.5) <= (o.maxElevationDeg ?? 76), 'minElevationDeg must be <= maxElevationDeg'),
+  z
+    .object({
+      kind: z.literal('swing'), ...orbitCommon, azimuthDeg: num.optional(), elevationDeg: num.min(-90).max(90),
+      /** <= 80: the engine interpolates key directions linearly, so wider swings would sag toward the centre */
+      swingDeg: num.positive().max(80),
+      tiltDeg: num.optional(), mode: Mode.optional(),
+      /** 0 (always lit) or 0.01..0.99 */
+      unlitLeg: num.min(0).max(0.99).refine((u) => u === 0 || u >= 0.01, 'unlitLeg must be 0 or >= 0.01').optional(),
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.literal('path'), ...orbitCommon,
+      path: z.union([
+        z.object({ shape: z.literal('arc'), azimuthDeg: num, spanDeg: num, elevationDeg: num, riseDeg: num }).strict(),
+        z.object({ shape: z.literal('ellipse'), azimuthDeg: num, elevationDeg: num, radiusDeg: z.tuple([num.positive(), num.positive()]), tiltDeg: num.optional() }).strict(),
+        z.object({ shape: z.literal('tiltedCircle'), azimuthDeg: num, elevationDeg: num, radiusDeg: num.positive().max(89), tiltDeg: num.optional() }).strict(),
+      ]),
+      litLegs: z.array(Leg).min(1).optional(), samples: int.min(4).max(256).optional(), mode: Mode.optional(),
+    })
+    .strict(),
+  z.object({ kind: z.literal('custom'), ...orbitCommon, fn: z.string().min(1), samples: int.min(4).max(256).optional(), mode: Mode.optional() }).strict(),
+]);
+/** The Anti-Sun has no binary form of its own (the binary pair is set on the sun and places both bodies). */
+const AntiSunOrbit = OrbitSchema.refine((o) => !('kind' in o && o.kind === 'binary') && !('preset' in o && o.preset === 'binaryAuto'), {
+  message: 'antiSun cannot be binary: put the binary pair on orbits.sun',
+});
+export const OrbitsSchema = z.object({ sun: OrbitSchema, antiSun: AntiSunOrbit.optional() }).strict();
+const pos = num.positive();
+export const PhysicsSchema = z
+  .object({
+    movement: z
+      .object({
+        walkSpeed: pos, sprintMul: pos, accel: pos, decel: pos, jumpImpulse: pos, doubleJumpMul: pos, gravityMul: pos,
+        gravity: z.object({ apex: pos, riseHeld: pos, riseCut: pos, fall: pos }).partial().strict(),
+        coyoteMs: num.min(0), jumpBufferMs: num.min(0), airControl: pos, airDrag: num.min(0),
+      })
+      .partial()
+      .strict(),
+    light: z.object({ shade: num.min(0), night: num.min(0), dapple: num.min(0), sun: pos, wall: num.min(0), evil: num.min(0), drainMul: pos }).partial().strict(),
+    thresholds: z.object({ sunAbove: num.min(0).max(1), dappleAbove: num.min(0).max(1), shadedAtOrBelow: num.min(0).max(1) }).partial().strict(),
+    antiSun: z.object({ burnRate: num.min(0), openRate: num.min(0) }).partial().strict(),
+  })
+  .partial()
+  .strict()
+  .superRefine((p, ctx) => {
+    // compare the resolved values (a partial override is merged over PHYSICS_BASE)
+    const t = p.thresholds || {};
+    if ((t.dappleAbove ?? PHYSICS_BASE.thresholds.dappleAbove) >= (t.sunAbove ?? PHYSICS_BASE.thresholds.sunAbove)) {
+      ctx.addIssue({ code: 'custom', path: ['thresholds'], message: 'dappleAbove must be below sunAbove (after merging over PHYSICS_BASE)' });
+    }
+  });
+
+/** Shortest light window (seconds) a trial needs under the level's orbit for the sanity check. */
+export const MIN_TRIAL_WINDOW_S = 2;
+
+/**
+ * Orbit sanity + per-trial sun windows, by the game's own orbit code (src/levels/orbits-data.ts, src/core/orbits.ts).
+ * A trial whose receptors need the sun (or the Anti-Sun, for eclipse receptors) must get a lit window of at least
+ * MIN_TRIAL_WINDOW_S seconds during the day at its place in the valley. The solver is still the real proof.
+ */
+export function checkLevelOrbits(
+  L: LevelFile,
+  orbits: z.infer<typeof OrbitsSchema>,
+  customFns: Record<string, CustomOrbitFn> = {}
+): { problems: string[]; windows: Record<string, Record<string, number>> } {
+  const problems: string[] = [];
+  const info: Record<string, Record<string, number>> = {};
+  let ctx: SkyContext;
+  try {
+    ctx = {
+      day: L.day,
+      startF: L.startF,
+      sun: compileOrbit(orbits.sun as any, customFns),
+      anti: orbits.antiSun ? compileOrbit(orbits.antiSun as any, customFns) : null,
+    };
+  } catch (e: any) {
+    return { problems: ['orbits: ' + e.message], windows: info };
+  }
+  if (ctx.sun.binary && ctx.sun.binary.period < 18) problems.push('orbits.sun: binary period must be >= 18 s (the engine clamps shorter periods)');
+  const maxEl = maxElevation(ctx.sun, L.day, L.startF);
+  if (!(maxEl > 0)) problems.push('orbits.sun: the sun never rises above the horizon (max elevation ' + maxEl.toFixed(1) + ' deg)');
+  if (ctx.anti && !ctx.sun.binary && maxElevation(ctx.anti, L.day, L.startF) <= 0) problems.push('orbits.antiSun: never rises above the horizon while lit');
+  const zGoal = L.navigation.goal[1] || 254;
+  for (const t of L.trials) {
+    const recs = t.receptors || [];
+    const zs = recs.map((r) => r.lz);
+    const progress = Math.max(0, Math.min(1, (zs.length ? Math.min(...zs) : t.gate.lz) / zGoal));
+    const need = new Set(recs.map((r) => r.polarity));
+    const row: Record<string, number> = {};
+    for (const pol of need) {
+      const ws = windows(ctx, progress, pol === 'sun' ? (s) => s.sunLit : (s) => s.antiDominant);
+      const longest = ws.reduce((m, [a, b]) => Math.max(m, b - a), 0);
+      row[pol] = +longest.toFixed(2);
+      if (longest < MIN_TRIAL_WINDOW_S) {
+        problems.push('trial ' + t.id + ': no ' + pol + ' window of ' + MIN_TRIAL_WINDOW_S + ' s under the level orbit (longest ' + longest.toFixed(2) + ' s)');
+      }
+    }
+    info[t.id] = row;
+  }
+  return { problems, windows: info };
+}
 
 /** Preview ?variant= slots: small overrides of the level's timing and drain rules. */
 export const VariantSchema = z
@@ -319,6 +489,9 @@ export const VariantSchema = z
 export const VariantsSchema = z.object({ a: VariantSchema.optional(), b: VariantSchema.optional(), c: VariantSchema.optional() }).strict();
 
 export type LevelFile = z.infer<typeof LevelSchema>;
+export type NavigationData = z.infer<typeof NavigationSchema>;
+export type GateData = z.infer<typeof GateSchema>;
+export type GateBarrierData = z.infer<typeof GateBarrierSchema>;
 export type HeightsFile = z.infer<typeof HeightsSchema>;
 export type VariantFile = z.infer<typeof VariantSchema>;
 export type VariantsFile = z.infer<typeof VariantsSchema>;
@@ -374,6 +547,97 @@ export function checkLevelRefs(L: LevelFile, H: HeightsFile | null): string[] {
       if (m.initialIdx >= m.yawAngles.length || m.solutionIdx >= m.yawAngles.length) out.push('mirror ' + m.id + ': yaw index out of range');
     }
   }
+  // ---- navigation names
+  const navNames = new Set(['start', 'goal']);
+  for (const a of L.navigation.anchors) {
+    if (navNames.has(a.name)) out.push('navigation anchor "' + a.name + '" is duplicated or reserved');
+    navNames.add(a.name);
+    if (a.act) sw('navigation anchor ' + a.name, a.act.sw);
+  }
+  const navRef = (where: string, n: string) => {
+    if (!navNames.has(n)) out.push(where + ': "' + n + '" is not a navigation node');
+  };
+  for (const pair of L.navigation.jumps) for (const n of pair as string[]) navRef('jump', n);
+  for (const pair of L.navigation.links) for (const n of pair as string[]) navRef('link', n);
+  for (const [a, b] of [...L.navigation.jumps, ...L.navigation.links, ...L.gates.map((g) => g.nav)] as [string, string][]) {
+    if (a === b) out.push('nav edge ' + a + ' -> ' + b + ' is a self-loop');
+  }
+  const la = L.navigation.lattice;
+  if (la.x[0] > la.x[1] || la.z[0] > la.z[1]) out.push('navigation.lattice: ranges must be [min, max]');
+
+  // ---- gates: declared switch rules, checked against the gate movers and orbs
+  const trialById = new Map(L.trials.map((t) => [t.id, t]));
+  const sameSet = (a: number[], b: number[]) => {
+    const x = [...a].sort((p, q) => p - q), y = [...b].sort((p, q) => p - q);
+    return x.length === y.length && x.every((v, i) => v === y[i]);
+  };
+  dup('gate id', L.gates.map((g) => g.id));
+  const actSetters = new Set(L.navigation.anchors.filter((a) => a.act).map((a) => a.act!.sw));
+  for (const g of L.gates) {
+    const solverNeeds = g.solverNeeds ?? g.gameNeeds;
+    navRef('gate ' + g.id, g.nav[0]);
+    navRef('gate ' + g.id, g.nav[1]);
+    [...solverNeeds, ...g.gameNeeds].forEach((i) => sw('gate ' + g.id, i));
+    if (new Set(solverNeeds).size !== solverNeeds.length || new Set(g.gameNeeds).size !== g.gameNeeds.length) out.push('gate ' + g.id + ': duplicate switch in its needs');
+    if (g.barrier.halfOpen >= L.gateBarrier.halfWidth) out.push('gate ' + g.id + ': barrier.halfOpen must be < gateBarrier.halfWidth');
+    for (const i of solverNeeds) if (!actSetters.has(i)) out.push('gate ' + g.id + ': no navigation anchor act sets switch ' + i + ' (the solver could never open it)');
+    for (const i of g.gameNeeds) {
+      if (!solverNeeds.includes(i)) out.push('gate ' + g.id + ': gameNeeds switch ' + i + ' missing from solverNeeds (the solver may only be stricter than the game)');
+    }
+    const mv = L.movers.find((m) => m.id === g.id);
+    const tr = mv && mv.motion.type === 'keys' ? mv.motion.trigger : undefined;
+    const moverSw = tr ? ('allSw' in tr ? tr.allSw : [tr.sw]) : null;
+    if (!moverSw) out.push('gate ' + g.id + ': no gate mover with a switch trigger');
+    else if (!sameSet(moverSw, g.gameNeeds)) out.push('gate ' + g.id + ': mover trigger switches [' + moverSw + '] != gameNeeds [' + g.gameNeeds + ']');
+    const t = trialById.get(g.trial);
+    if (!t) out.push('gate ' + g.id + ': trial "' + g.trial + '" not found');
+    else {
+      if (t.gate.id !== g.id) out.push('gate ' + g.id + ': trial ' + t.id + ' gate is "' + t.gate.id + '"');
+      if (!sameSet(t.gate.orbs.map((o) => o.swIdx), g.gameNeeds)) out.push('gate ' + g.id + ': gate orbs != gameNeeds');
+      if (t.logic.unlocks !== g.id) out.push('gate ' + g.id + ': trial ' + t.id + ' logic.unlocks is "' + t.logic.unlocks + '"');
+      for (const i of solverNeeds) if (!t.logic.reads.includes(i)) out.push('gate ' + g.id + ': needs switch ' + i + ' that trial ' + t.id + ' does not read');
+    }
+  }
+
+  // ---- modular trials: every switch has one owning trial; reading another trial's switch must be declared
+  const owner = new Map<number, string>();
+  for (const t of L.trials) {
+    for (const i of t.logic.sets) {
+      sw('trial ' + t.id + ' logic.sets', i);
+      if (owner.has(i)) out.push('switch ' + i + ' is set by both ' + owner.get(i) + ' and ' + t.id);
+      owner.set(i, t.id);
+    }
+  }
+  for (let i = 0; i < nsw; i++) if (!owner.has(i)) out.push('switch ' + i + ' is not set by any trial');
+  const gateIds = new Set(L.gates.map((g) => g.id));
+  for (const t of L.trials) {
+    const lg = t.logic;
+    if (!gateIds.has(lg.unlocks) && !trialById.has(lg.unlocks)) out.push('trial ' + t.id + ': unlocks "' + lg.unlocks + '" is neither a gate nor a trial');
+    const imported = new Set<number>();
+    for (const im of lg.imports || []) {
+      if (im.trial === t.id) out.push('trial ' + t.id + ': imports from itself');
+      for (const i of im.sw) {
+        if (owner.get(i) !== im.trial) out.push('trial ' + t.id + ': imports switch ' + i + ' from ' + im.trial + ' but ' + (owner.get(i) || 'no trial') + ' sets it');
+        imported.add(i);
+      }
+    }
+    for (const i of lg.reads) {
+      if (owner.get(i) !== t.id && !imported.has(i)) out.push('trial ' + t.id + ': reads switch ' + i + ' of trial ' + owner.get(i) + ' without declaring it in logic.imports');
+    }
+    const writes = [...(t.receptors || []), ...(t.mirrors || []), ...(t.shutters || [])].map((c) => c.swIdx);
+    for (const i of writes) if (!lg.sets.includes(i)) out.push('trial ' + t.id + ': a component sets switch ' + i + ' not in logic.sets');
+    const writers = new Set([...writes, ...L.interactables.map((it) => it.sw)]);
+    for (const i of lg.sets) if (!writers.has(i)) out.push('trial ' + t.id + ': logic.sets switch ' + i + ' is written by none of its components or interactables');
+    const reads = [...t.gate.orbs.map((o) => o.swIdx), ...(t.bellConduits || []).map((b) => b.swIdx)];
+    for (const i of reads) if (!lg.reads.includes(i)) out.push('trial ' + t.id + ': a component reads switch ' + i + ' not in logic.reads');
+  }
+  for (const a of L.navigation.anchors) if (a.act && !owner.has(a.act.sw)) out.push('navigation anchor ' + a.name + ': act switch ' + a.act.sw + ' is set by no trial');
+  for (const it of L.interactables) {
+    const t = trialById.get(owner.get(it.sw) || '');
+    if (!t) continue;
+    if (!t.logic.reads.includes(it.pairSw) && !t.logic.sets.includes(it.pairSw)) out.push('interactable ' + it.id + ': pairSw ' + it.pairSw + ' is not read by its trial ' + t.id);
+  }
+
   const T = L.terrain;
   if (Math.abs(T.size[0] - (T.nX - 1) * T.res) > 1e-9 || Math.abs(T.size[1] - (T.nZ - 1) * T.res) > 1e-9) {
     out.push('terrain.size must equal (nX - 1, nZ - 1) * res');

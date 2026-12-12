@@ -51,7 +51,9 @@ import { V7FX } from './v7/v7fx.js';
 import { attachV7, resolveLevelParam, mazeWalls, evalMotion, makeExpAt } from './v7/movers.js';
 
 import { V7_LEVELS } from './worlds/levels-v7.js';
-import { TUNE, evilStageMul, evilStageAt } from './core/tune.js';
+import { TUNE, TUNE_DEFAULTS, evilStageMul, evilStageAt } from './core/tune.js';
+import { activateLevelPhysics, activePhysics } from './levels/physics.js';
+import { runHook, swSnapshot } from './levels/define.js';
 import { atmoMoteColor, EVIL_STAGE_CUE } from './worlds/L1/atmosphere.js';
 import { applyLevelVariant, activeVariantId } from './core/preview.js';
 import { playIntro, preloadIntro, preloadState, isIntroPlaying, introSeen, markIntroSeen, introDebug, INTRO_SEEN_KEY, pickIntroVariant, holdBackgroundFetches, releaseBackgroundFetches, inputShielded } from './ui/cutscene.js';
@@ -1473,6 +1475,7 @@ function buildWorld(i: number): WorldInstance {
     w.terrainMesh = w.terrain.buildMesh(K, { quality });
     w.terrainMesh.group.parent = w.group;
   }
+  activateLevelPhysics(def.id, TUNE as unknown as Record<string, number>, TUNE_DEFAULTS as unknown as Record<string, number>);
   def.build?.(K, w);
   if (w.terrain && !w.terrainMesh && def.terrain?.mesh !== false) {
     activeTerrain = w.terrain;
@@ -2010,6 +2013,7 @@ function startGame(level?: number, opts: { gesture?: boolean; defer?: boolean } 
 
 function die(cause?: string | boolean): void {
   if (state !== 'play') return;
+  if (W.def?.id) runHook(W.def.id, 'onFotoDies', { levelId: W.def.id, t: clockT, sw: swSnapshot(W.sw), sfx }, typeof cause === 'string' ? cause : undefined);
   stuckDeaths++;
   waiting = false;
   sunSkip = false;
@@ -3298,9 +3302,10 @@ function update(dt: number): void {
   const e = Math.max(v7Sun, v7LightInfo ? v7LightInfo.value : 0, W.def && W.def.light ? W.def.light(W, K, P.pos) : 0);
 
   expSmooth += (e - expSmooth) * Math.min(1, dt * 8);
-  status = lampNear ? 'lamp' : expSmooth > 0.62 ? 'sun' : expSmooth > 0.26 ? 'dapple' : 'shade';
+  const TH = activePhysics().thresholds;
+  status = lampNear ? 'lamp' : expSmooth > TH.sunAbove ? 'sun' : expSmooth > TH.dappleAbove ? 'dapple' : 'shade';
   if (v7Ecl && !lampNear && status === 'sun') status = 'dapple';
-  if (v7Zone && !lampNear && (v7Zone.hit === 'wall' || (v7Zone.hit === 'shade' && e <= 0.26))) status = 'shade';
+  if (v7Zone && !lampNear && (v7Zone.hit === 'wall' || (v7Zone.hit === 'shade' && e <= TH.dappleAbove))) status = 'shade';
   const v7PreMeter = meter;
 
   if (lampPromptT > 0) lampPromptT = Math.max(0, lampPromptT - dt);
@@ -3323,7 +3328,7 @@ function update(dt: number): void {
       else if (nextGoGap() <= 3 || sunSkipInfo._rem <= 0) stopSunSkip('window', 'The next window is close. Foto stops waiting.', false);
       else if (!restIsHeld() && !isTouch) stopSunSkip('released', null, false);
     }
-  } else if (waiting && !lampNear && !(v7SafeLight && v7LightInfo && v7LightInfo.value > 0.62)) {
+  } else if (waiting && !lampNear && !(v7SafeLight && v7LightInfo && v7LightInfo.value > TH.sunAbove)) {
     waiting = false;
   }
 
@@ -3419,13 +3424,13 @@ function update(dt: number): void {
         baseRate =
           v7LightInfo.rate != null
             ? v7LightInfo.rate
-            : v7LightInfo.value > 0.62
+            : v7LightInfo.value > TH.sunAbove
               ? W.rules.sun
-              : v7LightInfo.value > 0.26
+              : v7LightInfo.value > TH.dappleAbove
                 ? -W.rules.dapple
                 : -(sky.isDay ? W.rules.shade : W.rules.night);
         meter = Math.min(100, v7PreMeter + baseRate * effSimDt);
-        status = v7LightInfo.value > 0.62 ? 'sun' : v7LightInfo.value > 0.26 ? 'dapple' : 'shade';
+        status = v7LightInfo.value > TH.sunAbove ? 'sun' : v7LightInfo.value > TH.dappleAbove ? 'dapple' : 'shade';
       } else if (v7Zone && v7Zone.hit === 'wall') {
         baseRate = -(v7Zone.rate ?? W.rules.wall ?? 50);
         meter = v7PreMeter + baseRate * effSimDt;

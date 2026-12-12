@@ -2,6 +2,7 @@
 // Every mover pose is a pure function of (t = level clock seconds, sw = switch array).
 // Babylon.js 9.x + TypeScript port (Right-Handed Y-Up coordinate system: +X East, +Y Up, +Z North).
 
+import { levelPhysics } from '../levels/physics.js';
 import { Vector3, Color3, Matrix, Quaternion } from '@babylonjs/core/Maths/math';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
@@ -950,6 +951,9 @@ export function attachV7(K: EngineKit, w: WorldInstance): any {
   };
 
   let evilState: any = null;
+  // level physics (levels/<name>/level.ts physics; PHYSICS_BASE values for Level 1)
+  const TH = levelPhysics(def.id).thresholds;
+  const AS = levelPhysics(def.id).antiSun;
   function ensureEvil(spec: any) {
     if (evilState) return evilState;
     const sp = spec || {};
@@ -2319,6 +2323,7 @@ export function attachV7(K: EngineKit, w: WorldInstance): any {
   const binaryPeriod = (def.suns && def.suns.binaryPeriod) || 26;
   const binaryStartF = w.startF ?? def.startF ?? 0.08;
   let binaryPattern: 'binary' | 'figure8' | 'eclipse' | 'auto' = (def.suns && def.suns.binaryPattern) || 'auto';
+  const binaryOpts = (def.suns && def.suns.binaryOrbit) || null;
   let lastBinaryPose: ReturnType<typeof evalBinarySuns> | null = null;
 
   function binaryProgress(): number {
@@ -2332,7 +2337,7 @@ export function attachV7(K: EngineKit, w: WorldInstance): any {
     const f = isDay ? tw / w.day : 1;
 
     if (isBinarySuns) {
-      const bin = evalBinarySuns(tw, w.day, binaryPeriod, binaryStartF, binaryPattern, binaryProgress());
+      const bin = evalBinarySuns(tw, w.day, binaryPeriod, binaryStartF, binaryPattern, binaryProgress(), binaryOpts);
       lastBinaryPose = bin;
       goodState.dir.set(bin.sun[0], bin.sun[1], bin.sun[2]);
       goodState.active = isDay;
@@ -2721,7 +2726,7 @@ export function attachV7(K: EngineKit, w: WorldInstance): any {
     curT = t;
     if (isBinarySuns) {
       const tw = wrapTime(t, ctx);
-      const bin = evalBinarySuns(tw, w.day, binaryPeriod, binaryStartF, binaryPattern, binaryProgress());
+      const bin = evalBinarySuns(tw, w.day, binaryPeriod, binaryStartF, binaryPattern, binaryProgress(), binaryOpts);
       lastBinaryPose = bin;
       goodState.dir.set(bin.sun[0], bin.sun[1], bin.sun[2]);
       if (isDay) sunDir.copyFrom(goodState.dir);
@@ -3076,9 +3081,9 @@ export function attachV7(K: EngineKit, w: WorldInstance): any {
       const safeRate =
         li.rate != null
           ? li.rate
-          : li.value > 0.62
+          : li.value > TH.sunAbove
             ? w.rules.sun
-            : li.value > 0.26
+            : li.value > TH.dappleAbove
               ? -w.rules.dapple
               : -(isDay ? w.rules.shade : w.rules.night);
       return {
@@ -3101,8 +3106,8 @@ export function attachV7(K: EngineKit, w: WorldInstance): any {
     let baseRate: number;
     if (z && z.hit === 'wall') baseRate = -(z.rate ?? w.rules.wall ?? 50);
     else if (li && li.rate != null && li.value >= g) baseRate = li.rate;
-    else if (g > 0.62) baseRate = w.rules.sun;
-    else if (g > 0.26) baseRate = -w.rules.dapple;
+    else if (g > TH.sunAbove) baseRate = w.rules.sun;
+    else if (g > TH.dappleAbove) baseRate = -w.rules.dapple;
     else baseRate = -(isDay ? w.rules.shade : w.rules.night);
     const ev = isDay && evilState ? evilAt(p) : 0;
     const ex = rateExtra(ev);
@@ -3112,14 +3117,14 @@ export function attachV7(K: EngineKit, w: WorldInstance): any {
     //   - Anti-Sun projects shade over open ground (-14*ev/s), AND where there was ALREADY shade (g <= 0.52),
     //     it BURNS Foto ~3x faster (-(shade + 27*ev)/s)!
     if (isBinarySuns && evilState && ev > evilState.threshold) {
-      const wasShaded = g <= 0.52;
-      const dualRate = wasShaded ? -((isDay ? w.rules.shade : w.rules.night) + 27 * ev) : -(14 * ev);
+      const wasShaded = g <= TH.shadedAtOrBelow;
+      const dualRate = wasShaded ? -((isDay ? w.rules.shade : w.rules.night) + AS.burnRate * ev) : -(AS.openRate * ev);
       return {
         rate: dualRate,
         drag,
         zone: z,
         evil: ev,
-        evilExtra: wasShaded ? -27 * ev : -14 * ev,
+        evilExtra: wasShaded ? -AS.burnRate * ev : -AS.openRate * ev,
         burn: wasShaded,
         good: g,
         eclipse: ecl,
@@ -3992,7 +3997,7 @@ export function attachV7(K: EngineKit, w: WorldInstance): any {
     let e: Vec3Tuple | null = null;
     let ei = 0;
     if (isBinarySuns) {
-      const bp = evalBinarySuns(tw, w.day, binaryPeriod, w.startF, binaryPattern, binaryProgress());
+      const bp = evalBinarySuns(tw, w.day, binaryPeriod, w.startF, binaryPattern, binaryProgress(), binaryOpts);
       g = bp.sun;
       e = bp.anti;
       ei = bp.antiShade;

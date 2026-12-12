@@ -5,7 +5,7 @@ import tseslint from 'typescript-eslint';
 export default tseslint.config(
   { ignores: ['game/**', 'node_modules/**', 'deploy/**', 'art/**', 'audio/**', 'foto-model/**', 'tests/**', 'dist/**'] },
   {
-    files: ['src/**/*.ts'],
+    files: ['src/**/*.ts', 'levels/**/*.ts'],
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     rules: {
       // The engine deliberately uses `any` at Babylon/plugin seams; keep that out of the gate.

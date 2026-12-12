@@ -2,6 +2,7 @@
 // Runs in the browser against the real level using exact sun-exposure raycasts, lamp radii,
 // drain/refill rules, gates, beams, terrain slopes, and v7 zones/movers.
 
+import { levelPhysics } from '../levels/physics.js';
 import type { EngineKit, NavEdge, NavNode, WorldInstance } from '../types/index.js';
 
 export interface SolveOptions {
@@ -62,6 +63,7 @@ export function solveLevel(K: EngineKit, w: WorldInstance, opts: SolveOptions = 
   const edges = nav.edges;
   const def = w.def!;
   const R = w.rules;
+  const TH = levelPhysics(w.def && w.def.id).thresholds; // level physics (same thresholds the game uses)
   const DAY = w.day;
   const CYC = w.day + w.night;
   const t0 = opts.t0 ?? w.startF * DAY;
@@ -158,7 +160,7 @@ export function solveLevel(K: EngineKit, w: WorldInstance, opts: SolveOptions = 
   }
 
   const rate = (v: number, t: number) =>
-    v < 0 ? 40 : v > 0.62 ? R.sun : v > 0.26 ? -R.dapple : -(wrap(t) >= DAY ? R.night : R.shade);
+    v < 0 ? 40 : v > TH.sunAbove ? R.sun : v > TH.dappleAbove ? -R.dapple : -(wrap(t) >= DAY ? R.night : R.shade);
 
   const rateAt = V7
     ? (x: number, y: number, z: number, t: number, sw: number[]) => v7Sample(x, y, z, t, sw).rate
@@ -553,6 +555,7 @@ export function naiveCheck(K: EngineKit, w: WorldInstance) {
     const path: number[] = [];
     for (let v = nav.goal; v >= 0; v = pv[v]) path.unshift(v);
     const R = w.rules;
+    const TH = levelPhysics(w.def && w.def.id).thresholds; // level physics (same thresholds the game uses)
     const p = K.V3();
     let t = t0;
     let m = 100;
@@ -598,7 +601,7 @@ export function naiveCheck(K: EngineKit, w: WorldInstance) {
           let v = K.sunExposure(p);
           if (def.light) v = Math.max(v, def.light(w, K, p));
           if (K.nearLamp(p)) v = -1;
-          m = Math.min(100, m + (v < 0 ? 40 : v > 0.62 ? R.sun : v > 0.26 ? -R.dapple : -R.shade) * dt);
+          m = Math.min(100, m + (v < 0 ? 40 : v > TH.sunAbove ? R.sun : v > TH.dappleAbove ? -R.dapple : -R.shade) * dt);
           t += dt;
         }
         if (m <= 0) {

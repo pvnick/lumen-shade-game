@@ -3,6 +3,7 @@
 // generic `onTrigger` action lists (evilSunRise, skyPreset, ambience, audio, prompt, hint, setSw),
 // and CODER-L1 `def.events` narrative beats.
 
+import { runHook, swSnapshot } from '../levels/define.js';
 import { Color3 } from '@babylonjs/core/Maths/math';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
@@ -815,6 +816,7 @@ export function createTriggerSystem(
       fired.add(tr.id);
       firedLog.push({ id: tr.id, t: +t.toFixed(2), f: +f.toFixed(3) });
       executeActions(tr, t, hooks);
+      if (w.def && w.def.id) runHook(w.def.id, 'onSkyEvent', tr.id, { levelId: w.def.id, t, sw: swSnapshot(w.sw) });
     }
 
     // Advance evil-sun rise telegraph timer (2.5-3s lead -> ready)

@@ -1,4 +1,5 @@
 // Player physics, OBB/cylinder/ramp/gap/water collision, vine climbing, and orbit camera controller.
+import { activePhysics } from '../levels/physics.js';
 import { TUNE } from '../core/tune.js';
 import { Vector3 } from '@babylonjs/core/Maths/math';
 import type { UniversalCamera } from '@babylonjs/core/Cameras/universalCamera';
@@ -341,7 +342,7 @@ export function createPhysicsEngine(deps: PhysicsDeps) {
     const wz = fz * iz + rz * ix;
 
     sprintHeld = !!(keys.ShiftLeft || keys.ShiftRight || held('sprint'));
-    let speed = (sprintHeld ? 9.0 / 5.8 : 1) * TUNE.walkSpeed;
+    let speed = (sprintHeld ? activePhysics().movement.sprintMul : 1) * TUNE.walkSpeed;
     const W = deps.getWorld();
     if (W.v7 && W.v7.speedMul) speed *= W.v7.speedMul(P.pos, deps.getClockT(), W.sw);
     const ter = deps.getTerrain();
@@ -398,7 +399,7 @@ export function createPhysicsEngine(deps: PhysicsDeps) {
         jumpBufferT = 0;
         deps.sfx('jump');
       } else if (P.jumps < 2) {
-        P.vel.y = TUNE.jumpImpulse * (7.8 / 8.6);
+        P.vel.y = TUNE.jumpImpulse * activePhysics().movement.doubleJumpMul;
         jumpSt = 0.8;
         P.jumps = 2;
         jumpBufferT = 0;
@@ -427,11 +428,12 @@ export function createPhysicsEngine(deps: PhysicsDeps) {
       {
         const jumpDown = !!(keys.Space || held('jumpHeld'));
         const nearApex = !P.ground && Math.abs(P.vel.y) < 1.25;
+        const GR = activePhysics().movement.gravity; // level physics (PHYSICS_BASE: 16.5 / 21.5 / 35 / 30.5)
         const grav = nearApex
-          ? 16.5
+          ? GR.apex
           : P.vel.y > 0
-            ? (jumpDown ? 21.5 : 35.0)
-            : 30.5;
+            ? (jumpDown ? GR.riseHeld : GR.riseCut)
+            : GR.fall;
         P.vel.y -= grav * TUNE.gravityMul * dt;
       }
     }
