@@ -16,7 +16,7 @@ import type { Scene } from '@babylonjs/core/scene';
 import type { BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture';
 
 import { lerp } from '../core/math.js';
-import { cylVD, ringVD, translateVD, rotateXVD, vdToMesh, createBillboardGlow } from './geometry.js';
+import { ringVD, rotateXVD, vdToMesh, createBillboardGlow } from './geometry.js';
 
 // Custom point-cloud shader for the shade-creep shimmer
 Effect.ShadersStore['lumenPointsVertexShader'] = /* glsl */ `
@@ -305,20 +305,7 @@ export function createLampBeacon(scene: Scene, glowTex: BaseTexture) {
   const group = new TransformNode('lampBeacon', scene);
   group.setEnabled(false);
 
-  const beamMat = new StandardMaterial('lampBeaconBeamMat', scene);
-  beamMat.disableLighting = true;
-  beamMat.emissiveColor = new Color3(1.0, 0.85, 0.42);
-  beamMat.alpha = 0.28;
-  beamMat.disableDepthWrite = true;
-  beamMat.backFaceCulling = false;
-  beamMat.alphaMode = Constants.ALPHA_ADD;
-  beamMat.fogEnabled = false;
-  const beamVD = cylVD(0.55, 0.28, 22, 16, true);
-  translateVD(beamVD, 0, 11, 0);
-  const beam = vdToMesh('lampBeaconBeam', beamVD, beamMat, scene);
-  beam.parent = group;
-  beam.renderingGroupId = 1;
-
+  // (Dec 2026) the 22 m vertical beam column was removed: no vertical light beams in the level; ring + glow remain.
   const ringMat = new StandardMaterial('lampBeaconRingMat', scene);
   ringMat.disableLighting = true;
   ringMat.emissiveColor = new Color3(1.0, 0.88, 0.5);
@@ -339,8 +326,6 @@ export function createLampBeacon(scene: Scene, glowTex: BaseTexture) {
 
   return {
     group,
-    beam,
-    beamMat,
     ring,
     ringMat,
     glow,

@@ -1,5 +1,6 @@
-// Phone pass item 3, style b ("teach by showing"): a glowing ground ring + soft light pillar marks the spot a
-// hint teaches, and a translucent ghost orb demonstrates the move (walk to it, hop over it, or pulse at it).
+// Phone pass item 3, style b ("teach by showing"): a glowing ground ring marks the spot a hint teaches, and a
+// translucent ghost orb demonstrates the move (walk to it, hop over it, or pulse at it). (Its soft vertical light
+// pillar was removed Dec 2026: no vertical light beams in the level.)
 // Visual only: never casts shadows, never occludes the sun, never touches drain / collision / solver state.
 import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
@@ -32,11 +33,9 @@ export function createTutorialGuide(scene: Scene) {
   };
   const gold = new Color3(1.0, 0.82, 0.42);
   const ringMat = glow('tutGuideRingMat', gold, 0.75);
-  const pillarMat = glow('tutGuidePillarMat', gold, 0.16);
   const ghostMat = glow('tutGuideGhostMat', new Color3(1.0, 0.95, 0.75), 0.55);
   const ring = MeshBuilder.CreateTorus('tutGuideRing', { diameter: 2.2, thickness: 0.09, tessellation: 40 }, scene);
   const ring2 = MeshBuilder.CreateTorus('tutGuideRing2', { diameter: 2.2, thickness: 0.05, tessellation: 40 }, scene);
-  const pillar = MeshBuilder.CreateCylinder('tutGuidePillar', { height: 6, diameterTop: 0.25, diameterBottom: 1.1, tessellation: 18, cap: 0 }, scene);
   const ghost = MeshBuilder.CreateSphere('tutGuideGhost', { diameter: 0.55, segments: 12 }, scene);
   const trail: Mesh[] = [];
   for (let i = 0; i < 5; i++) {
@@ -47,9 +46,8 @@ export function createTutorialGuide(scene: Scene) {
   }
   ring.material = ringMat;
   ring2.material = ringMat;
-  pillar.material = pillarMat;
   ghost.material = ghostMat;
-  const all = [ring, ring2, pillar, ghost, ...trail];
+  const all = [ring, ring2, ghost, ...trail];
   for (const m of all) {
     m.parent = root;
     m.isPickable = false;
@@ -90,9 +88,7 @@ export function createTutorialGuide(scene: Scene) {
       const r2 = (t * 0.8) % 1;
       ring2.position.set(target.x, target.y + 0.06, target.z);
       ring2.scaling.setAll(0.6 + r2 * 1.1);
-      pillar.position.set(target.x, target.y + 3.0, target.z);
       ringMat.alpha = 0.75 * a;
-      pillarMat.alpha = (0.12 + 0.06 * pulse) * a;
       ghostMat.alpha = 0.55 * a;
       (ring2.material as StandardMaterial).alpha = 0.75 * a;
       const kind = cur.demo?.kind || 'beacon';

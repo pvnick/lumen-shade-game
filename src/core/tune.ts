@@ -39,7 +39,7 @@ export interface TuneValues {
   evilStageRead: number; // strength of the evil-sun stage 1-3 cues (badge + violet edge)
   lampGlow: number; // lamp halo breathing
   crystalShimmer: number; // receptor crystal / gate orb shimmer
-  sightlines: number; // fog-piercing landmark light pillars over the gates and First Bloom
+  sightlines: number; // no-op since Dec 2026 (the landmark light pillars were removed); kept for saved tunes
   // Feel (visual only; overnight polish Slice 2)
   squashStretch: number; // jump stretch + landing squash amount
   landPuff: number; // landing dust puff amount

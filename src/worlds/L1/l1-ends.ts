@@ -2,7 +2,7 @@
 // shade occluders, no shadow casters, so collision, gameplay, the solver and the fence checks are untouched.
 // Each end is layered for real parallax as the camera moves:
 //   foreground framing (oaks / pink bushes just outside the fence line) -> midground path, stones or lanterns ->
-//   drifting mist veils at several depths (curved, fog-blended) -> soft light shafts -> a curved painted matte card.
+//   drifting mist veils at several depths (curved, fog-blended) -> a curved painted matte card.
 //  - South end (stop at z ~ -4, behind Foto's start): a misty dawn trail winding back into soft haze; the trail fades
 //    into the first mist veil right at the stop so the edge reads as "the way you came", not a wall.
 //  - North end (z = 264, past First Bloom): the path runs on through a timber archway with a signpost and lantern
@@ -215,24 +215,6 @@ function lightPrintTexture(scene: Scene): DynamicTexture {
   });
 }
 
-function shaftTexture(scene: Scene): DynamicTexture {
-  return canvasTex(scene, 'L1EndsShaftTex', 64, 128, (c) => {
-    const gx = c.createLinearGradient(0, 0, 64, 0);
-    gx.addColorStop(0, 'rgba(255,219,153,0)');
-    gx.addColorStop(0.5, 'rgba(255,219,153,1)');
-    gx.addColorStop(1, 'rgba(255,219,153,0)');
-    c.fillStyle = gx;
-    c.fillRect(0, 0, 64, 128);
-    c.globalCompositeOperation = 'destination-in';
-    const gy = c.createLinearGradient(0, 0, 0, 128);
-    gy.addColorStop(0, 'rgba(255,255,255,0.0)');
-    gy.addColorStop(0.25, 'rgba(255,255,255,0.9)');
-    gy.addColorStop(0.7, 'rgba(255,255,255,0.6)');
-    gy.addColorStop(1, 'rgba(255,255,255,0)');
-    c.fillStyle = gy;
-    c.fillRect(0, 0, 64, 128);
-  });
-}
 
 function glowTexture(scene: Scene): DynamicTexture {
   return canvasTex(scene, 'L1EndsGlowTex', 64, 64, (c) => {
@@ -280,7 +262,6 @@ export function buildL1EndDressing(K: EngineKit, w: WorldInstance, origin: { OX:
   };
 
   // Shared textures / materials ---------------------------------------------------------------------------------------
-  const shaftTex = shaftTexture(scene);
   const glowTex = glowTexture(scene);
 
   const cardMat = (name: string, url: string) => {
@@ -320,18 +301,6 @@ export function buildL1EndDressing(K: EngineKit, w: WorldInstance, origin: { OX:
     drift.push({ t: t as Texture, speed });
     return m;
   };
-  const shaftMat = new StandardMaterial('L1EndsShaftMat', scene);
-  shaftMat.emissiveTexture = shaftTex;
-  shaftMat.opacityTexture = shaftTex;
-  shaftMat.diffuseColor = Color3.Black();
-  shaftMat.emissiveColor = Color3.Black(); // warm tint baked into the shaft texture
-  shaftMat.specularColor = Color3.Black();
-  shaftMat.disableLighting = true;
-  shaftMat.backFaceCulling = false;
-  shaftMat.disableDepthWrite = true;
-  shaftMat.alpha = 0.14;
-  shaftMat.alphaMode = Constants.ALPHA_ADD;
-  shaftMat.fogEnabled = false;
   const glowMat = new StandardMaterial('L1EndsGlowMat', scene);
   glowMat.emissiveTexture = glowTex;
   glowMat.opacityTexture = glowTex;
@@ -379,23 +348,6 @@ export function buildL1EndDressing(K: EngineKit, w: WorldInstance, origin: { OX:
     m.alphaIndex = 0;
     return m;
   };
-  const shafts = (name: string, list: [number, number, number, number, number][]) => {
-    // [x, z, width, height, tilt] local; tilted toward +x (light from the upper left as painted)
-    const parts: VertexData[] = [];
-    for (const [x, z, sw, sh, tilt] of list) {
-      const q = quad(sw, sh, 0);
-      rotateZVD(q, tilt);
-      translateVD(q, OX + x, gy(Math.max(-6, Math.min(x, 10)), Math.max(-6, Math.min(z, 262))) - 1, OZ + z);
-      parts.push(q);
-    }
-    const m = vdToMesh(name, mergeGeos(parts), shaftMat, scene) as Mesh;
-    m.parent = group;
-    m.isPickable = false;
-    m.alphaIndex = 6;
-    meshes.push(m);
-    return m;
-  };
-
   const oaks: FloraPlacement[] = [];
   const bushes: FloraPlacement[] = [];
   const oak = (x: number, z: number, s: number, yaw: number) => oaks.push({ x: OX + x, y: gyW(OX + x, OZ + z) - 0.1, z: OZ + z, s, yaw });
@@ -490,9 +442,7 @@ export function buildL1EndDressing(K: EngineKit, w: WorldInstance, origin: { OX:
     oak(-11.5, -19, 1.0, 1.7); oak(12.5, -24, 1.05, 4.0); oak(-21, -30, 0.95, 2.9); oak(22, -16, 1.0, 5.2);
     bush(-5.8, -6.5, 0.95, 0.3); bush(6.8, -5.2, 1.05, 1.9); bush(9.5, -14, 0.9, 3.3); bush(-10.5, -9, 1.0, 4.6);
 
-    // Light shafts slanting through the mist from the upper left
-    const sh = shafts('L1SouthShafts', [[-9, -22, 3.2, 22, -0.42], [-2, -28, 2.4, 20, -0.42], [6, -20, 2.0, 16, -0.4]]);
-    portraitSkip.push(sh); tiltFade.push(sh);
+    // (Dec 2026) the light shafts slanting through the mist were removed: no light beams/shafts in the level.
 
     // Mist veils: the first sits right at the stop so the trail melts into it there
     // Nearest veil sits right at the z ~ -4 stop: soft where it meets the ground so the trail dissolves into mist
@@ -598,7 +548,6 @@ export function buildL1EndDressing(K: EngineKit, w: WorldInstance, origin: { OX:
     oak(-9.5, 284, 1.0, 2.2); oak(10.5, 292, 1.05, 0.4); oak(-17, 300, 0.95, 4.4); oak(18, 286, 1.0, 5.6);
     bush(-4.6, 271.5, 1.0, 0.8); bush(4.8, 276, 1.05, 2.6); bush(-5.6, 286, 0.95, 4.1); bush(6.2, 296, 0.9, 1.4);
 
-    shafts('L1NorthShafts', [[-12, 300, 3.0, 22, -0.4], [-4, 308, 2.4, 20, -0.42], [7, 298, 2.0, 16, -0.38]]);
 
     veil('L1NorthVeil1', cx, cz, N, 27, 0.95, 2.6, 0.4, 0.005, 5);
     veil('L1NorthVeil2', cx, cz, N, 34, 0.9, 2.8, 0.4, 0.004, 4);

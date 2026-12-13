@@ -4,7 +4,6 @@
 
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
-import { CreateCylinderVertexData } from '@babylonjs/core/Meshes/Builders/cylinderBuilder';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Constants } from '@babylonjs/core/Engines/constants';
 import { Color3, Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math';
@@ -377,50 +376,7 @@ function buildFirstBloomBeacon(scene: Scene, gx: number, gy: number, gz: number,
   spire.applyFog = false;
   spire.parent = grp;
 
-  // 2) Tall tapered golden beacon ray rising cleanly into the dawn sky (unmistakable north landmark from z=10, 82, 210)
-  const haloVD = CreateCylinderVertexData({
-    diameterTop: 0.65 * 2,
-    diameterBottom: 2.15 * 2,
-    height: 19.5,
-    tessellation: 10,
-    subdivisions: 1,
-    cap: Mesh.NO_CAP,
-    sideOrientation: Mesh.DOUBLESIDE,
-  });
-  translateVD(haloVD, 0, 9.75, 0);
-
-  const haloMat = new StandardMaterial('FirstBloomHaloMat', scene);
-  haloMat.disableLighting = true;
-  // Soft ethereal shrine beam piercing the misty sky
-  haloMat.emissiveColor = hexToColor3(0xffeec0);
-  haloMat.alpha = quality === 'low' ? 0.10 : 0.14;
-  haloMat.disableDepthWrite = true;
-  haloMat.alphaMode = Constants.ALPHA_ADD;
-  haloMat.backFaceCulling = false;
-  haloMat.fogEnabled = false;
-
-  const halo = vdToMesh('FirstBloomHalo', haloVD, haloMat, scene);
-  halo.applyFog = false;
-  halo.renderingGroupId = 1;
-  halo.alphaIndex = 4;
-  halo.parent = grp;
-
-  // Distance-scaled ray: constant-ish angular size so the beacon reads from spawn (~250 m) without a bigger mesh near the player.
-  // k = 1 inside 80 m, up to 3.4 at 270 m (about 66 m tall, 7 m wide at the base). Same single draw call.
-  const haloScaleObs = scene.onBeforeRenderObservable.add(() => {
-    if (halo.isDisposed() || !halo.isEnabled()) return;
-    const cam = scene.activeCamera;
-    if (!cam) return;
-    const hw = halo.getAbsolutePosition();
-    const camPos = cam.globalPosition || cam.position;
-    const k = Math.max(1, Math.min(3.4, Vector3.Distance(camPos, hw) / 80));
-    if (Math.abs(halo.scaling.x - k) > 0.01) {
-      halo.scaling.set(k, k, k);
-    }
-  });
-  halo.onDisposeObservable.add(() => {
-    scene.onBeforeRenderObservable.remove(haloScaleObs);
-  });
+  // 2) (Dec 2026) The tall golden beam ray above the First Bloom was removed: Paul wants no vertical light beams in the level.
 
   // 3) Expanding gold pulse ring for b6_relight_resolve (disabled until resolve -> 0 draw calls during play)
   const pulseVD = ringVD(0.8, 1.8, 24);
@@ -445,7 +401,6 @@ function buildFirstBloomBeacon(scene: Scene, gx: number, gy: number, gz: number,
   return {
     group: grp,
     crown: spire,
-    haloMat,
     spireMat,
     triggerPulse() {
       pulseT = 0;
@@ -456,7 +411,6 @@ function buildFirstBloomBeacon(scene: Scene, gx: number, gy: number, gz: number,
     },
     update(dt: number, t: number, resolveK = 0) {
       spire.rotation.y = t * 0.45;
-      haloMat.alpha = (quality === 'low' ? 0.10 : 0.14) + 0.14 * resolveK + 0.02 * Math.sin(t * 2.2);
       if (resolveK > 0.5 && pulseT < 0) pulseT = 0;
       if (pulseT >= 0 && resolveK > 0.05) {
         if (!pulseAttached) {

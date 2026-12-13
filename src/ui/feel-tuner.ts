@@ -103,7 +103,6 @@ const GROUPS: { title: string; sliders: SliderDef[] }[] = [
       { key: 'evilStageRead', label: 'Evil-sun stage cues', min: 0, max: 2, step: 0.05 },
       { key: 'lampGlow', label: 'Lamp glow', min: 0, max: 2, step: 0.05 },
       { key: 'crystalShimmer', label: 'Crystal shimmer', min: 0, max: 2, step: 0.05 },
-      { key: 'sightlines', label: 'Landmark sightlines', min: 0, max: 2, step: 0.05 },
     ],
   },
 ];

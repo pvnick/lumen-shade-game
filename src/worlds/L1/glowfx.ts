@@ -3,22 +3,19 @@
 //   1) Lamp glow: soft ~3 s breathing warm halo/bloom pulse on every lamp (never changes light range or gameplay radius).
 //   2) Crystal shimmer: slow emissive sparkle + subtle rotation/bob + 1-draw-call additive shimmer shell on RecCrystal_* and Orb_*
 //      meshes, applied after puzzles.ts updates (preserving exact charge/latch sun & eclipse colours).
-//   3) Landmark sightlines: tall, fog-exempt, alpha-blended warm-gold light pillars above Gates I/II/III and a brighter one
-//      above First Bloom; solved/open gate pillars smoothly fade out. Unpickable, no collisions, no shadows.
+//   3) Landmark sightlines: removed Dec 2026 (no vertical light beams in the level); the hook is kept as a no-op.
 
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
-import { CreateCylinderVertexData } from '@babylonjs/core/Meshes/Builders/cylinderBuilder';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Constants } from '@babylonjs/core/Engines/constants';
 import { Color3, Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math';
 import type { Observer } from '@babylonjs/core/Misc/observable';
 import type { Scene } from '@babylonjs/core/scene';
 import type { PointLight } from '@babylonjs/core/Lights/pointLight';
-import type { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 
 import { clamp, lerp, smooth, hexToColor3 } from '../../core/math.js';
-import { mergeGeos, octaVD, translateVD, vdToMesh } from '../../engine/geometry.js';
+import { octaVD, vdToMesh } from '../../engine/geometry.js';
 import type { EngineKit, LampEntry, QualityTier, Vec2Tuple, WorldInstance } from '../../types/index.js';
 
 export interface GlowParams {
@@ -105,57 +102,6 @@ function paramLevel(v: number): number {
   return typeof v === 'number' && Number.isFinite(v) ? clamp(v, 0, 2) : 0;
 }
 
-/**
- * Build a single reusable unit-height (y in [0, 1]) dual-sleeve tapered light pillar geometry
- * with 4-component RGBA vertex colors that fade smoothly to 0 at both the bottom and top edges.
- */
-function buildSightlinePillarVD(): VertexData {
-  const buildSleeve = (
-    diamBot: number,
-    diamTop: number,
-    brightness: number,
-    tintBot: [number, number, number],
-    tintTop: [number, number, number]
-  ): VertexData => {
-    const vd = CreateCylinderVertexData({
-      diameterTop: diamTop,
-      diameterBottom: diamBot,
-      height: 1.0,
-      tessellation: 8,
-      subdivisions: 6,
-      cap: Mesh.NO_CAP,
-      sideOrientation: Mesh.DOUBLESIDE,
-    });
-    translateVD(vd, 0, 0.5, 0);
-    const pos = vd.positions!;
-    const count = pos.length / 3;
-    const cols = new Float32Array(count * 4);
-    // Normalize vertical curve peak (~0.858 at u = 1/6) so peak brightness equals `brightness`.
-    // Note: StandardMaterial applies toLinearSpace (pow 2.2) to vertex colors, so pow(1-u, 0.85) yields
-    // a smooth linear falloff of ~pow(1-u, 1.87) up the full height of the pillar.
-    const norm = 1 / 0.858;
-    for (let i = 0; i < count; i++) {
-      const u = clamp(pos[i * 3 + 1], 0, 1);
-      const fadeBot = smooth(0.0, 0.14, u);
-      const fadeTop = Math.pow(Math.max(0, 1 - u), 0.85);
-      const k = clamp(fadeBot * fadeTop * norm, 0, 1) * brightness;
-      // rgb carries the tint; the falloff lives in vertex alpha so the pillar alpha-blends as a
-      // solid warm band that reads against a bright pastel sky (additive white washed out)
-      cols[i * 4] = lerp(tintBot[0], tintTop[0], u);
-      cols[i * 4 + 1] = lerp(tintBot[1], tintTop[1], u);
-      cols[i * 4 + 2] = lerp(tintBot[2], tintTop[2], u);
-      cols[i * 4 + 3] = k;
-    }
-    vd.colors = cols;
-    return vd;
-  };
-
-  // Concentric inner core + gossamer outer veil merged into 1 draw call per pillar
-  const core = buildSleeve(0.72, 0.28, 1.0, [1.0, 0.98, 0.9], [1.0, 0.94, 0.84]);
-  const veil = buildSleeve(2.0, 1.18, 0.5, [1.0, 0.86, 0.66], [1.0, 0.9, 0.76]);
-  return mergeGeos([core, veil]);
-}
-
 function findLampBillboard(l: LampEntry): { mesh: Mesh | null; mat: StandardMaterial | null } {
   if (l.sprite && l.sprite.mesh && l.sprite.mat) {
     return { mesh: l.sprite.mesh as Mesh, mat: l.sprite.mat as StandardMaterial };
@@ -177,142 +123,15 @@ export function createL1GlowFx(K: EngineKit, w: WorldInstance, opts: L1GlowFxOpt
 
   const OX = w.def?.origin?.[0] ?? opts.origin?.[0] ?? 21000;
   const OZ = w.def?.origin?.[1] ?? opts.origin?.[1] ?? 0;
-  const groundAt = (wx: number, wz: number): number => {
-    if (opts.groundAt) return opts.groundAt(wx, wz);
-    if (w.terrain && typeof w.terrain.groundAt === 'function') return w.terrain.groundAt(wx, wz);
-    return 0;
-  };
+
 
   const group = new TransformNode('L1GlowFx', scene);
   group.parent = w.group;
 
   // ---------------------------------------------------------------- 3) Landmark Sightlines
-  const goalLx = opts.goalPos ? opts.goalPos[0] - OX : 0;
-  const goalLz = opts.goalPos ? opts.goalPos[1] - OZ : 254;
-
-  const pillarSpecs: {
-    id: string;
-    lx: number;
-    lz: number;
-    yOffset: number;
-    height: number;
-    radius: number;
-    baseAlpha: number;
-    colorHex: number;
-    phase: number;
-    isSolved: ((sw: number[]) => boolean) | null;
-  }[] = [
-    {
-      id: 'Gate1',
-      lx: 0,
-      lz: 62,
-      yOffset: 3.5,
-      height: 34,
-      radius: 1.05,
-      baseAlpha: isLow ? 0.36 : 0.44,
-      colorHex: 0xffc768,
-      phase: 0.0,
-      isSolved: (sw) => !!sw[0],
-    },
-    {
-      id: 'Gate2',
-      lx: 0,
-      lz: 198,
-      yOffset: 3.7,
-      height: 40,
-      radius: 1.18,
-      baseAlpha: isLow ? 0.37 : 0.46,
-      colorHex: 0xffc768,
-      phase: 1.9,
-      isSolved: (sw) => !!(sw[1] && sw[3]),
-    },
-    {
-      id: 'Gate3',
-      lx: 0,
-      lz: 244,
-      yOffset: 4.0,
-      height: 44,
-      radius: 1.25,
-      baseAlpha: isLow ? 0.38 : 0.48,
-      colorHex: 0xffc768,
-      phase: 3.8,
-      isSolved: (sw) => !!(sw[4] && sw[6]),
-    },
-    {
-      id: 'FirstBloom',
-      lx: goalLx,
-      lz: goalLz,
-      yOffset: 4.9,
-      height: 62,
-      radius: 1.75,
-      baseAlpha: isLow ? 0.46 : 0.58,
-      colorHex: 0xffd98c,
-      phase: 5.4,
-      isSolved: null,
-    },
-  ];
-
-  const pillarVD = buildSightlinePillarVD();
-  const basePillarMat = new StandardMaterial('L1SightlineBaseMat', scene);
-  basePillarMat.disableLighting = true;
-  // black diffuse so the (unlit) colour is exactly the warm emissive tint times the vertex tint
-  basePillarMat.diffuseColor = new Color3(0, 0, 0);
-  basePillarMat.specularColor = new Color3(0, 0, 0);
-  basePillarMat.emissiveColor = hexToColor3(0xffc768);
-  basePillarMat.alpha = 0.3;
-  basePillarMat.disableDepthWrite = true;
-  basePillarMat.alphaMode = Constants.ALPHA_COMBINE;
-  basePillarMat.backFaceCulling = false;
-  basePillarMat.fogEnabled = false;
-
+  // (Dec 2026) The gold light pillars over Gates I/II/III and the First Bloom were removed: Paul wants no vertical light
+  // beams in the level. The list stays empty so the sightline fade code below is a no-op.
   const pillars: SightlinePillar[] = [];
-  let masterPillarMesh: Mesh | null = null;
-
-  for (let i = 0; i < pillarSpecs.length; i++) {
-    const sp = pillarSpecs[i];
-    const mat = i === 0 ? basePillarMat : basePillarMat.clone(`L1SightlineMat_${sp.id}`);
-    mat.emissiveColor = hexToColor3(sp.colorHex);
-    mat.alpha = sp.baseAlpha;
-    mat.fogEnabled = false;
-
-    let mesh: Mesh;
-    if (!masterPillarMesh) {
-      mesh = vdToMesh(`L1Sightline_${sp.id}`, pillarVD, mat, scene);
-      mesh.parent = group;
-      masterPillarMesh = mesh;
-    } else {
-      // Clone shares underlying GPU vertex/index geometry buffers cleanly across all 4 landmarks
-      mesh = masterPillarMesh.clone(`L1Sightline_${sp.id}`, group, true);
-      mesh.material = mat;
-    }
-    const wx = OX + sp.lx;
-    const wz = OZ + sp.lz;
-    const wy = groundAt(wx, wz) + sp.yOffset;
-    mesh.position.set(wx, wy, wz);
-    mesh.scaling.set(sp.radius, sp.height, sp.radius);
-    mesh.isPickable = false;
-    mesh.checkCollisions = false;
-    mesh.receiveShadows = false;
-    mesh.applyFog = false;
-    mesh.hasVertexAlpha = true;
-    // group 0 keeps depth testing, so pillars never paint over Foto or nearer walls
-    mesh.alphaIndex = 2;
-
-    pillars.push({
-      id: sp.id,
-      mesh,
-      mat,
-      wx,
-      wy,
-      wz,
-      height: sp.height,
-      radius: sp.radius,
-      baseAlpha: sp.baseAlpha,
-      phase: sp.phase,
-      isSolved: sp.isSolved,
-      fade: 1,
-    });
-  }
 
   // ---------------------------------------------------------------- 1) Lamp Glow State
   const seenLamps = new Set<LampEntry>();
