@@ -22,7 +22,18 @@ import { TEMPLE_CLOUD_CARD_512_WEBP, TEMPLE_CLOUD_CARD_256_WEBP } from './l1-end
 export const TEMPLE_CARD_OFFSET = new Vector3(0, 64, 440);
 // Portrait screens stack the goal banner lower, so the centred card sits lower there to stay just under it.
 export const TEMPLE_CARD_Y_PORTRAIT = 34;
+export const TEMPLE_CARD_Y_PHONE_PORTRAIT = 44;
 export const TEMPLE_CARD_SIZE = 72;
+// Phones at spawn (Sentinel 8ed7527 T3): in landscape the goal banner sits on the card, in portrait the
+// "Walk north with Stick" hint covers its lower part. Neither gap can hold the full-size card, so phones use
+// their own offsets/sizes: landscape drops the card below the hint, portrait shrinks it into the gap between
+// the goal banner and the hint. Desktop keeps OFFSET.y = 64 and SIZE = 72.
+export const TEMPLE_CARD_Y_PHONE_LANDSCAPE = -2.1;
+export const TEMPLE_CARD_Z_PHONE_LANDSCAPE = 24;
+export const TEMPLE_CARD_SIZE_PHONE_LANDSCAPE = 2.4;
+export const TEMPLE_CARD_SIZE_PHONE_PORTRAIT = 28;
+const isPhone = (): boolean =>
+  typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches && Math.min(innerWidth, innerHeight) <= 600;
 /** Light aerial haze toward the horizon colour (0..1). Kept low so the magenta veins stay readable. */
 export const TEMPLE_CARD_HAZE = 0.14;
 export const TEMPLE_CARD_ALPHA = 0.96;
@@ -108,8 +119,13 @@ export function buildTempleHorizon(scene: Scene, parent: any, quality = 'high'):
     const parentPos = mesh.parent ? (mesh.parent as any).getAbsolutePosition?.() : null;
     const px = parentPos ? parentPos.x : 0, py = parentPos ? parentPos.y : 0, pz = parentPos ? parentPos.z : 0;
     const eng = scene.getEngine();
-    const oy = eng.getRenderHeight() > eng.getRenderWidth() ? TEMPLE_CARD_Y_PORTRAIT : TEMPLE_CARD_OFFSET.y;
-    mesh.position.set(p.x + TEMPLE_CARD_OFFSET.x - px, p.y + oy - py, p.z + TEMPLE_CARD_OFFSET.z - pz);
+    const portrait = eng.getRenderHeight() > eng.getRenderWidth();
+    const phone = isPhone();
+    const oy = portrait ? (phone ? TEMPLE_CARD_Y_PHONE_PORTRAIT : TEMPLE_CARD_Y_PORTRAIT) : phone ? TEMPLE_CARD_Y_PHONE_LANDSCAPE : TEMPLE_CARD_OFFSET.y;
+    const size = phone ? (portrait ? TEMPLE_CARD_SIZE_PHONE_PORTRAIT : TEMPLE_CARD_SIZE_PHONE_LANDSCAPE) : TEMPLE_CARD_SIZE;
+    const oz = phone && !portrait ? TEMPLE_CARD_Z_PHONE_LANDSCAPE : TEMPLE_CARD_OFFSET.z;
+    if (mesh.scaling.x !== size) mesh.scaling.set(size, size, 1);
+    mesh.position.set(p.x + TEMPLE_CARD_OFFSET.x - px, p.y + oy - py, p.z + oz - pz);
   };
   const setTint = (c: Color3 | number, mix = 0): void => {
     mat.setColor3('uTintCol', c instanceof Color3 ? c : Color3.FromHexString('#' + c.toString(16).padStart(6, '0')));
