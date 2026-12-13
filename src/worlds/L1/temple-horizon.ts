@@ -33,6 +33,8 @@ export const TEMPLE_CARD_Y_PORTRAIT = 58;
 export const TEMPLE_CARD_SIZE = 72;
 /** Portrait only: extra visual elevation (tan, about 3.7 deg) of the low drift clouds near the temple's line of sight, so they clear the raised dome. */
 export const TEMPLE_PORTRAIT_CLOUD_LIFT = 0.065;
+/** Desktop only: the same visual-only knob, negative = the low drift clouds near the temple's line of sight sit a hair lower (tan, about 0.4 deg), so the band keeps clear of the dome keel while it drifts. The temple card itself does not move. */
+export const TEMPLE_DESKTOP_CLOUD_DROP = -0.007;
 /** Desktop look: cropped art, lifted contrast (offsets the ACES + contrast + vignette pass), screen-space unsharp. */
 export const TEMPLE_CARD_DESKTOP = { pop: 0, halo: 0, sharp: 0.2 };
 // Phones (Sentinel 8ed7527 + 2ff5435 T3): the HUD owns the top of a phone screen at spawn, so phones get their own
@@ -201,7 +203,7 @@ export function buildTempleHorizon(scene: Scene, parent: any, quality = 'high'):
       oy = portrait ? TEMPLE_CARD_Y_PORTRAIT : TEMPLE_CARD_OFFSET.y; sx = TEMPLE_CARD_SIZE; sy = sx * (TEMPLE_CARD_PHONE.crop.dv / TEMPLE_CARD_PHONE.crop.du);
     }
     // Portrait: the sky drift clouds sit right where the raised dome now is, so they are drawn a few degrees higher (visual only, see cloud-lift.ts).
-    skyCloudLift.k += ((portrait ? TEMPLE_PORTRAIT_CLOUD_LIFT : 0) - skyCloudLift.k) * 0.25;
+    skyCloudLift.k += ((portrait ? TEMPLE_PORTRAIT_CLOUD_LIFT : phone ? 0 : TEMPLE_DESKTOP_CLOUD_DROP) - skyCloudLift.k) * 0.25;
     skyCloudLift.camX = p.x - px; skyCloudLift.camZ = p.z - pz;
     const fc = scene.fogColor; if (fc) mat.setColor3('uHazeCol', fc);
     if (mesh.scaling.x !== sx || mesh.scaling.y !== sy) mesh.scaling.set(sx, sy, 1);
