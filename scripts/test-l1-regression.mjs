@@ -456,7 +456,7 @@ try {
       const patAfterKeyO = G.orbitPattern;
 
       // Stand in open bright regular sunlight (antiShade === 0) just outside spineWall's shadow (z=94, clear of meadowCloudIntro)
-      G.teleport(ox - 2.2, G.groundAt(ox - 2.2, oz + 94) + 0.1, oz + 94);
+      G.teleport(ox - 4.5, G.groundAt(ox - 4.5, oz + 94) + 0.1, oz + 94); // west of the 6 m spineWall's morning shadow
       G.setTime((day * startF + 1.5) / day);
       G.step(1 / 60, 4);
       const sunExp = G.v7.expAt(G.P.pos.x, G.P.pos.y, G.P.pos.z);

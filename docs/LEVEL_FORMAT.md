@@ -41,8 +41,10 @@ export default defineLevel({
 ```
 
 `resolveLevel()` (`src/levels/define.ts`) turns this into what the engine reads (`rules`, `drainMul`, `suns`, heights) and
-registers the level's physics and hooks by level id. Level 1 resolves to exactly the values it had before the
-format existed (proved by `dump-l1-resolved` / `compare-l1-dumps`, byte-identical on default, a, b, c).
+registers the level's physics and hooks by level id. When the format landed, Level 1 resolved to exactly the values
+it had before (proved by `dump-l1-resolved` / `compare-l1-dumps` against 287680a, byte-identical on default, a, b, c).
+Later deliberate tuning: spineWall height 4 -> 6 m (walls[] and dressing.walls) and east-lane spine nav anchors
+(spine_e1..e4), so a no-wait sprint dies with the real per-act suns.
 
 ### Hooks (flavour only)
 
@@ -150,7 +152,7 @@ Integers in millimetres, not a PNG (a browser reads PNGs through an 8-bit canvas
 ## Dressing plan inputs
 
 `level.json dressing` holds what the art layer's dressing plan reads (spawn, lamps, acts, walls, zones, rooms, waterEdges),
-carried verbatim from the old L1.json. **Not gameplay**: changing it moves dressing, not colliders.
+carried from the old L1.json (spineWall height kept in sync with walls[]). **Not gameplay**: changing it moves dressing, not colliders.
 
 ## Variants
 
@@ -196,9 +198,10 @@ never reached, and a search that hits `maxExpansions` (tagged in the failure) al
 
 Sun model in the solver: Level 1's binary suns move with the player's valley position (`movers.ts binaryProgress` reads
 the player's z, and `evalBinarySuns` blends the binary / figure-8 / eclipse acts by it). The solver walks a virtual
-player, so `solveLevel` (and `naiveCheck`) put it at the sampled z (`K.P.pos.z`, 1 m steps, restored afterwards)
-before setting the suns: every sample sees the same sun the game would show there. `sunModel: 'spawn'` reproduces the
-old approximation (every sample at the spawn's sun) for comparisons.
+player, so `solveLevel` (and `naiveCheck`) put it at the sampled z (`K.P.pos.z`; `solveLevel` in `SUN_Z_STEP` = 1 m steps, `naiveCheck` at each ~1 m path sample; restored afterwards)
+before setting the suns: every sample sees the same sun the game would show there. All verify gates (Beatable,
+Rushing Fails, No Softlocks) use this model. `sunModel: 'spawn'` (every sample at the spawn's sun) is a diagnostic
+option only, for comparing against the old approximation; no gate uses it.
 
 Known limits: segments are 1-D (z) cuts, fine while gate barriers span the valley. Keys-orbit levels get the game's
 evil window / threshold / horizon fade in the bucket test, but no keys level uses the checker yet. Clouds are not

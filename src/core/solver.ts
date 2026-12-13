@@ -23,8 +23,8 @@ export interface SolveOptions {
   /** metres of player z per re-evaluation of a binary-sun level's suns (default SUN_Z_STEP; 0 = the sample's own z) */
   sunZStep?: number;
   /**
-   * 'player' (default): the binary suns follow the virtual player's z like the game's. 'spawn': the old approximation,
-   * every sample sees the suns as at the spawn (kept so the pre-change verdicts can be reproduced and compared).
+   * 'player' (default): the binary suns follow the virtual player's z like the game's. 'spawn': diagnostic only (no verify gate uses it):
+   * the old approximation, every sample sees the suns as at the spawn.
    */
   sunModel?: 'player' | 'spawn';
 }

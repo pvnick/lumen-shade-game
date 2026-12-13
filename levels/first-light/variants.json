@@ -10,8 +10,8 @@
       "beatable": true,
       "rushingFails": true,
       "noSoftlocks": true,
-      "minMeter": "25",
-      "softlockStates": 156
+      "minMeter": "31",
+      "softlockStates": 355
     }
   },
   "b": {
@@ -28,8 +28,8 @@
       "beatable": true,
       "rushingFails": true,
       "noSoftlocks": true,
-      "minMeter": "24",
-      "softlockStates": 156
+      "minMeter": "18",
+      "softlockStates": 358
     }
   },
   "c": {
@@ -46,8 +46,8 @@
       "beatable": true,
       "rushingFails": true,
       "noSoftlocks": true,
-      "minMeter": "19",
-      "softlockStates": 156
+      "minMeter": "15",
+      "softlockStates": 358
     }
   }
 }
