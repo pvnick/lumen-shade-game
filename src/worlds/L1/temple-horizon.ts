@@ -26,7 +26,7 @@ import { TEMPLE_ISLAND_256_WEBP } from './temple-island-art.js';
 // Dec 13 (Paul, v8.0.6 on phone: "painted into the background image"; target = the intro's closing meadow frame): the card is now the
 // intro's own small floating rotunda island (cream haze baked in), far away (560 m, beyond sky clouds / skyline / trees, which draw over it),
 // low near the treeline above the gate, no halo, feathered edges.
-export const TEMPLE_CARD_OFFSET = new Vector3(0, 108, 560);
+export const TEMPLE_CARD_OFFSET = new Vector3(0, 122, 560);
 // Portrait screens stack the goal banner lower, so the centred card sits lower there to stay just under it.
 export const TEMPLE_CARD_Y_PORTRAIT = 58;
 export const TEMPLE_CARD_SIZE = 72;
@@ -40,8 +40,8 @@ export const TEMPLE_CARD_DESKTOP = { pop: 0, halo: 0, sharp: 0.2 };
 // slot) and by TEMPLE_PHONE_HINT_TOP (the pinned walk hint stays below the slot). Desktop keeps OFFSET.y = 64, SIZE = 72.
 export const TEMPLE_CARD_PHONE = {
   /** Y offset above the camera and card width in metres AT 440 m (scaled by dist/440, same screen footprint). */
-  landscape: { y: 78, size: 165 },
-  portrait: { y: 42, size: 74 },
+  landscape: { y: 106, size: 165 },
+  portrait: { y: 44, size: 74 },
   /**
    * Phones put the card at 125 m (was 100; Paul Dec 13: "higher and further away") on the same sight line (identical screen
    * footprint, offset scaled about the camera) and about 2 deg higher in landscape (portrait is boxed in by the stacked HUD: it keeps its slot, a little larger).
