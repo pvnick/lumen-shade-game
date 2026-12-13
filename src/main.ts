@@ -1174,6 +1174,9 @@ const tmpC2 = new Color3();
 const v7BaseFog = new Color3();
 const v7TravelTmp = new Vector3(0, 0, 1);
 
+const sunSnapC = new Vector3();
+let sunSnapValid = false;
+
 function setSunAt(t: number): { isDay: boolean; f: number } {
   const isDay = t < DAY;
   const f = isDay ? t / DAY : 1;
@@ -1258,13 +1261,26 @@ function updateSky(): { isDay: boolean; f: number; dayAmt: number } {
     const uxU = ux / uLen, uyU = uy / uLen, uzU = uz / uLen;
     const mapSz = babylon.shadowGen.getShadowMap()?.getSize()?.width || 1024;
     const texel = (2 * 58) / mapSz;
-    const rawR = tgt.x * rxU + tgt.z * rzU;
-    const rawU = tgt.x * uxU + sunTgtY * uyU + tgt.z * uzU;
-    const dR = Math.round(rawR / texel) * texel - rawR;
-    const dU = Math.round(rawU / texel) * texel - rawU;
-    const snapX = tgt.x + rxU * dR + uxU * dU;
-    const snapY = sunTgtY + uyU * dU;
-    const snapZ = tgt.z + rzU * dR + uzU * dU;
+    // Snap lattice is anchored at last frame's snapped centre (within a texel of Foto), not at the world origin.
+    // The sun turns ~0.03 deg per frame; a lattice anchored 21 km away at the world origin would slide ~12 m
+    // per frame at Foto, giving every shadow edge a new random sub-texel phase each frame (the fence/gate flicker).
+    // Anchored here, rotation only moves the lattice by (texel x angle) per frame and translation snapping still holds.
+    if (!sunSnapValid || Math.hypot(tgt.x - sunSnapC.x, sunTgtY - sunSnapC.y, tgt.z - sunSnapC.z) > 40) {
+      sunSnapC.set(tgt.x, sunTgtY, tgt.z);
+      sunSnapValid = true;
+    }
+    const ox = tgt.x - sunSnapC.x, oy = sunTgtY - sunSnapC.y, oz = tgt.z - sunSnapC.z;
+    const rawR = ox * rxU + oz * rzU;
+    const rawU = ox * uxU + oy * uyU + oz * uzU;
+    const qR = Math.round(rawR / texel) * texel;
+    const qU = Math.round(rawU / texel) * texel;
+    let snapX = sunSnapC.x + rxU * qR + uxU * qU;
+    let snapY = sunSnapC.y + uyU * qU;
+    let snapZ = sunSnapC.z + rzU * qR + uzU * qU;
+    // Slide along the light direction so the centre stays level with Foto (keeps the depth range centred; lattice unchanged).
+    const along = (tgt.x - snapX) * sunDir.x + (sunTgtY - snapY) * sunDir.y + (tgt.z - snapZ) * sunDir.z;
+    snapX += sunDir.x * along; snapY += sunDir.y * along; snapZ += sunDir.z * along;
+    sunSnapC.set(snapX, snapY, snapZ);
     sunLight.position.set(snapX + sunDir.x * 120, snapY + sunDir.y * 120, snapZ + sunDir.z * 120);
   } else {
     sunLight.position.set(tgt.x + sunDir.x * 120, sunTgtY + sunDir.y * 120, tgt.z + sunDir.z * 120);
