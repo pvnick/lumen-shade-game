@@ -495,6 +495,7 @@ export function mazeWalls(
   const [OX, OZ] = origin;
   const castGeos: VertexData[] = [];
   const noCastGeos: VertexData[] = [];
+  const fenceGeos: VertexData[] = [];
   const artWallBatches = new Map<
     string,
     {
@@ -682,7 +683,9 @@ export function mazeWalls(
         buryPalingBase(geo);
       }
       if (geo.normals && geo.uvs && geo.colors) {
-        const into = ab.cast ? castGeos : noCastGeos;
+        // Fence_Meadow gets its own mesh (same material) so the sun shadow pass can give just this footing a tighter depth
+        // bias (see engine/babylon.ts); merged into MazeWalls_Cast it could not be told apart from the other walls.
+        const into = node === 'Fence_Meadow' ? fenceGeos : ab.cast ? castGeos : noCastGeos;
         for (const t of ab.list) {
           pos.set(t.x, t.y, t.z);
           Quaternion.RotationYawPitchRollToRef(t.yaw, 0, 0, quat);
@@ -715,14 +718,15 @@ export function mazeWalls(
     return m;
   };
   let sharedMat: PBRMaterial | null = null;
-  const buckets: [VertexData[], boolean][] = [
+  const buckets: [VertexData[], boolean, string?][] = [
     [castGeos, true],
     [noCastGeos, false],
+    [fenceGeos, true, 'Fence_Meadow_Cast'],
   ];
-  for (const [geos, cast] of buckets) {
+  for (const [geos, cast, nm] of buckets) {
     if (!geos.length) continue;
     if (!sharedMat) sharedMat = makeMat();
-    const merged = vdToMesh(cast ? 'MazeWalls_Cast' : 'MazeWalls_NoCast', K.mergeGeos(geos), sharedMat, K.scene);
+    const merged = vdToMesh(nm ?? (cast ? 'MazeWalls_Cast' : 'MazeWalls_NoCast'), K.mergeGeos(geos), sharedMat, K.scene);
     merged.receiveShadows = true;
     merged.parent = w.group;
     if (cast && K.addShadowCaster) K.addShadowCaster(merged, false);

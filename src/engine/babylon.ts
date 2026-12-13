@@ -236,6 +236,10 @@ export function createBabylonContext(canvas: HTMLCanvasElement, initialQuality: 
    * Texel size at ±58 m: 2048 → 5.7 cm (was 11.3 cm unfiltered on phones = stair-stepped edges).
    * The light frustum stays ±58 m and the texel snapping in main.ts keeps edges stable while Foto moves.
    */
+  const FENCE_FOOTING_MESH = 'Fence_Meadow_Cast';
+  const FENCE_FOOTING_BIAS = 0.0001;
+  let footingDraw = false;
+
   function shadowSpec(q: QualityTier): { map: number; quality: number } {
     if (q === 'high') return { map: 2048, quality: ShadowGenerator.QUALITY_HIGH };
     if (q === 'mobile') return { map: MOBILE_PRESET.shadowMap, quality: ShadowGenerator.QUALITY_MEDIUM };
@@ -247,10 +251,19 @@ export function createBabylonContext(canvas: HTMLCanvasElement, initialQuality: 
     const sg = new ShadowGenerator(spec.map, light);
     sg.usePercentageCloserFiltering = true;
     sg.filteringQuality = spec.quality;
-    // 0.0005 was ~0.2 m of depth on this ortho range: next to a thin wall the shadow lost its first pixels at the contact line, so a
-    // sliver of sunlit ground flickered along every fence/wall footing (Sentinel v8.0.8, phone, gate II). 0.0001 keeps it attached.
-    sg.bias = 0.0001;
+    sg.bias = 0.0005;
     sg.normalBias = 0.02;
+    // Fence_Meadow footing only (mesh Fence_Meadow_Cast, split out of MazeWalls_Cast in v7/movers.ts): the footing's bottom sat on the
+    // terrain, and with the global bias of 0.0005 a ~1 px sliver of sunlit ground flickered along its foot on phones (Sentinel v8.0.8,
+    // gate II at z=198). Writing the depth with bias 0.0001 only while this mesh renders into the shadow map keeps that contact shadow
+    // attached; every other caster keeps 0.0005 (the global 0.0001 of v8.0.10 caused new shadow streaks at phone gates 1 and 3).
+    // The generator sets biasAndScaleSM just before these observables fire, so overriding it here applies to this draw only.
+    sg.onBeforeShadowMapRenderMeshObservable.add((mesh) => {
+      footingDraw = mesh.name === FENCE_FOOTING_MESH;
+    });
+    sg.onBeforeShadowMapRenderObservable.add((effect) => {
+      effect.setFloat3('biasAndScaleSM', footingDraw ? FENCE_FOOTING_BIAS : sg.bias, sg.normalBias, sg.depthScale);
+    });
     sg.darkness = 0;
     return sg;
   }
