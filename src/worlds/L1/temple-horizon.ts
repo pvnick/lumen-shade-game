@@ -15,7 +15,7 @@ import { Effect } from '@babylonjs/core/Materials/effect';
 import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import type { Scene } from '@babylonjs/core/scene';
 
-import { TEMPLE_CLOUD_CARD_512_WEBP, TEMPLE_CLOUD_CARD_256_WEBP } from './l1-ends-art.js';
+import { TEMPLE_ISLAND_256_WEBP } from './temple-island-art.js';
 
 // Placement. OFFSET is the card centre relative to the camera, in world metres (+X = east = screen-left when facing
 // north, +Z = north, +Y = up). SIZE is the card's world width (= height, the art is square).
@@ -23,12 +23,15 @@ import { TEMPLE_CLOUD_CARD_512_WEBP, TEMPLE_CLOUD_CARD_256_WEBP } from './l1-end
 // (0, 64, 440) size 72 to (0, 104, 560) size 116. That lifts the card from 8.3 deg to 10.5 deg above the camera, clear of the
 // gameplay drift clouds (y 32-34 at z 169-237, ~7 deg +- 3) that used to sit across its lower half, and 27% farther back.
 // The art is cropped to the painted island (like phones) and drawn a third larger on screen, so its columns and dome read.
-export const TEMPLE_CARD_OFFSET = new Vector3(0, 104, 560);
+// Dec 13 (Paul, v8.0.6 on phone: "painted into the background image"; target = the intro's closing meadow frame): the card is now the
+// intro's own small floating rotunda island (cream haze baked in), far away (560 m, beyond sky clouds / skyline / trees, which draw over it),
+// low near the treeline above the gate, no halo, feathered edges.
+export const TEMPLE_CARD_OFFSET = new Vector3(0, 108, 560);
 // Portrait screens stack the goal banner lower, so the centred card sits lower there to stay just under it.
 export const TEMPLE_CARD_Y_PORTRAIT = 58;
-export const TEMPLE_CARD_SIZE = 116;
+export const TEMPLE_CARD_SIZE = 72;
 /** Desktop look: cropped art, lifted contrast (offsets the ACES + contrast + vignette pass), screen-space unsharp. */
-export const TEMPLE_CARD_DESKTOP = { pop: 0.7, halo: 0, sharp: 0.5 };
+export const TEMPLE_CARD_DESKTOP = { pop: 0, halo: 0, sharp: 0.2 };
 // Phones (Sentinel 8ed7527 + 2ff5435 T3): the HUD owns the top of a phone screen at spawn, so phones get their own
 // SKY SLOT instead of the desktop card. The card is cropped to the painted art (no empty margins, so the box
 // Sentinel measures is the temple itself), sized to ~90-95 px tall, centred, and lifted in contrast (no haze, more
@@ -37,30 +40,30 @@ export const TEMPLE_CARD_DESKTOP = { pop: 0.7, halo: 0, sharp: 0.5 };
 // slot) and by TEMPLE_PHONE_HINT_TOP (the pinned walk hint stays below the slot). Desktop keeps OFFSET.y = 64, SIZE = 72.
 export const TEMPLE_CARD_PHONE = {
   /** Y offset above the camera and card width in metres AT 440 m (scaled by dist/440, same screen footprint). */
-  landscape: { y: 55, size: 137 },
-  portrait: { y: 40, size: 79 },
+  landscape: { y: 78, size: 165 },
+  portrait: { y: 42, size: 74 },
   /**
    * Phones put the card at 125 m (was 100; Paul Dec 13: "higher and further away") on the same sight line (identical screen
    * footprint, offset scaled about the camera) and about 2 deg higher in landscape (portrait is boxed in by the stacked HUD: it keeps its slot, a little larger).
    * At 440 m the painted skyline (~130 m) and the sky clouds (~195 m) sit in front of the card and hid its lower half
    * and dome (Sentinel: "a faint cloud wisp"). At 125 m only HUD-level foreground is nearer; it still has no depth write.
    */
-  dist: 125,
+  dist: 560,
   /** The distance the landscape/portrait y and size above are written for (they scale by dist / refZ). */
-  refZ: 440,
+  refZ: 560,
   /** UV crop of the 1:1 art: x 0.03..0.97, y 0.10..0.883 (the island is x .05-.94, y .16-.84). */
-  crop: { u0: 0.03, du: 0.94, v0: 0.1, dv: 0.783 },
+  crop: { u0: 0, du: 1, v0: 0, dv: 1 },
   /** Contrast lift strength (0 = desktop look) and the sky halo opacity behind the island. */
-  pop: 1,
-  halo: 0.92,
-  sharp: 0.65,
+  pop: 0,
+  halo: 0,
+  sharp: 0.25,
 };
 /** Minimum top (css px) of the pinned walk hint on phones in Level 1, so it never covers the temple's sky slot. */
 export const TEMPLE_PHONE_HINT_TOP = { landscape: 146, portrait: 268 };
 export const isTemplePhone = (): boolean =>
   typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches && Math.min(innerWidth, innerHeight) <= 600;
 /** Light aerial haze toward the horizon colour (0..1). Kept low so the magenta veins stay readable. */
-export const TEMPLE_CARD_HAZE = 0.14;
+export const TEMPLE_CARD_HAZE = 0.05;
 export const TEMPLE_CARD_ALPHA = 0.96;
 const HAZE_COLOR = new Color3(0.93, 0.89, 0.8);
 
@@ -108,15 +111,13 @@ void main(void) {
   float vein = smoothstep(0.06, 0.22, min(c.b, c.r) - c.g) * smoothstep(0.25, 0.5, c.b);
   c = mix(c, uTintCol * dot(c, vec3(0.3, 0.59, 0.11)) * 1.15, uTintMix * 0.5);
   float lum = dot(c, vec3(0.3, 0.59, 0.11));
-  vec3 hazed = mix(c, uHazeCol * (0.75 + 0.3 * lum), uHaze * (1.0 - uPop));
+  vec3 hazed = mix(c, uHazeCol * (0.8 + 0.3 * lum), uHaze * (1.0 - 0.5 * uPop));
   c = mix(hazed, c, vein);
-  float a = t.a * uAlpha;
+  // feathered quad edges: the card melts into the sky, no rectangle
+  vec2 fe = smoothstep(0.0, 0.1, vUv) * smoothstep(0.0, 0.1, 1.0 - vUv);
+  float a = t.a * uAlpha * fe.x * fe.y;
   // soft deep-cerulean halo behind the island (phones only), contained in the cropped quad
-  vec2 n = (vUv - 0.5) * 2.0;
-  float h = uHalo * (1.0 - smoothstep(0.62, 1.0, length(n * vec2(0.95, 1.0))));
-  float oa = a + h * (1.0 - a);
-  vec3 oc = oa > 0.0001 ? (c * a + vec3(0.04, 0.14, 0.36) * h * (1.0 - a)) / oa : c;
-  gl_FragColor = vec4(oc, oa);
+  gl_FragColor = vec4(c, a);
 }
 `;
 
@@ -128,8 +129,8 @@ export interface TempleHorizonHandle {
 }
 
 export function buildTempleHorizon(scene: Scene, parent: any, quality = 'high'): TempleHorizonHandle {
-  const small = quality === 'mobile' || quality === 'low';
-  const tex = new Texture(small ? TEMPLE_CLOUD_CARD_256_WEBP : TEMPLE_CLOUD_CARD_512_WEBP, scene, false, true, Texture.TRILINEAR_SAMPLINGMODE);
+  void quality;
+  const tex = new Texture(TEMPLE_ISLAND_256_WEBP, scene, false, true, Texture.TRILINEAR_SAMPLINGMODE);
   tex.hasAlpha = true;
   const mat = new ShaderMaterial('L1TempleHorizonMat', scene, { vertex: 'lumenTempleCard', fragment: 'lumenTempleCard' }, {
     attributes: ['position', 'uv'],
@@ -164,7 +165,10 @@ export function buildTempleHorizon(scene: Scene, parent: any, quality = 'high'):
   mesh.checkCollisions = false;
   mesh.applyFog = false;
   mesh.alwaysSelectAsActiveMesh = true;
-  mesh.alphaIndex = 0;
+  // Paul Dec 13: the temple is painted INTO the backdrop. Draw it first among the sky-group transparents (before clouds, skyline
+  // veils, drift clouds); opaque hills/gate/fence already win the depth test. Placed far (560 m, camera.maxZ 700) so it is beyond them all.
+  mesh.alphaIndex = -1000;
+  mesh.renderingGroupId = 0;
 
   const update = (): void => {
     const cam = scene.activeCamera;
@@ -193,6 +197,7 @@ export function buildTempleHorizon(scene: Scene, parent: any, quality = 'high'):
     } else {
       oy = portrait ? TEMPLE_CARD_Y_PORTRAIT : TEMPLE_CARD_OFFSET.y; sx = TEMPLE_CARD_SIZE; sy = sx * (TEMPLE_CARD_PHONE.crop.dv / TEMPLE_CARD_PHONE.crop.du);
     }
+    const fc = scene.fogColor; if (fc) mat.setColor3('uHazeCol', fc);
     if (mesh.scaling.x !== sx || mesh.scaling.y !== sy) mesh.scaling.set(sx, sy, 1);
     mesh.position.set(p.x + TEMPLE_CARD_OFFSET.x - px, p.y + oy - py, p.z + oz - pz);
   };
@@ -200,5 +205,5 @@ export function buildTempleHorizon(scene: Scene, parent: any, quality = 'high'):
     mat.setColor3('uTintCol', c instanceof Color3 ? c : Color3.FromHexString('#' + c.toString(16).padStart(6, '0')));
     mat.setFloat('uTintMix', Math.max(0, Math.min(1, mix)));
   };
-  return { mesh, update, setTint, stats: { calls: 1, tris: 2, texSize: small ? 256 : 512 } };
+  return { mesh, update, setTint, stats: { calls: 1, tris: 2, texSize: 256 } };
 }
