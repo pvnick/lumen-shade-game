@@ -1,6 +1,7 @@
 // Temple of Light as painted sky art on Level 1 (Paul, Dec 11 2026: "part of the art, not a rendered model",
 // "the background, like the intro video"; target frame paul-ref-intro-sky.jpg: a small temple on a golden cloud,
-// high in the upper-left sky, far away, visible from the level start).
+// far away, visible from the level start). Dec 12 2026, Paul: "needs to be closer to the middle": now centred
+// horizontally over the main walk (camera faces north) and a little lower, just under the phone goal banner.
 // One flat card with the supplied TEMPLE_CLOUD_CARD art (512 px; 256 px on mobile/low), embedded as WebP.
 // Skybox-style: the card sits at a fixed WORLD offset from the camera position and ignores camera rotation, so it
 // stays put in the sky as Foto walks and slides naturally when the player turns the camera. It is billboarded.
@@ -17,8 +18,8 @@ import { TEMPLE_CLOUD_CARD_512_WEBP, TEMPLE_CLOUD_CARD_256_WEBP } from './l1-end
 
 // Placement. OFFSET is the card centre relative to the camera, in world metres (+X = east = screen-left when facing
 // north, +Z = north, +Y = up). SIZE is the card's world width (= height, the art is square).
-export const TEMPLE_CARD_OFFSET = new Vector3(63, 81, 440);
-export const TEMPLE_CARD_SIZE = 79;
+export const TEMPLE_CARD_OFFSET = new Vector3(0, 34, 440);
+export const TEMPLE_CARD_SIZE = 72;
 /** Light aerial haze toward the horizon colour (0..1). Kept low so the magenta veins stay readable. */
 export const TEMPLE_CARD_HAZE = 0.14;
 export const TEMPLE_CARD_ALPHA = 0.96;
