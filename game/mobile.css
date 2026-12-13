@@ -884,3 +884,24 @@ html.touch #tutSub { bottom: calc(160px + env(safe-area-inset-bottom)); }
   html.touch #tRest { right: calc(94px + env(safe-area-inset-right)); bottom: calc(18px + env(safe-area-inset-bottom)); }
   html.touch #tUse { right: calc(94px + env(safe-area-inset-right)); bottom: calc(78px + env(safe-area-inset-bottom)); }
 }
+
+/* Temple of Light sky slot (v8.0.5, Sentinel T3): on phone landscape the centre of the sky belongs to the temple card,
+   so the goal banner moves into the free top-right slot (right of the objective pill, left of Menu) and the pinned
+   walk hint stays below the slot (see TEMPLE_PHONE_HINT_TOP in temple-horizon.ts). Portrait keeps its banner at 152. */
+@media (orientation: landscape) and (max-height: 540px) {
+  html.touch #goalCallout {
+    top: calc(8px + env(safe-area-inset-top)); left: auto; right: calc(150px + env(safe-area-inset-right)); transform: none;
+    font-size: 11px; letter-spacing: 0.2px; padding: 4px 10px; max-width: max(120px, calc(100vw - 610px));
+  }
+  /* One wide line (about 28 px tall) instead of a 3-line box, so the pinned hint under the temple slot also stays
+     clear of Foto's head. */
+  html.touch #tutHint { max-width: min(520px, 84vw); }
+}
+@media (orientation: portrait) {
+  /* Portrait: the banner moves up beside the status row (left of the Anti-Sun line) so the sky under the objective
+     pill (152-258 px) is the temple's. */
+  html.touch #goalCallout {
+    top: calc(66px + env(safe-area-inset-top)); left: calc(48px + env(safe-area-inset-left)); transform: none;
+    font-size: 11px; letter-spacing: 0.2px; padding: 4px 10px; max-width: calc(100vw - 48px - 108px);
+  }
+}

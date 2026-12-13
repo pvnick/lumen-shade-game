@@ -7,7 +7,7 @@
 // Skybox-style: the card sits at a fixed WORLD offset from the camera position and ignores camera rotation, so it
 // stays put in the sky as Foto walks and slides naturally when the player turns the camera. It is billboarded.
 // Visual only: unlit, alpha-blended, no depth write, not pickable, no shadows, no colliders, not in w.occ / w.shadeCasters.
-import { Color3, Vector3 } from '@babylonjs/core/Maths/math';
+import { Color3, Vector3, Vector4 } from '@babylonjs/core/Maths/math';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder';
 import { ShaderMaterial } from '@babylonjs/core/Materials/shaderMaterial';
@@ -22,17 +22,32 @@ import { TEMPLE_CLOUD_CARD_512_WEBP, TEMPLE_CLOUD_CARD_256_WEBP } from './l1-end
 export const TEMPLE_CARD_OFFSET = new Vector3(0, 64, 440);
 // Portrait screens stack the goal banner lower, so the centred card sits lower there to stay just under it.
 export const TEMPLE_CARD_Y_PORTRAIT = 34;
-export const TEMPLE_CARD_Y_PHONE_PORTRAIT = 44;
 export const TEMPLE_CARD_SIZE = 72;
-// Phones at spawn (Sentinel 8ed7527 T3): in landscape the goal banner sits on the card, in portrait the
-// "Walk north with Stick" hint covers its lower part. Neither gap can hold the full-size card, so phones use
-// their own offsets/sizes: landscape drops the card below the hint, portrait shrinks it into the gap between
-// the goal banner and the hint. Desktop keeps OFFSET.y = 64 and SIZE = 72.
-export const TEMPLE_CARD_Y_PHONE_LANDSCAPE = -2.1;
-export const TEMPLE_CARD_Z_PHONE_LANDSCAPE = 24;
-export const TEMPLE_CARD_SIZE_PHONE_LANDSCAPE = 2.4;
-export const TEMPLE_CARD_SIZE_PHONE_PORTRAIT = 28;
-const isPhone = (): boolean =>
+// Phones (Sentinel 8ed7527 + 2ff5435 T3): the HUD owns the top of a phone screen at spawn, so phones get their own
+// SKY SLOT instead of the desktop card. The card is cropped to the painted art (no empty margins, so the box
+// Sentinel measures is the temple itself), sized to ~90-95 px tall, centred, and lifted in contrast (no haze, more
+// saturation and punch, plus a soft deep-cerulean sky halo inside the quad). It never leaves the sky: same 440 m distance as
+// desktop, only Y and size change. The slot is kept free of HUD by CSS (landscape goal banner moved to the top-right
+// slot) and by TEMPLE_PHONE_HINT_TOP (the pinned walk hint stays below the slot). Desktop keeps OFFSET.y = 64, SIZE = 72.
+export const TEMPLE_CARD_PHONE = {
+  /** Y offset above the camera and card width in metres AT 440 m (scaled by dist/440, same screen footprint). */
+  landscape: { y: 39, size: 137 },
+  portrait: { y: 39.6, size: 73 },
+  /**
+   * Phones put the card at 100 m on the same sight line (identical screen footprint, offset scaled about the camera).
+   * At 440 m the painted skyline (~130 m) and the sky clouds (~195 m) sit in front of the card and hid its lower half
+   * and dome (Sentinel: "a faint cloud wisp"). At 100 m only HUD-level foreground is nearer; it still has no depth write.
+   */
+  dist: 100,
+  /** UV crop of the 1:1 art: x 0.03..0.97, y 0.10..0.883 (the island is x .05-.94, y .16-.84). */
+  crop: { u0: 0.03, du: 0.94, v0: 0.1, dv: 0.783 },
+  /** Contrast lift strength (0 = desktop look) and the sky halo opacity behind the island. */
+  pop: 1,
+  halo: 0.92,
+};
+/** Minimum top (css px) of the pinned walk hint on phones in Level 1, so it never covers the temple's sky slot. */
+export const TEMPLE_PHONE_HINT_TOP = { landscape: 146, portrait: 268 };
+export const isTemplePhone = (): boolean =>
   typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches && Math.min(innerWidth, innerHeight) <= 600;
 /** Light aerial haze toward the horizon colour (0..1). Kept low so the magenta veins stay readable. */
 export const TEMPLE_CARD_HAZE = 0.14;
@@ -60,16 +75,32 @@ uniform vec3 uTintCol;
 uniform float uHaze;
 uniform float uTintMix;
 uniform float uAlpha;
+uniform vec4 uCrop;
+uniform float uPop;
+uniform float uHalo;
 void main(void) {
-  vec4 t = texture2D(uTex, vUv);
+  vec2 cuv = uCrop.xy + vUv * uCrop.zw;
+  vec4 t = texture2D(uTex, cuv);
   vec3 c = t.rgb;
+  // phones: punchier colour so the island separates from the pale sky (uPop = 0 on desktop: unchanged)
+  float g0 = dot(c, vec3(0.3, 0.59, 0.11));
+  c = mix(c, clamp(mix(vec3(g0), c, 1.45), 0.0, 1.0), uPop);
+  c = mix(c, clamp((c * 1.22 - 0.42) * 1.3 + 0.5, 0.0, 1.0), uPop);
+  // phones: let the lit cream of the temple and cloud island glow brighter than the dawn sky behind it
+  c = mix(c, min(c * vec3(1.5, 1.45, 1.3), vec3(1.0)), uPop);
   // magenta/violet veins: blue and red well above green. Protect them from the haze so the glow stays readable.
   float vein = smoothstep(0.06, 0.22, min(c.b, c.r) - c.g) * smoothstep(0.25, 0.5, c.b);
   c = mix(c, uTintCol * dot(c, vec3(0.3, 0.59, 0.11)) * 1.15, uTintMix * 0.5);
   float lum = dot(c, vec3(0.3, 0.59, 0.11));
-  vec3 hazed = mix(c, uHazeCol * (0.75 + 0.3 * lum), uHaze);
+  vec3 hazed = mix(c, uHazeCol * (0.75 + 0.3 * lum), uHaze * (1.0 - uPop));
   c = mix(hazed, c, vein);
-  gl_FragColor = vec4(c, t.a * uAlpha);
+  float a = t.a * uAlpha;
+  // soft deep-cerulean halo behind the island (phones only), contained in the cropped quad
+  vec2 n = (vUv - 0.5) * 2.0;
+  float h = uHalo * (1.0 - smoothstep(0.62, 1.0, length(n * vec2(0.95, 1.0))));
+  float oa = a + h * (1.0 - a);
+  vec3 oc = oa > 0.0001 ? (c * a + vec3(0.04, 0.14, 0.36) * h * (1.0 - a)) / oa : c;
+  gl_FragColor = vec4(oc, oa);
 }
 `;
 
@@ -86,7 +117,7 @@ export function buildTempleHorizon(scene: Scene, parent: any, quality = 'high'):
   tex.hasAlpha = true;
   const mat = new ShaderMaterial('L1TempleHorizonMat', scene, { vertex: 'lumenTempleCard', fragment: 'lumenTempleCard' }, {
     attributes: ['position', 'uv'],
-    uniforms: ['worldViewProjection', 'uHazeCol', 'uTintCol', 'uHaze', 'uTintMix', 'uAlpha'],
+    uniforms: ['worldViewProjection', 'uHazeCol', 'uTintCol', 'uHaze', 'uTintMix', 'uAlpha', 'uCrop', 'uPop', 'uHalo'],
     samplers: ['uTex'],
     needAlphaBlending: true,
   });
@@ -96,6 +127,10 @@ export function buildTempleHorizon(scene: Scene, parent: any, quality = 'high'):
   mat.setFloat('uHaze', TEMPLE_CARD_HAZE);
   mat.setFloat('uTintMix', 0);
   mat.setFloat('uAlpha', TEMPLE_CARD_ALPHA);
+  mat.setVector4('uCrop', new Vector4(0, 0, 1, 1));
+  mat.setFloat('uPop', 0);
+  mat.setFloat('uHalo', 0);
+  let appliedPhone = false;
   mat.backFaceCulling = false;
   mat.disableDepthWrite = true;
   mat.fogEnabled = false;
@@ -120,11 +155,23 @@ export function buildTempleHorizon(scene: Scene, parent: any, quality = 'high'):
     const px = parentPos ? parentPos.x : 0, py = parentPos ? parentPos.y : 0, pz = parentPos ? parentPos.z : 0;
     const eng = scene.getEngine();
     const portrait = eng.getRenderHeight() > eng.getRenderWidth();
-    const phone = isPhone();
-    const oy = portrait ? (phone ? TEMPLE_CARD_Y_PHONE_PORTRAIT : TEMPLE_CARD_Y_PORTRAIT) : phone ? TEMPLE_CARD_Y_PHONE_LANDSCAPE : TEMPLE_CARD_OFFSET.y;
-    const size = phone ? (portrait ? TEMPLE_CARD_SIZE_PHONE_PORTRAIT : TEMPLE_CARD_SIZE_PHONE_LANDSCAPE) : TEMPLE_CARD_SIZE;
-    const oz = phone && !portrait ? TEMPLE_CARD_Z_PHONE_LANDSCAPE : TEMPLE_CARD_OFFSET.z;
-    if (mesh.scaling.x !== size) mesh.scaling.set(size, size, 1);
+    const phone = isTemplePhone();
+    if (phone !== appliedPhone) {
+      const C = TEMPLE_CARD_PHONE.crop;
+      mat.setVector4('uCrop', phone ? new Vector4(C.u0, C.v0, C.du, C.dv) : new Vector4(0, 0, 1, 1));
+      mat.setFloat('uPop', phone ? TEMPLE_CARD_PHONE.pop : 0);
+      mat.setFloat('uHalo', phone ? TEMPLE_CARD_PHONE.halo : 0);
+      appliedPhone = phone;
+    }
+    let oy: number, oz = TEMPLE_CARD_OFFSET.z, sx: number, sy: number;
+    if (phone) {
+      const slot = portrait ? TEMPLE_CARD_PHONE.portrait : TEMPLE_CARD_PHONE.landscape;
+      const k = TEMPLE_CARD_PHONE.dist / TEMPLE_CARD_OFFSET.z;
+      oy = slot.y * k; oz = TEMPLE_CARD_PHONE.dist; sx = slot.size * k; sy = sx * (TEMPLE_CARD_PHONE.crop.dv / TEMPLE_CARD_PHONE.crop.du);
+    } else {
+      oy = portrait ? TEMPLE_CARD_Y_PORTRAIT : TEMPLE_CARD_OFFSET.y; sx = sy = TEMPLE_CARD_SIZE;
+    }
+    if (mesh.scaling.x !== sx || mesh.scaling.y !== sy) mesh.scaling.set(sx, sy, 1);
     mesh.position.set(p.x + TEMPLE_CARD_OFFSET.x - px, p.y + oy - py, p.z + oz - pz);
   };
   const setTint = (c: Color3 | number, mix = 0): void => {

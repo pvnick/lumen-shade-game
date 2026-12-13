@@ -53,6 +53,7 @@ import { attachV7, resolveLevelParam, mazeWalls, evalMotion, makeExpAt } from '.
 import { V7_LEVELS } from './worlds/levels-v7.js';
 import { TUNE, evilStageMul, evilStageAt } from './core/tune.js';
 import { atmoMoteColor, EVIL_STAGE_CUE } from './worlds/L1/atmosphere.js';
+import { isTemplePhone, TEMPLE_PHONE_HINT_TOP } from './worlds/L1/temple-horizon.js';
 import { applyLevelVariant, activeVariantId } from './core/preview.js';
 import { playIntro, preloadIntro, preloadState, isIntroPlaying, introSeen, markIntroSeen, introDebug, INTRO_SEEN_KEY, pickIntroVariant, holdBackgroundFetches, releaseBackgroundFetches, inputShielded } from './ui/cutscene.js';
 
@@ -766,7 +767,9 @@ function updateTutorialPresentation(dt: number, simDt: number, resting: boolean,
     const hh = hintEl.offsetHeight || 40;
     const x = clamp(pr.x, hw + 8, cw - hw - 8);
     // keep clear of the top HUD + goal pill (portrait ~190 px, landscape ~96 px) and of the touch controls
-    const y = clamp(pr.y, hh + (ch > cw ? 196 : 96), ch * 0.58);
+    // Phones in L1: also stay below the Temple of Light's sky slot (it is centred and sized to be seen at spawn).
+    const hintTop = isL1 && isTemplePhone() ? (ch > cw ? TEMPLE_PHONE_HINT_TOP.portrait : TEMPLE_PHONE_HINT_TOP.landscape) : ch > cw ? 196 : 96;
+    const y = clamp(pr.y, Math.min(hh + hintTop, ch * 0.58), ch * 0.58);
     hintEl.style.left = `${x.toFixed(0)}px`;
     hintEl.style.top = `${y.toFixed(0)}px`;
     hintEl.classList.toggle('edge', edge || Math.abs(x - pr.x) > 2 || Math.abs(y - pr.y) > 2);
