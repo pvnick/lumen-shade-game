@@ -453,6 +453,22 @@ export function nearMover(mover: any, x: number, z: number, r: number, opts?: { 
 }
 
 // Maze walls helper: oriented colBoxes + merged mesh(es) by castShadow bucket using 4-component RGBA vertex colors
+/**
+ * Fence_Meadow is modelled 0.7 m thick (the collider width) but its boards are 0.07 m and its posts 0.2 m, so the stone
+ * footing + cap left a ~0.25 m flat ledge on each side that the 2.4 m boards keep in shade. Those dark rectangles had a
+ * moving-sun shadow edge crawling across them at about one shadow texel, which read as flicker at the foot of every fence
+ * (Paul, live b62cb8f). Pull everything wider than the posts (footing, cap, rails) in to a plinth just wider than the
+ * posts: x 0.35 -> 0.15. Posts (+-0.1) and boards (-0.005..0.065) are untouched, collisions are unchanged.
+ */
+function narrowPalingFooting(geo: VertexData): void {
+  const p = geo.positions;
+  if (!p) return;
+  const k = 0.15 / 0.35;
+  for (let i = 0; i < p.length; i += 3) {
+    if (Math.abs(p[i]) >= 0.24) p[i] *= k;
+  }
+}
+
 export function mazeWalls(
   K: EngineKit,
   w: WorldInstance,
@@ -647,6 +663,7 @@ export function mazeWalls(
       const b = ab.part.box;
       const c = b.min.add(b.max).scale(0.5);
       const geo = translateVD(cloneVD(ab.part.geo), -c.x, -b.min.y, -c.z); // footprint centre on the origin, base at y = 0
+      if (node === 'Fence_Meadow') narrowPalingFooting(geo);
       if (geo.normals && geo.uvs && geo.colors) {
         const into = ab.cast ? castGeos : noCastGeos;
         for (const t of ab.list) {
