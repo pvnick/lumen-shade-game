@@ -365,16 +365,23 @@ function buildFirstBloomBeacon(scene: Scene, gx: number, gy: number, gz: number,
 
   const mergedVD = mergeGeos([spireG, crownG]);
 
-  // StandardMaterial with disableLighting + white emissiveColor multiplies directly by vertex color (vColor.rgb)
+  // (Dec 2026, Sentinel 8ed7527 T4) Unlit full-white emissive made the golden spire + crown read as a pale light
+  // column flaring off the top of the frame. Keep the Bloom's solid form (spire + crown), but drop the emissive to
+  // a muted bronze so it reads as a solid gilt finial, stays well under the bloom threshold (no flare) and is not
+  // tinted by Foto's cyan light (which a lit material picked up). No additive halo; no glow layers exist.
   const spireMat = new StandardMaterial('FirstBloomSpireMat', scene);
   spireMat.disableLighting = true;
-  spireMat.emissiveColor = Color3.White();
+  spireMat.emissiveColor = new Color3(0.5, 0.4, 0.22);
   spireMat.fogEnabled = false;
 
   const spire = vdToMesh('FirstBloomSpire', mergedVD, spireMat, scene);
   spire.receiveShadows = false;
   spire.applyFog = false;
   spire.parent = grp;
+  // The crown is a 4.9 m octahedron whose lower half widens upward, so at full size it ran off the top of the
+  // frame as a flaring column. Scale the spire + crown down about its base so the crown reads as a finial on the
+  // shrine and stays inside the frame.
+  spire.scaling.setAll(0.42);
 
   // 2) (Dec 2026) The tall golden beam ray above the First Bloom was removed: Paul wants no vertical light beams in the level.
 
