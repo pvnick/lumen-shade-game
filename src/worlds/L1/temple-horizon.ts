@@ -16,6 +16,7 @@ import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import type { Scene } from '@babylonjs/core/scene';
 
 import { TEMPLE_ISLAND_256_WEBP } from './temple-island-art.js';
+import { skyCloudLift } from '../../engine/cloud-lift.js';
 
 // Placement. OFFSET is the card centre relative to the camera, in world metres (+X = east = screen-left when facing
 // north, +Z = north, +Y = up). SIZE is the card's world width (= height, the art is square).
@@ -26,10 +27,12 @@ import { TEMPLE_ISLAND_256_WEBP } from './temple-island-art.js';
 // Dec 13 (Paul, v8.0.6 on phone: "painted into the background image"; target = the intro's closing meadow frame): the card is now the
 // intro's own small floating rotunda island (cream haze baked in), far away (560 m, beyond sky clouds / skyline / trees, which draw over it),
 // low near the treeline above the gate, no halo, feathered edges.
-export const TEMPLE_CARD_OFFSET = new Vector3(0, 122, 560);
+export const TEMPLE_CARD_OFFSET = new Vector3(0, 129, 560);
 // Portrait screens stack the goal banner lower, so the centred card sits lower there to stay just under it.
 export const TEMPLE_CARD_Y_PORTRAIT = 58;
 export const TEMPLE_CARD_SIZE = 72;
+/** Portrait only: extra visual elevation (tan, about 3.7 deg) of the low drift clouds near the temple's line of sight, so they clear the raised dome. */
+export const TEMPLE_PORTRAIT_CLOUD_LIFT = 0.065;
 /** Desktop look: cropped art, lifted contrast (offsets the ACES + contrast + vignette pass), screen-space unsharp. */
 export const TEMPLE_CARD_DESKTOP = { pop: 0, halo: 0, sharp: 0.2 };
 // Phones (Sentinel 8ed7527 + 2ff5435 T3): the HUD owns the top of a phone screen at spawn, so phones get their own
@@ -40,8 +43,8 @@ export const TEMPLE_CARD_DESKTOP = { pop: 0, halo: 0, sharp: 0.2 };
 // slot) and by TEMPLE_PHONE_HINT_TOP (the pinned walk hint stays below the slot). Desktop keeps OFFSET.y = 64, SIZE = 72.
 export const TEMPLE_CARD_PHONE = {
   /** Y offset above the camera and card width in metres AT 440 m (scaled by dist/440, same screen footprint). */
-  landscape: { y: 106, size: 165 },
-  portrait: { y: 44, size: 74 },
+  landscape: { y: 124, size: 165 },
+  portrait: { y: 61, size: 74 },
   /**
    * Phones put the card at 125 m (was 100; Paul Dec 13: "higher and further away") on the same sight line (identical screen
    * footprint, offset scaled about the camera) and about 2 deg higher in landscape (portrait is boxed in by the stacked HUD: it keeps its slot, a little larger).
@@ -197,6 +200,9 @@ export function buildTempleHorizon(scene: Scene, parent: any, quality = 'high'):
     } else {
       oy = portrait ? TEMPLE_CARD_Y_PORTRAIT : TEMPLE_CARD_OFFSET.y; sx = TEMPLE_CARD_SIZE; sy = sx * (TEMPLE_CARD_PHONE.crop.dv / TEMPLE_CARD_PHONE.crop.du);
     }
+    // Portrait: the sky drift clouds sit right where the raised dome now is, so they are drawn a few degrees higher (visual only, see cloud-lift.ts).
+    skyCloudLift.k += ((portrait ? TEMPLE_PORTRAIT_CLOUD_LIFT : 0) - skyCloudLift.k) * 0.25;
+    skyCloudLift.camX = p.x - px; skyCloudLift.camZ = p.z - pz;
     const fc = scene.fogColor; if (fc) mat.setColor3('uHazeCol', fc);
     if (mesh.scaling.x !== sx || mesh.scaling.y !== sy) mesh.scaling.set(sx, sy, 1);
     mesh.position.set(p.x + TEMPLE_CARD_OFFSET.x - px, p.y + oy - py, p.z + oz - pz);

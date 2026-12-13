@@ -30,6 +30,7 @@ import {
   applyThinInstances,
 } from '../engine/geometry.js';
 import { createZones, evalZoneHit } from './zones.js';
+import { skyCloudLiftAt } from '../engine/cloud-lift.js';
 import { callAudioHook, VALID_TELEGRAPH_KINDS } from '../audio/hooks.js';
 import { createTriggerSystem } from './triggers.js';
 import { moverModelSpec, artModel, artBatchPart, artFitGeo } from '../engine/art-hooks.js';
@@ -1423,7 +1424,7 @@ export function attachV7(K: EngineKit, w: WorldInstance): any {
   const _cMat = new Matrix();
 
   function updateCloudInstance(ci: { im: Mesh; buf: Float32Array; idx: number; scale: number }, x: number, y: number, z: number, yaw: number, sc: number): void {
-    _cPos.set(x, y, z);
+    _cPos.set(x, y + skyCloudLiftAt(x, z), z); // visual lift only (portrait, near the temple); see engine/cloud-lift.ts
     Quaternion.RotationYawPitchRollToRef(yaw, 0, 0, _cQuat);
     _cScale.set(sc, sc, sc);
     Matrix.ComposeToRef(_cScale, _cQuat, _cPos, _cMat);
