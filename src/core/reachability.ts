@@ -47,6 +47,8 @@ export interface ReachResult {
   /** longest single leg (checkpoint -> next lamp past the next gate) */
   worstLeg: { s: number; from: string; to: string; sw: string } | null;
   buckets: Record<string, number[]>;
+  /** every leg run: lamp/start -> target, switch state, start time, outcome (for old/new comparisons) */
+  legs: { from: string; to: string; sw: string; t0: number; ok: boolean; wait: number; minMeter: number | null; tEnd: number | null }[];
   ms: number;
 }
 
@@ -133,7 +135,7 @@ export function checkSoftlocksReachable(
 
   const res: ReachResult = {
     pass: false, method: 'reachable', checkpoints: checkpointsIn.length, switchStates: [], segmentStates: 0,
-    segments: [], runs: 0, softlocks: 0, fails: [], pruned: 0, worstLeg: null, buckets: {}, ms: 0,
+    segments: [], runs: 0, softlocks: 0, fails: [], pruned: 0, worstLeg: null, buckets: {}, legs: [], ms: 0,
   };
   const fail = (msg: string) => res.fails.push(msg);
 
@@ -187,6 +189,7 @@ export function checkSoftlocksReachable(
           const x = solve({ start: c.node, sw0: s, t0, tEnd: t0 + 2 * CYC, maxExpansions: 1500000, waitStep: 2, goal: target });
           row.runs++;
           res.runs++;
+          res.legs.push({ from: c.name, to: targetName, sw: s.join(''), t0: Math.round(t0 * 10) / 10, ok: !!x.ok, wait: x.ok ? Math.round((x.tEnd! - t0) * 10) / 10 : -1, minMeter: x.ok && x.minMeter !== undefined ? +x.minMeter : null, tEnd: x.ok ? Math.round(x.tEnd! * 10) / 10 : null });
           if (!x.ok) {
             row.fails++;
             fail(c.name + ' sw=' + s.join('') + ' t0=' + Math.round(t0) + 's -> ' + targetName + (x.expansions >= 1500000 ? ' [maxExpansions]' : ''));
