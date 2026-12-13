@@ -19,10 +19,16 @@ import { TEMPLE_CLOUD_CARD_512_WEBP, TEMPLE_CLOUD_CARD_256_WEBP } from './l1-end
 
 // Placement. OFFSET is the card centre relative to the camera, in world metres (+X = east = screen-left when facing
 // north, +Z = north, +Y = up). SIZE is the card's world width (= height, the art is square).
-export const TEMPLE_CARD_OFFSET = new Vector3(0, 64, 440);
+// Dec 13 2026 (Paul: "a little higher and further away"; then "you can barely make out its features"): desktop moved from
+// (0, 64, 440) size 72 to (0, 104, 560) size 116. That lifts the card from 8.3 deg to 10.5 deg above the camera, clear of the
+// gameplay drift clouds (y 32-34 at z 169-237, ~7 deg +- 3) that used to sit across its lower half, and 27% farther back.
+// The art is cropped to the painted island (like phones) and drawn a third larger on screen, so its columns and dome read.
+export const TEMPLE_CARD_OFFSET = new Vector3(0, 104, 560);
 // Portrait screens stack the goal banner lower, so the centred card sits lower there to stay just under it.
-export const TEMPLE_CARD_Y_PORTRAIT = 34;
-export const TEMPLE_CARD_SIZE = 72;
+export const TEMPLE_CARD_Y_PORTRAIT = 58;
+export const TEMPLE_CARD_SIZE = 116;
+/** Desktop look: cropped art, lifted contrast (offsets the ACES + contrast + vignette pass), screen-space unsharp. */
+export const TEMPLE_CARD_DESKTOP = { pop: 0.7, halo: 0, sharp: 0.5 };
 // Phones (Sentinel 8ed7527 + 2ff5435 T3): the HUD owns the top of a phone screen at spawn, so phones get their own
 // SKY SLOT instead of the desktop card. The card is cropped to the painted art (no empty margins, so the box
 // Sentinel measures is the temple itself), sized to ~90-95 px tall, centred, and lifted in contrast (no haze, more
@@ -31,19 +37,23 @@ export const TEMPLE_CARD_SIZE = 72;
 // slot) and by TEMPLE_PHONE_HINT_TOP (the pinned walk hint stays below the slot). Desktop keeps OFFSET.y = 64, SIZE = 72.
 export const TEMPLE_CARD_PHONE = {
   /** Y offset above the camera and card width in metres AT 440 m (scaled by dist/440, same screen footprint). */
-  landscape: { y: 39, size: 137 },
-  portrait: { y: 39.6, size: 73 },
+  landscape: { y: 55, size: 137 },
+  portrait: { y: 40, size: 79 },
   /**
-   * Phones put the card at 100 m on the same sight line (identical screen footprint, offset scaled about the camera).
+   * Phones put the card at 125 m (was 100; Paul Dec 13: "higher and further away") on the same sight line (identical screen
+   * footprint, offset scaled about the camera) and about 2 deg higher in landscape (portrait is boxed in by the stacked HUD: it keeps its slot, a little larger).
    * At 440 m the painted skyline (~130 m) and the sky clouds (~195 m) sit in front of the card and hid its lower half
-   * and dome (Sentinel: "a faint cloud wisp"). At 100 m only HUD-level foreground is nearer; it still has no depth write.
+   * and dome (Sentinel: "a faint cloud wisp"). At 125 m only HUD-level foreground is nearer; it still has no depth write.
    */
-  dist: 100,
+  dist: 125,
+  /** The distance the landscape/portrait y and size above are written for (they scale by dist / refZ). */
+  refZ: 440,
   /** UV crop of the 1:1 art: x 0.03..0.97, y 0.10..0.883 (the island is x .05-.94, y .16-.84). */
   crop: { u0: 0.03, du: 0.94, v0: 0.1, dv: 0.783 },
   /** Contrast lift strength (0 = desktop look) and the sky halo opacity behind the island. */
   pop: 1,
   halo: 0.92,
+  sharp: 0.65,
 };
 /** Minimum top (css px) of the pinned walk hint on phones in Level 1, so it never covers the temple's sky slot. */
 export const TEMPLE_PHONE_HINT_TOP = { landscape: 146, portrait: 268 };
@@ -78,10 +88,16 @@ uniform float uAlpha;
 uniform vec4 uCrop;
 uniform float uPop;
 uniform float uHalo;
+uniform float uSharp;
 void main(void) {
   vec2 cuv = uCrop.xy + vUv * uCrop.zw;
-  vec4 t = texture2D(uTex, cuv);
+  vec4 t = texture2D(uTex, cuv, -0.5);
   vec3 c = t.rgb;
+  // screen-space unsharp: the 512 px art is minified 3-4x on screen, so trilinear mips soften its columns and cornice.
+  // Add back the difference to a 4-tap blur one screen pixel wide (weighted by alpha so the island edge stays clean).
+  vec2 sx = dFdx(cuv) * 0.9, sy = dFdy(cuv) * 0.9;
+  vec3 bl = 0.25 * (texture2D(uTex, cuv + sx, -0.5).rgb + texture2D(uTex, cuv - sx, -0.5).rgb + texture2D(uTex, cuv + sy, -0.5).rgb + texture2D(uTex, cuv - sy, -0.5).rgb);
+  c = clamp(c + (c - bl) * uSharp * 2.2 * t.a, 0.0, 1.0);
   // phones: punchier colour so the island separates from the pale sky (uPop = 0 on desktop: unchanged)
   float g0 = dot(c, vec3(0.3, 0.59, 0.11));
   c = mix(c, clamp(mix(vec3(g0), c, 1.45), 0.0, 1.0), uPop);
@@ -117,7 +133,7 @@ export function buildTempleHorizon(scene: Scene, parent: any, quality = 'high'):
   tex.hasAlpha = true;
   const mat = new ShaderMaterial('L1TempleHorizonMat', scene, { vertex: 'lumenTempleCard', fragment: 'lumenTempleCard' }, {
     attributes: ['position', 'uv'],
-    uniforms: ['worldViewProjection', 'uHazeCol', 'uTintCol', 'uHaze', 'uTintMix', 'uAlpha', 'uCrop', 'uPop', 'uHalo'],
+    uniforms: ['worldViewProjection', 'uHazeCol', 'uTintCol', 'uHaze', 'uTintMix', 'uAlpha', 'uCrop', 'uPop', 'uHalo', 'uSharp'],
     samplers: ['uTex'],
     needAlphaBlending: true,
   });
@@ -130,7 +146,10 @@ export function buildTempleHorizon(scene: Scene, parent: any, quality = 'high'):
   mat.setVector4('uCrop', new Vector4(0, 0, 1, 1));
   mat.setFloat('uPop', 0);
   mat.setFloat('uHalo', 0);
+  mat.setFloat('uSharp', 0);
+  tex.anisotropicFilteringLevel = 8;
   let appliedPhone = false;
+  let applied = false;
   mat.backFaceCulling = false;
   mat.disableDepthWrite = true;
   mat.fogEnabled = false;
@@ -156,20 +175,23 @@ export function buildTempleHorizon(scene: Scene, parent: any, quality = 'high'):
     const eng = scene.getEngine();
     const portrait = eng.getRenderHeight() > eng.getRenderWidth();
     const phone = isTemplePhone();
-    if (phone !== appliedPhone) {
+    if (!applied || phone !== appliedPhone) {
       const C = TEMPLE_CARD_PHONE.crop;
-      mat.setVector4('uCrop', phone ? new Vector4(C.u0, C.v0, C.du, C.dv) : new Vector4(0, 0, 1, 1));
-      mat.setFloat('uPop', phone ? TEMPLE_CARD_PHONE.pop : 0);
-      mat.setFloat('uHalo', phone ? TEMPLE_CARD_PHONE.halo : 0);
+      const L = phone ? TEMPLE_CARD_PHONE : TEMPLE_CARD_DESKTOP;
+      mat.setVector4('uCrop', new Vector4(C.u0, C.v0, C.du, C.dv));
+      mat.setFloat('uPop', L.pop);
+      mat.setFloat('uHalo', L.halo);
+      mat.setFloat('uSharp', L.sharp);
       appliedPhone = phone;
+      applied = true;
     }
     let oy: number, oz = TEMPLE_CARD_OFFSET.z, sx: number, sy: number;
     if (phone) {
       const slot = portrait ? TEMPLE_CARD_PHONE.portrait : TEMPLE_CARD_PHONE.landscape;
-      const k = TEMPLE_CARD_PHONE.dist / TEMPLE_CARD_OFFSET.z;
+      const k = TEMPLE_CARD_PHONE.dist / TEMPLE_CARD_PHONE.refZ;
       oy = slot.y * k; oz = TEMPLE_CARD_PHONE.dist; sx = slot.size * k; sy = sx * (TEMPLE_CARD_PHONE.crop.dv / TEMPLE_CARD_PHONE.crop.du);
     } else {
-      oy = portrait ? TEMPLE_CARD_Y_PORTRAIT : TEMPLE_CARD_OFFSET.y; sx = sy = TEMPLE_CARD_SIZE;
+      oy = portrait ? TEMPLE_CARD_Y_PORTRAIT : TEMPLE_CARD_OFFSET.y; sx = TEMPLE_CARD_SIZE; sy = sx * (TEMPLE_CARD_PHONE.crop.dv / TEMPLE_CARD_PHONE.crop.du);
     }
     if (mesh.scaling.x !== sx || mesh.scaling.y !== sy) mesh.scaling.set(sx, sy, 1);
     mesh.position.set(p.x + TEMPLE_CARD_OFFSET.x - px, p.y + oy - py, p.z + oz - pz);

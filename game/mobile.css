@@ -896,6 +896,9 @@ html.touch #tutSub { bottom: calc(160px + env(safe-area-inset-bottom)); }
   /* One wide line (about 28 px tall) instead of a 3-line box, so the pinned hint under the temple slot also stays
      clear of Foto's head. */
   html.touch #tutHint { max-width: min(520px, 84vw); }
+  /* v8.0.6: the temple now rises to y=36 (Paul: "a little higher"), so the objective pill wraps to the left of it
+     instead of running 77 px under it. */
+  html.touch #tutObj:not(.hidden) { max-width: 196px; }
 }
 @media (orientation: portrait) {
   /* Portrait: the banner moves up beside the status row (left of the Anti-Sun line) so the sky under the objective
