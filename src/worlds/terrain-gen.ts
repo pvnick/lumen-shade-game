@@ -1587,7 +1587,12 @@ export class TerrainSplatPlugin extends MaterialPluginBase {
               float _ltBx = dFdx(_ltL2);
               float _ltBy = dFdy(_ltL2);
               vec3 _ltB = (_ltGx * _ltBx + _ltGy * _ltBy) / max(1e-4, dot(_ltGx, _ltGx) + dot(_ltGy, _ltGy));
-              normalW = normalize(baseN - vec3(_ltB.x, 0.0, _ltB.z) * (0.38 * _ltW));
+              // Sub-pixel camera motion flips this screen-derivative bump on thin lit cracks (grout shimmer, Gate III,
+              // Sentinel b62cb8f 4.05%/0.93%). Soft-saturate the tilt so crack edges keep their relief but can no longer
+              // swing the normal (and the sun's diffuse/specular) by tens of degrees between frames.
+              vec2 _ltTilt = vec2(_ltB.x, _ltB.z) * (0.38 * _ltW);
+              _ltTilt /= (1.0 + length(_ltTilt) / 0.3);
+              normalW = normalize(baseN - vec3(_ltTilt.x, 0.0, _ltTilt.y));
             }
           #endif
         `,
