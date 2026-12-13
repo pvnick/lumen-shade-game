@@ -52,7 +52,7 @@ import { attachV7, resolveLevelParam, mazeWalls, evalMotion, makeExpAt } from '.
 
 import { V7_LEVELS } from './worlds/levels-v7.js';
 import { TUNE, TUNE_DEFAULTS, evilStageMul, evilStageAt } from './core/tune.js';
-import { activateLevelPhysics, activePhysics } from './levels/physics.js';
+import { activateLevelPhysics, activePhysics, levelPhysics } from './levels/physics.js';
 import { levelResolved, runHook, swSnapshot } from './levels/define.js';
 import { checkSoftlocksReachable, type Checkpoint } from './core/reachability.js';
 import { atmoMoteColor, EVIL_STAGE_CUE } from './worlds/L1/atmosphere.js';
@@ -3449,17 +3449,19 @@ function update(dt: number): void {
           // Dual-Sun Optical Physics:
           //   - Open ground under Anti-Sun = manageable ANTI-SUN SHADE (-14 * anti / s)
           //   - Inside real object shade under Anti-Sun = SEARING SHADE BURN (~3x faster damage: -(shade + 27 * anti)/s)!
-          const wasShaded = e <= 0.52;
+          // Same level physics the solver's rate model reads (movers.ts evalRate: levelPhysics(def.id)).
+          const antiPhys = levelPhysics(W.def?.id);
+          const wasShaded = e <= antiPhys.thresholds.shadedAtOrBelow;
           v7EvilDraining = true;
           if (wasShaded && burnShieldT <= 0) {
             v7Burning = true;
-            const burnRate = -((sky.isDay ? W.rules.shade : W.rules.night) + 27 * evilSmooth * evilMul);
+            const burnRate = -((sky.isDay ? W.rules.shade : W.rules.night) + antiPhys.antiSun.burnRate * evilSmooth * evilMul);
             meter = Math.max(0, v7PreMeter + burnRate * effSimDt);
             baseRate = burnRate;
             ex = 0;
           } else {
             v7AntiShading = true;
-            const antiRate = -(14 * evilSmooth * evilMul);
+            const antiRate = -(antiPhys.antiSun.openRate * evilSmooth * evilMul);
             meter = Math.max(0, v7PreMeter + antiRate * effSimDt);
             baseRate = antiRate;
             ex = 0;
