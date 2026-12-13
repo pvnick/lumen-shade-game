@@ -1,7 +1,8 @@
 // Temple of Light as painted sky art on Level 1 (Paul, Dec 11 2026: "part of the art, not a rendered model",
 // "the background, like the intro video"; target frame paul-ref-intro-sky.jpg: a small temple on a golden cloud,
 // far away, visible from the level start). Dec 12 2026, Paul: "needs to be closer to the middle": now centred
-// horizontally over the main walk (camera faces north) and a little lower, just under the phone goal banner.
+// horizontally over the main walk (camera faces north); on portrait screens it also sits a little lower, just under
+// the stacked phone goal banner, while landscape/desktop keep it high enough to clear the centre hint toasts.
 // One flat card with the supplied TEMPLE_CLOUD_CARD art (512 px; 256 px on mobile/low), embedded as WebP.
 // Skybox-style: the card sits at a fixed WORLD offset from the camera position and ignores camera rotation, so it
 // stays put in the sky as Foto walks and slides naturally when the player turns the camera. It is billboarded.
@@ -18,7 +19,9 @@ import { TEMPLE_CLOUD_CARD_512_WEBP, TEMPLE_CLOUD_CARD_256_WEBP } from './l1-end
 
 // Placement. OFFSET is the card centre relative to the camera, in world metres (+X = east = screen-left when facing
 // north, +Z = north, +Y = up). SIZE is the card's world width (= height, the art is square).
-export const TEMPLE_CARD_OFFSET = new Vector3(0, 34, 440);
+export const TEMPLE_CARD_OFFSET = new Vector3(0, 64, 440);
+// Portrait screens stack the goal banner lower, so the centred card sits lower there to stay just under it.
+export const TEMPLE_CARD_Y_PORTRAIT = 34;
 export const TEMPLE_CARD_SIZE = 72;
 /** Light aerial haze toward the horizon colour (0..1). Kept low so the magenta veins stay readable. */
 export const TEMPLE_CARD_HAZE = 0.14;
@@ -104,7 +107,9 @@ export function buildTempleHorizon(scene: Scene, parent: any, quality = 'high'):
     const p = cam.globalPosition ?? cam.position;
     const parentPos = mesh.parent ? (mesh.parent as any).getAbsolutePosition?.() : null;
     const px = parentPos ? parentPos.x : 0, py = parentPos ? parentPos.y : 0, pz = parentPos ? parentPos.z : 0;
-    mesh.position.set(p.x + TEMPLE_CARD_OFFSET.x - px, p.y + TEMPLE_CARD_OFFSET.y - py, p.z + TEMPLE_CARD_OFFSET.z - pz);
+    const eng = scene.getEngine();
+    const oy = eng.getRenderHeight() > eng.getRenderWidth() ? TEMPLE_CARD_Y_PORTRAIT : TEMPLE_CARD_OFFSET.y;
+    mesh.position.set(p.x + TEMPLE_CARD_OFFSET.x - px, p.y + oy - py, p.z + TEMPLE_CARD_OFFSET.z - pz);
   };
   const setTint = (c: Color3 | number, mix = 0): void => {
     mat.setColor3('uTintCol', c instanceof Color3 ? c : Color3.FromHexString('#' + c.toString(16).padStart(6, '0')));
