@@ -470,6 +470,19 @@ function narrowPalingFooting(geo: VertexData): void {
   }
 }
 
+/**
+ * Bury the Fence_Meadow footing (Sentinel v8.0.8, phone, gate II fences at z=198: the footing's bottom line flickered across 89% of its
+ * row). The footing's bottom face sat exactly on the terrain (both y = 3.0), so at the wall's foot the shadow map has no depth margin:
+ * a sub-pixel-thin strip of sunlit grass leaks in between the dark footing and the wall's own shadow on the ground, and every tiny
+ * camera movement flips that one row between lit grass and shade. Push the footing's bottom vertices a little below the ground so its
+ * shadow volume and its front face run into the terrain instead of just touching it. Nothing above the ground moves.
+ */
+function buryPalingBase(geo: VertexData): void {
+  const p = geo.positions;
+  if (!p) return;
+  for (let i = 1; i < p.length; i += 3) if (p[i] <= 0.001) p[i] = -0.15;
+}
+
 export function mazeWalls(
   K: EngineKit,
   w: WorldInstance,
@@ -664,7 +677,10 @@ export function mazeWalls(
       const b = ab.part.box;
       const c = b.min.add(b.max).scale(0.5);
       const geo = translateVD(cloneVD(ab.part.geo), -c.x, -b.min.y, -c.z); // footprint centre on the origin, base at y = 0
-      if (node === 'Fence_Meadow') narrowPalingFooting(geo);
+      if (node === 'Fence_Meadow') {
+        narrowPalingFooting(geo);
+        buryPalingBase(geo);
+      }
       if (geo.normals && geo.uvs && geo.colors) {
         const into = ab.cast ? castGeos : noCastGeos;
         for (const t of ab.list) {

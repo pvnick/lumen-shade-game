@@ -247,7 +247,9 @@ export function createBabylonContext(canvas: HTMLCanvasElement, initialQuality: 
     const sg = new ShadowGenerator(spec.map, light);
     sg.usePercentageCloserFiltering = true;
     sg.filteringQuality = spec.quality;
-    sg.bias = 0.0005;
+    // 0.0005 was ~0.2 m of depth on this ortho range: next to a thin wall the shadow lost its first pixels at the contact line, so a
+    // sliver of sunlit ground flickered along every fence/wall footing (Sentinel v8.0.8, phone, gate II). 0.0001 keeps it attached.
+    sg.bias = 0.0001;
     sg.normalBias = 0.02;
     sg.darkness = 0;
     return sg;
