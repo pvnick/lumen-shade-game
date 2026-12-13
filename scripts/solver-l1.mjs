@@ -61,16 +61,21 @@ async function checkOne(browser, url, t) {
     out.variant = G.variant || 'default';
     // 1. Beatable
     const s25 = G.solve(1, { margin: 25 });
-    out.beatable = { pass: !!s0.ok, plan: fmt(s0), margin25: fmt(s25), steps: s0.steps ? s0.steps.length : 0 };
+    // Sun model: the suns follow the player's z like the game's (default). 'spawn' is the old approximation (every
+    // sample sees the suns as at the spawn), kept for the Rushing gate until the design call below is made.
+    const s0spawn = G.solve(1, { sunModel: 'spawn' });
+    out.beatable = { pass: !!s0.ok, plan: fmt(s0), margin25: fmt(s25), steps: s0.steps ? s0.steps.length : 0, spawnSunPlan: fmt(s0spawn) };
     // 2. Rushing fails
-    const noWait = G.solve(1, { wait: false });
-    const sprint = G.solve(1, { wait: false, speed: 9 });
-    const noAct = G.solve(1, { act: false });
+    const rush = (sunModel) => ({ noWait: G.solve(1, { wait: false, sunModel }), sprint: G.solve(1, { wait: false, speed: 9, sunModel }), noAct: G.solve(1, { act: false, sunModel }) });
+    const { noWait, sprint, noAct } = rush('spawn');
+    const rp = rush('player');
     const nv = G.naive(1);
     const rushTxt = (nv && nv.rush && nv.rush.result) || '';
     out.rushingFails = {
       pass: !noWait.ok && !sprint.ok && !noAct.ok && !/reaches the goal/.test(rushTxt),
       walkNoWait: !!noWait.ok, sprintNoWait: !!sprint.ok, noMechanics: !!noAct.ok, naiveRush: rushTxt,
+      // the same three rushes with the suns following the player (the game's model); NOT gating, see the WARN line
+      playerSun: { pass: !rp.noWait.ok && !rp.sprint.ok && !rp.noAct.ok, walkNoWait: !!rp.noWait.ok, sprintNoWait: !!rp.sprint.ok, noMechanics: !!rp.noAct.ok, sprintMinMeter: rp.sprint.ok ? rp.sprint.minMeter : null, sprintEndS: rp.sprint.ok ? rp.sprint.tEnd : null },
     };
     // 3. No softlocks: enumerate (checkpoint, switch state, sun phase)
     const near = (x, y, z) => { let bi = -1, bd = 1e9; nav.nodes.forEach((n, i) => { const d = Math.hypot(n.p[0] - x, (n.p[1] - y) * 2, n.p[2] - z); if (d < bd) { bd = d; bi = i; } }); return bi; };
@@ -131,6 +136,7 @@ const results = [];
 let exit = 0;
 const report = (r) => {
   console.log(`[solver] ${r.slot}${r.spec ? ' ' + r.id : ''}: ${r.pass ? 'PASS' : 'FAIL'}  Beatable=${r.beatable.pass} (minM ${r.beatable.plan.minMeter}, m25 ${r.beatable.margin25.ok})  RushingFails=${r.rushingFails.pass}  NoSoftlocks=${r.noSoftlocks.pass} (${r.noSoftlocks.method || 'legacy'}: ${r.noSoftlocks.runs} checks, ${r.noSoftlocks.softlocks} locks, ${r.noSoftlocks.ms} ms)  ${r.ms} ms${r.errors.length ? '  errors=' + r.errors.length : ''}`);
+  if (r.rushingFails.playerSun && !r.rushingFails.playerSun.pass) console.log(`[solver] WARN ${r.slot}: with the suns following the player (the game's model) a no-wait rush exists: ${JSON.stringify(r.rushingFails.playerSun)} (gate still uses the spawn-sun model; needs a design call)`);
   if (!r.pass) {
     if (!r.rushingFails.pass) console.log('   rushing:', JSON.stringify(r.rushingFails));
     if (r.noSoftlocks.fails.length) console.log('   softlocks:', r.noSoftlocks.fails.join('; '));

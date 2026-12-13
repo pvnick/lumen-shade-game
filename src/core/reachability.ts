@@ -47,7 +47,7 @@ export interface ReachResult {
   /** longest single leg (checkpoint -> next lamp past the next gate) */
   worstLeg: { s: number; from: string; to: string; sw: string } | null;
   buckets: Record<string, number[]>;
-  /** every leg run: lamp/start -> target, switch state, start time, outcome (for old/new comparisons) */
+  /** every leg run: lamp/start -> target, switch state, start time, outcome (for old/new comparisons); wait = elapsed seconds t0 -> arrival (travel + waiting) */
   legs: { from: string; to: string; sw: string; t0: number; ok: boolean; wait: number; minMeter: number | null; tEnd: number | null }[];
   ms: number;
 }
@@ -131,6 +131,9 @@ export function checkSoftlocksReachable(
   const gates = L.gates.slice().sort((a, b) => a.barrier.lz - b.barrier.lz);
   const zGoal = L.navigation.goal[1] || 254;
   const threshold = L.suns && L.suns.evil && typeof L.suns.evil.threshold === 'number' ? L.suns.evil.threshold : 0.25;
+  const evil = (L.suns && L.suns.evil) || ({} as { intensity?: number; window?: [number, number] });
+  const evilIntensity = typeof evil.intensity === 'number' ? evil.intensity : 1;
+  const evilWindow: [number, number] | undefined = Array.isArray(evil.window) ? [evil.window[0], evil.window[1]] : undefined;
   const swLight = !!(w.def && (w.def as { swAffectsLight?: boolean }).swAffectsLight);
 
   const res: ReachResult = {
@@ -181,7 +184,7 @@ export function checkSoftlocksReachable(
     const row = { gate: gateName, target: targetName, checkpoints: here.map((c) => c.name), states: states.length, classes: classes.size, runs: 0, fails: 0, worstS: 0 };
     for (const c of here) {
       const prog = Math.max(0, Math.min(1, c.z / zGoal));
-      const bk = sunBuckets(sky, CYC, prog, { lx: xOf(c.node), lz: c.z, threshold });
+      const bk = sunBuckets(sky, CYC, prog, { lx: xOf(c.node), lz: c.z, threshold, evilIntensity, evilWindow });
       res.buckets[c.name] = bk;
       res.pruned += (states.length - classes.size) * bk.length;
       for (const s of classes.values()) {

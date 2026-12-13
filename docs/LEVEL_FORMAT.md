@@ -194,10 +194,16 @@ reachable-state checker (`src/core/reachability.ts`, `__game.reach`). `--legacy-
 Fail-closed checks: gates sharing a barrier line, a gate nav pair that does not straddle its line, a segment that is
 never reached, and a search that hits `maxExpansions` (tagged in the failure) all fail the check.
 
-Known limits: segments are 1-D (z) cuts, fine while gate barriers span the valley. Non-binary orbits still use the
-valley-wide approximation in `skyAt` (no `suns.evil.window`). The solver itself simulates the binary suns at the
-spawn's valley progress (`binaryProgress()` reads the player's z, which the solver does not move), so it never
-models the later acts' orbit blends; the buckets use the game's orbit at each checkpoint. This predates Commit B.
+Sun model in the solver: Level 1's binary suns move with the player's valley position (`movers.ts binaryProgress` reads
+the player's z, and `evalBinarySuns` blends the binary / figure-8 / eclipse acts by it). The solver walks a virtual
+player, so `solveLevel` (and `naiveCheck`) put it at the sampled z (`K.P.pos.z`, 1 m steps, restored afterwards)
+before setting the suns: every sample sees the same sun the game would show there. `sunModel: 'spawn'` reproduces the
+old approximation (every sample at the spawn's sun) for comparisons.
+
+Known limits: segments are 1-D (z) cuts, fine while gate barriers span the valley. Keys-orbit levels get the game's
+evil window / threshold / horizon fade in the bucket test, but no keys level uses the checker yet. Clouds are not
+bucketed (the solver models them; legs start at lamps). `solveLevel` leaves the last sampled sky state applied (as it
+always did); the game re-applies the live sky on its next tick.
 
 ## Design note: exporting the puzzle to an SMT solver (not built)
 

@@ -275,6 +275,11 @@ export interface SkyContext {
   anti: CompiledOrbit | null;
 }
 
+const smoothstep = (a: number, b: number, x: number): number => {
+  const u = Math.max(0, Math.min(1, (x - a) / (b - a)));
+  return u * u * (3 - 2 * u);
+};
+
 /** Both bodies at level time t, for a player at valley progress 0..1 (binary auto pattern), by the game's own math. */
 export interface SkyPlace {
   /** local valley coordinates of the place (level origin removed) */
@@ -282,12 +287,15 @@ export interface SkyPlace {
   lz: number;
   /** the level's suns.evil.threshold */
   threshold: number;
+  /** suns.evil.intensity and suns.evil.window (fractions of the day); keys orbits only. Default 1 and [0, 1] */
+  evilIntensity?: number;
+  evilWindow?: [number, number];
 }
 
 /**
- * When `at` is given (binary orbits), Anti-Sun dominance is the game's own spatial test at that place
- * (src/v7/movers.ts evilAt: evalAntiWaveAt(pose, lx, lz) > suns.evil.threshold, only by day); without it, the
- * valley-wide antiShade > 0.25 approximation used by the validator.
+ * When `at` is given, Anti-Sun dominance is the game's own test: binary orbits use the spatial wave at that place
+ * (src/v7/movers.ts evilAt: evalAntiWaveAt(pose, lx, lz) > suns.evil.threshold, only by day); keys orbits use the
+ * evil window, intensity and horizon fade. Without it, the valley-wide approximation the validator uses.
  */
 export function skyAt(ctx: SkyContext, t: number, progress: number, at?: SkyPlace): SkyAt {
   if (ctx.sun.binary) {
@@ -305,6 +313,16 @@ export function skyAt(ctx: SkyContext, t: number, progress: number, at?: SkyPlac
     const a = keysAt(ctx.anti.motion, cycleU(ctx.anti.motion, t));
     antiEl = elOf(a.p);
     antiDominant = a.i > 0 && antiEl > 0 && t < ctx.day;
+    if (at) {
+      // the game's own test for a keys Anti-Sun (src/v7/movers.ts evalSunsAt + evilAt): inside suns.evil.window, with
+      // intensity * pose.i scaled by smooth(0.04, 0.14, direction.y), it must beat suns.evil.threshold to drain.
+      const f = t / ctx.day;
+      const w = at.evilWindow || [0, 1];
+      const dy = a.p[1] / (Math.hypot(a.p[0], a.p[1], a.p[2]) || 1);
+      const e = smoothstep(0.04, 0.14, dy) * (at.evilIntensity ?? 1) * a.i;
+      antiDominant = t < ctx.day && f >= w[0] && f <= w[1] && e > at.threshold;
+      return { sunEl, sunLit: sunEl > 0 && s.i > 0 && t < ctx.day && !antiDominant, antiEl, antiDominant };
+    }
   }
   return { sunEl, sunLit: sunEl > 0 && s.i > 0 && t < ctx.day && !antiDominant, antiEl, antiDominant };
 }
