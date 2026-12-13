@@ -38,6 +38,8 @@ let SPOTS = [
   { id: 'ground-spine', x: -2.5, z: 108, f: 0.3, yaw: Math.PI },
   { id: 'shutter3', x: 1.0, z: 224, f: 0.3, yaw: Math.PI * 1.15, sw: 5 },
   { id: 'shutter2', x: 3.0, z: 180, f: 0.25, yaw: Math.PI * 1.1, sw: 2 },
+  { id: 'shutter3-side', x: -0.5, z: 223, f: 0.2, yaw: Math.PI * 1.12, sw: 5 },
+  { id: 'shutter2-side', x: 1.0, z: 181, f: 0.2, yaw: Math.PI * 1.25, sw: 2 },
 ];
 if (sweep) { SPOTS = []; for (let z = 0; z <= 245; z += 15) SPOTS.push({ id: 'z' + z, x: 0, z, f: 0.2, yaw: Math.PI }); }
 const only = arg('spots', '');

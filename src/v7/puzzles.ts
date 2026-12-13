@@ -22,6 +22,8 @@ import {
   discVD,
   rotateXVD,
   vdToMesh,
+  mergeGeos,
+  translateVD,
 } from '../engine/geometry.js';
 import type {
   BoxCollider,
@@ -487,12 +489,39 @@ export function createPuzzleSystem(
       // Floor rail showing exact slide path for clear spatial readability
       const railSpanX = Math.abs(sSpec.slideOffset[0]) + sSpec.w + 0.4;
       const railSpanZ = Math.abs(sSpec.slideOffset[2]) + sSpec.d + 0.4;
-      const rail = vdToMesh(`ShutterRail_${sSpec.id}`, boxGeo(railSpanX, 0.1, railSpanZ), bronzeMat, scene);
-      rail.position.set(
-        sWx + sSpec.slideOffset[0] * 0.5,
-        sWy + 0.03,
-        sWz + sSpec.slideOffset[2] * 0.5
-      );
+      // The rail follows the ground in ~1 m pieces along its length, each topped 5 cm above the highest ground under it:
+      // one flat 9.4 m plate (Trial II) had the meadow poking 8 cm through its top, and the two near-coplanar surfaces
+      // z-fought along the slide path.
+      const rcLx = sSpec.lx + sSpec.slideOffset[0] * 0.5;
+      const rcLz = sSpec.lz + sSpec.slideOffset[2] * 0.5;
+      const alongX = railSpanX >= railSpanZ;
+      const railLen = alongX ? railSpanX : railSpanZ;
+      const railWid = alongX ? railSpanZ : railSpanX;
+      const nSeg = Math.max(1, Math.ceil(railLen / 1.0));
+      const segLen = railLen / nSeg;
+      const railY0 = gAt(rcLx, rcLz);
+      const railParts = [];
+      for (let k = 0; k < nSeg; k++) {
+        const c = -railLen * 0.5 + (k + 0.5) * segLen;
+        let gMax = -Infinity;
+        let gMin = Infinity;
+        for (const a of [-0.5, 0, 0.5]) {
+          for (const b of [-0.5, 0, 0.5]) {
+            const u = c + a * segLen;
+            const v = b * railWid;
+            const g = gAt(rcLx + (alongX ? u : v), rcLz + (alongX ? v : u));
+            gMax = Math.max(gMax, g);
+            gMin = Math.min(gMin, g);
+          }
+        }
+        const top = gMax + 0.05 - railY0;
+        const bot = gMin - 0.06 - railY0;
+        const seg = boxGeo(alongX ? segLen : railWid, top - bot, alongX ? railWid : segLen);
+        translateVD(seg, alongX ? c : 0, (top + bot) * 0.5, alongX ? 0 : c);
+        railParts.push(seg);
+      }
+      const rail = vdToMesh(`ShutterRail_${sSpec.id}`, mergeGeos(railParts), bronzeMat, scene);
+      rail.position.set(OX + rcLx, railY0, OZ + rcLz);
       rail.receiveShadows = true;
       rail.parent = group;
 
