@@ -32,9 +32,9 @@ import { MOBILE_PRESET } from '../ui/touch.js';
 import type { QualityTier } from '../types/index.js';
 
 // Dreamy halation bloom tuning
-export const BLOOM_STR = 0.46;
-export const BLOOM_RAD = 0.68;
-export const BLOOM_THR = 0.84;
+export const BLOOM_STR = 0.36;
+export const BLOOM_RAD = 0.55;
+export const BLOOM_THR = 0.90;
 
 /**
  * Procedural 100%-offline HDR-like sky-mist cubemap for Babylon PBR Image-Based Lighting (IBL).
@@ -173,13 +173,13 @@ export function createBabylonContext(canvas: HTMLCanvasElement, initialQuality: 
   imgCfg.toneMappingEnabled = true;
   imgCfg.toneMappingType = ImageProcessingConfiguration.TONEMAPPING_ACES;
   imgCfg.exposure = 1.04;
-  imgCfg.contrast = 1.10;
+  imgCfg.contrast = 1.06;
 
   const curves = new ColorCurves();
   // bleached ochre-ivory sunlit haze & cool misty slate shadows
-  curves.globalSaturation = -22;
+  curves.globalSaturation = -14;
   curves.highlightsHue = 40;
-  curves.highlightsDensity = 24;
+  curves.highlightsDensity = 16;
   curves.highlightsSaturation = -10;
   curves.midtonesHue = 44;
   curves.midtonesDensity = 8;
@@ -191,7 +191,7 @@ export function createBabylonContext(canvas: HTMLCanvasElement, initialQuality: 
 
   imgCfg.vignetteEnabled = true;
   imgCfg.vignetteBlendMode = ImageProcessingConfiguration.VIGNETTEMODE_MULTIPLY;
-  imgCfg.vignetteWeight = 1.85;
+  imgCfg.vignetteWeight = 1.1;
   imgCfg.vignetteStretch = 0.35;
   imgCfg.vignetteColor = new Color4(0.11, 0.13, 0.17, 1.0);
 
@@ -308,10 +308,10 @@ export function createBabylonContext(canvas: HTMLCanvasElement, initialQuality: 
     const anti = clamp(gradeUniforms.uAnti, 0, 1);
 
     // Drive Babylon's built-in ColorCurves, Exposure, Environment IBL, and Vignette natively
-    curves.globalSaturation = -22 - desat * 48 - anti * 14;
+    curves.globalSaturation = -14 - desat * 48 - anti * 14;
     curves.shadowsHue = lerp(212, 266, anti);
     curves.shadowsDensity = 32 + anti * 36 + dark * 16;
-    curves.highlightsDensity = lerp(24, 14, anti);
+    curves.highlightsDensity = lerp(16, 14, anti);
     // Feel Tuner dawn tint: baseline intensity 0 keeps the shipped midtone grade (hue 44, density 8).
     const dawnK = clamp(TUNE.dawnTintIntensity, 0, 1) * (1 - anti);
     curves.midtonesHue = lerp(44, lerp(12, 52, clamp(TUNE.dawnTintWarmth, 0, 1)), dawnK);
@@ -344,7 +344,7 @@ export function createBabylonContext(canvas: HTMLCanvasElement, initialQuality: 
     const ip = pipeline ? pipeline.imageProcessing : imgCfg;
     ip.exposure = baseExposure - anti * 0.14 - dark * 0.12 + (lk > 0 ? LOOK_GRADE.exposure * lk : 0);
     ip.vignetteEnabled = true;
-    ip.vignetteWeight = 1.85 + dark * 3.8 + anti * 0.8;
+    ip.vignetteWeight = 1.1 + dark * 3.0 + anti * 0.8;
     ip.vignetteColor.set(
       lerp(0.11, 0.14, anti),
       lerp(0.13, 0.09, anti),
@@ -370,8 +370,8 @@ export function createBabylonContext(canvas: HTMLCanvasElement, initialQuality: 
     if (isHigh && SSAO2RenderingPipeline.IsSupported) {
       try {
         ssao = new SSAO2RenderingPipeline('lumenSSAO', scene, { ssaoRatio: 0.5, blurRatio: 1.0 }, [camera], false);
-        ssao.radius = 1.45;
-        ssao.totalStrength = 0.72;
+        ssao.radius = 1.1;
+        ssao.totalStrength = 0.45;
         ssao.base = 0.12;
         ssao.samples = 16;
         ssao.maxZ = 160;
@@ -393,7 +393,7 @@ export function createBabylonContext(canvas: HTMLCanvasElement, initialQuality: 
       pipeline.imageProcessing.toneMappingEnabled = true;
       pipeline.imageProcessing.toneMappingType = ImageProcessingConfiguration.TONEMAPPING_ACES;
       pipeline.imageProcessing.exposure = baseExposure;
-      pipeline.imageProcessing.contrast = 1.10;
+      pipeline.imageProcessing.contrast = 1.06;
       pipeline.imageProcessing.colorCurvesEnabled = true;
       pipeline.imageProcessing.colorCurves = curves;
       pipeline.imageProcessing.vignetteEnabled = true;
@@ -411,14 +411,14 @@ export function createBabylonContext(canvas: HTMLCanvasElement, initialQuality: 
       // Subtle nostalgic PS2 / cinematic film grain on high tier
       pipeline.grainEnabled = isHigh;
       if (isHigh) {
-        pipeline.grain.intensity = 4.0;
+        pipeline.grain.intensity = 1.5;
         pipeline.grain.animated = true;
       }
     } else {
       imgCfg.toneMappingEnabled = true;
       imgCfg.toneMappingType = ImageProcessingConfiguration.TONEMAPPING_ACES;
       imgCfg.exposure = baseExposure;
-      imgCfg.contrast = 1.10;
+      imgCfg.contrast = 1.06;
     }
     syncGrading();
   }

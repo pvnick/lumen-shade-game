@@ -1231,9 +1231,9 @@ function updateSky(): { isDay: boolean; f: number; dayAmt: number } {
   sunLight.diffuse.set(1.0, 0.88 - dusk * 0.25, 0.68 - dusk * 0.3);
   sunLight.specular.copyFrom(sunLight.diffuse);
 
-  hemiLight.intensity = (0.14 + 0.19 * dayAmt) * (th ? (th.hemi ?? 1) : 1);
+  hemiLight.intensity = (0.22 + 0.22 * dayAmt) * (th ? (th.hemi ?? 1) : 1);
   Color3.LerpToRef(new Color3(0.24, 0.28, 0.56), new Color3(0.42, 0.56, 0.78), dayAmt, hemiLight.diffuse);
-  Color3.LerpToRef(new Color3(0.10, 0.08, 0.16), new Color3(0.15, 0.15, 0.21), dayAmt, hemiLight.groundColor);
+  Color3.LerpToRef(new Color3(0.13, 0.13, 0.19), new Color3(0.24, 0.26, 0.32), dayAmt, hemiLight.groundColor); // v8.0.15 cool-slate shade lift
 
   const nf = isDay ? 0 : (clockT - DAY) / NIGHT;
   const ma = Math.PI * nf;

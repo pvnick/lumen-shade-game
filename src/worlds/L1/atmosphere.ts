@@ -50,7 +50,7 @@ export const ATMO_PRESETS: readonly AtmoPreset[] = Object.freeze([
     id: 'dew', name: 'Golden Dew', mix: 0.7,
     skyTop: 0x78a4c8, skyHor: 0xffe09a, fog: 0xf2dcaa, sun: 0xffdc90, hemi: 0xc8c290, hemiGround: 0x4a4630, mote: 0xfff09a,
     fogNearMul: 1.05, fogFarMul: 1.06, sunMul: 1.08,
-    grade: { midHue: 46, midDensity: 38, midSat: 34, hiHue: 50, hiDensity: 26, globalSat: 16, exposure: 0.05 },
+    grade: { midHue: 46, midDensity: 22, midSat: 20, hiHue: 50, hiDensity: 16, globalSat: 10, exposure: 0.05 }, // v8.0.15 eased (Paul: aesthetic pass #1)
   },
 ]);
 
@@ -118,9 +118,9 @@ export function applyLookLayer(ctx: { skyU?: any; scene?: any; hemi?: any; sun?:
   // Aerial fog depth: haze begins nearer and leans to the horizon colour so distance reads in layers
   const fd = clamp(TUNE.fogDepth, 0, 2);
   if (fd > 0 && scene) {
-    scene.fogStart *= Math.max(0.25, 1 - 0.4 * fd);
+    scene.fogStart *= Math.max(0.25, 1 - 0.25 * fd);
     scene.fogEnd *= Math.max(0.6, 1 - 0.1 * fd);
-    if (hor && scene.fogColor) Color3.LerpToRef(scene.fogColor, hor, clamp(0.32 * fd, 0, 0.6), scene.fogColor);
+    if (hor && scene.fogColor) Color3.LerpToRef(scene.fogColor, hor, clamp(0.22 * fd, 0, 0.6), scene.fogColor);
   }
   // Sky depth: deeper zenith and a brighter horizon band for a taller, layered dawn sky
   const sd = clamp(TUNE.skyDepth, 0, 2);
@@ -154,7 +154,7 @@ export function applyShadeDrama(hemi: any, sun: any): void {
   const d = clamp(TUNE.shadeDrama, 0, 2);
   if (d <= 0) return;
   if (hemi) {
-    hemi.intensity *= Math.max(0.45, 1 - 0.24 * d);
+    hemi.intensity *= Math.max(0.45, 1 - 0.12 * d);
     Color3.LerpToRef(hemi.diffuse, hexToColor3(0x9c9ed0), clamp(0.35 * d, 0, 0.7), hemi.diffuse);
     Color3.LerpToRef(hemi.groundColor, hexToColor3(0x3a3456), clamp(0.45 * d, 0, 0.8), hemi.groundColor);
   }
