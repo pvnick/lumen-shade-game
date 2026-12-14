@@ -221,7 +221,7 @@ export function buildOakPrototype(seed: number, highDetail: boolean): { bark: Ve
     const [cx, cy, cz, rad] = clumps[i];
     const g = leafClump(cx, cy, cz, rad * 1.12, rad * 0.8, rad * 1.12, sub, seed + i * 31, 0.62, 1.7, crownC, 0.45);
     const shift = (r() - 0.5) * 0.12;
-    leafParts.push(paintFoliage(g, 0x3f5a35, 0x6e8c52, 0xc8d48c, 3.4, 7.4, crownC, 3.2, shift, r));
+    leafParts.push(paintFoliage(g, 0x4a6a40, 0x7e9c60, 0xd0dc98, 3.4, 7.4, crownC, 3.2, shift, r));
   }
   return { bark: mergeGeos(barkParts), leaves: mergeGeos(leafParts) };
 }
@@ -387,7 +387,7 @@ export function buildOakTreeInstances(
 
   const leafMat = new PBRMaterial('SotcOakLeafMat', scene);
   leafMat.albedoColor = Color3.White();
-  leafMat.emissiveColor = new Color3(0.065, 0.088, 0.046);
+  leafMat.emissiveColor = new Color3(0.075, 0.102, 0.058); // v8.0.15 spring-sage lift
   leafMat.roughness = 0.86;
   leafMat.metallic = 0.0;
   leafMat.metallicF0Factor = 0.16;

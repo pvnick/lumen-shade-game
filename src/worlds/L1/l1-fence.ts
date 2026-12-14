@@ -74,8 +74,8 @@ export function buildL1Fence(
     return [(dz / l) * wind, (-dx / l) * wind];
   };
 
-  const wood = K.M(0x6e4527, { roughness: 0.92 });
-  const woodDark = K.M(0x553419, { roughness: 0.95 });
+  const wood = K.M(0x8a6040, { roughness: 0.92 });
+  const woodDark = K.M(0x6c4a2e, { roughness: 0.95 });
   const postMesh = vdToMesh('L1FencePost', boxGeo(1, 1, 1), woodDark, scene) as Mesh;
   const railMesh = vdToMesh('L1FenceRail', boxGeo(1, 1, 1), wood, scene) as Mesh;
   for (const m of [postMesh, railMesh]) {

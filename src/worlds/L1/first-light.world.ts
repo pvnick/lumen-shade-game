@@ -64,7 +64,7 @@ export const L1_WATER_EDGES = [
     id: 'brookEdge',
     colBox: 'brookWater',
     surfaceY: 0.38,
-    deepWater: { color: '#466e78', opacity: 0.88, edgeColor: '#dcebe8' },
+    deepWater: { color: '#6f9aa6', opacity: 0.88, edgeColor: '#dcebe8' },
     foamBand: [
       { x0: -10, x1: 10, z: 35.95, width: 0.45 },
       { x0: -10, x1: 10, z: 38.05, width: 0.45 },
@@ -85,7 +85,7 @@ export const L1_WATER_EDGES = [
     id: 'ditchEdge',
     colBox: 'sluiceWater',
     surfaceY: 2.36,
-    deepWater: { color: '#466e78', opacity: 0.88, edgeColor: '#dcebe8' },
+    deepWater: { color: '#6f9aa6', opacity: 0.88, edgeColor: '#dcebe8' },
     foamBand: [
       { x0: -14.5, x1: 14.5, z: 188.95, width: 0.45 },
       { x0: -14.5, x1: 14.5, z: 191.05, width: 0.45 },

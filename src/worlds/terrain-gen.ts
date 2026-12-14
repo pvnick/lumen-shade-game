@@ -93,8 +93,8 @@ export const BIOME_PRESETS: Record<string, BiomePreset> = {
     tileScale: 0.14,         // world metres -> UV (~7.1 m per tile, zero moire)
     pathTileScale: 0.17,     // ~5.9 m per tile on path/flagstone
     bankTileScale: 0.18,     // ~5.5 m per tile on steep banks
-    albedoLift: 1.14,        // sun-bleached steppe calibration
-    meadowTint: 0xe2dec4,    // sun-bleached dry sage-ochre steppe grass
+    albedoLift: 1.08,        // v8.0.15 pastel pass (was 1.14)
+    meadowTint: 0xe6ead2,    // v8.0.15 pastel sage (was 0xe2dec4 khaki)
     pathTint: 0xede4d0,      // dusty pale sandy trail
     flagTint: 0xe6e1d6,      // chalky ancient weathered shrine limestone
     bankTint: 0xcfc7bc,      // weathered pale slate-ochre cliff earth
@@ -1559,7 +1559,7 @@ export class TerrainSplatPlugin extends MaterialPluginBase {
               col *= (uLift + macro * (1.0 - wPath * 0.5));
               surfaceAlbedo *= col;
               float _ltLuma = dot(col, vec3(0.299, 0.587, 0.114));
-              float _ltRelief = mix(0.24, 0.52, clamp(wFlag * 1.15 + wBank * 0.75, 0.0, 1.0));
+              float _ltRelief = mix(0.17, 0.36, clamp(wFlag * 1.15 + wBank * 0.75, 0.0, 1.0));
               vec3 _ltDx = dFdx(vPositionW);
               vec3 _ltDy = dFdy(vPositionW);
               float _ltDhx = dFdx(_ltLuma);
