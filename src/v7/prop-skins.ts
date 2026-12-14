@@ -30,6 +30,13 @@ export const PROP_DESIGN = { pillarH: 4.09, lintelW: 6.34 } as const;
  *  pipeline (raw glTF PBR materials rendered blown-out white / teal under the L1 sun + grade). glTF base colours are
  *  linear and are converted back to the authored sRGB palette hex; this scale is a global value trim. */
 export const PROP_ALBEDO_SCALE = 1.0;
+/** Per-style look under the L1 dusk grade (phase 3): albedo lift, warm multiply and a small self-lit emissive share,
+ *  so pale palettes read like their paint-overs instead of cool grey. No new lights. */
+export const PROP_TUNE: Record<PropsVariant, { lift: number; warm: [number, number, number]; glow: number }> = {
+  a: { lift: 1.12, warm: [1.0, 0.95, 0.84], glow: 0.22 },
+  b: { lift: 1.08, warm: [1.0, 0.96, 0.9], glow: 0.16 },
+  c: { lift: 1.05, warm: [0.98, 1.0, 1.0], glow: 0.18 },
+};
 
 let applied = '';
 export const propSkinStatus = { variant: '', loaded: [] as string[], failed: [] as string[], skinned: 0 };
@@ -74,10 +81,12 @@ async function skinAll(K: EngineKit, root: TransformNode, v: PropsVariant): Prom
     const key = src.name + (tint ? ':ecl' : '');
     let km = kitCache.get(key);
     if (!km) {
-      let c = src.albedoColor.toGammaSpace().scale(PROP_ALBEDO_SCALE);
+      const tune = PROP_TUNE[v];
+      let c = src.albedoColor.toGammaSpace().scale(PROP_ALBEDO_SCALE * tune.lift).multiply(new Color3(...tune.warm));
       if (tint) c = c.multiply(tint);
       const metal = src.metallic ?? 0, rough = src.roughness ?? 0.85;
       km = K.M(c, tint ? { roughness: rough, metalness: metal, emissive: 0x220c3a, emissiveIntensity: 0.45 } : { roughness: rough, metalness: metal });
+      if (!tint) km.emissiveColor = c.scale(tune.glow);
       kitCache.set(key, km);
     }
     return km;
@@ -158,6 +167,24 @@ async function skinAll(K: EngineKit, root: TransformNode, v: PropsVariant): Prom
         const cb = cm.getBoundingInfo().boundingBox;
         if (place(c, 'Arch_Cradle', grp, cm.position.x, cm.position.y - cb.extendSize.y, cm.position.z)) hide(n2);
       }
+    }
+    // ---- Shadow-shutter slab: unit-box body scaled to the spec w x h x d under the MOVING Shutter_<id> node, so it
+    //      matches and travels with the colBox/occBox exactly. The ground rail stays.
+    else if (name.startsWith('Shutter_')) {
+      const id = name.slice('Shutter_'.length);
+      const slab = nodes.get('ShutterSlab_' + id) as AbstractMesh | undefined;
+      const c = await load('Shutter');
+      if (!c || !slab) continue;
+      const e = slab.getBoundingInfo().boundingBox.extendSize;
+      if (place(c, 'Shutter_Slab', grp, slab.position.x, slab.position.y - e.y, slab.position.z, e.x * 2, e.y * 2, e.z * 2)) {
+        hide('ShutterSlab_' + id); hide('ShutterTrim_' + id); hide('ShutterMid_' + id);
+      }
+    }
+    // ---- Lever: skin the static base only; the animated ShutterLeverHandle_<id> primitive stays as is
+    else if (name.startsWith('ShutterLever_')) {
+      const id = name.slice('ShutterLever_'.length);
+      const c = await load('Shutter');
+      if (c && place(c, 'Lever_Base', grp, 0, 0, 0)) { hide('ShutterLeverBase_' + id); hide('ShutterLeverCollar_' + id); }
     }
     // ---- Receptors: pedestal + rim, and (when hooded) roof + back wall at the SAME boxes as the occluder/collider hood
     else if (name.startsWith('Receptor_')) {

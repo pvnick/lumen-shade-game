@@ -100,8 +100,9 @@ def mirror_a():
         a = math.radians(deg); L = 0.2 if k in (1, 2) else 0.15
         hp.append(cone(0.05, 0.008, 0, L, 4, GD, T((math.cos(a) * 0.62, 0, math.sin(a) * 0.62)) @ R(-(a - math.pi / 2), 4, 'Y') @ S(1, 0.5, 1)))
     # aim crest (5th ray): a gold arrow on top, tipped toward the beam (-Y)
-    hp.append(cone(0.07, 0.0, 0, 0.32, 4, GD, T((0, -0.10, 0.88)) @ R(math.pi / 2, 4, 'X') @ S(0.7, 1, 1)))  # crest is the head's highest point
-    hp.append(cone(0.045, 0.035, 0.60, 0.92, 4, GD))
+    hp.append(cone(0.06, 0.05, 0.60, 0.84, 6, GD))  # boss on the ring top
+    hp.append(cone(0.11, 0.0, 0, 0.26, 4, GD, T((0, -0.06, 0.88)) @ R(math.pi / 2, 4, 'X') @ S(1, 1, 1), rot=math.pi / 4))  # symmetric arrowhead -> beam
+    hp.append(cone(0.035, 0.035, 0, 0.26, 4, GD, T((0, 0.20, 0.88)) @ R(math.pi / 2, 4, 'X'), rot=math.pi / 4))  # shaft
     head = join(hp, 'Mirror_Head'); face_disc(head, FC); head.location = (0, 0, H)
     return [base, head]
 
@@ -134,8 +135,10 @@ def mirror_c():
     p = [cone(0.60, 0.56, 0, 0.12, 8, BR), cone(0.52, 0.50, 0.12, 0.18, 8, BR), cone(0.12, 0.10, 0.18, 1.0, 6, BR)]
     shards = [(0.0, 0.20, 0.95, MN, 0.0), (2.1, 0.17, 0.75, BL, 0.18), (4.2, 0.18, 0.82, MS, -0.15), (1.0, 0.13, 0.55, BL, 0.25)]
     for a, r, h, m, tilt in shards:  # 4 bold hex crystal shards around the brass socket
-        bm_o = cone(r, r * 0.9, 0.18, 0.18 + h * 0.8, 6, m, T((math.cos(a) * 0.2, math.sin(a) * 0.2, 0)) @ R(tilt, 4, 'X') @ R(tilt * 0.6, 4, 'Y'))
-        tip = cone(r * 0.9, 0.0, 0.18 + h * 0.8, 0.18 + h, 6, m, T((math.cos(a) * 0.2, math.sin(a) * 0.2, 0)) @ R(tilt, 4, 'X') @ R(tilt * 0.6, 4, 'Y'))
+        to = 0.28 + abs(tilt)  # outward lean
+        Mx = T((math.cos(a) * 0.33, math.sin(a) * 0.33, 0)) @ R(-math.sin(a) * to, 4, 'X') @ R(math.cos(a) * to, 4, 'Y')
+        bm_o = cone(r, r * 0.9, 0.18, 0.18 + h * 0.8, 6, m, Mx)
+        tip = cone(r * 0.9, 0.0, 0.18 + h * 0.8, 0.18 + h, 6, m, Mx)
         p += [bm_o, tip]
     p.append(cone(0.17, 0.15, 0.96, 1.02, 8, BR))
     base = join(p, 'Mirror_Base')
@@ -265,8 +268,37 @@ def receptor_c():
     back = join(b, 'Receptor_Back')
     return [ped, roof, back]
 
-BUILD = {('a', 'receptor'): receptor_a, ('b', 'receptor'): receptor_b, ('c', 'receptor'): receptor_c, ('a', 'mirror'): mirror_a, ('b', 'mirror'): mirror_b, ('c', 'mirror'): mirror_c, ('a', 'arch'): arch_a, ('b', 'arch'): arch_b, ('c', 'arch'): arch_c}
-GLB = {'mirror': 'Mirror', 'arch': 'Arch', 'receptor': 'Receptor'}
+# ------------------------------------------------------------------ SHUTTER + LEVER
+# Shutter_Slab: authored as a UNIT box body (1 x 1 x 1, origin bottom-centre); the game scales it to the spec w x h x d,
+# so the body equals the moving collider/occluder exactly (trims stand out <= 4%, like the old bronze bars).
+# Lever_Base: replaces ShutterLeverBase + Collar (r <= 0.30, 1.11 tall, origin bottom-centre); the animated handle stays.
+def shutter_a():
+    IV = mat('A_Ivory', 'F0E6D2', 0.78); SH = mat('A_Cream', 'CBBFA9', 0.8); GD = mat('A_Gold', 'DFB962', 0.36, 0.8)
+    s = [cbox(1, 1, 1, IV, T((0, 0, 0.5)), 0.03), box(0.62, 1.03, 0.5, SH, T((0, 0, 0.52))), box(1.03, 1.04, 0.05, GD, T((0, 0, 0.94))),
+         box(1.02, 1.03, 0.04, GD, T((0, 0, 0.5))), box(0.10, 1.04, 0.10, GD, T((0, 0, 0.72)) @ R(math.pi / 4, 4, 'Y'))]
+    slab = join(s, 'Shutter_Slab')
+    l = [cbox(0.6, 0.6, 0.12, SH, T((0, 0, 0.06)), 0.02), cone(0.24, 0.20, 0.12, 0.98, 8, IV), cone(0.28, 0.26, 0.98, 1.11, 8, GD)]
+    return [slab, join(l, 'Lever_Base')]
+def shutter_b():
+    WD = mat('B_Birch', 'E2D7C5', 0.88); WS = mat('B_BirchShade', 'C9BBA5', 0.9); RD = mat('B_Reed', 'C6985C', 0.8); PC = mat('B_Peach', 'F3B8A2', 0.35)
+    s = []
+    for i in range(4): s.append(cbox(0.25, 1.0, 1.0, WD if i % 2 == 0 else WS, T((-0.375 + i * 0.25, 0, 0.5)), 0.02))  # chunky planks
+    for zz in (0.22, 0.78): s.append(box(1.03, 1.04, 0.07, RD, T((0, 0, zz))))
+    s.append(octa(0.05, 0.12, PC, T((0, -0.53, 0.78))))
+    slab = join(s, 'Shutter_Slab')
+    l = [cone(0.30, 0.22, 0, 0.98, 6, WD, rot=0.2), cone(0.29, 0.29, 0.30, 0.42, 6, RD), cone(0.27, 0.27, 0.96, 1.11, 6, RD)]
+    return [slab, join(l, 'Lever_Base')]
+def shutter_c():
+    BR = mat('C_Brass', 'D6B26A', 0.35, 0.85); MN = mat('C_PearlMint', 'CFEAE3', 0.25); BL = mat('C_Blush', 'F2CBD6', 0.25); MS = mat('C_MintShade', 'A9D3CA', 0.3)
+    s = [cbox(1, 1, 1, MN, T((0, 0, 0.5)), 0.04), box(0.70, 1.02, 0.6, MS, T((0, 0, 0.5))), box(1.03, 1.04, 0.05, BR, T((0, 0, 0.96))),
+         box(1.03, 1.04, 0.05, BR, T((0, 0, 0.04)))]
+    for sx in (-1, 1): s.append(box(0.04, 1.04, 1.0, BR, T((sx * 0.49, 0, 0.5))))
+    slab = join(s, 'Shutter_Slab')
+    l = [cone(0.30, 0.28, 0, 0.12, 6, BR, rot=0), cone(0.20, 0.16, 0.12, 0.98, 6, MN, rot=0), cone(0.27, 0.27, 0.98, 1.11, 6, BR, rot=0)]
+    return [slab, join(l, 'Lever_Base')]
+
+BUILD = {('a', 'shutter'): shutter_a, ('b', 'shutter'): shutter_b, ('c', 'shutter'): shutter_c, ('a', 'receptor'): receptor_a, ('b', 'receptor'): receptor_b, ('c', 'receptor'): receptor_c, ('a', 'mirror'): mirror_a, ('b', 'mirror'): mirror_b, ('c', 'mirror'): mirror_c, ('a', 'arch'): arch_a, ('b', 'arch'): arch_b, ('c', 'arch'): arch_c}
+GLB = {'mirror': 'Mirror', 'arch': 'Arch', 'receptor': 'Receptor', 'shutter': 'Shutter'}
 
 def render(v, prop, objs):
     sc = bpy.context.scene
@@ -281,6 +313,10 @@ def render(v, prop, objs):
         pil.location = (-2.62, 0, 0); p2.location = (2.62, 0, 0); p2.scale = (-1, 1, 1)
         lin.location = (0, 0, 3.89); cr.location = (0, 0, 4.35)
         tgt = Vector((0, 0, 2.3)); dist = 11.0; lens = 40
+    elif prop == 'shutter':
+        slab, lev = objs
+        slab.scale = (2.2, 0.5, 2.6); lev.location = (2.0, 0, 0)
+        tgt = Vector((0.6, 0, 1.2)); dist = 7.0; lens = 40
     elif prop == 'receptor':
         ped, roof, back = objs
         roof.location = (0, 0, 2.24); back.location = (0, 0.76, 0.005)
