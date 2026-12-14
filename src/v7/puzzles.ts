@@ -877,11 +877,11 @@ export function createPuzzleSystem(
   if (__LUMEN_PREVIEW__ && typeof location !== 'undefined') {
     const pt = new URLSearchParams(location.search).get('propstest');
     if (pt === 'mirror' || pt === 'shutter') {
-      let acc = 0;
+      let last = performance.now();
       K.scene.onBeforeRenderObservable.add(() => {
-        acc += K.scene.getEngine().getDeltaTime() / 1000;
-        if (acc < (pt === 'mirror' ? 1.5 : 4)) return;
-        acc = 0;
+        const now = performance.now();
+        if (now - last < (pt === 'mirror' ? 1500 : 4000)) return;
+        last = now;
         if (pt === 'mirror') for (const m of mirrors) m.angleIdx = (m.angleIdx + 1) % m.spec.yawAngles.length;
         else for (const sh of shutters) w.sw[sh.spec.swIdx] = w.sw[sh.spec.swIdx] ? 0 : 1;
       });
