@@ -15,4 +15,5 @@
 - **Level 1 Pink-Flower Bushes:** Approved visual motif and meadow landmark style.
 - **Shade Moving With Both Suns:** Approved core visual & mechanical behavior.
 - **Shade-Finger Grab Sounds:** Approved audio signature.
+- **No Shadows in Lamp Light (Paul, 2026-12-14):** "There should never be shadows in the lamp lights' radius." Inside every Golden Lamp's sanctuary radius (the golden ring) nothing casts or receives a visible shadow (lamp post, props, fences, trees, Foto, sun and Anti-Sun shadows alike), and the area counts as fully lit for shade/drain. Implemented in src/engine/lamp-noshadow.ts (v8.0.16).
 - *(Append newly approved screenshot paths, audio cues, and Feel Tuner snapshots below with date.)*
