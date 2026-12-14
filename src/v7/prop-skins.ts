@@ -12,7 +12,8 @@ import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
-import { Color3 } from '@babylonjs/core/Maths/math';
+import { Color3, Vector3, Matrix } from '@babylonjs/core/Maths/math';
+import { Ray } from '@babylonjs/core/Culling/ray';
 import { ensureOfflineMeshopt } from '../engine/assets.js';
 import type { EngineKit } from '../types/index.js';
 
@@ -92,12 +93,36 @@ async function skinAll(K: EngineKit, root: TransformNode, v: PropsVariant): Prom
       const tune = PROP_TUNE[v];
       let c = src.albedoColor.toGammaSpace().scale(PROP_ALBEDO_SCALE * tune.lift).multiply(new Color3(...tune.warm));
       if (tint) c = c.multiply(tint);
-      const metal = src.metallic ?? 0, rough = src.roughness ?? 0.85;
+      // gold / brass trims: thin metallic facets sparkled frame-to-frame (specular aliasing under bloom); keep them satin
+      const srcMetal = src.metallic ?? 0, srcRough = src.roughness ?? 0.85;
+      const metal = srcMetal > 0.5 ? 0.45 : srcMetal, rough = srcMetal > 0.5 ? Math.max(srcRough, 0.62) : srcRough;
       km = K.M(c, tint ? { roughness: rough, metalness: metal, emissive: 0x220c3a, emissiveIntensity: 0.45 } : { roughness: rough, metalness: metal });
       if (!tint) km.emissiveColor = c.scale(tune.glow * glowMul);
       kitCache.set(key, km);
     }
     return km;
+  };
+  /** The trial numeral pips were authored on the old 0.92-deep primitive pillar's south face (z -0.49); on the slimmer
+   *  skinned pillars they floated up to ~7 cm proud and shimmered. Re-seat each pip onto the new pillar's front face by a
+   *  ray along the group's +Z, sunk 5 mm so the two faces never sit coplanar. */
+  const seatPips = (grp: TransformNode, pillar: TransformNode, prefix: string): void => {
+    const ms = pillar.getChildMeshes(false).filter((m) => m.getTotalVertices() > 0);
+    for (const m of ms) m.computeWorldMatrix(true);
+    const W = grp.computeWorldMatrix(true);
+    const inv = Matrix.Invert(W);
+    for (const [n, node] of nodes) {
+      if (!n.startsWith(prefix)) continue;
+      const pip = node as AbstractMesh;
+      const o = Vector3.TransformCoordinates(new Vector3(pip.position.x, pip.position.y, -3), W);
+      const d = Vector3.TransformNormal(new Vector3(0, 0, 1), W).normalize();
+      const ray = new Ray(o, d, 6);
+      let best = Infinity;
+      for (const m of ms) { const hit = ray.intersectsMesh(m as Mesh, false); if (hit.hit && hit.distance < best) best = hit.distance; }
+      if (!isFinite(best)) continue;
+      const faceLocalZ = Vector3.TransformCoordinates(o.add(d.scale(best)), inv).z;
+      const halfD = pip.getBoundingInfo().boundingBox.extendSize.z;
+      pip.position.z = faceLocalZ - halfD + 0.005;
+    }
   };
   let seq = 0;
   /** Instance one top-level part of a container under `parent`; the glTF __root__ (handedness flip) is kept. */
@@ -164,8 +189,10 @@ async function skinAll(K: EngineKit, root: TransformNode, v: PropsVariant): Prom
         const pb = pil.getBoundingInfo().boundingBox;
         const bottom = pil.position.y - pb.extendSize.y;
         const h = lyBottom - bottom + 0.2; // pillar + capital reach just under the lintel top
-        if (place(c, 'Arch_Pillar', grp, pil.position.x, bottom, pil.position.z, side, h / PROP_DESIGN.pillarH, 1, undefined, ARCH_GLOW_MUL)) {
+        const pr = place(c, 'Arch_Pillar', grp, pil.position.x, bottom, pil.position.z, side, h / PROP_DESIGN.pillarH, 1, undefined, ARCH_GLOW_MUL);
+        if (pr) {
           hide(`ArchPillar_${g}_${side}`); hide(`ArchCap_${g}_${side}`);
+          seatPips(grp, pr, `Pip_${g}_${side}_`);
         }
       }
       if (place(c, 'Arch_Lintel', grp, lintel.position.x, lyBottom, lintel.position.z, lw / PROP_DESIGN.lintelW, 1, 1, undefined, ARCH_GLOW_MUL)) hide('ArchLintel_' + g);
