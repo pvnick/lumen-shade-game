@@ -33,6 +33,7 @@ import {
 } from './ui/touch.js';
 
 import { createBabylonContext, BLOOM_STR } from './engine/babylon.js';
+import { installLampNoShadow, setLampZoneSource } from './engine/lamp-noshadow.js';
 import { createTextureKit } from './engine/textures.js';
 import { createMaterialKit, windTimeRef } from './engine/materials.js';
 import { createSkyDome } from './engine/sky.js';
@@ -182,6 +183,7 @@ const V7_LEVEL = resolveLevelParam(params.get('level'), LEVELS, []);
 
 // ---------------------------------------------------------------- Babylon.js core context
 const canvas = $('c') as HTMLCanvasElement;
+installLampNoShadow(); // canon: no visible shadow inside any lamp's sanctuary radius (must precede every material)
 const babylon = createBabylonContext(canvas, quality);
 const { scene, camera, hemiLight, sunLight, moonLight } = babylon;
 
@@ -271,6 +273,8 @@ function useArrays(w: WorldInstance): void {
   root = w.group;
   activeTerrain = w.terrain || null;
 }
+
+setLampZoneSource(() => lamps, () => TUNE.lampSafeRadiusMul);
 
 // Lighting & Physics engines
 const lighting = createLightingEngine(
