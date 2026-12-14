@@ -49,6 +49,15 @@ fs.copyFileSync(path.join(game, 'assets', 'foto.glb'), path.join(out, 'foto.glb'
 const PART = 20 * 1024 * 1024;
 const pub = path.join(out, 'public');
 fs.mkdirSync(path.join(pub, 'media-parts'), { recursive: true });
+// Preview-only ?props=a|b|c skins (src/v7/prop-skins.ts): game/assets/props/<v>/*.glb ship as static assets of THIS
+// preview Worker only (small, palette-only GLBs). The shared asset Workers (lumen-asset-v7 etc.) are not touched.
+const propsSrc = path.join(game, 'assets', 'props');
+let propsFiles = 0;
+if (fs.existsSync(propsSrc)) {
+  fs.cpSync(propsSrc, path.join(pub, 'assets', 'props'), { recursive: true, filter: (p) => fs.statSync(p).isDirectory() || p.endsWith('.glb') });
+  propsFiles = fs.readdirSync(path.join(pub, 'assets', 'props'), { recursive: true }).filter((p) => String(p).endsWith('.glb')).length;
+}
+console.log(`[deploy] props skins: ${propsFiles} glb(s) under /assets/props/`);
 const introSrc = fs.readFileSync(path.join(root, 'src/ui/intro-media.ts'), 'utf8');
 const introNames = [...introSrc.matchAll(/'media\/intro\/([\w.-]+\.mp4)'/g)].map((m) => m[1]);
 if (introNames.length < 2) throw new Error('intro-media.ts: expected the hd and sd file names');
@@ -141,6 +150,7 @@ export default { async fetch(request, env) { const u = new URL(request.url);
   if (u.pathname === '/assets/foto.glb') return new Response(FOTO_GLB, { headers: { 'content-type': 'model/gltf-binary', 'cache-control': 'no-cache' } });
   const AP = { 'lumen-trees-elder.glb': 'ASSET_FOREST', 'lumen-temple.glb': 'ASSET_FOREST', 'lumen-trees.glb': 'ASSET_NATURE',
     'lumen-foliage.glb': 'ASSET_NATURE', 'lumen-village.glb': 'ASSET_WORLD', 'lumen-mystic.glb': 'ASSET_WORLD' };
+  if (u.pathname.startsWith('/assets/props/') && u.pathname.endsWith('.glb')) { const r = await env.ASSETS.fetch(request); if (r.status === 200) { const h = new Headers(r.headers); h.set('content-type', 'model/gltf-binary'); h.set('cache-control', 'no-cache'); return new Response(r.body, { status: 200, headers: h }); } return new Response('not found', { status: 404, headers: { 'cache-control': 'no-store' } }); }
   if (u.pathname.startsWith('/assets/vines/')) return env.ASSET_FOREST.fetch(request);
   if (u.pathname.startsWith('/assets/packs/')) { const b = AP[u.pathname.slice(14)]; if (b) return env[b].fetch(request); return env.ASSET_V7.fetch(request); }
   if (u.pathname !== '/' && u.pathname !== '/index.html') return Response.redirect(u.origin + '/' + u.search, 302);
