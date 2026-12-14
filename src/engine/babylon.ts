@@ -15,6 +15,8 @@ import { RawCubeTexture } from '@babylonjs/core/Materials/Textures/rawCubeTextur
 import { Constants } from '@babylonjs/core/Engines/constants';
 import { SceneInstrumentation } from '@babylonjs/core/Instrumentation/sceneInstrumentation';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
+import type { Mesh } from '@babylonjs/core/Meshes/mesh';
+import type { Effect } from '@babylonjs/core/Materials/effect';
 
 // Required Babylon.js ES6 side-effect imports for tree-shaken bundles
 import '@babylonjs/core/Meshes/thinInstanceMesh';
@@ -238,7 +240,32 @@ export function createBabylonContext(canvas: HTMLCanvasElement, initialQuality: 
    */
   const FENCE_FOOTING_MESH = 'Fence_Meadow_Cast';
   const FENCE_FOOTING_BIAS = 0.0001;
-  let footingDraw = false;
+  const footingHooked = new WeakSet<AbstractMesh>();
+
+  /**
+   * Fence_Meadow footing only (mesh Fence_Meadow_Cast, split out of MazeWalls_Cast in v7/movers.ts): the footing's bottom sat on the
+   * terrain, and with the global bias of 0.0005 a ~1 px sliver of sunlit ground flickered along its foot on phones (Sentinel v8.0.8,
+   * gate II at z=198). The mesh's own draw callback writes depth with bias 0.0001, but only while the sun shadow map is the bound
+   * render target, so that contact shadow stays attached; every other caster keeps 0.0005 (the global 0.0001 of v8.0.10 caused new
+   * shadow streaks at phone gates 1 and 3).
+   * v8.0.11 did this from the generator's onBeforeShadowMapRender* observables. Those run for every caster draw, and Sentinel's
+   * v8.0.11 pass found new lamp-post shadow streaks (desktop Gate 3, phone Gate 3 on the repeat run). The callback now lives on the
+   * footing mesh alone, and the generator has no observers, so no other caster's shadow-map draw is touched.
+   */
+  function hookFootingBias(mesh: AbstractMesh): void {
+    if (mesh.name !== FENCE_FOOTING_MESH || footingHooked.has(mesh)) return;
+    const m = mesh as Mesh;
+    if (typeof m.onBeforeDrawObservable?.add !== 'function') return;
+    footingHooked.add(mesh);
+    const eng = engine as unknown as { _currentRenderTarget: unknown; _currentEffect: Effect | null };
+    m.onBeforeDrawObservable.add(() => {
+      const sm = shadowGen.getShadowMap();
+      const rt = sm ? sm.renderTarget : null;
+      if (!rt || eng._currentRenderTarget !== rt) return; // main pass (or another target): leave the bound effect alone
+      const effect = eng._currentEffect;
+      if (effect) effect.setFloat3('biasAndScaleSM', FENCE_FOOTING_BIAS, shadowGen.normalBias, shadowGen.depthScale);
+    });
+  }
 
   function shadowSpec(q: QualityTier): { map: number; quality: number } {
     if (q === 'high') return { map: 2048, quality: ShadowGenerator.QUALITY_HIGH };
@@ -253,17 +280,6 @@ export function createBabylonContext(canvas: HTMLCanvasElement, initialQuality: 
     sg.filteringQuality = spec.quality;
     sg.bias = 0.0005;
     sg.normalBias = 0.02;
-    // Fence_Meadow footing only (mesh Fence_Meadow_Cast, split out of MazeWalls_Cast in v7/movers.ts): the footing's bottom sat on the
-    // terrain, and with the global bias of 0.0005 a ~1 px sliver of sunlit ground flickered along its foot on phones (Sentinel v8.0.8,
-    // gate II at z=198). Writing the depth with bias 0.0001 only while this mesh renders into the shadow map keeps that contact shadow
-    // attached; every other caster keeps 0.0005 (the global 0.0001 of v8.0.10 caused new shadow streaks at phone gates 1 and 3).
-    // The generator sets biasAndScaleSM just before these observables fire, so overriding it here applies to this draw only.
-    sg.onBeforeShadowMapRenderMeshObservable.add((mesh) => {
-      footingDraw = mesh.name === FENCE_FOOTING_MESH;
-    });
-    sg.onBeforeShadowMapRenderObservable.add((effect) => {
-      effect.setFloat3('biasAndScaleSM', footingDraw ? FENCE_FOOTING_BIAS : sg.bias, sg.normalBias, sg.depthScale);
-    });
     sg.darkness = 0;
     return sg;
   }
@@ -458,10 +474,12 @@ export function createBabylonContext(canvas: HTMLCanvasElement, initialQuality: 
         const list = [mesh, ...mesh.getChildMeshes(false)];
         for (const m of list) {
           shadowCasters.add(m);
+          hookFootingBias(m);
           shadowGen.addShadowCaster(m, false);
         }
       } else {
         shadowCasters.add(mesh);
+        hookFootingBias(mesh);
         shadowGen.addShadowCaster(mesh, false);
       }
     },
