@@ -49,7 +49,7 @@ export const PROP_TUNE: Record<PropsVariant, { lift: number; warm: [number, numb
 };
 
 let applied = '';
-export const propSkinStatus = { variant: '', loaded: [] as string[], failed: [] as string[], skinned: 0 };
+export const propSkinStatus = { variant: '', loaded: [] as string[], failed: [] as string[], skinned: 0, merged: 0 };
 
 /** Call once after createPuzzleSystem() built every trial under `root` (the PuzzleSystem node). */
 export function applyPropSkins(K: EngineKit, root: TransformNode): void {
@@ -158,6 +158,7 @@ async function skinAll(K: EngineKit, root: TransformNode, v: PropsVariant): Prom
     pr.scaling.z *= Math.max(0.25, (face - 0.012) / ext);
     return true;
   };
+  const skinned: AbstractMesh[] = [];
   let seq = 0;
   /** Instance one top-level part of a container under `parent`; the glTF __root__ (handedness flip) is kept. */
   const place = (c: AssetContainer, part: string, parent: TransformNode, x: number, y: number, z: number, sx = 1, sy = 1, sz = 1, tint?: Color3, glowMul = 1): TransformNode | null => {
@@ -186,6 +187,7 @@ async function skinAll(K: EngineKit, root: TransformNode, v: PropsVariant): Prom
       if (src instanceof PBRMaterial) m.material = kitMat(src, tint, glowMul);
       else if (!m.material) { m.isVisible = false; continue; }
       K.addShadowCaster(m, false);
+      skinned.push(m);
     }
     propSkinStatus.skinned++;
     return r;
@@ -294,5 +296,37 @@ async function skinAll(K: EngineKit, root: TransformNode, v: PropsVariant): Prom
         else pivot.dispose();
       }
     }
+  }
+  mergeStaticSkins(K, skinned);
+}
+
+/** Perf (v8.0.18, Sentinel FPS fail on v8.0.17): every skinned part arrived as one mesh per glTF primitive (3 per part),
+ *  so the Style A kit added ~110 draw calls and ~90 active meshes over the old primitives, plus the same again in the
+ *  shadow map. Static parts (arches, mirror bases, receptors, lever bases) are now baked into ONE mesh per shared kit
+ *  material (world transforms baked, negative-scale winding handled by VertexData), frozen, and cast as one shadow
+ *  caster. Moving parts (mirror heads under MirrorGimbal_*, shutter slabs under Shutter_*) stay separate. */
+function mergeStaticSkins(K: EngineKit, skinned: AbstractMesh[]): void {
+  const moving = (m: AbstractMesh): boolean => {
+    for (let n = m.parent; n; n = n.parent) if (n.name.startsWith('MirrorGimbal_') || n.name.startsWith('Shutter_')) return true;
+    return false;
+  };
+  const byMat = new Map<unknown, Mesh[]>();
+  for (const m of skinned) {
+    if (m.isDisposed() || !m.isVisible || !(m instanceof Mesh) || !m.material || moving(m)) continue;
+    const list = byMat.get(m.material) ?? [];
+    list.push(m);
+    byMat.set(m.material, list);
+  }
+  for (const list of byMat.values()) {
+    if (list.length < 2) continue;
+    for (const m of list) { m.computeWorldMatrix(true); K.removeShadowCaster(m, false); }
+    const merged = Mesh.MergeMeshes(list, true, true, undefined, false, false);
+    if (!merged) { for (const m of list) K.addShadowCaster(m, false); continue; }
+    merged.name = 'PropSkinStatic_' + (list[0].material?.name ?? 'm');
+    merged.receiveShadows = true;
+    merged.isPickable = false;
+    K.addShadowCaster(merged, false);
+    merged.freezeWorldMatrix();
+    propSkinStatus.merged += list.length;
   }
 }

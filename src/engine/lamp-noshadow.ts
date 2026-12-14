@@ -68,7 +68,8 @@ class LampNoShadowPlugin extends MaterialPluginBase {
         float lumenLampLit = 0.0;
         for (int li = 0; li < ${LAMP_ZONES_MAX}; li++) {
           vec4 lz = uLampZones[li];
-          if (lz.w > 0.0) {
+          if (lz.w <= 0.0) break; // zones are packed from slot 0: stop at the first empty one (L1 has 8 lamps)
+          {
             float ld = length(vPositionW.xz - lz.xz);
             float lin = 1.0 - smoothstep(lz.w * 0.92, lz.w, ld);
             lin *= 1.0 - step(lz.w, abs(vPositionW.y - lz.y));
