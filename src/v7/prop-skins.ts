@@ -127,6 +127,35 @@ async function skinAll(K: EngineKit, root: TransformNode, v: PropsVariant): Prom
       pip.position.z = faceLocalZ - ext.z + 0.01;
     }
   };
+  /** Pillars standing inside a wall (Gate III's courtyard wall): the skinned pillar is deeper than the wall is thick, so
+   *  its base slab and gold bands poked through the wall faces and read as floating gold bars. Generic check: rays from
+   *  both sides (-Z and +Z) toward the pillar axis at two heights find any visible non-prop surface within 0.7 m of the
+   *  axis; if one sits inside the pillar's depth, the skin is squeezed in Z so it stays 12 mm behind both faces (above
+   *  the wall it is just shallower). Visual only: colliders and occluders are untouched. Returns true when embedded. */
+  const fitPillarToWall = (grp: TransformNode, pr: TransformNode, px: number, pz: number, bottom: number): boolean => {
+    const ms = pr.getChildMeshes(false).filter((m) => m.getTotalVertices() > 0);
+    if (!ms.length) return false;
+    const W = grp.computeWorldMatrix(true);
+    const inv = Matrix.Invert(W);
+    let ext = 0;
+    for (const m of ms) {
+      m.computeWorldMatrix(true);
+      for (const v of m.getBoundingInfo().boundingBox.vectorsWorld) ext = Math.max(ext, Math.abs(Vector3.TransformCoordinates(v, inv).z - pz));
+    }
+    let face = Infinity;
+    const skip = (m: AbstractMesh) => !m.isVisible || !m.isEnabled() || m.getTotalVertices() === 0 || m.name.startsWith('prop') || m.name.startsWith('Pip_');
+    for (const dir of [-1, 1]) for (const dy of [0.6, 1.4]) {
+      const o = Vector3.TransformCoordinates(new Vector3(px, bottom + dy, pz + dir * 3), W);
+      const d = Vector3.TransformNormal(new Vector3(0, 0, -dir), W).normalize();
+      const hit = scene.pickWithRay(new Ray(o, d, 3.2), (m) => !skip(m), false);
+      if (!hit || !hit.hit || !hit.pickedPoint) continue;
+      const z = Math.abs(Vector3.TransformCoordinates(hit.pickedPoint, inv).z - pz);
+      if (z < 0.7) face = Math.min(face, z);
+    }
+    if (!(face < ext + 0.005)) return false;
+    pr.scaling.z *= Math.max(0.25, (face - 0.012) / ext);
+    return true;
+  };
   let seq = 0;
   /** Instance one top-level part of a container under `parent`; the glTF __root__ (handedness flip) is kept. */
   const place = (c: AssetContainer, part: string, parent: TransformNode, x: number, y: number, z: number, sx = 1, sy = 1, sz = 1, tint?: Color3, glowMul = 1): TransformNode | null => {
@@ -186,6 +215,7 @@ async function skinAll(K: EngineKit, root: TransformNode, v: PropsVariant): Prom
       lintel.computeWorldMatrix(true);
       const lb = lintel.getBoundingInfo().boundingBox;
       const lw = lb.extendSize.x * 2, lyBottom = lintel.position.y - lb.extendSize.y;
+      const capSeat = new Map<number, { pr: TransformNode; y: number }>();
       for (const side of [-1, 1]) {
         const pil = nodes.get(`ArchPillar_${g}_${side}`) as AbstractMesh | undefined;
         if (!pil) continue;
@@ -195,13 +225,20 @@ async function skinAll(K: EngineKit, root: TransformNode, v: PropsVariant): Prom
         const pr = place(c, 'Arch_Pillar', grp, pil.position.x, bottom, pil.position.z, side, h / PROP_DESIGN.pillarH, 1, undefined, ARCH_GLOW_MUL);
         if (pr) {
           hide(`ArchPillar_${g}_${side}`); hide(`ArchCap_${g}_${side}`);
+          // embedded in a wall: the lintel band can sit at/behind the wall top, so the numeral goes on the pillar head
+          // shaft just under the capital (~80% of the skinned height, above the upper band) instead; Gates I/II keep the lintel placement
+          if (fitPillarToWall(grp, pr, pil.position.x, pil.position.z, bottom)) capSeat.set(side, { pr, y: bottom + 0.8 * h });
         }
       }
       const lr = place(c, 'Arch_Lintel', grp, lintel.position.x, lyBottom, lintel.position.z, lw / PROP_DESIGN.lintelW, 1, 1, undefined, ARCH_GLOW_MUL);
       if (lr) {
         hide('ArchLintel_' + g);
         // numeral band: lower part of the lintel (A base slab 0..0.30, B/C log ~0..0.46), measured from the lintel bottom
-        for (const side of [-1, 1]) seatPipsOnLintel(grp, lr, `Pip_${g}_${side}_`, lyBottom + 0.12, 0.2);
+        for (const side of [-1, 1]) {
+          const cs = capSeat.get(side);
+          if (cs) seatPipsOnLintel(grp, cs.pr, `Pip_${g}_${side}_`, cs.y, 0.28);
+          else seatPipsOnLintel(grp, lr, `Pip_${g}_${side}_`, lyBottom + 0.12, 0.2);
+        }
       }
       for (const [n2, cr] of nodes) {
         if (!n2.startsWith('OrbCradle_') || cr.parent !== grp) continue;
