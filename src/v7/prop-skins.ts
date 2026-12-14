@@ -164,9 +164,11 @@ async function skinAll(K: EngineKit, root: TransformNode, v: PropsVariant): Prom
       const id = name.slice('Receptor_'.length);
       const c = await load('Receptor');
       if (!c) continue;
-      const crys = nodes.get('RecCrystal_' + id) as AbstractMesh | undefined;
-      const cm = crys?.material;
-      const ecl = cm instanceof StandardMaterial && cm.emissiveColor.b > cm.emissiveColor.r;
+      // eclipse receptors use the obsidian pedestal (the only kit material here with an emissive); idle crystals are
+      // slate-blue for both polarities, so the crystal colour can't tell them apart
+      const pm = (nodes.get('RecPed_' + id) as AbstractMesh | undefined)?.material;
+      const em = pm instanceof PBRMaterial ? pm.emissiveColor : null;
+      const ecl = !!em && em.r + em.g + em.b > 0.05;
       const tint = ecl ? ECL_TINT : undefined;
       if (place(c, 'Receptor_Ped', grp, 0, 0, 0, 1, 1, 1, tint)) { hide('RecPed_' + id); hide('RecRim_' + id); }
       const roof = nodes.get('RecHoodTop_' + id) as AbstractMesh | undefined;
