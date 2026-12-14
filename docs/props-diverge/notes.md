@@ -22,3 +22,15 @@
 2. Shutter (ShutterSlab/Trim/Mid/Rail: slab scaled exactly to spec w x h x d, parented to the moving slab node; check which node moves in tick step 1) and lever (ShutterLeverBase/Collar; keep the animated ShutterLeverHandle), for a/b/c.
 3. Mirror A: the crest reads like a flag in the 3/4 render; make it a symmetric arrow. Mirror C: spread the crystal shards out more.
 4. Run deploy-preview --dry-run to check that the props glbs land in _deploy/preview/public/assets/props (not yet run). Then the full verify (LUMEN_SOLVER_CONC=2 npm run verify), then a preview deploy only on the parent's go.
+- 11:10 deploy-preview --dry-run: props packaging OK ([deploy] props skins: 9 glb(s), copied to _deploy/preview/public/assets/props). The dry run then stopped on the missing gitignored intro mp4s (media/intro/lumen-intro-v18-*.mp4). Before any preview deploy, copy them from /workspace/lumen-grout-wt/media/intro/ (MANIFEST-checked).
+- 11:20 contact sheets (local build of 797d8c7) -> contact-{a,b,c}.png; 12 runs, 0 console errors, 0 4xx; skinned meshes a147/b157/c136, default 0.
+- 11:36 verify PASS (1555 s): typecheck, lint (21 warnings), test:l1 54, solver default/a/b/c all 3 checks, gate-bypass 0 crossings, fence 0 escapes, phone, variants, assets (27 glbs, 0 problems). Log verify.log.
+- 11:37 PREVIEW deployed: lumen-shade-game-preview version 06bf3f38-1374-4254-8682-bb29b77f84a6, build-info v8.0.14 / 797d8c7 / preview / props-diverge. /assets/props/{a,b,c}/{Mirror,Arch,Receptor,Shutter}.glb all 200 model/gltf-binary (one 302 in the first seconds after deploy = old version during propagation; re-check 12/12 200). Missing glb -> 404. Live untouched. NOT pushed.
+## NEXT (phase 4)
+- Paul picks A/B/C from contact-{a,b,c}.png and paintover-*-v2.png. Sentinel can probe ?props=a|b|c on preview.
+- Polish: style B shutter/receptor in situ; A arch is still backlit and dark in the north-facing view; maybe a brighter lift for arches only.
+- Branch props-diverge is unpushed (local commits only). Push only on the parent's say-so.
+- 11:45 CONVERGE: commits be88533 (A default + arch glow), 1807f3c (live worker props), 563e2a0 (grade/shade/post/fog/bloom), 0047844 (terrain/foliage/fence/water), a76812b (v8.0.15 stamp). verify-converge started 11:44 pid 285635. converge.mjs desktop probe running (before=live v8.0.13, after=local a76812b).
+- 12:14 EST CONVERGE done. verify-converge PASS (1573 s; solver default/a/b/c 3/3 each, 156 states; gate-bypass 0/621; fence 0/768; phone, variants and assets pass, 0 problems). Preview deploy v8.0.15/a76812b, version 40fa2903-219c-4fae-a741-576b3dc6dfb0; build-info OK; /assets/props/a/*.glb 200; default load (no ?props) shows 42 Style A prop meshes, 0 errors.
+  Shade vs lit L* (desktop, sampled from gameplay expAt): lum30 42.3/36.2 -> 46.9/43.0; lum72 38.5/24.9 -> 41.4/27.8 (gap 13.6 -> 13.5); lum100 32.8/11.5 -> 36.7/13.3 (gap 21.4 -> 23.4); pooled gap 27.2 -> 28.0.
+  Neon review in converge/neon-review.md. Sheets: converge/sheet-{gate1,trial2,meadow}.png. Not pushed.
