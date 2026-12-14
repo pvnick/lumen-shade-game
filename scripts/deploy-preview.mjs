@@ -150,7 +150,9 @@ export default { async fetch(request, env) { const u = new URL(request.url);
   if (u.pathname === '/assets/foto.glb') return new Response(FOTO_GLB, { headers: { 'content-type': 'model/gltf-binary', 'cache-control': 'no-cache' } });
   const AP = { 'lumen-trees-elder.glb': 'ASSET_FOREST', 'lumen-temple.glb': 'ASSET_FOREST', 'lumen-trees.glb': 'ASSET_NATURE',
     'lumen-foliage.glb': 'ASSET_NATURE', 'lumen-village.glb': 'ASSET_WORLD', 'lumen-mystic.glb': 'ASSET_WORLD' };
-  if (u.pathname.startsWith('/assets/props/') && u.pathname.endsWith('.glb')) { const r = await env.ASSETS.fetch(request); if (r.status === 200) { const h = new Headers(r.headers); h.set('content-type', 'model/gltf-binary'); h.set('cache-control', 'no-cache'); return new Response(r.body, { status: 200, headers: h }); } return new Response('not found', { status: 404, headers: { 'cache-control': 'no-store' } }); }
+  // Style A props: pass the asset layer's 304 (browser revalidating its cached copy, forced by no-cache) and 206 through;
+  // treating every non-200 as 404 broke the GLBs on any warm-cache load or reload (Sentinel v8.0.19).
+  if (u.pathname.startsWith('/assets/props/') && u.pathname.endsWith('.glb')) { const r = await env.ASSETS.fetch(request); if (r.status === 200 || r.status === 206 || r.status === 304) { const h = new Headers(r.headers); h.set('content-type', 'model/gltf-binary'); h.set('cache-control', 'no-cache'); return new Response(r.status === 304 ? null : r.body, { status: r.status, headers: h }); } return new Response('not found', { status: 404, headers: { 'cache-control': 'no-store' } }); }
   if (u.pathname.startsWith('/assets/vines/')) return env.ASSET_FOREST.fetch(request);
   if (u.pathname.startsWith('/assets/packs/')) { const b = AP[u.pathname.slice(14)]; if (b) return env[b].fetch(request); return env.ASSET_V7.fetch(request); }
   if (u.pathname !== '/' && u.pathname !== '/index.html') return Response.redirect(u.origin + '/' + u.search, 302);
