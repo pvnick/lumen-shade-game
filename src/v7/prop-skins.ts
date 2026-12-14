@@ -1,0 +1,148 @@
+// Preview-only visual prop skins for the Level 1 Optical-Trial kit: `?props=a|b|c`.
+// (`?variant=` is already the solver-verified level-layout switch in core/preview.ts; the two compose.)
+// VISUAL ONLY: the primitive meshes built by createPuzzleSystem() are hidden (not disposed, so names, tests and
+// census probes still find them) and dropped from the shadow casters; .glb parts from game/assets/props/<v>/ are
+// parented under the same runtime nodes. Colliders (w.cyls / w.boxes), occluders, beam origin and aim logic,
+// interaction ids, switch indices and level data are untouched. In release builds __LUMEN_PREVIEW__ is `false`,
+// so all of this folds away and live always renders the primitives. Any load failure leaves the primitives visible.
+import { LoadAssetContainerAsync } from '@babylonjs/core/Loading/sceneLoader';
+import type { AssetContainer } from '@babylonjs/core/assetContainer';
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
+import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
+import { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
+import { Color3 } from '@babylonjs/core/Maths/math';
+import { ensureOfflineMeshopt } from '../engine/assets.js';
+import type { EngineKit } from '../types/index.js';
+
+export type PropsVariant = 'a' | 'b' | 'c';
+
+export function propsVariant(): PropsVariant | null {
+  if (!__LUMEN_PREVIEW__ || typeof location === 'undefined') return null;
+  const v = (new URLSearchParams(location.search).get('props') || '').toLowerCase();
+  return v === 'a' || v === 'b' || v === 'c' ? v : null;
+}
+
+/** Design dimensions the Blender parts are built to (art_src/props/props_lib.py). */
+export const PROP_DESIGN = { pillarH: 4.09, lintelW: 6.34 } as const;
+
+let applied = '';
+export const propSkinStatus = { variant: '', loaded: [] as string[], failed: [] as string[], skinned: 0 };
+
+/** Call once after createPuzzleSystem() built every trial under `root` (the PuzzleSystem node). */
+export function applyPropSkins(K: EngineKit, root: TransformNode): void {
+  if (!__LUMEN_PREVIEW__) return;
+  const v = propsVariant();
+  if (!v || applied === root.uniqueId + v) return;
+  applied = root.uniqueId + v;
+  propSkinStatus.variant = v;
+  void skinAll(K, root, v).catch((e) => console.warn('Lumen preview: ?props skin failed, keeping primitives', e));
+}
+
+async function skinAll(K: EngineKit, root: TransformNode, v: PropsVariant): Promise<void> {
+  ensureOfflineMeshopt();
+  const scene = K.scene;
+  const cache = new Map<string, Promise<AssetContainer | null>>();
+  const load = (prop: string): Promise<AssetContainer | null> => {
+    let p = cache.get(prop);
+    if (!p) {
+      const url = new URL(`assets/props/${v}/${prop}.glb`, location.href).href;
+      p = LoadAssetContainerAsync(url, scene, { pluginExtension: '.glb' }).then(
+        (c) => (propSkinStatus.loaded.push(prop), c),
+        (e) => (propSkinStatus.failed.push(prop), console.warn(`Lumen preview: props ${v}/${prop}.glb unavailable`, e), null)
+      );
+      cache.set(prop, p);
+    }
+    return p;
+  };
+  const nodes = new Map<string, TransformNode>();
+  for (const n of root.getDescendants(false)) if (n instanceof TransformNode) nodes.set(n.name, n);
+  const hide = (name: string): AbstractMesh | null => {
+    const m = nodes.get(name) as AbstractMesh | undefined;
+    if (!m || !('isVisible' in m)) return null;
+    m.isVisible = false;
+    K.removeShadowCaster(m, false);
+    return m;
+  };
+  let seq = 0;
+  /** Instance one top-level part of a container under `parent`; the glTF __root__ (handedness flip) is kept. */
+  const place = (c: AssetContainer, part: string, parent: TransformNode, x: number, y: number, z: number, sx = 1, sy = 1, sz = 1, tint?: Color3): TransformNode | null => {
+    const tag = `prop${seq++}:`;
+    const res = c.instantiateModelsToScene((n) => tag + n, true, { doNotInstantiate: true });
+    const r = res.rootNodes[0] as TransformNode | undefined;
+    if (!r) return null;
+    let keep: TransformNode | null = null;
+    for (const ch of r.getChildren()) {
+      if (ch.name === tag + part) keep = ch as TransformNode;
+      else ch.dispose(false, true);
+    }
+    if (!keep) { r.dispose(false, true); return null; }
+    keep.position.set(0, 0, 0);
+    r.parent = parent;
+    r.position.set(x, y, z);
+    r.scaling.set(r.scaling.x * sx, r.scaling.y * sy, r.scaling.z * sz);
+    const ms: AbstractMesh[] = keep.getChildMeshes(false);
+    if (keep instanceof Mesh) ms.push(keep);
+    for (const m of ms) {
+      if (m.name.endsWith('Mirror_Face')) { m.dispose(false, true); continue; } // the primitive emissive face stays (beam readability)
+      m.receiveShadows = true;
+      m.isPickable = false;
+      if (tint && m.material instanceof PBRMaterial) {
+        const mm = m.material.clone(m.material.name + '_ecl') as PBRMaterial;
+        mm.albedoColor = mm.albedoColor.multiply(tint);
+        mm.emissiveColor = new Color3(0.12, 0.03, 0.18);
+        m.material = mm;
+      }
+      K.addShadowCaster(m, false);
+    }
+    propSkinStatus.skinned++;
+    return r;
+  };
+
+  const ECL_TINT = new Color3(0.46, 0.38, 0.58);
+  for (const [name, grp] of nodes) {
+    // ---- Sun-Prism / Eclipse mirrors: static base under Mirror_<id>, head under MirrorGimbal_<id> (inherits aim yaw)
+    if (name.startsWith('Mirror_')) {
+      const id = name.slice('Mirror_'.length);
+      const gimbal = nodes.get('MirrorGimbal_' + id);
+      const c = await load('Mirror');
+      if (!c || !gimbal) continue;
+      const face = nodes.get('MirrorFace_' + id) as AbstractMesh | undefined;
+      const fm = face?.material;
+      const ecl = fm instanceof StandardMaterial && fm.emissiveColor.b > fm.emissiveColor.r;
+      const tint = ecl ? ECL_TINT : undefined;
+      if (place(c, 'Mirror_Base', grp, 0, 0, 0, 1, 1, 1, tint) && place(c, 'Mirror_Head', gimbal, 0, 0, 0, 1, 1, 1, tint)) {
+        hide('MirrorBase_' + id); hide('MirrorYoke_' + id); hide('MirrorPtr_' + id);
+      }
+    }
+    // ---- Gate archways: two pillars (capital included), lintel stretched to the gate width, orb cradles
+    else if (name.startsWith('TrialArch_')) {
+      const g = name.slice('TrialArch_'.length);
+      const c = await load('Arch');
+      if (!c) continue;
+      const lintel = nodes.get('ArchLintel_' + g) as AbstractMesh | undefined;
+      if (!lintel) continue;
+      lintel.computeWorldMatrix(true);
+      const lb = lintel.getBoundingInfo().boundingBox;
+      const lw = lb.extendSize.x * 2, lyBottom = lintel.position.y - lb.extendSize.y;
+      for (const side of [-1, 1]) {
+        const pil = nodes.get(`ArchPillar_${g}_${side}`) as AbstractMesh | undefined;
+        if (!pil) continue;
+        const pb = pil.getBoundingInfo().boundingBox;
+        const bottom = pil.position.y - pb.extendSize.y;
+        const h = lyBottom - bottom + 0.2; // pillar + capital reach just under the lintel top
+        if (place(c, 'Arch_Pillar', grp, pil.position.x, bottom, pil.position.z, side, h / PROP_DESIGN.pillarH, 1)) {
+          hide(`ArchPillar_${g}_${side}`); hide(`ArchCap_${g}_${side}`);
+        }
+      }
+      if (place(c, 'Arch_Lintel', grp, lintel.position.x, lyBottom, lintel.position.z, lw / PROP_DESIGN.lintelW, 1, 1)) hide('ArchLintel_' + g);
+      for (const [n2, cr] of nodes) {
+        if (!n2.startsWith('OrbCradle_') || cr.parent !== grp) continue;
+        const cm = cr as AbstractMesh;
+        const cb = cm.getBoundingInfo().boundingBox;
+        if (place(c, 'Arch_Cradle', grp, cm.position.x, cm.position.y - cb.extendSize.y, cm.position.z)) hide(n2);
+      }
+    }
+  }
+}

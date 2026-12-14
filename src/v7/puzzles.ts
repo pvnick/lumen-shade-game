@@ -25,6 +25,7 @@ import {
   mergeGeos,
   translateVD,
 } from '../engine/geometry.js';
+import { applyPropSkins } from './prop-skins.js';
 import type {
   BoxCollider,
   BoxOccluder,
@@ -867,6 +868,9 @@ export function createPuzzleSystem(
       receptors: trialReceptors,
     });
   }
+
+  // Preview-only ?props=a|b|c visual skins (no-op by default and in release builds; colliders/logic untouched)
+  applyPropSkins(K, group);
 
   let sparkAcc = 0;
 
