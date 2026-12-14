@@ -1,4 +1,4 @@
-// Preview-only visual prop skins for the Level 1 Optical-Trial kit: `?props=a|b|c`.
+// Visual prop skins (Style A ships by default; ?props= is a preview-only dev switch) for the Level 1 Optical-Trial kit: `?props=a|b|c`.
 // (`?variant=` is already the solver-verified level-layout switch in core/preview.ts; the two compose.)
 // VISUAL ONLY: the primitive meshes built by createPuzzleSystem() are hidden (not disposed, so names, tests and
 // census probes still find them) and dropped from the shadow casters; .glb parts from game/assets/props/<v>/ are
@@ -18,10 +18,16 @@ import type { EngineKit } from '../types/index.js';
 
 export type PropsVariant = 'a' | 'b' | 'c';
 
+/** Style A (Dawn Reliquary) is the shipped default on every build, live included (Paul's pick, v8.0.15).
+ *  Preview-only dev switch: ?props=a|b|c picks a style, ?props=none shows the old primitives. */
+export const DEFAULT_PROPS: PropsVariant = 'a';
 export function propsVariant(): PropsVariant | null {
-  if (!__LUMEN_PREVIEW__ || typeof location === 'undefined') return null;
-  const v = (new URLSearchParams(location.search).get('props') || '').toLowerCase();
-  return v === 'a' || v === 'b' || v === 'c' ? v : null;
+  if (__LUMEN_PREVIEW__ && typeof location !== 'undefined') {
+    const v = (new URLSearchParams(location.search).get('props') || '').toLowerCase();
+    if (v === 'none') return null;
+    if (v === 'a' || v === 'b' || v === 'c') return v;
+  }
+  return DEFAULT_PROPS;
 }
 
 /** Design dimensions the Blender parts are built to (art_src/props/props_lib.py). */
@@ -32,6 +38,9 @@ export const PROP_DESIGN = { pillarH: 4.09, lintelW: 6.34 } as const;
 export const PROP_ALBEDO_SCALE = 1.0;
 /** Per-style look under the L1 dusk grade (phase 3): albedo lift, warm multiply and a small self-lit emissive share,
  *  so pale palettes read like their paint-overs instead of cool grey. No new lights. */
+/** The gate arches face south with the sun behind them for most of the day, so their visible faces sit in their own
+ *  shade; they get a stronger self-lit share so the arch reads at gameplay distance (material only, no lights). */
+export const ARCH_GLOW_MUL = 2.0;
 export const PROP_TUNE: Record<PropsVariant, { lift: number; warm: [number, number, number]; glow: number }> = {
   a: { lift: 1.12, warm: [1.0, 0.95, 0.84], glow: 0.22 },
   b: { lift: 1.08, warm: [1.0, 0.96, 0.9], glow: 0.16 },
@@ -43,7 +52,6 @@ export const propSkinStatus = { variant: '', loaded: [] as string[], failed: [] 
 
 /** Call once after createPuzzleSystem() built every trial under `root` (the PuzzleSystem node). */
 export function applyPropSkins(K: EngineKit, root: TransformNode): void {
-  if (!__LUMEN_PREVIEW__) return;
   const v = propsVariant();
   if (!v || applied === root.uniqueId + v) return;
   applied = root.uniqueId + v;
@@ -77,8 +85,8 @@ async function skinAll(K: EngineKit, root: TransformNode, v: PropsVariant): Prom
     return m;
   };
   const kitCache = new Map<string, PBRMaterial>();
-  const kitMat = (src: PBRMaterial, tint?: Color3): PBRMaterial => {
-    const key = src.name + (tint ? ':ecl' : '');
+  const kitMat = (src: PBRMaterial, tint?: Color3, glowMul = 1): PBRMaterial => {
+    const key = src.name + (tint ? ':ecl' : '') + (glowMul !== 1 ? ':g' + glowMul : '');
     let km = kitCache.get(key);
     if (!km) {
       const tune = PROP_TUNE[v];
@@ -86,14 +94,14 @@ async function skinAll(K: EngineKit, root: TransformNode, v: PropsVariant): Prom
       if (tint) c = c.multiply(tint);
       const metal = src.metallic ?? 0, rough = src.roughness ?? 0.85;
       km = K.M(c, tint ? { roughness: rough, metalness: metal, emissive: 0x220c3a, emissiveIntensity: 0.45 } : { roughness: rough, metalness: metal });
-      if (!tint) km.emissiveColor = c.scale(tune.glow);
+      if (!tint) km.emissiveColor = c.scale(tune.glow * glowMul);
       kitCache.set(key, km);
     }
     return km;
   };
   let seq = 0;
   /** Instance one top-level part of a container under `parent`; the glTF __root__ (handedness flip) is kept. */
-  const place = (c: AssetContainer, part: string, parent: TransformNode, x: number, y: number, z: number, sx = 1, sy = 1, sz = 1, tint?: Color3): TransformNode | null => {
+  const place = (c: AssetContainer, part: string, parent: TransformNode, x: number, y: number, z: number, sx = 1, sy = 1, sz = 1, tint?: Color3, glowMul = 1): TransformNode | null => {
     const tag = `prop${seq++}:`;
     const res = c.instantiateModelsToScene((n) => tag + n, true, { doNotInstantiate: true });
     const r = res.rootNodes[0] as TransformNode | undefined;
@@ -116,7 +124,7 @@ async function skinAll(K: EngineKit, root: TransformNode, v: PropsVariant): Prom
       m.isPickable = false;
       // instantiateModelsToScene leaves the clones without a material here, so read the source material from the container mesh
       const src = m.material ?? c.meshes.find((x) => x.name === m.name.slice(tag.length))?.material ?? null;
-      if (src instanceof PBRMaterial) m.material = kitMat(src, tint);
+      if (src instanceof PBRMaterial) m.material = kitMat(src, tint, glowMul);
       else if (!m.material) { m.isVisible = false; continue; }
       K.addShadowCaster(m, false);
     }
@@ -156,16 +164,16 @@ async function skinAll(K: EngineKit, root: TransformNode, v: PropsVariant): Prom
         const pb = pil.getBoundingInfo().boundingBox;
         const bottom = pil.position.y - pb.extendSize.y;
         const h = lyBottom - bottom + 0.2; // pillar + capital reach just under the lintel top
-        if (place(c, 'Arch_Pillar', grp, pil.position.x, bottom, pil.position.z, side, h / PROP_DESIGN.pillarH, 1)) {
+        if (place(c, 'Arch_Pillar', grp, pil.position.x, bottom, pil.position.z, side, h / PROP_DESIGN.pillarH, 1, undefined, ARCH_GLOW_MUL)) {
           hide(`ArchPillar_${g}_${side}`); hide(`ArchCap_${g}_${side}`);
         }
       }
-      if (place(c, 'Arch_Lintel', grp, lintel.position.x, lyBottom, lintel.position.z, lw / PROP_DESIGN.lintelW, 1, 1)) hide('ArchLintel_' + g);
+      if (place(c, 'Arch_Lintel', grp, lintel.position.x, lyBottom, lintel.position.z, lw / PROP_DESIGN.lintelW, 1, 1, undefined, ARCH_GLOW_MUL)) hide('ArchLintel_' + g);
       for (const [n2, cr] of nodes) {
         if (!n2.startsWith('OrbCradle_') || cr.parent !== grp) continue;
         const cm = cr as AbstractMesh;
         const cb = cm.getBoundingInfo().boundingBox;
-        if (place(c, 'Arch_Cradle', grp, cm.position.x, cm.position.y - cb.extendSize.y, cm.position.z)) hide(n2);
+        if (place(c, 'Arch_Cradle', grp, cm.position.x, cm.position.y - cb.extendSize.y, cm.position.z, 1, 1, 1, undefined, ARCH_GLOW_MUL)) hide(n2);
       }
     }
     // ---- Shadow-shutter slab: unit-box body scaled to the spec w x h x d under the MOVING Shutter_<id> node, so it
