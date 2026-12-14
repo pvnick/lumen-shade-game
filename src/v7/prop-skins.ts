@@ -118,6 +118,10 @@ async function skinAll(K: EngineKit, root: TransformNode, v: PropsVariant): Prom
       const ray = new Ray(o, d, 6);
       let best = Infinity;
       for (const m of ms) { const hit = ray.intersectsMesh(m as Mesh, false); if (hit.hit && hit.distance < best) best = hit.distance; }
+      // where the pillar stands inside a maze/courtyard wall (gate III), the old pips sat flush on the WALL face and z-fought
+      // with it: seat them on whichever visible surface the ray meets first within 1 m of the pillar axis
+      const wall = scene.pickWithRay(ray, (m) => m.isVisible && m.isEnabled() && !m.name.startsWith('Pip_') && !ms.includes(m) && m.getTotalVertices() > 0, false);
+      if (wall && wall.hit && wall.distance >= 2 && wall.distance < best) best = wall.distance;
       if (!isFinite(best)) continue;
       const faceLocalZ = Vector3.TransformCoordinates(o.add(d.scale(best)), inv).z;
       const halfD = pip.getBoundingInfo().boundingBox.extendSize.z;
