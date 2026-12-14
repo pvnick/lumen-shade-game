@@ -150,7 +150,9 @@ async function skinAll(K: EngineKit, root: TransformNode, v: PropsVariant): Prom
       const hit = scene.pickWithRay(new Ray(o, d, 3.2), (m) => !skip(m), false);
       if (!hit || !hit.hit || !hit.pickedPoint) continue;
       const z = Math.abs(Vector3.TransformCoordinates(hit.pickedPoint, inv).z - pz);
-      if (z < 0.7) face = Math.min(face, z);
+      // only real walls count: a surface 0.2-0.7 m off the axis (fence rails and gate leaves run THROUGH the pillar line
+      // at < 0.2 m and must not squeeze it; Gates I/II stand in the wooden fence)
+      if (z >= 0.2 && z < 0.7) face = Math.min(face, z);
     }
     if (!(face < ext + 0.005)) return false;
     pr.scaling.z *= Math.max(0.25, (face - 0.012) / ext);
