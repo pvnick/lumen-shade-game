@@ -160,7 +160,7 @@ def arch_a():
     IV = mat('A_Ivory', 'F0E6D2', 0.78); SH = mat('A_Cream', 'CBBFA9', 0.8); GD = mat('A_Gold', 'DFB962', 0.36, 0.8)
     p = [cbox(0.96, 1.08, 0.30, SH, T((0, 0, 0.15)), 0.04), cbox(0.84, 0.98, 0.14, IV, T((0, 0, 0.37)), 0.03),
          cbox(0.70, 0.84, 3.10, IV, T((0, 0, 0.44 + 1.55)), 0.05),
-         box(0.72, 0.86, 0.06, GD, T((0, 0, 1.25))), box(0.72, 0.86, 0.06, GD, T((0, 0, 3.0))),  # gold inlay bands
+         box(0.76, 0.90, 0.06, GD, T((0, 0, 1.25))), box(0.76, 0.90, 0.06, GD, T((0, 0, 3.0))),  # gold inlay bands, 2 cm proud of the shaft (1 cm shimmered at range)
          cone(0.40, 0.56, 3.54, 3.80, 4, GD, rot=math.pi / 4), cbox(1.02, 1.12, 0.29, IV, T((0, 0, 3.80 + 0.145)), 0.04)]  # flared gold capital + abacus
     pil = join(p, 'Arch_Pillar')
     l = [cbox(LW, 0.96, 0.30, IV, T((0, 0, 0.15)), 0.05), cbox(LW - 0.3, 0.90, 0.16, SH, T((0, 0, 0.38)), 0.03),
@@ -184,7 +184,7 @@ def arch_b():
         p.append(cone(r0, r1, z, z + hh, 6, WD, rot=k * 0.3)); z += hh; k += 1
     for zz in (0.55, 1.9, 3.55):  # broad chunky reed lashings
         p.append(cone(0.45, 0.45, zz - 0.09, zz + 0.09, 6, RD, rot=0.1))
-    p.append(cone(0.44, 0.30, z, z + 0.0, 6, WS))
+    p.append(cone(0.44, 0.30, z, z + 0.06, 6, WS))  # was zero-height: its caps sat coplanar on the shaft top
     p.append(octa(0.10, 0.36, PC, T((0.30, -0.30, 3.75)) @ R(0.5, 4, 'Y')))
     pil = join(p, 'Arch_Pillar')
     l = []
@@ -274,8 +274,8 @@ def receptor_c():
 # Lever_Base: replaces ShutterLeverBase + Collar (r <= 0.30, 1.11 tall, origin bottom-centre); the animated handle stays.
 def shutter_a():
     IV = mat('A_Ivory', 'F0E6D2', 0.78); SH = mat('A_Cream', 'CBBFA9', 0.8); GD = mat('A_Gold', 'DFB962', 0.36, 0.8)
-    s = [cbox(1, 1, 1, IV, T((0, 0, 0.5)), 0.03), box(0.62, 1.03, 0.5, SH, T((0, 0, 0.52))), box(1.03, 1.04, 0.05, GD, T((0, 0, 0.94))),
-         box(1.02, 1.03, 0.04, GD, T((0, 0, 0.5))), box(0.10, 1.04, 0.10, GD, T((0, 0, 0.72)) @ R(math.pi / 4, 4, 'Y'))]
+    s = [cbox(1, 1, 1, IV, T((0, 0, 0.5)), 0.03), box(0.62, 1.04, 0.5, SH, T((0, 0, 0.52))), box(1.03, 1.10, 0.05, GD, T((0, 0, 0.94))),
+         box(1.03, 1.10, 0.04, GD, T((0, 0, 0.5))), box(0.10, 1.14, 0.10, GD, T((0, 0, 0.72)) @ R(math.pi / 4, 4, 'Y'))]  # layers stepped body 1.0 < panel 1.04 < bands 1.10 < diagonal 1.14 (v8.0.15 had panel/band both at 1.03 -> z-fight)
     slab = join(s, 'Shutter_Slab')
     l = [cbox(0.6, 0.6, 0.12, SH, T((0, 0, 0.06)), 0.02), cone(0.24, 0.20, 0.12, 0.98, 8, IV), cone(0.28, 0.26, 0.98, 1.11, 8, GD)]
     return [slab, join(l, 'Lever_Base')]
@@ -283,16 +283,16 @@ def shutter_b():
     WD = mat('B_Birch', 'E2D7C5', 0.88); WS = mat('B_BirchShade', 'C9BBA5', 0.9); RD = mat('B_Reed', 'C6985C', 0.8); PC = mat('B_Peach', 'F3B8A2', 0.35)
     s = []
     for i in range(4): s.append(cbox(0.25, 1.0, 1.0, WD if i % 2 == 0 else WS, T((-0.375 + i * 0.25, 0, 0.5)), 0.02))  # chunky planks
-    for zz in (0.22, 0.78): s.append(box(1.03, 1.04, 0.07, RD, T((0, 0, zz))))
+    for zz in (0.22, 0.78): s.append(box(1.03, 1.08, 0.07, RD, T((0, 0, zz))))
     s.append(octa(0.05, 0.12, PC, T((0, -0.53, 0.78))))
     slab = join(s, 'Shutter_Slab')
     l = [cone(0.30, 0.22, 0, 0.98, 6, WD, rot=0.2), cone(0.29, 0.29, 0.30, 0.42, 6, RD), cone(0.27, 0.27, 0.96, 1.11, 6, RD)]
     return [slab, join(l, 'Lever_Base')]
 def shutter_c():
     BR = mat('C_Brass', 'D6B26A', 0.35, 0.85); MN = mat('C_PearlMint', 'CFEAE3', 0.25); BL = mat('C_Blush', 'F2CBD6', 0.25); MS = mat('C_MintShade', 'A9D3CA', 0.3)
-    s = [cbox(1, 1, 1, MN, T((0, 0, 0.5)), 0.04), box(0.70, 1.02, 0.6, MS, T((0, 0, 0.5))), box(1.03, 1.04, 0.05, BR, T((0, 0, 0.96))),
-         box(1.03, 1.04, 0.05, BR, T((0, 0, 0.04)))]
-    for sx in (-1, 1): s.append(box(0.04, 1.04, 1.0, BR, T((sx * 0.49, 0, 0.5))))
+    s = [cbox(1, 1, 1, MN, T((0, 0, 0.5)), 0.04), box(0.70, 1.05, 0.6, MS, T((0, 0, 0.5))), box(1.03, 1.09, 0.05, BR, T((0, 0, 0.96))),
+         box(1.03, 1.09, 0.05, BR, T((0, 0, 0.04)))]
+    for sx in (-1, 1): s.append(box(0.05, 1.13, 1.0, BR, T((sx * 0.49, 0, 0.5))))  # side bars proud of the end bands (were coplanar at the corners)
     slab = join(s, 'Shutter_Slab')
     l = [cone(0.30, 0.28, 0, 0.12, 6, BR, rot=0), cone(0.20, 0.16, 0.12, 0.98, 6, MN, rot=0), cone(0.27, 0.27, 0.98, 1.11, 6, BR, rot=0)]
     return [slab, join(l, 'Lever_Base')]
