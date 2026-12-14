@@ -26,6 +26,10 @@ export function propsVariant(): PropsVariant | null {
 
 /** Design dimensions the Blender parts are built to (art_src/props/props_lib.py). */
 export const PROP_DESIGN = { pillarH: 4.09, lintelW: 6.34 } as const;
+/** glb materials are swapped for the game's own kit materials (K.M), so the props share the trial kit's lighting
+ *  pipeline (raw glTF PBR materials rendered blown-out white / teal under the L1 sun + grade). glTF base colours are
+ *  linear and are converted back to the authored sRGB palette hex; this scale is a global value trim. */
+export const PROP_ALBEDO_SCALE = 1.0;
 
 let applied = '';
 export const propSkinStatus = { variant: '', loaded: [] as string[], failed: [] as string[], skinned: 0 };
@@ -65,6 +69,19 @@ async function skinAll(K: EngineKit, root: TransformNode, v: PropsVariant): Prom
     K.removeShadowCaster(m, false);
     return m;
   };
+  const kitCache = new Map<string, PBRMaterial>();
+  const kitMat = (src: PBRMaterial, tint?: Color3): PBRMaterial => {
+    const key = src.name + (tint ? ':ecl' : '');
+    let km = kitCache.get(key);
+    if (!km) {
+      let c = src.albedoColor.toGammaSpace().scale(PROP_ALBEDO_SCALE);
+      if (tint) c = c.multiply(tint);
+      const metal = src.metallic ?? 0, rough = src.roughness ?? 0.85;
+      km = K.M(c, tint ? { roughness: rough, metalness: metal, emissive: 0x220c3a, emissiveIntensity: 0.45 } : { roughness: rough, metalness: metal });
+      kitCache.set(key, km);
+    }
+    return km;
+  };
   let seq = 0;
   /** Instance one top-level part of a container under `parent`; the glTF __root__ (handedness flip) is kept. */
   const place = (c: AssetContainer, part: string, parent: TransformNode, x: number, y: number, z: number, sx = 1, sy = 1, sz = 1, tint?: Color3): TransformNode | null => {
@@ -88,12 +105,10 @@ async function skinAll(K: EngineKit, root: TransformNode, v: PropsVariant): Prom
       if (m.name.endsWith('Mirror_Face')) { m.dispose(false, true); continue; } // the primitive emissive face stays (beam readability)
       m.receiveShadows = true;
       m.isPickable = false;
-      if (tint && m.material instanceof PBRMaterial) {
-        const mm = m.material.clone(m.material.name + '_ecl') as PBRMaterial;
-        mm.albedoColor = mm.albedoColor.multiply(tint);
-        mm.emissiveColor = new Color3(0.12, 0.03, 0.18);
-        m.material = mm;
-      }
+      // instantiateModelsToScene leaves the clones without a material here, so read the source material from the container mesh
+      const src = m.material ?? c.meshes.find((x) => x.name === m.name.slice(tag.length))?.material ?? null;
+      if (src instanceof PBRMaterial) m.material = kitMat(src, tint);
+      else if (!m.material) { m.isVisible = false; continue; }
       K.addShadowCaster(m, false);
     }
     propSkinStatus.skinned++;
@@ -142,6 +157,31 @@ async function skinAll(K: EngineKit, root: TransformNode, v: PropsVariant): Prom
         const cm = cr as AbstractMesh;
         const cb = cm.getBoundingInfo().boundingBox;
         if (place(c, 'Arch_Cradle', grp, cm.position.x, cm.position.y - cb.extendSize.y, cm.position.z)) hide(n2);
+      }
+    }
+    // ---- Receptors: pedestal + rim, and (when hooded) roof + back wall at the SAME boxes as the occluder/collider hood
+    else if (name.startsWith('Receptor_')) {
+      const id = name.slice('Receptor_'.length);
+      const c = await load('Receptor');
+      if (!c) continue;
+      const crys = nodes.get('RecCrystal_' + id) as AbstractMesh | undefined;
+      const cm = crys?.material;
+      const ecl = cm instanceof StandardMaterial && cm.emissiveColor.b > cm.emissiveColor.r;
+      const tint = ecl ? ECL_TINT : undefined;
+      if (place(c, 'Receptor_Ped', grp, 0, 0, 0, 1, 1, 1, tint)) { hide('RecPed_' + id); hide('RecRim_' + id); }
+      const roof = nodes.get('RecHoodTop_' + id) as AbstractMesh | undefined;
+      const back = nodes.get('RecHoodBack_' + id) as AbstractMesh | undefined;
+      if (roof && place(c, 'Receptor_Roof', grp, roof.position.x, roof.position.y - roof.getBoundingInfo().boundingBox.extendSize.y, roof.position.z, 1, 1, 1, tint)) hide('RecHoodTop_' + id);
+      if (back) {
+        const bx = back.position.x, bz = back.position.z;
+        // wall is authored 1.75 wide along X with its inner face toward -Z; yaw it to the hood side
+        const yaw = bx < -0.01 ? -Math.PI / 2 : bx > 0.01 ? Math.PI / 2 : bz < -0.01 ? Math.PI : 0;
+        const pivot = new TransformNode('PropSkinYaw_' + id, scene);
+        pivot.parent = grp;
+        pivot.position.set(bx, back.position.y - back.getBoundingInfo().boundingBox.extendSize.y, bz);
+        pivot.rotation.y = yaw;
+        if (place(c, 'Receptor_Back', pivot, 0, 0, 0, 1, 1, 1, tint)) hide('RecHoodBack_' + id);
+        else pivot.dispose();
       }
     }
   }
