@@ -216,3 +216,6 @@ button.alt{background:rgba(255,255,255,.14);color:#e9fbff;box-shadow:0 0 12px rg
 .introBegin .panel{text-align:center}
 .lvlBtn.lvlIntro{border-color:rgba(255,211,77,.45);background:linear-gradient(90deg,rgba(158,247,255,.12),rgba(255,243,176,.10))}
 .lvlBtn.lvlIntro span::before{content:"\25B6\FE0E  ";color:#ffd34d;font-size:.85em}
+
+/* keep bottom prompt clear of the version stamp on small/short desktop windows */
+@media (max-width:1100px),(max-height:680px){html:not(.touch) #hudBottom{bottom:50px}}
