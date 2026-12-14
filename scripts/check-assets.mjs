@@ -142,6 +142,34 @@ for (const marker of ['feelTuner', 'Copy Tuned JSON', 'variantSpec', 'cand-long-
 fs.rmSync(relOut, { force: true });
 fs.rmSync(relOut + '.build-info.json', { force: true });
 
+// 5. Style A prop GLBs: every load('<Name>') in prop-skins.ts must exist for the default style, the release bundle must
+// still request them, and the preview Worker's /assets/props/ route must pass 200/304 through (304 -> 404 was the v8.0.19 bug).
+{
+  const ps = read('src/v7/prop-skins.ts');
+  const dv = (/DEFAULT_PROPS: PropsVariant = '([abc])'/.exec(ps) || [])[1];
+  const names = [...new Set([...ps.matchAll(/load\('(\w+)'\)/g)].map((m) => m[1]))];
+  if (!dv || !names.length) problems.push('prop-skins.ts: could not read DEFAULT_PROPS / load() names');
+  for (const n of names) {
+    const rel = 'assets/props/' + dv + '/' + n + '.glb';
+    const f = path.join(game, rel);
+    if (!fs.existsSync(f)) problems.push('missing Style ' + dv + ' prop: ' + rel);
+    else if (fs.readFileSync(f).subarray(0, 4).toString() !== 'glTF') problems.push('not a GLB: ' + rel);
+  }
+  if (!relJs.includes('assets/props/')) problems.push('release bundle no longer requests assets/props/ (Style A default)');
+  const dp = read('scripts/deploy-preview.mjs');
+  const line = (/^\s*if \(u\.pathname\.startsWith\('\/assets\/props\/'\).*$/m.exec(dp) || [])[0];
+  if (!line) problems.push('deploy-preview.mjs: /assets/props/ route not found');
+  else {
+    const route = new Function('u', 'request', 'env', 'return (async () => { ' + line + ' return null; })();');
+    for (const want of [200, 304, 404]) {
+      const env = { ASSETS: { fetch: async () => new Response(want === 200 ? 'glTF' : null, { status: want, headers: { etag: '"x"' } }) } };
+      const r = await route(new URL('https://x/assets/props/a/Arch.glb'), new Request('https://x/assets/props/a/Arch.glb'), env);
+      if (!r || r.status !== want) problems.push('preview Worker props route: asset layer ' + want + ' -> ' + (r ? r.status : 'fallthrough') + ' (must be ' + want + ')');
+    }
+  }
+  notes.push('props: style ' + dv + ', ' + names.length + ' GLBs (' + names.join(', ') + '), worker route 200/304/404 checked');
+}
+
 const summary = { glbs: glbRows, audio: audio.length, refs: need.size, releaseKB: Math.round(relKB), problems: problems.length };
 if (process.argv.includes('--verbose')) notes.forEach((n) => console.log('  ' + n));
 for (const p of problems) console.log('ASSET FAIL: ' + p);
