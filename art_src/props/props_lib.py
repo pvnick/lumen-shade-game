@@ -100,8 +100,8 @@ def mirror_a():
         a = math.radians(deg); L = 0.2 if k in (1, 2) else 0.15
         hp.append(cone(0.05, 0.008, 0, L, 4, GD, T((math.cos(a) * 0.62, 0, math.sin(a) * 0.62)) @ R(-(a - math.pi / 2), 4, 'Y') @ S(1, 0.5, 1)))
     # aim crest (5th ray): a gold arrow on top, tipped toward the beam (-Y)
-    hp.append(cone(0.06, 0.0, 0, 0.30, 4, GD, T((0, -0.10, 0.66)) @ R(math.pi / 2, 4, 'X') @ S(0.7, 1, 1)))
-    hp.append(cone(0.04, 0.03, 0.60, 0.70, 4, GD))
+    hp.append(cone(0.07, 0.0, 0, 0.32, 4, GD, T((0, -0.10, 0.88)) @ R(math.pi / 2, 4, 'X') @ S(0.7, 1, 1)))  # crest is the head's highest point
+    hp.append(cone(0.045, 0.035, 0.60, 0.92, 4, GD))
     head = join(hp, 'Mirror_Head'); face_disc(head, FC); head.location = (0, 0, H)
     return [base, head]
 
@@ -213,8 +213,60 @@ def arch_c():
     cr = join(c, 'Arch_Cradle')
     return [pil, lin, cr]
 
-BUILD = {('a', 'mirror'): mirror_a, ('b', 'mirror'): mirror_b, ('c', 'mirror'): mirror_c, ('a', 'arch'): arch_a, ('b', 'arch'): arch_b, ('c', 'arch'): arch_c}
-GLB = {'mirror': 'Mirror', 'arch': 'Arch'}
+
+# ------------------------------------------------------------------ RECEPTORS (ped+rim, roof, back wall; the hood boxes are real sun occluders/colliders -> same volumes)
+# Receptor_Ped: replaces RecPed (r<=0.62, h 1.05) + RecRim (vertical ring r 0.56 at 1.52, faces -Y); origin bottom-centre.
+# Receptor_Roof: 1.75 x 1.75 x 0.28 slab, origin bottom-centre (game places it at 2.24); a low crest may rise above it.
+# Receptor_Back: wall 1.75 wide (X) x 0.26 deep (Y) x 2.35 tall, origin bottom-centre; the game yaws it to the hood side.
+RW = 1.75
+def receptor_a():
+    IV = mat('A_Ivory', 'F0E6D2', 0.78); SH = mat('A_Cream', 'CBBFA9', 0.8); GD = mat('A_Gold', 'DFB962', 0.36, 0.8)
+    p = [cbox(1.16, 1.16, 0.14, SH, T((0, 0, 0.07)), 0.03), cone(0.46, 0.36, 0.14, 0.86, 8, IV), cone(0.36, 0.5, 0.86, 1.05, 8, IV)]
+    for i in range(6):
+        a = i * math.pi / 3
+        p.append(cone(0.12, 0.0, 0, 0.34, 3, IV, T((math.cos(a) * 0.40, math.sin(a) * 0.40, 0.98)) @ R(math.cos(a) * 0.5, 4, 'Y') @ R(-math.sin(a) * 0.5, 4, 'X') @ S(1, 0.5, 1)))
+    p.append(torus(0.56, 0.05, 16, 4, GD, T((0, 0, 1.52))))
+    ped = join(p, 'Receptor_Ped')
+    r = [cbox(RW, RW, 0.28, IV, T((0, 0, 0.14)), 0.05), box(RW + 0.02, RW + 0.02, 0.05, GD, T((0, 0, 0.06))), cone(0.62, 0.0, 0.28, 0.55, 4, SH, rot=math.pi / 4)]
+    roof = join(r, 'Receptor_Roof')
+    b = [cbox(RW, 0.26, 2.35, IV, T((0, 0, 1.175)), 0.04)]
+    for sy in (-1, 1): b.append(box(0.9, 0.02, 1.3, GD, T((0, sy * 0.135, 1.25))))
+    for sy in (-1, 1): b.append(box(0.8, 0.03, 1.2, SH, T((0, sy * 0.14, 1.25))))
+    back = join(b, 'Receptor_Back')
+    return [ped, roof, back]
+def receptor_b():
+    WD = mat('B_Birch', 'E2D7C5', 0.88); WS = mat('B_BirchShade', 'C9BBA5', 0.9); RD = mat('B_Reed', 'C6985C', 0.8); PC = mat('B_Peach', 'F3B8A2', 0.35)
+    p = []
+    for i in range(3):
+        a = i * 2 * math.pi / 3 + 0.4
+        p.append(cone(0.09, 0.07, 0, 0.95, 5, WS, T((math.cos(a) * 0.32, math.sin(a) * 0.32, 0)) @ R(math.cos(a) * -0.25, 4, 'Y') @ R(math.sin(a) * 0.25, 4, 'X')))
+    p += [cone(0.30, 0.55, 0.80, 1.12, 8, RD), torus(0.56, 0.09, 12, 4, RD, T((0, 0, 1.52))), octa(0.08, 0.26, PC, T((0.45, -0.2, 1.15)))]
+    ped = join(p, 'Receptor_Ped')
+    r = [cbox(RW, RW, 0.12, WD, T((0, 0, 0.06)), 0.03), cone(1.30, 0.20, 0.12, 0.55, 4, RD, rot=math.pi / 4)]  # thatch pyramid
+    roof = join(r, 'Receptor_Roof')
+    b = [cbox(RW, 0.26, 0.2, WS, T((0, 0, 0.1)), 0.03)]
+    for i in range(4): b.append(cbox(0.40, 0.26, 2.15, WD, T((-RW / 2 + 0.22 + i * 0.437, 0, 0.2 + 1.075)), 0.04))  # chunky planks
+    for zz in (0.8, 1.9): b.append(box(RW + 0.04, 0.30, 0.14, RD, T((0, 0, zz))))
+    back = join(b, 'Receptor_Back')
+    return [ped, roof, back]
+def receptor_c():
+    BR = mat('C_Brass', 'D6B26A', 0.35, 0.85); MN = mat('C_PearlMint', 'CFEAE3', 0.25); BL = mat('C_Blush', 'F2CBD6', 0.25); MS = mat('C_MintShade', 'A9D3CA', 0.3)
+    p = [cone(0.60, 0.55, 0, 0.14, 6, BR, rot=0), cone(0.42, 0.34, 0.14, 0.90, 6, MN, rot=0), cone(0.30, 0.46, 0.90, 1.05, 6, BR, rot=0)]
+    for i in range(3):
+        a = i * 2 * math.pi / 3 + math.pi / 2
+        p.append(cone(0.05, 0.02, 0, 0.42, 4, BR, T((math.cos(a) * 0.36, math.sin(a) * 0.36, 1.0)) @ R(math.cos(a) * 0.3, 4, 'Y') @ R(-math.sin(a) * 0.3, 4, 'X')))
+    p.append(torus(0.56, 0.05, 18, 4, BR, T((0, 0, 1.52)), sy=1.6))
+    ped = join(p, 'Receptor_Ped')
+    r = [cbox(RW, RW, 0.28, MN, T((0, 0, 0.14)), 0.06), box(RW + 0.04, RW + 0.04, 0.06, BR, T((0, 0, 0.03))), octa(0.16, 0.40, BL, T((0, 0, 0.48)), seg=6)]
+    roof = join(r, 'Receptor_Roof')
+    b = [cbox(RW, 0.26, 2.35, MS, T((0, 0, 1.175)), 0.06)]
+    for sx in (-1, 1): b.append(box(0.10, 0.30, 2.35, BR, T((sx * (RW / 2 - 0.05), 0, 1.175))))
+    b.append(box(RW, 0.30, 0.10, BR, T((0, 0, 2.30))))
+    back = join(b, 'Receptor_Back')
+    return [ped, roof, back]
+
+BUILD = {('a', 'receptor'): receptor_a, ('b', 'receptor'): receptor_b, ('c', 'receptor'): receptor_c, ('a', 'mirror'): mirror_a, ('b', 'mirror'): mirror_b, ('c', 'mirror'): mirror_c, ('a', 'arch'): arch_a, ('b', 'arch'): arch_b, ('c', 'arch'): arch_c}
+GLB = {'mirror': 'Mirror', 'arch': 'Arch', 'receptor': 'Receptor'}
 
 def render(v, prop, objs):
     sc = bpy.context.scene
@@ -229,6 +281,10 @@ def render(v, prop, objs):
         pil.location = (-2.62, 0, 0); p2.location = (2.62, 0, 0); p2.scale = (-1, 1, 1)
         lin.location = (0, 0, 3.89); cr.location = (0, 0, 4.35)
         tgt = Vector((0, 0, 2.3)); dist = 11.0; lens = 40
+    elif prop == 'receptor':
+        ped, roof, back = objs
+        roof.location = (0, 0, 2.24); back.location = (0, 0.76, 0.005)
+        tgt = Vector((0, 0, 1.3)); dist = 6.0; lens = 45
     else:
         tgt = Vector((0, 0, 1.05)); dist = 4.3; lens = 50
     cam.data.lens = lens
