@@ -102,30 +102,29 @@ async function skinAll(K: EngineKit, root: TransformNode, v: PropsVariant): Prom
     }
     return km;
   };
-  /** The trial numeral pips were authored on the old 0.92-deep primitive pillar's south face (z -0.49); on the slimmer
-   *  skinned pillars they floated up to ~7 cm proud and shimmered. Re-seat each pip onto the new pillar's front face by a
-   *  ray along the group's +Z, sunk 5 mm so the two faces never sit coplanar. */
-  const seatPips = (grp: TransformNode, pillar: TransformNode, prefix: string): void => {
-    const ms = pillar.getChildMeshes(false).filter((m) => m.getTotalVertices() > 0);
+  /** Gate numeral pips (Paul's call, v8.0.16): they no longer sit on pillar or wall faces (at gate III the pillar stands
+   *  inside the courtyard wall and the bars z-fought on the wall face). Each side's numeral moves onto the FRONT face of
+   *  the skinned lintel, above its pillar: a ray along the group's +Z finds the lintel face, the bar sinks 1 cm and
+   *  stands ~5 cm proud (never flush), scaled to fit the lintel band, satin gold. No hit -> the pip is hidden. */
+  const seatPipsOnLintel = (grp: TransformNode, lintel: TransformNode, prefix: string, yLocal: number, hLocal: number): void => {
+    const ms = lintel.getChildMeshes(false).filter((m) => m.getTotalVertices() > 0);
     for (const m of ms) m.computeWorldMatrix(true);
     const W = grp.computeWorldMatrix(true);
     const inv = Matrix.Invert(W);
     for (const [n, node] of nodes) {
       if (!n.startsWith(prefix)) continue;
       const pip = node as AbstractMesh;
-      const o = Vector3.TransformCoordinates(new Vector3(pip.position.x, pip.position.y, -3), W);
+      const ext = pip.getBoundingInfo().boundingBox.extendSize;
+      const o = Vector3.TransformCoordinates(new Vector3(pip.position.x, yLocal, -4), W);
       const d = Vector3.TransformNormal(new Vector3(0, 0, 1), W).normalize();
-      const ray = new Ray(o, d, 6);
+      const ray = new Ray(o, d, 8);
       let best = Infinity;
       for (const m of ms) { const hit = ray.intersectsMesh(m as Mesh, false); if (hit.hit && hit.distance < best) best = hit.distance; }
-      // where the pillar stands inside a maze/courtyard wall (gate III), the old pips sat flush on the WALL face and z-fought
-      // with it: seat them on whichever visible surface the ray meets first within 1 m of the pillar axis
-      const wall = scene.pickWithRay(ray, (m) => m.isVisible && m.isEnabled() && !m.name.startsWith('Pip_') && !ms.includes(m) && m.getTotalVertices() > 0, false);
-      if (wall && wall.hit && wall.distance >= 2 && wall.distance < best) best = wall.distance;
-      if (!isFinite(best)) continue;
+      if (!isFinite(best)) { pip.isVisible = false; continue; }
       const faceLocalZ = Vector3.TransformCoordinates(o.add(d.scale(best)), inv).z;
-      const halfD = pip.getBoundingInfo().boundingBox.extendSize.z;
-      pip.position.z = faceLocalZ - halfD + 0.005;
+      pip.scaling.y = Math.min(1, hLocal / (ext.y * 2));
+      pip.position.y = yLocal;
+      pip.position.z = faceLocalZ - ext.z + 0.01;
     }
   };
   let seq = 0;
@@ -196,10 +195,14 @@ async function skinAll(K: EngineKit, root: TransformNode, v: PropsVariant): Prom
         const pr = place(c, 'Arch_Pillar', grp, pil.position.x, bottom, pil.position.z, side, h / PROP_DESIGN.pillarH, 1, undefined, ARCH_GLOW_MUL);
         if (pr) {
           hide(`ArchPillar_${g}_${side}`); hide(`ArchCap_${g}_${side}`);
-          seatPips(grp, pr, `Pip_${g}_${side}_`);
         }
       }
-      if (place(c, 'Arch_Lintel', grp, lintel.position.x, lyBottom, lintel.position.z, lw / PROP_DESIGN.lintelW, 1, 1, undefined, ARCH_GLOW_MUL)) hide('ArchLintel_' + g);
+      const lr = place(c, 'Arch_Lintel', grp, lintel.position.x, lyBottom, lintel.position.z, lw / PROP_DESIGN.lintelW, 1, 1, undefined, ARCH_GLOW_MUL);
+      if (lr) {
+        hide('ArchLintel_' + g);
+        // numeral band: lower part of the lintel (A base slab 0..0.30, B/C log ~0..0.46), measured from the lintel bottom
+        for (const side of [-1, 1]) seatPipsOnLintel(grp, lr, `Pip_${g}_${side}_`, lyBottom + 0.12, 0.2);
+      }
       for (const [n2, cr] of nodes) {
         if (!n2.startsWith('OrbCradle_') || cr.parent !== grp) continue;
         const cm = cr as AbstractMesh;
