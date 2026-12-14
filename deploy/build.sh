@@ -46,6 +46,10 @@ web = h.replace('<script type="module" src="main.js"></script>', '<script type="
 names = ['day', 'night', 'shade']
 b64 = {n: base64.b64encode(open(d + 'audio/' + n + '.mp3', 'rb').read()).decode() for n in names}
 foto64 = base64.b64encode(open(d + 'assets/foto.glb', 'rb').read()).decode()
+# v8.0.15: Style A puzzle-kit skins ship live (src/v7/prop-skins.ts loads /assets/props/a/<Prop>.glb); small, inlined here
+import os as _os
+props64 = {'/assets/props/a/' + n: base64.b64encode(open(d + 'assets/props/a/' + n, 'rb').read()).decode() for n in sorted(_os.listdir(d + 'assets/props/a')) if n.endswith('.glb')}
+print('live props glbs', sorted(props64))
 emb = (
     '<script>window.LUMEN_AUDIO={'
     + ','.join('%s:"data:audio/mpeg;base64,%s"' % (n, b64[n]) for n in names)
@@ -55,7 +59,8 @@ open(out + 'lumen-standalone.html', 'w').write(
     h.replace('<script type="module" src="main.js"></script>', emb + '<script type="module">' + js + '</script>')
 )
 
-worker = "const HTML = " + json.dumps(web) + """;
+worker = "const HTML = " + json.dumps(web) + ";\nconst PROPS = " + json.dumps(props64) + """;
+const PROPS_BYTES = {};
 export default { async fetch(request, env) { const u = new URL(request.url);
   const A = { '/audio/day.mp3': env.AUDIO_DAY, '/audio/night.mp3': env.AUDIO_NIGHT, '/audio/shade.mp3': env.AUDIO_SHADE }[u.pathname];
   if (A) return A.fetch(request);
@@ -76,6 +81,7 @@ export default { async fetch(request, env) { const u = new URL(request.url);
     'lumen-foliage.glb': 'ASSET_NATURE', 'lumen-village.glb': 'ASSET_WORLD', 'lumen-mystic.glb': 'ASSET_WORLD' };
   if (u.pathname.startsWith('/assets/vines/')) return env.ASSET_FOREST.fetch(request);
   if (u.pathname.startsWith('/assets/packs/')) { const b = AP[u.pathname.slice(14)]; if (b) return env[b].fetch(request); return env.ASSET_V7.fetch(request); }
+  if (PROPS[u.pathname]) { let by = PROPS_BYTES[u.pathname]; if (!by) { const s = atob(PROPS[u.pathname]); by = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) by[i] = s.charCodeAt(i); PROPS_BYTES[u.pathname] = by; } return new Response(by, { headers: { 'content-type': 'model/gltf-binary', 'cache-control': 'public, max-age=300' } }); }
   if (u.pathname !== '/' && u.pathname !== '/index.html') return Response.redirect(u.origin + '/', 302);
   return new Response(HTML, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=300' } }); } };
 """
