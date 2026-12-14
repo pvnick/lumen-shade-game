@@ -871,6 +871,22 @@ export function createPuzzleSystem(
 
   // Preview-only ?props=a|b|c visual skins (no-op by default and in release builds; colliders/logic untouched)
   applyPropSkins(K, group);
+  // Preview-only QA hook (Sentinel v8.0.17): ?propstest=mirror steps every mirror to its next yaw every 1.5 s (the gimbal
+  // eases between angles, so the heads sweep continuously); ?propstest=shutter flips every shutter's switch every 4 s.
+  // Release builds fold __LUMEN_PREVIEW__ to false and drop this block; with no flag nothing here runs.
+  if (__LUMEN_PREVIEW__ && typeof location !== 'undefined') {
+    const pt = new URLSearchParams(location.search).get('propstest');
+    if (pt === 'mirror' || pt === 'shutter') {
+      let acc = 0;
+      K.scene.onBeforeRenderObservable.add(() => {
+        acc += K.scene.getEngine().getDeltaTime() / 1000;
+        if (acc < (pt === 'mirror' ? 1.5 : 4)) return;
+        acc = 0;
+        if (pt === 'mirror') for (const m of mirrors) m.angleIdx = (m.angleIdx + 1) % m.spec.yawAngles.length;
+        else for (const sh of shutters) w.sw[sh.spec.swIdx] = w.sw[sh.spec.swIdx] ? 0 : 1;
+      });
+    }
+  }
 
   let sparkAcc = 0;
 
