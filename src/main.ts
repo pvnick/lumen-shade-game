@@ -41,7 +41,7 @@ import { PSys, createShadeCreepPoints, createLampBeacon } from './engine/particl
 import { createShadeTendrils } from './engine/tendrils.js';
 import { AssetLib } from './engine/assets.js';
 import { loadFoto, buildPrimitiveFoto, type FotoController } from './engine/foto.js';
-import { createLightingEngine } from './engine/lighting.js';
+import { createLightingEngine, OCC_STRIDE, packOccluders } from './engine/lighting.js';
 import { createPhysicsEngine, STEP } from './engine/physics.js';
 import { createEngineKit } from './engine/kit.js';
 
@@ -282,7 +282,7 @@ const lighting = createLightingEngine(
   () => lamps,
   () => activeTerrain
 );
-const { sunDir, sunUp, sunExposure, nearLamp: nearLampBase, collectRayOcc, transmitList } = lighting;
+const { sunDir, sunUp, sunExposure, nearLamp: nearLampBase, collectRayOcc, transmitList, transmitPacked } = lighting;
 // Live gameplay lamp check honours the Feel Tuner's lamp safe radius (baseline multiplier 1 = unchanged).
 function nearLamp(p: Vector3): LampEntry | null {
   const k = TUNE.lampSafeRadiusMul;
@@ -3188,6 +3188,8 @@ function syncGroundShadeField(forceUpload = false): void {
     _fieldCloudsSoon.push({ mx: ox + fPose.p[0], my: fPose.p[1], mz: oz + fPose.p[2], r });
   }
 
+  _fieldOccBuf = packOccluders(_fieldOcc, _fieldOccBuf);
+  _fieldOccN = _fieldOcc.length;
   _gsTer = activeTerrain;
   _gsPy = py;
   _gsUpK = smooth(0.04, 0.14, sunDir.y);
@@ -3200,6 +3202,8 @@ function syncGroundShadeField(forceUpload = false): void {
 // inputs instead of a fresh closure each frame, and sqrt instead of Math.hypot (which boxes its result): this loop was the largest
 // source of per-frame garbage (~0.5 MB a frame), and the GC pauses it caused are the periodic early-run dips.
 let _gsTer: any = null;
+let _fieldOccBuf: Float64Array = new Float64Array(OCC_STRIDE * 64);
+let _fieldOccN = 0;
 let _gsPy = 0;
 let _gsUpK = 0;
 let _gsShDx = 0;
@@ -3207,7 +3211,7 @@ let _gsShDz = 0;
 function sampleGroundShadeCell(wx: number, wz: number, out: [number, number, number?]): void {
   const gy = _gsTer ? _gsTer.groundAt(wx, wz) : _gsPy;
   // Live real shadow from trees, bushes, rocks, walls, shutters, and clouds
-  const tr = _fieldOcc.length ? transmitList(wx, gy + 0.35, wz, _fieldOcc) : 1;
+  const tr = _fieldOccN ? transmitPacked(wx, gy + 0.35, wz, _fieldOccBuf, _fieldOccN) : 1;
   let objShade = 1 - tr * _gsUpK;
 
   // Smooth soft-edged cloud shadow coverage (live + 2.0 s ahead, exact height above local terrain)
