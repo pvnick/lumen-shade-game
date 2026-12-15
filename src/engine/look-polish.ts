@@ -139,4 +139,6 @@ export function applyLookPolish(
   mat.zOffset = -2;
   mat.backFaceCulling = false;
   mesh.material = mat;
+  // warm-up: compile now (load time) instead of on the first frame the patches enter the view
+  mat.forceCompilation(mesh);
 }
