@@ -3084,9 +3084,12 @@ function animate(dt: number): void {
   // squash on landing, stretch on take-off (volume-preserving-ish); celebration punch unchanged
   const sq = physics.landSq * ss;
   const st = Math.sin(physics.jumpSt * Math.PI * 0.5) * ss;
+  // The +1e-4 on y keeps Foto's scale always (invisibly) non-uniform. Babylon compiles a separate NONUNIFORMSCALING shader
+  // variant for Foto, his halo and his shadow caster the first time he squashes or stretches; that first jump / landing
+  // used to stall a frame for 4 shader links ("froze for a split second" right after the start). Normals are identical.
   player.scaling.set(
     1 + 0.14 * sq - 0.07 * st - celPunch * 0.6,
-    1 - 0.22 * sq + 0.15 * st + celPunch,
+    1 - 0.22 * sq + 0.15 * st + celPunch + 1e-4,
     1 + 0.14 * sq - 0.07 * st - celPunch * 0.6
   );
 
