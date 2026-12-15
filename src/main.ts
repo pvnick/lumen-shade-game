@@ -495,6 +495,10 @@ const { P, findGround } = physics;
 // Foto (primitive fallback + async GLB)
 const fotoPrim = buildPrimitiveFoto(scene, texKit.glowTex, texKit.ringTex, (m, inc) => babylon.addShadowCaster(m, inc));
 const { player, primRoot, fotoMat, body, head, legs, tail, halo, pLight, lightRing, ringMat } = fotoPrim;
+// Foto's light follows the player node instead of being its child. Hiding Foto when he goes dark used to disable the light with him,
+// which dropped one light from every lit material and recompiled ~28 PBR shaders right at the death / rekindle (a multi-second
+// stall on first death). The light now stays enabled and goes to zero intensity while Foto is hidden, so the shaders never change.
+pLight.parent = null;
 ringMat.zOffset = -2;
 ringMat.zOffsetUnits = -2;
 const shadeTendrils = createShadeTendrils(scene);
@@ -2992,6 +2996,8 @@ function animate(dt: number): void {
 
   const playerVisible = state !== 'dead' || deadT < (W !== W0 ? 0.8 : foto ? 1.55 : 0.25);
   player.setEnabled(playerVisible);
+  pLight.position.set(player.position.x, player.position.y + 0.8, player.position.z);
+  if (!playerVisible) pLight.intensity = 0;
 
   // Light-state ground ring under Foto
   {
