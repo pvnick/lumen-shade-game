@@ -34,7 +34,7 @@ import {
 
 import { createBabylonContext, BLOOM_STR } from './engine/babylon.js';
 import { installLampNoShadow, setLampZoneSource } from './engine/lamp-noshadow.js';
-import { prepareLookPolish, setLook, cycleLook, lookStatus } from './engine/look-polish.js';
+import { applyLookPolish } from './engine/look-polish.js';
 import { createTextureKit } from './engine/textures.js';
 import { createMaterialKit, windTimeRef } from './engine/materials.js';
 import { createSkyDome } from './engine/sky.js';
@@ -1815,9 +1815,9 @@ function enterWorld(i: number, opts: { noCard?: boolean; short?: boolean } = {})
   music.setWorld(worldAudioId(w));
   updateSky();
   updateTouchVisibility();
-  // Preview-only ?look=a|b|c polish + K cycle (Level 1, prepared once at load, before the shader prep below)
-  if (__LUMEN_PREVIEW__ && targetIdx === 1)
-    prepareLookPolish(scene, w.group, w.lamps, TUNE.lampSafeRadiusMul, (x, z) => (w.terrain ? w.terrain.groundAt(x, z) : findGround(x, z, 1e6)));
+  // Level 1 look C polish (Paul's pick): applied once at load, before the shader prep below
+  if (targetIdx === 1)
+    applyLookPolish(scene, w.group, w.lamps, TUNE.lampSafeRadiusMul, (x, z) => (w.terrain ? w.terrain.groundAt(x, z) : findGround(x, z, 1e6)));
   // Kick off Babylon 9 async shader chunk preparation immediately so Frame 1 renders all PBR/Standard meshes
   try { scene.isReady(true); } catch {}
 }
@@ -3943,7 +3943,6 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyL' || (e.code === 'Escape' && isMenuOpen())) { toggleLevelMenu(); return; }
   if (e.code === 'Escape' && promptCtrl.state) { promptCtrl.dismiss(); return; }
   if (e.code === 'KeyQ') { setQuality(nextQuality(quality)); return; }
-  if (__LUMEN_PREVIEW__ && e.code === 'KeyK' && state === 'play') { cycleLook(); return; }
   if (e.code === 'KeyM') { music.toggleMute(); flashHint(music.muted ? 'Music off (M)' : 'Music on (M)', 1.5); return; }
   if (e.code === 'Minus' || e.code === 'NumpadSubtract') { music.setVolume(music.volume - 0.1); flashHint(`Music volume ${Math.round(music.volume * 100)}%`, 1.2); return; }
   if (e.code === 'Equal' || e.code === 'NumpadAdd') { music.setVolume(music.volume + 0.1); flashHint(`Music volume ${Math.round(music.volume * 100)}%`, 1.2); return; }
@@ -4156,7 +4155,6 @@ if (!STANDALONE) setTimeout(prefetchL1Packs, 0);
 
 // ---------------------------------------------------------------- window.__game API
 const gameApi: any = {
-  ...(__LUMEN_PREVIEW__ ? { lookStatus, setLook, cycleLook } : {}),
   music,
   intro: { debug: introDebug, preload: () => preloadState(), seenKey: INTRO_SEEN_KEY, seen: () => introSeen(), playing: () => isIntroPlaying(), holdsLoop: () => introHoldsLoop, pick: (q = '') => pickIntroVariant(new URLSearchParams(q)), prep: () => ({ ...introPrep, promise: undefined }) },
   sfx,
