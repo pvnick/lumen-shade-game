@@ -70,14 +70,11 @@ export function applyLookPolish(
   tint(byMat('MI_RoundTiles'), ROOF_LIFT, T.roof, 'mul');
   tint(byMat('MI_RoundTiles_cottageFix'), ROOF_LIFT, T.roof, 'mul');
 
-  // 3. Lighten the stone walls and boulders. The wall material is shared with Fence_Meadow_Cast, so the walls get a clone
-  // (made here at load, before frame 1; the lamp no-shadow plugin is registered globally so the clone carries it).
-  const walls = scene.meshes.filter((m) => /^MazeWalls_/.test(m.name) && m.material && inWorld(m));
-  if (walls.length && walls[0].material) {
-    const wm = walls[0].material.clone(walls[0].material.name + '_look') as PBRMaterial;
-    tint(wm, WALL_LIFT, T.wall, 'mul');
-    for (const m of walls) m.material = wm;
-  }
+  // 3. Lighten the stone walls and boulders. The maze-wall material is shared with the stone-footed meadow fence
+  // (Fence_Meadow_Cast), which lightens with it; a cloned material was tried and dropped because the clone made the
+  // near-camera wall blocks vanish (Dec 15 look-polish run 2). Its shadow bias is untouched (shadow-map side).
+  const wall = scene.meshes.find((m) => /^MazeWalls_/.test(m.name) && m.material && inWorld(m));
+  if (wall) tint(wall.material as PBRMaterial, WALL_LIFT, T.wall, 'mul');
   tint(byMat('Rocks'), ROCK_LIFT, T.rock, 'mul');
 
   // 1. Ground the ivory props: soft blob-AO under pillars, receptors, mirrors, shutters and gate ends.
