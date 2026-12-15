@@ -16,7 +16,7 @@ import { Color3 } from '@babylonjs/core/Maths/math.color';
 import type { Vector3 } from '@babylonjs/core/Maths/math.vector';
 
 /** Look C strengths: k = blend toward the palette target; ao = contact-shadow opacity; aoR = radius multiplier. */
-export const LOOK_C = { pole: 0.95, gate: 0.9, roof: 1.0, wall: 1.0, rock: 1.0, ao: 0.68, aoR: 1.8 } as const;
+export const LOOK_C = { pole: 0.95, gate: 0.9, roof: 1.0, wall: 1.0, rock: 1.0, ao: 0.92, aoR: 1.8 } as const;
 // Targets drawn from the Style A ivory props (m_hbd3t #E2CA9E, m_nfart #FFF4C4) under the dawn grade. The maze-wall
 // material is shared with the stone-footed Fence_Meadow_Cast, which lightens with it (its shadow bias is untouched;
 // a cloned wall material made near-camera wall blocks vanish).
@@ -103,7 +103,7 @@ export function applyLookPolish(
       const x = b.x + u * b.r, z = b.z + w * b.r;
       pos.push(x, groundAt(x, z) + 0.035, z);
       uv.push((u + 1) / 2, (w + 1) / 2);
-      col.push(0.14, 0.09, 0.13, T.ao); // soft plum, not black (Neon review)
+      col.push(0.1, 0.06, 0.09, T.ao); // deep plum, not black (Neon review); fix1: reads in the Courtyard wide view
       nrm.push(0, 1, 0);
     }
     idx.push(base, base + 2, base + 1, base, base + 3, base + 2);
@@ -122,9 +122,9 @@ export function applyLookPolish(
   const g = g2.createRadialGradient(64, 64, 0, 64, 64, 64);
   // dense core under the footprint, long soft falloff
   g.addColorStop(0, 'rgba(255,255,255,1)');
-  g.addColorStop(0.3, 'rgba(255,255,255,0.92)');
-  g.addColorStop(0.6, 'rgba(255,255,255,0.45)');
-  g.addColorStop(0.85, 'rgba(255,255,255,0.12)');
+  g.addColorStop(0.35, 'rgba(255,255,255,0.97)');
+  g.addColorStop(0.6, 'rgba(255,255,255,0.62)');
+  g.addColorStop(0.85, 'rgba(255,255,255,0.2)');
   g.addColorStop(1, 'rgba(255,255,255,0)');
   g2.fillStyle = g;
   g2.fillRect(0, 0, 128, 128);
