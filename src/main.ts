@@ -34,6 +34,7 @@ import {
 
 import { createBabylonContext, BLOOM_STR } from './engine/babylon.js';
 import { installLampNoShadow, setLampZoneSource } from './engine/lamp-noshadow.js';
+import { applyLookPolish, lookVariant, lookStatus } from './engine/look-polish.js';
 import { createTextureKit } from './engine/textures.js';
 import { createMaterialKit, windTimeRef } from './engine/materials.js';
 import { createSkyDome } from './engine/sky.js';
@@ -1814,6 +1815,9 @@ function enterWorld(i: number, opts: { noCard?: boolean; short?: boolean } = {})
   music.setWorld(worldAudioId(w));
   updateSky();
   updateTouchVisibility();
+  // Preview-only ?look=a|b|c polish (Level 1, applied once at load, before the shader prep below)
+  if (targetIdx === 1 && lookVariant())
+    applyLookPolish(scene, w.group, w.lamps, TUNE.lampSafeRadiusMul, (x, z) => (w.terrain ? w.terrain.groundAt(x, z) : findGround(x, z, 1e6)));
   // Kick off Babylon 9 async shader chunk preparation immediately so Frame 1 renders all PBR/Standard meshes
   try { scene.isReady(true); } catch {}
 }
@@ -4151,6 +4155,7 @@ if (!STANDALONE) setTimeout(prefetchL1Packs, 0);
 
 // ---------------------------------------------------------------- window.__game API
 const gameApi: any = {
+  lookStatus,
   music,
   intro: { debug: introDebug, preload: () => preloadState(), seenKey: INTRO_SEEN_KEY, seen: () => introSeen(), playing: () => isIntroPlaying(), holdsLoop: () => introHoldsLoop, pick: (q = '') => pickIntroVariant(new URLSearchParams(q)), prep: () => ({ ...introPrep, promise: undefined }) },
   sfx,
