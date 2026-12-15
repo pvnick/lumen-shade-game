@@ -302,6 +302,23 @@ export function createBabylonContext(canvas: HTMLCanvasElement, initialQuality: 
     pxScale.value = (window.innerHeight * pr) / (2 * Math.tan(camera.fov / 2));
   }
 
+  // Smooth-dips fix (v8.0.22): the exposure setter notifies onUpdateParameters, which marks EVERY
+  // material's sub-meshes dirty, so each frame re-ran define/effect preparation for all meshes
+  // (~15 ms CPU/frame while the Anti-Sun grade animates exposure = the recurring 20 fps bands).
+  // Exposure is a plain uniform (bound every frame in bind()); only its "!== 1" EXPOSURE define
+  // matters to effects, so write the value quietly and notify only when that define would flip.
+  function setExposureQuiet(cfg: ImageProcessingConfiguration, v: number): void {
+    const cur = cfg.exposure;
+    if (cur === v) return;
+    if ((cur !== 1) === (v !== 1)) {
+      (cfg as unknown as { _exposure: number })._exposure = v;
+      // Mirror the one value-carrying observer: DefaultRenderingPipeline copies exposure into the
+      // bloom highlight-extract threshold on every onUpdateParameters.
+      const ds = (pipeline as unknown as { bloom?: { _downscale?: { _exposure: number } } } | null)?.bloom?._downscale;
+      if (ds && cfg === scene.imageProcessingConfiguration) ds._exposure = v;
+    } else cfg.exposure = v;
+  }
+
   function syncGrading(): void {
     const dark = clamp(gradeUniforms.uDark, 0, 1);
     const desat = clamp(gradeUniforms.uDesat, 0, 0.85);
@@ -342,7 +359,10 @@ export function createBabylonContext(canvas: HTMLCanvasElement, initialQuality: 
     scene.environmentIntensity = lerp(0.22, 0.12, anti);
 
     const ip = pipeline ? pipeline.imageProcessing : imgCfg;
-    ip.exposure = baseExposure - anti * 0.14 - dark * 0.12 + (lk > 0 ? LOOK_GRADE.exposure * lk : 0);
+    setExposureQuiet(
+      pipeline ? pipeline.imageProcessing.imageProcessingConfiguration : imgCfg,
+      baseExposure - anti * 0.14 - dark * 0.12 + (lk > 0 ? LOOK_GRADE.exposure * lk : 0)
+    );
     ip.vignetteEnabled = true;
     ip.vignetteWeight = 1.1 + dark * 3.0 + anti * 0.8;
     ip.vignetteColor.set(
