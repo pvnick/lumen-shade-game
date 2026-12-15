@@ -22,15 +22,18 @@ export function lookVariant(): LookVariant | null {
 
 /** k = blend toward the target palette; ao = contact blob opacity; aoR = blob radius multiplier. */
 export const LOOK_TUNE: Record<LookVariant, { pole: number; gate: number; roof: number; wall: number; rock: number; ao: number; aoR: number }> = {
-  a: { pole: 0.22, gate: 0.2, roof: 0.18, wall: 0.18, rock: 0.15, ao: 0.26, aoR: 1.0 },
-  b: { pole: 0.42, gate: 0.38, roof: 0.34, wall: 0.34, rock: 0.28, ao: 0.4, aoR: 1.15 },
-  c: { pole: 0.62, gate: 0.55, roof: 0.5, wall: 0.5, rock: 0.42, ao: 0.55, aoR: 1.3 },
+  a: { pole: 0.3, gate: 0.28, roof: 0.35, wall: 0.3, rock: 0.3, ao: 0.3, aoR: 1.3 },
+  b: { pole: 0.6, gate: 0.56, roof: 0.65, wall: 0.6, rock: 0.6, ao: 0.48, aoR: 1.5 },
+  c: { pole: 0.95, gate: 0.9, roof: 1.0, wall: 1.0, rock: 1.0, ao: 0.68, aoR: 1.75 },
 };
 // Targets drawn from the Style A ivory props (m_hbd3t #E2CA9E, m_nfart #FFF4C4) under the dawn grade.
+// Neon review (Dec 15): v1 strengths were indistinct at sheet size (near-black textures barely move under small multipliers),
+// so the dark-wood / bar lift goes up to ~3.7x and walls/boulders shift toward pastel cream-stone.
 const POLE_TARGET = Color3.FromHexString('#9A8A78'); // warm taupe for flat dark iron
-const LIFT_WARM = new Color3(1.55, 1.42, 1.25); // multiplier target for textured / vertex-coloured dark wood, bars, tiles
-const WALL_LIFT = new Color3(1.32, 1.27, 1.16);
-const ROCK_LIFT = new Color3(1.18, 1.14, 1.04);
+const LIFT_WARM = new Color3(4.0, 3.6, 3.1); // multiplier target for near-black textured / vertex-coloured wood and bars
+const ROOF_LIFT = new Color3(1.6, 1.45, 1.3);
+const WALL_LIFT = new Color3(1.5, 1.7, 1.75); // lifts the maroon maze stone and pulls it toward cream
+const ROCK_LIFT = new Color3(1.35, 1.33, 1.2);
 
 export const lookStatus = { variant: '' as string, tinted: [] as string[], blobs: 0, maskedByLamp: 0 };
 const done = new WeakSet<object>();
@@ -64,8 +67,8 @@ export function applyLookPolish(
   tint(byMat('Wood_Dark'), LIFT_WARM, T.pole, 'mul');
   tint(byMat('Gate_Pasture_mat'), LIFT_WARM, T.gate, 'mul');
   tint(byMat('Gate_Sluice_mat'), LIFT_WARM, T.gate, 'mul');
-  tint(byMat('MI_RoundTiles'), LIFT_WARM, T.roof, 'mul');
-  tint(byMat('MI_RoundTiles_cottageFix'), LIFT_WARM, T.roof, 'mul');
+  tint(byMat('MI_RoundTiles'), ROOF_LIFT, T.roof, 'mul');
+  tint(byMat('MI_RoundTiles_cottageFix'), ROOF_LIFT, T.roof, 'mul');
 
   // 3. Lighten the stone walls and boulders. The wall material is shared with Fence_Meadow_Cast, so the walls get a clone
   // (made here at load, before frame 1; the lamp no-shadow plugin is registered globally so the clone carries it).
