@@ -79,7 +79,7 @@ try {
           return cs.display === 'none' || cs.visibility === 'hidden' || b.width === 0 ? null : { x: b.left, y: b.top, r: b.right, b: b.bottom, text: (e.textContent || '').slice(0, 80) }; };
         return { ver: box('ver'), qual: box('qual'), tRestart: box('tRestart'), tQual: box('tQual') };
       });
-      if (!r.tray.ver || !/v\d+\.\d+\.\d+ · \w+/.test(r.tray.ver.text)) r.fails.push(`tray does not show the build stamp (${JSON.stringify(r.tray.ver)})`);
+      if (!r.tray.ver || !/v\d+\.\d+\.\d+(-[\w.]+)? · \w+/.test(r.tray.ver.text)) r.fails.push(`tray does not show the build stamp (${JSON.stringify(r.tray.ver)})`);
       else if (r.tray.ver.r > v.width || r.tray.ver.b > v.height) r.fails.push('tray stamp off-screen');
       if (!r.tray.tRestart || !r.tray.tQual) r.fails.push('tray lacks Restart / Gfx');
       await page.touchscreen.tap(more.x, more.y);
