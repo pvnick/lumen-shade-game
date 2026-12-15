@@ -3188,40 +3188,57 @@ function syncGroundShadeField(forceUpload = false): void {
     _fieldCloudsSoon.push({ mx: ox + fPose.p[0], my: fPose.p[1], mz: oz + fPose.p[2], r });
   }
 
-  const ter = activeTerrain;
-  const upK = smooth(0.04, 0.14, sunDir.y);
-  v7EvilTint.updateField(px, pz, (wx: number, wz: number, out: [number, number, number?]) => {
-    const gy = ter ? ter.groundAt(wx, wz) : py;
-    // Live real shadow from trees, bushes, rocks, walls, shutters, and clouds
-    const tr = _fieldOcc.length ? transmitList(wx, gy + 0.35, wz, _fieldOcc) : 1;
-    let objShade = 1 - tr * upK;
+  _gsTer = activeTerrain;
+  _gsPy = py;
+  _gsUpK = smooth(0.04, 0.14, sunDir.y);
+  _gsShDx = shDx;
+  _gsShDz = shDz;
+  v7EvilTint.updateField(px, pz, sampleGroundShadeCell);
+}
 
-    // Smooth soft-edged cloud shadow coverage (live + 2.0 s ahead, exact height above local terrain)
-    let cNow = 0;
-    for (let k = 0; k < _fieldCloudsNow.length; k++) {
-      const c = _fieldCloudsNow[k];
-      const h = Math.max(0, c.my - gy);
-      const d = Math.hypot(wx - (c.mx + shDx * h), wz - (c.mz + shDz * h));
-      if (d < c.r) {
-        const s = 1 - smooth(c.r * 0.56, c.r, d);
-        if (s > cNow) cNow = s;
-      }
+// Per-cell sampler for the 36 x 36 ground shade field, run every frame (1296 cells). A module-level function with module-level
+// inputs instead of a fresh closure each frame, and sqrt instead of Math.hypot (which boxes its result): this loop was the largest
+// source of per-frame garbage (~0.5 MB a frame), and the GC pauses it caused are the periodic early-run dips.
+let _gsTer: any = null;
+let _gsPy = 0;
+let _gsUpK = 0;
+let _gsShDx = 0;
+let _gsShDz = 0;
+function sampleGroundShadeCell(wx: number, wz: number, out: [number, number, number?]): void {
+  const gy = _gsTer ? _gsTer.groundAt(wx, wz) : _gsPy;
+  // Live real shadow from trees, bushes, rocks, walls, shutters, and clouds
+  const tr = _fieldOcc.length ? transmitList(wx, gy + 0.35, wz, _fieldOcc) : 1;
+  let objShade = 1 - tr * _gsUpK;
+
+  // Smooth soft-edged cloud shadow coverage (live + 2.0 s ahead, exact height above local terrain)
+  let cNow = 0;
+  for (let k = 0; k < _fieldCloudsNow.length; k++) {
+    const c = _fieldCloudsNow[k];
+    const h = Math.max(0, c.my - gy);
+    const ax = wx - (c.mx + _gsShDx * h);
+    const az = wz - (c.mz + _gsShDz * h);
+    const d = Math.sqrt(ax * ax + az * az);
+    if (d < c.r) {
+      const s = 1 - smooth(c.r * 0.56, c.r, d);
+      if (s > cNow) cNow = s;
     }
-    let cSoon = 0;
-    for (let k = 0; k < _fieldCloudsSoon.length; k++) {
-      const c = _fieldCloudsSoon[k];
-      const h = Math.max(0, c.my - gy);
-      const d = Math.hypot(wx - (c.mx + shDx * h), wz - (c.mz + shDz * h));
-      if (d < c.r) {
-        const s = 1 - smooth(c.r * 0.56, c.r, d);
-        if (s > cSoon) cSoon = s;
-      }
+  }
+  let cSoon = 0;
+  for (let k = 0; k < _fieldCloudsSoon.length; k++) {
+    const c = _fieldCloudsSoon[k];
+    const h = Math.max(0, c.my - gy);
+    const ax = wx - (c.mx + _gsShDx * h);
+    const az = wz - (c.mz + _gsShDz * h);
+    const d = Math.sqrt(ax * ax + az * az);
+    if (d < c.r) {
+      const s = 1 - smooth(c.r * 0.56, c.r, d);
+      if (s > cSoon) cSoon = s;
     }
-    if (cNow > objShade) objShade = cNow;
-    out[0] = objShade;
-    out[1] = Math.max(cSoon, objShade);
-    out[2] = cNow;
-  });
+  }
+  if (cNow > objShade) objShade = cNow;
+  out[0] = objShade;
+  out[1] = Math.max(cSoon, objShade);
+  out[2] = cNow;
 }
 
 function update(dt: number): void {
