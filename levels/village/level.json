@@ -861,7 +861,9 @@
      "sw": 4,
      "kind": "set",
      "v": 1,
-     "label": "Aim the greenhouse mirror"
+     "label": "Aim the greenhouse mirror",
+     "dur": 1.8,
+     "needsSun": true
     }
    },
    {
@@ -881,14 +883,16 @@
    {
     "name": "root_mirror",
     "at": [
-     9.4,
-     206.0
+     4.8,
+     208.0
     ],
     "act": {
      "sw": 1,
      "kind": "set",
      "v": 1,
-     "label": "Turn the bell-tower mirror"
+     "label": "Turn the bell-tower mirror",
+     "dur": 1.8,
+     "needsSun": true
     }
    },
    {
@@ -1577,12 +1581,12 @@
      "id": "root_mirror",
      "name": "Bell-Tower Mirror",
      "polarity": "sun",
-     "lx": 10.4,
-     "lz": 204.6,
+     "lx": 5.6,
+     "lz": 207.2,
      "yawAngles": [
       0.6,
       -1.9,
-      -0.8393996637734167
+      -0.5984188934785365
      ],
      "initialIdx": 0,
      "solutionIdx": 2,

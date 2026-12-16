@@ -155,6 +155,10 @@ export interface NavAct {
   v?: number;
   n?: number;
   label?: string;
+  /** seconds the act takes (default 0.6); a mirror needs a turn per position */
+  dur?: number;
+  /** the act only works while sun is on this spot (a Sun-Prism mirror throws a beam only in sun: puzzles.ts sunHere > 0.35) */
+  needsSun?: boolean;
 }
 
 export interface NavNode {

@@ -97,7 +97,7 @@ for m in tr['mirrors']:
 # P4 Bell-tower sundial: the mirror stands at the tower's north-west foot (in the spire's sweeping shadow for part of
 # every cycle, and the game's mirror only throws a beam while sun is on it), aimed at the sun seal beside the Row Lamp;
 # the seal's conduit runs up the lane to the sun-sealed Root Door.
-P4M, P4R = (10.4, 204.6), (2.6, 211.6)
+P4M, P4R = (5.6, 207.2), (2.6, 211.6)
 for r in tr['receptors']:
   r.update({'lx': P4R[0], 'lz': P4R[1], 'conduitPoints': [[P4R[0], P4R[1]], [P4R[0], 277.8], [1.3, 277.8], [0, 278.4]]})
 for m in tr['mirrors']:
@@ -134,9 +134,9 @@ anch += [{'name': 'cleat_south', 'at': [2.6, 133.5], 'act': {'sw': 2, 'kind': 't
          {'name': 'cleat_mid', 'at': [2.6, 150], 'act': {'sw': 2, 'kind': 'toggle', 'v': 1, 'label': 'Pull the awning rope back'}},
          {'name': 'cleat_north', 'at': [2.6, 162], 'act': {'sw': 3, 'kind': 'toggle', 'v': 1, 'label': 'Latch the market gate'}},
          {'name': 'mgate_s', 'at': [0, 163.5]}, {'name': 'mgate_n', 'at': [0, 168.5]}]
-anch += [{'name': 'gh_mirror', 'at': [11.2, 112.4], 'act': {'sw': 4, 'kind': 'set', 'v': 1, 'label': 'Aim the greenhouse mirror'}},
+anch += [{'name': 'gh_mirror', 'at': [11.2, 112.4], 'act': {'sw': 4, 'kind': 'set', 'v': 1, 'label': 'Aim the greenhouse mirror', 'dur': 1.8, 'needsSun': True}},
          {'name': 'ghgate_s', 'at': [0, 121.5]}, {'name': 'ghgate_n', 'at': [0, 126.5]}]
-anch += [{'name': 'root_mirror', 'at': [9.4, 206.0], 'act': {'sw': 1, 'kind': 'set', 'v': 1, 'label': 'Turn the bell-tower mirror'}},
+anch += [{'name': 'root_mirror', 'at': [4.8, 208.0], 'act': {'sw': 1, 'kind': 'set', 'v': 1, 'label': 'Turn the bell-tower mirror', 'dur': 1.8, 'needsSun': True}},
          {'name': 'rdoor_s', 'at': [0, 277.5]}, {'name': 'rdoor_n', 'at': [0, 281.5]}]
 lat = dict(n['lattice']); lat.update({'x': [-28, 28], 'z': [8, 302]})
 blk = [b for b in n['blockers'] if b['from'][1] < MEADOW_Z and 'cairn' not in b['note']]

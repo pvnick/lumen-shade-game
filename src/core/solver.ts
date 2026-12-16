@@ -209,6 +209,15 @@ function solveLevelAt(K: EngineKit, w: WorldInstance, opts: SolveOptions): Solve
     ? (x: number, y: number, z: number, t: number, sw: number[]) => v7Sample(x, y, z, t, sw).rate
     : (x: number, y: number, z: number, t: number, sw: number[]) => rate(sample(x, y, z, t, sw), t);
 
+  /** sun on a spot (0..1) the way the game's mirrors test it: day-time sun exposure, no lamp or beam light */
+  const sunAtAct = (x: number, y: number, z: number, t: number, sw: number[]): number => {
+    const tb = Math.round(wrap(t) * 2) / 2;
+    if (tb >= DAY) return 0;
+    syncSky(tb, sw, z);
+    p.set(x, y, z);
+    return K.sunExposure(p);
+  };
+
   const gateOK = (e: { gate?: (w: WorldInstance, sw: number[]) => boolean }, t: number, sw: number[], z: number) => {
     if (!e.gate) return true;
     const tb = Math.round(wrap(t) * 2) / 2;
@@ -418,8 +427,17 @@ function solveLevelAt(K: EngineKit, w: WorldInstance, opts: SolveOptions): Solve
         const sw = l.sw.slice();
         sw[a.sw] = nextVal;
         const P = nd.p;
-        const am = Math.min(100, l.m + rateAt(P[0], ndY, P[2], l.t, l.sw) * 0.6);
-        if (am > FLOOR) add(l.node, sw, l.t + 0.6, am, l, { type: 'act', label: a.label, sw: sw.slice() });
+        // optional act timing (additive: acts without dur/needsSun behave exactly as before, one 0.6 s step)
+        const dur = a.dur ?? 0.6;
+        let am = l.m;
+        let at = l.t;
+        for (let left = dur; left > 1e-9 && am > FLOOR; left -= 0.6) {
+          const dt = Math.min(0.6, left);
+          am = Math.min(100, am + rateAt(P[0], ndY, P[2], at, l.sw) * dt);
+          at += dt;
+        }
+        const sunOK = !a.needsSun || sunAtAct(P[0], ndY + 1.0, P[2], at, l.sw) > 0.35;
+        if (am > FLOOR && sunOK) add(l.node, sw, at, am, l, { type: 'act', label: a.label, sw: sw.slice() });
       }
     }
     if (allowWait && !nd.noWait) {

@@ -126,7 +126,7 @@ const Suns = z
   .strict();
 
 // ---------------------------------------------------------------- solver navigation + gates (everything that decides finishability)
-const NavAct = z.object({ sw: swIdx, kind: z.enum(['set', 'toggle']), v: int, label: z.string() }).strict();
+const NavAct = z.object({ sw: swIdx, kind: z.enum(['set', 'toggle']), v: int, label: z.string(), dur: num.optional(), needsSun: z.boolean().optional() }).strict();
 export const NavigationSchema = z
   .object({
     /** local (x, z) of the solver's start and goal nodes */
