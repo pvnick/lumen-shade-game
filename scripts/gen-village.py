@@ -22,7 +22,7 @@ t.update({'size': [t['size'][0], (nZ - 1) * res], 'nZ': nZ, 'mesh': False})
 heights = {'unit': H1['unit'], 'nX': nX, 'nZ': nZ, 'rows': rows}
 poly = [p for p in L1['bounds']['walkable'] if p[1] <= 56]
 east = [p for p in poly if p[0] > 0]; west = [p for p in poly if p[0] < 0]
-v['bounds'] = {'walkable': east + [[12, 66], [30, 66], [30, 330], [-30, 330], [-30, 66], [-12, 66]] + west[::-1], 'lips': L1['bounds']['lips']}
+v['bounds'] = {'walkable': east + [[12, 66], [30, 66], [30, 356], [-30, 356], [-30, 66], [-12, 66]] + west[::-1], 'lips': L1['bounds']['lips']}
 v['bounds']['walkable'] = [[-12, 0]] + [p for p in v['bounds']['walkable'] if p != [-12, 0]]
 # lamps: Courtyard (meadow) + the village's lit lamps (rest/rekindle points). The Hush Lamp is NOT a lamp (dressing only).
 v['lamps'] = [l for l in L1['lamps'] if l['z'] < MEADOW_Z] + [
@@ -31,8 +31,8 @@ v['lamps'] = [l for l in L1['lamps'] if l['z'] < MEADOW_Z] + [
   {'x': 0, 'z': 170, 'kind': 'post', 'name': 'Square Lamp'},
   {'x': 0, 'z': 205, 'kind': 'post', 'name': 'Row Lamp'},
   {'x': 0, 'z': 268, 'kind': 'post', 'name': 'Root Lamp'},
-  {'x': 0, 'z': 300, 'kind': 'shrine', 'name': 'Root Door', 'goal': True}]
-v['goal'] = {'x': 0, 'z': 300, 'r': 3.4}
+  {'x': 0, 'z': 348, 'kind': 'shrine', 'name': 'Root Door', 'goal': True}]
+v['goal'] = {'x': 0, 'z': 348, 'r': 3.4}
 v['colBoxes'] = [b for b in L1['colBoxes'] if b['z'] < MEADOW_Z]
 # greybox buildings: solid ground-snapped boxes (thatched cottages, greenhouse, market stalls, bell tower, mill, tree trunk)
 B = lambda i, x, z, w, h, d, s='stone': {'id': i, 'x': x, 'z': z, 'w': w, 'h': h, 'd': d, 'yaw': 0, 'occlude': True, 'surface': s}
@@ -43,7 +43,7 @@ v['groundBoxes'] = [
   # Weaver's Row: a 6 m lane between the tall east row-houses and the low west orchard wall. The east row shades the
   # lane while the sun is in the east; Foto waits at the Row Lamp for the sun to swing over (rushing it goes dark).
   B('rowHousesE', 16.5, 238, 27, 14, 48), B('orchardWallW', -16.5, 238, 27, 3.2, 48),
-  B('greatTreeTrunkW', -11, 292, 12, 26, 14, 'grass'), B('greatTreeTrunkE', 11, 292, 12, 26, 14, 'grass')]
+  B('greatTreeTrunkW', -11, 340, 12, 10, 14, 'grass'), B('greatTreeTrunkE', 11, 340, 12, 10, 14, 'grass')]
 # P2: the greenhouse is glass: it passes sun (no occlusion), so its mirror catches the light behind the panes
 for g in v['groundBoxes']:
   if g['id'] == 'greenhouse': g['occlude'] = False
@@ -53,6 +53,8 @@ v['zones'] = []
 v['interactables'] = []
 pg = next(m for m in L1['movers'] if m['id'] == 'pastureGate')
 DZ = 217.5
+P5C = (284, 300, 316)  # cloud z (their ground shade falls north of them; see findings)
+P5S = ((-14, 312), (14, 312))  # orchard seals
 root_gate = copy.deepcopy(pg); root_gate['id'] = 'rootDoor'; root_gate['motion']['trigger'] = {'sw': 1, 'on': 1, 'rest': 0}
 for k in root_gate['motion']['keys']: k['p'][2] += DZ
 # drifting cloud shade (the same cloud movers Level 1 uses, which the solver models). The sun stands low in the north,
@@ -76,16 +78,28 @@ SAIL = lambda i, z0, z1, ph, per=7, mode='pingpong': {'id': i, 'audioKind': 'clo
 AWN = lambda i, z, closed, opened, trig: {'id': i, 'motion': {'type': 'keys', 'period': 1, 'unit': 'f', 'mode': 'clamp',
   'trigger': trig, 'keys': [{'at': 0, 'p': [closed, 3.4, z]}, {'at': 1, 'p': [opened, 3.4, z]}]},
   'target': {'kind': 'wall', 'size': [6.5, 0.3, 13], 'occlude': True, 'color': 0xB8574A}}
+# P5 Cloud-Gap Orchard (north of the Root Door, z 282-330, under Act 5's figure-8 Anti-Sun, period 28). No lamp out here
+# (the 8-light cap): the Root Lamp behind and the Root Door shrine ahead are the only rings.
+# Teach: one cloud lane (C1) drifts across the orchard path on a 14 s beat; wait at the Root Door for its shade to pass
+# and cross in the sunlit gap. Twist: two counter-drifting lanes (C2, C3, half a beat apart) guard the two orchard seals
+# at the sides; each seal only takes in sunlight, so Foto threads the gaps sideways and back, and the Anti-Sun's
+# magenta surge each 28 s turn punishes lingering. Both seals open the Orchard Gate (z 328) to the great tree.
+# Cloud periods (14 s) divide the act period (28 s).
+ORCHARD_CLOUDS = [CL('orchardCloudC1', -22, 22, 9, P5C[0], 14, 0.0, 4), CL('orchardCloudC2', 22, -22, 9, P5C[1], 14, 0.25, 4),
+                  CL('orchardCloudC3', -22, 22, 9, P5C[2], 14, 0.75, 4)]
 v['movers'] = [pg, root_gate, SAIL('millSailA', 64, 73, 0.0), SAIL('millSailB', 94, 86, 0.5, 5, 'loop'),
   AWN('awningSouth', 142, 0, -7.5, {'sw': 2, 'on': 1, 'rest': 0}), AWN('awningNorth', 158, -7.5, 0, {'sw': 2, 'on': 1, 'rest': 0}),
-  CL('squareCloud', 16, -16, 30, 172, 26, 0.3, 10)]
+  CL('squareCloud', 16, -16, 30, 172, 26, 0.3, 10)] + ORCHARD_CLOUDS
 mkg = copy.deepcopy(pg); mkg['id'] = 'marketGate'; mkg['motion']['trigger'] = {'sw': 3, 'on': 1, 'rest': 0}
 for k in mkg['motion']['keys']: k['p'][2] = 166
 v['movers'].append(mkg)
 ghg = copy.deepcopy(pg); ghg['id'] = 'greenhouseGate'; ghg['motion']['trigger'] = {'sw': 4, 'on': 1, 'rest': 0}
 for k in ghg['motion']['keys']: k['p'][2] = 124
 v['movers'].append(ghg)
-v['switches'] = [L1['switches'][0], {'sw': 1, 'name': 'Bell-Tower Beam (Root Door)'}, {'sw': 2, 'name': 'Market Awning Pulley'}, {'sw': 3, 'name': 'Market Gate Latch'}, {'sw': 4, 'name': 'Greenhouse Mirror'}]
+org = copy.deepcopy(pg); org['id'] = 'orchardGate'; org['motion']['trigger'] = {'allSw': [5, 6], 'on': 1, 'rest': 0}
+for k in org['motion']['keys']: k['p'][2] = 328
+v['movers'].append(org)
+v['switches'] = [L1['switches'][0], {'sw': 1, 'name': 'Bell-Tower Beam (Root Door)'}, {'sw': 2, 'name': 'Market Awning Pulley'}, {'sw': 3, 'name': 'Market Gate Latch'}, {'sw': 4, 'name': 'Greenhouse Mirror'}, {'sw': 5, 'name': 'West Orchard Seal'}, {'sw': 6, 'name': 'East Orchard Seal'}]
 t1 = copy.deepcopy(L1['trials'][0])
 tr = copy.deepcopy(t1)
 tr.update({'id': 'trial_root_door', 'trialNum': 2, 'name': 'The Root Door', 'logic': {'sets': [1], 'reads': [1], 'unlocks': 'rootDoor'}})
@@ -127,7 +141,15 @@ tm = {'id': 'trial_market_awnings', 'trialNum': 3, 'name': 'The Market Awnings',
                     'slideOffset': [0, -1.1, 0], 'leverLx': 2.6, 'leverLz': 150},
                    {'id': 'mk_cleat_n', 'name': 'Market Gate Cleat', 'swIdx': 3, 'lx': 3.4, 'lz': 162, 'w': 0.4, 'h': 1.2, 'd': 0.4,
                     'slideOffset': [0, -1.1, 0], 'leverLx': 2.6, 'leverLz': 162}]}
-v['trials'] = [t1, tr, tm, tg]
+# P5 trial: two sun seals (shutter components: lever + post) at the orchard's sides; both open the Orchard Gate
+to = {'id': 'trial_orchard_seals', 'trialNum': 5, 'name': 'The Cloud-Gap Orchard', 'logic': {'sets': [5, 6], 'reads': [5, 6], 'unlocks': 'orchardGate'},
+      'gate': {'id': 'orchardGate', 'trialNum': 5, 'name': 'Orchard Gate', 'lx': 0, 'lz': 328, 'width': 4.2, 'height': 3.1,
+               'orbs': [{'id': 'or_seal_w', 'polarity': 'sun', 'swIdx': 5}, {'id': 'or_seal_e', 'polarity': 'sun', 'swIdx': 6}]},
+      'shutters': [{'id': 'or_seal_w_post', 'name': 'West Orchard Seal', 'swIdx': 5, 'lx': P5S[0][0] - 0.8, 'lz': P5S[0][1], 'w': 0.4, 'h': 1.2, 'd': 0.4,
+                    'slideOffset': [0, -1.1, 0], 'leverLx': P5S[0][0], 'leverLz': P5S[0][1]},
+                   {'id': 'or_seal_e_post', 'name': 'East Orchard Seal', 'swIdx': 6, 'lx': P5S[1][0] + 0.8, 'lz': P5S[1][1], 'w': 0.4, 'h': 1.2, 'd': 0.4,
+                    'slideOffset': [0, -1.1, 0], 'leverLx': P5S[1][0], 'leverLz': P5S[1][1]}]}
+v['trials'] = [t1, tr, tm, tg, to]
 n = L1['navigation']
 anch = [a for a in n['anchors'] if a['at'][1] < MEADOW_Z + 8 and a['name'] != 'cairn']
 # rope levers toggle, exactly like the game's lever (src/v7/puzzles.ts shutter use(): sw = sw ? 0 : 1); two levers work one rope
@@ -139,9 +161,14 @@ anch += [{'name': 'gh_mirror', 'at': [11.2, 112.4], 'act': {'sw': 4, 'kind': 'se
          {'name': 'ghgate_s', 'at': [0, 121.5]}, {'name': 'ghgate_n', 'at': [0, 126.5]}]
 anch += [{'name': 'root_mirror', 'at': [4.8, 208.0], 'act': {'sw': 1, 'kind': 'set', 'v': 1, 'label': 'Turn the bell-tower mirror', 'dur': 1.8, 'needsSun': True}},
          {'name': 'rdoor_s', 'at': [0, 277.5]}, {'name': 'rdoor_n', 'at': [0, 281.5]}]
-lat = dict(n['lattice']); lat.update({'x': [-28, 28], 'z': [8, 302]})
+# orchard seals toggle like the game's lever, and only take in sunlight (needsSun) while Foto holds them (dur)
+anch += [{'name': 'seal_w', 'at': list(P5S[0]), 'act': {'sw': 5, 'kind': 'toggle', 'v': 1, 'label': 'Wake the west orchard seal', 'dur': 1.2, 'needsSun': True}},
+         {'name': 'seal_e', 'at': list(P5S[1]), 'act': {'sw': 6, 'kind': 'toggle', 'v': 1, 'label': 'Wake the east orchard seal', 'dur': 1.2, 'needsSun': True}},
+         {'name': 'ogate_s', 'at': [0, 325.5]}, {'name': 'ogate_n', 'at': [0, 330.5]}]
+lat = dict(n['lattice']); lat.update({'x': [-28, 28], 'z': [8, 350]})
 blk = [b for b in n['blockers'] if b['from'][1] < MEADOW_Z and 'cairn' not in b['note']]
 blk.append({'from': [-31, 279.5], 'to': [31, 279.5], 'radius': 0.9, 'note': 'root door line'})
+blk.append({'from': [-31, 328], 'to': [31, 328], 'radius': 0.9, 'note': 'orchard gate line'})
 # every gate's line is sealed in the nav graph (only the gate's own nav pair crosses it while it is open)
 blk.append({'from': [-31, 166], 'to': [31, 166], 'radius': 0.9, 'note': 'market gate line'})
 blk.append({'from': [-31, 124], 'to': [31, 124], 'radius': 0.9, 'note': 'greenhouse gate line'})
@@ -159,7 +186,7 @@ for g in v['groundBoxes']:
     else:
       a, b = [g['x'] + off, g['z'] - h], [g['x'] + off, g['z'] + h]
     blk.append({'from': a, 'to': b, 'radius': round(r0 + 0.6, 3), 'note': g['id'] + ('' if ns == 1 else '#' + str(k))})
-v['navigation'] = {'start': n['start'], 'goal': [0, 300], 'anchors': anch, 'lattice': lat, 'blockers': blk,
+v['navigation'] = {'start': n['start'], 'goal': [0, 348], 'anchors': anch, 'lattice': lat, 'blockers': blk,
                    'jumps': [j for j in n['jumps'] if j[0] in ('brook_s', 'log1_s')], 'links': []}
 g0 = copy.deepcopy(L1['gates'][0])
 v['gates'] = [g0, {'id': 'rootDoor', 'trial': 'trial_root_door', 'nav': ['rdoor_s', 'rdoor_n'], 'solverNeeds': [1], 'gameNeeds': [1],
@@ -167,9 +194,11 @@ v['gates'] = [g0, {'id': 'rootDoor', 'trial': 'trial_root_door', 'nav': ['rdoor_
               {'id': 'marketGate', 'trial': 'trial_market_awnings', 'nav': ['mgate_s', 'mgate_n'], 'solverNeeds': [3], 'gameNeeds': [3],
                'barrier': {'lz': 166, 'halfOpen': 2.1}},
               {'id': 'greenhouseGate', 'trial': 'trial_greenhouse', 'nav': ['ghgate_s', 'ghgate_n'], 'solverNeeds': [4], 'gameNeeds': [4],
-               'barrier': {'lz': 124, 'halfOpen': 2.1}}]
+               'barrier': {'lz': 124, 'halfOpen': 2.1}},
+              {'id': 'orchardGate', 'trial': 'trial_orchard_seals', 'nav': ['ogate_s', 'ogate_n'], 'solverNeeds': [5, 6], 'gameNeeds': [5, 6],
+               'barrier': {'lz': 328, 'halfOpen': 2.1}}]
 v['gateBarrier'] = dict(L1['gateBarrier']); v['gateBarrier']['halfWidth'] = 31
-v['rooms'] = [{'id': 'village', 'rect': [-32, 0, 32, 330], 'role': 'default', 'counterSunMode': 'full'}]
+v['rooms'] = [{'id': 'village', 'rect': [-32, 0, 32, 356], 'role': 'default', 'counterSunMode': 'full'}]
 v['events'] = []; v['triggers'] = []
 v['dressing'] = {'spawn': L1['dressing']['spawn'], 'lamps': [], 'acts': [], 'walls': [], 'zones': [], 'rooms': [], 'waterEdges': []}
 os.makedirs(os.path.join(root, 'levels/village'), exist_ok=True)

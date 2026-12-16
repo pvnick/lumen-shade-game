@@ -36,6 +36,14 @@
   {
    "sw": 4,
    "name": "Greenhouse Mirror"
+  },
+  {
+   "sw": 5,
+   "name": "West Orchard Seal"
+  },
+  {
+   "sw": 6,
+   "name": "East Orchard Seal"
   }
  ],
  "terrain": {
@@ -131,11 +139,11 @@
    ],
    [
     30,
-    330
+    356
    ],
    [
     -30,
-    330
+    356
    ],
    [
     -30,
@@ -214,7 +222,7 @@
   },
   {
    "x": 0,
-   "z": 300,
+   "z": 348,
    "kind": "shrine",
    "name": "Root Door",
    "goal": true
@@ -222,7 +230,7 @@
  ],
  "goal": {
   "x": 0,
-  "z": 300,
+  "z": 348,
   "r": 3.4
  },
  "colBoxes": [
@@ -345,9 +353,9 @@
   {
    "id": "greatTreeTrunkW",
    "x": -11,
-   "z": 292,
+   "z": 340,
    "w": 12,
-   "h": 26,
+   "h": 10,
    "d": 14,
    "yaw": 0,
    "occlude": true,
@@ -356,9 +364,9 @@
   {
    "id": "greatTreeTrunkE",
    "x": 11,
-   "z": 292,
+   "z": 340,
    "w": 12,
-   "h": 26,
+   "h": 10,
    "d": 14,
    "yaw": 0,
    "occlude": true,
@@ -642,6 +650,105 @@
    }
   },
   {
+   "id": "orchardCloudC1",
+   "audioKind": "cloud",
+   "telegraph": {
+    "lead": 2.75
+   },
+   "motion": {
+    "type": "path",
+    "points": [
+     [
+      -22,
+      9,
+      284
+     ],
+     [
+      22,
+      9,
+      284
+     ]
+    ],
+    "period": 14,
+    "phase": 0.0,
+    "mode": "pingpong",
+    "ease": "smooth"
+   },
+   "target": {
+    "kind": "cloud",
+    "r": 4,
+    "sy": 0.32,
+    "t": 0.08,
+    "puffs": 5
+   }
+  },
+  {
+   "id": "orchardCloudC2",
+   "audioKind": "cloud",
+   "telegraph": {
+    "lead": 2.75
+   },
+   "motion": {
+    "type": "path",
+    "points": [
+     [
+      22,
+      9,
+      300
+     ],
+     [
+      -22,
+      9,
+      300
+     ]
+    ],
+    "period": 14,
+    "phase": 0.25,
+    "mode": "pingpong",
+    "ease": "smooth"
+   },
+   "target": {
+    "kind": "cloud",
+    "r": 4,
+    "sy": 0.32,
+    "t": 0.08,
+    "puffs": 5
+   }
+  },
+  {
+   "id": "orchardCloudC3",
+   "audioKind": "cloud",
+   "telegraph": {
+    "lead": 2.75
+   },
+   "motion": {
+    "type": "path",
+    "points": [
+     [
+      -22,
+      9,
+      316
+     ],
+     [
+      22,
+      9,
+      316
+     ]
+    ],
+    "period": 14,
+    "phase": 0.75,
+    "mode": "pingpong",
+    "ease": "smooth"
+   },
+   "target": {
+    "kind": "cloud",
+    "r": 4,
+    "sy": 0.32,
+    "t": 0.08,
+    "puffs": 5
+   }
+  },
+  {
    "id": "marketGate",
    "motion": {
     "type": "keys",
@@ -724,6 +831,51 @@
     "occlude": false,
     "color": 9268818
    }
+  },
+  {
+   "id": "orchardGate",
+   "motion": {
+    "type": "keys",
+    "period": 1,
+    "unit": "f",
+    "mode": "clamp",
+    "trigger": {
+     "allSw": [
+      5,
+      6
+     ],
+     "on": 1,
+     "rest": 0
+    },
+    "keys": [
+     {
+      "at": 0,
+      "p": [
+       0,
+       1,
+       328
+      ]
+     },
+     {
+      "at": 1,
+      "p": [
+       0,
+       -6,
+       328
+      ]
+     }
+    ]
+   },
+   "target": {
+    "kind": "wall",
+    "size": [
+     4.2,
+     2.2,
+     0.6
+    ],
+    "occlude": false,
+    "color": 9268818
+   }
   }
  ],
  "navigation": {
@@ -733,7 +885,7 @@
   ],
   "goal": [
    0,
-   300
+   348
   ],
   "anchors": [
    {
@@ -908,6 +1060,50 @@
      0,
      281.5
     ]
+   },
+   {
+    "name": "seal_w",
+    "at": [
+     -14,
+     312
+    ],
+    "act": {
+     "sw": 5,
+     "kind": "toggle",
+     "v": 1,
+     "label": "Wake the west orchard seal",
+     "dur": 1.2,
+     "needsSun": true
+    }
+   },
+   {
+    "name": "seal_e",
+    "at": [
+     14,
+     312
+    ],
+    "act": {
+     "sw": 6,
+     "kind": "toggle",
+     "v": 1,
+     "label": "Wake the east orchard seal",
+     "dur": 1.2,
+     "needsSun": true
+    }
+   },
+   {
+    "name": "ogate_s",
+    "at": [
+     0,
+     325.5
+    ]
+   },
+   {
+    "name": "ogate_n",
+    "at": [
+     0,
+     330.5
+    ]
    }
   ],
   "lattice": {
@@ -917,7 +1113,7 @@
    ],
    "z": [
     8,
-    302
+    350
    ],
    "step": 4,
    "inBoundsPad": 0.8,
@@ -973,6 +1169,18 @@
     ],
     "radius": 0.9,
     "note": "root door line"
+   },
+   {
+    "from": [
+     -31,
+     328
+    ],
+    "to": [
+     31,
+     328
+    ],
+    "radius": 0.9,
+    "note": "orchard gate line"
    },
    {
     "from": [
@@ -1277,11 +1485,11 @@
    {
     "from": [
      -15.0,
-     287.0
+     335.0
     ],
     "to": [
      -15.0,
-     297.0
+     345.0
     ],
     "radius": 2.6,
     "note": "greatTreeTrunkW#0"
@@ -1289,11 +1497,11 @@
    {
     "from": [
      -11.0,
-     287.0
+     335.0
     ],
     "to": [
      -11.0,
-     297.0
+     345.0
     ],
     "radius": 2.6,
     "note": "greatTreeTrunkW#1"
@@ -1301,11 +1509,11 @@
    {
     "from": [
      -7.0,
-     287.0
+     335.0
     ],
     "to": [
      -7.0,
-     297.0
+     345.0
     ],
     "radius": 2.6,
     "note": "greatTreeTrunkW#2"
@@ -1313,11 +1521,11 @@
    {
     "from": [
      7.0,
-     287.0
+     335.0
     ],
     "to": [
      7.0,
-     297.0
+     345.0
     ],
     "radius": 2.6,
     "note": "greatTreeTrunkE#0"
@@ -1325,11 +1533,11 @@
    {
     "from": [
      11.0,
-     287.0
+     335.0
     ],
     "to": [
      11.0,
-     297.0
+     345.0
     ],
     "radius": 2.6,
     "note": "greatTreeTrunkE#1"
@@ -1337,11 +1545,11 @@
    {
     "from": [
      15.0,
-     287.0
+     335.0
     ],
     "to": [
      15.0,
-     297.0
+     345.0
     ],
     "radius": 2.6,
     "note": "greatTreeTrunkE#2"
@@ -1429,6 +1637,26 @@
    ],
    "barrier": {
     "lz": 124,
+    "halfOpen": 2.1
+   }
+  },
+  {
+   "id": "orchardGate",
+   "trial": "trial_orchard_seals",
+   "nav": [
+    "ogate_s",
+    "ogate_n"
+   ],
+   "solverNeeds": [
+    5,
+    6
+   ],
+   "gameNeeds": [
+    5,
+    6
+   ],
+   "barrier": {
+    "lz": 328,
     "halfOpen": 2.1
    }
   }
@@ -1757,6 +1985,79 @@
      "swIdx": 4
     }
    ]
+  },
+  {
+   "id": "trial_orchard_seals",
+   "trialNum": 5,
+   "name": "The Cloud-Gap Orchard",
+   "logic": {
+    "sets": [
+     5,
+     6
+    ],
+    "reads": [
+     5,
+     6
+    ],
+    "unlocks": "orchardGate"
+   },
+   "gate": {
+    "id": "orchardGate",
+    "trialNum": 5,
+    "name": "Orchard Gate",
+    "lx": 0,
+    "lz": 328,
+    "width": 4.2,
+    "height": 3.1,
+    "orbs": [
+     {
+      "id": "or_seal_w",
+      "polarity": "sun",
+      "swIdx": 5
+     },
+     {
+      "id": "or_seal_e",
+      "polarity": "sun",
+      "swIdx": 6
+     }
+    ]
+   },
+   "shutters": [
+    {
+     "id": "or_seal_w_post",
+     "name": "West Orchard Seal",
+     "swIdx": 5,
+     "lx": -14.8,
+     "lz": 312,
+     "w": 0.4,
+     "h": 1.2,
+     "d": 0.4,
+     "slideOffset": [
+      0,
+      -1.1,
+      0
+     ],
+     "leverLx": -14,
+     "leverLz": 312
+    },
+    {
+     "id": "or_seal_e_post",
+     "name": "East Orchard Seal",
+     "swIdx": 6,
+     "lx": 14.8,
+     "lz": 312,
+     "w": 0.4,
+     "h": 1.2,
+     "d": 0.4,
+     "slideOffset": [
+      0,
+      -1.1,
+      0
+     ],
+     "leverLx": 14,
+     "leverLz": 312
+    }
+   ]
   }
  ],
  "art": {
@@ -1843,7 +2144,7 @@
     -32,
     0,
     32,
-    330
+    356
    ],
    "role": "default",
    "counterSunMode": "full"
