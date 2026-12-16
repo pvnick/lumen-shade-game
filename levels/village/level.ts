@@ -20,7 +20,7 @@ export default defineLevel({
         { fromZ: 212, name: 'Act 4 Weavers Row, retrograde figure-8', orbit: { kind: 'binary', pattern: 'figure8', period: 30, direction: -1 } },
         { fromZ: 266, name: 'Act 5 Root Lamp', orbit: { kind: 'binary', pattern: 'eclipse', period: 36 } },
         { fromZ: 286, name: 'Act 6 cloud-gap orchard, figure-8 Anti-Sun', orbit: { kind: 'binary', pattern: 'figure8', period: 28, elevationDeg: 40 } },
-        { fromZ: 334, name: 'Act 7 great-tree roots', orbit: { kind: 'binary', pattern: 'eclipse', period: 36 } },
+        { fromZ: 316, name: 'Act 7 great-tree roots', orbit: { kind: 'binary', pattern: 'eclipse', period: 36 } },
       ],
     },
     antiSun: { preset: 'westernGaze', period: 20, elevationDeg: 20, swingDeg: 34, unlitLeg: 0.25 },
