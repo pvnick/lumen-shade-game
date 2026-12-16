@@ -61,7 +61,16 @@ export interface CustomOrbit extends OrbitCommon {
   mode?: OrbitMode;
 }
 
-export type OrbitParams = BinaryOrbit | SwingOrbit | PathOrbit | CustomOrbit;
+/**
+ * Per-act sky: a binary pair per act, chosen by Foto's local z (the act whose fromZ is the largest one <= z).
+ * Additive: levels without it keep their single orbit. Each act sets its own pattern (binary / figure8 / eclipse),
+ * period, centre path and direction (-1 = retrograde), so the Sun and the Anti-Sun dance differently per act.
+ */
+export interface ActsOrbit {
+  kind: 'acts';
+  acts: { fromZ: number; name?: string; orbit: BinaryOrbit | { preset: 'binaryAuto'; period: number } }[];
+}
+export type OrbitParams = BinaryOrbit | SwingOrbit | PathOrbit | CustomOrbit | ActsOrbit;
 
 /** Named presets (the behaviours levels used before orbit data existed). */
 export type OrbitPreset =
@@ -197,12 +206,34 @@ export interface CompiledOrbit {
   params: OrbitParams;
   /** engine keys motion (swing / path / custom) */
   motion: KeysMotion | null;
-  /** binary pair settings (binary) */
-  binary: { period: number; pattern: BinaryOrbit['pattern']; opts: BinaryOrbitOpts | null } | null;
+  /** binary pair settings (binary; for acts, the first act's) */
+  binary: CompiledBinary | null;
+  /** per-act binary pairs by local z (acts orbits only), sorted by fromZ */
+  acts?: { fromZ: number; name?: string; binary: CompiledBinary }[];
+}
+export type CompiledBinary = { period: number; pattern: BinaryOrbit['pattern']; opts: BinaryOrbitOpts | null };
+
+/** The binary pair in force at local z (acts orbits), else the orbit's own pair. */
+export function binaryAtZ(c: CompiledOrbit, lz: number): CompiledBinary | null {
+  if (!c.acts || !c.acts.length) return c.binary;
+  let b = c.acts[0].binary;
+  for (const a of c.acts) if (lz >= a.fromZ) b = a.binary;
+  return b;
 }
 
 export function compileOrbit(input: OrbitInput, custom: Record<string, CustomOrbitFn> = {}): CompiledOrbit {
   const o = expandOrbit(input);
+  if (o.kind === 'acts') {
+    const acts = o.acts
+      .map((a) => {
+        const c = compileOrbit(a.orbit as OrbitInput, custom);
+        if (!c.binary) throw new Error('acts orbit: every act must be a binary pair');
+        return { fromZ: a.fromZ, name: a.name, binary: c.binary };
+      })
+      .sort((a, b) => a.fromZ - b.fromZ);
+    if (!acts.length) throw new Error('acts orbit: needs at least one act');
+    return { params: o, motion: null, binary: acts[0].binary, acts };
+  }
   if (o.kind === 'binary') {
     const opts: BinaryOrbitOpts = {};
     if (o.azimuthDeg) opts.azimuthDeg = o.azimuthDeg;
@@ -299,7 +330,8 @@ export interface SkyPlace {
  */
 export function skyAt(ctx: SkyContext, t: number, progress: number, at?: SkyPlace): SkyAt {
   if (ctx.sun.binary) {
-    const b = ctx.sun.binary;
+    // acts: the pair in force where the place is (or at the valley progress, 254 m per unit, like the engine)
+    const b = binaryAtZ(ctx.sun, at ? at.lz : progress * 254)!;
     const pose = evalBinarySuns(t, ctx.day, b.period, ctx.startF, b.pattern, progress, b.opts);
     const sunEl = elOf(pose.sun);
     const antiDominant = at ? t < ctx.day && evalAntiWaveAt(pose, at.lx, at.lz) > at.threshold : pose.antiShade > 0.25;
@@ -331,8 +363,10 @@ export function skyAt(ctx: SkyContext, t: number, progress: number, at?: SkyPlac
 export function maxElevation(c: CompiledOrbit, day: number, startF: number): number {
   let best = -90;
   if (c.binary) {
-    for (const pr of [0, 0.5, 1]) {
-      for (let t = 0; t < day; t += 0.5) best = Math.max(best, elOf(evalBinarySuns(t, day, c.binary.period, startF, c.binary.pattern, pr, c.binary.opts).sun));
+    for (const b of c.acts ? c.acts.map((a) => a.binary) : [c.binary]) {
+      for (const pr of [0, 0.5, 1]) {
+        for (let t = 0; t < day; t += 0.5) best = Math.max(best, elOf(evalBinarySuns(t, day, b.period, startF, b.pattern, pr, b.opts).sun));
+      }
     }
     return best;
   }

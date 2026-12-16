@@ -2364,6 +2364,19 @@ export function attachV7(K: EngineKit, w: WorldInstance): any {
   const binaryOpts = (def.suns && def.suns.binaryOrbit) || null;
   let lastBinaryPose: ReturnType<typeof evalBinarySuns> | null = null;
 
+  // per-act sky (levels/*/level.ts orbits.sun.kind 'acts'): the pair in force at Foto's local z. Without acts, the single pair.
+  const binaryActs: { fromZ: number; period: number; pattern: 'binary' | 'figure8' | 'eclipse' | 'auto'; opts: any }[] | null =
+    (def.suns && def.suns.binaryActs) || null;
+  function binaryPoseAt(tw: number, startF: number) {
+    if (binaryActs) {
+      const lz = K.P && K.P.pos ? K.P.pos.z - OZ : 0;
+      let a = binaryActs[0];
+      for (const b of binaryActs) if (lz >= b.fromZ) a = b;
+      return evalBinarySuns(tw, w.day, a.period, startF, a.pattern, binaryProgress(), a.opts);
+    }
+    return evalBinarySuns(tw, w.day, binaryPeriod, startF, binaryPattern, binaryProgress(), binaryOpts);
+  }
+
   function binaryProgress(): number {
     const pz = K.P && K.P.pos ? K.P.pos.z : OZ;
     return clamp((pz - OZ) / 254, 0, 1);
@@ -2375,7 +2388,7 @@ export function attachV7(K: EngineKit, w: WorldInstance): any {
     const f = isDay ? tw / w.day : 1;
 
     if (isBinarySuns) {
-      const bin = evalBinarySuns(tw, w.day, binaryPeriod, binaryStartF, binaryPattern, binaryProgress(), binaryOpts);
+      const bin = binaryPoseAt(tw, binaryStartF);
       lastBinaryPose = bin;
       goodState.dir.set(bin.sun[0], bin.sun[1], bin.sun[2]);
       goodState.active = isDay;
@@ -2764,7 +2777,7 @@ export function attachV7(K: EngineKit, w: WorldInstance): any {
     curT = t;
     if (isBinarySuns) {
       const tw = wrapTime(t, ctx);
-      const bin = evalBinarySuns(tw, w.day, binaryPeriod, binaryStartF, binaryPattern, binaryProgress(), binaryOpts);
+      const bin = binaryPoseAt(tw, binaryStartF);
       lastBinaryPose = bin;
       goodState.dir.set(bin.sun[0], bin.sun[1], bin.sun[2]);
       if (isDay) sunDir.copyFrom(goodState.dir);
@@ -4035,7 +4048,7 @@ export function attachV7(K: EngineKit, w: WorldInstance): any {
     let e: Vec3Tuple | null = null;
     let ei = 0;
     if (isBinarySuns) {
-      const bp = evalBinarySuns(tw, w.day, binaryPeriod, w.startF, binaryPattern, binaryProgress(), binaryOpts);
+      const bp = binaryPoseAt(tw, w.startF);
       g = bp.sun;
       e = bp.anti;
       ei = bp.antiShade;

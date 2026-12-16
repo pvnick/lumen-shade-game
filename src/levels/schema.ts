@@ -352,7 +352,25 @@ const Easing = z.enum(['linear', 'smooth']);
 const Mode = z.enum(['pingpong', 'loop']);
 const Leg = z.tuple([num.min(0).max(1), num.min(0).max(1)]).refine(([a, b]) => a < b, 'a lit leg is [from, to] with from < to');
 const orbitCommon = { period: num.positive(), phase: num.optional(), direction: Dir.optional(), easing: Easing.optional() };
+const BinaryOrbitSchema = z
+  .object({
+    kind: z.literal('binary'), pattern: z.enum(['auto', 'binary', 'figure8', 'eclipse']),
+    period: num.positive(), phase: num.optional(), direction: Dir.optional(),
+    azimuthDeg: V2.optional(), elevationDeg: num.optional(), swingDeg: num.optional(), tiltDeg: num.optional(),
+    minElevationDeg: num.min(-90).max(90).optional(), maxElevationDeg: num.min(-90).max(90).optional(),
+  })
+  .strict();
+/** Per-act sky: one binary pair per act, picked by Foto's local z (src/levels/orbits-data.ts binaryAtZ). */
+const ActsOrbitSchema = z
+  .object({
+    kind: z.literal('acts'),
+    acts: z
+      .array(z.object({ fromZ: num, name: z.string().optional(), orbit: z.union([BinaryOrbitSchema, z.object({ preset: z.literal('binaryAuto'), period: num.positive() }).strict()]) }).strict())
+      .min(1),
+  })
+  .strict();
 export const OrbitSchema = z.union([
+  ActsOrbitSchema,
   z.object({ preset: z.literal('binaryAuto'), period: num.positive() }).strict(),
   z
     .object({ preset: z.literal('westernGaze'), period: num.positive(), elevationDeg: num.min(-90).max(90), swingDeg: num.positive().max(80), unlitLeg: num.min(0.01).max(0.99) })
@@ -390,7 +408,7 @@ export const OrbitSchema = z.union([
   z.object({ kind: z.literal('custom'), ...orbitCommon, fn: z.string().min(1), samples: int.min(4).max(256).optional(), mode: Mode.optional() }).strict(),
 ]);
 /** The Anti-Sun has no binary form of its own (the binary pair is set on the sun and places both bodies). */
-const AntiSunOrbit = OrbitSchema.refine((o) => !('kind' in o && o.kind === 'binary') && !('preset' in o && o.preset === 'binaryAuto'), {
+const AntiSunOrbit = OrbitSchema.refine((o) => !('kind' in o && (o.kind === 'binary' || o.kind === 'acts')) && !('preset' in o && o.preset === 'binaryAuto'), {
   message: 'antiSun cannot be binary: put the binary pair on orbits.sun',
 });
 export const OrbitsSchema = z.object({ sun: OrbitSchema, antiSun: AntiSunOrbit.optional() }).strict();

@@ -86,6 +86,7 @@ export function resolveLevel<B extends Record<string, unknown>>(spec: LevelSpec<
     suns.binaryPeriod = sun.binary.period;
     suns.binaryPattern = sun.binary.pattern;
     if (sun.binary.opts) suns.binaryOrbit = sun.binary.opts;
+    if (sun.acts) suns.binaryActs = sun.acts.map((a) => ({ fromZ: a.fromZ, period: a.binary.period, pattern: a.binary.pattern, opts: a.binary.opts }));
   }
   suns.good = sun.motion ? { ...S.good, motion: sun.motion } : { ...S.good };
   suns.evil = {

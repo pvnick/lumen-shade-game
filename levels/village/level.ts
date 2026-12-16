@@ -8,9 +8,19 @@ import heights from './heights.json';
 export default defineLevel({
   data: data as unknown as LevelFile,
   heights: heights as HeightsFile,
-  // M1: the binary pair escalates by z (binary -> figure-8 -> eclipse) like Level 1; per-act orbit bands are M2 engine work.
+  // Per-act sky (DESIGN.md section 5): one binary pair per act, picked by Foto's z. Shared by the engine, the solver and
+  // the level checker (src/levels/orbits-data.ts binaryAtZ). Act 4 is the retrograde figure-8 Anti-Sun.
   orbits: {
-    sun: { preset: 'binaryAuto', period: 26 },
+    sun: {
+      kind: 'acts',
+      acts: [
+        { fromZ: 0, name: 'Act 1 meadow', orbit: { kind: 'binary', pattern: 'binary', period: 26 } },
+        { fromZ: 76, name: 'Act 2 mill and market', orbit: { kind: 'binary', pattern: 'binary', period: 32, elevationDeg: 30 } },
+        { fromZ: 170, name: 'Act 3 bell-tower square', orbit: { kind: 'binary', pattern: 'figure8', period: 30 } },
+        { fromZ: 212, name: 'Act 4 Weavers Row, retrograde figure-8', orbit: { kind: 'binary', pattern: 'figure8', period: 28, direction: -1 } },
+        { fromZ: 266, name: 'Act 5 great-tree roots', orbit: { kind: 'binary', pattern: 'eclipse', period: 36 } },
+      ],
+    },
     antiSun: { preset: 'westernGaze', period: 20, elevationDeg: 20, swingDeg: 34, unlitLeg: 0.25 },
   },
   // Level 1's light rules (nobody survives long in shade).
