@@ -32,6 +32,10 @@
   {
    "sw": 3,
    "name": "Market Gate Latch"
+  },
+  {
+   "sw": 4,
+   "name": "Greenhouse Mirror"
   }
  ],
  "terrain": {
@@ -280,8 +284,8 @@
    "h": 4,
    "d": 12,
    "yaw": 0,
-   "occlude": true,
-   "surface": "stone"
+   "occlude": false,
+   "surface": "glass"
   },
   {
    "id": "stallW",
@@ -678,6 +682,48 @@
     "occlude": false,
     "color": 9268818
    }
+  },
+  {
+   "id": "greenhouseGate",
+   "motion": {
+    "type": "keys",
+    "period": 1,
+    "unit": "f",
+    "mode": "clamp",
+    "trigger": {
+     "sw": 4,
+     "on": 1,
+     "rest": 0
+    },
+    "keys": [
+     {
+      "at": 0,
+      "p": [
+       0,
+       1,
+       124
+      ]
+     },
+     {
+      "at": 1,
+      "p": [
+       0,
+       -6,
+       124
+      ]
+     }
+    ]
+   },
+   "target": {
+    "kind": "wall",
+    "size": [
+     4.2,
+     2.2,
+     0.6
+    ],
+    "occlude": false,
+    "color": 9268818
+   }
   }
  ],
  "navigation": {
@@ -806,10 +852,37 @@
     ]
    },
    {
+    "name": "gh_mirror",
+    "at": [
+     11.2,
+     112.4
+    ],
+    "act": {
+     "sw": 4,
+     "kind": "set",
+     "v": 1,
+     "label": "Aim the greenhouse mirror"
+    }
+   },
+   {
+    "name": "ghgate_s",
+    "at": [
+     0,
+     121.5
+    ]
+   },
+   {
+    "name": "ghgate_n",
+    "at": [
+     0,
+     126.5
+    ]
+   },
+   {
     "name": "root_mirror",
     "at": [
-     3.6,
-     275
+     9.4,
+     206.0
     ],
     "act": {
      "sw": 1,
@@ -908,6 +981,18 @@
     ],
     "radius": 0.9,
     "note": "market gate line"
+   },
+   {
+    "from": [
+     -31,
+     124
+    ],
+    "to": [
+     31,
+     124
+    ],
+    "radius": 0.9,
+    "note": "greenhouse gate line"
    },
    {
     "from": [
@@ -1324,6 +1409,24 @@
     "lz": 166,
     "halfOpen": 2.1
    }
+  },
+  {
+   "id": "greenhouseGate",
+   "trial": "trial_greenhouse",
+   "nav": [
+    "ghgate_s",
+    "ghgate_n"
+   ],
+   "solverNeeds": [
+    4
+   ],
+   "gameNeeds": [
+    4
+   ],
+   "barrier": {
+    "lz": 124,
+    "halfOpen": 2.1
+   }
   }
  ],
  "gateBarrier": {
@@ -1445,26 +1548,26 @@
      "id": "root_rec",
      "name": "Root Door Sun Seal",
      "polarity": "sun",
-     "lx": -4.8,
-     "lz": 275.0,
+     "lx": 2.6,
+     "lz": 211.6,
      "swIdx": 1,
      "hoodOpenDir": "+x",
      "conduitPoints": [
       [
-       -4.8,
-       275.0
+       2.6,
+       211.6
       ],
       [
-       -4.8,
-       278.6
+       2.6,
+       277.8
       ],
       [
-       -1.3,
-       278.6
+       1.3,
+       277.8
       ],
       [
        0,
-       279.2
+       278.4
       ]
      ]
     }
@@ -1474,17 +1577,17 @@
      "id": "root_mirror",
      "name": "Bell-Tower Mirror",
      "polarity": "sun",
-     "lx": 3.6,
-     "lz": 275.0,
+     "lx": 10.4,
+     "lz": 204.6,
      "yawAngles": [
-      0.85,
-      -0.55,
-      -1.5707963267948966
+      0.6,
+      -1.9,
+      -0.8393996637734167
      ],
      "initialIdx": 0,
      "solutionIdx": 2,
      "targetReceptorId": "root_rec",
-     "maxRange": 11.5,
+     "maxRange": 13.5,
      "swIdx": 1
     }
    ]
@@ -1570,6 +1673,84 @@
      ],
      "leverLx": 2.6,
      "leverLz": 162
+    }
+   ]
+  },
+  {
+   "id": "trial_greenhouse",
+   "trialNum": 4,
+   "name": "The Greenhouse Bounce",
+   "logic": {
+    "sets": [
+     4
+    ],
+    "reads": [
+     4
+    ],
+    "unlocks": "greenhouseGate"
+   },
+   "gate": {
+    "id": "greenhouseGate",
+    "trialNum": 4,
+    "name": "Greenhouse Gate",
+    "lx": 0,
+    "lz": 124,
+    "width": 4.2,
+    "height": 3.1,
+    "orbs": [
+     {
+      "id": "gh_sun",
+      "polarity": "sun",
+      "swIdx": 4
+     }
+    ]
+   },
+   "receptors": [
+    {
+     "id": "gh_rec",
+     "name": "Greenhouse Sun Seal",
+     "polarity": "sun",
+     "lx": 4.2,
+     "lz": 121.4,
+     "swIdx": 4,
+     "hoodOpenDir": "-z",
+     "conduitPoints": [
+      [
+       4.2,
+       121.4
+      ],
+      [
+       4.2,
+       123.4
+      ],
+      [
+       1.3,
+       123.4
+      ],
+      [
+       0,
+       123.9
+      ]
+     ]
+    }
+   ],
+   "mirrors": [
+    {
+     "id": "gh_mirror",
+     "name": "Greenhouse Mirror",
+     "polarity": "sun",
+     "lx": 12.0,
+     "lz": 111.0,
+     "yawAngles": [
+      2.4,
+      0.9,
+      -0.6435011087932841
+     ],
+     "initialIdx": 0,
+     "solutionIdx": 2,
+     "targetReceptorId": "gh_rec",
+     "maxRange": 15,
+     "swIdx": 4
     }
    ]
   }

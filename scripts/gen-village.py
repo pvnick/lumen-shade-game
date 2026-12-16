@@ -2,6 +2,7 @@
 # The opening meadow (z < 66: Dawn Shrine, brook, log, Courtyard Lamp, Trial I + Pasture Gate) is taken from
 # levels/first-light/level.json at generation time, so the village never forks Level 1's file.
 # Run: python3 scripts/gen-village.py
+import math
 import json, copy, os
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 L1 = json.load(open(os.path.join(root, 'levels/first-light/level.json')))
@@ -37,12 +38,15 @@ v['colBoxes'] = [b for b in L1['colBoxes'] if b['z'] < MEADOW_Z]
 B = lambda i, x, z, w, h, d, s='stone': {'id': i, 'x': x, 'z': z, 'w': w, 'h': h, 'd': d, 'yaw': 0, 'occlude': True, 'surface': s}
 v['groundBoxes'] = [
   B('mill', -20, 92, 6, 9, 6), B('cottageA', -14, 104, 8, 5, 7), B('cottageB', -14, 120, 8, 5, 7),
-  B('greenhouse', 18, 110, 10, 4, 12), B('stallW', -10, 150, 5, 3, 4), B('stallE', 10, 150, 5, 3, 4),
+  B('greenhouse', 18, 110, 10, 4, 12, 'glass'), B('stallW', -10, 150, 5, 3, 4), B('stallE', 10, 150, 5, 3, 4),
   B('bellTower', 14, 200, 5, 18, 5),
   # Weaver's Row: a 6 m lane between the tall east row-houses and the low west orchard wall. The east row shades the
   # lane while the sun is in the east; Foto waits at the Row Lamp for the sun to swing over (rushing it goes dark).
   B('rowHousesE', 16.5, 238, 27, 14, 48), B('orchardWallW', -16.5, 238, 27, 3.2, 48),
   B('greatTreeTrunkW', -11, 292, 12, 26, 14, 'grass'), B('greatTreeTrunkE', 11, 292, 12, 26, 14, 'grass')]
+# P2: the greenhouse is glass: it passes sun (no occlusion), so its mirror catches the light behind the panes
+for g in v['groundBoxes']:
+  if g['id'] == 'greenhouse': g['occlude'] = False
 v['walls'] = []
 v['art'] = dict(L1['art']); v['art']['walls'] = {}
 v['zones'] = []
@@ -77,7 +81,10 @@ v['movers'] = [pg, root_gate, SAIL('millSailA', 64, 73, 0.0), SAIL('millSailB', 
 mkg = copy.deepcopy(pg); mkg['id'] = 'marketGate'; mkg['motion']['trigger'] = {'sw': 3, 'on': 1, 'rest': 0}
 for k in mkg['motion']['keys']: k['p'][2] = 166
 v['movers'].append(mkg)
-v['switches'] = [L1['switches'][0], {'sw': 1, 'name': 'Bell-Tower Beam (Root Door)'}, {'sw': 2, 'name': 'Market Awning Pulley'}, {'sw': 3, 'name': 'Market Gate Latch'}]
+ghg = copy.deepcopy(pg); ghg['id'] = 'greenhouseGate'; ghg['motion']['trigger'] = {'sw': 4, 'on': 1, 'rest': 0}
+for k in ghg['motion']['keys']: k['p'][2] = 124
+v['movers'].append(ghg)
+v['switches'] = [L1['switches'][0], {'sw': 1, 'name': 'Bell-Tower Beam (Root Door)'}, {'sw': 2, 'name': 'Market Awning Pulley'}, {'sw': 3, 'name': 'Market Gate Latch'}, {'sw': 4, 'name': 'Greenhouse Mirror'}]
 t1 = copy.deepcopy(L1['trials'][0])
 tr = copy.deepcopy(t1)
 tr.update({'id': 'trial_root_door', 'trialNum': 2, 'name': 'The Root Door', 'logic': {'sets': [1], 'reads': [1], 'unlocks': 'rootDoor'}})
@@ -87,6 +94,27 @@ for r in tr['receptors']:
   r.update({'id': 'root_rec', 'name': 'Root Door Sun Seal', 'lz': r['lz'] + DZ, 'swIdx': 1, 'conduitPoints': [[p[0], p[1] + DZ] for p in r['conduitPoints']]})
 for m in tr['mirrors']:
   m.update({'id': 'root_mirror', 'name': 'Bell-Tower Mirror', 'lz': m['lz'] + DZ, 'targetReceptorId': 'root_rec', 'swIdx': 1})
+# P4 Bell-tower sundial: the mirror stands at the tower's north-west foot (in the spire's sweeping shadow for part of
+# every cycle, and the game's mirror only throws a beam while sun is on it), aimed at the sun seal beside the Row Lamp;
+# the seal's conduit runs up the lane to the sun-sealed Root Door.
+P4M, P4R = (10.4, 204.6), (2.6, 211.6)
+for r in tr['receptors']:
+  r.update({'lx': P4R[0], 'lz': P4R[1], 'conduitPoints': [[P4R[0], P4R[1]], [P4R[0], 277.8], [1.3, 277.8], [0, 278.4]]})
+for m in tr['mirrors']:
+  m.update({'lx': P4M[0], 'lz': P4M[1], 'yawAngles': [0.6, -1.9, math.atan2(P4R[0] - P4M[0], P4R[1] - P4M[1])], 'initialIdx': 0, 'solutionIdx': 2, 'maxRange': 13.5})
+# P2 Greenhouse bounce (switch 4): a mirror at the glass greenhouse's west door catches the sun through the panes and
+# bounces a beam north out past the north glass, down the shaded lane to the sun seal by the Greenhouse Gate (z 124).
+P2M, P2R = (12.0, 111.0), (4.2, 121.4)
+tg = copy.deepcopy(t1)
+tg.update({'id': 'trial_greenhouse', 'trialNum': 4, 'name': 'The Greenhouse Bounce', 'logic': {'sets': [4], 'reads': [4], 'unlocks': 'greenhouseGate'}})
+tg['gate'].update({'id': 'greenhouseGate', 'trialNum': 4, 'name': 'Greenhouse Gate', 'lz': 124})
+for o in tg['gate']['orbs']: o.update({'id': 'gh_sun', 'swIdx': 4})
+for r in tg['receptors']:
+  r.update({'id': 'gh_rec', 'name': 'Greenhouse Sun Seal', 'lx': P2R[0], 'lz': P2R[1], 'swIdx': 4, 'hoodOpenDir': '-z',
+            'conduitPoints': [[P2R[0], P2R[1]], [P2R[0], 123.4], [1.3, 123.4], [0, 123.9]]})
+for m in tg['mirrors']:
+  m.update({'id': 'gh_mirror', 'name': 'Greenhouse Mirror', 'lx': P2M[0], 'lz': P2M[1], 'targetReceptorId': 'gh_rec', 'swIdx': 4,
+            'yawAngles': [2.4, 0.9, math.atan2(P2R[0] - P2M[0], P2R[1] - P2M[1])], 'initialIdx': 0, 'solutionIdx': 2, 'maxRange': 15})
 # P3 trial: the coupled awning pulley (switch 2) and the north cleat that latches the Market Gate (switch 3)
 tm = {'id': 'trial_market_awnings', 'trialNum': 3, 'name': 'The Market Awnings', 'logic': {'sets': [2, 3], 'reads': [3], 'unlocks': 'marketGate'},
       'gate': {'id': 'marketGate', 'trialNum': 3, 'name': 'Market Gate', 'lx': 0, 'lz': 166, 'width': 4.2, 'height': 3.1,
@@ -98,7 +126,7 @@ tm = {'id': 'trial_market_awnings', 'trialNum': 3, 'name': 'The Market Awnings',
                     'slideOffset': [0, -1.1, 0], 'leverLx': 2.6, 'leverLz': 150},
                    {'id': 'mk_cleat_n', 'name': 'Market Gate Cleat', 'swIdx': 3, 'lx': 3.4, 'lz': 162, 'w': 0.4, 'h': 1.2, 'd': 0.4,
                     'slideOffset': [0, -1.1, 0], 'leverLx': 2.6, 'leverLz': 162}]}
-v['trials'] = [t1, tr, tm]
+v['trials'] = [t1, tr, tm, tg]
 n = L1['navigation']
 anch = [a for a in n['anchors'] if a['at'][1] < MEADOW_Z + 8 and a['name'] != 'cairn']
 # rope levers toggle, exactly like the game's lever (src/v7/puzzles.ts shutter use(): sw = sw ? 0 : 1); two levers work one rope
@@ -106,13 +134,16 @@ anch += [{'name': 'cleat_south', 'at': [2.6, 133.5], 'act': {'sw': 2, 'kind': 't
          {'name': 'cleat_mid', 'at': [2.6, 150], 'act': {'sw': 2, 'kind': 'toggle', 'v': 1, 'label': 'Pull the awning rope back'}},
          {'name': 'cleat_north', 'at': [2.6, 162], 'act': {'sw': 3, 'kind': 'toggle', 'v': 1, 'label': 'Latch the market gate'}},
          {'name': 'mgate_s', 'at': [0, 163.5]}, {'name': 'mgate_n', 'at': [0, 168.5]}]
-anch += [{'name': 'root_mirror', 'at': [3.6, 275], 'act': {'sw': 1, 'kind': 'set', 'v': 1, 'label': 'Turn the bell-tower mirror'}},
+anch += [{'name': 'gh_mirror', 'at': [11.2, 112.4], 'act': {'sw': 4, 'kind': 'set', 'v': 1, 'label': 'Aim the greenhouse mirror'}},
+         {'name': 'ghgate_s', 'at': [0, 121.5]}, {'name': 'ghgate_n', 'at': [0, 126.5]}]
+anch += [{'name': 'root_mirror', 'at': [9.4, 206.0], 'act': {'sw': 1, 'kind': 'set', 'v': 1, 'label': 'Turn the bell-tower mirror'}},
          {'name': 'rdoor_s', 'at': [0, 277.5]}, {'name': 'rdoor_n', 'at': [0, 281.5]}]
 lat = dict(n['lattice']); lat.update({'x': [-28, 28], 'z': [8, 302]})
 blk = [b for b in n['blockers'] if b['from'][1] < MEADOW_Z and 'cairn' not in b['note']]
 blk.append({'from': [-31, 279.5], 'to': [31, 279.5], 'radius': 0.9, 'note': 'root door line'})
 # every gate's line is sealed in the nav graph (only the gate's own nav pair crosses it while it is open)
 blk.append({'from': [-31, 166], 'to': [31, 166], 'radius': 0.9, 'note': 'market gate line'})
+blk.append({'from': [-31, 124], 'to': [31, 124], 'radius': 0.9, 'note': 'greenhouse gate line'})
 # each building blocks along its long side: parallel capsules tile the short side (radius = slice half-width + 0.6 m),
 # so a big block is sealed corner to corner and a blocker never reaches more than 0.6 m past its box
 for g in v['groundBoxes']:
@@ -133,7 +164,9 @@ g0 = copy.deepcopy(L1['gates'][0])
 v['gates'] = [g0, {'id': 'rootDoor', 'trial': 'trial_root_door', 'nav': ['rdoor_s', 'rdoor_n'], 'solverNeeds': [1], 'gameNeeds': [1],
                    'barrier': {'lz': 279.5, 'halfOpen': 2.1}},
               {'id': 'marketGate', 'trial': 'trial_market_awnings', 'nav': ['mgate_s', 'mgate_n'], 'solverNeeds': [3], 'gameNeeds': [3],
-               'barrier': {'lz': 166, 'halfOpen': 2.1}}]
+               'barrier': {'lz': 166, 'halfOpen': 2.1}},
+              {'id': 'greenhouseGate', 'trial': 'trial_greenhouse', 'nav': ['ghgate_s', 'ghgate_n'], 'solverNeeds': [4], 'gameNeeds': [4],
+               'barrier': {'lz': 124, 'halfOpen': 2.1}}]
 v['gateBarrier'] = dict(L1['gateBarrier']); v['gateBarrier']['halfWidth'] = 31
 v['rooms'] = [{'id': 'village', 'rect': [-32, 0, 32, 330], 'role': 'default', 'counterSunMode': 'full'}]
 v['events'] = []; v['triggers'] = []

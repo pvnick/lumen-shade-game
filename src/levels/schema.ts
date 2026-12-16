@@ -218,7 +218,7 @@ const Interactable = z
   .object({ id: z.string(), behaviour: z.literal('sluiceBell'), x: num, z: num, r: num.positive(), sw: swIdx, pairSw: swIdx })
   .strict();
 const Polarity = z.enum(['sun', 'eclipse']);
-const TrialNum = z.union([z.literal(1), z.literal(2), z.literal(3)]);
+const TrialNum = z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5)]); // village: up to five trials
 const Trial = z
   .object({
     id: z.string(),

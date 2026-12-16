@@ -101,8 +101,19 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
     w.goal = { x: OX + L.goal.x, y: gAt(L.goal.x, L.goal.z), z: OZ + L.goal.z, r: L.goal.r };
     for (const b of L.colBoxes) K.colBox(OX + b.x, gAt(b.x, b.z) + (b.y || 0), OZ + b.z, b.w, b.h, b.d, b.yaw, { occlude: b.occlude, surface: b.surface });
     // greybox buildings: walls + a thatch cap (solid; they cast shade like any building)
+    // glass (the P2 greenhouse): passes sun, so it is a non-occluding, non-shadow-casting pale pane box with a glass ridge
+    const mGlass = new StandardMaterial('VillageGlass_mat', scene);
+    mGlass.diffuseColor = new Color3(0.78, 0.95, 0.88); mGlass.emissiveColor = new Color3(0.18, 0.26, 0.22); mGlass.specularColor = new Color3(0.9, 0.95, 0.9); mGlass.alpha = 0.32; mGlass.backFaceCulling = false;
     for (const b of L.groundBoxes) {
       const y = gAt(b.x, b.z);
+      if (b.surface === 'glass') {
+        K.colBox(OX + b.x, y, OZ + b.z, b.w, b.h, b.d, b.yaw, { occlude: false, surface: 'glass' });
+        const gb = MeshBuilder.CreateBox('VillageGlass_' + b.id, { width: b.w, height: b.h, depth: b.d }, scene);
+        gb.position.set(OX + b.x, y + b.h / 2, OZ + b.z); gb.material = mGlass; gb.isPickable = false;
+        const ridge = MeshBuilder.CreateCylinder('VillageGlassRidge_' + b.id, { diameter: b.w * 0.9, height: b.d, tessellation: 3 }, scene);
+        ridge.rotation.x = Math.PI / 2; ridge.position.set(OX + b.x, y + b.h + b.w * 0.2, OZ + b.z); ridge.material = mGlass; ridge.isPickable = false;
+        continue;
+      }
       vbox('VillageBox_' + b.id, OX + b.x, y, OZ + b.z, b.w, b.h, b.d, /Trunk/.test(b.id) ? mTrunk : mWall, b.yaw, { surface: b.surface, occlude: b.occlude !== false });
       if (!/Trunk|bellTower|rowHouses|orchardWall/.test(b.id)) { // Weaver's Row blocks get no cone roof (a 60 m cone would cover the lane)
         const roof = MeshBuilder.CreateCylinder('VillageRoof_' + b.id, { diameterTop: 0, diameterBottom: Math.max(b.w, b.d) * 1.25, height: 2.2, tessellation: 4 }, scene);

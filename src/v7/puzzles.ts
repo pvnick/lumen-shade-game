@@ -53,7 +53,7 @@ export interface GateOrbSpec {
 
 export interface GateDisplaySpec {
   id: string;
-  trialNum: 1 | 2 | 3;
+  trialNum: 1 | 2 | 3 | 4 | 5;
   name: string;
   lx: number;
   lz: number;
@@ -119,7 +119,7 @@ export interface BellConduitSpec {
 
 export interface PuzzleTrialSpec {
   id: string;
-  trialNum: 1 | 2 | 3;
+  trialNum: 1 | 2 | 3 | 4 | 5;
   name: string;
   gate: GateDisplaySpec;
   shutters?: ShadowShutterSpec[];

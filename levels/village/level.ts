@@ -17,7 +17,7 @@ export default defineLevel({
         { fromZ: 0, name: 'Act 1 meadow', orbit: { kind: 'binary', pattern: 'binary', period: 26 } },
         { fromZ: 76, name: 'Act 2 mill and market', orbit: { kind: 'binary', pattern: 'binary', period: 32, elevationDeg: 30 } },
         { fromZ: 170, name: 'Act 3 bell-tower square', orbit: { kind: 'binary', pattern: 'figure8', period: 30 } },
-        { fromZ: 212, name: 'Act 4 Weavers Row, retrograde figure-8', orbit: { kind: 'binary', pattern: 'figure8', period: 28, direction: -1 } },
+        { fromZ: 212, name: 'Act 4 Weavers Row, retrograde figure-8', orbit: { kind: 'binary', pattern: 'figure8', period: 30, direction: -1 } },
         { fromZ: 266, name: 'Act 5 great-tree roots', orbit: { kind: 'binary', pattern: 'eclipse', period: 36 } },
       ],
     },
