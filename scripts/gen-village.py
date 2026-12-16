@@ -51,7 +51,13 @@ pg = next(m for m in L1['movers'] if m['id'] == 'pastureGate')
 DZ = 217.5
 root_gate = copy.deepcopy(pg); root_gate['id'] = 'rootDoor'; root_gate['motion']['trigger'] = {'sw': 1, 'on': 1, 'rest': 0}
 for k in root_gate['motion']['keys']: k['p'][2] += DZ
-v['movers'] = [pg, root_gate]
+# drifting cloud shade (the same cloud movers Level 1 uses, which the solver models). The sun stands low in the north,
+# so a cloud's shadow lands ~32 m south of it: one shades the market lane (z~145), one
+# over the square between the Square Lamp and the Row Lamp. Cross in the gaps; the lamps are the shelters.
+CL = lambda i, x0, x1, y, z, per, ph, r: {'id': i, 'audioKind': 'cloud', 'telegraph': {'lead': 2.75},
+  'motion': {'type': 'path', 'points': [[x0, y, z], [x1, y, z]], 'period': per, 'phase': ph, 'mode': 'pingpong', 'ease': 'smooth'},
+  'target': {'kind': 'cloud', 'r': r, 'sy': 0.32, 't': 0.08, 'puffs': 5}}
+v['movers'] = [pg, root_gate, CL('marketCloud', -16, 16, 28, 178, 22, 0.0, 10), CL('squareCloud', 16, -16, 30, 226, 26, 0.3, 10)]
 v['switches'] = [L1['switches'][0], {'sw': 1, 'name': 'Bell-Tower Beam (Root Door)'}]
 t1 = copy.deepcopy(L1['trials'][0])
 tr = copy.deepcopy(t1)

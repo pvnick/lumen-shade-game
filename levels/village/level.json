@@ -439,6 +439,72 @@
     "occlude": false,
     "color": 9268818
    }
+  },
+  {
+   "id": "marketCloud",
+   "audioKind": "cloud",
+   "telegraph": {
+    "lead": 2.75
+   },
+   "motion": {
+    "type": "path",
+    "points": [
+     [
+      -16,
+      28,
+      178
+     ],
+     [
+      16,
+      28,
+      178
+     ]
+    ],
+    "period": 22,
+    "phase": 0.0,
+    "mode": "pingpong",
+    "ease": "smooth"
+   },
+   "target": {
+    "kind": "cloud",
+    "r": 10,
+    "sy": 0.32,
+    "t": 0.08,
+    "puffs": 5
+   }
+  },
+  {
+   "id": "squareCloud",
+   "audioKind": "cloud",
+   "telegraph": {
+    "lead": 2.75
+   },
+   "motion": {
+    "type": "path",
+    "points": [
+     [
+      16,
+      30,
+      226
+     ],
+     [
+      -16,
+      30,
+      226
+     ]
+    ],
+    "period": 26,
+    "phase": 0.3,
+    "mode": "pingpong",
+    "ease": "smooth"
+   },
+   "target": {
+    "kind": "cloud",
+    "r": 10,
+    "sy": 0.32,
+    "t": 0.08,
+    "puffs": 5
+   }
   }
  ],
  "navigation": {
