@@ -7,7 +7,8 @@
 - **Puzzle Ethos:** Every beat teaches through play without walls of text. Solutions feel clever; brute-force rushing always fails; Foto can never get softlocked.
 
 ## Active Scope
-- **Level 1 — Dawn-Meadow Tutorial ONLY** (until explicit user go-ahead for Level 2+).
+- **Level 1 — Dawn-Meadow Tutorial** (shipped).
+- **Level 2 — The Village (OPEN, Paul 2026-12-15):** a village half-swallowed by shade; Foto relights it and climbs the great tree into the canopy (treetops, not the sky; the sky temple is only glimpsed far above). Starts in Level 1's fenced meadow. Design: design/levels/village/DESIGN.md.
 - **Teaching Order:** Moving -> Jumping -> Using things -> Lamps -> Shade drain -> Moving shade -> Evil sun introduced in **3 escalating stages**.
 - **Release Gate:** Everything stays strictly on the **preview site** until explicit user go-ahead.
 
