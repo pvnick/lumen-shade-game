@@ -2,7 +2,12 @@
 // and silent creature placeholders. Gating, nav and trials come from levels/village/level.json like Level 1.
 // World rule (Paul): nobody survives long in the shade. Living creatures only ever stand inside a lit lamp ring;
 // darkened (lifeless) creatures lie where they fell short of the light.
-import { Color3, Mesh, MeshBuilder, StandardMaterial, VertexData, type Scene } from '@babylonjs/core';
+import type { Scene } from '@babylonjs/core/scene';
+import { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder';
+import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
+import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { VILLAGE, VILLAGE_LEVEL as L, VILLAGE_SPEC } from '../levels/village.js';
 import { buildGateBarriers, buildNav } from '../levels/nav.js';
 import type { EngineKit, LevelDef, Vec2Tuple, WorldInstance } from '../types/index.js';
