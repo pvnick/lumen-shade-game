@@ -103,7 +103,7 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
     for (const b of L.groundBoxes) {
       const y = gAt(b.x, b.z);
       vbox('VillageBox_' + b.id, OX + b.x, y, OZ + b.z, b.w, b.h, b.d, /Trunk/.test(b.id) ? mTrunk : mWall, b.yaw, { surface: b.surface, occlude: b.occlude !== false });
-      if (!/Trunk|bellTower/.test(b.id)) {
+      if (!/Trunk|bellTower|rowHouses|orchardWall/.test(b.id)) { // Weaver's Row blocks get no cone roof (a 60 m cone would cover the lane)
         const roof = MeshBuilder.CreateCylinder('VillageRoof_' + b.id, { diameterTop: 0, diameterBottom: Math.max(b.w, b.d) * 1.25, height: 2.2, tessellation: 4 }, scene);
         roof.position.set(OX + b.x, y + b.h + 1.1, OZ + b.z); roof.rotation.y = Math.PI / 4; roof.material = mThatch;
         K.addShadowCaster?.(roof, false);
