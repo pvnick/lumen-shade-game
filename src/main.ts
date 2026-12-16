@@ -186,6 +186,10 @@ const BASE_LEVEL_COUNT = LEVELS.length;
 const MENU_ORDER = LEVELS.map((_, i) => i).slice(1, BASE_LEVEL_COUNT);
 // Preview-only sandbox levels: loaded only when ?level=<id> names them (Level 1 stays the default and the menu is unchanged).
 const V7_LEVEL = resolveLevelParam(params.get('level'), LEVELS, __LUMEN_PREVIEW__ ? [VILLAGE_LEVEL_DEF] : []);
+// Debug solve/reach/naive take a level index and switch to it. A preview sandbox level (e.g. ?level=village, index past
+// the menu levels) is not reachable by the Level 1 indices QA passes (solve(1), solve(0)), so while a sandbox level is
+// loaded those calls solve the current level instead of leaving it. Menu levels keep the old switching behaviour.
+const sandboxKeepsCurrent = (i: number): boolean => W.id >= BASE_LEVEL_COUNT && i !== W.id;
 
 // ---------------------------------------------------------------- Babylon.js core context
 const canvas = $('c') as HTMLCanvasElement;
@@ -4254,14 +4258,14 @@ const gameApi: any = {
   get nextGoGap() { return nextGoGap(); },
   get f() { return clockT / DAY; },
   solve: (i: number, opts?: any) => {
-    if (W.id !== i) enterWorld(i, { noCard: true });
+    if (W.id !== i && !sandboxKeepsCurrent(i)) enterWorld(i, { noCard: true });
     hideCard();
     return solveLevel(K, W, opts || {});
   },
   // No-softlock check over reachable states, per trial, in sun-window buckets (src/core/reachability.ts)
   // shard {k, n}: run only legs i % n === k (parallel workers); reachMerge puts the shards back into the unsharded result
   reach: (i: number, checkpoints: Checkpoint[], shard?: ReachShard) => {
-    if (W.id !== i) enterWorld(i, { noCard: true });
+    if (W.id !== i && !sandboxKeepsCurrent(i)) enterWorld(i, { noCard: true });
     hideCard();
     const R = levelResolved(W.def?.id);
     if (!R) return null;
@@ -4270,7 +4274,7 @@ const gameApi: any = {
   },
   reachMerge: (parts: ReachResult[], wallMs: number) => mergeReachShards(parts, wallMs),
   naive: (i: number) => {
-    if (W.id !== i) enterWorld(i, { noCard: true });
+    if (W.id !== i && !sandboxKeepsCurrent(i)) enterWorld(i, { noCard: true });
     hideCard();
     return naiveCheck(K, W);
   },
@@ -4296,7 +4300,18 @@ const gameApi: any = {
   get tutorialStuck() { return { t: +stuckT.toFixed(2), deaths: stuckDeaths, shown: stuckShown, cool: +stuckCool.toFixed(1), sec: STUCK_SEC }; },
   get tutorialGuideActive() { return tutGuide.active; },
   get puzzles() { return W.puzzles ? W.puzzles.getState() : null; },
-  rotateMirror: (id: string) => (W.puzzles ? W.puzzles.rotateMirror(id) : false),
+  rotateMirror: (id: string | number) => {
+    if (!W.puzzles) return false;
+    // a number is the mirror's index in the current level (QA calls rotateMirror(0)); string ids behave as before
+    if (typeof id === 'number') {
+      const st = W.puzzles.getState?.() as { trials?: { mirrors?: { id?: string }[] }[] } | undefined;
+      const ids: string[] = [];
+      for (const tr of st?.trials || []) for (const m of tr.mirrors || []) if (m && typeof m.id === 'string') ids.push(m.id);
+      if (ids[id] === undefined) return false;
+      return W.puzzles.rotateMirror(ids[id]);
+    }
+    return W.puzzles.rotateMirror(id);
+  },
   toggleShutter: (id: string) => (W.puzzles ? W.puzzles.toggleShutter(id) : false),
   get sunMotesCollected() { return sunMotesCollected; },
   get sprinting() { return physics.sprinting; },
