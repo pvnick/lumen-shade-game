@@ -1,0 +1,1061 @@
+{
+ "format": 1,
+ "id": "village",
+ "name": "The Hushed Village",
+ "sub": "A passage through the half-swallowed village",
+ "goalName": "Root Door",
+ "intro": "Find a safe way through the hushed village to the great tree.",
+ "outro": "Foto reached the roots of the great tree.",
+ "origin": [
+  41000,
+  0
+ ],
+ "day": 160,
+ "night": 40,
+ "startF": 0.08,
+ "floorY": -12,
+ "killY": -10,
+ "theme": "first-light",
+ "switches": [
+  {
+   "sw": 0,
+   "name": "Trial I Sun Receptor (Gate I)"
+  },
+  {
+   "sw": 1,
+   "name": "Bell-Tower Beam (Root Door)"
+  }
+ ],
+ "terrain": {
+  "origin": [
+   -40,
+   -10
+  ],
+  "size": [
+   80,
+   360
+  ],
+  "res": 2,
+  "nX": 41,
+  "nZ": 181,
+  "heights": "heights.json",
+  "surface": "grass",
+  "maxSlopeDeg": 20,
+  "stepHeight": 0.5,
+  "triangulation": "v00-v11",
+  "mesh": false,
+  "surfaces": [
+   {
+    "rect": [
+     -2.2,
+     7,
+     2.2,
+     13
+    ],
+    "surface": "stone"
+   },
+   {
+    "rect": [
+     -4,
+     246,
+     4,
+     260
+    ],
+    "surface": "stone"
+   },
+   {
+    "rect": [
+     -10,
+     35.5,
+     10,
+     38.5
+    ],
+    "surface": "stone"
+   },
+   {
+    "rect": [
+     -14.5,
+     188.5,
+     14.5,
+     191.5
+    ],
+    "surface": "stone"
+   }
+  ]
+ },
+ "bounds": {
+  "walkable": [
+   [
+    -12,
+    0
+   ],
+   [
+    12,
+    0
+   ],
+   [
+    12,
+    34
+   ],
+   [
+    10,
+    34
+   ],
+   [
+    10,
+    56
+   ],
+   [
+    12,
+    56
+   ],
+   [
+    12,
+    66
+   ],
+   [
+    30,
+    66
+   ],
+   [
+    30,
+    330
+   ],
+   [
+    -30,
+    330
+   ],
+   [
+    -30,
+    66
+   ],
+   [
+    -12,
+    66
+   ],
+   [
+    -12,
+    34
+   ],
+   [
+    -10,
+    34
+   ],
+   [
+    -10,
+    56
+   ],
+   [
+    -12,
+    56
+   ]
+  ],
+  "lips": 0.5
+ },
+ "startLamp": {
+  "x": 0,
+  "z": 10,
+  "kind": "shrine",
+  "name": "Dawn Shrine",
+  "face": 0,
+  "offset": [
+   1.4,
+   0.4
+  ]
+ },
+ "lamps": [
+  {
+   "x": 2.2,
+   "z": 51.2,
+   "kind": "post",
+   "name": "Courtyard Lamp"
+  },
+  {
+   "x": 0,
+   "z": 82,
+   "kind": "post",
+   "name": "Bridge Lamp"
+  },
+  {
+   "x": 0,
+   "z": 130,
+   "kind": "post",
+   "name": "Market Lamp"
+  },
+  {
+   "x": 0,
+   "z": 170,
+   "kind": "post",
+   "name": "Square Lamp"
+  },
+  {
+   "x": 0,
+   "z": 238,
+   "kind": "post",
+   "name": "Orchard Lamp"
+  },
+  {
+   "x": 0,
+   "z": 268,
+   "kind": "post",
+   "name": "Root Lamp"
+  },
+  {
+   "x": 0,
+   "z": 300,
+   "kind": "shrine",
+   "name": "Root Door",
+   "goal": true
+  }
+ ],
+ "goal": {
+  "x": 0,
+  "z": 300,
+  "r": 3.4
+ },
+ "colBoxes": [
+  {
+   "id": "brookWater",
+   "x": 0,
+   "y": 0.2,
+   "z": 37,
+   "w": 20,
+   "h": 1.45,
+   "d": 2.2,
+   "yaw": 0,
+   "occlude": false,
+   "noCam": true,
+   "surface": "stone",
+   "water": true,
+   "gap": true
+  }
+ ],
+ "groundBoxes": [
+  {
+   "id": "mill",
+   "x": -20,
+   "z": 92,
+   "w": 6,
+   "h": 9,
+   "d": 6,
+   "yaw": 0,
+   "occlude": false,
+   "surface": "stone"
+  },
+  {
+   "id": "cottageA",
+   "x": -14,
+   "z": 104,
+   "w": 8,
+   "h": 5,
+   "d": 7,
+   "yaw": 0,
+   "occlude": false,
+   "surface": "stone"
+  },
+  {
+   "id": "cottageB",
+   "x": -14,
+   "z": 120,
+   "w": 8,
+   "h": 5,
+   "d": 7,
+   "yaw": 0,
+   "occlude": false,
+   "surface": "stone"
+  },
+  {
+   "id": "greenhouse",
+   "x": 18,
+   "z": 110,
+   "w": 10,
+   "h": 4,
+   "d": 12,
+   "yaw": 0,
+   "occlude": false,
+   "surface": "stone"
+  },
+  {
+   "id": "stallW",
+   "x": -10,
+   "z": 150,
+   "w": 5,
+   "h": 3,
+   "d": 4,
+   "yaw": 0,
+   "occlude": false,
+   "surface": "stone"
+  },
+  {
+   "id": "stallE",
+   "x": 10,
+   "z": 150,
+   "w": 5,
+   "h": 3,
+   "d": 4,
+   "yaw": 0,
+   "occlude": false,
+   "surface": "stone"
+  },
+  {
+   "id": "bellTower",
+   "x": 14,
+   "z": 200,
+   "w": 5,
+   "h": 18,
+   "d": 5,
+   "yaw": 0,
+   "occlude": false,
+   "surface": "stone"
+  },
+  {
+   "id": "arcadeW",
+   "x": -16,
+   "z": 212,
+   "w": 10,
+   "h": 4,
+   "d": 4,
+   "yaw": 0,
+   "occlude": false,
+   "surface": "stone"
+  },
+  {
+   "id": "arcadeE",
+   "x": 26,
+   "z": 212,
+   "w": 6,
+   "h": 4,
+   "d": 4,
+   "yaw": 0,
+   "occlude": false,
+   "surface": "stone"
+  },
+  {
+   "id": "greatTreeTrunkW",
+   "x": -9,
+   "z": 292,
+   "w": 12,
+   "h": 26,
+   "d": 14,
+   "yaw": 0,
+   "occlude": false,
+   "surface": "grass"
+  },
+  {
+   "id": "greatTreeTrunkE",
+   "x": 9,
+   "z": 292,
+   "w": 12,
+   "h": 26,
+   "d": 14,
+   "yaw": 0,
+   "occlude": false,
+   "surface": "grass"
+  }
+ ],
+ "walls": [],
+ "zones": [],
+ "movers": [
+  {
+   "id": "pastureGate",
+   "motion": {
+    "type": "keys",
+    "period": 1,
+    "unit": "f",
+    "mode": "clamp",
+    "trigger": {
+     "sw": 0,
+     "on": 1,
+     "rest": 0
+    },
+    "keys": [
+     {
+      "at": 0,
+      "p": [
+       0,
+       1,
+       62
+      ]
+     },
+     {
+      "at": 1,
+      "p": [
+       0,
+       -6,
+       62
+      ]
+     }
+    ]
+   },
+   "target": {
+    "kind": "wall",
+    "size": [
+     4.2,
+     2.2,
+     0.6
+    ],
+    "occlude": false,
+    "color": 9268818
+   }
+  },
+  {
+   "id": "rootDoor",
+   "motion": {
+    "type": "keys",
+    "period": 1,
+    "unit": "f",
+    "mode": "clamp",
+    "trigger": {
+     "sw": 1,
+     "on": 1,
+     "rest": 0
+    },
+    "keys": [
+     {
+      "at": 0,
+      "p": [
+       0,
+       1,
+       279.5
+      ]
+     },
+     {
+      "at": 1,
+      "p": [
+       0,
+       -6,
+       279.5
+      ]
+     }
+    ]
+   },
+   "target": {
+    "kind": "wall",
+    "size": [
+     4.2,
+     2.2,
+     0.6
+    ],
+    "occlude": false,
+    "color": 9268818
+   }
+  }
+ ],
+ "navigation": {
+  "start": [
+   0,
+   11.2
+  ],
+  "goal": [
+   0,
+   300
+  ],
+  "anchors": [
+   {
+    "name": "brook_s",
+    "at": [
+     0,
+     35
+    ]
+   },
+   {
+    "name": "brook_n",
+    "at": [
+     0,
+     39
+    ]
+   },
+   {
+    "name": "log1_s",
+    "at": [
+     0,
+     45
+    ]
+   },
+   {
+    "name": "log1_n",
+    "at": [
+     0,
+     49
+    ]
+   },
+   {
+    "name": "courtyard_lamp",
+    "at": [
+     2.2,
+     51.2
+    ]
+   },
+   {
+    "name": "latch",
+    "at": [
+     3.6,
+     57.5
+    ],
+    "act": {
+     "sw": 0,
+     "kind": "set",
+     "v": 1,
+     "label": "Aim Trial I Sun-Prism Mirror"
+    }
+   },
+   {
+    "name": "pgate_s",
+    "at": [
+     0,
+     60
+    ]
+   },
+   {
+    "name": "pgate_n",
+    "at": [
+     0,
+     64
+    ]
+   },
+   {
+    "name": "root_mirror",
+    "at": [
+     3.6,
+     275
+    ],
+    "act": {
+     "sw": 1,
+     "kind": "set",
+     "v": 1,
+     "label": "Turn the bell-tower mirror"
+    }
+   },
+   {
+    "name": "rdoor_s",
+    "at": [
+     0,
+     277.5
+    ]
+   },
+   {
+    "name": "rdoor_n",
+    "at": [
+     0,
+     281.5
+    ]
+   }
+  ],
+  "lattice": {
+   "x": [
+    -28,
+    28
+   ],
+   "z": [
+    8,
+    302
+   ],
+   "step": 4,
+   "inBoundsPad": 0.8,
+   "anchorClear": 2.2,
+   "link": 6.4,
+   "sampleStep": 0.6
+  },
+  "blockers": [
+   {
+    "from": [
+     -8.5,
+     47.0
+    ],
+    "to": [
+     8.5,
+     47.0
+    ],
+    "radius": 1.05,
+    "note": "jump log 1"
+   },
+   {
+    "from": [
+     -14,
+     62.0
+    ],
+    "to": [
+     14,
+     62.0
+    ],
+    "radius": 0.9,
+    "note": "fence + Gate I"
+   },
+   {
+    "from": [
+     -11,
+     37.0
+    ],
+    "to": [
+     11,
+     37.0
+    ],
+    "radius": 1.1,
+    "note": "meadow brook"
+   },
+   {
+    "from": [
+     -31,
+     279.5
+    ],
+    "to": [
+     31,
+     279.5
+    ],
+    "radius": 0.9,
+    "note": "root door line"
+   },
+   {
+    "from": [
+     -23.0,
+     92
+    ],
+    "to": [
+     -17.0,
+     92
+    ],
+    "radius": 3.6,
+    "note": "mill"
+   },
+   {
+    "from": [
+     -18.0,
+     104
+    ],
+    "to": [
+     -10.0,
+     104
+    ],
+    "radius": 4.1,
+    "note": "cottageA"
+   },
+   {
+    "from": [
+     -18.0,
+     120
+    ],
+    "to": [
+     -10.0,
+     120
+    ],
+    "radius": 4.1,
+    "note": "cottageB"
+   },
+   {
+    "from": [
+     13.0,
+     110
+    ],
+    "to": [
+     23.0,
+     110
+    ],
+    "radius": 6.6,
+    "note": "greenhouse"
+   },
+   {
+    "from": [
+     -12.5,
+     150
+    ],
+    "to": [
+     -7.5,
+     150
+    ],
+    "radius": 2.6,
+    "note": "stallW"
+   },
+   {
+    "from": [
+     7.5,
+     150
+    ],
+    "to": [
+     12.5,
+     150
+    ],
+    "radius": 2.6,
+    "note": "stallE"
+   },
+   {
+    "from": [
+     11.5,
+     200
+    ],
+    "to": [
+     16.5,
+     200
+    ],
+    "radius": 3.1,
+    "note": "bellTower"
+   },
+   {
+    "from": [
+     -21.0,
+     212
+    ],
+    "to": [
+     -11.0,
+     212
+    ],
+    "radius": 2.6,
+    "note": "arcadeW"
+   },
+   {
+    "from": [
+     23.0,
+     212
+    ],
+    "to": [
+     29.0,
+     212
+    ],
+    "radius": 2.6,
+    "note": "arcadeE"
+   },
+   {
+    "from": [
+     -15.0,
+     292
+    ],
+    "to": [
+     -3.0,
+     292
+    ],
+    "radius": 7.6,
+    "note": "greatTreeTrunkW"
+   },
+   {
+    "from": [
+     3.0,
+     292
+    ],
+    "to": [
+     15.0,
+     292
+    ],
+    "radius": 7.6,
+    "note": "greatTreeTrunkE"
+   }
+  ],
+  "jumps": [
+   [
+    "brook_s",
+    "brook_n"
+   ],
+   [
+    "log1_s",
+    "log1_n"
+   ]
+  ],
+  "links": []
+ },
+ "gates": [
+  {
+   "id": "pastureGate",
+   "trial": "trial1_sun_prism",
+   "nav": [
+    "pgate_s",
+    "pgate_n"
+   ],
+   "solverNeeds": [
+    0
+   ],
+   "gameNeeds": [
+    0
+   ],
+   "barrier": {
+    "lz": 62,
+    "halfOpen": 2.1
+   }
+  },
+  {
+   "id": "rootDoor",
+   "trial": "trial_root_door",
+   "nav": [
+    "rdoor_s",
+    "rdoor_n"
+   ],
+   "solverNeeds": [
+    1
+   ],
+   "gameNeeds": [
+    1
+   ],
+   "barrier": {
+    "lz": 279.5,
+    "halfOpen": 2.1
+   }
+  }
+ ],
+ "gateBarrier": {
+  "halfWidth": 31,
+  "height": 14,
+  "depth": 0.7
+ },
+ "interactables": [],
+ "trials": [
+  {
+   "id": "trial1_sun_prism",
+   "trialNum": 1,
+   "name": "The Sun-Prism",
+   "logic": {
+    "sets": [
+     0
+    ],
+    "reads": [
+     0
+    ],
+    "unlocks": "pastureGate"
+   },
+   "gate": {
+    "id": "pastureGate",
+    "trialNum": 1,
+    "name": "Gate I (Pasture Gate)",
+    "lx": 0,
+    "lz": 62,
+    "width": 4.2,
+    "height": 3.1,
+    "orbs": [
+     {
+      "id": "t1_sun",
+      "polarity": "sun",
+      "swIdx": 0
+     }
+    ]
+   },
+   "receptors": [
+    {
+     "id": "t1_rec",
+     "name": "Trial I Solar Receptor",
+     "polarity": "sun",
+     "lx": -4.8,
+     "lz": 57.5,
+     "swIdx": 0,
+     "hoodOpenDir": "+x",
+     "conduitPoints": [
+      [
+       -4.8,
+       57.5
+      ],
+      [
+       -4.8,
+       61.1
+      ],
+      [
+       -1.3,
+       61.1
+      ],
+      [
+       0,
+       61.7
+      ]
+     ]
+    }
+   ],
+   "mirrors": [
+    {
+     "id": "t1_mirror",
+     "name": "Sun-Prism Mirror",
+     "polarity": "sun",
+     "lx": 3.6,
+     "lz": 57.5,
+     "yawAngles": [
+      0.85,
+      -0.55,
+      -1.5707963267948966
+     ],
+     "initialIdx": 0,
+     "solutionIdx": 2,
+     "targetReceptorId": "t1_rec",
+     "maxRange": 11.5,
+     "swIdx": 0
+    }
+   ]
+  },
+  {
+   "id": "trial_root_door",
+   "trialNum": 2,
+   "name": "The Root Door",
+   "logic": {
+    "sets": [
+     1
+    ],
+    "reads": [
+     1
+    ],
+    "unlocks": "rootDoor"
+   },
+   "gate": {
+    "id": "rootDoor",
+    "trialNum": 2,
+    "name": "Root Door",
+    "lx": 0,
+    "lz": 279.5,
+    "width": 4.2,
+    "height": 3.1,
+    "orbs": [
+     {
+      "id": "root_sun",
+      "polarity": "sun",
+      "swIdx": 1
+     }
+    ]
+   },
+   "receptors": [
+    {
+     "id": "root_rec",
+     "name": "Root Door Sun Seal",
+     "polarity": "sun",
+     "lx": -4.8,
+     "lz": 275.0,
+     "swIdx": 1,
+     "hoodOpenDir": "+x",
+     "conduitPoints": [
+      [
+       -4.8,
+       275.0
+      ],
+      [
+       -4.8,
+       278.6
+      ],
+      [
+       -1.3,
+       278.6
+      ],
+      [
+       0,
+       279.2
+      ]
+     ]
+    }
+   ],
+   "mirrors": [
+    {
+     "id": "root_mirror",
+     "name": "Bell-Tower Mirror",
+     "polarity": "sun",
+     "lx": 3.6,
+     "lz": 275.0,
+     "yawAngles": [
+      0.85,
+      -0.55,
+      -1.5707963267948966
+     ],
+     "initialIdx": 0,
+     "solutionIdx": 2,
+     "targetReceptorId": "root_rec",
+     "maxRange": 11.5,
+     "swIdx": 1
+    }
+   ]
+  }
+ ],
+ "art": {
+  "models": {
+   "pastureGate": "Gate_Pasture",
+   "sluiceGate": "Gate_Sluice",
+   "cloud": {
+    "node": "Cloud_Puff",
+    "cast": false
+   }
+  },
+  "walls": {},
+  "zones": {},
+  "sky": {
+   "cloudBank": {
+    "node": "Cloud_Bank",
+    "fit": "none",
+    "slots": [
+     [
+      -46,
+      54,
+      70
+     ],
+     [
+      -54,
+      62,
+      170
+     ],
+     [
+      42,
+      58,
+      130
+     ]
+    ]
+   }
+  },
+  "swap": {},
+  "organicTint": true
+ },
+ "suns": {
+  "good": {
+   "intensity": 1,
+   "effect": "charge"
+  },
+  "evil": {
+   "color": 12069119,
+   "intensity": 1,
+   "effect": "drain",
+   "rate": 27,
+   "threshold": 0.26,
+   "window": [
+    0,
+    1
+   ],
+   "telegraph": {
+    "lead": 2.75
+   }
+  }
+ },
+ "marks": [
+  {
+   "f": 0.25,
+   "label": "Morning",
+   "color": "#ffe082",
+   "go": true
+  },
+  {
+   "f": 0.5,
+   "label": "Noon",
+   "color": "#a8f0c0",
+   "go": true
+  },
+  {
+   "f": 0.75,
+   "label": "Dusk",
+   "color": "#c4a8f0",
+   "go": false
+  }
+ ],
+ "rooms": [
+  {
+   "id": "village",
+   "rect": [
+    -32,
+    0,
+    32,
+    330
+   ],
+   "role": "default",
+   "counterSunMode": "full"
+  }
+ ],
+ "events": [],
+ "triggers": [],
+ "dressing": {
+  "spawn": {
+   "x": 1.4,
+   "y": 1,
+   "z": 10.4,
+   "face": 0
+  },
+  "lamps": [],
+  "acts": [],
+  "walls": [],
+  "zones": [],
+  "rooms": [],
+  "waterEdges": []
+ }
+}

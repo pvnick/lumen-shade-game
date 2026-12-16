@@ -1,0 +1,84 @@
+# Generates levels/village/level.json + heights.json for the M1 greybox.
+# The opening meadow (z < 66: Dawn Shrine, brook, log, Courtyard Lamp, Trial I + Pasture Gate) is taken from
+# levels/first-light/level.json at generation time, so the village never forks Level 1's file.
+# Run: python3 scripts/gen-village.py
+import json, copy, os
+root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+L1 = json.load(open(os.path.join(root, 'levels/first-light/level.json')))
+H1 = json.load(open(os.path.join(root, 'levels/first-light/heights.json')))
+MEADOW_Z = 66
+v = copy.deepcopy(L1)
+v.update({'id': 'village', 'name': 'The Hushed Village', 'sub': 'A passage through the half-swallowed village',
+          'goalName': 'Root Door', 'intro': 'Find a safe way through the hushed village to the great tree.',
+          'outro': 'Foto reached the roots of the great tree.', 'origin': [41000, 0]})
+# terrain: Level 1's rows up to the meadow edge, then held flat north to z 350
+t = v['terrain']; nX = t['nX']; z0 = t['origin'][1]; res = t['res']
+nZ = int((350 - z0) / res) + 1
+cut = int((MEADOW_Z + 4 - z0) / res)
+rows = [list(H1['rows'][i]) for i in range(cut + 1)]
+while len(rows) < nZ: rows.append(list(rows[cut]))
+t.update({'size': [t['size'][0], (nZ - 1) * res], 'nZ': nZ, 'mesh': False})
+heights = {'unit': H1['unit'], 'nX': nX, 'nZ': nZ, 'rows': rows}
+poly = [p for p in L1['bounds']['walkable'] if p[1] <= 56]
+east = [p for p in poly if p[0] > 0]; west = [p for p in poly if p[0] < 0]
+v['bounds'] = {'walkable': east + [[12, 66], [30, 66], [30, 330], [-30, 330], [-30, 66], [-12, 66]] + west[::-1], 'lips': L1['bounds']['lips']}
+v['bounds']['walkable'] = [[-12, 0]] + [p for p in v['bounds']['walkable'] if p != [-12, 0]]
+# lamps: Courtyard (meadow) + the village's lit lamps (rest/rekindle points). The Hush Lamp is NOT a lamp (dressing only).
+v['lamps'] = [l for l in L1['lamps'] if l['z'] < MEADOW_Z] + [
+  {'x': 0, 'z': 82, 'kind': 'post', 'name': 'Bridge Lamp'},
+  {'x': 0, 'z': 130, 'kind': 'post', 'name': 'Market Lamp'},
+  {'x': 0, 'z': 170, 'kind': 'post', 'name': 'Square Lamp'},
+  {'x': 0, 'z': 238, 'kind': 'post', 'name': 'Orchard Lamp'},
+  {'x': 0, 'z': 268, 'kind': 'post', 'name': 'Root Lamp'},
+  {'x': 0, 'z': 300, 'kind': 'shrine', 'name': 'Root Door', 'goal': True}]
+v['goal'] = {'x': 0, 'z': 300, 'r': 3.4}
+v['colBoxes'] = [b for b in L1['colBoxes'] if b['z'] < MEADOW_Z]
+# greybox buildings: solid ground-snapped boxes (thatched cottages, greenhouse, market stalls, bell tower, mill, tree trunk)
+B = lambda i, x, z, w, h, d, s='stone': {'id': i, 'x': x, 'z': z, 'w': w, 'h': h, 'd': d, 'yaw': 0, 'occlude': False, 'surface': s}
+v['groundBoxes'] = [
+  B('mill', -20, 92, 6, 9, 6), B('cottageA', -14, 104, 8, 5, 7), B('cottageB', -14, 120, 8, 5, 7),
+  B('greenhouse', 18, 110, 10, 4, 12), B('stallW', -10, 150, 5, 3, 4), B('stallE', 10, 150, 5, 3, 4),
+  B('bellTower', 14, 200, 5, 18, 5), B('arcadeW', -16, 212, 10, 4, 4), B('arcadeE', 26, 212, 6, 4, 4),
+  B('greatTreeTrunkW', -9, 292, 12, 26, 14, 'grass'), B('greatTreeTrunkE', 9, 292, 12, 26, 14, 'grass')]
+v['walls'] = []
+v['art'] = dict(L1['art']); v['art']['walls'] = {}
+v['zones'] = []
+v['interactables'] = []
+pg = next(m for m in L1['movers'] if m['id'] == 'pastureGate')
+DZ = 217.5
+root_gate = copy.deepcopy(pg); root_gate['id'] = 'rootDoor'; root_gate['motion']['trigger'] = {'sw': 1, 'on': 1, 'rest': 0}
+for k in root_gate['motion']['keys']: k['p'][2] += DZ
+v['movers'] = [pg, root_gate]
+v['switches'] = [L1['switches'][0], {'sw': 1, 'name': 'Bell-Tower Beam (Root Door)'}]
+t1 = copy.deepcopy(L1['trials'][0])
+tr = copy.deepcopy(t1)
+tr.update({'id': 'trial_root_door', 'trialNum': 2, 'name': 'The Root Door', 'logic': {'sets': [1], 'reads': [1], 'unlocks': 'rootDoor'}})
+tr['gate'].update({'id': 'rootDoor', 'trialNum': 2, 'name': 'Root Door', 'lz': t1['gate']['lz'] + DZ})
+for o in tr['gate']['orbs']: o.update({'id': 'root_sun', 'swIdx': 1})
+for r in tr['receptors']:
+  r.update({'id': 'root_rec', 'name': 'Root Door Sun Seal', 'lz': r['lz'] + DZ, 'swIdx': 1, 'conduitPoints': [[p[0], p[1] + DZ] for p in r['conduitPoints']]})
+for m in tr['mirrors']:
+  m.update({'id': 'root_mirror', 'name': 'Bell-Tower Mirror', 'lz': m['lz'] + DZ, 'targetReceptorId': 'root_rec', 'swIdx': 1})
+v['trials'] = [t1, tr]
+n = L1['navigation']
+anch = [a for a in n['anchors'] if a['at'][1] < MEADOW_Z + 8 and a['name'] != 'cairn']
+anch += [{'name': 'root_mirror', 'at': [3.6, 275], 'act': {'sw': 1, 'kind': 'set', 'v': 1, 'label': 'Turn the bell-tower mirror'}},
+         {'name': 'rdoor_s', 'at': [0, 277.5]}, {'name': 'rdoor_n', 'at': [0, 281.5]}]
+lat = dict(n['lattice']); lat.update({'x': [-28, 28], 'z': [8, 302]})
+blk = [b for b in n['blockers'] if b['from'][1] < MEADOW_Z and 'cairn' not in b['note']]
+blk.append({'from': [-31, 279.5], 'to': [31, 279.5], 'radius': 0.9, 'note': 'root door line'})
+for g in v['groundBoxes']:
+  blk.append({'from': [g['x'] - g['w'] / 2, g['z']], 'to': [g['x'] + g['w'] / 2, g['z']], 'radius': g['d'] / 2 + 0.6, 'note': g['id']})
+v['navigation'] = {'start': n['start'], 'goal': [0, 300], 'anchors': anch, 'lattice': lat, 'blockers': blk,
+                   'jumps': [j for j in n['jumps'] if j[0] in ('brook_s', 'log1_s')], 'links': []}
+g0 = copy.deepcopy(L1['gates'][0])
+v['gates'] = [g0, {'id': 'rootDoor', 'trial': 'trial_root_door', 'nav': ['rdoor_s', 'rdoor_n'], 'solverNeeds': [1], 'gameNeeds': [1],
+                   'barrier': {'lz': 279.5, 'halfOpen': 2.1}}]
+v['gateBarrier'] = dict(L1['gateBarrier']); v['gateBarrier']['halfWidth'] = 31
+v['rooms'] = [{'id': 'village', 'rect': [-32, 0, 32, 330], 'role': 'default', 'counterSunMode': 'full'}]
+v['events'] = []; v['triggers'] = []
+v['dressing'] = {'spawn': L1['dressing']['spawn'], 'lamps': [], 'acts': [], 'walls': [], 'zones': [], 'rooms': [], 'waterEdges': []}
+os.makedirs(os.path.join(root, 'levels/village'), exist_ok=True)
+json.dump(v, open(os.path.join(root, 'levels/village/level.json'), 'w'), indent=1)
+json.dump(heights, open(os.path.join(root, 'levels/village/heights.json'), 'w'), separators=(',', ':'))
+print('village: nZ', nZ, 'lamps', len(v['lamps']), 'boxes', len(v['groundBoxes']), 'anchors', len(anch))

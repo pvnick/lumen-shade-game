@@ -53,6 +53,7 @@ import { V7FX } from './v7/v7fx.js';
 import { attachV7, resolveLevelParam, mazeWalls, evalMotion, makeExpAt } from './v7/movers.js';
 
 import { V7_LEVELS } from './worlds/levels-v7.js';
+import { VILLAGE_LEVEL_DEF } from './worlds/village.js';
 import { TUNE, TUNE_DEFAULTS, evilStageMul, evilStageAt } from './core/tune.js';
 import { activateLevelPhysics, activePhysics, levelPhysics } from './levels/physics.js';
 import { levelResolved, runHook, swSnapshot } from './levels/define.js';
@@ -183,7 +184,8 @@ if (__LUMEN_PREVIEW__) {
 const LEVELS: LevelDef[] = [VALE_STUB, ...V7_LEVELS];
 const BASE_LEVEL_COUNT = LEVELS.length;
 const MENU_ORDER = LEVELS.map((_, i) => i).slice(1, BASE_LEVEL_COUNT);
-const V7_LEVEL = resolveLevelParam(params.get('level'), LEVELS, []);
+// Preview-only sandbox levels: loaded only when ?level=<id> names them (Level 1 stays the default and the menu is unchanged).
+const V7_LEVEL = resolveLevelParam(params.get('level'), LEVELS, __LUMEN_PREVIEW__ ? [VILLAGE_LEVEL_DEF] : []);
 
 // ---------------------------------------------------------------- Babylon.js core context
 const canvas = $('c') as HTMLCanvasElement;
