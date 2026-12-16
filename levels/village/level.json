@@ -172,13 +172,7 @@
   },
   {
    "x": 0,
-   "z": 82,
-   "kind": "post",
-   "name": "Bridge Lamp"
-  },
-  {
-   "x": 0,
-   "z": 106,
+   "z": 96,
    "kind": "post",
    "name": "Mill Lamp"
   },

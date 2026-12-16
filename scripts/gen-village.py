@@ -25,8 +25,7 @@ v['bounds'] = {'walkable': east + [[12, 66], [30, 66], [30, 330], [-30, 330], [-
 v['bounds']['walkable'] = [[-12, 0]] + [p for p in v['bounds']['walkable'] if p != [-12, 0]]
 # lamps: Courtyard (meadow) + the village's lit lamps (rest/rekindle points). The Hush Lamp is NOT a lamp (dressing only).
 v['lamps'] = [l for l in L1['lamps'] if l['z'] < MEADOW_Z] + [
-  {'x': 0, 'z': 82, 'kind': 'post', 'name': 'Bridge Lamp'},
-  {'x': 0, 'z': 106, 'kind': 'post', 'name': 'Mill Lamp'},
+  {'x': 0, 'z': 96, 'kind': 'post', 'name': 'Mill Lamp'},
   {'x': 0, 'z': 130, 'kind': 'post', 'name': 'Market Lamp'},
   {'x': 0, 'z': 170, 'kind': 'post', 'name': 'Square Lamp'},
   {'x': 0, 'z': 208, 'kind': 'post', 'name': 'Row Lamp'},
