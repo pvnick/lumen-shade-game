@@ -28,7 +28,7 @@ v['lamps'] = [l for l in L1['lamps'] if l['z'] < MEADOW_Z] + [
   {'x': 0, 'z': 96, 'kind': 'post', 'name': 'Mill Lamp'},
   {'x': 0, 'z': 130, 'kind': 'post', 'name': 'Market Lamp'},
   {'x': 0, 'z': 170, 'kind': 'post', 'name': 'Square Lamp'},
-  {'x': 0, 'z': 208, 'kind': 'post', 'name': 'Row Lamp'},
+  {'x': 0, 'z': 205, 'kind': 'post', 'name': 'Row Lamp'},
   {'x': 0, 'z': 268, 'kind': 'post', 'name': 'Root Lamp'},
   {'x': 0, 'z': 300, 'kind': 'shrine', 'name': 'Root Door', 'goal': True}]
 v['goal'] = {'x': 0, 'z': 300, 'r': 3.4}
