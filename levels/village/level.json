@@ -178,6 +178,12 @@
   },
   {
    "x": 0,
+   "z": 106,
+   "kind": "post",
+   "name": "Mill Lamp"
+  },
+  {
+   "x": 0,
    "z": 130,
    "kind": "post",
    "name": "Market Lamp"
