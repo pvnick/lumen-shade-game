@@ -4,6 +4,7 @@
 
 import { levelPhysics } from '../levels/physics.js';
 import type { EngineKit, NavEdge, NavNode, WorldInstance } from '../types/index.js';
+import { SUN_ACT, sunActLit } from './sun-act.js';
 
 export interface SolveOptions {
   t0?: number;
@@ -428,15 +429,18 @@ function solveLevelAt(K: EngineKit, w: WorldInstance, opts: SolveOptions): Solve
         sw[a.sw] = nextVal;
         const P = nd.p;
         // optional act timing (additive: acts without dur/needsSun behave exactly as before, one 0.6 s step)
-        const dur = a.dur ?? 0.6;
+        // needsSun acts follow the shared sun-charge rule (src/core/sun-act.ts): sunlit at every slice, start to end
+        const dur = a.dur ?? SUN_ACT.solverStep;
         let am = l.m;
         let at = l.t;
-        for (let left = dur; left > 1e-9 && am > FLOOR; left -= 0.6) {
-          const dt = Math.min(0.6, left);
+        const lit = (tt: number) => sunActLit(sunAtAct(P[0], ndY + SUN_ACT.probeUp, P[2], tt, l.sw));
+        let sunOK = !a.needsSun || lit(at);
+        for (let left = dur; left > 1e-9 && am > FLOOR && sunOK; left -= SUN_ACT.solverStep) {
+          const dt = Math.min(SUN_ACT.solverStep, left);
           am = Math.min(100, am + rateAt(P[0], ndY, P[2], at, l.sw) * dt);
           at += dt;
+          if (a.needsSun) sunOK = lit(at);
         }
-        const sunOK = !a.needsSun || sunAtAct(P[0], ndY + 1.0, P[2], at, l.sw) > 0.35;
         if (am > FLOOR && sunOK) add(l.node, sw, at, am, l, { type: 'act', label: a.label, sw: sw.slice() });
       }
     }

@@ -141,14 +141,17 @@ tm = {'id': 'trial_market_awnings', 'trialNum': 3, 'name': 'The Market Awnings',
                     'slideOffset': [0, -1.1, 0], 'leverLx': 2.6, 'leverLz': 150},
                    {'id': 'mk_cleat_n', 'name': 'Market Gate Cleat', 'swIdx': 3, 'lx': 3.4, 'lz': 162, 'w': 0.4, 'h': 1.2, 'd': 0.4,
                     'slideOffset': [0, -1.1, 0], 'leverLx': 2.6, 'leverLz': 162}]}
-# P5 trial: two sun seals (shutter components: lever + post) at the orchard's sides; both open the Orchard Gate
+# P5 trial: two sun seals at the orchard's sides; each charges only while Foto stands on it in unbroken sun for
+# SEAL_CHARGE s (the shared rule in src/core/sun-act.ts, the same one the solver's needsSun acts use), then stays lit
+# and a root-vein glows from it to the Orchard Gate. Both open the gate.
+SEAL_CHARGE = 1.2
 to = {'id': 'trial_orchard_seals', 'trialNum': 5, 'name': 'The Cloud-Gap Orchard', 'logic': {'sets': [5, 6], 'reads': [5, 6], 'unlocks': 'orchardGate'},
       'gate': {'id': 'orchardGate', 'trialNum': 5, 'name': 'Orchard Gate', 'lx': 0, 'lz': 306, 'width': 4.2, 'height': 3.1,
                'orbs': [{'id': 'or_seal_w', 'polarity': 'sun', 'swIdx': 5}, {'id': 'or_seal_e', 'polarity': 'sun', 'swIdx': 6}]},
-      'shutters': [{'id': 'or_seal_w_post', 'name': 'West Orchard Seal', 'swIdx': 5, 'lx': P5S[0][0] - 0.8, 'lz': P5S[0][1], 'w': 0.4, 'h': 1.2, 'd': 0.4,
-                    'slideOffset': [0, -1.1, 0], 'leverLx': P5S[0][0], 'leverLz': P5S[0][1]},
-                   {'id': 'or_seal_e_post', 'name': 'East Orchard Seal', 'swIdx': 6, 'lx': P5S[1][0] + 0.8, 'lz': P5S[1][1], 'w': 0.4, 'h': 1.2, 'd': 0.4,
-                    'slideOffset': [0, -1.1, 0], 'leverLx': P5S[1][0], 'leverLz': P5S[1][1]}]}
+      'sunSeals': [{'id': 'or_seal_w', 'name': 'West Orchard Seal', 'swIdx': 5, 'lx': P5S[0][0], 'lz': P5S[0][1], 'chargeSec': SEAL_CHARGE,
+                    'conduitPoints': [list(P5S[0]), [-1.3, 304.6], [0, 305.4]]},
+                   {'id': 'or_seal_e', 'name': 'East Orchard Seal', 'swIdx': 6, 'lx': P5S[1][0], 'lz': P5S[1][1], 'chargeSec': SEAL_CHARGE,
+                    'conduitPoints': [list(P5S[1]), [1.3, 304.6], [0, 305.4]]}]}
 v['trials'] = [t1, tr, tm, tg, to]
 n = L1['navigation']
 anch = [a for a in n['anchors'] if a['at'][1] < MEADOW_Z + 8 and a['name'] != 'cairn']
@@ -161,9 +164,9 @@ anch += [{'name': 'gh_mirror', 'at': [11.2, 112.4], 'act': {'sw': 4, 'kind': 'se
          {'name': 'ghgate_s', 'at': [0, 121.5]}, {'name': 'ghgate_n', 'at': [0, 126.5]}]
 anch += [{'name': 'root_mirror', 'at': [4.8, 208.0], 'act': {'sw': 1, 'kind': 'set', 'v': 1, 'label': 'Turn the bell-tower mirror', 'dur': 1.8, 'needsSun': True}},
          {'name': 'rdoor_s', 'at': [0, 277.5]}, {'name': 'rdoor_n', 'at': [0, 281.5]}]
-# orchard seals toggle like the game's lever, and only take in sunlight (needsSun) while Foto holds them (dur)
-anch += [{'name': 'seal_w', 'at': list(P5S[0]), 'act': {'sw': 5, 'kind': 'toggle', 'v': 1, 'label': 'Wake the west orchard seal', 'dur': 1.2, 'needsSun': True}},
-         {'name': 'seal_e', 'at': list(P5S[1]), 'act': {'sw': 6, 'kind': 'toggle', 'v': 1, 'label': 'Wake the east orchard seal', 'dur': 1.2, 'needsSun': True}},
+# orchard seals latch for good (set) after SEAL_CHARGE s of unbroken sun on them (needsSun + dur: the game's own rule)
+anch += [{'name': 'seal_w', 'at': list(P5S[0]), 'act': {'sw': 5, 'kind': 'set', 'v': 1, 'label': 'Charge the west orchard seal in the sun', 'dur': SEAL_CHARGE, 'needsSun': True}},
+         {'name': 'seal_e', 'at': list(P5S[1]), 'act': {'sw': 6, 'kind': 'set', 'v': 1, 'label': 'Charge the east orchard seal in the sun', 'dur': SEAL_CHARGE, 'needsSun': True}},
          {'name': 'ogate_s', 'at': [0, 303.5]}, {'name': 'ogate_n', 'at': [0, 308.5]}]
 lat = dict(n['lattice']); lat.update({'x': [-28, 28], 'z': [8, 350]})
 blk = [b for b in n['blockers'] if b['from'][1] < MEADOW_Z and 'cairn' not in b['note']]

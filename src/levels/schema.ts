@@ -263,6 +263,10 @@ const Trial = z
       )
       .optional(),
     bellConduits: z.array(z.object({ id: z.string(), swIdx, polarity: Polarity, points: z.array(V2) }).strict()).optional(),
+    // sun seals: charged by standing on them in unbroken sun (src/core/sun-act.ts, shared with the solver's needsSun acts)
+    sunSeals: z
+      .array(z.object({ id: z.string(), name: z.string(), swIdx, lx: num, lz: num, chargeSec: num.positive(), radius: num.positive().optional(), conduitPoints: z.array(V2).min(2) }).strict())
+      .optional(),
   })
   .strict();
 
@@ -559,6 +563,7 @@ export function checkLevelRefs(L: LevelFile, H: HeightsFile | null): string[] {
     for (const r of t.receptors || []) sw('receptor ' + r.id, r.swIdx);
     for (const s of t.shutters || []) sw('shutter ' + s.id, s.swIdx);
     for (const b of t.bellConduits || []) sw('bell conduit ' + b.id, b.swIdx);
+    for (const s of t.sunSeals || []) sw('sun seal ' + s.id, s.swIdx);
     for (const m of t.mirrors || []) {
       sw('mirror ' + m.id, m.swIdx);
       if (!recIds.has(m.targetReceptorId)) out.push('mirror ' + m.id + ': targetReceptorId "' + m.targetReceptorId + '" not in trial ' + t.id);
@@ -642,7 +647,14 @@ export function checkLevelRefs(L: LevelFile, H: HeightsFile | null): string[] {
     for (const i of lg.reads) {
       if (owner.get(i) !== t.id && !imported.has(i)) out.push('trial ' + t.id + ': reads switch ' + i + ' of trial ' + owner.get(i) + ' without declaring it in logic.imports');
     }
-    const writes = [...(t.receptors || []), ...(t.mirrors || []), ...(t.shutters || [])].map((c) => c.swIdx);
+    const writes = [...(t.receptors || []), ...(t.mirrors || []), ...(t.shutters || []), ...(t.sunSeals || [])].map((c) => c.swIdx);
+    // the game's seal rule and the solver's act must agree: a needsSun 'set' act on the seal, held for chargeSec
+    for (const s of t.sunSeals || []) {
+      const acts = L.navigation.anchors.filter((a) => a.act && a.act.sw === s.swIdx);
+      const ok = acts.some((a) => a.act!.kind === 'set' && a.act!.needsSun === true && (a.act!.dur ?? 0) >= s.chargeSec &&
+        Math.hypot(a.at[0] - s.lx, a.at[1] - s.lz) <= (s.radius ?? 1.6));
+      if (!ok) out.push('trial ' + t.id + ': sun seal ' + s.id + ' needs a navigation act on it (set, needsSun, dur >= chargeSec ' + s.chargeSec + ')');
+    }
     for (const i of writes) if (!lg.sets.includes(i)) out.push('trial ' + t.id + ': a component sets switch ' + i + ' not in logic.sets');
     const writers = new Set([...writes, ...L.interactables.map((it) => it.sw)]);
     for (const i of lg.sets) if (!writers.has(i)) out.push('trial ' + t.id + ': logic.sets switch ' + i + ' is written by none of its components or interactables');

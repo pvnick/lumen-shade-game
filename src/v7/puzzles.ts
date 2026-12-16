@@ -26,6 +26,7 @@ import {
   translateVD,
 } from '../engine/geometry.js';
 import { applyPropSkins } from './prop-skins.js';
+import { SUN_ACT, sunCharge } from '../core/sun-act.js';
 import type {
   BoxCollider,
   BoxOccluder,
@@ -110,6 +111,20 @@ export interface PrismMirrorSpec {
   swIdx: number;
 }
 
+/** A sun seal: Foto stands on it in unbroken sun for chargeSec (shared rule, src/core/sun-act.ts) and it latches its
+ * switch for good; a root-vein conduit then glows from the seal to the gate. */
+export interface SunSealSpec {
+  id: string;
+  name: string;
+  swIdx: number;
+  lx: number;
+  lz: number;
+  chargeSec: number;
+  /** how close Foto must stand (m, default 1.6) */
+  radius?: number;
+  conduitPoints: Vec2Tuple[];
+}
+
 export interface BellConduitSpec {
   id: string;
   swIdx: number;
@@ -126,6 +141,7 @@ export interface PuzzleTrialSpec {
   receptors?: ReceptorSpec[];
   mirrors?: PrismMirrorSpec[];
   bellConduits?: BellConduitSpec[];
+  sunSeals?: SunSealSpec[];
 }
 
 interface ConduitRuntime {
@@ -161,6 +177,21 @@ interface ReceptorRuntime {
   charge: number;
   latched: boolean;
   hitNow: boolean;
+}
+
+interface SunSealRuntime {
+  spec: SunSealSpec;
+  wx: number;
+  wy: number;
+  wz: number;
+  ring: Mesh;
+  ringMat: StandardMaterial;
+  crystal: Mesh;
+  crystalMat: StandardMaterial;
+  conduit: ConduitRuntime;
+  /** seconds of unbroken sun so far */
+  charge: number;
+  latched: boolean;
 }
 
 interface MirrorRuntime {
@@ -394,6 +425,7 @@ export function createPuzzleSystem(
   const receptors = new Map<string, ReceptorRuntime>();
   const mirrors: MirrorRuntime[] = [];
   const bellConduits: { spec: BellConduitSpec; conduit: ConduitRuntime }[] = [];
+  const sunSeals: SunSealRuntime[] = [];
   const trialRecords: {
     spec: PuzzleTrialSpec;
     gate: GateRuntime;
@@ -712,6 +744,38 @@ export function createPuzzleSystem(
       };
       receptors.set(rSpec.id, rRt);
       trialReceptors.push(rRt);
+    }
+
+    // 3b) Sun Seals: a low stone drum with a ground charge ring that fills gold while Foto stands on it in unbroken sun
+    for (const sSpec of trial.sunSeals || []) {
+      const sWx = OX + sSpec.lx;
+      const sWz = OZ + sSpec.lz;
+      const sWy = gAt(sSpec.lx, sSpec.lz);
+      const sGrp = new TransformNode(`SunSeal_${sSpec.id}`, scene);
+      sGrp.position.set(sWx, sWy, sWz);
+      sGrp.parent = group;
+      const drum = vdToMesh(`SunSealDrum_${sSpec.id}`, cylVD(0.5, 0.62, 0.42, 10), stoneMat, scene);
+      drum.position.y = 0.21;
+      drum.receiveShadows = true;
+      drum.parent = sGrp;
+      K.addShadowCaster(drum, false);
+      const ringMat = new StandardMaterial(`SunSealRingMat_${sSpec.id}`, scene);
+      ringMat.disableLighting = true;
+      const [ir, ig, ib] = idleRGB('sun');
+      ringMat.emissiveColor = new Color3(ir, ig, ib);
+      const ring = vdToMesh(`SunSealRing_${sSpec.id}`, torusVD(sSpec.radius ?? 1.6, 0.07, 6, 32), ringMat, scene);
+      ring.position.y = 0.09;
+      ring.rotation.x = Math.PI * 0.5;
+      ring.parent = sGrp;
+      const crystalMat = new StandardMaterial(`SunSealCrystalMat_${sSpec.id}`, scene);
+      crystalMat.disableLighting = true;
+      crystalMat.emissiveColor = new Color3(ir * 1.2, ig * 1.2, ib * 1.2);
+      const crystal = vdToMesh(`SunSealCrystal_${sSpec.id}`, octaVD(0.3), crystalMat, scene);
+      crystal.position.y = 0.62;
+      crystal.scaling.set(0.8, 1.2, 0.8);
+      crystal.parent = sGrp;
+      const conduit = buildConduit({ id: `seal_c_${sSpec.id}`, polarity: 'sun', points: sSpec.conduitPoints });
+      sunSeals.push({ spec: sSpec, wx: sWx, wy: sWy, wz: sWz, ring, ringMat, crystal, crystalMat, conduit, charge: 0, latched: false });
     }
 
     // 4) Rotatable Prism Mirrors + Live Volumetric Beams
@@ -1073,6 +1137,38 @@ export function createPuzzleSystem(
       rec.conduit.setProgress(rec.charge, rec.latched, time);
     }
 
+    // 3b) Sun Seals (shared rule with the solver's needsSun acts: src/core/sun-act.ts)
+    for (const ss of sunSeals) {
+      const wasLatched = ss.latched;
+      if (!ss.latched && w.sw[ss.spec.swIdx]) ss.latched = true; // set elsewhere (debug/solver replay): stay lit
+      if (!ss.latched) {
+        const P = K.P.pos;
+        const on = Math.hypot(P.x - ss.wx, P.z - ss.wz) <= (ss.spec.radius ?? 1.6);
+        const probe = new Vector3(ss.wx, ss.wy + SUN_ACT.probeUp, ss.wz);
+        ss.charge = on && isDay ? sunCharge(ss.charge, stepDt, sunExpFn(probe)) : 0;
+        if (ss.charge >= ss.spec.chargeSec) {
+          ss.latched = true;
+          w.sw[ss.spec.swIdx] = 1;
+        }
+      }
+      if (ss.latched && !wasLatched) {
+        emitBurst(ss.wx, ss.wy + 1.0, ss.wz, 'sun', 28);
+        if (K.sfx) K.sfx('chime');
+      }
+      const k = ss.latched ? 1 : clamp(ss.charge / ss.spec.chargeSec, 0, 1);
+      const [ir, ig, ib] = idleRGB('sun');
+      const [ar, ag, ab] = polarityRGB('sun');
+      const glow = ss.latched ? 0.92 + 0.16 * Math.sin(time * 3.2) : 1 + 0.6 * k;
+      ss.ringMat.emissiveColor.set(lerp(ir, ar * glow, k), lerp(ig, ag * glow, k), lerp(ib, ab * glow, k));
+      ss.crystalMat.emissiveColor.set(lerp(ir * 1.2, ar * glow, k), lerp(ig * 1.2, ag * glow, k), lerp(ib * 1.2, ab * glow, k));
+      const shrink = ss.latched ? 1 : 1 - 0.35 * k;
+      ss.ring.scaling.set(shrink, shrink, 1);
+      ss.crystal.position.y = 0.62 + 0.5 * k + (ss.latched ? Math.sin(time * 2.4 + ss.wx) * 0.06 : 0);
+      ss.crystal.rotation.y += stepDt * (ss.latched ? 1.6 : 0.6 + 5 * k);
+      // the root-vein fills with the charge and, once latched, stays lit all the way to the gate
+      ss.conduit.setProgress(k, ss.latched, time);
+    }
+
     // 4) Update Bell Conduits (Trial II Sluice Bell)
     for (const bc of bellConduits) {
       const lit = !!w.sw[bc.spec.swIdx];
@@ -1159,6 +1255,11 @@ export function createPuzzleSystem(
       mir.hittingReceptor = false;
     }
     for (const bc of bellConduits) bc.conduit.setProgress(0, false, 0);
+    for (const ss of sunSeals) {
+      ss.charge = 0;
+      ss.latched = false;
+      ss.conduit.setProgress(0, false, 0);
+    }
     for (const g of gates) {
       g.allOpenNotified = false;
       for (const orb of g.orbs) orb.lit = false;
