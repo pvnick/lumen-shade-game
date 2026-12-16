@@ -168,6 +168,70 @@ z=0   |                 +---------------+                          |
 
 ---
 
+### P6 revised (Dec 16 2026): Canopy Climb to the Crown
+
+> Supersedes the P6 location and lamps above (the orchard now fills z 282-330 and the level is at the 8-light cap).
+
+Status: decided Dec 16 2026 (design control delegated by Paul): the canopy crown is the level goal (the level ends in the trees, the sky temple glimpsed far above); the climb has no lamp (sunpools and sunlit boughs are the rest points); raised walkways per the elevation check below.
+
+#### Where it sits now
+- P5 ends at the goal shrine ring, (0, 330), behind the great tree's greybox roots (two 10 m blocks at x ±11, z 318).
+- DESIGN.md put the climb at z 282–334 with four lamps (L8–L11). That no longer fits:
+  - z 282–330 is now the cloud-gap orchard plus the goal shrine.
+  - The level is at the **8-light cap** (Courtyard, Mill, Market, Square, Row, Root, goal shrine, Dawn Shrine). **P6 can add no lamp lights.**
+- So P6 moves north of the shrine, z 332–380, and climbs the great tree from the shrine ring.
+
+#### Beat
+Foto leaves the shrine ring and climbs a spiral of root-and-branch walkways around the great tree, from y 0 up to the canopy crown.
+The false violet sun is low and the canopy is thick, so the light comes only through gaps in the leaves.
+
+### Teach: dappled light (lower spiral, y 0 → 9, z 332–352)
+- Under the leaves the walkway is **dapple** (slow drain, -4.5/s at the village rules), not shade. Foto can linger, but the meter still falls.
+- Three **leaf-gap sunpools** on the spiral refill him (+sun). The lesson: keep moving from sunpool to sunpool; dapple is survivable but never free.
+- Darkened creatures lie on the shaded outer bark, where they fell short. Birds cross only the sunpools' air.
+
+### Twist: the eclipse and the parted boughs (upper walkways, y 9 → 22, z 352–376)
+- Act 7's **eclipse** orbit (36 s, about 7 s of darkness) turns every dapple and sunpool dark at once.
+- Two **bough pulleys** hang over the walkway. Each is a **sun seal** (the P5 mechanism, shared rule in src/core/sun-act.ts):
+  Foto stands under it for 1.2 s of unbroken sun, and it parts the bough above, turning that stretch from deep shade into a permanent sunlit shaft.
+- A parted shaft stays bright through the eclipse's edges but not through its core, so the pulleys shorten the dark stretches instead of removing them.
+- Both pulleys open the **Canopy Gate** at the crown. Beyond it is the light that leads on toward the sky temple.
+
+### Rushing fails
+A no-wait climb runs the dapple stretches and reaches the upper walkway as the eclipse core arrives, with no parted shaft and no ring ahead.
+
+### Softlock safety
+- The shrine ring (0, 330) is the only lamp ring. Sunpools are the mid-climb refills.
+- Pulleys latch for good (monotonic).
+- Eclipse period 36 s and cloud period 18 s divide evenly, so every lit window repeats.
+
+#### Greybox plan (primitives only)
+1. **Walkways:** stacked flat boxes (root planks, 2.4 m wide) in a spiral around a trunk cylinder at (0, 356), rising 0.6 m per segment.
+   Needs walkable raised surfaces. Check first whether the solver and physics support platforms or ramps above the terrain.
+   If not, this is the main engine task for P6.
+2. **Dapple:** zones of type dapple over the walkway segments, or leaf occluders overhead that thin the sun to dapple.
+3. **Sunpools:** three bright discs where gaps in the leaf occluders let full sun through.
+4. **Bough pulleys:** two sun seals (trial 6? trialNum is capped at 5, so reuse or extend the cap), with root-vein conduits to the Canopy Gate.
+5. **Canopy Gate:** a gate mover like the Orchard Gate, with its line sealed by nav blockers.
+6. **Goal:** move the level goal to the crown, or keep the shrine as the end of P5 and add the crown as the new goal. This is a design choice for Paul.
+7. **Lights:** no new lamps. The shrine ring at (0, 330) stays the last lamp.
+8. **Creatures:** living ones only in sunpools, darkened ones on the shaded bark, birds only over sunpools.
+
+#### Decisions (Dec 16)
+- Crown = level goal; the goal lamp moves to the crown (still 8 lights).
+- No lamp on the climb.
+- Elevation: the engine and solver already walk box tops and ramps and sample light at the walk height; what was missing was nav height. Added additively (anchors, goal and lamps take an up height; sandbox only, Level 1 data has none). The M2 greybox is a staged ascent of solid root terraces joined by single hops (1.2 m, under Foto's ~1.8 m jump).
+
+#### Former open questions
+- May the crown be the new level goal, with the shrine at (0, 330) kept as the last ring?
+- Is a climb with no lamp on the way up acceptable, given the sunpools?
+- Platforms/ramps: if the engine lacks raised walkways, is a sloped root ramp acceptable as the greybox?
+
+#### Proof plan
+Fast probe, then the full village solver with 3 shards (beatable, rushing fails, no softlocks), then verify with Level 1 identical, then a Neon grade of 20 or more.
+
+---
+
 ## 5. Orbit Plan Per Act
 
 Orbit transitions crossfade smoothly over `2.5 s` as Foto passes each act's entrance Golden Lamp (`L3`, `L5`, `L6`, `L8`), guaranteeing the player is inside a `4.5 m` sanctuary during every transition.
