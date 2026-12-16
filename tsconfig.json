@@ -19,6 +19,6 @@
       "@/*": ["src/*"]
     }
   },
-  "include": ["src/**/*.ts"],
+  "include": ["src/**/*.ts", "levels/**/*.ts"],
   "exclude": ["node_modules", "game", "tests", "deploy"]
 }

@@ -2,6 +2,7 @@
 // Runs in the browser against the real level using exact sun-exposure raycasts, lamp radii,
 // drain/refill rules, gates, beams, terrain slopes, and v7 zones/movers.
 
+import { levelPhysics } from '../levels/physics.js';
 import type { EngineKit, NavEdge, NavNode, WorldInstance } from '../types/index.js';
 
 export interface SolveOptions {
@@ -17,6 +18,15 @@ export interface SolveOptions {
   start?: number;
   sw0?: number[];
   m0?: number;
+  /** node to reach (default nav.goal); the per-trial reachability check targets a segment exit */
+  goal?: number;
+  /** metres of player z per re-evaluation of a binary-sun level's suns (default SUN_Z_STEP; 0 = the sample's own z) */
+  sunZStep?: number;
+  /**
+   * 'player' (default): the binary suns follow the virtual player's z like the game's. 'spawn': diagnostic only (no verify gate uses it):
+   * the old approximation, every sample sees the suns as at the spawn.
+   */
+  sunModel?: 'player' | 'spawn';
 }
 
 export interface SolveStep {
@@ -55,13 +65,41 @@ interface Label {
   dead?: boolean;
 }
 
+/**
+ * Binary-sun levels (Level 1) move both suns with the player's progress down the valley: the game reads the player's z
+ * (v7/movers.ts binaryProgress -> evalBinarySuns, which blends the binary / figure-8 / eclipse acts). The solver moves a
+ * virtual player along the nav graph, so it must put the player at the position it is sampling (K.P.pos.z) before it
+ * sets the suns, or every sample would see the spawn's sun. Quantised to SUN_Z_STEP metres (progress changes 0.4% per m)
+ * so def.apply is not re-run for every sample; the player's real z is restored afterwards.
+ */
+export const SUN_Z_STEP = 1;
+
+let lastSky: { tb: number; sw: number[] } | null = null;
+
 export function solveLevel(K: EngineKit, w: WorldInstance, opts: SolveOptions = {}): SolveResult {
+  const z0 = K.P.pos.z;
+  lastSky = null;
+  try {
+    return solveLevelAt(K, w, opts);
+  } finally {
+    K.P.pos.z = z0;
+    if (lastSky) {
+      // leave the sky as the solver always did: its last applied time and switches, at the player's real z
+      K.setSunAt(lastSky.tb);
+      w.def?.apply?.(w, K, lastSky.tb, true, lastSky.sw);
+    }
+    lastSky = null;
+  }
+}
+
+function solveLevelAt(K: EngineKit, w: WorldInstance, opts: SolveOptions): SolveResult {
   const T0 = performance.now();
   const nav = w.nav!;
   const nodes = nav.nodes;
   const edges = nav.edges;
   const def = w.def!;
   const R = w.rules;
+  const TH = levelPhysics(w.def && w.def.id).thresholds; // level physics (same thresholds the game uses)
   const DAY = w.day;
   const CYC = w.day + w.night;
   const t0 = opts.t0 ?? w.startF * DAY;
@@ -75,12 +113,29 @@ export function solveLevel(K: EngineKit, w: WorldInstance, opts: SolveOptions = 
   const maxExp = opts.maxExpansions ?? 600000;
   const FLOOR = opts.margin ?? 0.5;
   const BAN = new Set(opts.ban || []);
+  const GOAL = opts.goal ?? nav.goal;
   const p = K.V3();
   const swKey = (sw: number[]) => sw.join('');
   const keyDep = !!def.swAffectsLight;
+  const BINARY = !!(def.suns && def.suns.binary);
+  const BIN = BINARY && opts.sunModel !== 'spawn';
+  if (BINARY && !BIN) K.P.pos.z = nodes[nav.start].p[2]; // 'spawn' model: every sample sees the suns as at the spawn
+  const ZSTEP = opts.sunZStep ?? SUN_Z_STEP;
 
   const cache = new Map<string, number>();
   let applied = '';
+  /** set the suns (and the level's state) for time tb, switch state sw, at a player z (binary-sun levels read it) */
+  const quantZ = (z: number): number => (BIN ? (ZSTEP > 0 ? Math.round(z / ZSTEP) * ZSTEP : Math.round(z * 100) / 100) : 0);
+  function syncSky(tb: number, sw: number[], z: number): void {
+    const zq = quantZ(z);
+    const ak = `${tb}|${swKey(sw)}|${zq}`;
+    if (ak === applied) return;
+    if (BIN) K.P.pos.z = zq;
+    K.setSunAt(tb);
+    def.apply?.(w, K, tb, true, sw);
+    applied = ak;
+    lastSky = { tb, sw };
+  }
   const V7 = w.v7;
   const TER = w.terrain || null;
   const v7Cache = V7 ? new Map<string, any>() : null;
@@ -120,15 +175,10 @@ export function solveLevel(K: EngineKit, w: WorldInstance, opts: SolveOptions = 
 
   function v7Sample(x: number, y: number, z: number, t: number, sw: number[]) {
     const tb = Math.round(wrap(t) * 2) / 2;
-    const k = `${x.toFixed(1)},${y.toFixed(1)},${z.toFixed(1)}|${tb}${keyDep ? '|' + swKey(sw) : ''}`;
+    const k = `${x.toFixed(1)},${y.toFixed(1)},${BIN && ZSTEP <= 0 ? z.toFixed(2) : z.toFixed(1)}|${tb}${keyDep ? '|' + swKey(sw) : ''}${BIN ? '|' + quantZ(z) : ''}`;
     let r = v7Cache!.get(k);
     if (r !== undefined) return r;
-    const ak = `${tb}|${swKey(sw)}`;
-    if (ak !== applied) {
-      K.setSunAt(tb);
-      def.apply?.(w, K, tb, true, sw);
-      applied = ak;
-    }
+    syncSky(tb, sw, z);
     p.set(x, y, z);
     r = V7.evalRate(p, tb, sw);
     v7Cache!.set(k, r);
@@ -137,15 +187,10 @@ export function solveLevel(K: EngineKit, w: WorldInstance, opts: SolveOptions = 
 
   function sample(x: number, y: number, z: number, t: number, sw: number[]): number {
     const tb = Math.round(wrap(t) * 2) / 2;
-    const k = `${x.toFixed(1)},${y.toFixed(1)},${z.toFixed(1)}|${tb}${keyDep ? '|' + swKey(sw) : ''}`;
+    const k = `${x.toFixed(1)},${y.toFixed(1)},${BIN && ZSTEP <= 0 ? z.toFixed(2) : z.toFixed(1)}|${tb}${keyDep ? '|' + swKey(sw) : ''}${BIN ? '|' + quantZ(z) : ''}`;
     let v = cache.get(k);
     if (v !== undefined) return v;
-    const ak = `${tb}|${swKey(sw)}`;
-    if (ak !== applied) {
-      K.setSunAt(tb);
-      def.apply?.(w, K, tb, true, sw);
-      applied = ak;
-    }
+    syncSky(tb, sw, z);
     p.set(x, y, z);
     if (K.nearLamp(p)) v = -1;
     else {
@@ -158,21 +203,16 @@ export function solveLevel(K: EngineKit, w: WorldInstance, opts: SolveOptions = 
   }
 
   const rate = (v: number, t: number) =>
-    v < 0 ? 40 : v > 0.62 ? R.sun : v > 0.26 ? -R.dapple : -(wrap(t) >= DAY ? R.night : R.shade);
+    v < 0 ? 40 : v > TH.sunAbove ? R.sun : v > TH.dappleAbove ? -R.dapple : -(wrap(t) >= DAY ? R.night : R.shade);
 
   const rateAt = V7
     ? (x: number, y: number, z: number, t: number, sw: number[]) => v7Sample(x, y, z, t, sw).rate
     : (x: number, y: number, z: number, t: number, sw: number[]) => rate(sample(x, y, z, t, sw), t);
 
-  const gateOK = (e: { gate?: (w: WorldInstance, sw: number[]) => boolean }, t: number, sw: number[]) => {
+  const gateOK = (e: { gate?: (w: WorldInstance, sw: number[]) => boolean }, t: number, sw: number[], z: number) => {
     if (!e.gate) return true;
     const tb = Math.round(wrap(t) * 2) / 2;
-    const ak = `${tb}|${swKey(sw)}`;
-    if (ak !== applied) {
-      K.setSunAt(tb);
-      def.apply?.(w, K, tb, true, sw);
-      applied = ak;
-    }
+    syncSky(tb, sw, z);
     return e.gate(w, sw);
   };
 
@@ -183,7 +223,7 @@ export function solveLevel(K: EngineKit, w: WorldInstance, opts: SolveOptions = 
     const B = ndB.p;
     const Ay = nodeY(ndA);
     const By = nodeY(ndB);
-    if (!gateOK(e, t, sw)) return null;
+    if (!gateOK(e, t, sw, A[2])) return null;
 
     let pts: [number, number, number, number][];
     if (e.kind === 'climb') {
@@ -274,9 +314,9 @@ export function solveLevel(K: EngineKit, w: WorldInstance, opts: SolveOptions = 
       m = Math.min(100, m + (st ? st.rate : rate(sample(x, y, z, t, curSw), t)) * stepDt);
       t += stepDt;
       if (m <= FLOOR || t > tEnd) return null;
-      if (e.gateAll && !gateOK(e, t, curSw)) return null;
+      if (e.gateAll && !gateOK(e, t, curSw, z)) return null;
     }
-    if (!gateOK(e, t, curSw)) return null;
+    if (!gateOK(e, t, curSw, pts.length ? pts[pts.length - 1][2] : B[2])) return null;
     return { t, m, sw: curSw };
   }
 
@@ -352,7 +392,7 @@ export function solveLevel(K: EngineKit, w: WorldInstance, opts: SolveOptions = 
     const l = pop();
     if (l.dead) continue;
     exp++;
-    if (l.node === nav.goal) {
+    if (l.node === GOAL) {
       found = l;
       break;
     }
@@ -388,7 +428,7 @@ export function solveLevel(K: EngineKit, w: WorldInstance, opts: SolveOptions = 
       let ok = true;
       const P = nd.p;
       for (let i = 0; i < 4; i++) {
-        if (nd.waitGate && !gateOK({ gate: nd.waitGate }, t, l.sw)) {
+        if (nd.waitGate && !gateOK({ gate: nd.waitGate }, t, l.sw, nd.p[2])) {
           ok = false;
           break;
         }
@@ -398,7 +438,7 @@ export function solveLevel(K: EngineKit, w: WorldInstance, opts: SolveOptions = 
           ok = false;
           break;
         }
-        if (nd.waitGate && !gateOK({ gate: nd.waitGate }, t, l.sw)) {
+        if (nd.waitGate && !gateOK({ gate: nd.waitGate }, t, l.sw, nd.p[2])) {
           ok = false;
           break;
         }
@@ -448,14 +488,33 @@ export function solveLevel(K: EngineKit, w: WorldInstance, opts: SolveOptions = 
 }
 
 export function naiveCheck(K: EngineKit, w: WorldInstance) {
+  const z0 = K.P.pos.z;
+  naiveSky = null;
+  try {
+    return naiveCheckAt(K, w);
+  } finally {
+    K.P.pos.z = z0;
+    if (naiveSky) {
+      K.setSunAt(naiveSky.t);
+      w.def?.apply?.(w, K, naiveSky.t, true, naiveSky.sw);
+    }
+    naiveSky = null;
+  }
+}
+let naiveSky: { t: number; sw: number[] } | null = null;
+
+function naiveCheckAt(K: EngineKit, w: WorldInstance) {
+  const binary = !!(w.def && w.def.suns && w.def.suns.binary); // the suns follow the player's z (see solveLevel)
   const nav = w.nav!;
   const nodes = nav.nodes;
   const edges = nav.edges;
   const def = w.def!;
   const sw0 = (def.swInit ? def.swInit(w) : []).slice();
   const t0 = w.startF * w.day;
+  if (binary) K.P.pos.z = nodes[nav.start].p[2];
   K.setSunAt(t0);
   def.apply?.(w, K, t0, true, sw0);
+  naiveSky = { t: t0, sw: sw0 };
 
   const S = nodes[nav.start].p;
   const G = nodes[nav.goal].p;
@@ -553,6 +612,7 @@ export function naiveCheck(K: EngineKit, w: WorldInstance) {
     const path: number[] = [];
     for (let v = nav.goal; v >= 0; v = pv[v]) path.unshift(v);
     const R = w.rules;
+    const TH = levelPhysics(w.def && w.def.id).thresholds; // level physics (same thresholds the game uses)
     const p = K.V3();
     let t = t0;
     let m = 100;
@@ -570,8 +630,10 @@ export function naiveCheck(K: EngineKit, w: WorldInstance) {
       const e = edges.find(
         (e2) => (e2.a === path[i - 1] && e2.b === path[i]) || (e2.b === path[i - 1] && e2.a === path[i])
       );
+      if (binary) K.P.pos.z = A[2];
       K.setSunAt(t);
       def.apply?.(w, K, t, true, swR);
+      naiveSky = { t, sw: swR };
       if (e && e.gate && !e.gate(w, swR) && !gateShut) {
         gateShut = `${e.gateName || 'gate'} shut at ${nodes[path[i]].name} (f=${(t / w.day).toFixed(2)})`;
       }
@@ -586,8 +648,10 @@ export function naiveCheck(K: EngineKit, w: WorldInstance) {
               ? w.terrain.groundAt(x, z)
               : A[1] + (B[1] - A[1]) * u;
         const dt = L / n / 8.4;
+        if (binary) K.P.pos.z = z;
         K.setSunAt(t);
         def.apply?.(w, K, t, true, swR);
+      naiveSky = { t, sw: swR };
         p.set(x, y, z);
         if (w.v7) {
           const st = w.v7.evalRate(p, t, swR);
@@ -598,7 +662,7 @@ export function naiveCheck(K: EngineKit, w: WorldInstance) {
           let v = K.sunExposure(p);
           if (def.light) v = Math.max(v, def.light(w, K, p));
           if (K.nearLamp(p)) v = -1;
-          m = Math.min(100, m + (v < 0 ? 40 : v > 0.62 ? R.sun : v > 0.26 ? -R.dapple : -R.shade) * dt);
+          m = Math.min(100, m + (v < 0 ? 40 : v > TH.sunAbove ? R.sun : v > TH.dappleAbove ? -R.dapple : -R.shade) * dt);
           t += dt;
         }
         if (m <= 0) {

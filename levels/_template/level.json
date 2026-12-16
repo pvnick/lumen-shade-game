@@ -1,0 +1,345 @@
+{
+  "format": 1,
+  "id": "template-level",
+  "name": "Template Level",
+  "sub": "A small starter level",
+  "goalName": "Goal Shrine",
+  "intro": "Aim the mirror at the receptor to open the gate, then reach the shrine.",
+  "outro": "Done.",
+  "origin": [
+    30000,
+    0
+  ],
+  "day": 120,
+  "night": 30,
+  "startF": 0.1,
+  "floorY": -12,
+  "killY": -10,
+  "theme": "first-light",
+  "switches": [
+    {
+      "sw": 0,
+      "name": "Trial I Sun Receptor (Gate I)"
+    }
+  ],
+  "terrain": {
+    "origin": [
+      -8,
+      0
+    ],
+    "size": [
+      16,
+      40
+    ],
+    "res": 4,
+    "nX": 5,
+    "nZ": 11,
+    "heights": "heights.json",
+    "surface": "grass",
+    "maxSlopeDeg": 50,
+    "stepHeight": 0.35,
+    "triangulation": "v00-v11",
+    "mesh": true,
+    "surfaces": []
+  },
+  "bounds": {
+    "walkable": [
+      [
+        -6,
+        0
+      ],
+      [
+        6,
+        0
+      ],
+      [
+        6,
+        40
+      ],
+      [
+        -6,
+        40
+      ]
+    ],
+    "lips": 0.4
+  },
+  "startLamp": {
+    "x": 0,
+    "z": 2,
+    "kind": "post",
+    "name": "Start Lamp"
+  },
+  "lamps": [
+    {
+      "x": 0,
+      "z": 36,
+      "kind": "shrine",
+      "name": "Goal Shrine",
+      "goal": true
+    }
+  ],
+  "goal": {
+    "x": 0,
+    "z": 36,
+    "r": 2
+  },
+  "colBoxes": [],
+  "groundBoxes": [],
+  "walls": [],
+  "zones": [],
+  "movers": [
+    {
+      "id": "gateA",
+      "motion": {
+        "type": "keys",
+        "period": 1,
+        "unit": "f",
+        "mode": "clamp",
+        "trigger": {
+          "allSw": [
+            0
+          ],
+          "on": 1,
+          "rest": 0
+        },
+        "keys": [
+          {
+            "at": 0,
+            "p": [
+              0,
+              1,
+              20
+            ]
+          },
+          {
+            "at": 1,
+            "p": [
+              0,
+              -6,
+              20
+            ]
+          }
+        ]
+      },
+      "target": {
+        "kind": "wall",
+        "size": [
+          3,
+          2.2,
+          0.6
+        ],
+        "occlude": false
+      }
+    }
+  ],
+  "navigation": {
+    "start": [
+      0,
+      4
+    ],
+    "goal": [
+      0,
+      36
+    ],
+    "anchors": [
+      {
+        "name": "mirror",
+        "at": [
+          2,
+          14
+        ],
+        "act": {
+          "sw": 0,
+          "kind": "set",
+          "v": 1,
+          "label": "Aim the mirror"
+        }
+      },
+      {
+        "name": "gate_s",
+        "at": [
+          0,
+          18
+        ]
+      },
+      {
+        "name": "gate_n",
+        "at": [
+          0,
+          22
+        ]
+      }
+    ],
+    "lattice": {
+      "x": [
+        -4,
+        4
+      ],
+      "z": [
+        4,
+        36
+      ],
+      "step": 4,
+      "inBoundsPad": 0.8,
+      "anchorClear": 2.2,
+      "link": 6.4,
+      "sampleStep": 0.6
+    },
+    "blockers": [
+      {
+        "from": [
+          -6,
+          20
+        ],
+        "to": [
+          6,
+          20
+        ],
+        "radius": 0.9,
+        "note": "fence + gate"
+      }
+    ],
+    "jumps": [],
+    "links": []
+  },
+  "gates": [
+    {
+      "id": "gateA",
+      "trial": "trial_mirror",
+      "nav": [
+        "gate_s",
+        "gate_n"
+      ],
+      "solverNeeds": [
+        0
+      ],
+      "gameNeeds": [
+        0
+      ],
+      "barrier": {
+        "lz": 20,
+        "halfOpen": 1.5
+      }
+    }
+  ],
+  "gateBarrier": {
+    "halfWidth": 6,
+    "height": 14,
+    "depth": 0.7
+  },
+  "interactables": [],
+  "trials": [
+    {
+      "id": "trial_mirror",
+      "trialNum": 1,
+      "name": "The Mirror",
+      "logic": {
+        "sets": [
+          0
+        ],
+        "reads": [
+          0
+        ],
+        "unlocks": "gateA"
+      },
+      "gate": {
+        "id": "gateA",
+        "trialNum": 1,
+        "name": "Gate A",
+        "lx": 0,
+        "lz": 20,
+        "width": 3,
+        "orbs": [
+          {
+            "id": "a_sun",
+            "polarity": "sun",
+            "swIdx": 0
+          }
+        ]
+      },
+      "receptors": [
+        {
+          "id": "a_rec",
+          "name": "Receptor",
+          "polarity": "sun",
+          "lx": -3,
+          "lz": 16,
+          "swIdx": 0,
+          "conduitPoints": [
+            [
+              -3,
+              16
+            ],
+            [
+              0,
+              19.5
+            ]
+          ]
+        }
+      ],
+      "mirrors": [
+        {
+          "id": "a_mirror",
+          "name": "Mirror",
+          "polarity": "sun",
+          "lx": 2,
+          "lz": 14,
+          "yawAngles": [
+            0.8,
+            -1.2
+          ],
+          "initialIdx": 0,
+          "solutionIdx": 1,
+          "targetReceptorId": "a_rec",
+          "swIdx": 0
+        }
+      ]
+    }
+  ],
+  "art": {
+    "models": {},
+    "walls": {},
+    "zones": {},
+    "sky": {},
+    "swap": {},
+    "organicTint": false
+  },
+  "suns": {
+    "good": {
+      "intensity": 1,
+      "effect": "charge"
+    },
+    "evil": {
+      "color": 12069119,
+      "intensity": 1,
+      "effect": "drain",
+      "rate": 27,
+      "threshold": 0.26,
+      "window": [
+        0,
+        1
+      ],
+      "telegraph": {
+        "lead": 2.75
+      }
+    }
+  },
+  "marks": [],
+  "rooms": [],
+  "events": [],
+  "triggers": [],
+  "dressing": {
+    "spawn": {
+      "x": 0,
+      "y": 0,
+      "z": 2,
+      "face": 0
+    },
+    "lamps": [],
+    "acts": [],
+    "walls": [],
+    "zones": [],
+    "rooms": [],
+    "waterEdges": []
+  }
+}

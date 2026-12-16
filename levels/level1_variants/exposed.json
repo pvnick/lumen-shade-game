@@ -3,17 +3,18 @@
   "generatedAt": "2026-12-08T05:03:04.854Z",
   "baseline": {
     "minMeter": "16",
-    "softlockStates": 156
+    "softlockStates": 358
   },
   "candidates": [
     {
       "id": "cand-brisk-dawn",
       "pass": true,
       "margin25": true,
-      "minMeter": "25",
+      "minMeter": "31",
       "rushingFails": true,
       "softlocks": 0,
-      "states": 156
+      "states": 355,
+      "refreshed": true
     },
     {
       "id": "cand-generous-sun",
@@ -28,10 +29,11 @@
       "id": "cand-hungry-shade",
       "pass": true,
       "margin25": true,
-      "minMeter": "24",
+      "minMeter": "18",
       "rushingFails": true,
       "softlocks": 0,
-      "states": 156
+      "states": 358,
+      "refreshed": true
     },
     {
       "id": "cand-late-start",
@@ -64,63 +66,14 @@
       "id": "cand-tight-light",
       "pass": true,
       "margin25": true,
-      "minMeter": "19",
+      "minMeter": "15",
       "rushingFails": true,
       "softlocks": 0,
-      "states": 156
+      "states": 358,
+      "refreshed": true
     }
   ],
-  "slots": {
-    "a": {
-      "id": "cand-brisk-dawn",
-      "label": "Brisk Dawn",
-      "note": "Day phase -10% (144 s): tighter sun windows, more pressure.",
-      "overrides": {
-        "day": 144
-      },
-      "solver": {
-        "beatable": true,
-        "rushingFails": true,
-        "noSoftlocks": true,
-        "minMeter": "25",
-        "softlockStates": 156
-      }
-    },
-    "b": {
-      "id": "cand-hungry-shade",
-      "label": "Hungry Shade",
-      "note": "Shade and dapple drain harder (shade 16/s, dapple 3.5/s); sun refill unchanged.",
-      "overrides": {
-        "rules": {
-          "shade": 16,
-          "dapple": 3.5
-        }
-      },
-      "solver": {
-        "beatable": true,
-        "rushingFails": true,
-        "noSoftlocks": true,
-        "minMeter": "24",
-        "softlockStates": 156
-      }
-    },
-    "c": {
-      "id": "cand-tight-light",
-      "label": "Tight Light",
-      "note": "Harsh: shade 18/s and sun 26/s. Expected to be pruned if it leaves no margin.",
-      "overrides": {
-        "rules": {
-          "shade": 18,
-          "sun": 26
-        }
-      },
-      "solver": {
-        "beatable": true,
-        "rushingFails": true,
-        "noSoftlocks": true,
-        "minMeter": "19",
-        "softlockStates": 156
-      }
-    }
-  }
+  "slots": "levels/first-light/variants.json",
+  "refreshNote": "baseline + the three exposed candidates (refreshed:true) re-measured on the reachable-state checker with the real per-act suns (spineWall 6 m, east-lane nav); the other candidates are NOT re-run, and the exposed slots were not re-searched. Run solver-l1 --search to rerank.",
+  "refreshedAt": "2026-12-13T06:36:52.550Z"
 }

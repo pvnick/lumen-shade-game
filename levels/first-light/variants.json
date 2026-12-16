@@ -1,0 +1,53 @@
+{
+  "a": {
+    "id": "cand-brisk-dawn",
+    "label": "Brisk Dawn",
+    "note": "Day phase -10% (144 s): tighter sun windows, more pressure.",
+    "overrides": {
+      "day": 144
+    },
+    "solver": {
+      "beatable": true,
+      "rushingFails": true,
+      "noSoftlocks": true,
+      "minMeter": "31",
+      "softlockStates": 355
+    }
+  },
+  "b": {
+    "id": "cand-hungry-shade",
+    "label": "Hungry Shade",
+    "note": "Shade and dapple drain harder (shade 16/s, dapple 3.5/s); sun refill unchanged.",
+    "overrides": {
+      "rules": {
+        "shade": 16,
+        "dapple": 3.5
+      }
+    },
+    "solver": {
+      "beatable": true,
+      "rushingFails": true,
+      "noSoftlocks": true,
+      "minMeter": "18",
+      "softlockStates": 358
+    }
+  },
+  "c": {
+    "id": "cand-tight-light",
+    "label": "Tight Light",
+    "note": "Harsh: shade 18/s and sun 26/s. Expected to be pruned if it leaves no margin.",
+    "overrides": {
+      "rules": {
+        "shade": 18,
+        "sun": 26
+      }
+    },
+    "solver": {
+      "beatable": true,
+      "rushingFails": true,
+      "noSoftlocks": true,
+      "minMeter": "15",
+      "softlockStates": 358
+    }
+  }
+}

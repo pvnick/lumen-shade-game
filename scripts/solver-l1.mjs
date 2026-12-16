@@ -3,10 +3,14 @@
 //   Rushing Fails:  no plan exists without waiting for sun timing (walk or sprint), none without using the
 //                   trial mechanics, and the naive straight rush goes dark.
 //   No Softlocks:   from every respawn checkpoint (start + every Golden Lamp), with every switch state Foto
-//                   can actually hold there (arrival state and every later progression state), at 3 phases of
-//                   the sun cycle, the goal is still reachable. Zero enumerated states = FAIL, never a pass.
+//                   can actually reach, the goal is still reachable. Default: the reachable-state checker
+//                   (src/core/reachability.ts, __game.reach): BFS over reachable switch states, symmetry-pruned per
+//                   trial, sun-window buckets from the level's orbit data, each trial checked to its gate and chained.
+//                   --legacy-softlock: the old enumeration (checkpoint x plan progression state x 3 sun phases).
+//                   Zero checked states = FAIL, never a pass.
 // Runs on the default level and every exposed ?variant= (a|b|c). `--search` also runs every candidate in
-// levels/level1_variants/cand-*.json, prunes failures, and writes the top 3 distinct survivors to exposed.json.
+// levels/level1_variants/cand-*.json, prunes failures, writes the top 3 distinct survivors to the level folder's
+// levels/first-light/variants.json (what the game reads) and the search report to levels/level1_variants/exposed.json.
 // Usage: node scripts/solver-l1.mjs [--search] [--only=default,a] [--json=out.json]
 import fs from 'node:fs';
 import path from 'node:path';
@@ -17,6 +21,7 @@ const SEARCH = argv.includes('--search');
 const onlyArg = argv.find((a) => a.startsWith('--only='));
 const jsonArg = argv.find((a) => a.startsWith('--json='));
 const PHASES = 3;
+const LEGACY = argv.includes('--legacy-softlock');
 const vdir = path.join(root, 'levels/level1_variants');
 
 if (!fs.existsSync(path.join(root, 'game/main.js'))) {
@@ -24,14 +29,15 @@ if (!fs.existsSync(path.join(root, 'game/main.js'))) {
   process.exit(2);
 }
 
-const exposed = JSON.parse(fs.readFileSync(path.join(vdir, 'exposed.json'), 'utf8'));
+const variantsFile = path.join(root, 'levels/first-light/variants.json');
+const variants = JSON.parse(fs.readFileSync(variantsFile, 'utf8'));
 const targets = [{ slot: 'default', spec: null }];
 if (SEARCH) {
   for (const f of fs.readdirSync(vdir).filter((f) => /^cand-.*\.json$/.test(f)).sort()) {
     targets.push({ slot: 'cand', spec: JSON.parse(fs.readFileSync(path.join(vdir, f), 'utf8')) });
   }
 } else {
-  for (const s of ['a', 'b', 'c']) if (exposed.slots && exposed.slots[s]) targets.push({ slot: s, spec: exposed.slots[s] });
+  for (const s of ['a', 'b', 'c']) if (variants[s]) targets.push({ slot: s, spec: variants[s] });
 }
 const only = onlyArg ? new Set(onlyArg.slice(7).split(',')) : null;
 const run = only ? targets.filter((t) => only.has(t.slot) || (t.spec && only.has(t.spec.id))) : targets;
@@ -45,7 +51,7 @@ async function checkOne(browser, url, t) {
   if (t.spec) q += '&variantSpec=' + encodeURIComponent(JSON.stringify(t.spec));
   await page.goto(url + q, { waitUntil: 'load', timeout: 120000 });
   await page.waitForFunction('window.__game && window.__game.solve', { timeout: 120000 });
-  const r = await page.evaluate((PHASES) => {
+  const r = await page.evaluate(([PHASES, LEGACY]) => {
     const G = window.__game;
     const T0 = performance.now();
     const s0 = G.solve(1, {});
@@ -55,6 +61,7 @@ async function checkOne(browser, url, t) {
     out.variant = G.variant || 'default';
     // 1. Beatable
     const s25 = G.solve(1, { margin: 25 });
+    // Every solve uses the game's real per-act suns (they follow the player's z; src/core/solver.ts).
     out.beatable = { pass: !!s0.ok, plan: fmt(s0), margin25: fmt(s25), steps: s0.steps ? s0.steps.length : 0 };
     // 2. Rushing fails
     const noWait = G.solve(1, { wait: false });
@@ -65,6 +72,7 @@ async function checkOne(browser, url, t) {
     out.rushingFails = {
       pass: !noWait.ok && !sprint.ok && !noAct.ok && !/reaches the goal/.test(rushTxt),
       walkNoWait: !!noWait.ok, sprintNoWait: !!sprint.ok, noMechanics: !!noAct.ok, naiveRush: rushTxt,
+      minMeter: { walkNoWait: noWait.ok ? noWait.minMeter : null, sprintNoWait: sprint.ok ? sprint.minMeter : null, noMechanics: noAct.ok ? noAct.minMeter : null },
     };
     // 3. No softlocks: enumerate (checkpoint, switch state, sun phase)
     const near = (x, y, z) => { let bi = -1, bd = 1e9; nav.nodes.forEach((n, i) => { const d = Math.hypot(n.p[0] - x, (n.p[1] - y) * 2, n.p[2] - z); if (d < bd) { bd = d; bi = i; } }); return bi; };
@@ -74,6 +82,16 @@ async function checkOne(browser, url, t) {
       cps.push({ name: L.name, node: near(L.pos.x + ro[0], L.pos.y, L.pos.z + ro[1]), z: L.pos.z });
     }
     const steps = s0.steps || [];
+    if (!LEGACY && G.reach) {
+      const T1 = performance.now();
+      const rr = G.reach(1, cps.map((c) => ({ name: c.name, node: c.node })));
+      out.noSoftlocks = rr
+        ? { ...rr, ms: Math.round(performance.now() - T1) }
+        : { pass: false, method: 'reachable', runs: 0, softlocks: 1, fails: ['G.reach returned null (level not resolved)'], ms: Math.round(performance.now() - T1) };
+      out.ms = Math.round(performance.now() - T0);
+      return out;
+    }
+    const T1 = performance.now();
     const nsw = (w.def.swInit ? w.def.swInit(w) : []).length;
     const zero = '0'.repeat(nsw);
     const prog = [];
@@ -98,10 +116,10 @@ async function checkOne(browser, url, t) {
         }
       }
     }
-    out.noSoftlocks = { pass: runs > 0 && fails.length === 0, checkpoints: cps.length, switchStates: prog.map((p) => p.sw), runs, softlocks: fails.length, fails: fails.slice(0, 20), worstWaitToGoal: worst };
+    out.noSoftlocks = { pass: runs > 0 && fails.length === 0, method: 'legacy', checkpoints: cps.length, switchStates: prog.map((p) => p.sw), runs, softlocks: fails.length, fails: fails.slice(0, 20), worstWaitToGoal: worst, ms: Math.round(performance.now() - T1) };
     out.ms = Math.round(performance.now() - T0);
     return out;
-  }, PHASES);
+  }, [PHASES, LEGACY]);
   r.errors = errs;
   r.pass = r.beatable.pass && r.rushingFails.pass && r.noSoftlocks.pass && errs.length === 0;
   await page.close();
@@ -114,7 +132,7 @@ const CONC = Math.max(1, +(process.env.LUMEN_SOLVER_CONC || 4));
 const results = [];
 let exit = 0;
 const report = (r) => {
-  console.log(`[solver] ${r.slot}${r.spec ? ' ' + r.id : ''}: ${r.pass ? 'PASS' : 'FAIL'}  Beatable=${r.beatable.pass} (minM ${r.beatable.plan.minMeter}, m25 ${r.beatable.margin25.ok})  RushingFails=${r.rushingFails.pass}  NoSoftlocks=${r.noSoftlocks.pass} (${r.noSoftlocks.runs} states, ${r.noSoftlocks.softlocks} locks)  ${r.ms} ms${r.errors.length ? '  errors=' + r.errors.length : ''}`);
+  console.log(`[solver] ${r.slot}${r.spec ? ' ' + r.id : ''}: ${r.pass ? 'PASS' : 'FAIL'}  Beatable=${r.beatable.pass} (minM ${r.beatable.plan.minMeter}, m25 ${r.beatable.margin25.ok})  RushingFails=${r.rushingFails.pass}  NoSoftlocks=${r.noSoftlocks.pass} (${r.noSoftlocks.method || 'legacy'}: ${r.noSoftlocks.runs} checks, ${r.noSoftlocks.softlocks} locks, ${r.noSoftlocks.ms} ms)  ${r.ms} ms${r.errors.length ? '  errors=' + r.errors.length : ''}`);
   if (!r.pass) {
     if (!r.rushingFails.pass) console.log('   rushing:', JSON.stringify(r.rushingFails));
     if (r.noSoftlocks.fails.length) console.log('   softlocks:', r.noSoftlocks.fails.join('; '));
@@ -166,14 +184,15 @@ if (SEARCH) {
     generatedBy: 'scripts/solver-l1.mjs --search', generatedAt: new Date().toISOString(),
     baseline: base ? { minMeter: base.beatable.plan.minMeter, softlockStates: base.noSoftlocks.runs } : null,
     candidates: results.filter((r) => r.slot === 'cand').map((r) => ({ id: r.id, pass: r.pass, margin25: r.beatable.margin25.ok, minMeter: r.beatable.plan.minMeter, rushingFails: r.rushingFails.pass, softlocks: r.noSoftlocks.softlocks, states: r.noSoftlocks.runs })),
-    slots,
+    slots: 'levels/first-light/variants.json',
   };
   fs.writeFileSync(path.join(vdir, 'exposed.json'), JSON.stringify(doc, null, 2) + '\n');
+  fs.writeFileSync(variantsFile, JSON.stringify(slots, null, 2) + '\n');
   console.log(`[solver] search: ${survivors.length} survivors; exposed ${Object.entries(slots).map(([k, v]) => k + '=' + v.id).join(', ') || 'none'}`);
   if (!base || !base.pass) exit = 1;
 } else if (results.some((r) => !r.pass)) exit = 1;
 
-const summary = results.map((r) => ({ slot: r.slot, id: r.id, pass: r.pass, beatable: r.beatable.pass, rushingFails: r.rushingFails.pass, noSoftlocks: r.noSoftlocks.pass, softlockStates: r.noSoftlocks.runs, minMeter: r.beatable.plan.minMeter }));
+const summary = results.map((r) => ({ slot: r.slot, id: r.id, pass: r.pass, beatable: r.beatable.pass, rushingFails: r.rushingFails.pass, noSoftlocks: r.noSoftlocks.pass, softlockStates: r.noSoftlocks.runs, softlockMethod: r.noSoftlocks.method, softlockMs: r.noSoftlocks.ms, minMeter: r.beatable.plan.minMeter }));
 if (jsonArg) fs.writeFileSync(jsonArg.slice(7), JSON.stringify({ summary, results }, null, 2));
 console.log('SOLVER_SUMMARY ' + JSON.stringify(summary));
 process.exit(exit);

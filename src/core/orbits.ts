@@ -314,6 +314,27 @@ export function evalAntiWaveAt(
 }
 
 /**
+ * Level orbit data for the binary pair (levels/<name>/level.ts orbits.sun, kind "binary"). Every field is optional;
+ * a missing field keeps the shipped value: azimuth 66 + 48 f, elevation 16.5 + 6.5 sin(pi f), phase 0.25 cycle,
+ * direction 1, no tilt, elevation clamp 6.5..76 degrees.
+ */
+export interface BinaryOrbitOpts {
+  /** [start, sweep]: the pair's shared centre moves from start to start + sweep degrees of azimuth over the day */
+  azimuthDeg?: [number, number];
+  /** centre elevation at dawn/dusk (degrees) */
+  elevationDeg?: number;
+  /** extra centre elevation at midday (degrees) */
+  swingDeg?: number;
+  /** phase offset as a fraction of one binary period */
+  phase?: number;
+  direction?: 1 | -1;
+  /** tilt of the pair's dance plane (degrees) */
+  tiltDeg?: number;
+  minElevationDeg?: number;
+  maxElevationDeg?: number;
+}
+
+/**
  * Multi-pattern Binary Sun system:
  *   - Regular Sun projects golden light (creating real shadows behind objects).
  *   - Anti-Sun projects dark shade across the valley AND turns existing object shadows into SEARING BURN!
@@ -329,7 +350,8 @@ export function evalBinarySuns(
   period = 26,
   startF = 0.08,
   pattern: BinaryOrbitPattern = 'binary',
-  progress = 0
+  progress = 0,
+  opts?: BinaryOrbitOpts | null
 ): BinarySunsPose {
   const f = clamp(day > 0 ? t / day : 0, 0, 1);
   const smoothstep = (a: number, b: number, x: number): number => {
@@ -361,8 +383,18 @@ export function evalBinarySuns(
         : 0;
 
   // Shared center sweeps smoothly across the northern sky ahead of Foto so BOTH suns stay continuously framed!
-  const centerAz = (66 + 48 * f) * D2R;
-  const centerEl = (16.5 + 6.5 * Math.sin(Math.PI * f)) * D2R;
+  const azStart = opts && opts.azimuthDeg ? opts.azimuthDeg[0] : 66;
+  const azSweep = opts && opts.azimuthDeg ? opts.azimuthDeg[1] : 48;
+  const elBase = opts && opts.elevationDeg !== undefined ? opts.elevationDeg : 16.5;
+  const elSwing = opts && opts.swingDeg !== undefined ? opts.swingDeg : 6.5;
+  const minEl = (opts && opts.minElevationDeg !== undefined ? opts.minElevationDeg : 6.5) * D2R;
+  const maxEl = (opts && opts.maxElevationDeg !== undefined ? opts.maxElevationDeg : 76) * D2R;
+  const phaseOff = opts && opts.phase !== undefined ? opts.phase * (Math.PI * 2) : Math.PI * 0.5;
+  const reverse = !!(opts && opts.direction === -1);
+  const tilt = opts && opts.tiltDeg ? opts.tiltDeg * D2R : 0;
+  const tc = Math.cos(tilt), ts = Math.sin(tilt);
+  const centerAz = (azStart + azSweep * f) * D2R;
+  const centerEl = (elBase + elSwing * Math.sin(Math.PI * f)) * D2R;
 
   // Unified continuous period so orbital phase NEVER jumps when morphing patterns across the valley!
   const effPeriod = Math.max(18, period);
@@ -374,7 +406,7 @@ export function evalBinarySuns(
   };
 
   const evalAtTime = (elSec: number) => {
-    const phase = (elSec / effPeriod) * (Math.PI * 2) + Math.PI * 0.5;
+    const phase = ((reverse ? -elSec : elSec) / effPeriod) * (Math.PI * 2) + phaseOff;
 
     // 1) Classic Binary Spiral Dance
     const bSAz = 10.0 * D2R * Math.cos(phase);
@@ -399,16 +431,21 @@ export function evalBinarySuns(
     const prox = clamp(1.15 - dAng, 0, 1);
     const eDom = Math.max(-Math.sin(phase), prox * 0.92);
 
-    const sAzOff = lerp(lerp(bSAz, fSAz, wFig8), eSAz, wEcl);
-    const sElOff = lerp(lerp(bSEl, fSEl, wFig8), eSEl, wEcl);
-    const aAzOff = lerp(lerp(bAAz, fAAz, wFig8), eAAz, wEcl);
-    const aElOff = lerp(lerp(bAEl, fAEl, wFig8), eAEl, wEcl);
+    let sAzOff = lerp(lerp(bSAz, fSAz, wFig8), eSAz, wEcl);
+    let sElOff = lerp(lerp(bSEl, fSEl, wFig8), eSEl, wEcl);
+    let aAzOff = lerp(lerp(bAAz, fAAz, wFig8), eAAz, wEcl);
+    let aElOff = lerp(lerp(bAEl, fAEl, wFig8), eAEl, wEcl);
+    if (tilt) {
+      // tilt the pair's dance plane about the shared centre (level orbit data; 0 for Level 1)
+      [sAzOff, sElOff] = [sAzOff * tc - sElOff * ts, sAzOff * ts + sElOff * tc];
+      [aAzOff, aElOff] = [aAzOff * tc - aElOff * ts, aAzOff * ts + aElOff * tc];
+    }
     const antiDom = lerp(lerp(bDom, fDom, wFig8), eDom, wEcl);
 
     const sunAz = centerAz + sAzOff;
-    const sunEl = clamp(centerEl + sElOff, 6.5 * D2R, 76 * D2R);
+    const sunEl = clamp(centerEl + sElOff, minEl, maxEl);
     const antiAz = centerAz + aAzOff;
-    const antiEl = clamp(centerEl + aElOff, 6.5 * D2R, 76 * D2R);
+    const antiEl = clamp(centerEl + aElOff, minEl, maxEl);
     const shade = smoothstep(0.20, 0.60, antiDom);
     return { sunAz, sunEl, antiAz, antiEl, shade, phase };
   };

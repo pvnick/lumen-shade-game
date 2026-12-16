@@ -251,8 +251,8 @@ try {
       const G = __game;
       const ox = G.world.def.origin[0], oz = G.world.def.origin[1];
       G.enter(1);
-      // Stand in sunlight just beside spineWall (wall at x=+3.5, z=86..134; sun casts shadow onto west side near x=0..3)
-      G.teleport(ox - 0.6, G.groundAt(ox - 0.6, oz + 104) + 0.1, oz + 104);
+      // Stand in sunlight just beside spineWall's shadow (wall at x=3.6, z=88..130, 6 m tall; its morning shadow reaches x~-2.6)
+      G.teleport(ox - 4.2, G.groundAt(ox - 4.2, oz + 104) + 0.1, oz + 104);
       const day = G.world.def.day || 160;
       const startF = G.world.def.startF || 0.08;
       // Bright sunlight phase (startF + 1.5s) where spineWall casts a real shadow onto the ground right next to Foto

@@ -1,0 +1,960 @@
+{
+  "format": 1,
+  "id": "v7-first-light",
+  "name": "First Light",
+  "sub": "Three Optical Trials · Two-Sun Dawn Valley",
+  "goalName": "First Bloom",
+  "intro": "Solve three systematic Light & Shade Trials beneath the orbiting Sun and Anti-Sun: redirect Sunbeams, slide Shadow-Shutters, and harness the Anti-Sun to unlock First Bloom!",
+  "outro": "Foto completed all three Optical Trials and kindled the First Bloom — mastering Light, Shade, and the Twin Suns.",
+  "origin": [21000, 0],
+  "day": 160,
+  "night": 40,
+  "startF": 0.08,
+  "floorY": -12,
+  "killY": -10,
+  "theme": "first-light",
+  "switches": [
+    { "sw": 0, "name": "Trial I Sun Receptor (Gate I)" },
+    { "sw": 1, "name": "Trial II West Sluice Bell (Gate II)" },
+    { "sw": 2, "name": "Trial II East Shadow-Shutter" },
+    { "sw": 3, "name": "Trial II East Sun Receptor (Gate II)" },
+    { "sw": 4, "name": "Trial III West Sun Receptor (Gate III)" },
+    { "sw": 5, "name": "Trial III East Basin Shutter" },
+    { "sw": 6, "name": "Trial III East Eclipse Receptor (Gate III)" }
+  ],
+  "terrain": {
+    "origin": [-40, -10],
+    "size": [80, 280],
+    "res": 2,
+    "nX": 41,
+    "nZ": 141,
+    "heights": "heights.json",
+    "surface": "grass",
+    "maxSlopeDeg": 20,
+    "stepHeight": 0.5,
+    "triangulation": "v00-v11",
+    "mesh": false,
+    "surfaces": [
+      { "rect": [-2.2, 7, 2.2, 13], "surface": "stone" },
+      { "rect": [-4, 246, 4, 260], "surface": "stone" },
+      { "rect": [-10, 35.5, 10, 38.5], "surface": "stone" },
+      { "rect": [-14.5, 188.5, 14.5, 191.5], "surface": "stone" }
+    ]
+  },
+  "bounds": {
+    "walkable": [
+      [-12, 0], [12, 0], [12, 34], [10, 34], [10, 56], [12, 56], [12, 86], [8, 86], [8, 138], [14, 138],
+      [14, 154], [8, 158], [8, 174], [14, 178], [14, 246], [10, 246], [10, 264], [-10, 264], [-10, 246],
+      [-14, 246], [-14, 178], [-8, 174], [-8, 158], [-14, 154], [-14, 138], [-8, 138], [-8, 86], [-12, 86],
+      [-12, 56], [-10, 56], [-10, 34], [-12, 34]
+    ],
+    "lips": 0.5
+  },
+  "startLamp": { "x": 0, "z": 10, "kind": "shrine", "name": "Dawn Shrine", "face": 0, "offset": [1.4, 0.4] },
+  "lamps": [
+    { "x": 2.2, "z": 51.2, "kind": "post", "name": "Courtyard Lamp" },
+    { "x": 0, "z": 82, "kind": "post", "name": "Stile Lamp" },
+    { "x": 0, "z": 135, "kind": "post", "name": "Spinegate Lamp" },
+    { "x": 0, "z": 178, "kind": "post", "name": "Hedgewatch Lamp" },
+    { "x": 0, "z": 210, "kind": "post", "name": "Crestwatch Lamp" },
+    { "x": 0, "z": 232, "kind": "post", "name": "Waystone Lamp" },
+    { "x": 0, "z": 254, "kind": "shrine", "name": "First Bloom", "goal": true }
+  ],
+  "goal": { "x": 0, "z": 254, "r": 3.4 },
+  "colBoxes": [
+    {
+      "id": "brookWater",
+      "x": 0,
+      "y": 0.2,
+      "z": 37,
+      "w": 20,
+      "h": 1.45,
+      "d": 2.2,
+      "yaw": 0,
+      "occlude": false,
+      "noCam": true,
+      "surface": "stone",
+      "water": true,
+      "gap": true
+    },
+    {
+      "id": "sluiceWater",
+      "x": 0,
+      "y": 2.2,
+      "z": 190,
+      "w": 29,
+      "h": 1.45,
+      "d": 2.2,
+      "yaw": 0,
+      "occlude": false,
+      "noCam": true,
+      "surface": "stone",
+      "water": true,
+      "gap": true
+    }
+  ],
+  "groundBoxes": [
+    { "id": "hedgeRowW", "x": -7.5, "z": 167, "w": 8.6, "h": 2.2, "d": 11.4, "yaw": 0, "occlude": false, "surface": "grass" },
+    { "id": "hedgeRowE", "x": 7.5, "z": 167, "w": 8.6, "h": 2.2, "d": 11.4, "yaw": 0, "occlude": false, "surface": "grass" },
+    { "id": "driftHedgeW", "x": -8, "z": 180.5, "w": 5.6, "h": 2, "d": 4.4, "yaw": 0, "occlude": false, "surface": "grass" }
+  ],
+  "walls": [
+    { "id": "cairnEave", "height": 2.4, "thick": 1.6, "color": 9143156, "segments": [[6, 68, 6, 74]] },
+    { "id": "spineWall", "height": 6, "thick": 1.6, "color": 8024680, "segments": [[3.6, 88, 3.6, 130]] },
+    { "id": "eastRidgeWall", "height": 8.5, "thick": 1.6, "color": 7104095, "segments": [[7.5, 212, 7.5, 244]] },
+    { "id": "westEscarpment", "height": 12, "thick": 4, "color": 6056018, "segments": [[-20, 0, -20, 196]], "y": 1 },
+    {
+      "id": "spineStepA",
+      "height": 0.2,
+      "thick": 1,
+      "occlude": false,
+      "color": 10130052,
+      "segments": [[-8.4, 88.5, 8.4, 88.5]]
+    },
+    {
+      "id": "spineStepB",
+      "height": 0.4,
+      "thick": 1,
+      "occlude": false,
+      "color": 10130052,
+      "segments": [[-8.4, 89.5, 8.4, 89.5]]
+    },
+    {
+      "id": "spineStepC",
+      "height": 0.2,
+      "thick": 1,
+      "occlude": false,
+      "color": 10130052,
+      "segments": [[-8.4, 90.5, 8.4, 90.5]]
+    },
+    {
+      "id": "jumpLogs",
+      "height": 0.8,
+      "thick": 1.2,
+      "occlude": false,
+      "castShadow": true,
+      "color": 7163703,
+      "segments": [[-10.6, 47, 10.6, 47], [-2.5, 167, 2.5, 167]]
+    },
+    {
+      "id": "fences",
+      "height": 2.4,
+      "thick": 0.7,
+      "occlude": false,
+      "castShadow": true,
+      "color": 8086347,
+      "segments": [[-13, 62, -2.1, 62], [2.1, 62, 13, 62], [-14, 198, -2.2, 198], [2.2, 198, 14, 198]]
+    },
+    {
+      "id": "sanctumWall",
+      "height": 2.6,
+      "thick": 0.85,
+      "occlude": false,
+      "castShadow": true,
+      "color": 7565428,
+      "segments": [[-14, 244, -2.3, 244], [2.3, 244, 14, 244]]
+    }
+  ],
+  "zones": [],
+  "movers": [
+    {
+      "id": "pastureGate",
+      "motion": {
+        "type": "keys",
+        "period": 1,
+        "unit": "f",
+        "mode": "clamp",
+        "trigger": { "sw": 0, "on": 1, "rest": 0 },
+        "keys": [{ "at": 0, "p": [0, 1, 62] }, { "at": 1, "p": [0, -6, 62] }]
+      },
+      "target": { "kind": "wall", "size": [4.2, 2.2, 0.6], "occlude": false, "color": 9268818 }
+    },
+    {
+      "id": "sluiceGate",
+      "motion": {
+        "type": "keys",
+        "period": 1,
+        "unit": "f",
+        "mode": "clamp",
+        "trigger": { "allSw": [1, 3], "on": 1, "rest": 0 },
+        "keys": [{ "at": 0, "p": [0, 3, 198] }, { "at": 1, "p": [0, -6, 198] }]
+      },
+      "target": { "kind": "wall", "size": [4.4, 2.8, 0.8], "occlude": false, "color": 7297652 }
+    },
+    {
+      "id": "sanctumGate",
+      "motion": {
+        "type": "keys",
+        "period": 1,
+        "unit": "f",
+        "mode": "clamp",
+        "trigger": { "allSw": [4, 6], "on": 1, "rest": 0 },
+        "keys": [{ "at": 0, "p": [0, 4.1, 244] }, { "at": 1, "p": [0, -6, 244] }]
+      },
+      "target": { "kind": "wall", "size": [4.6, 3, 0.85], "occlude": false, "color": 6644088 }
+    },
+    {
+      "id": "meadowCloudIntro",
+      "audioKind": "cloud",
+      "telegraph": { "lead": 2.75 },
+      "motion": {
+        "type": "path",
+        "points": [[-14, 27, 154], [14, 27, 154]],
+        "period": 22,
+        "phase": 0,
+        "mode": "pingpong",
+        "ease": "smooth"
+      },
+      "target": { "kind": "cloud", "r": 8.5, "sy": 0.32, "t": 0.08, "puffs": 5 }
+    },
+    {
+      "id": "hedgeCloud",
+      "audioKind": "cloud",
+      "telegraph": { "lead": 2.75 },
+      "motion": {
+        "type": "path",
+        "points": [[14, 29, 167], [-14, 29, 167]],
+        "period": 24,
+        "phase": 0,
+        "mode": "pingpong",
+        "ease": "smooth"
+      },
+      "target": { "kind": "cloud", "r": 9, "sy": 0.32, "t": 0.08, "puffs": 5 }
+    },
+    {
+      "id": "driftCloud1",
+      "audioKind": "cloud",
+      "telegraph": { "lead": 2.75 },
+      "motion": {
+        "type": "path",
+        "points": [[-8, 31, 221], [-8, 31, 169]],
+        "period": 36,
+        "phase": 0.385,
+        "mode": "pingpong",
+        "ease": "smooth"
+      },
+      "target": { "kind": "cloud", "r": 9, "sy": 0.32, "t": 0.08, "puffs": 5 }
+    },
+    {
+      "id": "driftCloud2",
+      "audioKind": "cloud",
+      "telegraph": { "lead": 2.75 },
+      "motion": {
+        "type": "path",
+        "points": [[4, 32, 221], [4, 32, 169]],
+        "period": 36,
+        "phase": 0.385,
+        "mode": "pingpong",
+        "ease": "smooth"
+      },
+      "target": { "kind": "cloud", "r": 9, "sy": 0.32, "t": 0.08, "puffs": 5 }
+    },
+    {
+      "id": "act3Cloud",
+      "audioKind": "cloud",
+      "telegraph": { "lead": 2.75 },
+      "motion": {
+        "type": "path",
+        "points": [[14, 34, 237], [-14, 34, 237]],
+        "period": 22,
+        "phase": 0.25,
+        "mode": "pingpong",
+        "ease": "smooth"
+      },
+      "target": { "kind": "cloud", "r": 9.2, "sy": 0.32, "t": 0.08, "puffs": 5 }
+    }
+  ],
+  "navigation": {
+    "start": [0, 11.2],
+    "goal": [0, 254],
+    "anchors": [
+      { "name": "brook_s", "at": [0, 35] },
+      { "name": "brook_n", "at": [0, 39] },
+      { "name": "log1_s", "at": [0, 45] },
+      { "name": "log1_n", "at": [0, 49] },
+      { "name": "courtyard_lamp", "at": [2.2, 51.2] },
+      { "name": "latch", "at": [3.6, 57.5], "act": { "sw": 0, "kind": "set", "v": 1, "label": "Aim Trial I Sun-Prism Mirror" } },
+      { "name": "pgate_s", "at": [0, 60] },
+      { "name": "pgate_n", "at": [0, 64] },
+      { "name": "cairn", "at": [0, 71] },
+      { "name": "stile_lamp", "at": [0, 82] },
+      { "name": "spine_w1", "at": [-2.5, 96] },
+      { "name": "spine_w2", "at": [-2.5, 108] },
+      { "name": "spine_w3", "at": [-2.5, 122] },
+      { "name": "spine_e0", "at": [6.2, 85.5] },
+      { "name": "spine_e1", "at": [6.2, 92] },
+      { "name": "spine_e2", "at": [6.2, 104] },
+      { "name": "spine_e3", "at": [6.2, 116] },
+      { "name": "spine_e4", "at": [6.2, 128] },
+      { "name": "spine_e5", "at": [6.2, 133] },
+      { "name": "spinegate_lamp", "at": [0, 135] },
+      { "name": "umbral_e", "at": [5.0, 144] },
+      { "name": "meadow_wait", "at": [0, 150] },
+      { "name": "p1_wait", "at": [0, 160] },
+      { "name": "p1_e", "at": [5.5, 163] },
+      { "name": "log2_s", "at": [0, 165] },
+      { "name": "log2_n", "at": [0, 169] },
+      { "name": "p1_w", "at": [-5.5, 171] },
+      { "name": "hedgewatch_lamp", "at": [0, 178] },
+      { "name": "t2_shutter", "at": [2.4, 184.8], "act": { "sw": 2, "kind": "set", "v": 1, "label": "Open Trial II Shadow-Shutter" } },
+      { "name": "t2_mirror", "at": [5.6, 182.2], "act": { "sw": 3, "kind": "set", "v": 1, "label": "Aim Trial II Sun-Prism Mirror" } },
+      { "name": "p2_wait", "at": [-2.0, 184] },
+      { "name": "ditch_s", "at": [-7.5, 188] },
+      { "name": "ditch_n", "at": [-7.5, 192], "act": { "sw": 1, "kind": "set", "v": 1, "label": "Ring Sluice Bell" } },
+      { "name": "sgate_s", "at": [0, 196] },
+      { "name": "sgate_n", "at": [0, 200] },
+      { "name": "crestwatch_lamp", "at": [0, 210] },
+      { "name": "t3_sun_mirror", "at": [-5.4, 221.5], "act": { "sw": 4, "kind": "set", "v": 1, "label": "Aim Trial III Sun-Prism Mirror" } },
+      { "name": "t3_ecl_mirror", "at": [4.0, 221.5], "act": { "sw": 6, "kind": "set", "v": 1, "label": "Aim Trial III Eclipse Prism" } },
+      { "name": "t3_shutter", "at": [2.1, 231.5], "act": { "sw": 5, "kind": "set", "v": 1, "label": "Lower Trial III Basin Shutter" } },
+      { "name": "waystone_lamp", "at": [0, 232] },
+      { "name": "t3gate_s", "at": [0, 242.2] },
+      { "name": "knoll_s", "at": [0, 245.5] },
+      { "name": "knoll_n", "at": [0, 248] }
+    ],
+    "lattice": { "x": [-12, 12], "z": [8, 258], "step": 4, "inBoundsPad": 0.8, "anchorClear": 2.2, "link": 6.4, "sampleStep": 0.6 },
+    "blockers": [
+      {"from": [6.0, 67.2], "to": [6.0, 74.8], "radius": 1.3, "note": "cairn eave"},
+      {"from": [3.6, 87.2], "to": [3.6, 130.8], "radius": 1.3, "note": "spine wall"},
+      {"from": [7.5, 213.2], "to": [7.5, 232.8], "radius": 1.3, "note": "east ridge wall"},
+      {"from": [-7.5, 161.2], "to": [-7.5, 172.8], "radius": 4.5, "note": "west flowering hedgerow"},
+      {"from": [7.5, 161.2], "to": [7.5, 172.8], "radius": 4.5, "note": "east flowering hedgerow"},
+      {"from": [-8.5, 47.0], "to": [8.5, 47.0], "radius": 1.05, "note": "jump log 1"},
+      {"from": [-2.8, 167.0], "to": [2.8, 167.0], "radius": 1.05, "note": "jump log 2"},
+      {"from": [-14, 62.0], "to": [14, 62.0], "radius": 0.9, "note": "fence + Gate I"},
+      {"from": [-15, 198.0], "to": [15, 198.0], "radius": 0.9, "note": "fence + Gate II"},
+      {"from": [-15, 244.0], "to": [15, 244.0], "radius": 0.9, "note": "fence + Gate III"},
+      {"from": [-11, 37.0], "to": [11, 37.0], "radius": 1.1, "note": "meadow brook"},
+      {"from": [-15, 190.0], "to": [15, 190.0], "radius": 1.1, "note": "sluice ditch"},
+      {"from": [-10.5, 246.0], "to": [5.0, 246.0], "radius": 0.85, "note": "Bloom knoll step"},
+      {"from": [-11, 180.5], "to": [-5, 180.5], "radius": 2.5, "note": "driftHedgeW"}
+    ],
+    "jumps": [["brook_s", "brook_n"], ["log1_s", "log1_n"], ["log2_s", "log2_n"], ["ditch_s", "ditch_n"], ["knoll_s", "knoll_n"]],
+    "links": [
+      ["stile_lamp", "spine_w1"],
+      ["spine_w1", "spine_w2"],
+      ["spine_w2", "spine_w3"],
+      ["spine_w3", "spinegate_lamp"],
+      ["stile_lamp", "spine_e0"],
+      ["spine_e0", "spine_e1"],
+      ["spine_e1", "spine_e2"],
+      ["spine_e2", "spine_e3"],
+      ["spine_e3", "spine_e4"],
+      ["spine_e4", "spine_e5"],
+      ["spine_e5", "spinegate_lamp"],
+      ["p1_wait", "p1_e"],
+      ["p1_e", "log2_s"],
+      ["log2_n", "p1_w"],
+      ["p1_w", "hedgewatch_lamp"],
+      ["hedgewatch_lamp", "t2_shutter"],
+      ["hedgewatch_lamp", "t2_mirror"],
+      ["t2_shutter", "t2_mirror"],
+      ["t2_shutter", "p2_wait"],
+      ["p2_wait", "ditch_s"],
+      ["ditch_n", "sgate_s"],
+      ["crestwatch_lamp", "t3_sun_mirror"],
+      ["crestwatch_lamp", "t3_ecl_mirror"],
+      ["t3_sun_mirror", "waystone_lamp"],
+      ["t3_ecl_mirror", "waystone_lamp"],
+      ["waystone_lamp", "t3_shutter"],
+      ["crestwatch_lamp", "waystone_lamp"],
+      ["waystone_lamp", "t3gate_s"],
+      ["knoll_n", "goal"]
+    ]
+  },
+  "gates": [
+    { "id": "pastureGate", "trial": "trial1_sun_prism", "nav": ["pgate_s", "pgate_n"], "solverNeeds": [0], "gameNeeds": [0], "barrier": { "lz": 62, "halfOpen": 2.1 } },
+    { "id": "sluiceGate", "trial": "trial2_shadow_chime", "nav": ["sgate_s", "sgate_n"], "solverNeeds": [1, 2, 3], "gameNeeds": [1, 3], "barrier": { "lz": 198, "halfOpen": 2.2 } },
+    { "id": "sanctumGate", "trial": "trial3_twin_sun", "nav": ["t3gate_s", "knoll_s"], "solverNeeds": [4, 5, 6], "gameNeeds": [4, 6], "barrier": { "lz": 244, "halfOpen": 2.3 } }
+  ],
+  "gateBarrier": { "halfWidth": 17, "height": 14, "depth": 0.7 },
+  "interactables": [{ "id": "sluiceBell", "behaviour": "sluiceBell", "x": -7.5, "z": 192, "r": 2.6, "sw": 1, "pairSw": 3 }],
+  "trials": [
+    {
+      "id": "trial1_sun_prism",
+      "trialNum": 1,
+      "name": "The Sun-Prism",
+      "logic": { "sets": [0], "reads": [0], "unlocks": "pastureGate" },
+      "gate": {
+        "id": "pastureGate",
+        "trialNum": 1,
+        "name": "Gate I (Pasture Gate)",
+        "lx": 0,
+        "lz": 62,
+        "width": 4.2,
+        "height": 3.1,
+        "orbs": [{ "id": "t1_sun", "polarity": "sun", "swIdx": 0 }]
+      },
+      "receptors": [
+        {
+          "id": "t1_rec",
+          "name": "Trial I Solar Receptor",
+          "polarity": "sun",
+          "lx": -4.8,
+          "lz": 57.5,
+          "swIdx": 0,
+          "hoodOpenDir": "+x",
+          "conduitPoints": [[-4.8, 57.5], [-4.8, 61.1], [-1.3, 61.1], [0, 61.7]]
+        }
+      ],
+      "mirrors": [
+        {
+          "id": "t1_mirror",
+          "name": "Sun-Prism Mirror",
+          "polarity": "sun",
+          "lx": 3.6,
+          "lz": 57.5,
+          "yawAngles": [0.85, -0.55, -1.5707963267948966],
+          "initialIdx": 0,
+          "solutionIdx": 2,
+          "targetReceptorId": "t1_rec",
+          "maxRange": 11.5,
+          "swIdx": 0
+        }
+      ]
+    },
+    {
+      "id": "trial2_shadow_chime",
+      "trialNum": 2,
+      "name": "Shadow & Chime",
+      "logic": { "sets": [1, 2, 3], "reads": [1, 2, 3], "unlocks": "sluiceGate" },
+      "gate": {
+        "id": "sluiceGate",
+        "trialNum": 2,
+        "name": "Gate II (Sluice Gate)",
+        "lx": 0,
+        "lz": 198,
+        "width": 4.4,
+        "height": 3.3,
+        "orbs": [{ "id": "t2_bell", "polarity": "sun", "swIdx": 1 }, { "id": "t2_sun", "polarity": "sun", "swIdx": 3 }]
+      },
+      "shutters": [
+        {
+          "id": "t2_shutter",
+          "name": "East Shadow-Shutter",
+          "swIdx": 2,
+          "lx": 5.6,
+          "lz": 186.6,
+          "w": 4.2,
+          "h": 3.4,
+          "d": 0.85,
+          "slideOffset": [4.8, 0, 0],
+          "leverLx": 2.4,
+          "leverLz": 184.8,
+          "conduitPoints": [[2.4, 184.8], [3.8, 184.8], [5.6, 186.1]]
+        }
+      ],
+      "receptors": [
+        {
+          "id": "t2_rec",
+          "name": "Trial II Solar Receptor",
+          "polarity": "sun",
+          "lx": 5.6,
+          "lz": 194,
+          "swIdx": 3,
+          "hoodOpenDir": "-z",
+          "conduitPoints": [[5.6, 194], [5.6, 196.6], [1.4, 196.6], [1.15, 197.6]]
+        }
+      ],
+      "mirrors": [
+        {
+          "id": "t2_mirror",
+          "name": "East Sun-Prism Mirror",
+          "polarity": "sun",
+          "lx": 5.6,
+          "lz": 182.2,
+          "yawAngles": [-0.85, 0.72, 0],
+          "initialIdx": 0,
+          "solutionIdx": 2,
+          "targetReceptorId": "t2_rec",
+          "maxRange": 14.5,
+          "swIdx": 3
+        }
+      ],
+      "bellConduits": [
+        {
+          "id": "t2_bell_c",
+          "swIdx": 1,
+          "polarity": "sun",
+          "points": [[-7.5, 192], [-7.5, 196.6], [-1.4, 196.6], [-1.15, 197.6]]
+        }
+      ]
+    },
+    {
+      "id": "trial3_twin_sun",
+      "trialNum": 3,
+      "name": "Twin-Sun Conjunction",
+      "logic": { "sets": [4, 5, 6], "reads": [4, 5, 6], "unlocks": "sanctumGate" },
+      "gate": {
+        "id": "sanctumGate",
+        "trialNum": 3,
+        "name": "Gate III (Twin-Sun Gate)",
+        "lx": 0,
+        "lz": 244,
+        "width": 4.6,
+        "height": 3.55,
+        "orbs": [{ "id": "t3_sun", "polarity": "sun", "swIdx": 4 }, { "id": "t3_eclipse", "polarity": "eclipse", "swIdx": 6 }]
+      },
+      "shutters": [
+        {
+          "id": "t3_shutter",
+          "name": "Basin Shadow-Shutter",
+          "swIdx": 5,
+          "lx": 4,
+          "lz": 230,
+          "w": 3.6,
+          "h": 3.6,
+          "d": 0.85,
+          "slideOffset": [0, -4.1, 0],
+          "leverLx": 2.1,
+          "leverLz": 231.5,
+          "conduitPoints": [[2.1, 231.5], [4, 231.5], [4, 230.5]]
+        }
+      ],
+      "receptors": [
+        {
+          "id": "t3_sun_rec",
+          "name": "Basin Solar Receptor",
+          "polarity": "sun",
+          "lx": -5.4,
+          "lz": 238.5,
+          "swIdx": 4,
+          "hoodOpenDir": "-z",
+          "conduitPoints": [[-5.4, 238.5], [-5.4, 242.4], [-1.4, 242.4], [-1.15, 243.6]]
+        },
+        {
+          "id": "t3_ecl_rec",
+          "name": "Basin Eclipse Receptor",
+          "polarity": "eclipse",
+          "lx": 4,
+          "lz": 238.5,
+          "swIdx": 6,
+          "hoodOpenDir": "-z",
+          "conduitPoints": [[4, 238.5], [4, 242.4], [1.4, 242.4], [1.15, 243.6]]
+        }
+      ],
+      "mirrors": [
+        {
+          "id": "t3_sun_mirror",
+          "name": "West Sun-Prism Mirror",
+          "polarity": "sun",
+          "lx": -5.4,
+          "lz": 221.5,
+          "yawAngles": [0.85, -0.75, 0],
+          "initialIdx": 0,
+          "solutionIdx": 2,
+          "targetReceptorId": "t3_sun_rec",
+          "maxRange": 19,
+          "swIdx": 4
+        },
+        {
+          "id": "t3_ecl_mirror",
+          "name": "East Eclipse Prism",
+          "polarity": "eclipse",
+          "lx": 4,
+          "lz": 221.5,
+          "yawAngles": [-0.85, 0.65, 0],
+          "initialIdx": 0,
+          "solutionIdx": 2,
+          "targetReceptorId": "t3_ecl_rec",
+          "maxRange": 19,
+          "swIdx": 6
+        }
+      ]
+    }
+  ],
+  "art": {
+    "models": { "pastureGate": "Gate_Pasture", "sluiceGate": "Gate_Sluice", "cloud": { "node": "Cloud_Puff", "cast": false }},
+    "walls": { "fences": { "node": "Fence_Meadow", "section": 2.1, "cast": true }, "jumpLogs": { "node": "Log_Oak", "cast": true }},
+    "zones": {},
+    "sky": { "cloudBank": { "node": "Cloud_Bank", "fit": "none", "slots": [[-46, 54, 70], [-54, 62, 170], [42, 58, 130]] }},
+    "swap": {},
+    "organicTint": true
+  },
+  "suns": {
+    "good": { "intensity": 1, "effect": "charge" },
+    "evil": {
+      "color": 12069119,
+      "intensity": 1,
+      "effect": "drain",
+      "rate": 27,
+      "threshold": 0.26,
+      "window": [0, 1],
+      "telegraph": { "lead": 2.75 }
+    }
+  },
+  "marks": [
+    { "f": 0.25, "label": "Morning", "color": "#ffe082", "go": true },
+    { "f": 0.5, "label": "Noon", "color": "#a8f0c0", "go": true },
+    { "f": 0.75, "label": "Dusk", "color": "#c4a8f0", "go": false }
+  ],
+  "rooms": [
+    { "id": "act1_meadow", "rect": [-16, 0, 16, 84], "role": "default", "counterSunMode": "full" },
+    { "id": "act2_spine", "rect": [-16, 84, 16, 138], "role": "default", "counterSunMode": "full" },
+    { "id": "act2_hedges", "rect": [-16, 138, 16, 206], "role": "default", "counterSunMode": "full" },
+    { "id": "act3_basin", "rect": [-16, 206, 16, 266], "role": "combine", "counterSunMode": "full" }
+  ],
+  "events": [
+    { "id": "b1_dawn", "once": true, "when": { "f": 0.08 }, "fx": { "birds": 1, "dread": 0, "counterSunMode": "full" }},
+    { "id": "b2_first_shade", "once": true, "when": { "zMin": 68 }, "fx": { "lampHint": "Stile Lamp" }},
+    {
+      "id": "b3_quiet_rise",
+      "once": true,
+      "when": { "or": [{ "f": 0.24 }, { "zMin": 84 }] },
+      "fx": { "birds": 0, "birdsFade": 1.5, "dread": 0.35, "dreadFade": 3, "counterSunMode": "full", "announce": false }
+    },
+    {
+      "id": "b4_creeping_dark",
+      "once": true,
+      "when": { "zMin": 135 },
+      "fx": { "dread": 0.65, "dreadFade": 2, "counterSunMode": "full" }
+    },
+    {
+      "id": "b5_gaze_opens",
+      "once": true,
+      "when": { "zMin": 206 },
+      "fx": { "dread": 0.9, "dreadFade": 1.5, "counterSunMode": "full" }
+    },
+    {
+      "id": "b6_relight_resolve",
+      "once": true,
+      "when": { "goal": "First Bloom" },
+      "fx": {
+        "bloomPulse": true,
+        "birds": 0.35,
+        "dread": 0.2,
+        "keepCounterSunHorizon": true,
+        "counterSunMode": "faint",
+        "audio": "onRelightResolve"
+      }
+    }
+  ],
+  "triggers": [
+    {
+      "id": "tut_walk",
+      "once": true,
+      "when": { "zMin": 8, "zMax": 22 },
+      "prompt": {
+        "title": "WELCOME TO FIRST LIGHT · THREE OPTICAL TRIALS",
+        "body": "Move with `W A S D` and look with **Mouse**. Ahead stand **three Optical Trials** guarding the glowing **First Bloom**. Stay in golden **Sunlight** or **Lamps**, and grab golden **Sun-Motes** along the way!",
+        "short": "Walk north with `W A S D` and stay in golden **light**",
+        "at": [0, 24],
+        "demo": { "kind": "walk", "from": [0, 13] },
+        "tone": "info",
+        "dur": 13
+      }
+    },
+    {
+      "id": "tut_jump",
+      "once": true,
+      "when": { "zMin": 24, "zMax": 42 },
+      "prompt": {
+        "title": "MOVEMENT · JUMP, DOUBLE-JUMP & SPRINT",
+        "body": "Press `Space` to leap **Meadow Brook** (hold for higher jumps, tap again mid-air to **double-jump**). Hold `Shift` to **Sprint** — speed shakes off creeping shade!",
+        "short": "Jump **Meadow Brook** with `Space` · tap again mid-air to **double-jump**",
+        "at": [0, 37],
+        "demo": { "kind": "jump", "from": [0, 34.2] },
+        "tone": "info",
+        "dur": 12
+      }
+    },
+    {
+      "id": "tut_trial1",
+      "once": true,
+      "when": { "zMin": 49, "zMax": 61 },
+      "prompt": {
+        "title": "TRIAL I / 3 · THE SUN-PRISM MIRROR",
+        "body": "Gate I has **1 Sun Lock Orb (☀)**. Trace its glowing ground **Conduit** to the shaded **Solar Receptor** on the **right**. Walk to the **Sun-Prism Mirror** on the **left** and press `F` to aim its live **Golden Sunbeam** straight into the Receptor!",
+        "short": "Turn the left **Sun-Prism Mirror** (`F`) until its beam hits the **Receptor**",
+        "at": [3.6, 57.5],
+        "demo": { "kind": "use", "from": [0, 53] },
+        "tone": "info",
+        "dur": 14
+      }
+    },
+    {
+      "id": "tut_lamp",
+      "once": true,
+      "when": { "zMin": 66, "zMax": 87 },
+      "prompt": {
+        "title": "GOLDEN LAMPS & THE ORBITING ANTI-SUN",
+        "body": "Rest inside **Stile Lamp** ahead! **Golden Lamps are your only safe sanctuary** when the violet **Anti-Sun** rises. Tap `E` at a lamp to wait, or **hold `E`** to fast-forward the orbiting suns.",
+        "short": "**Golden Lamps** keep Foto safe · `E` to wait, hold `E` to skip ahead",
+        "at": [0, 82],
+        "demo": { "kind": "walk", "from": [0, 74] },
+        "tone": "good",
+        "dur": 13
+      }
+    },
+    {
+      "id": "tut_spine",
+      "once": true,
+      "when": { "zMin": 89, "zMax": 130 },
+      "prompt": {
+        "title": "SHADE CREEP & SEARING BURN (3×)",
+        "body": "Stay clear of object shadows along the canyon! Under the Sun, shadows **creep toward Foto** if you linger. Under the **Anti-Sun**, open ground is manageable shade — while **object shadows BURN 3× faster**! Sprint (hold `Shift`) to **Spinegate Lamp**.",
+        "short": "Object shadows creep and burn · **Sprint** (hold `Shift`) to **Spinegate Lamp**",
+        "at": [-5.2, 100],
+        "demo": { "kind": "walk", "from": [-5.2, 92] },
+        "tone": "warn",
+        "dur": 13
+      }
+    },
+    {
+      "id": "tut_shade",
+      "once": true,
+      "when": { "zMin": 133, "zMax": 162 },
+      "prompt": {
+        "title": "FIGURE-8 ORBIT & CLOUD SHADOWS",
+        "body": "The twin suns now weave a **Figure-8 orbit**. Pass between the **pink-flowering hedgerows**, dodge drifting cloud shadows, and reach **Hedgewatch Lamp** for Trial II.",
+        "short": "Weave the **pink hedgerows** and dodge cloud shadows to **Hedgewatch Lamp**",
+        "at": [0, 150],
+        "demo": { "kind": "beacon" },
+        "tone": "info",
+        "dur": 12
+      }
+    },
+    {
+      "id": "tut_trial2",
+      "once": true,
+      "when": { "zMin": 175, "zMax": 196 },
+      "prompt": {
+        "title": "TRIAL II / 3 · SHADOW-SHUTTER & SLUICE BELL",
+        "body": "Gate II needs **2 Lock Orbs (0/2)**! **Left**: pull the **Shutter Lever** (`F`) to slide the stone Shadow-Shutter out of the beam lane, then aim the **Sun-Prism Mirror** (`F`) across the ditch. **Right**: jump Sluice Ditch (`Space`) and ring the **Sluice Bell** (`F`)!",
+        "short": "Gate II: open the left **Shutter** and aim its **Mirror** (`F`) · ring the right **Sluice Bell** (`F`)",
+        "at": [2.4, 184.8],
+        "demo": { "kind": "use", "from": [0, 180] },
+        "tone": "warn",
+        "dur": 14
+      }
+    },
+    {
+      "id": "tut_trial3",
+      "once": true,
+      "when": { "zMin": 204, "zMax": 242 },
+      "prompt": {
+        "title": "TRIAL III / 3 · TWIN-SUN CONJUNCTION",
+        "body": "The final Gate requires **BOTH orbiting suns**! **Right (☀)**: aim the **Sun-Prism** (`F`) in golden sunlight. **Left (☾)**: lower the **Basin Shutter** (`F` beside **Waystone Lamp**), aim the **Eclipse Prism** (`F`), and wait at the Lamp (`E`) until the **Anti-Sun** fires its **Violet Eclipse Beam**!",
+        "short": "Gate III needs **both suns**: aim the right **Sun-Prism** (`F`) · catch the **Anti-Sun** with the left **Eclipse Prism**",
+        "at": [-5.4, 221.5],
+        "demo": { "kind": "use", "from": [0, 214] },
+        "tone": "warn",
+        "dur": 15
+      }
+    }
+  ],
+  "dressing": {
+    "spawn": { "x": 1.4, "y": 1, "z": 10.4, "face": 0 },
+    "lamps": [
+      { "x": 0, "z": 82, "kind": "post", "name": "Stile Lamp" },
+      { "x": 0, "z": 135, "kind": "post", "name": "Spinegate Lamp" },
+      { "x": 0, "z": 178, "kind": "post", "name": "Hedgewatch Lamp" },
+      { "x": 0, "z": 210, "kind": "post", "name": "Crestwatch Lamp" },
+      { "x": 0, "z": 254, "kind": "shrine", "name": "First Bloom", "goal": true }
+    ],
+    "acts": [
+      {
+        "id": "pastureLatch",
+        "x": 2.4,
+        "z": 59.5,
+        "sw": 0,
+        "kind": "set",
+        "v": 1,
+        "r": 2.5,
+        "label": "Open Pasture Gate",
+        "sfx": "lever"
+      },
+      {
+        "id": "sluiceBell",
+        "x": -7.5,
+        "z": 192,
+        "sw": 1,
+        "kind": "set",
+        "v": 1,
+        "r": 2.5,
+        "label": "Ring Sluice Bell",
+        "sfx": "bell",
+        "prop": "Bell_Root"
+      }
+    ],
+    "walls": [
+      { "id": "cairnEave", "height": 2.4, "thick": 1.6, "color": 9143156, "segments": [[6, 68, 6, 74]] },
+      { "id": "spineWall", "height": 6, "thick": 1.6, "color": 8024680, "segments": [[3.6, 88, 3.6, 130]] },
+      { "id": "eastRidgeWall", "height": 8.5, "thick": 1.6, "color": 7104095, "segments": [[7.5, 212, 7.5, 244]] },
+      { "id": "leeMonolith", "height": 5.5, "thick": 1.6, "color": 6446426, "segments": [[-6.5, 226, -6.5, 232]] },
+      { "id": "westEscarpment", "height": 12, "thick": 4, "color": 6056018, "segments": [[-20, 0, -20, 196]], "y": 1 },
+      {
+        "id": "spineStepA",
+        "height": 0.2,
+        "thick": 1,
+        "occlude": false,
+        "color": 10130052,
+        "segments": [[-8.4, 88.5, 8.4, 88.5]]
+      },
+      {
+        "id": "spineStepB",
+        "height": 0.4,
+        "thick": 1,
+        "occlude": false,
+        "color": 10130052,
+        "segments": [[-8.4, 89.5, 8.4, 89.5]]
+      },
+      {
+        "id": "spineStepC",
+        "height": 0.2,
+        "thick": 1,
+        "occlude": false,
+        "color": 10130052,
+        "segments": [[-8.4, 90.5, 8.4, 90.5]]
+      },
+      {
+        "id": "jumpLogs",
+        "height": 0.8,
+        "thick": 1.2,
+        "occlude": false,
+        "color": 7163703,
+        "segments": [[-10.6, 47, 10.6, 47], [-2.5, 167, 2.5, 167]]
+      },
+      {
+        "id": "fences",
+        "height": 2.4,
+        "thick": 0.7,
+        "occlude": false,
+        "color": 8086347,
+        "segments": [[-13, 62, -2.1, 62], [2.1, 62, 13, 62], [-14, 198, -2.2, 198], [2.2, 198, 14, 198]]
+      }
+    ],
+    "zones": [
+      {
+        "id": "umbralIntro",
+        "kind": "wall",
+        "mech": "static",
+        "telegraph": { "lead": 2.75 },
+        "shape": { "type": "box", "x": -2.5, "z": 144, "w": 7, "d": 2.4 }
+      },
+      {
+        "id": "hedgeS",
+        "kind": "wall",
+        "mech": "static",
+        "telegraph": { "lead": 2.75 },
+        "shape": { "type": "box", "x": -7.5, "z": 167, "w": 9, "d": 12 }
+      },
+      {
+        "id": "hedgeN",
+        "kind": "wall",
+        "mech": "static",
+        "telegraph": { "lead": 2.75 },
+        "shape": { "type": "box", "x": 7.5, "z": 167, "w": 9, "d": 12 }
+      },
+      {
+        "id": "driftHedgeW",
+        "kind": "wall",
+        "mech": "static",
+        "telegraph": { "lead": 2.75 },
+        "shape": { "type": "box", "x": -8, "z": 180.5, "w": 6, "d": 5 }
+      },
+      {
+        "id": "driftCloudFront",
+        "kind": "wall",
+        "audioKind": "cloud",
+        "telegraph": { "lead": 2.75 },
+        "mech": { "type": "cloud", "axis": "z", "from": 208, "dir": -1, "speed": 2, "len": 16, "period": 32, "phase": 22, "count": 1 },
+        "shape": { "type": "band", "axis": "z" },
+        "rect": [-14.5, 179.5, 14.5, 206.5]
+      },
+      {
+        "id": "act3UmbralS",
+        "kind": "wall",
+        "mech": "static",
+        "telegraph": { "lead": 2.75 },
+        "shape": { "type": "box", "x": -5.5, "z": 220, "w": 17, "d": 2.4 }
+      },
+      {
+        "id": "act3UmbralN",
+        "kind": "wall",
+        "mech": "static",
+        "telegraph": { "lead": 2.75 },
+        "shape": { "type": "box", "x": 5.5, "z": 238, "w": 17, "d": 2.4 }
+      },
+      {
+        "id": "act3RidgeShade",
+        "kind": "shade",
+        "mech": "static",
+        "windows": [[0, 0.52], [0.62, 0.84]],
+        "telegraph": { "lead": 2.75 },
+        "shape": { "type": "box", "x": 0, "z": 230.5, "w": 30, "d": 38 }
+      },
+      {
+        "id": "act3RidgeGate",
+        "kind": "wall",
+        "mech": "static",
+        "windows": [[0, 0.52]],
+        "telegraph": { "lead": 2.75 },
+        "shape": { "type": "box", "x": 0, "z": 241, "w": 24, "d": 9 }
+      },
+      {
+        "id": "act3LateGate",
+        "kind": "wall",
+        "mech": "static",
+        "windows": [[0.86, 0.925]],
+        "telegraph": { "lead": 2.75 },
+        "shape": { "type": "box", "x": 0, "z": 230.5, "w": 30, "d": 38 }
+      },
+      {
+        "id": "act3WestShade",
+        "kind": "shade",
+        "mech": "static",
+        "telegraph": { "lead": 2.75 },
+        "shape": { "type": "box", "x": -8, "z": 230.5, "w": 6, "d": 38 }
+      }
+    ],
+    "rooms": [
+      { "id": "act1_meadow", "rect": [-16, 0, 16, 84], "role": "default", "counterSunMode": "faint" },
+      { "id": "act2_spine", "rect": [-16, 84, 16, 138], "role": "default", "counterSunMode": "smudge", "from": 180 },
+      { "id": "act2_hedges", "rect": [-16, 138, 16, 206], "role": "default", "counterSunMode": "smudge", "from": 180 },
+      { "id": "act3_basin", "rect": [-16, 206, 16, 266], "role": "combine", "counterSunMode": "full", "from": 180 }
+    ],
+    "waterEdges": [
+      {
+        "id": "brookEdge",
+        "colBox": "brookWater",
+        "note": "Art-only spec (no collision). Reads as deep, hard-edged water so the wall at the face is not a surprise.",
+        "surfaceY": 0.38,
+        "deepWater": { "color": "#2f7d93", "opacity": 0.9, "edgeColor": "#c8f0f0" },
+        "foamBand": [{ "x0": -10, "x1": 10, "z": 35.95, "width": 0.45 }, { "x0": -10, "x1": 10, "z": 38.05, "width": 0.45 }],
+        "stones": {
+          "kit": ["Rock_A", "Rock_B"],
+          "rows": [{ "z": 35.35 }, { "z": 38.75 }],
+          "x0": -9.4,
+          "x1": 9.4,
+          "step": 2.4,
+          "jitter": 0.35,
+          "scale": [0.45, 0.7],
+          "keepClear": [-1.6, 1.6]
+        },
+        "reeds": { "kit": "Grass_Tall", "z": [35.5, 38.5], "count": 14 },
+        "flags": { "snap": "groundAt", "cast": false, "occlude": false }
+      },
+      {
+        "id": "ditchEdge",
+        "colBox": "sluiceWater",
+        "note": "Same language as the brook, full lane width (the ditch now spans the whole lane).",
+        "surfaceY": 2.36,
+        "deepWater": { "color": "#2f7d93", "opacity": 0.9, "edgeColor": "#c8f0f0" },
+        "foamBand": [{ "x0": -14.5, "x1": 14.5, "z": 188.95, "width": 0.45 }, { "x0": -14.5, "x1": 14.5, "z": 191.05, "width": 0.45 }],
+        "stones": {
+          "kit": ["Rock_A", "Rock_B"],
+          "rows": [{ "z": 188.3 }, { "z": 191.7 }],
+          "x0": -13.6,
+          "x1": 13.6,
+          "step": 2.7,
+          "jitter": 0.35,
+          "scale": [0.45, 0.7],
+          "keepClear": [-8.9, -6.1]
+        },
+        "reeds": { "kit": "Grass_Tall", "z": [188.4, 191.6], "count": 18 },
+        "flags": { "snap": "groundAt", "cast": false, "occlude": false }
+      }
+    ]
+  }
+}

@@ -6,8 +6,8 @@ rules only; terrain, lamps, trials, and settled canon (pink-flower bushes, shade
 shade-finger grab sounds) are untouched.
 
 - `cand-*.json`: every candidate. `npm run solve:l1:variants` runs the 3-check solver on all of them.
-- `exposed.json`: the top 3 distinct survivors mapped to slots `a`, `b`, `c`. Written by
-  `node scripts/solver-l1.mjs --search` and the only file the game reads.
+- `exposed.json`: the last search report. `node scripts/solver-l1.mjs --search` writes it, and writes the top 3
+  distinct survivors as slots `a`, `b`, `c` to `levels/first-light/variants.json`, the only variant file the game reads.
 
 These are timing and tuning variants for the switcher, not new layouts. Real layout variants come from a
 Diverge search.

@@ -8,8 +8,8 @@ import { startServer, launch } from './lib-browser.mjs';
 
 const arg = (k) => { const a = process.argv.find((x) => x.startsWith(`--${k}=`)); return a ? a.slice(k.length + 3) : null; };
 const jsonArg = arg('json');
-const exposed = JSON.parse(fs.readFileSync(new URL('../levels/level1_variants/exposed.json', import.meta.url), 'utf8'));
-const slots = ['default', ...['a', 'b', 'c'].filter((s) => exposed.slots && exposed.slots[s])];
+const variants = JSON.parse(fs.readFileSync(new URL('../levels/first-light/variants.json', import.meta.url), 'utf8'));
+const slots = ['default', ...['a', 'b', 'c'].filter((s) => variants[s])];
 
 const { srv, url } = await startServer();
 const browser = await launch('variants');
@@ -82,7 +82,7 @@ try {
   }
   const base = rows.default && rows.default.rt;
   for (const slot of slots.slice(1)) {
-    const o = exposed.slots[slot].overrides || {};
+    const o = variants[slot].overrides || {};
     const rt = rows[slot].rt;
     let differs = false;
     for (const k of ['day', 'night', 'startF']) {

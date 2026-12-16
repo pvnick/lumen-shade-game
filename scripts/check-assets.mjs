@@ -136,7 +136,7 @@ execFileSync(process.execPath, [path.join(root, 'scripts/build.mjs'), '--release
 const relJs = fs.readFileSync(relOut, 'utf8');
 const relKB = relJs.length / KB;
 if (relKB > BUDGET.bundle.releaseKB) problems.push(`release bundle ${relKB.toFixed(0)} KB > ${BUDGET.bundle.releaseKB} KB`);
-for (const marker of ['feelTuner', 'Copy Tuned JSON', 'variantSpec', 'cand-long-dawn']) {
+for (const marker of ['feelTuner', 'Copy Tuned JSON', 'variantSpec', 'cand-brisk-dawn']) {
   if (relJs.includes(marker)) problems.push(`release bundle contains preview-only code: "${marker}"`);
 }
 fs.rmSync(relOut, { force: true });
