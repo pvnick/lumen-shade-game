@@ -111,6 +111,8 @@ anch += [{'name': 'root_mirror', 'at': [3.6, 275], 'act': {'sw': 1, 'kind': 'set
 lat = dict(n['lattice']); lat.update({'x': [-28, 28], 'z': [8, 302]})
 blk = [b for b in n['blockers'] if b['from'][1] < MEADOW_Z and 'cairn' not in b['note']]
 blk.append({'from': [-31, 279.5], 'to': [31, 279.5], 'radius': 0.9, 'note': 'root door line'})
+# every gate's line is sealed in the nav graph (only the gate's own nav pair crosses it while it is open)
+blk.append({'from': [-31, 166], 'to': [31, 166], 'radius': 0.9, 'note': 'market gate line'})
 # each building blocks along its long side: parallel capsules tile the short side (radius = slice half-width + 0.6 m),
 # so a big block is sealed corner to corner and a blocker never reaches more than 0.6 m past its box
 for g in v['groundBoxes']:
