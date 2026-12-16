@@ -282,8 +282,7 @@ All creatures are silent, like every spirit. None of them is a hazard, and none 
 ### 8.2 Frightened living creatures (around the lit lamps)
 - **Where:** pressed into the light of every lit lamp: 3-5 per lamp, inside the ring (r 1.2-3.8 m), facing out at the dark.
 - **Look and behaviour:** soft pastel colour with a faint warm rim glow (never indigo). Huddled. They **watch Foto** (heads turn to track him),
-  **flinch** as he passes within 3 m (a 0.3 s squash), and one or two may **trail him at a distance** (5-8 m behind) along lit ground,
-  stopping at the next lamp ring and never entering shade. They make no sound, and there is no rescue beat.
+  **flinch** as he passes within 3 m (a 0.3 s squash), and they never leave the light (8.5). They make no sound, and there is no rescue beat.
 - **Lamp rule:** no shadow of any kind inside the ring, contact shadows included (lamp no-shadow plugin + look-polish clamp).
 - **Greybox placeholder:** a pastel sphere plus a head sphere, `Creature_Live_N`, upright, with a head yaw toward Foto.
 
@@ -299,3 +298,13 @@ All creatures are silent, like every spirit. None of them is a hazard, and none 
 P4's bell-tower beam no longer relights anything. In the twist, Foto turns the tower's top mirror (S4b) so the cross-beam strikes the **sun-sealed root
 door** in the great tree (G5, z 280). The door opens onto the canopy climb. Gate G5 in data: `gates[] { id: 'rootDoor', trial: 'P4',
 solverNeeds: [S4a, S4b], gameNeeds: [S4b] }`, so the solver proves it Beatable, Rushing Fails and No Softlocks like every gate.
+
+### 8.5 World rule (Paul, 7:37 PM): "Remember that nobody can survive long in the shadows or the shade."
+- **Living creatures never leave the light.** They stay inside lit lamp rings and sunlit patches, watch Foto go, and flinch at the shade's edge.
+  They never follow him (this replaces the "trail him" idea in 8.2).
+- **Darkened creatures lie where they fell short of the light:** just outside lamp rings (5-7 m from a post), along the routes between lights,
+  and in the Hush Lamp cluster.
+- **Nothing alive idles in shade anywhere:** no ambient critters and no birds. Birds fly through sunlit air only.
+- Foto already obeys the rule through the drain.
+- **Test:** every `Creature_Live` placement in level data must be inside a lit lamp's ring (r <= 4.5 m * 0.85) or a declared sunlit patch
+  (`dressing.sunPatches`). Every `Creature_Dark` placement must be outside every lit ring. This check runs in `check:levels`.
