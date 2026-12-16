@@ -66,20 +66,45 @@ async function openLevel(browser, url, t, errs) {
   return page;
 }
 
-async function reachShard(url, t, k, n) {
+async function reachShardOnce(url, t, k, n) {
   const browser = await launch('reach' + k, { protocolTimeout: 3600000 });
   const errs = [];
+  let died;
+  const death = new Promise((_, rej) => { died = rej; });
+  death.catch(() => {});
+  browser.on('disconnected', () => died(new Error('shard ' + k + ': browser disconnected')));
   try {
     const page = await openLevel(browser, url, t, errs);
-    const r = await page.evaluate(([CPS_FN, k, n]) => {
-      const G = window.__game;
-      const cps = (0, eval)(CPS_FN)(G);
-      return G.reach(G.world.id, cps, { k, n });
-    }, [CPS_FN, k, n]);
-    await page.close();
+    page.on('error', (e) => died(new Error('shard ' + k + ': page crashed (' + e.message + ')')));
+    page.on('close', () => died(new Error('shard ' + k + ': page closed')));
+    const r = await Promise.race([
+      page.evaluate(([CPS_FN, k, n]) => {
+        const G = window.__game;
+        const cps = (0, eval)(CPS_FN)(G);
+        return G.reach(G.world.id, cps, { k, n });
+      }, [CPS_FN, k, n]),
+      death,
+    ]);
+    if (!r) throw new Error('shard ' + k + ': reach returned nothing');
+    await page.close().catch(() => {});
     return { r, errs };
   } finally {
-    await browser.close();
+    await browser.close().catch(() => {});
+  }
+}
+
+// Fail fast: a shard whose browser or page dies (e.g. the OOM killer) is reported at once and retried once, instead of
+// waiting out the 60 min protocol timeout. A shard that fails twice fails the run with the shard's reason.
+async function reachShard(url, t, k, n) {
+  try {
+    return await reachShardOnce(url, t, k, n);
+  } catch (e) {
+    console.log('[solver] ' + e.message + '; retrying shard ' + k + ' once');
+    try {
+      return await reachShardOnce(url, t, k, n);
+    } catch (e2) {
+      throw new Error('shard ' + k + ' failed twice: ' + e2.message);
+    }
   }
 }
 
