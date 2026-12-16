@@ -13,6 +13,7 @@
 - **Release Gate:** Everything stays strictly on the **preview site** until explicit user go-ahead.
 
 ## Settled Canon (Protect & Preserve)
+- **Story canon:** NARRATIVE.md (Paul's ending, world rules and level plans) is canon for the village and every future level.
 - **Level 1 Pink-Flower Bushes:** Approved visual motif and meadow landmark style.
 - **Shade Moving With Both Suns:** Approved core visual & mechanical behavior.
 - **Shade-Finger Grab Sounds:** Approved audio signature.
