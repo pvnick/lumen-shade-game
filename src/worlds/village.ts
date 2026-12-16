@@ -4,6 +4,7 @@
 // darkened (lifeless) creatures lie where they fell short of the light.
 import type { Scene } from '@babylonjs/core/scene';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
@@ -120,6 +121,33 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
       c.position.set(OX + x, y + 5.5, OZ + z); c.material = mTree; K.addShadowCaster?.(c, false);
     }
     // the Hush Lamp: a dark post that went out (no light, no ring, not a checkpoint)
+    // P1 dressing (visual only: no colliders, no shadow casters; the gameplay bands are the millSail movers in level.json)
+    // mill sails turning on the mill's south face
+    const mY = gAt(-20, 92);
+    const hub = new TransformNode('MillSailHub', scene);
+    hub.position.set(OX - 20, mY + 7.2, OZ + 92 - 3.3);
+    const mSail = mk('MillSail', '#e9dcc0', 0.25);
+    for (let k = 0; k < 4; k++) {
+      const arm = new TransformNode('MillSailArm_' + k, scene);
+      arm.parent = hub; arm.rotation.z = (k * Math.PI) / 2;
+      const blade = MeshBuilder.CreateBox('MillSail_' + k, { width: 1.1, height: 6.2, depth: 0.12 }, scene);
+      blade.parent = arm; blade.position.y = 3.4; blade.material = mSail; blade.isPickable = false;
+    }
+    scene.onBeforeRenderObservable.add(() => { hub.rotation.z -= 0.9 * (scene.getEngine().getDeltaTime() / 1000); });
+    // the laundry-line sun pocket (z 76-82): posts, lines and pale sheets on both sides of the path
+    const mSheet = mk('LaundrySheet', '#f6f1e7', 0.4);
+    for (const sx of [-3.4, 3.4]) {
+      for (const pz of [76, 82]) {
+        const lp = MeshBuilder.CreateCylinder('LaundryPost', { diameter: 0.12, height: 2.7, tessellation: 6 }, scene);
+        lp.position.set(OX + sx, gAt(sx, pz) + 1.35, OZ + pz); lp.material = mPost; lp.isPickable = false;
+      }
+      const line = MeshBuilder.CreateBox('LaundryLine', { width: 0.03, height: 0.03, depth: 6 }, scene);
+      line.position.set(OX + sx, gAt(sx, 79) + 2.6, OZ + 79); line.material = mPost; line.isPickable = false;
+      for (const sz of [77.2, 79, 80.8]) {
+        const sh = MeshBuilder.CreateBox('LaundrySheet', { width: 0.04, height: 1.1, depth: 1.3 }, scene);
+        sh.position.set(OX + sx, gAt(sx, sz) + 2.0, OZ + sz); sh.material = mSheet; sh.isPickable = false;
+      }
+    }
     const post = MeshBuilder.CreateCylinder('HushLamp_Post', { diameter: 0.28, height: 3.6, tessellation: 8 }, scene);
     post.position.set(OX + HUSH_LAMP[0], gAt(HUSH_LAMP[0], HUSH_LAMP[1]) + 1.8, OZ + HUSH_LAMP[1]); post.material = mPost;
     const cage = MeshBuilder.CreateBox('HushLamp_Cage', { size: 0.55 }, scene);
