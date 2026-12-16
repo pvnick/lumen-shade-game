@@ -57,8 +57,24 @@ for k in root_gate['motion']['keys']: k['p'][2] += DZ
 CL = lambda i, x0, x1, y, z, per, ph, r: {'id': i, 'audioKind': 'cloud', 'telegraph': {'lead': 2.75},
   'motion': {'type': 'path', 'points': [[x0, y, z], [x1, y, z]], 'period': per, 'phase': ph, 'mode': 'pingpong', 'ease': 'smooth'},
   'target': {'kind': 'cloud', 'r': r, 'sy': 0.32, 't': 0.08, 'puffs': 5}}
-v['movers'] = [pg, root_gate, CL('marketCloud', -16, 16, 28, 128, 22, 0.0, 10), CL('squareCloud', 16, -16, 30, 172, 26, 0.3, 10)]
-v['switches'] = [L1['switches'][0], {'sw': 1, 'name': 'Bell-Tower Beam (Root Door)'}]
+# P1 Mill-blade cadence: two mill sails sweep shade bands across the mill crossing (z 68..92) in a 7 s rhythm,
+# half a beat apart; Foto times his dash from the gate to the Mill Lamp between the bands.
+SAIL = lambda i, ph: {'id': i, 'audioKind': 'cloud', 'telegraph': {'lead': 1.2},
+  'motion': {'type': 'path', 'points': [[0, 6.5, 66], [0, 6.5, 92]], 'period': 7, 'phase': ph, 'mode': 'pingpong', 'ease': 'smooth'},
+  'target': {'kind': 'wall', 'size': [9, 0.4, 3.2], 'occlude': True, 'color': 0xC9B48A}}
+# P3 Market awnings on one coupled pulley (switch 2): pulling the rope furls the south awning and unfurls the north one.
+# Cleats at the Market Lamp (south) and at the fountain pocket (mid) both work the same rope, so Foto pulls once to
+# get in, crosses to the sunlit pocket, and pulls again to swap the shade behind him.
+AWN = lambda i, z, closed, opened, trig: {'id': i, 'motion': {'type': 'keys', 'period': 1, 'unit': 'f', 'mode': 'clamp',
+  'trigger': trig, 'keys': [{'at': 0, 'p': [closed, 3.4, z]}, {'at': 1, 'p': [opened, 3.4, z]}]},
+  'target': {'kind': 'wall', 'size': [6.5, 0.3, 13], 'occlude': True, 'color': 0xB8574A}}
+v['movers'] = [pg, root_gate, SAIL('millSailA', 0.0), SAIL('millSailB', 0.5),
+  AWN('awningSouth', 142, 0, -7.5, {'sw': 2, 'on': 1, 'rest': 0}), AWN('awningNorth', 158, -7.5, 0, {'sw': 2, 'on': 1, 'rest': 0}),
+  CL('squareCloud', 16, -16, 30, 172, 26, 0.3, 10)]
+mkg = copy.deepcopy(pg); mkg['id'] = 'marketGate'; mkg['motion']['trigger'] = {'sw': 3, 'on': 1, 'rest': 0}
+for k in mkg['motion']['keys']: k['p'][2] = 166
+v['movers'].append(mkg)
+v['switches'] = [L1['switches'][0], {'sw': 1, 'name': 'Bell-Tower Beam (Root Door)'}, {'sw': 2, 'name': 'Market Awning Pulley'}, {'sw': 3, 'name': 'Market Gate Latch'}]
 t1 = copy.deepcopy(L1['trials'][0])
 tr = copy.deepcopy(t1)
 tr.update({'id': 'trial_root_door', 'trialNum': 2, 'name': 'The Root Door', 'logic': {'sets': [1], 'reads': [1], 'unlocks': 'rootDoor'}})
@@ -68,9 +84,21 @@ for r in tr['receptors']:
   r.update({'id': 'root_rec', 'name': 'Root Door Sun Seal', 'lz': r['lz'] + DZ, 'swIdx': 1, 'conduitPoints': [[p[0], p[1] + DZ] for p in r['conduitPoints']]})
 for m in tr['mirrors']:
   m.update({'id': 'root_mirror', 'name': 'Bell-Tower Mirror', 'lz': m['lz'] + DZ, 'targetReceptorId': 'root_rec', 'swIdx': 1})
-v['trials'] = [t1, tr]
+# P3 trial: the coupled awning pulley (switch 2) and the north cleat that latches the Market Gate (switch 3)
+tm = {'id': 'trial_market_awnings', 'trialNum': 3, 'name': 'The Market Awnings', 'logic': {'sets': [2, 3], 'reads': [3], 'unlocks': 'marketGate'},
+      'gate': {'id': 'marketGate', 'trialNum': 3, 'name': 'Market Gate', 'lx': 0, 'lz': 166, 'width': 4.2, 'height': 3.1,
+               'orbs': [{'id': 'mk_latch', 'polarity': 'sun', 'swIdx': 3}]},
+      # the two rope cleats are shutter components (lever + post): the game's own switch mechanism
+      'shutters': [{'id': 'mk_cleat_s', 'name': 'Awning Rope Cleat', 'swIdx': 2, 'lx': 3.4, 'lz': 133.5, 'w': 0.4, 'h': 1.2, 'd': 0.4,
+                    'slideOffset': [0, -1.1, 0], 'leverLx': 2.6, 'leverLz': 133.5},
+                   {'id': 'mk_cleat_n', 'name': 'Market Gate Cleat', 'swIdx': 3, 'lx': 3.4, 'lz': 162, 'w': 0.4, 'h': 1.2, 'd': 0.4,
+                    'slideOffset': [0, -1.1, 0], 'leverLx': 2.6, 'leverLz': 162}]}
+v['trials'] = [t1, tr, tm]
 n = L1['navigation']
 anch = [a for a in n['anchors'] if a['at'][1] < MEADOW_Z + 8 and a['name'] != 'cairn']
+anch += [{'name': 'cleat_south', 'at': [2.6, 133.5], 'act': {'sw': 2, 'kind': 'set', 'v': 1, 'label': 'Pull the awning rope'}},
+         {'name': 'cleat_north', 'at': [2.6, 162], 'act': {'sw': 3, 'kind': 'set', 'v': 1, 'label': 'Latch the market gate'}},
+         {'name': 'mgate_s', 'at': [0, 163.5]}, {'name': 'mgate_n', 'at': [0, 168.5]}]
 anch += [{'name': 'root_mirror', 'at': [3.6, 275], 'act': {'sw': 1, 'kind': 'set', 'v': 1, 'label': 'Turn the bell-tower mirror'}},
          {'name': 'rdoor_s', 'at': [0, 277.5]}, {'name': 'rdoor_n', 'at': [0, 281.5]}]
 lat = dict(n['lattice']); lat.update({'x': [-28, 28], 'z': [8, 302]})
@@ -94,7 +122,9 @@ v['navigation'] = {'start': n['start'], 'goal': [0, 300], 'anchors': anch, 'latt
                    'jumps': [j for j in n['jumps'] if j[0] in ('brook_s', 'log1_s')], 'links': []}
 g0 = copy.deepcopy(L1['gates'][0])
 v['gates'] = [g0, {'id': 'rootDoor', 'trial': 'trial_root_door', 'nav': ['rdoor_s', 'rdoor_n'], 'solverNeeds': [1], 'gameNeeds': [1],
-                   'barrier': {'lz': 279.5, 'halfOpen': 2.1}}]
+                   'barrier': {'lz': 279.5, 'halfOpen': 2.1}},
+              {'id': 'marketGate', 'trial': 'trial_market_awnings', 'nav': ['mgate_s', 'mgate_n'], 'solverNeeds': [3], 'gameNeeds': [3],
+               'barrier': {'lz': 166, 'halfOpen': 2.1}}]
 v['gateBarrier'] = dict(L1['gateBarrier']); v['gateBarrier']['halfWidth'] = 31
 v['rooms'] = [{'id': 'village', 'rect': [-32, 0, 32, 330], 'role': 'default', 'counterSunMode': 'full'}]
 v['events'] = []; v['triggers'] = []

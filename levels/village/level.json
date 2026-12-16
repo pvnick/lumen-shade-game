@@ -24,6 +24,14 @@
   {
    "sw": 1,
    "name": "Bell-Tower Beam (Root Door)"
+  },
+  {
+   "sw": 2,
+   "name": "Market Awning Pulley"
+  },
+  {
+   "sw": 3,
+   "name": "Market Gate Latch"
   }
  ],
  "terrain": {
@@ -441,36 +449,159 @@
    }
   },
   {
-   "id": "marketCloud",
+   "id": "millSailA",
    "audioKind": "cloud",
    "telegraph": {
-    "lead": 2.75
+    "lead": 1.2
    },
    "motion": {
     "type": "path",
     "points": [
      [
-      -16,
-      28,
-      128
+      0,
+      6.5,
+      66
      ],
      [
-      16,
-      28,
-      128
+      0,
+      6.5,
+      92
      ]
     ],
-    "period": 22,
+    "period": 7,
     "phase": 0.0,
     "mode": "pingpong",
     "ease": "smooth"
    },
    "target": {
-    "kind": "cloud",
-    "r": 10,
-    "sy": 0.32,
-    "t": 0.08,
-    "puffs": 5
+    "kind": "wall",
+    "size": [
+     9,
+     0.4,
+     3.2
+    ],
+    "occlude": true,
+    "color": 13218954
+   }
+  },
+  {
+   "id": "millSailB",
+   "audioKind": "cloud",
+   "telegraph": {
+    "lead": 1.2
+   },
+   "motion": {
+    "type": "path",
+    "points": [
+     [
+      0,
+      6.5,
+      66
+     ],
+     [
+      0,
+      6.5,
+      92
+     ]
+    ],
+    "period": 7,
+    "phase": 0.5,
+    "mode": "pingpong",
+    "ease": "smooth"
+   },
+   "target": {
+    "kind": "wall",
+    "size": [
+     9,
+     0.4,
+     3.2
+    ],
+    "occlude": true,
+    "color": 13218954
+   }
+  },
+  {
+   "id": "awningSouth",
+   "motion": {
+    "type": "keys",
+    "period": 1,
+    "unit": "f",
+    "mode": "clamp",
+    "trigger": {
+     "sw": 2,
+     "on": 1,
+     "rest": 0
+    },
+    "keys": [
+     {
+      "at": 0,
+      "p": [
+       0,
+       3.4,
+       142
+      ]
+     },
+     {
+      "at": 1,
+      "p": [
+       -7.5,
+       3.4,
+       142
+      ]
+     }
+    ]
+   },
+   "target": {
+    "kind": "wall",
+    "size": [
+     6.5,
+     0.3,
+     13
+    ],
+    "occlude": true,
+    "color": 12080970
+   }
+  },
+  {
+   "id": "awningNorth",
+   "motion": {
+    "type": "keys",
+    "period": 1,
+    "unit": "f",
+    "mode": "clamp",
+    "trigger": {
+     "sw": 2,
+     "on": 1,
+     "rest": 0
+    },
+    "keys": [
+     {
+      "at": 0,
+      "p": [
+       -7.5,
+       3.4,
+       158
+      ]
+     },
+     {
+      "at": 1,
+      "p": [
+       0,
+       3.4,
+       158
+      ]
+     }
+    ]
+   },
+   "target": {
+    "kind": "wall",
+    "size": [
+     6.5,
+     0.3,
+     13
+    ],
+    "occlude": true,
+    "color": 12080970
    }
   },
   {
@@ -504,6 +635,48 @@
     "sy": 0.32,
     "t": 0.08,
     "puffs": 5
+   }
+  },
+  {
+   "id": "marketGate",
+   "motion": {
+    "type": "keys",
+    "period": 1,
+    "unit": "f",
+    "mode": "clamp",
+    "trigger": {
+     "sw": 3,
+     "on": 1,
+     "rest": 0
+    },
+    "keys": [
+     {
+      "at": 0,
+      "p": [
+       0,
+       1,
+       166
+      ]
+     },
+     {
+      "at": 1,
+      "p": [
+       0,
+       -6,
+       166
+      ]
+     }
+    ]
+   },
+   "target": {
+    "kind": "wall",
+    "size": [
+     4.2,
+     2.2,
+     0.6
+    ],
+    "occlude": false,
+    "color": 9268818
    }
   }
  ],
@@ -577,6 +750,46 @@
     "at": [
      0,
      64
+    ]
+   },
+   {
+    "name": "cleat_south",
+    "at": [
+     2.6,
+     133.5
+    ],
+    "act": {
+     "sw": 2,
+     "kind": "set",
+     "v": 1,
+     "label": "Pull the awning rope"
+    }
+   },
+   {
+    "name": "cleat_north",
+    "at": [
+     2.6,
+     162
+    ],
+    "act": {
+     "sw": 3,
+     "kind": "set",
+     "v": 1,
+     "label": "Latch the market gate"
+    }
+   },
+   {
+    "name": "mgate_s",
+    "at": [
+     0,
+     163.5
+    ]
+   },
+   {
+    "name": "mgate_n",
+    "at": [
+     0,
+     168.5
     ]
    },
    {
@@ -1068,6 +1281,24 @@
     "lz": 279.5,
     "halfOpen": 2.1
    }
+  },
+  {
+   "id": "marketGate",
+   "trial": "trial_market_awnings",
+   "nav": [
+    "mgate_s",
+    "mgate_n"
+   ],
+   "solverNeeds": [
+    3
+   ],
+   "gameNeeds": [
+    3
+   ],
+   "barrier": {
+    "lz": 166,
+    "halfOpen": 2.1
+   }
   }
  ],
  "gateBarrier": {
@@ -1230,6 +1461,73 @@
      "targetReceptorId": "root_rec",
      "maxRange": 11.5,
      "swIdx": 1
+    }
+   ]
+  },
+  {
+   "id": "trial_market_awnings",
+   "trialNum": 3,
+   "name": "The Market Awnings",
+   "logic": {
+    "sets": [
+     2,
+     3
+    ],
+    "reads": [
+     3
+    ],
+    "unlocks": "marketGate"
+   },
+   "gate": {
+    "id": "marketGate",
+    "trialNum": 3,
+    "name": "Market Gate",
+    "lx": 0,
+    "lz": 166,
+    "width": 4.2,
+    "height": 3.1,
+    "orbs": [
+     {
+      "id": "mk_latch",
+      "polarity": "sun",
+      "swIdx": 3
+     }
+    ]
+   },
+   "shutters": [
+    {
+     "id": "mk_cleat_s",
+     "name": "Awning Rope Cleat",
+     "swIdx": 2,
+     "lx": 3.4,
+     "lz": 133.5,
+     "w": 0.4,
+     "h": 1.2,
+     "d": 0.4,
+     "slideOffset": [
+      0,
+      -1.1,
+      0
+     ],
+     "leverLx": 2.6,
+     "leverLz": 133.5
+    },
+    {
+     "id": "mk_cleat_n",
+     "name": "Market Gate Cleat",
+     "swIdx": 3,
+     "lx": 3.4,
+     "lz": 162,
+     "w": 0.4,
+     "h": 1.2,
+     "d": 0.4,
+     "slideOffset": [
+      0,
+      -1.1,
+      0
+     ],
+     "leverLx": 2.6,
+     "leverLz": 162
     }
    ]
   }
