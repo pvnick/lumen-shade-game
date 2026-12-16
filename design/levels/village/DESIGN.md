@@ -24,11 +24,11 @@
 
 ## 1. Logline & Emotional Arc
 
-**Logline:** Foto leaves the dawn meadow to relight a shaded, hushed village—waking its silent spirits lamp by lamp—before climbing the Great Tree at its northern heart into the sunlit canopy, where the distant Sky Temple first comes into view far above.
+**Logline:** Foto leaves the dawn meadow and passes through a hushed village the shade has half swallowed (dark corners full of still, darkened creatures, frightened living ones pressed into the lamplight), finding a safe way through its light puzzles before climbing the Great Tree at its heart into the sunlit canopy, where the distant Sky Temple first comes into view far above. He saves no one here; that waits for the end of the game.
 
 **Emotional Arc (5 beats):**
 1. **Threshold (Act 1):** Familiar meadow warmth gives way to rhythmic river-mill shade—cautious curiosity.
-2. **Hearth-Waking (Act 2):** Relighting cottages, greenhouse, and market pulls silent villager spirits from doorway alcoves—quiet warmth and growing mastery.
+2. **Through the Hush (Act 2):** Threading cottages, greenhouse and market by their light, watched by frightened living creatures from the lamp rings and passing darkened ones in the shade: quiet unease and growing mastery.
 3. **The Turning Square (Act 3):** The bell tower's giant sundial shadow sweeps the central plaza—focused, clockwork awe.
 4. **The Violet Squall (Act 4):** Drifting clouds and a retrograde figure-8 Anti-Sun choke the north orchard—tight, breathless tension.
 5. **Canopy Release (Act 5):** Climbing dappled boughs above the eclipse to the treetop sanctuary—exhilaration, relief, and distant longing for the Sky Temple above.
