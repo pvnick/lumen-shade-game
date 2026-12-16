@@ -26,6 +26,9 @@ const LEGACY = argv.includes('--legacy-softlock');
 const levelArg = argv.find((a) => a.startsWith('--level='));
 const LEVEL = levelArg ? levelArg.slice(8) : '1';
 const vdir = path.join(root, 'levels/level1_variants');
+// Sandbox levels split the no-softlock legs across LUMEN_REACH_SHARDS Chromium workers (leg i -> shard i % n) and merge
+// them back into exactly the unsharded result (src/core/reachability.ts mergeReachShards). Level 1 keeps the single run.
+const SHARDS = LEVEL === '1' || LEGACY ? 0 : Math.max(0, +(process.env.LUMEN_REACH_SHARDS ?? 7));
 
 if (!fs.existsSync(path.join(root, 'game/main.js'))) {
   console.error('game/main.js missing: run `npm run build` first');
@@ -45,7 +48,42 @@ if (SEARCH) {
 const only = onlyArg ? new Set(onlyArg.slice(7).split(',')) : null;
 const run = only ? targets.filter((t) => only.has(t.slot) || (t.spec && only.has(t.spec.id))) : targets;
 
-async function checkOne(browser, url, t) {
+// checkpoints: start + every lamp's respawn node (same in the main check and every shard)
+const CPS_FN = `(G) => { const w = G.world, nav = w.nav;
+  const near = (x, y, z) => { let bi = -1, bd = 1e9; nav.nodes.forEach((n, i) => { const d = Math.hypot(n.p[0] - x, (n.p[1] - y) * 2, n.p[2] - z); if (d < bd) { bd = d; bi = i; } }); return bi; };
+  const cps = [{ name: 'start', node: nav.start }];
+  for (const L of w.lamps) { const ro = L.respawn || [1.6, 1.6]; cps.push({ name: L.name, node: near(L.pos.x + ro[0], L.pos.y, L.pos.z + ro[1]) }); }
+  return cps; }`;
+
+async function openLevel(browser, url, t, errs) {
+  const page = await browser.newPage();
+  page.on('pageerror', (e) => errs.push('pageerror: ' + e.message));
+  page.on('console', (m) => { if (m.type() === 'error') errs.push('console: ' + m.text()); });
+  let q = '?capture&autoplay&q=low&level=' + LEVEL;
+  if (t.spec) q += '&variantSpec=' + encodeURIComponent(JSON.stringify(t.spec));
+  await page.goto(url + q, { waitUntil: 'load', timeout: 120000 });
+  await page.waitForFunction('window.__game && window.__game.reach', { timeout: 120000 });
+  return page;
+}
+
+async function reachShard(url, t, k, n) {
+  const browser = await launch('reach' + k, { protocolTimeout: 3600000 });
+  const errs = [];
+  try {
+    const page = await openLevel(browser, url, t, errs);
+    const r = await page.evaluate(([CPS_FN, k, n]) => {
+      const G = window.__game;
+      const cps = (0, eval)(CPS_FN)(G);
+      return G.reach(G.world.id, cps, { k, n });
+    }, [CPS_FN, k, n]);
+    await page.close();
+    return { r, errs };
+  } finally {
+    await browser.close();
+  }
+}
+
+async function checkOne(browser, url, t, shardsP) {
   const page = await browser.newPage();
   const errs = [];
   page.on('pageerror', (e) => errs.push('pageerror: ' + e.message));
@@ -54,7 +92,8 @@ async function checkOne(browser, url, t) {
   if (t.spec) q += '&variantSpec=' + encodeURIComponent(JSON.stringify(t.spec));
   await page.goto(url + q, { waitUntil: 'load', timeout: 120000 });
   await page.waitForFunction('window.__game && window.__game.solve', { timeout: 120000 });
-  const r = await page.evaluate(([PHASES, LEGACY]) => {
+  const TW = Date.now();
+  const r = await page.evaluate(([PHASES, LEGACY, SKIPREACH]) => {
     const G = window.__game;
     const LI = G.world.id;
     const T0 = performance.now();
@@ -86,6 +125,7 @@ async function checkOne(browser, url, t) {
       cps.push({ name: L.name, node: near(L.pos.x + ro[0], L.pos.y, L.pos.z + ro[1]), z: L.pos.z });
     }
     const steps = s0.steps || [];
+    if (SKIPREACH) return out;
     if (!LEGACY && G.reach) {
       const T1 = performance.now();
       const rr = G.reach(LI, cps.map((c) => ({ name: c.name, node: c.node })));
@@ -123,7 +163,14 @@ async function checkOne(browser, url, t) {
     out.noSoftlocks = { pass: runs > 0 && fails.length === 0, method: 'legacy', checkpoints: cps.length, switchStates: prog.map((p) => p.sw), runs, softlocks: fails.length, fails: fails.slice(0, 20), worstWaitToGoal: worst, ms: Math.round(performance.now() - T1) };
     out.ms = Math.round(performance.now() - T0);
     return out;
-  }, [PHASES, LEGACY]);
+  }, [PHASES, LEGACY, !!shardsP]);
+  if (shardsP) {
+    const parts = await shardsP;
+    for (const p of parts) errs.push(...p.errs);
+    const merged = parts.every((p) => p.r) ? await page.evaluate(([rs, ms]) => window.__game.reachMerge(rs, ms), [parts.map((p) => p.r), Date.now() - TW]) : null;
+    r.noSoftlocks = merged || { pass: false, method: 'reachable', runs: 0, softlocks: 1, fails: ['G.reach returned null (level not resolved)'], ms: Date.now() - TW };
+    r.ms = Date.now() - TW;
+  }
   r.errors = errs;
   r.pass = r.beatable.pass && r.rushingFails.pass && r.noSoftlocks.pass && errs.length === 0;
   await page.close();
@@ -152,7 +199,9 @@ try {
       const id = t.spec ? t.spec.id : 'default';
       const browser = await launch('solver' + wi, LEVEL === '1' ? {} : { protocolTimeout: 3600000 }); // sandbox levels: 60 min per evaluate
       try {
-        const r = await checkOne(browser, url, t);
+        const shardsP = SHARDS ? Promise.all(Array.from({ length: SHARDS }, (_, k) => reachShard(url, t, k, SHARDS))) : null;
+        if (shardsP) shardsP.catch(() => {});
+        const r = await checkOne(browser, url, t, shardsP);
         r.slot = t.slot; r.id = id; r.spec = t.spec;
         results.push(r);
         report(r);

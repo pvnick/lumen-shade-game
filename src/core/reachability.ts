@@ -50,6 +50,16 @@ export interface ReachResult {
   /** every leg run: lamp/start -> target, switch state, start time, outcome (for old/new comparisons); wait = elapsed seconds t0 -> arrival (travel + waiting) */
   legs: { from: string; to: string; sw: string; t0: number; ok: boolean; wait: number; minMeter: number | null; tEnd: number | null }[];
   ms: number;
+  /** only with a shard: every leg this shard ran / every failure, tagged with its global order so shards merge in sequence */
+  shardLegs?: { i: number; seg: number; wt: number | null }[];
+  shardFails?: { i: number; msg: string }[];
+}
+
+/** Split the leg runs across workers: leg i (global, in the unsharded order) runs in shard i % n. Shard 0 also reports the
+ *  non-leg failures. mergeReachShards puts the pieces back together into exactly the unsharded result. */
+export interface ReachShard {
+  k: number;
+  n: number;
 }
 
 const needsOf = (g: GateData): number[] => g.solverNeeds ?? g.gameNeeds ?? [];
@@ -117,7 +127,8 @@ export function checkSoftlocksReachable(
   L: LevelFile,
   sky: SkyContext,
   checkpointsIn: Checkpoint[],
-  solve: (opts: SolveOptions) => SolveResult
+  solve: (opts: SolveOptions) => SolveResult,
+  shard?: ReachShard
 ): ReachResult {
   const T0 = performance.now();
   const nav = w.nav!;
@@ -140,13 +151,18 @@ export function checkSoftlocksReachable(
     pass: false, method: 'reachable', checkpoints: checkpointsIn.length, switchStates: [], segmentStates: 0,
     segments: [], runs: 0, softlocks: 0, fails: [], pruned: 0, worstLeg: null, buckets: {}, legs: [], ms: 0,
   };
-  const fail = (msg: string) => res.fails.push(msg);
+  let legI = 0; // global leg index (unsharded order)
+  if (shard) { res.shardLegs = []; res.shardFails = []; }
+  const fail = (msg: string, order: number = legI - 0.5) => {
+    if (shard) { if (shard.k === 0 || Number.isInteger(order)) res.shardFails!.push({ i: order, msg }); return; }
+    res.fails.push(msg);
+  };
 
   // structural sanity (fail closed): distinct gate lines, each gate's nav pair straddles its line
-  for (let k = 1; k < gates.length; k++) if (gates[k].barrier.lz === gates[k - 1].barrier.lz) fail('gates share barrier.lz ' + gates[k].barrier.lz);
+  for (let k = 1; k < gates.length; k++) if (gates[k].barrier.lz === gates[k - 1].barrier.lz) fail('gates share barrier.lz ' + gates[k].barrier.lz, -1);
   for (const g of gates) {
     const zs = (g.nav as string[]).map((n) => (nav.id[n] !== undefined ? nodeZ(n) : NaN));
-    if (!(Math.min(zs[0], zs[1]) < g.barrier.lz && Math.max(zs[0], zs[1]) > g.barrier.lz)) fail('gate ' + g.id + ' nav pair does not straddle barrier.lz ' + g.barrier.lz);
+    if (!(Math.min(zs[0], zs[1]) < g.barrier.lz && Math.max(zs[0], zs[1]) > g.barrier.lz)) fail('gate ' + g.id + ' nav pair does not straddle barrier.lz ' + g.barrier.lz, -1);
   }
 
   const per = reachableSegmentStates(L, nodeZ, sw0);
@@ -189,13 +205,16 @@ export function checkSoftlocksReachable(
       res.pruned += (states.length - classes.size) * bk.length;
       for (const s of classes.values()) {
         for (const t0 of bk) {
+          const li = legI++;
+          if (shard && li % shard.n !== shard.k) continue;
           const x = solve({ start: c.node, sw0: s, t0, tEnd: t0 + 2 * CYC, maxExpansions: 1500000, waitStep: 2, goal: target });
           row.runs++;
           res.runs++;
           res.legs.push({ from: c.name, to: targetName, sw: s.join(''), t0: Math.round(t0 * 10) / 10, ok: !!x.ok, wait: x.ok ? Math.round((x.tEnd! - t0) * 10) / 10 : -1, minMeter: x.ok && x.minMeter !== undefined ? +x.minMeter : null, tEnd: x.ok ? Math.round(x.tEnd! * 10) / 10 : null });
+          if (shard) res.shardLegs!.push({ i: li, seg, wt: x.ok ? Math.round(x.tEnd! - t0) : null });
           if (!x.ok) {
             row.fails++;
-            fail(c.name + ' sw=' + s.join('') + ' t0=' + Math.round(t0) + 's -> ' + targetName + (x.expansions >= 1500000 ? ' [maxExpansions]' : ''));
+            fail(c.name + ' sw=' + s.join('') + ' t0=' + Math.round(t0) + 's -> ' + targetName + (x.expansions >= 1500000 ? ' [maxExpansions]' : ''), li);
           } else {
             const wt = Math.round(x.tEnd! - t0);
             row.worstS = Math.max(row.worstS, wt);
@@ -207,10 +226,36 @@ export function checkSoftlocksReachable(
     res.segments.push(row);
   }
   // every segment Foto can stand in must be covered by a leg from a checkpoint in it or before it
-  if (!cps.some((c) => c.seg === 0)) fail('no checkpoint in the first segment');
+  if (!cps.some((c) => c.seg === 0)) fail('no checkpoint in the first segment', Infinity);
+  if (shard) { res.ms = Math.round(performance.now() - T0); return res; }
   res.softlocks = res.fails.length;
   res.fails = res.fails.slice(0, 20);
   res.pass = res.runs > 0 && res.softlocks === 0;
   res.ms = Math.round(performance.now() - T0);
   return res;
+}
+
+/** Merge shard results (each from checkSoftlocksReachable with shard {k, n}) into the result the unsharded run gives:
+ *  same runs, legs (in order), failures (in order), softlocks, segment rows, worst leg and pass. ms = wall time given. */
+export function mergeReachShards(parts: ReachResult[], wallMs: number): ReachResult {
+  const base = parts[0];
+  const legs: { i: number; seg: number; wt: number | null; leg: ReachResult['legs'][number] }[] = [];
+  for (const p of parts) p.shardLegs!.forEach((m, j) => legs.push({ ...m, leg: p.legs[j] }));
+  legs.sort((a, b) => a.i - b.i);
+  const fails = parts.flatMap((p) => p.shardFails!).sort((a, b) => a.i - b.i).map((f) => f.msg);
+  const segments = base.segments.map((r, si) => ({ ...r, runs: parts.reduce((n, p) => n + p.segments[si].runs, 0), worstS: 0,
+    fails: r.states ? parts.reduce((n, p) => n + p.segments[si].fails, 0) : r.fails }));
+  let worstLeg: ReachResult['worstLeg'] = null;
+  for (const l of legs) {
+    if (l.wt === null) continue;
+    const row = segments[l.seg];
+    row.worstS = Math.max(row.worstS, l.wt);
+    if (!worstLeg || l.wt > worstLeg.s) worstLeg = { s: l.wt, from: l.leg.from, to: l.leg.to, sw: l.leg.sw };
+  }
+  const runs = legs.length;
+  const out: ReachResult = { ...base, segments, runs, legs: legs.map((l) => l.leg), softlocks: fails.length, fails: fails.slice(0, 20), worstLeg, ms: wallMs };
+  delete out.shardLegs;
+  delete out.shardFails;
+  out.pass = runs > 0 && out.softlocks === 0;
+  return out;
 }

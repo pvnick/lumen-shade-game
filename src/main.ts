@@ -57,7 +57,7 @@ import { VILLAGE_LEVEL_DEF } from './worlds/village.js';
 import { TUNE, TUNE_DEFAULTS, evilStageMul, evilStageAt } from './core/tune.js';
 import { activateLevelPhysics, activePhysics, levelPhysics } from './levels/physics.js';
 import { levelResolved, runHook, swSnapshot } from './levels/define.js';
-import { checkSoftlocksReachable, type Checkpoint } from './core/reachability.js';
+import { checkSoftlocksReachable, mergeReachShards, type Checkpoint, type ReachResult, type ReachShard } from './core/reachability.js';
 import { atmoMoteColor, EVIL_STAGE_CUE } from './worlds/L1/atmosphere.js';
 import { isTemplePhone, TEMPLE_PHONE_HINT_TOP } from './worlds/L1/temple-horizon.js';
 import { applyLevelVariant, activeVariantId } from './core/preview.js';
@@ -4259,14 +4259,16 @@ const gameApi: any = {
     return solveLevel(K, W, opts || {});
   },
   // No-softlock check over reachable states, per trial, in sun-window buckets (src/core/reachability.ts)
-  reach: (i: number, checkpoints: Checkpoint[]) => {
+  // shard {k, n}: run only legs i % n === k (parallel workers); reachMerge puts the shards back into the unsharded result
+  reach: (i: number, checkpoints: Checkpoint[], shard?: ReachShard) => {
     if (W.id !== i) enterWorld(i, { noCard: true });
     hideCard();
     const R = levelResolved(W.def?.id);
     if (!R) return null;
     const sky = { day: W.day, startF: W.startF, sun: R.sun, anti: R.antiSun };
-    return checkSoftlocksReachable(W, R.spec.data, sky, checkpoints, (o) => solveLevel(K, W, o));
+    return checkSoftlocksReachable(W, R.spec.data, sky, checkpoints, (o) => solveLevel(K, W, o), shard);
   },
+  reachMerge: (parts: ReachResult[], wallMs: number) => mergeReachShards(parts, wallMs),
   naive: (i: number) => {
     if (W.id !== i) enterWorld(i, { noCard: true });
     hideCard();
