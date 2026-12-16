@@ -102,9 +102,10 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
     const ter = w.terrain;
     const gAt = (lx: number, lz: number): number => (ter ? ter.groundAt(OX + lx, OZ + lz) : 0);
     const scene = K.scene;
-    const mk = (n: string, c: string, e = 0) => { const m = new StandardMaterial(n, scene); m.diffuseColor = Color3.FromHexString(c); m.specularColor = Color3.Black(); if (e) m.emissiveColor = Color3.FromHexString(c).scale(e); return m; };
+    // greybox look: soft diffuse + a pastel emissive floor so the primitives read under Level 1's exposure and fog
+    const mk = (n: string, c: string, e = 0.35) => { const m = new StandardMaterial(n, scene); const k = Color3.FromHexString(c); m.diffuseColor = k.scale(0.75); m.specularColor = Color3.Black(); m.emissiveColor = k.scale(e); return m; };
     const mWall = mk('VillageGrey_Wall', '#d9cfc2'), mThatch = mk('VillageGrey_Thatch', '#c9a86a'), mTree = mk('VillageGrey_Tree', '#7fa36b'), mTrunk = mk('VillageGrey_Trunk', '#8a6a4f');
-    const mDark = mk('CreatureDark', '#8E8A94'), mLive = mk('CreatureLive', '#f3d9c4', 0.15), mPost = mk('HushLampPost', '#6f6a72');
+    const mDark = mk('CreatureDark', '#8E8A94', 0.12), mLive = mk('CreatureLive', '#f6c9a8', 0.55), mPost = mk('HushLampPost', '#6f6a72', 0.1);
 
     // greybox terrain mesh from the level's height grid (the Level 1 splat terrain art is not used here)
     {
@@ -112,22 +113,29 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
       for (let j = 0; j < t.nZ; j++) for (let i = 0; i < t.nX; i++) {
         const lx = t.origin[0] + i * t.res, lz = t.origin[1] + j * t.res;
         pos.push(OX + lx, hs[j * t.nX + i], OZ + lz);
-        const g = lz < 66 ? [0.55, 0.72, 0.42] : [0.66, 0.68, 0.52];
+        const g = lz < 66 ? [0.45, 0.62, 0.34] : [0.58, 0.6, 0.42];
         col.push(g[0], g[1], g[2], 1);
       }
-      for (let j = 0; j < t.nZ - 1; j++) for (let i = 0; i < t.nX - 1; i++) { const a = j * t.nX + i; idx.push(a, a + t.nX, a + 1, a + 1, a + t.nX, a + t.nX + 1); }
+      for (let j = 0; j < t.nZ - 1; j++) for (let i = 0; i < t.nX - 1; i++) { const a = j * t.nX + i; idx.push(a, a + 1, a + t.nX, a + 1, a + t.nX + 1, a + t.nX); }
       const nrm: number[] = []; VertexData.ComputeNormals(pos, idx, nrm);
       const vd = new VertexData(); vd.positions = pos; vd.indices = idx; vd.normals = nrm; vd.colors = col;
       const gm = new Mesh('VillageGround', scene); vd.applyToMesh(gm); gm.receiveShadows = true; gm.isPickable = false;
-      const mg = new StandardMaterial('VillageGround_mat', scene); mg.specularColor = Color3.Black(); gm.material = mg;
+      const mg = new StandardMaterial('VillageGround_mat', scene); mg.specularColor = Color3.Black(); mg.diffuseColor = new Color3(0.7, 0.7, 0.7); mg.emissiveColor = new Color3(0.12, 0.14, 0.1); mg.backFaceCulling = false; gm.material = mg;
     }
+    const vbox = (name: string, x: number, y: number, z: number, w: number, h: number, d: number, m: StandardMaterial, yaw = 0, o?: { surface?: string }) => {
+      K.colBox(x, y, z, w, h, d, yaw, { occlude: false, surface: o?.surface });
+      const b = MeshBuilder.CreateBox(name, { width: w, height: h, depth: d }, scene);
+      b.position.set(x, y + h / 2, z); b.rotation.y = yaw; b.material = m; b.receiveShadows = true; b.isPickable = false;
+      K.addShadowCaster?.(b, false);
+      return b;
+    };
     for (const ld of L.lamps) K.lamp(OX + ld.x, gAt(ld.x, ld.z), OZ + ld.z, ld.kind, ld.name);
     w.goal = { x: OX + L.goal.x, y: gAt(L.goal.x, L.goal.z), z: OZ + L.goal.z, r: L.goal.r };
     for (const b of L.colBoxes) K.colBox(OX + b.x, gAt(b.x, b.z) + (b.y || 0), OZ + b.z, b.w, b.h, b.d, b.yaw, { occlude: b.occlude, surface: b.surface });
     // greybox buildings: walls + a thatch cap (solid; they cast shade like any building)
     for (const b of L.groundBoxes) {
       const y = gAt(b.x, b.z);
-      K.box(OX + b.x, y, OZ + b.z, b.w, b.h, b.d, /Trunk/.test(b.id) ? mTrunk : mWall, b.yaw, { surface: b.surface });
+      vbox('VillageBox_' + b.id, OX + b.x, y, OZ + b.z, b.w, b.h, b.d, /Trunk/.test(b.id) ? mTrunk : mWall, b.yaw, { surface: b.surface });
       if (!/Trunk|bellTower/.test(b.id)) {
         const roof = MeshBuilder.CreateCylinder('VillageRoof_' + b.id, { diameterTop: 0, diameterBottom: Math.max(b.w, b.d) * 1.25, height: 2.2, tessellation: 4 }, scene);
         roof.position.set(OX + b.x, y + b.h + 1.1, OZ + b.z); roof.rotation.y = Math.PI / 4; roof.material = mThatch;
@@ -140,7 +148,7 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
     const trees: [number, number][] = [[18, 60], [22, 84], [-24, 140], [24, 160], [-22, 180], [-20, 244], [20, 250], [-14, 262], [16, 264], [24, 236]];
     for (const [x, z] of trees) {
       const y = gAt(x, z);
-      K.box(OX + x, y, OZ + z, 0.8, 3, 0.8, mTrunk);
+      vbox('VillageTrunk_' + x + '_' + z, OX + x, y, OZ + z, 0.8, 3, 0.8, mTrunk);
       const c = MeshBuilder.CreateCylinder('VillageTree_' + x + '_' + z, { diameterTop: 0, diameterBottom: 5, height: 6, tessellation: 7 }, scene);
       c.position.set(OX + x, y + 5.5, OZ + z); c.material = mTree; K.addShadowCaster?.(c, false);
     }

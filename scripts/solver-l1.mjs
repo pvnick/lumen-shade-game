@@ -22,6 +22,9 @@ const onlyArg = argv.find((a) => a.startsWith('--only='));
 const jsonArg = argv.find((a) => a.startsWith('--json='));
 const PHASES = 3;
 const LEGACY = argv.includes('--legacy-softlock');
+// --level=<id>: prove another level folder (preview sandbox level, e.g. village). Default: Level 1 with its variants.
+const levelArg = argv.find((a) => a.startsWith('--level='));
+const LEVEL = levelArg ? levelArg.slice(8) : '1';
 const vdir = path.join(root, 'levels/level1_variants');
 
 if (!fs.existsSync(path.join(root, 'game/main.js'))) {
@@ -36,7 +39,7 @@ if (SEARCH) {
   for (const f of fs.readdirSync(vdir).filter((f) => /^cand-.*\.json$/.test(f)).sort()) {
     targets.push({ slot: 'cand', spec: JSON.parse(fs.readFileSync(path.join(vdir, f), 'utf8')) });
   }
-} else {
+} else if (LEVEL === '1') {
   for (const s of ['a', 'b', 'c']) if (variants[s]) targets.push({ slot: s, spec: variants[s] });
 }
 const only = onlyArg ? new Set(onlyArg.slice(7).split(',')) : null;
@@ -47,27 +50,28 @@ async function checkOne(browser, url, t) {
   const errs = [];
   page.on('pageerror', (e) => errs.push('pageerror: ' + e.message));
   page.on('console', (m) => { if (m.type() === 'error') errs.push('console: ' + m.text()); });
-  let q = '?capture&autoplay&q=low&level=1';
+  let q = '?capture&autoplay&q=low&level=' + LEVEL;
   if (t.spec) q += '&variantSpec=' + encodeURIComponent(JSON.stringify(t.spec));
   await page.goto(url + q, { waitUntil: 'load', timeout: 120000 });
   await page.waitForFunction('window.__game && window.__game.solve', { timeout: 120000 });
   const r = await page.evaluate(([PHASES, LEGACY]) => {
     const G = window.__game;
+    const LI = G.world.id;
     const T0 = performance.now();
-    const s0 = G.solve(1, {});
+    const s0 = G.solve(LI, {});
     const w = G.world, nav = w.nav;
     const fmt = (x) => ({ ok: !!x.ok, endF: x.tEndF, minMeter: x.minMeter, ms: Math.round(x.ms), expansions: x.expansions });
     const out = { level: w.def.id, day: w.day, night: w.night, startF: w.startF, rules: w.rules };
     out.variant = G.variant || 'default';
     // 1. Beatable
-    const s25 = G.solve(1, { margin: 25 });
+    const s25 = G.solve(LI, { margin: 25 });
     // Every solve uses the game's real per-act suns (they follow the player's z; src/core/solver.ts).
     out.beatable = { pass: !!s0.ok, plan: fmt(s0), margin25: fmt(s25), steps: s0.steps ? s0.steps.length : 0 };
     // 2. Rushing fails
-    const noWait = G.solve(1, { wait: false });
-    const sprint = G.solve(1, { wait: false, speed: 9 });
-    const noAct = G.solve(1, { act: false });
-    const nv = G.naive(1);
+    const noWait = G.solve(LI, { wait: false });
+    const sprint = G.solve(LI, { wait: false, speed: 9 });
+    const noAct = G.solve(LI, { act: false });
+    const nv = G.naive(LI);
     const rushTxt = (nv && nv.rush && nv.rush.result) || '';
     out.rushingFails = {
       pass: !noWait.ok && !sprint.ok && !noAct.ok && !/reaches the goal/.test(rushTxt),
@@ -84,7 +88,7 @@ async function checkOne(browser, url, t) {
     const steps = s0.steps || [];
     if (!LEGACY && G.reach) {
       const T1 = performance.now();
-      const rr = G.reach(1, cps.map((c) => ({ name: c.name, node: c.node })));
+      const rr = G.reach(LI, cps.map((c) => ({ name: c.name, node: c.node })));
       out.noSoftlocks = rr
         ? { ...rr, ms: Math.round(performance.now() - T1) }
         : { pass: false, method: 'reachable', runs: 0, softlocks: 1, fails: ['G.reach returned null (level not resolved)'], ms: Math.round(performance.now() - T1) };
@@ -108,7 +112,7 @@ async function checkOne(browser, url, t) {
         const sw = swS.split('').map(Number);
         for (let k = 0; k < PHASES; k++) {
           const t0 = (CYC * k) / PHASES;
-          const x = G.solve(1, { start: c.node, sw0: sw, t0, tEnd: t0 + 2 * CYC, maxExpansions: 1500000, waitStep: 2 });
+          const x = G.solve(LI, { start: c.node, sw0: sw, t0, tEnd: t0 + 2 * CYC, maxExpansions: 1500000, waitStep: 2 });
           runs++;
           states.push(`${c.name}|${swS}|t0=${Math.round(t0)}`);
           if (!x.ok) fails.push(`${c.name} sw=${swS} t0=${Math.round(t0)}s`);
