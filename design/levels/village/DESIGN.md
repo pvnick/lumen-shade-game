@@ -12,7 +12,7 @@
 >    does). Fallback for M1: one `binary` pair with pattern `auto`, re-banded to the village's act z ranges.
 > 3. **Clouds** need a solver-visible moving-shade primitive (section 6.2). M1 fallback (6.3): clouds are visual only,
 >    and P5 gates on the Anti-Sun window instead.
-> 4. Canon held: Foto is the player; villager spirits are silent; the Anti-Sun is a black disc with a neon-magenta ring; no shadow
+> 4. Story canon: NARRATIVE.md (repo root) governs this level. Canon held: Foto is the player; villager spirits are silent; the Anti-Sun is a black disc with a neon-magenta ring; no shadow
 >    inside any lamp's 4.5 m radius (contact shadows included); the climb stays in the treetops, and the Sky Temple is
 >    only glimpsed far above.
 
@@ -30,7 +30,7 @@
 1. **Threshold (Act 1):** Familiar meadow warmth gives way to rhythmic river-mill shade—cautious curiosity.
 2. **Through the Hush (Act 2):** Threading cottages, greenhouse and market by their light, watched by frightened living creatures from the lamp rings and passing darkened ones in the shade: quiet unease and growing mastery.
 3. **The Turning Square (Act 3):** The bell tower's giant sundial shadow sweeps the central plaza—focused, clockwork awe.
-4. **The Violet Squall (Act 4):** Drifting clouds and a retrograde figure-8 Anti-Sun choke the north orchard—tight, breathless tension.
+4. **The Magenta Squall (Act 4):** Drifting clouds and a retrograde figure-8 Anti-Sun choke the north orchard—tight, breathless tension.
 5. **Canopy Release (Act 5):** Climbing dappled boughs above the eclipse to the treetop sanctuary—exhilaration, relief, and distant longing for the Sky Temple above.
 
 ---
@@ -39,7 +39,7 @@
 
 - **Scale:** `x = -60..+60 m` (`61 cols`, `2 m/col`), `z = 0..340 m` (`35 rows`, `10 m/row`, North = up).
 - **Elevation (`y`):** `y = 0 m` (`z = 0..282`), climbing `y = 0 -> 26 m` on the Great Tree spiral (`z = 282..334`).
-- **Legend:** `L1..L11` Golden Lamps (`4.5 m` r) | `G1..G6` Gates | `P1..P6` Puzzles | `S#` Switches / `R#` Receptors | `C1..C4` Cloud Lanes (`>>>`/`<<<`) | `v` Silent Villagers | `t` Mixed Trees / Orchard | `~` River | `=` Laundry / Bridge / Walkways | `#` Buildings.
+- **Legend:** `L1..L11` Golden Lamps (`4.5 m` r) | `G1..G6` Gates | `P1..P6` Puzzles | `S#` Switches / `R#` Receptors | `C1..C4` Cloud Lanes (`>>>`/`<<<`) | `v` Silent creatures (section 8) | `t` Mixed Trees / Orchard | `~` River | `=` Laundry / Bridge / Walkways | `#` Buildings.
 
 ```text
    x: -60       -40       -20        0        +20       +40       +60
@@ -93,7 +93,7 @@ z=0   |                 +---------------+                          |
 | **2A. Hearth Lanes** | Thatched Cottages & Glass Greenhouse | `76..128 m` (`y=0`) | Discovers glass greenhouse transmits full sun; opens cottage shutter (`S2a`), aims greenhouse mirror (`S2b`) through north glass to light dark alley & hit `R2`, opens `G2`, lights `L4`. | Clever delight ("glass is safe!"); silent villagers step into the new light. |
 | **2B. Shaded Market** | Village Market & Sun Fountain | `128..170 m` (`y=0`) | Pulls awning cleat (`S3a`) to reach sunlit fountain; sequences coupled seesaw awnings (`S3b` -> `S3c`) across oblique midday shadows to open `G3`, lights `L5`. | Playful spatial mastery; village feels alive again. |
 | **3. Clockwork Square** | Bell-Tower Plaza | `170..226 m` (`y=0`) | Watches the `32 s` 360° spire shadow sweep the square from `L5`; runs clockwise with the sunlit sector to `S4a` (opens tower arch light), cuts through to `S4b`, opens `G4`, lights `L6`. | Centered, breathless awe as the square rings out and lights up. |
-| **4. Violet Squall** | Cloud-Lane Orchard | `226..282 m` (`y=0`) | Crosses solo cloud lane `C1` to ignite mid-orchard lamp `L7` (`S5a`), then times counter-drifting clouds `C2`/`C3` against the `28 s` figure-8 Anti-Sun burn to tag `S5b` & `S5c`, opening `G5` to `L8`. | High-stakes urgency, punctuated by relief inside `L7`. |
+| **4. Magenta Squall** | Cloud-Lane Orchard | `226..282 m` (`y=0`) | Crosses solo cloud lane `C1` to pull the orchard sun-vane `S5a` (mid-orchard lamp `L7` is already lit: a rest point, not a reward), then times counter-drifting clouds `C2`/`C3` against the `28 s` figure-8 Anti-Sun burn to tag `S5b` & `S5c`, opening `G5` to `L8`. | High-stakes urgency, punctuated by relief inside `L7`. |
 | **5. Canopy Ascent** | Great Tree Spiral & Treehouse Walkways | `282..334 m` (`y=0->26`) | Climbs dappled lower boughs (`-8/s`) to `L9`; parts overhanging fern canopies (`S6a`, `S6b`) between `36 s` eclipse darks and `C4` cloud passes to reach `L10`, `G6`, and treetop `L11`. | Exhilarating climb, quiet triumph, wonder at the Sky Temple far above. |
 
 ---
@@ -105,7 +105,7 @@ z=0   |                 +---------------+                          |
 - **TT — Teach–Twist Craft** (S1, S2, S3, S7, S8): one rule taught safely alone, then twisted without rule bloat.
 - **FF — Flow & Forgiveness** (S9, S10, S11, S13, S18, S19): <= 2 moving-shade systems, fair recovery margins, mobile-friendly arcs.
 - **RP — Risk & Pacing** (S10, S16, S17): rushing fails cleanly; waiting/observing rewards; distinct pulse vs. rest.
-- **WI — World Integration** (S6, S12, S13, S14): architecture/nature *is* the puzzle; distinct visual identity; silent-villager payoff.
+- **WI — World Integration** (S6, S12, S13, S14): architecture/nature *is* the puzzle; distinct visual identity; silent creatures that show the cost of the shade (no rescue payoff; NARRATIVE.md).
 
 ---
 
@@ -148,12 +148,12 @@ z=0   |                 +---------------+                          |
 - **Softlock-safety note:** `L5` is outside the south shadow radius; both switches are monotonic; the `32 s` rotation guarantees a `24 s` sunlit window at every pedestal every cycle.
 - **Rubric:** CL `5` | TT `5` | FF `4` | RP `5` | WI `5` — **Total: 24 / 25**
 
-### P5 — Cloud-Gap Orchard & Violet Sky
-- **Location:** North Orchard Terrace (`z = 226..280`, `x = -42..42`; between `L6 (0, 226)` and `L8 (0, 282)`, with igniteable mid-lamp `L7 (0, 249)`).
+### P5 — Cloud-Gap Orchard & Magenta Sky
+- **Location:** North Orchard Terrace (`z = 226..280`, `x = -42..42`; between `L6 (0, 226)` and `L8 (0, 282)`, with lit rest lamp `L7 (0, 249)`).
 - **Taught idea:** Drifting cloud shade crossed through sunlit gaps. Right north of `L6`, solo Cloud Lane `C1` (`z = 234..246`, W→E, `14 s` period, `15 m` cloud / `27 m` sunlit gap) teaches waiting for a bright gap to sprint `23 m` to the central brazier `S5a (0, 249)`, igniting **Golden Lamp `L7`**.
-- **Twist:** North of `L7`, two counter-drifting lanes (`C2` E→W, `C3` W→E, `14 s` period, `7 s` phase offset) overlap with the returning **Figure-8 Anti-Sun** (`28 s` period, `6 s` violet `evil` surge at `t = 11..17 s`, `-45.4/s`). Foto shelters at `L7` during the violet crossing, then threads aligned `C2`/`C3` gaps to tag Root Seals `S5b (-14, 275)` and `S5c (14, 275)`.
-- **Switches / Gate:** `S5a` (ignites `L7`), `S5b` & `S5c` (monotonic root seals). Opens `G5 (0, 280)` (`solverNeeds: ["S5a", "S5b", "S5c"]`, `gameNeeds: ["S5b", "S5c"]`).
-- **Rushing-fails reason:** No-wait sprint north at `t = 0` hits `C1`'s cloud bank (`x = 0` occluded `t = 0..5 s`), then enters the `t = 11..17 s` Anti-Sun violet surge (`-45.4/s`, lethal in `2.2 s`) in open orchard before either root seal is tagged.
+- **Twist:** North of `L7`, two counter-drifting lanes (`C2` E→W, `C3` W→E, `14 s` period, `7 s` phase offset) overlap with the returning **Figure-8 Anti-Sun** (`28 s` period, `6 s` magenta `evil` surge at `t = 11..17 s`, `-45.4/s`). Foto shelters at `L7` during the violet crossing, then threads aligned `C2`/`C3` gaps to tag Root Seals `S5b (-14, 275)` and `S5c (14, 275)`.
+- **Switches / Gate:** `S5a` (orchard sun-vane), `S5b` & `S5c` (monotonic root seals). Opens the Orchard Gate `G4b (0, 262)` (the root door `G5 (0, 280)` belongs to P4, see 8.4) (`solverNeeds: ["S5a", "S5b", "S5c"]`, `gameNeeds: ["S5b", "S5c"]`).
+- **Rushing-fails reason:** No-wait sprint north at `t = 0` hits `C1`'s cloud bank (`x = 0` occluded `t = 0..5 s`), then enters the `t = 11..17 s` Anti-Sun magenta surge (`-45.4/s`, lethal in `2.2 s`) in open orchard before either root seal is tagged.
 - **Softlock-safety note:** Once `S5a` lights `L7`, Foto has a permanent `4.5 m` sanctuary mid-orchard; all lanes (`14 s`) divide the orbit (`28 s`), so every aligned crossing window repeats cleanly every `28 s`.
 - **Rubric:** CL `4` | TT `5` | FF `3` | RP `5` | WI `4` — **Total: 21 / 25** *(Watchpoint: FF is `3` — keep `C2`/`C3` gap widths `>= 31 m` and ground shadow contrast sharp so mobile players read cloud edges 2 seconds ahead.)*
 
@@ -234,7 +234,7 @@ Build strictly with Babylon.js primitives (`CreateBox`, `CreateCylinder`, `Creat
   - *Market (`P3`):* Four corner poles + striped coral/cream flat awning boxes that scale/retract along `z` + visible taut rope cylinder linking West/East seesaw awnings.
   - *Bell Tower (`P4`):* Tall central box (`8 × 8 × 28 m`) with `4 m` cut-out arch at base (`y=0..4`) closed by two animated louver boxes (`S4a`).
   - *Great Tree & Walkways (`P6`):* Central tapered trunk cylinder (`r=7 m, h=34 m`), wide green disc canopy clusters (`alpha` cutout / perforated ring meshes for `dapple`), brown plank box ramps spiraling `y=0 -> 26 m` around trunk (`slope <= 16°`), flat box treehouse platforms at `L9`/`L10`/`L11`, distant floating white pyramid silhouette at `(0, 420, y=130)` for the Sky Temple vista.
-- **Villagers:** Small matte pastel capsule/sphere silhouettes (`h=1.3 m`, no halos, no text) that slide `2 m` out of doorways and bob gently when their act's lamp lights.
+- **Villagers:** Small matte pastel capsule/sphere silhouettes (`h=1.3 m`, no halos, no text) placeholders only: see section 8. No villager reveals and no reactions to lamps lighting; nothing is revived before the sky temple (NARRATIVE.md).
 
 ### 7.2 M1 Execution Sequence (Local Branch Only)
 1. **Declarative Level Data (`levels/village/level.json`):** Author `anchors`, `acts`, `orbits`, `switches`, `gates` (`solverNeeds`/`gameNeeds`), `blockers`, `jumps`, `lattice`, and `movingShadeZones` (or M1 proxy strips).
