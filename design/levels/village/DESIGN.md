@@ -250,3 +250,51 @@ Build strictly with Babylon.js primitives (`CreateBox`, `CreateCylinder`, `Creat
 | **Coupled awning pulley (`P3`) reads as broken** | Player pulls `S3b`, sees East close, gets confused without text. | Render a thick contrasting overhead rope + spinning pulley wheel visibly linking West & East awnings; frame both stalls in camera from the Sun Fountain. |
 | **Spiral Great Tree camera occlusion (`P6`)** | Trunk hides Foto or upcoming shade gaps during climb. | Keep walkway radius `r = 11..18 m` outside trunk (`r = 7 m`), widen outer camera pull-back in Act 5, and place `L9`/`L10` on protruding bough overlooks. |
 | **Greenhouse glass shadow leak (`P2`)** | Babylon shadow generator accidentally casts shade from glass walls. | Explicitly exclude greenhouse glass meshes from `ShadowGenerator.addShadowCaster` and unit-check `lightAt(22, 108) == sun` in solver/runtime parity test. |
+
+
+---
+
+## 8. Creatures (Paul, Dec 15 2026, 7:32 PM): the darkened, the frightened, and the Hush Lamp
+
+Paul: "There should be darkened creatures scattered about in the darkness, and scared alive creatures around the lamp posts.
+One lamp post should be darkened (it went out) and it should have a cluster of darkened creatures that were huddled there."
+"Darkened means they look dead btw."
+
+All creatures are silent, like every spirit. None of them is a hazard. They are **flavour only**: not in the solver, not
+colliders that block nav (radius under 0.4 m, `isPickable = false`, no nav blockers). Exception: the Hush Lamp's lit state (8.3).
+
+### 8.1 Darkened creatures (shade-claimed, look dead)
+- **Where:** scattered through the shaded areas: Cottage B's gable shade (z 104-126), the north arcade behind the bell tower
+  (z 205-218), the orchard cloud lanes (z 234-274), and the lower trunk hollows (z 282-292). About 14 of them, in groups of 1-3, never inside a lit lamp's 4.5 m ring.
+- **Look:** lifeless, but gentle enough for a lullaby. They are drained of colour (desaturated grey-lavender, `#8E8A94`, albedo only),
+  with no glow (emissive 0) and no particles. They are completely still: curled up, slumped on their side, or tucked nose-to-tail where they fell.
+  Small soft forms (moth-hare / sparrow / hedgehog-like spirits, 0.3-0.6 m), so they read as "the light went out of them", not as gore or threat.
+  They don't move, they don't animate, and they make no sound.
+- **Greybox placeholder:** a grey squashed sphere (body) plus a smaller sphere (head) tilted down, rotated to lie on its side.
+  Mesh name `Creature_Dark_N`, material `CreatureDark` (StandardMaterial, diffuse #8E8A94, specular 0, emissive 0).
+
+### 8.2 Frightened living creatures (around the lit lamps)
+- **Where:** pressed into the light of every **lit** lamp post: 3-5 per lamp, all inside the ring (r 1.2-3.8 m from the post),
+  facing outward toward the dark.
+- **Look:** soft pastel colour with a faint warm rim glow (emissive about 0.15, warm, **never indigo**). Huddled, ears or wings tucked.
+  Motion is a small idle tremble (scale y +/-2% at 3 Hz), plus a startle when the Anti-Sun window opens (they flatten for 0.5 s).
+  This is cheap and fixed, with no per-frame material changes. When Foto comes near they shuffle a step closer to the post. They make no sound.
+- **Lamp rule:** creatures inside a ring cast and receive **no** shadow and get no contact-shadow patch (same as every prop: the lamp no-shadow plugin and look-polish clamp apply).
+- **Greybox placeholder:** a pastel sphere plus a head sphere, `Creature_Live_N`, upright, with the tremble on one shared scaling observer per lamp.
+
+### 8.3 The Hush Lamp (the lamp that went out)
+- **What:** the village's heart lamp at the bell-tower square's north side, **(0, 230)** (the draft's L6), is out when Foto arrives.
+  It stands cold and grey with no glow and no ring. Around its base sits a tight cluster of **7 darkened creatures**,
+  all curled toward the post. They gathered there as it failed, and the shade took them where they huddled.
+- **Story beat (key beat, end of Act 3):** P4's twist sends the bell-tower cross-beam through the louvers. In the second half of the twist,
+  Foto turns the tower's top mirror (S4b) so the beam lands on the Hush Lamp's wick. The lamp **relights**.
+  Over about 4 s the golden ring blooms outward, and colour and warm glow flow back into the 7 huddled creatures one by one,
+  from the post outward. They uncurl, sit up and stay pressed in the light, now as frightened living creatures (8.2).
+  This is the village's turning point. It is silent, with only the music swelling.
+- **Gameplay (in the solver):** an unlit lamp is not a sanctuary or a checkpoint. The Hush Lamp needs a new lamp field
+  `litBy: sw` (schema + runtime + solver): until S4b is on, it gives no refill, no no-shadow zone and no checkpoint.
+  Once lit, it is the Act 4 checkpoint and obeys the lamp rule fully (no shadow of any kind within 4.5 m, contact shadows
+  included). The relight is permanent, with no toggle back, so it can't create a softlock.
+  The creature revival itself is flavour (`hooks.onTrialSolved('P4')` / a lamp-lit event) and stays out of the solver.
+- **M1 fallback** (if `litBy` isn't in yet): the Hush Lamp is a non-lamp prop (dark post plus cluster) and the Act 4 checkpoint
+  is a regular lamp 6 m north. The relight plays as a scripted event on P4 solve.
