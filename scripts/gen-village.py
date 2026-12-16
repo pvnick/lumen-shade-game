@@ -63,11 +63,12 @@ CL = lambda i, x0, x1, y, z, per, ph, r: {'id': i, 'audioKind': 'cloud', 'telegr
   'target': {'kind': 'cloud', 'r': r, 'sy': 0.32, 't': 0.08, 'puffs': 5}}
 # P1 Mill-blade cadence: two mill sails sweep shade bands across the mill crossing (z 68..92) in a 7 s rhythm,
 # half a beat apart; Foto times his dash from the gate to the Mill Lamp between the bands.
-# Band B escalates: it sweeps the other way on a quicker 5 s beat.
+# Band B escalates: a one-way sweep the other way (north to south, z 94 -> 86, then the next blade comes round) on a
+# quicker 5 s beat, so Foto threads the gap between oncoming shadows instead of chasing a retreating one.
 # Twist: the laundry-line sun pocket (z 76-82) between the two sails' sweeps is never crossed by a band, so the dash
 # becomes two shorter dashes with a breather under the washing lines.
-SAIL = lambda i, z0, z1, ph, per=7: {'id': i, 'audioKind': 'cloud', 'telegraph': {'lead': 1.2},
-  'motion': {'type': 'path', 'points': [[0, 6.5, z0], [0, 6.5, z1]], 'period': per, 'phase': ph, 'mode': 'pingpong', 'ease': 'smooth'},
+SAIL = lambda i, z0, z1, ph, per=7, mode='pingpong': {'id': i, 'audioKind': 'cloud', 'telegraph': {'lead': 1.2},
+  'motion': {'type': 'path', 'points': [[0, 6.5, z0], [0, 6.5, z1]], 'period': per, 'phase': ph, 'mode': mode, 'ease': 'smooth'},
   'target': {'kind': 'wall', 'size': [9, 0.4, 3.2], 'occlude': True, 'color': 0xC9B48A}}
 # P3 Market awnings on one coupled pulley (switch 2): pulling the rope furls the south awning and unfurls the north one.
 # Cleats at the Market Lamp (south) and at the fountain pocket (mid) both work the same rope, so Foto pulls once to
@@ -75,7 +76,7 @@ SAIL = lambda i, z0, z1, ph, per=7: {'id': i, 'audioKind': 'cloud', 'telegraph':
 AWN = lambda i, z, closed, opened, trig: {'id': i, 'motion': {'type': 'keys', 'period': 1, 'unit': 'f', 'mode': 'clamp',
   'trigger': trig, 'keys': [{'at': 0, 'p': [closed, 3.4, z]}, {'at': 1, 'p': [opened, 3.4, z]}]},
   'target': {'kind': 'wall', 'size': [6.5, 0.3, 13], 'occlude': True, 'color': 0xB8574A}}
-v['movers'] = [pg, root_gate, SAIL('millSailA', 64, 73, 0.0), SAIL('millSailB', 94, 85, 0.5, 5),
+v['movers'] = [pg, root_gate, SAIL('millSailA', 64, 73, 0.0), SAIL('millSailB', 94, 86, 0.5, 5, 'loop'),
   AWN('awningSouth', 142, 0, -7.5, {'sw': 2, 'on': 1, 'rest': 0}), AWN('awningNorth', 158, -7.5, 0, {'sw': 2, 'on': 1, 'rest': 0}),
   CL('squareCloud', 16, -16, 30, 172, 26, 0.3, 10)]
 mkg = copy.deepcopy(pg); mkg['id'] = 'marketGate'; mkg['motion']['trigger'] = {'sw': 3, 'on': 1, 'rest': 0}
