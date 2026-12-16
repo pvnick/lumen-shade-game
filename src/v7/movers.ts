@@ -3355,7 +3355,9 @@ export function attachV7(K: EngineKit, w: WorldInstance): any {
       for (let i = 0; i < moverSnaps.length; i++) {
         applyMoverPoseOnly(moverSnaps[i].m, tw, useSw);
       }
-      if ((goodState.motion || goodState.drivenByMover) && isDay) {
+      // same rule as apply() (the path the live meter and the solver use): binary-sun levels light the world from the
+      // binary pose, not the legacy day arc set above
+      if ((goodState.motion || goodState.drivenByMover || isBinarySuns) && isDay) {
         K.sunDir.copyFrom(goodState.dir);
       }
       evalEnabledBy(tw, useSw, false);
