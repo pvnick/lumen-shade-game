@@ -150,7 +150,7 @@ try {
     while (queue.length) {
       const t = queue.shift();
       const id = t.spec ? t.spec.id : 'default';
-      const browser = await launch('solver' + wi);
+      const browser = await launch('solver' + wi, LEVEL === '1' ? {} : { protocolTimeout: 3600000 }); // sandbox levels: 60 min per evaluate
       try {
         const r = await checkOne(browser, url, t);
         r.slot = t.slot; r.id = id; r.spec = t.spec;

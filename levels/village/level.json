@@ -190,9 +190,9 @@
   },
   {
    "x": 0,
-   "z": 238,
+   "z": 208,
    "kind": "post",
-   "name": "Orchard Lamp"
+   "name": "Row Lamp"
   },
   {
    "x": 0,
@@ -239,7 +239,7 @@
    "h": 9,
    "d": 6,
    "yaw": 0,
-   "occlude": false,
+   "occlude": true,
    "surface": "stone"
   },
   {
@@ -250,7 +250,7 @@
    "h": 5,
    "d": 7,
    "yaw": 0,
-   "occlude": false,
+   "occlude": true,
    "surface": "stone"
   },
   {
@@ -261,7 +261,7 @@
    "h": 5,
    "d": 7,
    "yaw": 0,
-   "occlude": false,
+   "occlude": true,
    "surface": "stone"
   },
   {
@@ -272,7 +272,7 @@
    "h": 4,
    "d": 12,
    "yaw": 0,
-   "occlude": false,
+   "occlude": true,
    "surface": "stone"
   },
   {
@@ -283,7 +283,7 @@
    "h": 3,
    "d": 4,
    "yaw": 0,
-   "occlude": false,
+   "occlude": true,
    "surface": "stone"
   },
   {
@@ -294,7 +294,7 @@
    "h": 3,
    "d": 4,
    "yaw": 0,
-   "occlude": false,
+   "occlude": true,
    "surface": "stone"
   },
   {
@@ -305,51 +305,51 @@
    "h": 18,
    "d": 5,
    "yaw": 0,
-   "occlude": false,
+   "occlude": true,
    "surface": "stone"
   },
   {
-   "id": "arcadeW",
-   "x": -16,
-   "z": 212,
-   "w": 10,
-   "h": 4,
-   "d": 4,
+   "id": "rowHousesE",
+   "x": 16.5,
+   "z": 238,
+   "w": 27,
+   "h": 14,
+   "d": 48,
    "yaw": 0,
-   "occlude": false,
+   "occlude": true,
    "surface": "stone"
   },
   {
-   "id": "arcadeE",
-   "x": 26,
-   "z": 212,
-   "w": 6,
-   "h": 4,
-   "d": 4,
+   "id": "orchardWallW",
+   "x": -16.5,
+   "z": 238,
+   "w": 27,
+   "h": 3.2,
+   "d": 48,
    "yaw": 0,
-   "occlude": false,
+   "occlude": true,
    "surface": "stone"
   },
   {
    "id": "greatTreeTrunkW",
-   "x": -9,
+   "x": -11,
    "z": 292,
    "w": 12,
    "h": 26,
    "d": 14,
    "yaw": 0,
-   "occlude": false,
+   "occlude": true,
    "surface": "grass"
   },
   {
    "id": "greatTreeTrunkE",
-   "x": 9,
+   "x": 11,
    "z": 292,
    "w": 12,
    "h": 26,
    "d": 14,
    "yaw": 0,
-   "occlude": false,
+   "occlude": true,
    "surface": "grass"
   }
  ],
@@ -607,135 +607,351 @@
    },
    {
     "from": [
-     -23.0,
-     92
+     -21.5,
+     90.5
     ],
     "to": [
-     -17.0,
-     92
+     -18.5,
+     90.5
     ],
-    "radius": 3.6,
-    "note": "mill"
+    "radius": 2.1,
+    "note": "mill#0"
    },
    {
     "from": [
-     -18.0,
-     104
+     -21.5,
+     93.5
     ],
     "to": [
-     -10.0,
-     104
+     -18.5,
+     93.5
     ],
-    "radius": 4.1,
-    "note": "cottageA"
+    "radius": 2.1,
+    "note": "mill#1"
    },
    {
     "from": [
-     -18.0,
-     120
+     -16.25,
+     102.25
     ],
     "to": [
-     -10.0,
-     120
+     -11.75,
+     102.25
     ],
-    "radius": 4.1,
-    "note": "cottageB"
+    "radius": 2.35,
+    "note": "cottageA#0"
    },
    {
     "from": [
-     13.0,
-     110
+     -16.25,
+     105.75
     ],
     "to": [
-     23.0,
-     110
+     -11.75,
+     105.75
     ],
-    "radius": 6.6,
-    "note": "greenhouse"
+    "radius": 2.35,
+    "note": "cottageA#1"
    },
    {
     "from": [
-     -12.5,
-     150
+     -16.25,
+     118.25
     ],
     "to": [
-     -7.5,
-     150
+     -11.75,
+     118.25
+    ],
+    "radius": 2.35,
+    "note": "cottageB#0"
+   },
+   {
+    "from": [
+     -16.25,
+     121.75
+    ],
+    "to": [
+     -11.75,
+     121.75
+    ],
+    "radius": 2.35,
+    "note": "cottageB#1"
+   },
+   {
+    "from": [
+     15.5,
+     106.5
+    ],
+    "to": [
+     15.5,
+     113.5
+    ],
+    "radius": 3.1,
+    "note": "greenhouse#0"
+   },
+   {
+    "from": [
+     20.5,
+     106.5
+    ],
+    "to": [
+     20.5,
+     113.5
+    ],
+    "radius": 3.1,
+    "note": "greenhouse#1"
+   },
+   {
+    "from": [
+     -10.5,
+     150.0
+    ],
+    "to": [
+     -9.5,
+     150.0
     ],
     "radius": 2.6,
     "note": "stallW"
    },
    {
     "from": [
-     7.5,
-     150
+     9.5,
+     150.0
     ],
     "to": [
-     12.5,
-     150
+     10.5,
+     150.0
     ],
     "radius": 2.6,
     "note": "stallE"
    },
    {
     "from": [
-     11.5,
-     200
+     14.0,
+     200.0
     ],
     "to": [
-     16.5,
-     200
+     14.0,
+     200.0
     ],
     "radius": 3.1,
     "note": "bellTower"
    },
    {
     "from": [
-     -21.0,
-     212
+     5.25,
+     216.25
     ],
     "to": [
-     -11.0,
-     212
+     5.25,
+     259.75
     ],
-    "radius": 2.6,
-    "note": "arcadeW"
+    "radius": 2.85,
+    "note": "rowHousesE#0"
    },
    {
     "from": [
-     23.0,
-     212
+     9.75,
+     216.25
     ],
     "to": [
-     29.0,
-     212
+     9.75,
+     259.75
     ],
-    "radius": 2.6,
-    "note": "arcadeE"
+    "radius": 2.85,
+    "note": "rowHousesE#1"
+   },
+   {
+    "from": [
+     14.25,
+     216.25
+    ],
+    "to": [
+     14.25,
+     259.75
+    ],
+    "radius": 2.85,
+    "note": "rowHousesE#2"
+   },
+   {
+    "from": [
+     18.75,
+     216.25
+    ],
+    "to": [
+     18.75,
+     259.75
+    ],
+    "radius": 2.85,
+    "note": "rowHousesE#3"
+   },
+   {
+    "from": [
+     23.25,
+     216.25
+    ],
+    "to": [
+     23.25,
+     259.75
+    ],
+    "radius": 2.85,
+    "note": "rowHousesE#4"
+   },
+   {
+    "from": [
+     27.75,
+     216.25
+    ],
+    "to": [
+     27.75,
+     259.75
+    ],
+    "radius": 2.85,
+    "note": "rowHousesE#5"
+   },
+   {
+    "from": [
+     -27.75,
+     216.25
+    ],
+    "to": [
+     -27.75,
+     259.75
+    ],
+    "radius": 2.85,
+    "note": "orchardWallW#0"
+   },
+   {
+    "from": [
+     -23.25,
+     216.25
+    ],
+    "to": [
+     -23.25,
+     259.75
+    ],
+    "radius": 2.85,
+    "note": "orchardWallW#1"
+   },
+   {
+    "from": [
+     -18.75,
+     216.25
+    ],
+    "to": [
+     -18.75,
+     259.75
+    ],
+    "radius": 2.85,
+    "note": "orchardWallW#2"
+   },
+   {
+    "from": [
+     -14.25,
+     216.25
+    ],
+    "to": [
+     -14.25,
+     259.75
+    ],
+    "radius": 2.85,
+    "note": "orchardWallW#3"
+   },
+   {
+    "from": [
+     -9.75,
+     216.25
+    ],
+    "to": [
+     -9.75,
+     259.75
+    ],
+    "radius": 2.85,
+    "note": "orchardWallW#4"
+   },
+   {
+    "from": [
+     -5.25,
+     216.25
+    ],
+    "to": [
+     -5.25,
+     259.75
+    ],
+    "radius": 2.85,
+    "note": "orchardWallW#5"
    },
    {
     "from": [
      -15.0,
-     292
+     287.0
     ],
     "to": [
-     -3.0,
-     292
+     -15.0,
+     297.0
     ],
-    "radius": 7.6,
-    "note": "greatTreeTrunkW"
+    "radius": 2.6,
+    "note": "greatTreeTrunkW#0"
    },
    {
     "from": [
-     3.0,
-     292
+     -11.0,
+     287.0
+    ],
+    "to": [
+     -11.0,
+     297.0
+    ],
+    "radius": 2.6,
+    "note": "greatTreeTrunkW#1"
+   },
+   {
+    "from": [
+     -7.0,
+     287.0
+    ],
+    "to": [
+     -7.0,
+     297.0
+    ],
+    "radius": 2.6,
+    "note": "greatTreeTrunkW#2"
+   },
+   {
+    "from": [
+     7.0,
+     287.0
+    ],
+    "to": [
+     7.0,
+     297.0
+    ],
+    "radius": 2.6,
+    "note": "greatTreeTrunkE#0"
+   },
+   {
+    "from": [
+     11.0,
+     287.0
+    ],
+    "to": [
+     11.0,
+     297.0
+    ],
+    "radius": 2.6,
+    "note": "greatTreeTrunkE#1"
+   },
+   {
+    "from": [
+     15.0,
+     287.0
     ],
     "to": [
      15.0,
-     292
+     297.0
     ],
-    "radius": 7.6,
-    "note": "greatTreeTrunkE"
+    "radius": 2.6,
+    "note": "greatTreeTrunkE#2"
    }
   ],
   "jumps": [

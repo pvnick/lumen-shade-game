@@ -290,7 +290,7 @@ All creatures are silent, like every spirit. None of them is a hazard, and none 
 - A lamp post on the bell-tower square's north side **(0, 230)** that went out before Foto arrived. It stays cold and grey for the whole level:
   no glow, no ring, no refill, **not a checkpoint and not a switch**. Around its base, **7 darkened creatures** lie curled toward the post where
   they huddled as it failed. It is a quiet memorial that foreshadows what is at stake, and is only resolved at the end of the game.
-- The draft's L6 checkpoint moves 8 m north to **(0, 238)** as a normal lit lamp, so Act 4 still has its rest and rekindle point.
+- The draft's L6 checkpoint is the **Row Lamp (0, 208)**, a normal lit lamp at the south mouth of Weaver's Row (section 9), so Act 4 still has its rest and rekindle point. The Hush Lamp stands inside the row, where its creatures fell short of the light.
 - **Lit lamps** stay what they are in Level 1: rest and rekindle points, not puzzle rewards.
 - Engine work: the switch-lit lamp (`litBy`) is **dropped**. Nothing needs it.
 
@@ -308,3 +308,22 @@ solverNeeds: [S4a, S4b], gameNeeds: [S4b] }`, so the solver proves it Beatable, 
 - Foto already obeys the rule through the drain.
 - **Test:** every `Creature_Live` placement in level data must be inside a lit lamp's ring (r <= 4.5 m * 0.85) or a declared sunlit patch
   (`dressing.sunPatches`). Every `Creature_Dark` placement must be outside every lit ring. This check runs in `check:levels`.
+
+## 9. M1 greybox timing beat: Weaver's Row (Dec 15 2026, run 3)
+
+The M1 greybox has no clouds or per-act orbits yet, so the solver's **Rushing Fails** check needed one honest timing beat built
+from what exists: buildings that cast real shade under the level's sun.
+
+- **Layout:** a 6 m lane (`x = -3..3`, `z = 214..262`) between the tall east row-houses (`rowHousesE`, 14 m) and the low west
+  orchard wall (`orchardWallW`, 3.2 m). The **Row Lamp (0, 208)** sits at the south mouth; the **Root Lamp (0, 268)** at the north end.
+  The dark **Hush Lamp (0, 230)** and its 7 curled creatures lie inside the row.
+- **Taught idea:** the morning sun stands low in the north-east, so the row-houses throw the whole lane into shade. From the Row Lamp,
+  Foto watches the shadow line and goes when the sun swings over the roofs and the lane lights up. 48 m of shade is lethal on foot or sprinting.
+- **Why it reads:** the creatures that tried to cross early lie in the lane. No text needed.
+- **Solver (`scripts/solver-l1.mjs --level=village`):** Beatable with one wait at the Row Lamp; walk-no-wait, sprint-no-wait and
+  no-mechanics all fail; softlocks are checked from every checkpoint. Buildings now occlude the sun in both game and solver
+  (before this they only cast render shadows).
+- **Later:** P4/P5 replace this with the bell-tower sundial and cloud lanes once per-act orbits and moving cloud shade are in the solver.
+- **Nav:** each building blocks along its long side with parallel capsules tiling its short side (0.6 m pad), so no blocker reaches
+  past its box, and the great-tree trunks leave an 8 m root path on `x = 0`.
+

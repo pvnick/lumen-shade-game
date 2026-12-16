@@ -34,11 +34,13 @@ export function startServer() {
 
 export const chromePath = process.env.CHROME_PATH || (fs.existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : '/usr/bin/google-chrome');
 
-export function launch(tag = 'verify') {
+// protocolTimeout bounds one page.evaluate; big levels (the village solver's reachability sweep) need longer:
+// pass { protocolTimeout } or set LUMEN_PROTOCOL_TIMEOUT (ms). Default 15 min.
+export function launch(tag = 'verify', opts = {}) {
   return puppeteer.launch({
     executablePath: chromePath,
     headless: true,
-    protocolTimeout: 900000,
+    protocolTimeout: opts.protocolTimeout ?? (Number(process.env.LUMEN_PROTOCOL_TIMEOUT) || 900000),
     args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', '--disable-dev-shm-usage',
       '--disable-crash-reporter', `--user-data-dir=/tmp/ch-prof-${tag}-${process.pid}`],
   });

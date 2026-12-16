@@ -15,46 +15,8 @@ import { createPuzzleSystem, type PuzzleTrialSpec } from '../v7/puzzles.js';
 import { buildL1Fence } from './L1/l1-fence.js';
 import { L1_THEME } from './L1/first-light.world.js';
 
-/** The Hush Lamp: a lamp post that went out (memorial, never lit, not a lamp in data). */
-export const HUSH_LAMP: [number, number] = [0, 230];
-
-export interface CreaturePlacement { kind: 'live' | 'dark'; x: number; z: number; yaw: number }
-
-/** Deterministic creature placements (local x, z). Living: inside lit rings only. Dark: outside every lit ring. */
-export function villageCreatures(lamps: { x: number; z: number; goal?: boolean }[]): CreaturePlacement[] {
-  const out: CreaturePlacement[] = [];
-  const lit = lamps.filter((l) => !l.goal);
-  lit.forEach((l, li) => {
-    const n = 3 + (li % 3);
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * Math.PI * 2 + li * 0.7, r = 1.6 + ((i * 37 + li * 11) % 20) / 10; // 1.6-3.5 m
-      out.push({ kind: 'live', x: l.x + Math.cos(a) * r, z: l.z + Math.sin(a) * r, yaw: a + Math.PI });
-    }
-  });
-  // the Hush Lamp cluster: 7 curled toward the dark post
-  for (let i = 0; i < 7; i++) {
-    const a = (i / 7) * Math.PI * 2, r = 0.9 + (i % 2) * 0.5;
-    out.push({ kind: 'dark', x: HUSH_LAMP[0] + Math.cos(a) * r, z: HUSH_LAMP[1] + Math.sin(a) * r, yaw: a });
-  }
-  // fell short of the light: just outside rings and along the routes between lights
-  const short: [number, number][] = [[-5.5, 76], [6, 98], [-8, 112], [-6, 124], [5.8, 140], [-6.2, 160], [8, 186], [-3, 208], [6, 218], [-6.5, 248], [5.5, 258], [-4, 286]];
-  short.forEach(([x, z], i) => out.push({ kind: 'dark', x, z, yaw: i * 1.3 }));
-  return out;
-}
-
-const RING = 4.5;
-/** The world-rule check used by tests: every living creature is inside a lit ring, every darkened one outside all of them. */
-export function creatureRuleViolations(c: CreaturePlacement[], lamps: { x: number; z: number; goal?: boolean }[]): string[] {
-  const lit = lamps.filter((l) => !l.goal);
-  const bad: string[] = [];
-  for (const p of c) {
-    const inLit = lit.some((l) => Math.hypot(p.x - l.x, p.z - l.z) <= RING * 0.85);
-    const nearLit = lit.some((l) => Math.hypot(p.x - l.x, p.z - l.z) <= RING + 0.5);
-    if (p.kind === 'live' && !inLit) bad.push('live creature in shade at ' + p.x.toFixed(1) + ',' + p.z.toFixed(1));
-    if (p.kind === 'dark' && nearLit) bad.push('darkened creature inside a lit ring at ' + p.x.toFixed(1) + ',' + p.z.toFixed(1));
-  }
-  return bad;
-}
+export { HUSH_LAMP, villageCreatures, creatureRuleViolations, type CreaturePlacement } from '../levels/village-creatures.js';
+import { HUSH_LAMP, villageCreatures } from '../levels/village-creatures.js';
 
 function creatureMesh(scene: Scene, name: string, mat: StandardMaterial, dark: boolean): Mesh {
   const body = MeshBuilder.CreateSphere(name, { diameter: 0.5, segments: 6 }, scene);
@@ -127,8 +89,8 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
       const gm = new Mesh('VillageGround', scene); vd.applyToMesh(gm); gm.receiveShadows = true; gm.isPickable = false;
       const mg = new StandardMaterial('VillageGround_mat', scene); mg.specularColor = Color3.Black(); mg.diffuseColor = new Color3(0.7, 0.7, 0.7); mg.emissiveColor = new Color3(0.12, 0.14, 0.1); mg.backFaceCulling = false; gm.material = mg;
     }
-    const vbox = (name: string, x: number, y: number, z: number, w: number, h: number, d: number, m: StandardMaterial, yaw = 0, o?: { surface?: string }) => {
-      K.colBox(x, y, z, w, h, d, yaw, { occlude: false, surface: o?.surface });
+    const vbox = (name: string, x: number, y: number, z: number, w: number, h: number, d: number, m: StandardMaterial, yaw = 0, o?: { surface?: string; occlude?: boolean }) => {
+      K.colBox(x, y, z, w, h, d, yaw, { occlude: !!o?.occlude, surface: o?.surface });
       const b = MeshBuilder.CreateBox(name, { width: w, height: h, depth: d }, scene);
       b.position.set(x, y + h / 2, z); b.rotation.y = yaw; b.material = m; b.receiveShadows = true; b.isPickable = false;
       K.addShadowCaster?.(b, false);
@@ -140,7 +102,7 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
     // greybox buildings: walls + a thatch cap (solid; they cast shade like any building)
     for (const b of L.groundBoxes) {
       const y = gAt(b.x, b.z);
-      vbox('VillageBox_' + b.id, OX + b.x, y, OZ + b.z, b.w, b.h, b.d, /Trunk/.test(b.id) ? mTrunk : mWall, b.yaw, { surface: b.surface });
+      vbox('VillageBox_' + b.id, OX + b.x, y, OZ + b.z, b.w, b.h, b.d, /Trunk/.test(b.id) ? mTrunk : mWall, b.yaw, { surface: b.surface, occlude: b.occlude !== false });
       if (!/Trunk|bellTower/.test(b.id)) {
         const roof = MeshBuilder.CreateCylinder('VillageRoof_' + b.id, { diameterTop: 0, diameterBottom: Math.max(b.w, b.d) * 1.25, height: 2.2, tessellation: 4 }, scene);
         roof.position.set(OX + b.x, y + b.h + 1.1, OZ + b.z); roof.rotation.y = Math.PI / 4; roof.material = mThatch;
@@ -150,7 +112,7 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
     // great tree canopy (glimpse of the climb) + scattered orchard trees (cone + trunk)
     const canopy = MeshBuilder.CreateSphere('GreatTree_Canopy', { diameter: 40, segments: 8 }, scene);
     canopy.position.set(OX, gAt(0, 292) + 34, OZ + 292); canopy.scaling.y = 0.55; canopy.material = mTree;
-    const trees: [number, number][] = [[18, 60], [22, 84], [-24, 140], [24, 160], [-22, 180], [-20, 244], [20, 250], [-14, 262], [16, 264], [24, 236]];
+    const trees: [number, number][] = [[18, 60], [22, 84], [-24, 140], [24, 160], [-22, 180], [-14, 268], [16, 270]];
     for (const [x, z] of trees) {
       const y = gAt(x, z);
       vbox('VillageTrunk_' + x + '_' + z, OX + x, y, OZ + z, 0.8, 3, 0.8, mTrunk);

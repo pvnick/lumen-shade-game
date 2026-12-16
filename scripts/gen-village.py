@@ -28,18 +28,21 @@ v['lamps'] = [l for l in L1['lamps'] if l['z'] < MEADOW_Z] + [
   {'x': 0, 'z': 82, 'kind': 'post', 'name': 'Bridge Lamp'},
   {'x': 0, 'z': 130, 'kind': 'post', 'name': 'Market Lamp'},
   {'x': 0, 'z': 170, 'kind': 'post', 'name': 'Square Lamp'},
-  {'x': 0, 'z': 238, 'kind': 'post', 'name': 'Orchard Lamp'},
+  {'x': 0, 'z': 208, 'kind': 'post', 'name': 'Row Lamp'},
   {'x': 0, 'z': 268, 'kind': 'post', 'name': 'Root Lamp'},
   {'x': 0, 'z': 300, 'kind': 'shrine', 'name': 'Root Door', 'goal': True}]
 v['goal'] = {'x': 0, 'z': 300, 'r': 3.4}
 v['colBoxes'] = [b for b in L1['colBoxes'] if b['z'] < MEADOW_Z]
 # greybox buildings: solid ground-snapped boxes (thatched cottages, greenhouse, market stalls, bell tower, mill, tree trunk)
-B = lambda i, x, z, w, h, d, s='stone': {'id': i, 'x': x, 'z': z, 'w': w, 'h': h, 'd': d, 'yaw': 0, 'occlude': False, 'surface': s}
+B = lambda i, x, z, w, h, d, s='stone': {'id': i, 'x': x, 'z': z, 'w': w, 'h': h, 'd': d, 'yaw': 0, 'occlude': True, 'surface': s}
 v['groundBoxes'] = [
   B('mill', -20, 92, 6, 9, 6), B('cottageA', -14, 104, 8, 5, 7), B('cottageB', -14, 120, 8, 5, 7),
   B('greenhouse', 18, 110, 10, 4, 12), B('stallW', -10, 150, 5, 3, 4), B('stallE', 10, 150, 5, 3, 4),
-  B('bellTower', 14, 200, 5, 18, 5), B('arcadeW', -16, 212, 10, 4, 4), B('arcadeE', 26, 212, 6, 4, 4),
-  B('greatTreeTrunkW', -9, 292, 12, 26, 14, 'grass'), B('greatTreeTrunkE', 9, 292, 12, 26, 14, 'grass')]
+  B('bellTower', 14, 200, 5, 18, 5),
+  # Weaver's Row: a 6 m lane between the tall east row-houses and the low west orchard wall. The east row shades the
+  # lane while the sun is in the east; Foto waits at the Row Lamp for the sun to swing over (rushing it goes dark).
+  B('rowHousesE', 16.5, 238, 27, 14, 48), B('orchardWallW', -16.5, 238, 27, 3.2, 48),
+  B('greatTreeTrunkW', -11, 292, 12, 26, 14, 'grass'), B('greatTreeTrunkE', 11, 292, 12, 26, 14, 'grass')]
 v['walls'] = []
 v['art'] = dict(L1['art']); v['art']['walls'] = {}
 v['zones'] = []
@@ -67,8 +70,20 @@ anch += [{'name': 'root_mirror', 'at': [3.6, 275], 'act': {'sw': 1, 'kind': 'set
 lat = dict(n['lattice']); lat.update({'x': [-28, 28], 'z': [8, 302]})
 blk = [b for b in n['blockers'] if b['from'][1] < MEADOW_Z and 'cairn' not in b['note']]
 blk.append({'from': [-31, 279.5], 'to': [31, 279.5], 'radius': 0.9, 'note': 'root door line'})
+# each building blocks along its long side: parallel capsules tile the short side (radius = slice half-width + 0.6 m),
+# so a big block is sealed corner to corner and a blocker never reaches more than 0.6 m past its box
 for g in v['groundBoxes']:
-  blk.append({'from': [g['x'] - g['w'] / 2, g['z']], 'to': [g['x'] + g['w'] / 2, g['z']], 'radius': g['d'] / 2 + 0.6, 'note': g['id']})
+  lng, sht = max(g['w'], g['d']), min(g['w'], g['d'])
+  ns = max(1, int(-(-sht // 5.2)))
+  r0 = sht / (2 * ns)
+  for k in range(ns):
+    off = -sht / 2 + r0 * (2 * k + 1)
+    h = max(0.0, lng / 2 - r0)
+    if g['w'] >= g['d']:
+      a, b = [g['x'] - h, g['z'] + off], [g['x'] + h, g['z'] + off]
+    else:
+      a, b = [g['x'] + off, g['z'] - h], [g['x'] + off, g['z'] + h]
+    blk.append({'from': a, 'to': b, 'radius': round(r0 + 0.6, 3), 'note': g['id'] + ('' if ns == 1 else '#' + str(k))})
 v['navigation'] = {'start': n['start'], 'goal': [0, 300], 'anchors': anch, 'lattice': lat, 'blockers': blk,
                    'jumps': [j for j in n['jumps'] if j[0] in ('brook_s', 'log1_s')], 'links': []}
 g0 = copy.deepcopy(L1['gates'][0])
