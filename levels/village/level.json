@@ -44,6 +44,14 @@
   {
    "sw": 6,
    "name": "East Orchard Seal"
+  },
+  {
+   "sw": 7,
+   "name": "Low Bough Seal"
+  },
+  {
+   "sw": 8,
+   "name": "High Bough Seal"
   }
  ],
  "terrain": {
@@ -221,17 +229,19 @@
    "name": "Root Lamp"
   },
   {
-   "x": 0,
-   "z": 330,
+   "x": 4.24,
+   "z": 338.76,
+   "up": 9.6,
    "kind": "shrine",
-   "name": "Root Door",
+   "name": "Canopy Crown",
    "goal": true
   }
  ],
  "goal": {
-  "x": 0,
-  "z": 330,
-  "r": 3.4
+  "x": 4.24,
+  "z": 338.76,
+  "up": 9.6,
+  "r": 2.0
  },
  "colBoxes": [
   {
@@ -351,23 +361,100 @@
    "surface": "stone"
   },
   {
-   "id": "greatTreeTrunkW",
-   "x": -11,
-   "z": 318,
-   "w": 12,
-   "h": 10,
-   "d": 14,
+   "id": "greatTreeTrunk",
+   "x": 0,
+   "z": 343,
+   "w": 5,
+   "h": 16,
+   "d": 5,
    "yaw": 0,
    "occlude": true,
    "surface": "grass"
   },
   {
-   "id": "greatTreeTrunkE",
-   "x": 11,
-   "z": 318,
-   "w": 12,
-   "h": 10,
-   "d": 14,
+   "id": "rootTerrace1",
+   "x": 0.0,
+   "z": 337.0,
+   "w": 4.6,
+   "h": 1.2,
+   "d": 4.6,
+   "yaw": 0,
+   "occlude": true,
+   "surface": "grass"
+  },
+  {
+   "id": "rootTerrace2",
+   "x": -4.24,
+   "z": 338.76,
+   "w": 4.6,
+   "h": 2.4,
+   "d": 4.6,
+   "yaw": 0,
+   "occlude": true,
+   "surface": "grass"
+  },
+  {
+   "id": "rootTerrace3",
+   "x": -6.0,
+   "z": 343.0,
+   "w": 4.6,
+   "h": 3.6,
+   "d": 4.6,
+   "yaw": 0,
+   "occlude": true,
+   "surface": "grass"
+  },
+  {
+   "id": "rootTerrace4",
+   "x": -4.24,
+   "z": 347.24,
+   "w": 4.6,
+   "h": 4.8,
+   "d": 4.6,
+   "yaw": 0,
+   "occlude": true,
+   "surface": "grass"
+  },
+  {
+   "id": "rootTerrace5",
+   "x": -0.0,
+   "z": 349.0,
+   "w": 4.6,
+   "h": 6.0,
+   "d": 4.6,
+   "yaw": 0,
+   "occlude": true,
+   "surface": "grass"
+  },
+  {
+   "id": "rootTerrace6",
+   "x": 4.24,
+   "z": 347.24,
+   "w": 4.6,
+   "h": 7.2,
+   "d": 4.6,
+   "yaw": 0,
+   "occlude": true,
+   "surface": "grass"
+  },
+  {
+   "id": "rootTerrace7",
+   "x": 6.0,
+   "z": 343.0,
+   "w": 4.6,
+   "h": 8.4,
+   "d": 4.6,
+   "yaw": 0,
+   "occlude": true,
+   "surface": "grass"
+  },
+  {
+   "id": "rootTerrace8",
+   "x": 4.24,
+   "z": 338.76,
+   "w": 4.6,
+   "h": 9.6,
+   "d": 4.6,
    "yaw": 0,
    "occlude": true,
    "surface": "grass"
@@ -843,6 +930,96 @@
     "occlude": false,
     "color": 9268818
    }
+  },
+  {
+   "id": "canopyGate",
+   "motion": {
+    "type": "keys",
+    "period": 1,
+    "unit": "f",
+    "mode": "clamp",
+    "trigger": {
+     "allSw": [
+      7,
+      8
+     ],
+     "on": 1,
+     "rest": 0
+    },
+    "keys": [
+     {
+      "at": 0,
+      "p": [
+       7.25,
+       11.3,
+       340.9
+      ]
+     },
+     {
+      "at": 1,
+      "p": [
+       7.25,
+       15.5,
+       340.9
+      ]
+     }
+    ]
+   },
+   "target": {
+    "kind": "wall",
+    "size": [
+     11.0,
+     2.6,
+     0.5
+    ],
+    "occlude": false,
+    "color": 6195786
+   }
+  },
+  {
+   "id": "greatBough",
+   "motion": {
+    "type": "keys",
+    "period": 1,
+    "unit": "f",
+    "mode": "clamp",
+    "trigger": {
+     "allSw": [
+      7,
+      8
+     ],
+     "on": 1,
+     "rest": 0
+    },
+    "keys": [
+     {
+      "at": 0,
+      "p": [
+       2.6,
+       16.0,
+       351.4
+      ]
+     },
+     {
+      "at": 1,
+      "p": [
+       18.6,
+       16.0,
+       351.4
+      ]
+     }
+    ]
+   },
+   "target": {
+    "kind": "wall",
+    "size": [
+     10.5,
+     0.5,
+     10.5
+    ],
+    "occlude": true,
+    "color": 7248474
+   }
   }
  ],
  "navigation": {
@@ -851,9 +1028,10 @@
    11.2
   ],
   "goal": [
-   0,
-   330
+   4.24,
+   338.76
   ],
+  "goalUp": 9.6,
   "anchors": [
    {
     "name": "brook_s",
@@ -1071,6 +1249,85 @@
      0,
      308.5
     ]
+   },
+   {
+    "name": "climb_base",
+    "at": [
+     0,
+     333.1
+    ]
+   },
+   {
+    "name": "terrace1",
+    "at": [
+     0.0,
+     337.0
+    ],
+    "up": 1.2
+   },
+   {
+    "name": "terrace2",
+    "at": [
+     -4.24,
+     338.76
+    ],
+    "up": 2.4
+   },
+   {
+    "name": "terrace3",
+    "at": [
+     -6.0,
+     343.0
+    ],
+    "up": 3.6,
+    "act": {
+     "sw": 7,
+     "kind": "set",
+     "v": 1,
+     "label": "Charge the low bough seal in the sun",
+     "dur": 1.2,
+     "needsSun": true
+    }
+   },
+   {
+    "name": "terrace4",
+    "at": [
+     -4.24,
+     347.24
+    ],
+    "up": 4.8,
+    "act": {
+     "sw": 8,
+     "kind": "set",
+     "v": 1,
+     "label": "Charge the high bough seal in the sun",
+     "dur": 1.2,
+     "needsSun": true
+    }
+   },
+   {
+    "name": "terrace5",
+    "at": [
+     -0.0,
+     349.0
+    ],
+    "up": 6.0
+   },
+   {
+    "name": "terrace6",
+    "at": [
+     4.24,
+     347.24
+    ],
+    "up": 7.2
+   },
+   {
+    "name": "terrace7",
+    "at": [
+     6.0,
+     343.0
+    ],
+    "up": 8.4
    }
   ],
   "lattice": {
@@ -1451,75 +1708,111 @@
    },
    {
     "from": [
-     -15.0,
-     313.0
+     0.0,
+     343.0
     ],
     "to": [
-     -15.0,
-     323.0
+     0.0,
+     343.0
     ],
-    "radius": 2.6,
-    "note": "greatTreeTrunkW#0"
+    "radius": 3.1,
+    "note": "greatTreeTrunk"
    },
    {
     "from": [
-     -11.0,
-     313.0
+     0.0,
+     337.0
     ],
     "to": [
-     -11.0,
-     323.0
+     0.0,
+     337.0
     ],
-    "radius": 2.6,
-    "note": "greatTreeTrunkW#1"
+    "radius": 2.9,
+    "note": "rootTerrace1"
    },
    {
     "from": [
-     -7.0,
-     313.0
+     -4.24,
+     338.76
     ],
     "to": [
-     -7.0,
-     323.0
+     -4.24,
+     338.76
     ],
-    "radius": 2.6,
-    "note": "greatTreeTrunkW#2"
+    "radius": 2.9,
+    "note": "rootTerrace2"
    },
    {
     "from": [
-     7.0,
-     313.0
+     -6.0,
+     343.0
     ],
     "to": [
-     7.0,
-     323.0
+     -6.0,
+     343.0
     ],
-    "radius": 2.6,
-    "note": "greatTreeTrunkE#0"
+    "radius": 2.9,
+    "note": "rootTerrace3"
    },
    {
     "from": [
-     11.0,
-     313.0
+     -4.24,
+     347.24
     ],
     "to": [
-     11.0,
-     323.0
+     -4.24,
+     347.24
     ],
-    "radius": 2.6,
-    "note": "greatTreeTrunkE#1"
+    "radius": 2.9,
+    "note": "rootTerrace4"
    },
    {
     "from": [
-     15.0,
-     313.0
+     -0.0,
+     349.0
     ],
     "to": [
-     15.0,
-     323.0
+     0.0,
+     349.0
     ],
-    "radius": 2.6,
-    "note": "greatTreeTrunkE#2"
+    "radius": 2.9,
+    "note": "rootTerrace5"
+   },
+   {
+    "from": [
+     4.24,
+     347.24
+    ],
+    "to": [
+     4.24,
+     347.24
+    ],
+    "radius": 2.9,
+    "note": "rootTerrace6"
+   },
+   {
+    "from": [
+     6.0,
+     343.0
+    ],
+    "to": [
+     6.0,
+     343.0
+    ],
+    "radius": 2.9,
+    "note": "rootTerrace7"
+   },
+   {
+    "from": [
+     4.24,
+     338.76
+    ],
+    "to": [
+     4.24,
+     338.76
+    ],
+    "radius": 2.9,
+    "note": "rootTerrace8"
    }
   ],
   "jumps": [
@@ -1530,6 +1823,34 @@
    [
     "log1_s",
     "log1_n"
+   ],
+   [
+    "climb_base",
+    "terrace1"
+   ],
+   [
+    "terrace1",
+    "terrace2"
+   ],
+   [
+    "terrace2",
+    "terrace3"
+   ],
+   [
+    "terrace3",
+    "terrace4"
+   ],
+   [
+    "terrace4",
+    "terrace5"
+   ],
+   [
+    "terrace5",
+    "terrace6"
+   ],
+   [
+    "terrace6",
+    "terrace7"
    ]
   ],
   "links": []
@@ -1625,6 +1946,30 @@
    "barrier": {
     "lz": 306,
     "halfOpen": 2.1
+   }
+  },
+  {
+   "id": "canopyGate",
+   "trial": "trial_canopy_seals",
+   "nav": [
+    "terrace7",
+    "goal"
+   ],
+   "kind": "jump",
+   "solverNeeds": [
+    7,
+    8
+   ],
+   "gameNeeds": [
+    7,
+    8
+   ],
+   "barrier": {
+    "lz": 340.9,
+    "halfOpen": 5.5,
+    "lx": 7.25,
+    "halfWidth": 5.75,
+    "up": 8.4
    }
   }
  ],
@@ -2032,6 +2377,112 @@
        0,
        305.4
       ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "trial_canopy_seals",
+   "trialNum": 6,
+   "name": "The Great Bough",
+   "logic": {
+    "sets": [
+     7,
+     8
+    ],
+    "reads": [
+     7,
+     8
+    ],
+    "unlocks": "canopyGate"
+   },
+   "gate": {
+    "id": "canopyGate",
+    "trialNum": 6,
+    "name": "Canopy Gate",
+    "lx": 5.65,
+    "lz": 340.9,
+    "up": 8.4,
+    "width": 3.6,
+    "height": 2.8,
+    "orbs": [
+     {
+      "id": "bough_seal_low",
+      "polarity": "sun",
+      "swIdx": 7
+     },
+     {
+      "id": "bough_seal_high",
+      "polarity": "sun",
+      "swIdx": 8
+     }
+    ]
+   },
+   "sunSeals": [
+    {
+     "id": "bough_seal_low",
+     "name": "Low Bough Seal",
+     "swIdx": 7,
+     "lx": -6.0,
+     "lz": 343.0,
+     "up": 3.6,
+     "chargeSec": 1.2,
+     "conduitPoints": [
+      [
+       -4.4,
+       343.0
+      ],
+      [
+       -2.75,
+       343.0
+      ],
+      [
+       -2.75,
+       345.6
+      ],
+      [
+       -1.5,
+       346.5
+      ]
+     ],
+     "conduitUp": [
+      3.6,
+      3.6,
+      13.6,
+      14.2
+     ]
+    },
+    {
+     "id": "bough_seal_high",
+     "name": "High Bough Seal",
+     "swIdx": 8,
+     "lx": -4.24,
+     "lz": 347.24,
+     "up": 4.8,
+     "chargeSec": 1.2,
+     "conduitPoints": [
+      [
+       -3.04,
+       346.34000000000003
+      ],
+      [
+       -2.8,
+       346.2
+      ],
+      [
+       -2.2,
+       346.0
+      ],
+      [
+       -0.8,
+       346.7
+      ]
+     ],
+     "conduitUp": [
+      4.8,
+      5.0,
+      13.8,
+      14.2
      ]
     }
    ]

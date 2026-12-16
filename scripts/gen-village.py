@@ -24,6 +24,17 @@ poly = [p for p in L1['bounds']['walkable'] if p[1] <= 56]
 east = [p for p in poly if p[0] > 0]; west = [p for p in poly if p[0] < 0]
 v['bounds'] = {'walkable': east + [[12, 66], [30, 66], [30, 356], [-30, 356], [-30, 66], [-12, 66]] + west[::-1], 'lips': L1['bounds']['lips']}
 v['bounds']['walkable'] = [[-12, 0]] + [p for p in v['bounds']['walkable'] if p != [-12, 0]]
+# P6 Canopy Climb (staged ascent, greybox): eight solid root terraces spiral once around the great trunk at (0, 343),
+# each 1.2 m above the last (one hop; Foto's jump clears ~1.8 m). The last terrace is the Canopy Crown, the level goal
+# (9.6 m up). No lamp on the climb (the 8-light cap): the crown's ring is the next light after the Root Lamp. The trunk's
+# shadow and Act 7's eclipse make the dark stretches; the terraces' tops are where the sun lands.
+import math as _m
+P6_C = (0, 343)
+P6_W = 4.6
+P6_STEPS = [(round(P6_C[0] + 6 * _m.sin(-_m.pi / 4 * i), 2), round(P6_C[1] - 6 * _m.cos(_m.pi / 4 * i), 2), round(1.2 * (i + 1), 2)) for i in range(8)]
+P6_CROWN = P6_STEPS[-1]
+P6B = (2.6, 351.4, 16.0, 10.5)  # great bough: centre x, z, height y, size (its shade falls south of it)
+P6_GATE = (7.25, 340.9, P6_STEPS[6][2])  # gate line between terrace 7 and the crown: lx, lz, deck height
 # lamps: Courtyard (meadow) + the village's lit lamps (rest/rekindle points). The Hush Lamp is NOT a lamp (dressing only).
 v['lamps'] = [l for l in L1['lamps'] if l['z'] < MEADOW_Z] + [
   {'x': 0, 'z': 96, 'kind': 'post', 'name': 'Mill Lamp'},
@@ -31,8 +42,8 @@ v['lamps'] = [l for l in L1['lamps'] if l['z'] < MEADOW_Z] + [
   {'x': 0, 'z': 170, 'kind': 'post', 'name': 'Square Lamp'},
   {'x': 0, 'z': 205, 'kind': 'post', 'name': 'Row Lamp'},
   {'x': 0, 'z': 268, 'kind': 'post', 'name': 'Root Lamp'},
-  {'x': 0, 'z': 330, 'kind': 'shrine', 'name': 'Root Door', 'goal': True}]
-v['goal'] = {'x': 0, 'z': 330, 'r': 3.4}
+  {'x': P6_CROWN[0], 'z': P6_CROWN[1], 'up': P6_CROWN[2], 'kind': 'shrine', 'name': 'Canopy Crown', 'goal': True}]
+v['goal'] = {'x': P6_CROWN[0], 'z': P6_CROWN[1], 'up': P6_CROWN[2], 'r': 2.0}
 v['colBoxes'] = [b for b in L1['colBoxes'] if b['z'] < MEADOW_Z]
 # greybox buildings: solid ground-snapped boxes (thatched cottages, greenhouse, market stalls, bell tower, mill, tree trunk)
 B = lambda i, x, z, w, h, d, s='stone': {'id': i, 'x': x, 'z': z, 'w': w, 'h': h, 'd': d, 'yaw': 0, 'occlude': True, 'surface': s}
@@ -43,7 +54,7 @@ v['groundBoxes'] = [
   # Weaver's Row: a 6 m lane between the tall east row-houses and the low west orchard wall. The east row shades the
   # lane while the sun is in the east; Foto waits at the Row Lamp for the sun to swing over (rushing it goes dark).
   B('rowHousesE', 16.5, 238, 27, 14, 48), B('orchardWallW', -16.5, 238, 27, 3.2, 48),
-  B('greatTreeTrunkW', -11, 318, 12, 10, 14, 'grass'), B('greatTreeTrunkE', 11, 318, 12, 10, 14, 'grass')]
+  B('greatTreeTrunk', P6_C[0], P6_C[1], 5, 16, 5, 'grass')] + [B('rootTerrace%d' % (i + 1), x, z, P6_W, up, P6_W, 'grass') for i, (x, z, up) in enumerate(P6_STEPS)]
 # P2: the greenhouse is glass: it passes sun (no occlusion), so its mirror catches the light behind the panes
 for g in v['groundBoxes']:
   if g['id'] == 'greenhouse': g['occlude'] = False
@@ -99,7 +110,17 @@ v['movers'].append(ghg)
 org = copy.deepcopy(pg); org['id'] = 'orchardGate'; org['motion']['trigger'] = {'allSw': [5, 6], 'on': 1, 'rest': 0}
 for k in org['motion']['keys']: k['p'][2] = 306
 v['movers'].append(org)
-v['switches'] = [L1['switches'][0], {'sw': 1, 'name': 'Bell-Tower Beam (Root Door)'}, {'sw': 2, 'name': 'Market Awning Pulley'}, {'sw': 3, 'name': 'Market Gate Latch'}, {'sw': 4, 'name': 'Greenhouse Mirror'}, {'sw': 5, 'name': 'West Orchard Seal'}, {'sw': 6, 'name': 'East Orchard Seal'}]
+# P6 the great bough: a leaf slab over the upper spiral (terraces 5-7) that keeps it in deep shade until both bough
+# seals are charged; then it swings aside and the upper climb is sunlit.
+P6_BOUGH = (P6B[0], P6B[1], P6B[2])
+_t7y = 1.6 + P6_STEPS[6][2]  # terrace 7 deck (terrain ~1.6 m at the tree)
+v['movers'].append({'id': 'canopyGate', 'motion': {'type': 'keys', 'period': 1, 'unit': 'f', 'mode': 'clamp',
+  'trigger': {'allSw': [7, 8], 'on': 1, 'rest': 0}, 'keys': [{'at': 0, 'p': [P6_GATE[0], _t7y + 1.3, P6_GATE[1]]}, {'at': 1, 'p': [P6_GATE[0], P6B[2] - 0.5, P6_GATE[1]]}]},
+  'target': {'kind': 'wall', 'size': [11.0, 2.6, 0.5], 'occlude': False, 'color': 0x5E8A4A}})
+v['movers'].append({'id': 'greatBough', 'motion': {'type': 'keys', 'period': 1, 'unit': 'f', 'mode': 'clamp',
+  'trigger': {'allSw': [7, 8], 'on': 1, 'rest': 0}, 'keys': [{'at': 0, 'p': [P6B[0], P6B[2], P6B[1]]}, {'at': 1, 'p': [P6B[0] + 16, P6B[2], P6B[1]]}]},
+  'target': {'kind': 'wall', 'size': [P6B[3], 0.5, P6B[3]], 'occlude': True, 'color': 0x6E9A5A}})
+v['switches'] = [L1['switches'][0], {'sw': 1, 'name': 'Bell-Tower Beam (Root Door)'}, {'sw': 2, 'name': 'Market Awning Pulley'}, {'sw': 3, 'name': 'Market Gate Latch'}, {'sw': 4, 'name': 'Greenhouse Mirror'}, {'sw': 5, 'name': 'West Orchard Seal'}, {'sw': 6, 'name': 'East Orchard Seal'}, {'sw': 7, 'name': 'Low Bough Seal'}, {'sw': 8, 'name': 'High Bough Seal'}]
 t1 = copy.deepcopy(L1['trials'][0])
 tr = copy.deepcopy(t1)
 tr.update({'id': 'trial_root_door', 'trialNum': 2, 'name': 'The Root Door', 'logic': {'sets': [1], 'reads': [1], 'unlocks': 'rootDoor'}})
@@ -152,7 +173,17 @@ to = {'id': 'trial_orchard_seals', 'trialNum': 5, 'name': 'The Cloud-Gap Orchard
                     'conduitPoints': [list(P5S[0]), [-1.3, 304.6], [0, 305.4]]},
                    {'id': 'or_seal_e', 'name': 'East Orchard Seal', 'swIdx': 6, 'lx': P5S[1][0], 'lz': P5S[1][1], 'chargeSec': SEAL_CHARGE,
                     'conduitPoints': [list(P5S[1]), [1.3, 304.6], [0, 305.4]]}]}
-v['trials'] = [t1, tr, tm, tg, to]
+
+# P6 trial: two bough seals on terraces 3 and 4 (1.2 s unbroken sun each, the shared rule). Both lit: the great bough
+# swings aside and the Canopy Gate (a hanging branch across the last hop, terrace 7 -> crown) lifts into it.
+tc = {'id': 'trial_canopy_seals', 'trialNum': 6, 'name': 'The Great Bough', 'logic': {'sets': [7, 8], 'reads': [7, 8], 'unlocks': 'canopyGate'},
+      'gate': {'id': 'canopyGate', 'trialNum': 6, 'name': 'Canopy Gate', 'lx': P6_GATE[0] - 1.6, 'lz': P6_GATE[1], 'up': P6_GATE[2], 'width': 3.6, 'height': 2.8,
+               'orbs': [{'id': 'bough_seal_low', 'polarity': 'sun', 'swIdx': 7}, {'id': 'bough_seal_high', 'polarity': 'sun', 'swIdx': 8}]},
+      'sunSeals': [{'id': 'bough_seal_low', 'name': 'Low Bough Seal', 'swIdx': 7, 'lx': P6_STEPS[2][0], 'lz': P6_STEPS[2][1], 'up': P6_STEPS[2][2], 'chargeSec': SEAL_CHARGE,
+                    'conduitPoints': [[P6_STEPS[2][0] + 1.6, P6_STEPS[2][1]], [-2.75, 343.0], [-2.75, 345.6], [-1.5, 346.5]], 'conduitUp': [P6_STEPS[2][2], P6_STEPS[2][2], 13.6, 14.2]},
+                   {'id': 'bough_seal_high', 'name': 'High Bough Seal', 'swIdx': 8, 'lx': P6_STEPS[3][0], 'lz': P6_STEPS[3][1], 'up': P6_STEPS[3][2], 'chargeSec': SEAL_CHARGE,
+                    'conduitPoints': [[P6_STEPS[3][0] + 1.2, P6_STEPS[3][1] - 0.9], [-2.8, 346.2], [-2.2, 346.0], [-0.8, 346.7]], 'conduitUp': [P6_STEPS[3][2], P6_STEPS[3][2] + 0.2, 13.8, 14.2]}]}
+v['trials'] = [t1, tr, tm, tg, to, tc]
 n = L1['navigation']
 anch = [a for a in n['anchors'] if a['at'][1] < MEADOW_Z + 8 and a['name'] != 'cairn']
 # rope levers toggle, exactly like the game's lever (src/v7/puzzles.ts shutter use(): sw = sw ? 0 : 1); two levers work one rope
@@ -168,6 +199,11 @@ anch += [{'name': 'root_mirror', 'at': [4.8, 208.0], 'act': {'sw': 1, 'kind': 's
 anch += [{'name': 'seal_w', 'at': list(P5S[0]), 'act': {'sw': 5, 'kind': 'set', 'v': 1, 'label': 'Charge the west orchard seal in the sun', 'dur': SEAL_CHARGE, 'needsSun': True}},
          {'name': 'seal_e', 'at': list(P5S[1]), 'act': {'sw': 6, 'kind': 'set', 'v': 1, 'label': 'Charge the east orchard seal in the sun', 'dur': SEAL_CHARGE, 'needsSun': True}},
          {'name': 'ogate_s', 'at': [0, 303.5]}, {'name': 'ogate_n', 'at': [0, 308.5]}]
+anch += [{'name': 'climb_base', 'at': [P6_C[0], round(P6_STEPS[0][1] - P6_W / 2 - 1.6, 2)]}]
+anch += [{'name': 'terrace%d' % (i + 1), 'at': [x, z], 'up': up} for i, (x, z, up) in enumerate(P6_STEPS[:-1])]
+for a in anch:
+  if a['name'] == 'terrace3': a['act'] = {'sw': 7, 'kind': 'set', 'v': 1, 'label': 'Charge the low bough seal in the sun', 'dur': SEAL_CHARGE, 'needsSun': True}
+  if a['name'] == 'terrace4': a['act'] = {'sw': 8, 'kind': 'set', 'v': 1, 'label': 'Charge the high bough seal in the sun', 'dur': SEAL_CHARGE, 'needsSun': True}
 lat = dict(n['lattice']); lat.update({'x': [-28, 28], 'z': [8, 350]})
 blk = [b for b in n['blockers'] if b['from'][1] < MEADOW_Z and 'cairn' not in b['note']]
 blk.append({'from': [-31, 279.5], 'to': [31, 279.5], 'radius': 0.9, 'note': 'root door line'})
@@ -189,8 +225,8 @@ for g in v['groundBoxes']:
     else:
       a, b = [g['x'] + off, g['z'] - h], [g['x'] + off, g['z'] + h]
     blk.append({'from': a, 'to': b, 'radius': round(r0 + 0.6, 3), 'note': g['id'] + ('' if ns == 1 else '#' + str(k))})
-v['navigation'] = {'start': n['start'], 'goal': [0, 330], 'anchors': anch, 'lattice': lat, 'blockers': blk,
-                   'jumps': [j for j in n['jumps'] if j[0] in ('brook_s', 'log1_s')], 'links': []}
+v['navigation'] = {'start': n['start'], 'goal': [P6_CROWN[0], P6_CROWN[1]], 'goalUp': P6_CROWN[2], 'anchors': anch, 'lattice': lat, 'blockers': blk,
+                   'jumps': [j for j in n['jumps'] if j[0] in ('brook_s', 'log1_s')] + [['climb_base', 'terrace1']] + [['terrace%d' % i, 'terrace%d' % (i + 1)] for i in range(1, 7)], 'links': []}  # terrace7 -> goal is the Canopy Gate's gated jump
 g0 = copy.deepcopy(L1['gates'][0])
 v['gates'] = [g0, {'id': 'rootDoor', 'trial': 'trial_root_door', 'nav': ['rdoor_s', 'rdoor_n'], 'solverNeeds': [1], 'gameNeeds': [1],
                    'barrier': {'lz': 279.5, 'halfOpen': 2.1}},
@@ -199,7 +235,9 @@ v['gates'] = [g0, {'id': 'rootDoor', 'trial': 'trial_root_door', 'nav': ['rdoor_
               {'id': 'greenhouseGate', 'trial': 'trial_greenhouse', 'nav': ['ghgate_s', 'ghgate_n'], 'solverNeeds': [4], 'gameNeeds': [4],
                'barrier': {'lz': 124, 'halfOpen': 2.1}},
               {'id': 'orchardGate', 'trial': 'trial_orchard_seals', 'nav': ['ogate_s', 'ogate_n'], 'solverNeeds': [5, 6], 'gameNeeds': [5, 6],
-               'barrier': {'lz': 306, 'halfOpen': 2.1}}]
+               'barrier': {'lz': 306, 'halfOpen': 2.1}},
+              {'id': 'canopyGate', 'trial': 'trial_canopy_seals', 'nav': ['terrace7', 'goal'], 'kind': 'jump', 'solverNeeds': [7, 8], 'gameNeeds': [7, 8],
+               'barrier': {'lz': P6_GATE[1], 'halfOpen': 5.5, 'lx': P6_GATE[0], 'halfWidth': 5.75, 'up': P6_GATE[2]}}]
 v['gateBarrier'] = dict(L1['gateBarrier']); v['gateBarrier']['halfWidth'] = 31
 v['rooms'] = [{'id': 'village', 'rect': [-32, 0, 32, 356], 'role': 'default', 'counterSunMode': 'full'}]
 v['events'] = []; v['triggers'] = []
