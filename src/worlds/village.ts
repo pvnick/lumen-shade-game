@@ -97,8 +97,8 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
       K.addShadowCaster?.(b, false);
       return b;
     };
-    for (const ld of L.lamps) K.lamp(OX + ld.x, gAt(ld.x, ld.z), OZ + ld.z, ld.kind, ld.name);
-    w.goal = { x: OX + L.goal.x, y: gAt(L.goal.x, L.goal.z), z: OZ + L.goal.z, r: L.goal.r };
+    for (const ld of L.lamps) K.lamp(OX + ld.x, gAt(ld.x, ld.z) + (ld.up ?? 0), OZ + ld.z, ld.kind, ld.name);
+    w.goal = { x: OX + L.goal.x, y: gAt(L.goal.x, L.goal.z) + (L.goal.up ?? 0), z: OZ + L.goal.z, r: L.goal.r };
     for (const b of L.colBoxes) K.colBox(OX + b.x, gAt(b.x, b.z) + (b.y || 0), OZ + b.z, b.w, b.h, b.d, b.yaw, { occlude: b.occlude, surface: b.surface });
     // greybox buildings: walls + a thatch cap (solid; they cast shade like any building)
     // glass (the P2 greenhouse): passes sun, so it is a non-occluding, non-shadow-casting pale pane box with a glass ridge

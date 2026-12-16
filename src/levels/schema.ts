@@ -52,7 +52,7 @@ export const HeightsSchema = z
 
 // ---------------------------------------------------------------- placed things
 const Lamp = z
-  .object({ x: num, z: num, kind: z.enum(['post', 'shrine']), name: z.string().min(1), goal: z.boolean().optional(), r: num.optional() })
+  .object({ x: num, z: num, up: num.min(0).optional(), kind: z.enum(['post', 'shrine']), name: z.string().min(1), goal: z.boolean().optional(), r: num.optional() })
   .strict();
 const StartLamp = z
   .object({ x: num, z: num, kind: z.enum(['post', 'shrine']), name: z.string().min(1), face: num.optional(), offset: V2.optional() })
@@ -132,8 +132,11 @@ export const NavigationSchema = z
     /** local (x, z) of the solver's start and goal nodes */
     start: V2,
     goal: V2,
+    /** goal node height above the terrain (raised goal deck; default 0) */
+    goalUp: num.min(0).optional(),
     /** named nodes; an act is what Foto does there (sets a switch) */
-    anchors: z.array(z.object({ name: z.string().regex(/^[a-z][\w]*$/), at: V2, act: NavAct.optional() }).strict()),
+    // up: height of the walk surface above the terrain (raised decks in sandbox levels; absent = on the terrain, as in Level 1)
+    anchors: z.array(z.object({ name: z.string().regex(/^[a-z][\w]*$/), at: V2, up: num.min(0).optional(), act: NavAct.optional() }).strict()),
     /** walkable lattice: x/z ranges and step (m), terrain inBounds pad, anchor keep-clear radius, walk-link length, blocker sample step */
     lattice: z
       .object({ x: V2, z: V2, step: num.positive(), inBoundsPad: num.min(0), anchorClear: num.min(0), link: num.positive(), sampleStep: num.positive() })
@@ -159,7 +162,15 @@ export const GateSchema = z
     /** switches the game's gate opens on (gate mover trigger.allSw, gate orbs, gate-line barrier) */
     gameNeeds: z.array(swIdx).min(1),
     /** invisible gate-line barrier: local z of the line and half width of the opening */
-    barrier: z.object({ lz: num, halfOpen: num.positive() }).strict(),
+    barrier: z
+      .object({
+        lz: num, halfOpen: num.positive(),
+        /** optional local segment (sandbox levels): centre x, half width and deck height; default: the full-width line on the terrain */
+        lx: num.optional(), halfWidth: num.positive().optional(), up: num.min(0).optional(),
+      })
+      .strict(),
+    /** solver edge kind for the gated edge (default walk; jump for a gated hop between raised decks) */
+    kind: z.enum(['walk', 'jump']).optional(),
   })
   .strict();
 export const GateBarrierSchema = z.object({ halfWidth: num.positive(), height: num.positive(), depth: num.positive() }).strict();
@@ -218,7 +229,7 @@ const Interactable = z
   .object({ id: z.string(), behaviour: z.literal('sluiceBell'), x: num, z: num, r: num.positive(), sw: swIdx, pairSw: swIdx })
   .strict();
 const Polarity = z.enum(['sun', 'eclipse']);
-const TrialNum = z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5)]); // village: up to five trials
+const TrialNum = z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5), z.literal(6)]); // village: up to six trials
 const Trial = z
   .object({
     id: z.string(),
@@ -228,7 +239,7 @@ const Trial = z
     gate: z
       .object({
         id: z.string(), trialNum: TrialNum, name: z.string(),
-        lx: num, lz: num, width: num, height: num.optional(),
+        lx: num, lz: num, width: num, height: num.optional(), up: num.min(0).optional(),
         orbs: z.array(z.object({ id: z.string(), polarity: Polarity, swIdx }).strict()).min(1),
       })
       .strict(),
@@ -265,7 +276,7 @@ const Trial = z
     bellConduits: z.array(z.object({ id: z.string(), swIdx, polarity: Polarity, points: z.array(V2) }).strict()).optional(),
     // sun seals: charged by standing on them in unbroken sun (src/core/sun-act.ts, shared with the solver's needsSun acts)
     sunSeals: z
-      .array(z.object({ id: z.string(), name: z.string(), swIdx, lx: num, lz: num, chargeSec: num.positive(), radius: num.positive().optional(), conduitPoints: z.array(V2).min(2) }).strict())
+      .array(z.object({ id: z.string(), name: z.string(), swIdx, lx: num, lz: num, chargeSec: num.positive(), radius: num.positive().optional(), up: num.min(0).optional(), conduitPoints: z.array(V2).min(2), conduitUp: z.array(num.min(0)).optional() }).strict())
       .optional(),
   })
   .strict();
@@ -329,7 +340,7 @@ export const LevelSchema = z
     bounds: z.object({ walkable: z.array(V2).min(3), lips: num }).strict(),
     startLamp: StartLamp,
     lamps: z.array(Lamp),
-    goal: z.object({ x: num, z: num, r: num.positive() }).strict(),
+    goal: z.object({ x: num, z: num, up: num.min(0).optional(), r: num.positive() }).strict(),
     colBoxes: z.array(ColBox),
     groundBoxes: z.array(GroundBox),
     walls: z.array(Wall),
@@ -602,6 +613,7 @@ export function checkLevelRefs(L: LevelFile, H: HeightsFile | null): string[] {
     navRef('gate ' + g.id, g.nav[1]);
     [...solverNeeds, ...g.gameNeeds].forEach((i) => sw('gate ' + g.id, i));
     if (new Set(solverNeeds).size !== solverNeeds.length || new Set(g.gameNeeds).size !== g.gameNeeds.length) out.push('gate ' + g.id + ': duplicate switch in its needs');
+    if (g.barrier.halfWidth !== undefined && g.barrier.halfOpen >= g.barrier.halfWidth) out.push('gate ' + g.id + ': barrier.halfOpen must be < barrier.halfWidth');
     if (g.barrier.halfOpen >= L.gateBarrier.halfWidth) out.push('gate ' + g.id + ': barrier.halfOpen must be < gateBarrier.halfWidth');
     for (const i of solverNeeds) if (!actSetters.has(i)) out.push('gate ' + g.id + ': no navigation anchor act sets switch ' + i + ' (the solver could never open it)');
     for (const i of g.gameNeeds) {

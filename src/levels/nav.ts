@@ -26,7 +26,9 @@ export function buildNav(nav: NavigationData, gates: readonly GateData[], c: Nav
   const addNode = (name: string, lx: number, lz: number, extra: Record<string, any> = {}): number => {
     if (id[name] !== undefined) return id[name];
     id[name] = nodes.length;
-    nodes.push({ name, p: [OX + lx, gAt(lx, lz), OZ + lz], lx, lz, ...extra });
+    // extra.up raises the node onto a deck above the terrain (additive: Level 1 has no up, so its nodes are unchanged)
+    const { up, ...rest } = extra;
+    nodes.push({ name, p: [OX + lx, gAt(lx, lz) + (typeof up === 'number' ? up : 0), OZ + lz], lx, lz, ...rest });
     return id[name];
   };
   const edgeAt = new Map<string, number>();
@@ -67,8 +69,8 @@ export function buildNav(nav: NavigationData, gates: readonly GateData[], c: Nav
   };
 
   const startIdx = addNode('start', nav.start[0], nav.start[1]);
-  const goalIdx = addNode('goal', nav.goal[0], nav.goal[1]);
-  for (const a of nav.anchors) addNode(a.name, a.at[0], a.at[1], a.act ? { act: { ...a.act } } : {});
+  const goalIdx = addNode('goal', nav.goal[0], nav.goal[1], nav.goalUp ? { up: nav.goalUp } : {});
+  for (const a of nav.anchors) addNode(a.name, a.at[0], a.at[1], { ...(a.act ? { act: { ...a.act } } : {}), ...(a.up ? { up: a.up } : {}) });
 
   for (let lz = L.z[0]; lz <= L.z[1]; lz += L.step) {
     for (let lx = L.x[0]; lx <= L.x[1]; lx += L.step) {
@@ -92,7 +94,7 @@ export function buildNav(nav: NavigationData, gates: readonly GateData[], c: Nav
   // gated edges: the solver's rule is gates[].solverNeeds (see docs/LEVEL_FORMAT.md "Known mismatch: gate switches")
   for (const g of gates) {
     const needs = (g.solverNeeds ?? g.gameNeeds).slice();
-    addEdge(id[g.nav[0]], id[g.nav[1]], 'walk', { gate: (_w2, sw) => needsMet(needs, sw), gateAll: true, gateName: g.id }, true);
+    addEdge(id[g.nav[0]], id[g.nav[1]], g.kind ?? 'walk', { gate: (_w2, sw) => needsMet(needs, sw), gateAll: true, gateName: g.id }, true);
   }
   for (const [a, b] of nav.links) addEdge(id[a], id[b], 'walk');
   return { nodes, edges, start: startIdx, goal: goalIdx, id: id as any };
@@ -111,7 +113,7 @@ export interface GateBarrier {
  */
 export function buildGateBarriers(K: EngineKit, gates: readonly GateData[], gb: GateBarrierData, c: NavBuildCtx): GateBarrier[] {
   const { OX, OZ, gAt } = c;
-  const barrier = (x1: number, x2: number, lz: number, idTag: string) => {
+  const barrier = (x1: number, x2: number, lz: number, idTag: string, up = 0) => {
     let lo = Infinity;
     let hi = -Infinity;
     for (let k = 0; k <= 8; k++) {
@@ -119,14 +121,16 @@ export function buildGateBarriers(K: EngineKit, gates: readonly GateData[], gb: 
       lo = Math.min(lo, g);
       hi = Math.max(hi, g);
     }
-    const y0 = lo - 0.5;
-    return K.colBox(OX + (x1 + x2) * 0.5, y0, OZ + lz, x2 - x1, hi + gb.height - y0, gb.depth, 0, { occlude: false, noCam: true, id: idTag });
+    const y0 = lo + up - 0.5;
+    return K.colBox(OX + (x1 + x2) * 0.5, y0, OZ + lz, x2 - x1, hi + up + gb.height - y0, gb.depth, 0, { occlude: false, noCam: true, id: idTag });
   };
   return gates.map((g, i) => {
     const b = g.barrier;
-    barrier(-gb.halfWidth, -b.halfOpen, b.lz, 'gateLine' + (i + 1) + '_w');
-    barrier(b.halfOpen, gb.halfWidth, b.lz, 'gateLine' + (i + 1) + '_e');
-    const gap = barrier(-b.halfOpen, b.halfOpen, b.lz, 'gateLine' + (i + 1) + '_gap');
+    // optional local segment (sandbox levels): centre lx, half width, raised by up; default is Level 1's full-width line
+    const cx = b.lx ?? 0, hw = b.halfWidth ?? gb.halfWidth, up = b.up ?? 0;
+    barrier(cx - hw, cx - b.halfOpen, b.lz, 'gateLine' + (i + 1) + '_w', up);
+    barrier(cx + b.halfOpen, cx + hw, b.lz, 'gateLine' + (i + 1) + '_e', up);
+    const gap = barrier(cx - b.halfOpen, cx + b.halfOpen, b.lz, 'gateLine' + (i + 1) + '_gap', up);
     const needs = g.gameNeeds.slice();
     return { box: gap, y0: gap.y0, y1: gap.y1, open: (sw: number[]) => needsMet(needs, sw) };
   });

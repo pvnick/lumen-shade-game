@@ -43,6 +43,8 @@ export interface ConduitSpec {
   polarity: PuzzlePolarity;
   /** Local XZ waypoints from source -> target. */
   points: Vec2Tuple[];
+  /** optional per-point heights above the terrain (a vein that climbs) */
+  ups?: number[];
 }
 
 export interface GateOrbSpec {
@@ -54,12 +56,14 @@ export interface GateOrbSpec {
 
 export interface GateDisplaySpec {
   id: string;
-  trialNum: 1 | 2 | 3 | 4 | 5;
+  trialNum: 1 | 2 | 3 | 4 | 5 | 6;
   name: string;
   lx: number;
   lz: number;
   width: number;
   height?: number;
+  /** deck height above the terrain (a gate on a raised terrace; default 0) */
+  up?: number;
   orbs: GateOrbSpec[];
 }
 
@@ -122,6 +126,10 @@ export interface SunSealSpec {
   chargeSec: number;
   /** how close Foto must stand (m, default 1.6) */
   radius?: number;
+  /** height of the seal's deck above the terrain (raised terraces; default 0) */
+  up?: number;
+  /** per-point heights above the terrain for the root-vein (one per conduitPoints entry; a vein can climb a trunk) */
+  conduitUp?: number[];
   conduitPoints: Vec2Tuple[];
 }
 
@@ -134,7 +142,7 @@ export interface BellConduitSpec {
 
 export interface PuzzleTrialSpec {
   id: string;
-  trialNum: 1 | 2 | 3 | 4 | 5;
+  trialNum: 1 | 2 | 3 | 4 | 5 | 6;
   name: string;
   gate: GateDisplaySpec;
   shutters?: ShadowShutterSpec[];
@@ -334,15 +342,17 @@ export function createPuzzleSystem(
     for (let i = 0; i < spec.points.length - 1; i++) {
       const [ax, az] = spec.points[i];
       const [bx, bz] = spec.points[i + 1];
+      const ua = spec.ups ? spec.ups[i] ?? 0 : 0;
+      const ub = spec.ups ? spec.ups[i + 1] ?? 0 : 0;
       const dist = Math.hypot(bx - ax, bz - az);
-      const n = Math.max(1, Math.round(dist / step));
+      const n = Math.max(1, Math.round(Math.hypot(dist, ub - ua) / step));
       const yaw = Math.atan2(bx - ax, bz - az);
       const segLen = dist / n;
       for (let k = 0; k < n; k++) {
         const u = (k + 0.5) / n;
         const lx = lerp(ax, bx, u);
         const lz = lerp(az, bz, u);
-        const wy = gAt(lx, lz) + 0.065;
+        const wy = gAt(lx, lz) + 0.065 + lerp(ua, ub, u);
         segs.push({ x: OX + lx, y: wy, z: OZ + lz, yaw, len: Math.max(0.28, segLen * 0.76) });
       }
     }
@@ -439,7 +449,7 @@ export function createPuzzleSystem(
     const gSpec = trial.gate;
     const gWx = OX + gSpec.lx;
     const gWz = OZ + gSpec.lz;
-    const gWy = gAt(gSpec.lx, gSpec.lz);
+    const gWy = gAt(gSpec.lx, gSpec.lz) + (gSpec.up ?? 0);
     const archH = gSpec.height ?? 3.45;
     const halfW = gSpec.width * 0.5 + 0.42;
 
@@ -750,7 +760,7 @@ export function createPuzzleSystem(
     for (const sSpec of trial.sunSeals || []) {
       const sWx = OX + sSpec.lx;
       const sWz = OZ + sSpec.lz;
-      const sWy = gAt(sSpec.lx, sSpec.lz);
+      const sWy = gAt(sSpec.lx, sSpec.lz) + (sSpec.up ?? 0);
       const sGrp = new TransformNode(`SunSeal_${sSpec.id}`, scene);
       sGrp.position.set(sWx, sWy, sWz);
       sGrp.parent = group;
@@ -774,7 +784,7 @@ export function createPuzzleSystem(
       crystal.position.y = 0.62;
       crystal.scaling.set(0.8, 1.2, 0.8);
       crystal.parent = sGrp;
-      const conduit = buildConduit({ id: `seal_c_${sSpec.id}`, polarity: 'sun', points: sSpec.conduitPoints });
+      const conduit = buildConduit({ id: `seal_c_${sSpec.id}`, polarity: 'sun', points: sSpec.conduitPoints, ups: sSpec.conduitUp });
       sunSeals.push({ spec: sSpec, wx: sWx, wy: sWy, wz: sWz, ring, ringMat, crystal, crystalMat, conduit, charge: 0, latched: false });
     }
 
