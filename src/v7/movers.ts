@@ -39,6 +39,7 @@ import {
   compileOrbit,
   evalSunOrbitU,
   evalBinarySuns,
+  evalBinaryActsAt,
   evalAntiWaveAt,
   conjunctionWindows,
   sepDeg,
@@ -2370,9 +2371,7 @@ export function attachV7(K: EngineKit, w: WorldInstance): any {
   function binaryPoseAt(tw: number, startF: number) {
     if (binaryActs) {
       const lz = K.P && K.P.pos ? K.P.pos.z - OZ : 0;
-      let a = binaryActs[0];
-      for (const b of binaryActs) if (lz >= b.fromZ) a = b;
-      return evalBinarySuns(tw, w.day, a.period, startF, a.pattern, binaryProgress(), a.opts);
+      return evalBinaryActsAt(binaryActs, lz, tw, w.day, startF, binaryProgress());
     }
     return evalBinarySuns(tw, w.day, binaryPeriod, startF, binaryPattern, binaryProgress(), binaryOpts);
   }

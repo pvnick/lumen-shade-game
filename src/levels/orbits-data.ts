@@ -2,7 +2,7 @@
 // used by the game (compiled into the engine's suns data), the validator (sanity + per-trial sun windows) and the
 // solver's sun-window buckets. Named behaviours (binaryAuto, westernGaze) are presets that expand to these params.
 // Sky convention (as src/core/orbits.ts): azimuth degrees, 0 = east (+X), 90 = north (+Z), 180 = west (-X).
-import { evalAntiWaveAt, evalBinarySuns, type BinaryOrbitOpts } from '../core/orbits.js';
+import { evalAntiWaveAt, evalBinaryActsAt, evalBinarySuns, type BinaryOrbitOpts } from '../core/orbits.js';
 
 export type OrbitEasing = 'linear' | 'smooth';
 export type OrbitMode = 'pingpong' | 'loop';
@@ -331,8 +331,11 @@ export interface SkyPlace {
 export function skyAt(ctx: SkyContext, t: number, progress: number, at?: SkyPlace): SkyAt {
   if (ctx.sun.binary) {
     // acts: the pair in force where the place is (or at the valley progress, 254 m per unit, like the engine)
-    const b = binaryAtZ(ctx.sun, at ? at.lz : progress * 254)!;
-    const pose = evalBinarySuns(t, ctx.day, b.period, ctx.startF, b.pattern, progress, b.opts);
+    const lz = at ? at.lz : progress * 254;
+    const b = binaryAtZ(ctx.sun, lz)!;
+    const pose = ctx.sun.acts
+      ? evalBinaryActsAt(ctx.sun.acts.map((a) => ({ fromZ: a.fromZ, ...a.binary })), lz, t, ctx.day, ctx.startF, progress)
+      : evalBinarySuns(t, ctx.day, b.period, ctx.startF, b.pattern, progress, b.opts);
     const sunEl = elOf(pose.sun);
     const antiDominant = at ? t < ctx.day && evalAntiWaveAt(pose, at.lx, at.lz) > at.threshold : pose.antiShade > 0.25;
     return { sunEl, sunLit: sunEl > 0 && !antiDominant && t < ctx.day, antiEl: elOf(pose.anti), antiDominant };

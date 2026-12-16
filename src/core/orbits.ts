@@ -487,3 +487,61 @@ export function evalBinarySuns(
     wEcl,
   };
 }
+
+/** One act of a per-act sky (a level.ts orbits.sun of kind 'acts'), as the engine and the checker hold it. */
+export interface BinaryActSpec {
+  fromZ: number;
+  period: number;
+  pattern: BinaryOrbitPattern | 'auto';
+  opts: BinaryOrbitOpts | null;
+}
+/** Half-width (m) of the sky blend band at an act border: 2 x 7 m is about 2.5 s at walking speed. */
+export const ACT_BLEND_HALF_M = 7;
+const nrm = (v: Vec3Tuple): Vec3Tuple => {
+  const l = Math.hypot(v[0], v[1], v[2]) || 1;
+  return [v[0] / l, v[1] / l, v[2] / l];
+};
+/**
+ * The binary pair at local z for a per-act sky. Inside +/-ACT_BLEND_HALF_M of a border the two acts' poses blend
+ * smoothly by z (sun and Anti-Sun directions, Anti-Sun shade, shape weights); the travelling-wave parameters switch at
+ * the border itself. A pure function of (t, z), so the solver models it exactly like the engine.
+ */
+export function evalBinaryActsAt(
+  acts: BinaryActSpec[],
+  lz: number,
+  t: number,
+  day: number,
+  startF: number,
+  progress: number,
+  half = ACT_BLEND_HALF_M
+): BinarySunsPose {
+  let i = 0;
+  for (let k = 0; k < acts.length; k++) if (lz >= acts[k].fromZ) i = k;
+  const ev = (a: BinaryActSpec) => evalBinarySuns(t, day, a.period, startF, a.pattern, progress, a.opts);
+  const cur = ev(acts[i]);
+  // nearest border: the one this act starts at, or the next act's
+  let other = -1;
+  let wOther = 0;
+  if (i > 0 && lz < acts[i].fromZ + half) {
+    other = i - 1;
+    const u = clamp((lz - (acts[i].fromZ - half)) / (2 * half), 0, 1);
+    wOther = 1 - u * u * (3 - 2 * u);
+  } else if (i + 1 < acts.length && lz > acts[i + 1].fromZ - half) {
+    other = i + 1;
+    const u = clamp((lz - (acts[i + 1].fromZ - half)) / (2 * half), 0, 1);
+    wOther = u * u * (3 - 2 * u);
+  }
+  if (other < 0 || wOther <= 0) return cur;
+  const o = ev(acts[other]);
+  const L = (a: number, b: number) => a + (b - a) * wOther;
+  return {
+    ...cur,
+    sun: nrm([L(cur.sun[0], o.sun[0]), L(cur.sun[1], o.sun[1]), L(cur.sun[2], o.sun[2])]),
+    anti: nrm([L(cur.anti[0], o.anti[0]), L(cur.anti[1], o.anti[1]), L(cur.anti[2], o.anti[2])]),
+    antiShade: L(cur.antiShade, o.antiShade),
+    antiSoon: L(cur.antiSoon, o.antiSoon),
+    wFig8: L(cur.wFig8, o.wFig8),
+    wEcl: L(cur.wEcl, o.wEcl),
+  };
+}
+
