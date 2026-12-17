@@ -9,8 +9,11 @@ const AMB_GAINS: Record<string, number> = {
   'prism-hollow': 0.34,
   'sundial-temple': 0.35,
   'drifting-isles': 0.36,
+  // M3: hushed village loop (ElevenLabs SFX v3): eaves wind, orchard leaves, a far brook; kept a touch under L1
+  village: 0.3,
 };
-const DAY_WORLDS = new Set(Object.keys(AMB_GAINS));
+// worlds with their own day-music bed under audio/music/<id>.mp3; the village has ambience only and keeps the shared day/night themes
+const DAY_WORLDS = new Set(['vale', 'first-light', 'elder-canopy', 'prism-hollow', 'sundial-temple', 'drifting-isles']);
 const AMB_XFADE = 1.8;
 const DAY_XFADE = 1.8;
 

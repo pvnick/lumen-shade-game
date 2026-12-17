@@ -78,7 +78,9 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
     const scene = K.scene;
     // greybox look: soft diffuse + a pastel emissive floor so the primitives read under Level 1's exposure and fog
     const mk = (n: string, c: string, e = 0.35) => { const m = new StandardMaterial(n, scene); const k = Color3.FromHexString(c); m.diffuseColor = k.scale(0.75); m.specularColor = Color3.Black(); m.emissiveColor = k.scale(e); return m; };
-    const mWall = mk('VillageGrey_Wall', '#ecdcc2'), mThatch = mk('VillageGrey_Thatch', '#b98d63'), mTree = mk('VillageGrey_Tree', '#7fa36b'), mTrunk = mk('VillageGrey_Trunk', '#8a6a4f');
+    const mWall = mk('VillageGrey_Wall', '#ecdcc2'), mThatch = mk('VillageGrey_Thatch', '#b98d63'), mTree = mk('VillageGrey_Tree', '#7fa36b'), mTrunk = mk('VillageGrey_Trunk', '#4a3728', 0.14);
+    // M3 pass 3: Great Tree terrace caps read as mossy bark knots, not orange thatch (material only; same caster geometry)
+    const mTerraceCap = mk('VillageGrey_TerraceCap', '#354830', 0.16);
     const mDark = mk('CreatureDark', '#8E8A94', 0.12), mLive = mk('CreatureLive', '#f6c9a8', 0.55), mPost = mk('HushLampPost', '#6f6a72', 0.1);
 
     // greybox terrain mesh from the level's height grid (the Level 1 splat terrain art is not used here)
@@ -230,7 +232,7 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
       vbox('VillageBox_' + b.id, OX + b.x, y, OZ + b.z, b.w, b.h, b.d, /Trunk/.test(b.id) ? mTrunk : mWall, b.yaw, { surface: b.surface, occlude: b.occlude !== false });
       if (!/Trunk|bellTower|rowHouses|orchardWall/.test(b.id)) { // Weaver's Row blocks get no cone roof (a 60 m cone would cover the lane)
         const roof = MeshBuilder.CreateCylinder('VillageRoof_' + b.id, { diameterTop: 0, diameterBottom: Math.max(b.w, b.d) * 1.25, height: 2.2, tessellation: 4 }, scene);
-        roof.position.set(OX + b.x, y + b.h + 1.1, OZ + b.z); roof.rotation.y = Math.PI / 4; roof.material = mThatch;
+        roof.position.set(OX + b.x, y + b.h + 1.1, OZ + b.z); roof.rotation.y = Math.PI / 4; roof.material = /^rootTerrace/.test(b.id) ? mTerraceCap : mThatch;
         K.addShadowCaster?.(roof, false);
       }
     }

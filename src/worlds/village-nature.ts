@@ -20,7 +20,7 @@ export interface NatureCtx {
 }
 
 const PAL: Record<string, [string, number]> = {
-  bark: ['#7d5d44', 0.24], barkDeep: ['#5f4634', 0.2], leafA: ['#86b46e', 0.34], leafB: ['#64975f', 0.3], leafC: ['#a6c983', 0.36],
+  bark: ['#4a3728', 0.1], barkDeep: ['#3b2c20', 0.08], barkMoss: ['#354830', 0.1], leafDeep: ['#3f6b45', 0.2], leafA: ['#86b46e', 0.34], leafB: ['#64975f', 0.3], leafC: ['#a6c983', 0.36],
   cypress: ['#4f7d58', 0.26], orchardLeaf: ['#93b56c', 0.34], fruit: ['#e9b765', 0.42], blossom: ['#f3dcc0', 0.42],
   plank: ['#9b7757', 0.26], rope: ['#c2a87e', 0.32], vine: ['#6f9a58', 0.3], moss: ['#7f9a62', 0.28], rock: ['#a49d90', 0.26],
   reed: ['#b3bd7c', 0.32], hedge: ['#6c9a5c', 0.28], kerb: ['#b8ab96', 0.3], flagDark: ['#8f877c', 0.22],
@@ -66,12 +66,27 @@ export function buildVillageNature(scene: Scene, c: NatureCtx): Mesh[] {
   if (trunk) {
     const tx = trunk.x, tz = trunk.z, g0 = gAt(tx, tz), H = trunk.h;
     // flared root buttresses between the terraces, gripping the slope
+    // gnarled roots: each one a tapering, kinked chain of segments with knuckle knots, mossy where it meets the ground
+    const root = (a0: number, r0: number, y0: number, reach: number, d0: number, segs: number, k: string) => {
+      let p = new Vector3(tx + Math.cos(a0) * r0, y0, tz + Math.sin(a0) * r0), d = d0;
+      for (let s = 1; s <= segs; s++) {
+        const f = s / segs, a = a0 + Math.sin(s * 1.7 + a0 * 3) * 0.16, rr = r0 + (reach - r0) * f;
+        const x = tx + Math.cos(a) * rr, z = tz + Math.sin(a) * rr;
+        const y = gAt(x, z) - 0.12 + (y0 - gAt(x, z)) * (1 - f) * (1 - f) * 0.85;
+        const q = new Vector3(x, y, z), dn = Math.max(0.16, d * (0.58 + 0.08 * Math.sin(s * 2.3)));
+        limb(k, p, q, d, dn, 6);
+        if (s < segs) blob('barkDeep', q.x, q.y, q.z, dn * 0.62, 0.8, 0);
+        p = q; d = dn;
+      }
+      blob('barkMoss', p.x, p.y + 0.05, p.z, 0.55, 0.35, 0);
+    };
     for (let i = 0; i < 8; i++) {
       const a = (i + 0.5) * (Math.PI / 4), ca = Math.cos(a), sa = Math.sin(a);
       const ox = tx + ca * 7.2, oz = tz + sa * 7.2;
       if (near(ox, oz, c.sunpool.x, c.sunpool.z, c.sunpool.r + 3)) continue;
-      limb('bark', new Vector3(tx + ca * 2.2, g0 + 2.6, tz + sa * 2.2), new Vector3(ox, gAt(ox, oz) - 0.15, oz), 1.5, 0.45, 6);
-      limb('barkDeep', new Vector3(tx + ca * 2.6, g0 + 1.2, tz + sa * 2.6), new Vector3(tx + Math.cos(a + 0.25) * 5.2, gAt(tx + Math.cos(a + 0.25) * 5.2, tz + Math.sin(a + 0.25) * 5.2) - 0.1, tz + Math.sin(a + 0.25) * 5.2), 0.9, 0.3, 6);
+      root(a, 2.2, g0 + 2.4, 7.4, 1.25, 4, 'bark');
+      root(a + 0.27, 2.5, g0 + 1.1, 5.4, 0.75, 3, 'barkDeep');
+      blob('barkMoss', tx + ca * 2.9, g0 + 0.25, tz + sa * 2.9, 0.9, 0.4, 0);
     }
     // fluted, slightly twisting bark ribs wrapping the square trunk silhouette (rounds it into a tree)
     for (let i = 0; i < 12; i++) {
@@ -108,6 +123,13 @@ export function buildVillageNature(scene: Scene, c: NatureCtx): Mesh[] {
       const a = Math.PI * (0.55 + R() * 0.9), rr2 = 3 + R() * 6;
       const p = new Vector3(tx + Math.cos(a) * rr2, top.y + 5 + R() * 6, tz + Math.sin(a) * rr2), rr = 2.6 + R() * 1.8;
       if (clearOfSightlines(p, rr)) blob(L[k % 3], p.x, p.y, p.z, rr, 0.7);
+    }
+    // deep-forest under-canopy: darker, denser clusters layered beneath the bright crown (seal + temple sightlines kept clear)
+    const clearOfSeals = (p: Vector3, r: number) => !c.seals.some(([sx, sz]) => Math.hypot(p.x - sx, p.z - sz) < r + 2.5);
+    for (let k = 0; k < 16; k++) {
+      const a = k * 2.399 + 0.4, rr2 = 4 + R() * 6;
+      const p = new Vector3(tx + Math.cos(a) * rr2, top.y + 1.5 + R() * 5, tz + Math.sin(a) * rr2), rr = 2.0 + R() * 1.6;
+      if (clearOfSightlines(p, rr) && clearOfSeals(p, rr)) blob(k % 3 ? 'leafDeep' : 'leafB', p.x, p.y, p.z, rr, 0.68);
     }
     // walkway dressing on every terrace: plank decking, brackets, outer posts + rope rail, vine sprigs
     for (const t of terraces) {
@@ -189,11 +211,11 @@ export function buildVillageNature(scene: Scene, c: NatureCtx): Mesh[] {
     if (R() < 0.3 && ((z > 66 && z < 92) || z < 34 || (z > 262 && z < 320))) flowers.push(m); else tufts.push(m);
   }
   const out: Mesh[] = [];
-  const mat = (k: string) => { const [hex, e] = PAL[k] ?? ['#ff00ff', 0.3]; const m = new StandardMaterial('VillageNature_' + k, scene); const col = Color3.FromHexString(hex); m.diffuseColor = col.scale(0.8); m.emissiveColor = col.scale(e); m.specularColor = Color3.Black(); return m; };
+  const mat = (k: string) => { const [hex, e] = PAL[k] ?? ['#ff00ff', 0.3]; const m = new StandardMaterial('VillageNature_' + k, scene); const col = Color3.FromHexString(hex); m.diffuseColor = col.scale(k.startsWith('bark') ? 0.55 : 0.8); /* weathered walnut bark stays dark in full sun */ m.emissiveColor = col.scale(e); m.specularColor = Color3.Black(); return m; };
   const tuft = MeshBuilder.CreateCylinder('VillageNature_tufts', { diameterTop: 0.05, diameterBottom: 0.55, height: 0.26, tessellation: 5 }, scene);
-  tuft.material = mat('moss'); tuft.isPickable = false; tuft.receiveShadows = true; tuft.thinInstanceAdd(tufts); out.push(tuft);
+  tuft.material = mat('moss'); tuft.isPickable = false; tuft.receiveShadows = true; tuft.thinInstanceAdd(tufts); tuft.freezeWorldMatrix(); out.push(tuft);
   const fl = MeshBuilder.CreateIcoSphere('VillageNature_flowers', { radius: 0.11, subdivisions: 0, flat: true }, scene);
-  const fm = mat('blossom'); fm.emissiveColor = new Color3(0.5, 0.42, 0.3); fl.material = fm; fl.isPickable = false; fl.receiveShadows = true; fl.thinInstanceAdd(flowers); out.push(fl);
+  const fm = mat('blossom'); fm.emissiveColor = new Color3(0.5, 0.42, 0.3); fl.material = fm; fl.isPickable = false; fl.receiveShadows = true; fl.thinInstanceAdd(flowers); fl.freezeWorldMatrix(); out.push(fl);
 
   for (const [k, ms] of Object.entries(bins)) {
     const merged = Mesh.MergeMeshes(ms, true, true);
