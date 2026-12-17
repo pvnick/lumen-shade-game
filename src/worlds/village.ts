@@ -98,6 +98,15 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
       return b;
     };
     for (const ld of L.lamps) K.lamp(OX + ld.x, gAt(ld.x, ld.z) + (ld.up ?? 0), OZ + ld.z, ld.kind, ld.name);
+    // sunpools: non-lamp rest points that save Foto's place (no light, no ring, not in w.lamps; main.ts + solver checkpoints)
+    w.restPoints = (L.restPoints ?? []).map((rp) => {
+      const y = gAt(rp.x, rp.z) + (rp.up ?? 0);
+      const disc = MeshBuilder.CreateDisc('Sunpool_' + rp.name, { radius: rp.r, tessellation: 40 }, scene);
+      disc.rotation.x = Math.PI / 2; disc.position.set(OX + rp.x, y + 0.04, OZ + rp.z); disc.isPickable = false;
+      const dm = new StandardMaterial('Sunpool_mat_' + rp.name, scene);
+      dm.disableLighting = true; dm.emissiveColor = new Color3(1.0, 0.86, 0.52); dm.alpha = 0.32; disc.material = dm;
+      return { name: rp.name, pos: disc.position.clone(), r: rp.r, respawn: rp.respawn ?? ([0, 0] as Vec2Tuple), rest: true };
+    });
     w.goal = { x: OX + L.goal.x, y: gAt(L.goal.x, L.goal.z) + (L.goal.up ?? 0), z: OZ + L.goal.z, r: L.goal.r };
     for (const b of L.colBoxes) K.colBox(OX + b.x, gAt(b.x, b.z) + (b.y || 0), OZ + b.z, b.w, b.h, b.d, b.yaw, { occlude: b.occlude, surface: b.surface });
     // greybox buildings: walls + a thatch cap (solid; they cast shade like any building)

@@ -33,7 +33,9 @@ P6_C = (0, 343)
 P6_W = 4.6
 P6_STEPS = [(round(P6_C[0] + 6 * _m.sin(-_m.pi / 4 * i), 2), round(P6_C[1] - 6 * _m.cos(_m.pi / 4 * i), 2), round(1.2 * (i + 1), 2)) for i in range(8)]
 P6_CROWN = P6_STEPS[-1]
-P6B = (2.6, 351.4, 16.0, 10.5)  # great bough: centre x, z, height y, size (its shade falls south of it)
+P6_TRUNK_H = 9.0  # the trunk stays below the crown deck (9.6) so it can never shade the crown's lamp ring
+P6_POOL = (16.0, 332.5)  # r23: moved 6 m east off the trunk's sun shadow (0 shaded ring samples); the sunpool east of the trunk's foot (a rest point, not a lamp); the Canopy Gate is in view from it
+P6B = (1.5, 352.5, 13.0, 9.0)  # great bough: centre x, z, height y, size (its shade falls south of it)
 P6_GATE = (7.25, 340.9, P6_STEPS[6][2])  # gate line between terrace 7 and the crown: lx, lz, deck height
 # lamps: Courtyard (meadow) + the village's lit lamps (rest/rekindle points). The Hush Lamp is NOT a lamp (dressing only).
 v['lamps'] = [l for l in L1['lamps'] if l['z'] < MEADOW_Z] + [
@@ -43,6 +45,7 @@ v['lamps'] = [l for l in L1['lamps'] if l['z'] < MEADOW_Z] + [
   {'x': 0, 'z': 205, 'kind': 'post', 'name': 'Row Lamp'},
   {'x': 0, 'z': 268, 'kind': 'post', 'name': 'Root Lamp'},
   {'x': P6_CROWN[0], 'z': P6_CROWN[1], 'up': P6_CROWN[2], 'kind': 'shrine', 'name': 'Canopy Crown', 'goal': True}]
+v['restPoints'] = [{'name': 'Sunpool of the Great Tree', 'x': P6_POOL[0], 'z': P6_POOL[1], 'r': 1.8}]
 v['goal'] = {'x': P6_CROWN[0], 'z': P6_CROWN[1], 'up': P6_CROWN[2], 'r': 2.0}
 v['colBoxes'] = [b for b in L1['colBoxes'] if b['z'] < MEADOW_Z]
 # greybox buildings: solid ground-snapped boxes (thatched cottages, greenhouse, market stalls, bell tower, mill, tree trunk)
@@ -54,7 +57,7 @@ v['groundBoxes'] = [
   # Weaver's Row: a 6 m lane between the tall east row-houses and the low west orchard wall. The east row shades the
   # lane while the sun is in the east; Foto waits at the Row Lamp for the sun to swing over (rushing it goes dark).
   B('rowHousesE', 16.5, 238, 27, 14, 48), B('orchardWallW', -16.5, 238, 27, 3.2, 48),
-  B('greatTreeTrunk', P6_C[0], P6_C[1], 5, 16, 5, 'grass')] + [B('rootTerrace%d' % (i + 1), x, z, P6_W, up, P6_W, 'grass') for i, (x, z, up) in enumerate(P6_STEPS)]
+  B('greatTreeTrunk', P6_C[0], P6_C[1], 5, P6_TRUNK_H, 5, 'grass')] + [B('rootTerrace%d' % (i + 1), x, z, P6_W, up, P6_W, 'grass') for i, (x, z, up) in enumerate(P6_STEPS)]
 # P2: the greenhouse is glass: it passes sun (no occlusion), so its mirror catches the light behind the panes
 for g in v['groundBoxes']:
   if g['id'] == 'greenhouse': g['occlude'] = False
@@ -115,10 +118,10 @@ v['movers'].append(org)
 P6_BOUGH = (P6B[0], P6B[1], P6B[2])
 _t7y = 1.6 + P6_STEPS[6][2]  # terrace 7 deck (terrain ~1.6 m at the tree)
 v['movers'].append({'id': 'canopyGate', 'motion': {'type': 'keys', 'period': 1, 'unit': 'f', 'mode': 'clamp',
-  'trigger': {'allSw': [7, 8], 'on': 1, 'rest': 0}, 'keys': [{'at': 0, 'p': [P6_GATE[0], _t7y + 1.3, P6_GATE[1]]}, {'at': 1, 'p': [P6_GATE[0], P6B[2] - 0.5, P6_GATE[1]]}]},
+  'trigger': {'allSw': [7, 8], 'on': 1, 'rest': 0}, 'keys': [{'at': 0, 'p': [P6_GATE[0], _t7y + 1.3, P6_GATE[1]]}, {'at': 1, 'p': [P6_GATE[0], -40, P6_GATE[1]]}]},
   'target': {'kind': 'wall', 'size': [11.0, 2.6, 0.5], 'occlude': False, 'color': 0x5E8A4A}})
 v['movers'].append({'id': 'greatBough', 'motion': {'type': 'keys', 'period': 1, 'unit': 'f', 'mode': 'clamp',
-  'trigger': {'allSw': [7, 8], 'on': 1, 'rest': 0}, 'keys': [{'at': 0, 'p': [P6B[0], P6B[2], P6B[1]]}, {'at': 1, 'p': [P6B[0] + 16, P6B[2], P6B[1]]}]},
+  'trigger': {'allSw': [7, 8], 'on': 1, 'rest': 0}, 'keys': [{'at': 0, 'p': [P6B[0], P6B[2], P6B[1]]}, {'at': 1, 'p': [P6B[0], -40, P6B[1]]}]},
   'target': {'kind': 'wall', 'size': [P6B[3], 0.5, P6B[3]], 'occlude': True, 'color': 0x6E9A5A}})
 v['switches'] = [L1['switches'][0], {'sw': 1, 'name': 'Bell-Tower Beam (Root Door)'}, {'sw': 2, 'name': 'Market Awning Pulley'}, {'sw': 3, 'name': 'Market Gate Latch'}, {'sw': 4, 'name': 'Greenhouse Mirror'}, {'sw': 5, 'name': 'West Orchard Seal'}, {'sw': 6, 'name': 'East Orchard Seal'}, {'sw': 7, 'name': 'Low Bough Seal'}, {'sw': 8, 'name': 'High Bough Seal'}]
 t1 = copy.deepcopy(L1['trials'][0])
@@ -180,9 +183,9 @@ tc = {'id': 'trial_canopy_seals', 'trialNum': 6, 'name': 'The Great Bough', 'log
       'gate': {'id': 'canopyGate', 'trialNum': 6, 'name': 'Canopy Gate', 'lx': P6_GATE[0] - 1.6, 'lz': P6_GATE[1], 'up': P6_GATE[2], 'width': 3.6, 'height': 2.8,
                'orbs': [{'id': 'bough_seal_low', 'polarity': 'sun', 'swIdx': 7}, {'id': 'bough_seal_high', 'polarity': 'sun', 'swIdx': 8}]},
       'sunSeals': [{'id': 'bough_seal_low', 'name': 'Low Bough Seal', 'swIdx': 7, 'lx': P6_STEPS[2][0], 'lz': P6_STEPS[2][1], 'up': P6_STEPS[2][2], 'chargeSec': SEAL_CHARGE,
-                    'conduitPoints': [[P6_STEPS[2][0] + 1.6, P6_STEPS[2][1]], [-2.75, 343.0], [-2.75, 345.6], [-1.5, 346.5]], 'conduitUp': [P6_STEPS[2][2], P6_STEPS[2][2], 13.6, 14.2]},
+                    'conduitPoints': [[P6_STEPS[2][0] + 1.6, P6_STEPS[2][1]], [-2.75, 343.0], [-2.75, 345.6], [-1.5, 346.5]], 'conduitUp': [P6_STEPS[2][2], P6_STEPS[2][2], 9.2, 12.0]},
                    {'id': 'bough_seal_high', 'name': 'High Bough Seal', 'swIdx': 8, 'lx': P6_STEPS[3][0], 'lz': P6_STEPS[3][1], 'up': P6_STEPS[3][2], 'chargeSec': SEAL_CHARGE,
-                    'conduitPoints': [[P6_STEPS[3][0] + 1.2, P6_STEPS[3][1] - 0.9], [-2.8, 346.2], [-2.2, 346.0], [-0.8, 346.7]], 'conduitUp': [P6_STEPS[3][2], P6_STEPS[3][2] + 0.2, 13.8, 14.2]}]}
+                    'conduitPoints': [[P6_STEPS[3][0] + 1.2, P6_STEPS[3][1] - 0.9], [-2.8, 346.2], [-2.2, 346.0], [-0.8, 347.5]], 'conduitUp': [P6_STEPS[3][2], P6_STEPS[3][2] + 0.2, 9.2, 12.0]}]}
 v['trials'] = [t1, tr, tm, tg, to, tc]
 n = L1['navigation']
 anch = [a for a in n['anchors'] if a['at'][1] < MEADOW_Z + 8 and a['name'] != 'cairn']
@@ -202,8 +205,8 @@ anch += [{'name': 'seal_w', 'at': list(P5S[0]), 'act': {'sw': 5, 'kind': 'set', 
 anch += [{'name': 'climb_base', 'at': [P6_C[0], round(P6_STEPS[0][1] - P6_W / 2 - 1.6, 2)]}]
 anch += [{'name': 'terrace%d' % (i + 1), 'at': [x, z], 'up': up} for i, (x, z, up) in enumerate(P6_STEPS[:-1])]
 for a in anch:
-  if a['name'] == 'terrace3': a['act'] = {'sw': 7, 'kind': 'set', 'v': 1, 'label': 'Charge the low bough seal in the sun', 'dur': SEAL_CHARGE, 'needsSun': True}
-  if a['name'] == 'terrace4': a['act'] = {'sw': 8, 'kind': 'set', 'v': 1, 'label': 'Charge the high bough seal in the sun', 'dur': SEAL_CHARGE, 'needsSun': True}
+  if a['name'] == 'terrace3': a['act'] = {'sw': 7, 'kind': 'set', 'v': 1, 'label': 'Charge the low bough seal in the early sun', 'dur': SEAL_CHARGE, 'needsSun': True}
+  if a['name'] == 'terrace4': a['act'] = {'sw': 8, 'kind': 'set', 'v': 1, 'label': 'Charge the high bough seal when the late sun reaches it', 'dur': SEAL_CHARGE, 'needsSun': True}
 lat = dict(n['lattice']); lat.update({'x': [-28, 28], 'z': [8, 350]})
 blk = [b for b in n['blockers'] if b['from'][1] < MEADOW_Z and 'cairn' not in b['note']]
 blk.append({'from': [-31, 279.5], 'to': [31, 279.5], 'radius': 0.9, 'note': 'root door line'})
@@ -242,7 +245,15 @@ v['gateBarrier'] = dict(L1['gateBarrier']); v['gateBarrier']['halfWidth'] = 31
 v['rooms'] = [{'id': 'village', 'rect': [-32, 0, 32, 356], 'role': 'default', 'counterSunMode': 'full'}]
 v['events'] = []; v['triggers'] = []
 v['dressing'] = {'spawn': L1['dressing']['spawn'], 'lamps': [], 'acts': [], 'walls': [], 'zones': [], 'rooms': [], 'waterEdges': []}
+# Sunpool night light: a safe light pool (no shader light, the 8-light cap stays full) over the sunpool's 4.5 m ring, so a
+# Foto who rekindles there at nightfall is held in light until the sun returns (p4d: 8 locks, sunpool -> crown at t0 160 s).
+# The pool's own disc is its visual; the climb above stays lampless.
+v['movers'].append({'id': 'sunpoolGlow', 'motion': {'type': 'keys', 'period': 1, 'unit': 'f', 'mode': 'clamp',
+  'keys': [{'at': 0, 'p': [P6_POOL[0], 0.2, P6_POOL[1]]}, {'at': 1, 'p': [P6_POOL[0], 0.2, P6_POOL[1]]}]},
+  'target': {'kind': 'light', 'r': 4.75, 'value': 0.8, 'safe': True, 'rate': 40, 'visual': False}})
 os.makedirs(os.path.join(root, 'levels/village'), exist_ok=True)
 json.dump(v, open(os.path.join(root, 'levels/village/level.json'), 'w'), indent=1)
+
+
 json.dump(heights, open(os.path.join(root, 'levels/village/heights.json'), 'w'), separators=(',', ':'))
 print('village: nZ', nZ, 'lamps', len(v['lamps']), 'boxes', len(v['groundBoxes']), 'anchors', len(anch))

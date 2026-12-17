@@ -3514,6 +3514,16 @@ function update(dt: number): void {
     } else if (baseDrainRate > 0) {
       meter -= baseDrainRate * effSimDt;
     }
+    // sandbox sunpools (w.restPoints; Level 1 has none): stepping into one saves Foto's place, nothing else
+    if (!lampNear && W.restPoints && W.restPoints.length) {
+      for (const rp of W.restPoints) {
+        if (checkpoint === rp) continue;
+        if (Math.hypot(P.pos.x - rp.pos.x, P.pos.z - rp.pos.z) < rp.r && Math.abs(P.pos.y - rp.pos.y) < 2) {
+          checkpoint = rp as LampEntry;
+          flashHint(rp.name + ': Foto will rekindle here. Its warm water holds him in light through the night.', 3.5);
+        }
+      }
+    }
 
     if (burnShieldT > 0) burnShieldT = Math.max(0, burnShieldT - effSimDt);
     if (lampFlareT > 0) lampFlareT = Math.max(0, lampFlareT - dt);

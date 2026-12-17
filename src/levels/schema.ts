@@ -101,6 +101,8 @@ const PathMotion = z
 const MoverTarget = z.union([
   z.object({ kind: z.literal('wall'), size: V3, occlude: z.boolean().optional(), color: int.optional() }).strict(),
   z.object({ kind: z.literal('cloud'), r: num, sy: num, t: num, puffs: int }).strict(),
+  /** sandbox levels: a safe light pool (no shader light; src/v7/movers.ts kind 'light'), e.g. the village sunpool's night glow */
+  z.object({ kind: z.literal('light'), r: num.positive(), value: num.optional(), safe: z.boolean().optional(), rate: num.optional(), visual: z.boolean().optional() }).strict(),
 ]);
 const Mover = z
   .object({
@@ -340,6 +342,8 @@ export const LevelSchema = z
     bounds: z.object({ walkable: z.array(V2).min(3), lips: num }).strict(),
     startLamp: StartLamp,
     lamps: z.array(Lamp),
+    /** sandbox levels: non-lamp rest points (sunpools) that save Foto's place; no light, no ring, not counted as lamps */
+    restPoints: z.array(z.object({ name: z.string().min(1), x: num, z: num, up: num.min(0).optional(), r: num.positive(), respawn: V2.optional() }).strict()).optional(),
     goal: z.object({ x: num, z: num, up: num.min(0).optional(), r: num.positive() }).strict(),
     colBoxes: z.array(ColBox),
     groundBoxes: z.array(GroundBox),

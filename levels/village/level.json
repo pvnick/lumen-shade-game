@@ -365,7 +365,7 @@
    "x": 0,
    "z": 343,
    "w": 5,
-   "h": 16,
+   "h": 9.0,
    "d": 5,
    "yaw": 0,
    "occlude": true,
@@ -959,7 +959,7 @@
       "at": 1,
       "p": [
        7.25,
-       15.5,
+       -40,
        340.9
       ]
      }
@@ -995,17 +995,17 @@
      {
       "at": 0,
       "p": [
-       2.6,
-       16.0,
-       351.4
+       1.5,
+       13.0,
+       352.5
       ]
      },
      {
       "at": 1,
       "p": [
-       18.6,
-       16.0,
-       351.4
+       1.5,
+       -40,
+       352.5
       ]
      }
     ]
@@ -1013,12 +1013,47 @@
    "target": {
     "kind": "wall",
     "size": [
-     10.5,
+     9.0,
      0.5,
-     10.5
+     9.0
     ],
     "occlude": true,
     "color": 7248474
+   }
+  },
+  {
+   "id": "sunpoolGlow",
+   "motion": {
+    "type": "keys",
+    "period": 1,
+    "unit": "f",
+    "mode": "clamp",
+    "keys": [
+     {
+      "at": 0,
+      "p": [
+       16.0,
+       0.2,
+       332.5
+      ]
+     },
+     {
+      "at": 1,
+      "p": [
+       16.0,
+       0.2,
+       332.5
+      ]
+     }
+    ]
+   },
+   "target": {
+    "kind": "light",
+    "r": 4.75,
+    "value": 0.8,
+    "safe": true,
+    "rate": 40,
+    "visual": false
    }
   }
  ],
@@ -1284,7 +1319,7 @@
      "sw": 7,
      "kind": "set",
      "v": 1,
-     "label": "Charge the low bough seal in the sun",
+     "label": "Charge the low bough seal in the early sun",
      "dur": 1.2,
      "needsSun": true
     }
@@ -1300,7 +1335,7 @@
      "sw": 8,
      "kind": "set",
      "v": 1,
-     "label": "Charge the high bough seal in the sun",
+     "label": "Charge the high bough seal when the late sun reaches it",
      "dur": 1.2,
      "needsSun": true
     }
@@ -2448,8 +2483,8 @@
      "conduitUp": [
       3.6,
       3.6,
-      13.6,
-      14.2
+      9.2,
+      12.0
      ]
     },
     {
@@ -2475,14 +2510,14 @@
       ],
       [
        -0.8,
-       346.7
+       347.5
       ]
      ],
      "conduitUp": [
       4.8,
       5.0,
-      13.8,
-      14.2
+      9.2,
+      12.0
      ]
     }
    ]
@@ -2593,5 +2628,13 @@
   "zones": [],
   "rooms": [],
   "waterEdges": []
- }
+ },
+ "restPoints": [
+  {
+   "name": "Sunpool of the Great Tree",
+   "x": 16.0,
+   "z": 332.5,
+   "r": 1.8
+  }
+ ]
 }
