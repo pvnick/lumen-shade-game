@@ -314,11 +314,15 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
         const pv = p.getVerticesData('position')!, ph = cr() * 9;
         for (let j = 0; j < pv.length; j += 3) { const f = 1 + 0.12 * Math.sin(pv[j] / rr * 3 + ph) * Math.sin(pv[j + 1] / rr * 2.6 + ph) * Math.sin(pv[j + 2] / rr * 3.2 + ph); pv[j] *= f; pv[j + 1] *= f; pv[j + 2] *= f; }
         const pn: number[] = []; for (let j = 0; j < pv.length; j += 3) { const l = Math.hypot(pv[j], pv[j + 1], pv[j + 2]) || 1; pn.push(pv[j] / l, pv[j + 1] / l, pv[j + 2] / l); } // soft radial normals (icosphere corners are unshared) p.setVerticesData('position', pv); p.setVerticesData('normal', pn);
+        { const pc: number[] = [], up = Math.min(1, Math.max(0, (h + 6) / 12)); // puff height in the crown -> warmer, lighter
+          for (let j = 0; j < pv.length; j += 3) { const ny = pn[j + 1], tt = Math.min(1, Math.max(0, 0.5 + 0.45 * ny + 0.35 * (up - 0.5))), jit = 0.94 + 0.12 * cr();
+            pc.push((0.13 + 0.42 * tt * tt) * jit, (0.3 + 0.36 * tt) * jit, (0.15 + 0.03 * tt) * jit, 1); }
+          p.setVerticesData('color', pc); }
         p.position.set(OX + px0, cy + h, OZ + pz0); p.scaling.y = 0.7; p.rotation.y = cr() * 6.28;
         puffs.push(p);
       }
       const canopy = Mesh.MergeMeshes(puffs, true, true);
-      if (canopy) { canopy.name = 'GreatTree_Canopy'; canopy.material = mTree; canopy.isPickable = false; canopy.receiveShadows = false; /* no self-shadow acne on the big leaf masses; it still casts */ canopy.freezeWorldMatrix(); }
+      if (canopy) { canopy.name = 'GreatTree_Canopy'; { const cm = new StandardMaterial('GreatTree_CanopyMat', scene); cm.diffuseColor = new Color3(0.95, 0.95, 0.85); cm.specularColor = Color3.Black(); cm.emissiveColor = new Color3(0.05, 0.11, 0.06); canopy.material = cm; canopy.useVertexColors = true; } canopy.isPickable = false; canopy.receiveShadows = false; /* no self-shadow acne on the big leaf masses; it still casts */ canopy.freezeWorldMatrix(); }
     }
     // Phase C: scattered village trees are Level 1's sculpted oaks (2 instanced draw calls) around the unchanged trunk colliders
     const trees: [number, number][] = [[18, 60], [22, 84], [-24, 140], [24, 160], [-22, 180], [-14, 268], [16, 270]];
@@ -434,6 +438,7 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
   apply() {},
   tick(w: WorldInstance, K: EngineKit, dt: number, t: number) {
     if (!w._villageClouds && w.v7 && w.v7.movers) { w._villageClouds = true; sculptVillageClouds(K, w); }
+    try { villageShadowFill(K, w, t); } catch (e) { (w as any)._fillT = 1e9; (w as any)._boughDressed = true; console.warn('village fill', e); } // never let dressing stall the loop
     if (w._gateBarriers) {
       for (const gb of w._gateBarriers) {
         const isOpen = gb.open(w.sw || []);
@@ -527,5 +532,79 @@ function sculptVillageClouds(K: EngineKit, w: WorldInstance): void {
     cm.emissiveColor = old?.emissiveColor ? old.emissiveColor.clone().add(new Color3(0.12, 0.12, 0.13)) : new Color3(0.55, 0.57, 0.62);
     cm.emissiveIntensity = Math.max(0.35, old?.emissiveIntensity ?? 0.35);
     im.material = cm;
+  }
+}
+
+// Phase C.2: bounced shadow-side fill so backlit bark, stone walls and foliage never read as pitch-black. Only the materials
+// of vertical/organic pieces are lifted; ground, cobble, flagstone, lanes, water, sky, lamps and Foto are excluded, so the
+// crisp dark Phase A ground shadows are untouched. Runs every ~1 s so late-loading GLB oaks/bushes are caught too.
+const GROUNDISH = /ground|terrain|cobble|flag|lane|path|road|grass|meadow|turf|sunpool|water|sky|cloud|foto|lamp|glow|ring|halo|ripple|refl|hush|shadow|decal|lantern|window|seal/i;
+function villageShadowFill(K: EngineKit, w: WorldInstance, t: number): void {
+  const s = K.scene, ww = w as any;
+  const hemi = s.getLightByName('hemi') as any;
+  if (hemi && hemi.groundColor) hemi.groundColor.set(0.34, 0.29, 0.22); // warm ground bounce reaches walls/undersides, never up-facing ground
+  // gentle golden shimmer on the sunpool water (no light, so the 8-light cap holds)
+  const sh = 0.5 + 0.5 * Math.sin(t * 1.7) * Math.sin(t * 0.63 + 1.1);
+  for (const m of s.materials) if (/^Sunpool(Refl|Water|Glow)_mat_/.test(m.name)) { const sm = m as StandardMaterial; const base: Color3 = (sm as any)._spBase ??= sm.emissiveColor.clone(); const k = 0.9 + 0.22 * sh; sm.emissiveColor.set(Math.min(1.25, base.r * k * 1.04), Math.min(1.2, base.g * k * 0.95), Math.min(1, base.b * k * 0.72)); } // warm golden-amber water glow
+  if (ww._fillT !== undefined && t - ww._fillT < 1) return; ww._fillT = t;
+  const done: Set<any> = ww._fillDone ??= new Set();
+  const lift = (c: Color3 | undefined, f: Color3) => { if (!c) return; c.r = Math.max(c.r, f.r); c.g = Math.max(c.g, f.g); c.b = Math.max(c.b, f.b); };
+  const BARK = new Color3(0.24, 0.15, 0.08), STONE = new Color3(0.17, 0.18, 0.21), LEAF = new Color3(0.05, 0.14, 0.08);
+  for (const m of s.meshes) {
+    const mat = m.material as any; if (!mat || done.has(mat)) continue;
+    const id = m.name + ' ' + mat.name; if (GROUNDISH.test(id)) continue;
+    const cls = /bark|trunk|terrace|root|bough|timber|beam|plank|wood|fence|post/i.test(id) ? BARK
+      : /leaf|leaves|tree|canopy|cypress|orchard|hedge|bush|flower|moss|vine|ivy/i.test(id) ? LEAF
+      : /wall|stone|rock|slate|plaster|house|cottage|tower|chimney|arch|pillar|well|retain|kerb|mill|church|bell/i.test(id) ? STONE : null;
+    done.add(mat); if (!cls) continue;
+    if (mat instanceof PBRMaterial) { mat.metallicF0Factor = 0; mat.specularIntensity = 0; lift(mat.emissiveColor, cls.scale(cls === LEAF ? 1.3 : 1)); if (cls === LEAF) mat.albedoColor = mat.albedoColor.multiply(new Color3(0.95, 1.05, 0.85)); }
+    else if (mat instanceof StandardMaterial) { mat.specularColor = Color3.Black(); lift(mat.emissiveColor, cls); }
+  }
+  // floating shade gates (gameplay movers) read as hanging ivy curtains instead of bare mossy panels (visual only)
+  if (!ww._gatesDressed) { ww._gatesDressed = true;
+    for (const gn of ['mover_canopyGate', 'mover_orchardGate']) {
+      const g = s.getMeshByName(gn) as Mesh | null; if (!g || !g.getTotalVertices()) continue;
+      g.computeWorldMatrix(true); const bi = g.getBoundingInfo().boundingBox, ex = bi.extendSize, sc = g.scaling;
+      const hx = ex.x * Math.abs(sc.x), hy = ex.y * Math.abs(sc.y), hz = ex.z * Math.abs(sc.z), wide = hx >= hz;
+      const parts: Mesh[] = []; let sd = gn.length * 97; const rr = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
+      const len = wide ? hx : hz, n = Math.max(4, Math.round(len * 1.6));
+      for (let i = 0; i < n; i++) for (let row = 0; row < 2; row++) {
+        const pr = hy * (0.75 + 0.3 * rr()), u = -len + (2 * len) * (i + 0.5) / n + (rr() - 0.5) * 0.4, yy = (row ? 0.45 : -0.35) * hy + (rr() - 0.5) * 0.3;
+        const q = MeshBuilder.CreateIcoSphere(gn + 'Puff' + i + '_' + row, { radius: pr, subdivisions: 3, flat: false, updatable: true }, s);
+        const pv = q.getVerticesData('position')!, pc: number[] = [];
+        for (let j = 0; j < pv.length; j += 3) { const tt = Math.min(1, Math.max(0, 0.5 + 0.5 * pv[j + 1] / pr)); pc.push(0.12 + 0.3 * tt * tt, 0.28 + 0.3 * tt, 0.13 + 0.03 * tt, 1); }
+        q.setVerticesData('color', pc); q.position.set(wide ? u : 0, yy, wide ? 0 : u); if (wide) q.scaling.z = 0.55; else q.scaling.x = 0.55; parts.push(q);
+      }
+      const mg = Mesh.MergeMeshes(parts, true, true); if (!mg) continue;
+      mg.scaling.set(1 / (sc.x || 1), 1 / (sc.y || 1), 1 / (sc.z || 1));
+      const gm = new StandardMaterial(gn + '_IvyMat', s); gm.diffuseColor = new Color3(0.95, 0.95, 0.85); gm.specularColor = Color3.Black(); gm.emissiveColor = new Color3(0.05, 0.11, 0.06);
+      mg.name = gn + '_Ivy'; mg.material = gm; mg.useVertexColors = true; mg.isPickable = false; mg.receiveShadows = false; mg.parent = g; mg.position.copyFrom(bi.center);
+    }
+  }
+  // the greatBough shade slab (a gameplay mover) reads as a leafy swaying bough: foliage puffs ride on it (visual only, no casters)
+  if (!ww._boughDressed) {
+    const slab = s.meshes.find((m) => /greatBough/i.test(m.name) && m.getTotalVertices() > 0) as Mesh | undefined;
+    if (slab) {
+      ww._boughDressed = true;
+      const parts: Mesh[] = []; let sd = 11; const rr = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
+      for (let i = 0; i < 9; i++) {
+        const a = i * 2.4, d = 1.2 + 2.4 * rr(), pr = 1.5 + rr() * 1.1;
+        const p = MeshBuilder.CreateIcoSphere('GBPuff' + i, { radius: pr, subdivisions: 3, flat: false, updatable: true }, s);
+        const pv = p.getVerticesData('position')!, pn: number[] = [], pc: number[] = [], ph = rr() * 9;
+        for (let j = 0; j < pv.length; j += 3) { const f = 1 + 0.13 * Math.sin(pv[j] / pr * 3 + ph) * Math.sin(pv[j + 1] / pr * 2.6 + ph) * Math.sin(pv[j + 2] / pr * 3.2 + ph); pv[j] *= f; pv[j + 1] *= f; pv[j + 2] *= f;
+          const l = Math.hypot(pv[j], pv[j + 1], pv[j + 2]) || 1, ny = pv[j + 1] / l, tt = 0.5 + 0.45 * ny; pn.push(pv[j] / l, ny, pv[j + 2] / l); pc.push(0.13 + 0.4 * tt * tt, 0.3 + 0.35 * tt, 0.15, 1); }
+        p.setVerticesData('position', pv); p.setVerticesData('normal', pn); p.setVerticesData('color', pc);
+        p.position.set(Math.cos(a) * d, 0.35 + rr() * 0.4, Math.sin(a) * d); p.scaling.y = 0.55; parts.push(p);
+      }
+      const br = MeshBuilder.CreateCylinder('GBBranch', { diameterTop: 0.35, diameterBottom: 0.7, height: 8.5, tessellation: 8 }, s); br.rotation.z = Math.PI / 2; br.position.y = 0.1; { const bc: number[] = []; for (let j = 0; j < br.getTotalVertices(); j++) bc.push(0.3, 0.21, 0.13, 1); br.setVerticesData('color', bc); } parts.push(br);
+      const merged = Mesh.MergeMeshes(parts, true, true);
+      if (merged) {
+        const inv = slab.scaling; merged.scaling.set(1 / (inv.x || 1), 1 / (inv.y || 1), 1 / (inv.z || 1));
+        const bm = new StandardMaterial('GreatBough_LeafMat', s); bm.diffuseColor = new Color3(0.95, 0.95, 0.85); bm.specularColor = Color3.Black(); bm.emissiveColor = new Color3(0.05, 0.11, 0.06);
+        merged.name = 'GreatBough_Leaves'; merged.material = bm; merged.useVertexColors = true; merged.isPickable = false; merged.receiveShadows = false; merged.parent = slab;
+        if (slab.material && (slab.material as any).albedoColor) (slab.material as any).albedoColor = new Color3(0.2, 0.3, 0.16);
+        else if (slab.material && (slab.material as any).diffuseColor) (slab.material as any).diffuseColor = new Color3(0.2, 0.3, 0.16);
+      }
+    }
   }
 }

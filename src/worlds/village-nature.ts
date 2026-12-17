@@ -262,8 +262,9 @@ export function buildVillageNature(scene: Scene, c: NatureCtx): Mesh[] {
       for (let v = 0; v < 5; v++) nor.push(ca * 0.3, 0.92, sa * 0.3);
       idx.push(base, base + 1, base + 2, base + 1, base + 3, base + 2, base + 2, base + 3, base + 4);
     }
-    const vd = new VertexData(); vd.positions = pos; vd.normals = nor; vd.indices = idx; vd.applyToMesh(tuft); }
-  { const tm = mat('grassBlade'); tm.backFaceCulling = false; tuft.material = tm; } tuft.isPickable = false; tuft.receiveShadows = true; tuft.thinInstanceAdd(tufts); tuft.freezeWorldMatrix(); out.push(tuft);
+    const vd = new VertexData(); const col: number[] = []; for (let b = 0; b < 9; b++) { const j = 0.9 + 0.2 * ((b * 5) % 3) / 2; col.push(0.17 * j, 0.36 * j, 0.11 * j, 1, 0.17 * j, 0.36 * j, 0.11 * j, 1, 0.33 * j, 0.55 * j, 0.17 * j, 1, 0.33 * j, 0.55 * j, 0.17 * j, 1, 0.78 * j, 0.68 * j, 0.3 * j, 1); }
+    vd.positions = pos; vd.normals = nor; vd.indices = idx; vd.colors = col; vd.applyToMesh(tuft); }
+  { const tm = mat('grassBlade'); tm.backFaceCulling = false; tm.diffuseColor = new Color3(0.95, 0.95, 0.9); tm.emissiveColor = new Color3(0.07, 0.1, 0.035); tuft.material = tm; tuft.useVertexColors = true; } tuft.isPickable = false; tuft.receiveShadows = true; tuft.thinInstanceAdd(tufts); tuft.freezeWorldMatrix(); out.push(tuft);
   // Phase C: wildflowers in three colours (cream, pink, gold): rounded blooms on short stems, thin instances
   const fsets: Matrix[][] = [[], [], []]; flowers.forEach((m, i) => fsets[i % 3].push(m));
   (['blossom', 'fpink', 'fgold'] as const).forEach((k, i) => {
