@@ -18,6 +18,8 @@ import { buildL1Fence } from './L1/l1-fence.js';
 import { L1_THEME } from './L1/first-light.world.js';
 import { buildVillageArt, type ArtBox } from './village-art.js';
 import { buildVillageNature, type NatureBox } from './village-nature.js';
+import { createVillageTextures } from './village-textures.js';
+import { TriplanarPlugin } from '../engine/triplanar.js';
 
 export { HUSH_LAMP, villageCreatures, creatureRuleViolations, type CreaturePlacement } from '../levels/village-creatures.js';
 import { HUSH_LAMP, villageCreatures } from '../levels/village-creatures.js';
@@ -357,6 +359,7 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
     if (K.addShadowCaster) for (const m of scene.meshes) {
       if (/^(L1FencePost|L1FenceRail)/.test(m.name) || /^VillageNature_(bark|barkDeep|barkMoss|leaf|cypress|orchardLeaf|plank|rock|moss)/.test(m.name)) K.addShadowCaster(m, false);
     }
+    texturizeVillage(K, scene);
 
     w.inter = w.inter || [];
     w._gateCues = [];
@@ -406,3 +409,50 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
     }
   },
 };
+
+// ---------------------------------------------------------------- Phase B: textured ground + architecture
+// Every greybox/art StandardMaterial gets a shared world-space triplanar texture (albedo + derivative bump) and a much
+// lower self-glow, so walls, lanes, roofs and ground read as plaster, cobble, tile, timber and grass and keep the dark
+// Phase A shadows. Shared textures (8 canvas + 4 Level 1 dream maps) and unchanged meshes: no draw-call growth.
+type VTex = ReturnType<typeof createVillageTextures>;
+const vtexCache = new WeakMap<Scene, VTex>();
+function texturizeVillage(K: EngineKit, scene: Scene): void {
+  let T = vtexCache.get(scene);
+  if (!T) { T = createVillageTextures(scene); vtexCache.set(scene, T); }
+  const grass = K.dreamTex('grass'), bark = K.dreamTex('bark'), moss = K.dreamTex('moss_soil'), rock = K.dreamTex('stone');
+  // [name test, texture, metres per tile, bump, mix, neutral tint (null keeps the material colour), emissive scale]
+  const rules: [RegExp, any, number, number, number, [number, number, number] | null, number][] = [
+    [/^VillageGround_mat$/, grass, 6.0, 0.25, 0.5, null, 0.6],
+    [/^VillageNature_cobble$/, T.cobble, 2.4, 1.4, 1, [0.95, 0.92, 0.86], 0.4],
+    [/^(VillageNature_flags|.*[Ff]lag.*_mat|.*[Pp]laza.*_mat)$/, T.flags, 3.0, 1.2, 1, [0.92, 0.92, 0.88], 0.4],
+    [/^VillageGrey_Wall$/, T.plaster, 6.0, 0.5, 1, [1, 0.98, 0.94], 0.55],
+    [/^VillageGrey_Thatch$/, T.tiles, 2.6, 1.2, 1, [0.95, 0.9, 0.86], 0.2],
+    [/^VillageGrey_Trunk$/, bark, 2.0, 1.0, 1, [0.8, 0.75, 0.7], 0.5],
+    [/^VillageGrey_TerraceCap$/, moss, 2.5, 0.9, 1, null, 0.5],
+    [/^VillageArt_(stone|slate)$/, T.masonry, 2.2, 1.2, 1, [0.95, 0.93, 0.9], 0.25],
+    [/^VillageArt_(plaster2|plaster3)$/, T.plaster, 5.2, 0.5, 1, [1, 0.97, 0.93], 0.25],
+    [/^VillageArt_trim$/, T.masonry, 1.6, 0.8, 0.6, null, 0.3],
+    [/^VillageArt_(timber|door|rope)$/, T.planks, 1.4, 1.0, 1, [0.85, 0.8, 0.75], 0.3],
+    [/^VillageArt_(shutter|shutterB)$/, T.planks, 1.2, 1.0, 0.55, null, 0.3],
+    [/^VillageArt_(clothA|clothB)$/, T.cloth, 2.0, 0.4, 1, [1, 1, 1], 0.35],
+    [/^VillageArt_(iron|bronze|glassDark)$/, T.iron, 1.0, 0.6, 0.7, null, 0.4],
+    [/^VillageNature_(bark|barkDeep|barkMoss)$/, bark, 1.6, 1.0, 1, null, 0.6],
+    [/^VillageNature_plank$/, T.planks, 1.2, 1.0, 1, [0.85, 0.8, 0.75], 0.4],
+    [/^VillageNature_rock$/, rock, 1.5, 1.2, 1, null, 0.4],
+    [/^HushLampPost$/, T.iron, 1.0, 0.6, 0.8, null, 0.6],
+    [/^SunpoolStones_mat_/, rock, 0.8, 1.0, 0.8, null, 1],
+    [/^(LaundrySheet|MillSail)/, T.linen, 3.0, 0.3, 1, [1, 0.98, 0.94], 0.9],
+    [/^VillageNature_kerb$/, T.masonry, 1.4, 1.0, 1, [0.9, 0.9, 0.86], 0.4],
+    [/^VillageNature_rope$/, T.planks, 0.8, 0.6, 0.5, null, 0.6],
+    [/^(VillageNature_(hedge|leafA|leafB|leafC|cypress|orchardLeaf)|VillageGrey_Tree)$/, grass, 1.6, 0.8, 0.55, null, 0.6],
+  ];
+  for (const m of scene.materials) {
+    if (!(m instanceof StandardMaterial) || (m as any)._lumenTri) continue;
+    const r = rules.find((x) => x[0].test(m.name));
+    if (!r) continue;
+    const [, tex, metres, bump, mix, tint, eScale] = r;
+    (m as any)._lumenTri = new TriplanarPlugin(m, tex, { scale: 1 / metres, bump, mix });
+    if (tint) m.diffuseColor = new Color3(tint[0], tint[1], tint[2]);
+    m.emissiveColor = m.emissiveColor.scale(eScale);
+  }
+}
