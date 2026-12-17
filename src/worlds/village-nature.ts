@@ -17,13 +17,16 @@ export interface NatureCtx {
   boxes: NatureBox[]; lamps: { x: number; z: number }[]; hush: [number, number];
   sunpool: { x: number; z: number; r: number }; skyTemple?: { x: number; y: number; z: number };
   seals: [number, number][];
+  // Phase C: Level 1's instanced oaks and pink-flowering bushes are placed by the caller from these lists (world coords)
+  oaks?: { x: number; y: number; z: number; yaw?: number; s?: number }[];
+  bushes?: { x: number; y: number; z: number; yaw?: number; s?: number }[];
 }
 
 const PAL: Record<string, [string, number]> = {
   bark: ['#463a30', 0.06], barkDeep: ['#352b23', 0.05], barkMoss: ['#354830', 0.1], leafDeep: ['#3f6b45', 0.2], leafA: ['#86b46e', 0.34], leafB: ['#64975f', 0.3], leafC: ['#a6c983', 0.36],
   cypress: ['#4f7d58', 0.26], orchardLeaf: ['#93b56c', 0.34], fruit: ['#e9b765', 0.42], blossom: ['#f3dcc0', 0.42],
   plank: ['#9b7757', 0.26], rope: ['#c2a87e', 0.32], vine: ['#6f9a58', 0.3], moss: ['#7f9a62', 0.28], rock: ['#a49d90', 0.26],
-  reed: ['#b3bd7c', 0.32], hedge: ['#6c9a5c', 0.28], kerb: ['#b8ab96', 0.3], flagDark: ['#8f877c', 0.22],
+  reed: ['#b3bd7c', 0.32], grassBlade: ['#7fa553', 0.22], fpink: ['#ec93b6', 0.4], fgold: ['#f2cd5c', 0.42], hedge: ['#6c9a5c', 0.28], kerb: ['#b8ab96', 0.3], flagDark: ['#8f877c', 0.22],
 };
 
 // small seeded RNG so the dressing is identical every load (screenshots + Sentinel diffs stay stable)
@@ -36,7 +39,16 @@ export function buildVillageNature(scene: Scene, c: NatureCtx): Mesh[] {
   let n = 0;
   const add = (k: string, m: Mesh) => { (bins[k] ||= []).push(m); return m; };
   const blob = (k: string, x: number, y: number, z: number, r: number, sy = 1, sub = 1) => {
-    const m = MeshBuilder.CreateIcoSphere('vn' + n++, { radius: r, subdivisions: sub, flat: true }, scene);
+    // Phase C: smooth, lumpy foliage/stone puffs instead of faceted low-poly icospheres
+    const m = MeshBuilder.CreateIcoSphere('vn' + n++, { radius: r, subdivisions: Math.min(3, sub + 1), flat: false, updatable: true }, scene);
+    const p = m.getVerticesData('position')!, ph = R() * 10;
+    for (let i = 0; i < p.length; i += 3) {
+      const ux = p[i] / r, uy = p[i + 1] / r, uz = p[i + 2] / r;
+      const f = 1 + 0.13 * Math.sin(ux * 3.1 + ph) * Math.sin(uy * 2.7 + ph * 1.3) * Math.sin(uz * 3.3 + ph * 0.7) + 0.07 * Math.sin((ux + uy + uz) * 5 + ph);
+      p[i] *= f; p[i + 1] *= f; p[i + 2] *= f;
+    }
+    // icosphere corners are unshared, so use radial (soft) normals rather than per-face ones
+    const nr: number[] = []; for (let i = 0; i < p.length; i += 3) { const l = Math.hypot(p[i], p[i + 1], p[i + 2]) || 1; nr.push(p[i] / l, p[i + 1] / l, p[i + 2] / l); } m.setVerticesData('position', p); m.setVerticesData('normal', nr);
     m.position.set(OX + x, y, OZ + z); m.scaling.y = sy; m.rotation.y = R() * 6.28; return add(k, m);
   };
   const cyl = (k: string, x: number, y: number, z: number, dB: number, dT: number, h: number, tess = 7) => {
@@ -94,6 +106,18 @@ export function buildVillageNature(scene: Scene, c: NatureCtx): Mesh[] {
       limb(i % 2 ? 'bark' : 'barkDeep', new Vector3(tx + Math.cos(a) * r0, g0 - 0.2, tz + Math.sin(a) * r0),
         new Vector3(tx + Math.cos(a + 0.35) * 2.35, g0 + H + 0.4, tz + Math.sin(a + 0.35) * 2.35), 0.95, 0.6, 6);
     }
+    // Phase C: a fluted, twisting, buttress-flared lower trunk wrapping the square collider (visual only)
+    {
+      const TH = H + 0.8, lt = MeshBuilder.CreateCylinder('vn' + n++, { diameterBottom: 7.0, diameterTop: 5.2, height: TH, tessellation: 20, subdivisions: 8, updatable: true }, scene);
+      const p = lt.getVerticesData('position')!;
+      for (let i = 0; i < p.length; i += 3) {
+        const yy = p[i + 1] / TH + 0.5, ang = Math.atan2(p[i + 2], p[i]);
+        const f = 1 + 0.09 * Math.sin(ang * 6 + yy * 2.6) + 0.07 * Math.sin(ang * 11 - yy * 4.1) + 0.22 * Math.max(0, 0.3 - yy) * (1 + Math.sin(ang * 4));
+        p[i] *= f; p[i + 2] *= f;
+      }
+      const nr: number[] = []; VertexData.ComputeNormals(p, lt.getIndices()!, nr); lt.setVerticesData('position', p); lt.setVerticesData('normal', nr);
+      lt.position.set(OX + tx, g0 + TH / 2 - 0.4, OZ + tz); add('bark', lt);
+    }
     // upper trunk rising to the boughs, then limbs out to the canopy
     cyl('bark', tx, g0 + H + 3.4, tz, 4.6, 3.0, 6.8, 9);
     const top = new Vector3(tx, g0 + H + 6.4, tz);
@@ -134,6 +158,16 @@ export function buildVillageNature(scene: Scene, c: NatureCtx): Mesh[] {
     // walkway dressing on every terrace: plank decking, brackets, outer posts + rope rail, vine sprigs
     for (const t of terraces) {
       const yTop = gAt(t.x, t.z) + t.h, ax = t.x - tx, az = t.z - tz, ang = Math.atan2(az, ax);
+      // Phase C: each climb terrace is wrapped in a fluted bark root-knuckle column (visual only; the box collider and
+      // its walkable top are unchanged; the column stops just under the plank deck) with a mossy lip
+      {
+        const g = gAt(t.x, t.z), CH = yTop - 0.03 - (g - 0.3), col = MeshBuilder.CreateCylinder('vn' + n++, { diameterBottom: 6.9, diameterTop: 6.0, height: CH, tessellation: 16, subdivisions: Math.max(2, Math.round(CH)), updatable: true }, scene);
+        const p = col.getVerticesData('position')!, ph = R() * 6;
+        for (let i = 0; i < p.length; i += 3) { const yy = p[i + 1] / CH + 0.5, a2 = Math.atan2(p[i + 2], p[i]); const f = 1 + 0.07 * Math.sin(a2 * 5 + ph + yy * 2.2) + 0.12 * Math.max(0, 0.25 - yy) * (1 + Math.sin(a2 * 3 + ph)); p[i] *= f; p[i + 2] *= f; }
+        const nr: number[] = []; VertexData.ComputeNormals(p, col.getIndices()!, nr); col.setVerticesData('position', p); col.setVerticesData('normal', nr);
+        col.position.set(OX + t.x, (g - 0.3) + CH / 2, OZ + t.z); add(t.h > 4 ? 'bark' : 'barkDeep', col);
+        for (let k = 0; k < 5; k++) { const a3 = R() * 6.28; blob('barkMoss', t.x + Math.cos(a3) * 3.0, yTop - 0.25, t.z + Math.sin(a3) * 3.0, 0.45 + R() * 0.25, 0.4, 0); }
+      }
       for (let s = -2; s <= 2; s++) box('plank', t.x, yTop + 0.04, t.z, 4.5, 0.07, 0.78, -ang + Math.PI / 2 + 0).position.addInPlace(new Vector3(Math.cos(ang + Math.PI / 2) * s * 0.88, 0, Math.sin(ang + Math.PI / 2) * s * 0.88));
       const ox = tx + Math.cos(ang) * 8.1, oz = tz + Math.sin(ang) * 8.1;
       if (t.h > 1.5) limb('barkDeep', new Vector3(tx + Math.cos(ang) * 2.6, yTop - 1.8, tz + Math.sin(ang) * 2.6), new Vector3(tx + Math.cos(ang) * 6.6, yTop - 0.1, tz + Math.sin(ang) * 6.6), 0.36, 0.26, 5);
@@ -146,14 +180,14 @@ export function buildVillageNature(scene: Scene, c: NatureCtx): Mesh[] {
 
   // ---------- village trees ----------
   const broad = (x: number, z: number, s: number) => {
-    const y = gAt(x, z);
-    cyl('bark', x, y + 1.6 * s, z, 0.7 * s, 0.45 * s, 3.4 * s, 6);
-    for (let k = 0; k < 4; k++) blob(['leafA', 'leafB', 'leafC'][k % 3], x + (R() - 0.5) * 2.2 * s, y + (3.8 + R() * 1.6) * s, z + (R() - 0.5) * 2.2 * s, (1.5 + R() * 0.7) * s, 0.8);
+    // Phase C: Level 1's sculpted multi-cluster oak (instanced by the caller)
+    (c.oaks ??= []).push({ x: OX + x, y: gAt(x, z) - 0.25, z: OZ + z, yaw: R() * 6.28, s: 0.95 * s });
   };
   const cypress = (x: number, z: number, s: number) => {
     const y = gAt(x, z);
-    cyl('barkDeep', x, y + 0.5, z, 0.4, 0.3, 1, 5);
-    const m = blob('cypress', x, y + 3.6 * s, z, 1.2 * s, 3.0, 1); void m;
+    cyl('barkDeep', x, y + 0.6, z, 0.4, 0.3, 1.2, 6);
+    // columnar cypress built from stacked lumpy puffs (no cone)
+    blob('cypress', x, y + 2.4 * s, z, 1.15 * s, 1.5, 1); blob('cypress', x, y + 4.2 * s, z, 0.95 * s, 1.5, 1); blob('cypress', x, y + 5.7 * s, z, 0.6 * s, 1.5, 1);
   };
   const orchard = (x: number, z: number) => {
     const y = gAt(x, z), lean = (R() - 0.5) * 0.8;
@@ -174,13 +208,20 @@ export function buildVillageNature(scene: Scene, c: NatureCtx): Mesh[] {
   // ---------- brook: reeds, mossy rocks ----------
   for (const bz of [35.2, 38.8]) for (let i = 0; i < 16; i++) {
     const x = (R() < 0.5 ? -1 : 1) * (3.2 + R() * 6.4), z = bz + (R() - 0.5) * 0.6;
-    for (let k = 0; k < 3; k++) cyl('reed', x + (R() - 0.5) * 0.3, gAt(x, z) + 0.5, z + (R() - 0.5) * 0.3, 0.06, 0.02, 1.0 + R() * 0.5, 4);
+    for (let k = 0; k < 3; k++) cyl('reed', x + (R() - 0.5) * 0.3, gAt(x, z) + 0.6, z + (R() - 0.5) * 0.3, 0.05, 0.015, 1.2 + R() * 0.7, 4);
   }
   for (let i = 0; i < 10; i++) { const x = (R() < 0.5 ? -1 : 1) * (3 + R() * 7), z = 37 + (R() < 0.5 ? -1.9 : 1.9) + (R() - 0.5); const y = gAt(x, z); blob('rock', x, y, z, 0.35 + R() * 0.35, 0.55); blob('moss', x, y + 0.18, z, 0.3 + R() * 0.2, 0.35, 0); }
 
   // ---------- hedges + bushes ----------
-  for (let z = 4; z < 32; z += 1.6) for (const x of [-11.2, 11.2]) if (!nearLamp(x, z, 5.5)) blob('hedge', x + (R() - 0.5) * 0.3, gAt(x, z) + 0.35, z, 0.75 + R() * 0.2, 0.7);
-  for (let z = 40; z < 56; z += 1.7) for (const x of [-9.3, 9.3]) if (!nearLamp(x, z, 5.5)) blob('hedge', x, gAt(x, z) + 0.3, z, 0.65, 0.7);
+  // Phase C: the fenced opening meadow gets Level 1's pink-flowering bushes instead of green hedge balls
+  const bush = (x: number, z: number, s: number) => (c.bushes ??= []).push({ x: OX + x, y: gAt(x, z) - 0.04, z: OZ + z, yaw: R() * 6.28, s });
+  for (let z = 4; z < 32; z += 1.9) for (const x of [-11.2, 11.2]) if (!nearLamp(x, z, 5.5)) bush(x + (R() - 0.5) * 0.4, z, 0.8 + R() * 0.3);
+  for (let z = 40; z < 56; z += 1.9) for (const x of [-9.3, 9.3]) if (!nearLamp(x, z, 5.5)) bush(x, z, 0.75 + R() * 0.25);
+  for (const [x, z] of [[-6.5, 10], [7, 16], [-8, 24], [5.5, 48]] as [number, number][]) if (!nearLamp(x, z, 5.5)) bush(x, z, 0.9 + R() * 0.3);
+  // tall reeds + mossy river stones ringing the Sunpool
+  { const sp = c.sunpool; for (let i = 0; i < 16; i++) { const a = (i / 16) * 6.283 + R() * 0.3, rr = sp.r + 0.8 + R() * 0.9, x = sp.x + Math.cos(a) * rr, z = sp.z + Math.sin(a) * rr; if (nearLamp(x, z, 4.6)) continue;
+    if (i % 2) for (let k = 0; k < 4; k++) cyl('reed', x + (R() - 0.5) * 0.35, gAt(x, z) + 0.7, z + (R() - 0.5) * 0.35, 0.05, 0.015, 1.3 + R() * 0.7, 4);
+    else { const y = gAt(x, z); blob('rock', x, y, z, 0.3 + R() * 0.25, 0.55); blob('moss', x, y + 0.14, z, 0.24, 0.35, 0); } } }
   // hedge along the orchard wall top (not the lane side)
   for (let z = 216; z < 261; z += 1.8) if (!near(-4, z, c.hush[0], c.hush[1], 7)) blob('hedge', -6.2, gAt(-16.5, z) + 3.2 + 0.3, z, 0.8, 0.6);
 
@@ -200,22 +241,38 @@ export function buildVillageNature(scene: Scene, c: NatureCtx): Mesh[] {
 
   // ---------- scatter (thin instances): grass/fern tufts + wildflowers ----------
   const tufts: Matrix[] = [], flowers: Matrix[] = [];
-  for (let i = 0; i < 900; i++) {
+  for (let i = 0; i < 1500; i++) {
     const x = -29 + R() * 58, z = 2 + R() * 350;
     if (z < 66 && Math.abs(x) > 11) continue; if (Math.abs(x) < 2.2) continue;
     if (inBox(x, z, 0.8) || nearLamp(x, z, 5.2) || near(x, z, c.sunpool.x, c.sunpool.z, c.sunpool.r + 1.5) || c.seals.some(([sx, sz]) => near(x, z, sx, sz, 2.5))) continue;
     if (trunk && near(x, z, trunk.x, trunk.z, 9)) continue;
     if (Math.abs(z - 37) < 1.4 && Math.abs(x) < 10) continue;
     const s = 0.6 + R() * 0.7;
-    const m = Matrix.Compose(new Vector3(s, s * (0.8 + R() * 0.6), s), Quaternion.RotationAxis(Vector3.Up(), R() * 6.28), new Vector3(OX + x, gAt(x, z) + 0.12 * s, OZ + z));
-    if (R() < 0.3 && ((z > 66 && z < 92) || z < 34 || (z > 262 && z < 320))) flowers.push(m); else tufts.push(m);
+    const m = Matrix.Compose(new Vector3(s, s * (0.8 + R() * 0.6), s), Quaternion.RotationAxis(Vector3.Up(), R() * 6.28), new Vector3(OX + x, gAt(x, z) - 0.03, OZ + z));
+    if (R() < 0.32 && ((z > 66 && z < 92) || z < 60 || (z > 262 && z < 340))) flowers.push(m); else tufts.push(m);
   }
   const out: Mesh[] = [];
   const mat = (k: string) => { const [hex, e] = PAL[k] ?? ['#ff00ff', 0.3]; const m = new StandardMaterial('VillageNature_' + k, scene); const col = Color3.FromHexString(hex); m.diffuseColor = col.scale(k.startsWith('bark') ? 0.4 : 0.8); /* weathered walnut bark stays dark in full sun */ m.emissiveColor = col.scale(e); m.specularColor = Color3.Black(); return m; };
-  const tuft = MeshBuilder.CreateCylinder('VillageNature_tufts', { diameterTop: 0.05, diameterBottom: 0.55, height: 0.26, tessellation: 5 }, scene);
-  tuft.material = mat('moss'); tuft.isPickable = false; tuft.receiveShadows = true; tuft.thinInstanceAdd(tufts); tuft.freezeWorldMatrix(); out.push(tuft);
-  const fl = MeshBuilder.CreateIcoSphere('VillageNature_flowers', { radius: 0.11, subdivisions: 0, flat: true }, scene);
-  const fm = mat('blossom'); fm.emissiveColor = new Color3(0.5, 0.42, 0.3); fl.material = fm; fl.isPickable = false; fl.receiveShadows = true; fl.thinInstanceAdd(flowers); fl.freezeWorldMatrix(); out.push(fl);
+  // Phase C: a clump of 9 bent grass blades (normals lean up so it shades like the meadow) replaces the old cone spike
+  const tuft = new Mesh('VillageNature_tufts', scene);
+  { const pos: number[] = [], nor: number[] = [], idx: number[] = [];
+    for (let b = 0; b < 9; b++) {
+      const a = (b / 9) * 6.283 + 0.5 * (b % 2), lean = 0.14 + 0.08 * (b % 3), h = 0.38 + 0.1 * ((b * 7) % 3), w = 0.045, ca = Math.cos(a), sa = Math.sin(a), px = -sa * w, pz = ca * w, o = 0.06 * ((b % 3) - 1), base = pos.length / 3;
+      pos.push(o * ca + px, 0, o * sa + pz, o * ca - px, 0, o * sa - pz, ca * (lean * 0.45 + o) + px * 0.6, h * 0.55, sa * (lean * 0.45 + o) + pz * 0.6, ca * (lean * 0.45 + o) - px * 0.6, h * 0.55, sa * (lean * 0.45 + o) - pz * 0.6, ca * (lean + o), h, sa * (lean + o));
+      for (let v = 0; v < 5; v++) nor.push(ca * 0.3, 0.92, sa * 0.3);
+      idx.push(base, base + 1, base + 2, base + 1, base + 3, base + 2, base + 2, base + 3, base + 4);
+    }
+    const vd = new VertexData(); vd.positions = pos; vd.normals = nor; vd.indices = idx; vd.applyToMesh(tuft); }
+  { const tm = mat('grassBlade'); tm.backFaceCulling = false; tuft.material = tm; } tuft.isPickable = false; tuft.receiveShadows = true; tuft.thinInstanceAdd(tufts); tuft.freezeWorldMatrix(); out.push(tuft);
+  // Phase C: wildflowers in three colours (cream, pink, gold): rounded blooms on short stems, thin instances
+  const fsets: Matrix[][] = [[], [], []]; flowers.forEach((m, i) => fsets[i % 3].push(m));
+  (['blossom', 'fpink', 'fgold'] as const).forEach((k, i) => {
+    if (!fsets[i].length) return;
+    const head = MeshBuilder.CreateIcoSphere('vnf', { radius: 0.1, subdivisions: 1 }, scene); head.scaling.y = 0.55; head.position.y = 0.3; head.bakeCurrentTransformIntoVertices();
+    const stem = MeshBuilder.CreateCylinder('vns', { diameter: 0.025, height: 0.3, tessellation: 3 }, scene); stem.position.y = 0.15; stem.bakeCurrentTransformIntoVertices();
+    const fl = Mesh.MergeMeshes([head, stem], true, true)!; fl.name = 'VillageNature_flowers_' + k;
+    const fm = mat(k); fm.emissiveColor = Color3.FromHexString(PAL[k][0]).scale(0.42); fl.material = fm; fl.isPickable = false; fl.receiveShadows = true; fl.thinInstanceAdd(fsets[i]); fl.freezeWorldMatrix(); out.push(fl);
+  });
 
   for (const [k, ms] of Object.entries(bins)) {
     const merged = Mesh.MergeMeshes(ms, true, true);

@@ -20,6 +20,9 @@ import { buildVillageArt, type ArtBox } from './village-art.js';
 import { buildVillageNature, type NatureBox } from './village-nature.js';
 import { createVillageTextures } from './village-textures.js';
 import { TriplanarPlugin } from '../engine/triplanar.js';
+import { buildOakTreeInstances, buildPinkBushInstances, type FloraPlacement } from './flora.js';
+import { cloudGeo } from './props.js';
+import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 
 export { HUSH_LAMP, villageCreatures, creatureRuleViolations, type CreaturePlacement } from '../levels/village-creatures.js';
 import { HUSH_LAMP, villageCreatures } from '../levels/village-creatures.js';
@@ -95,6 +98,7 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
     const mWall = mk('VillageGrey_Wall', '#ecdcc2'), mThatch = mk('VillageGrey_Thatch', '#b98d63'), mTree = mk('VillageGrey_Tree', '#7fa36b'), mTrunk = mk('VillageGrey_Trunk', '#4a3728', 0.14);
     // M3 pass 3: Great Tree terrace caps read as mossy bark knots, not orange thatch (material only; same caster geometry)
     const mTerraceCap = mk('VillageGrey_TerraceCap', '#354830', 0.16);
+    const mTerrace = mk('VillageGrey_Terrace', '#6a5440', 0.12); // Phase C: climb terraces read as bark-wrapped root knuckles (material only)
     const mDark = mk('CreatureDark', '#8E8A94', 0.12), mLive = mk('CreatureLive', '#f6c9a8', 0.55), mPost = mk('HushLampPost', '#6f6a72', 0.1);
 
     // greybox terrain mesh from the level's height grid (the Level 1 splat terrain art is not used here)
@@ -229,7 +233,7 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
         for (let k = 0; k < 11; k++) {
           const an = k * 0.571 + 0.25 * Math.sin(k * 2.3), rr = PR + 0.12 + 0.18 * Math.sin(k * 1.7), sr = 0.16 + 0.07 * Math.sin(k * 3.1 + 0.5);
           const lx = rp.x + rr * Math.cos(an), lz = rp.z + rr * Math.sin(an);
-          const st = MeshBuilder.CreateIcoSphere('SunpoolStone_' + k, { radius: sr, subdivisions: 1, flat: true }, scene);
+          const st = MeshBuilder.CreateIcoSphere('SunpoolStone_' + k, { radius: sr, subdivisions: 2, flat: false }, scene);
           st.scaling.set(1.25, 0.6, 1.0); st.rotation.y = an;
           st.position.set(OX + lx, gAt(lx, lz) - 0.08 + sr * 0.6 * 0.55, OZ + lz);
           stones.push(st);
@@ -279,22 +283,50 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
         ridge.rotation.x = Math.PI / 2; ridge.position.set(OX + b.x, y + b.h + b.w * 0.2, OZ + b.z); ridge.material = mGlass; ridge.isPickable = false;
         continue;
       }
-      vbox('VillageBox_' + b.id, OX + b.x, y, OZ + b.z, b.w, b.h, b.d, /Trunk/.test(b.id) ? mTrunk : mWall, b.yaw, { surface: b.surface, occlude: b.occlude !== false });
-      if (!/Trunk|bellTower|rowHouses|orchardWall/.test(b.id)) { // Weaver's Row blocks get no cone roof (a 60 m cone would cover the lane)
+      vbox('VillageBox_' + b.id, OX + b.x, y, OZ + b.z, b.w, b.h, b.d, /Trunk/.test(b.id) ? mTrunk : /^rootTerrace/.test(b.id) ? mTerrace : mWall, b.yaw, { surface: b.surface, occlude: b.occlude !== false });
+      if (!/Trunk|bellTower|rowHouses|orchardWall|^rootTerrace/.test(b.id)) { // Phase C: no pyramid caps on the Great Tree terraces (plank decks + mossy knots read instead) // Weaver's Row blocks get no cone roof (a 60 m cone would cover the lane)
         const roof = MeshBuilder.CreateCylinder('VillageRoof_' + b.id, { diameterTop: 0, diameterBottom: Math.max(b.w, b.d) * 1.25, height: 2.2, tessellation: 4 }, scene);
         roof.position.set(OX + b.x, y + b.h + 1.1, OZ + b.z); roof.rotation.y = Math.PI / 4; roof.material = /^rootTerrace/.test(b.id) ? mTerraceCap : mThatch;
         K.addShadowCaster?.(roof, false);
       }
     }
     // great tree canopy (glimpse of the climb) + scattered orchard trees (cone + trunk)
-    const canopy = MeshBuilder.CreateSphere('GreatTree_Canopy', { diameter: 40, segments: 8 }, scene);
-    canopy.position.set(OX, gAt(0, 292) + 34, OZ + 292); canopy.scaling.y = 0.55; canopy.material = mTree;
+    // Phase C: the Great Tree crown is ~48 overlapping lumpy foliage puffs inside the old 40 m envelope (one merged mesh),
+    // not a single flat olive ellipsoid, so the skyline reads as layered leaf masses catching the sun.
+    {
+      // centred over the real trunk (the old oval floated 50 m south of it); the Canopy Crown -> sky-temple sightline stays clear
+      const gtb = (L.groundBoxes ?? []).find((b: any) => b.id === 'greatTreeTrunk') as any, gcx = gtb ? gtb.x : 0, gcz = gtb ? gtb.z : 343;
+      const cy = gAt(gcx, gcz) + (gtb ? gtb.h : 9) + 14, puffs: Mesh[] = []; let cs = 7;
+      const crownB = (L.groundBoxes ?? []).find((b: any) => b.id === 'rootTerrace8') as any, st = (L as any).skyTemple;
+      const eye = crownB ? new Vector3(crownB.x, gAt(crownB.x, crownB.z) + crownB.h + 1.2, crownB.z) : null;
+      const sDir = eye && st ? new Vector3(st.x - eye.x, st.y - eye.y, st.z - eye.z).normalize() : null;
+      const blocks = (x: number, y: number, z: number, r: number) => {
+        if (crownB && Math.hypot(x - crownB.x, z - crownB.z) < 4.2 + r) return true;
+        if (eye && sDir) { const vx = x - eye.x, vy = y - eye.y, vz = z - eye.z, al = vx * sDir.x + vy * sDir.y + vz * sDir.z; if (al > 0) { const px = vx - sDir.x * al, py = vy - sDir.y * al, pz = vz - sDir.z * al; if (Math.hypot(px, py, pz) < r + 2 + al * 0.35) return true; } }
+        return false;
+      };
+      const cr = () => { cs = (cs * 1664525 + 1013904223) >>> 0; return cs / 4294967296; };
+      for (let i = 0; i < 64; i++) {
+        const a = i * 2.399 + cr() * 0.4, u = 0.2 + 0.8 * Math.sqrt(cr()), rx = 15 * u, h = (cr() - 0.3) * 9 * (1.1 - u * 0.5), rr = 3.0 + cr() * 3.4;
+        const px0 = gcx + Math.cos(a) * rx, pz0 = gcz + Math.sin(a) * rx;
+        if (blocks(px0, cy + h, pz0, rr)) continue;
+        const p = MeshBuilder.CreateIcoSphere('GTPuff' + i, { radius: rr, subdivisions: 3, flat: false, updatable: true }, scene);
+        const pv = p.getVerticesData('position')!, ph = cr() * 9;
+        for (let j = 0; j < pv.length; j += 3) { const f = 1 + 0.12 * Math.sin(pv[j] / rr * 3 + ph) * Math.sin(pv[j + 1] / rr * 2.6 + ph) * Math.sin(pv[j + 2] / rr * 3.2 + ph); pv[j] *= f; pv[j + 1] *= f; pv[j + 2] *= f; }
+        const pn: number[] = []; for (let j = 0; j < pv.length; j += 3) { const l = Math.hypot(pv[j], pv[j + 1], pv[j + 2]) || 1; pn.push(pv[j] / l, pv[j + 1] / l, pv[j + 2] / l); } // soft radial normals (icosphere corners are unshared) p.setVerticesData('position', pv); p.setVerticesData('normal', pn);
+        p.position.set(OX + px0, cy + h, OZ + pz0); p.scaling.y = 0.7; p.rotation.y = cr() * 6.28;
+        puffs.push(p);
+      }
+      const canopy = Mesh.MergeMeshes(puffs, true, true);
+      if (canopy) { canopy.name = 'GreatTree_Canopy'; canopy.material = mTree; canopy.isPickable = false; canopy.receiveShadows = false; /* no self-shadow acne on the big leaf masses; it still casts */ canopy.freezeWorldMatrix(); }
+    }
+    // Phase C: scattered village trees are Level 1's sculpted oaks (2 instanced draw calls) around the unchanged trunk colliders
     const trees: [number, number][] = [[18, 60], [22, 84], [-24, 140], [24, 160], [-22, 180], [-14, 268], [16, 270]];
+    const oakList: FloraPlacement[] = [];
     for (const [x, z] of trees) {
       const y = gAt(x, z);
       vbox('VillageTrunk_' + x + '_' + z, OX + x, y, OZ + z, 0.8, 3, 0.8, mTrunk);
-      const c = MeshBuilder.CreateCylinder('VillageTree_' + x + '_' + z, { diameterTop: 0, diameterBottom: 5, height: 6, tessellation: 7 }, scene);
-      c.position.set(OX + x, y + 5.5, OZ + z); c.material = mTree; K.addShadowCaster?.(c, false);
+      oakList.push({ x: OX + x, y: y - 0.25, z: OZ + z, yaw: (x * 7 + z) % 6.28, s: 1.0 });
     }
     // the Hush Lamp: a dark post that went out (no light, no ring, not a checkpoint)
     // P1 dressing (visual only: no colliders, no shadow casters; the gameplay bands are the millSail movers in level.json)
@@ -348,10 +380,30 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
     // M3 pass 2 organic environment: Great Tree, trees, undergrowth, lanes, Hush plaza (visual only; no colliders/casters/lights)
     {
       const seals: [number, number][] = [];
+      const bushList: FloraPlacement[] = [];
       for (const t of L.trials as any[]) for (const s of [...(t.sunSeals ?? []), ...(t.receptors ?? []), ...(t.mirrors ?? [])]) seals.push([s.lx, s.lz]);
       const rp0 = (L.restPoints ?? [])[0];
       buildVillageNature(scene, { OX, OZ, gAt, boxes: (L.groundBoxes ?? []) as NatureBox[], lamps: L.lamps, hush: HUSH_LAMP, seals,
-        sunpool: rp0 ? { x: rp0.x, z: rp0.z, r: rp0.r } : { x: 16, z: 332.5, r: 1.8 }, skyTemple: (L as any).skyTemple });
+        sunpool: rp0 ? { x: rp0.x, z: rp0.z, r: rp0.r } : { x: 16, z: 332.5, r: 1.8 }, skyTemple: (L as any).skyTemple, oaks: oakList, bushes: bushList });
+      const q = K.quality === 'high' ? 'high' : 'low';
+      const m0 = scene.meshes.length;
+      buildOakTreeInstances(scene, oakList, { quality: q, addShadowCaster: K.addShadowCaster });
+      buildPinkBushInstances(scene, bushList, { quality: q, addShadowCaster: K.addShadowCaster });
+      // Phase C: the village has no IBL environment, so Level 1's PBR foliage would render as dark faceted shells; give the
+      // instanced oaks/bushes a vertex-colour lit material tuned to the village key (same geometry, instances and casters)
+      if (!scene.environmentTexture) {
+        const swap = new Map<any, StandardMaterial>();
+        for (const m of scene.meshes.slice(m0)) {
+          const pm = m.material as any; if (!pm || !(pm instanceof PBRMaterial)) continue;
+          let sm = swap.get(pm);
+          if (!sm) {
+            sm = new StandardMaterial(pm.name + '_village', scene); const a = (pm.albedoColor as Color3) ?? Color3.White();
+            sm.diffuseColor = a.scale(0.95); sm.emissiveColor = a.scale(0.3); sm.specularColor = Color3.Black(); sm.backFaceCulling = pm.backFaceCulling;
+            if (pm.albedoTexture) sm.diffuseTexture = pm.albedoTexture; swap.set(pm, sm);
+          }
+          m.material = sm;
+        }
+      }
     }
     buildL1Fence(K, w, (L.bounds.walkable as [number, number][]).filter((p) => p[1] <= 66), { OX, OZ }, gAt);
     // Phase A: fences, hedges, bushes, trees, planks and rocks cast visible ground shadows (visual only: gameplay shade
@@ -381,6 +433,7 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
   },
   apply() {},
   tick(w: WorldInstance, K: EngineKit, dt: number, t: number) {
+    if (!w._villageClouds && w.v7 && w.v7.movers) { w._villageClouds = true; sculptVillageClouds(K, w); }
     if (w._gateBarriers) {
       for (const gb of w._gateBarriers) {
         const isOpen = gb.open(w.sw || []);
@@ -421,12 +474,13 @@ function texturizeVillage(K: EngineKit, scene: Scene): void {
   if (!T) { T = createVillageTextures(scene); vtexCache.set(scene, T); }
   const grass = K.dreamTex('grass'), bark = K.dreamTex('bark'), moss = K.dreamTex('moss_soil'), rock = K.dreamTex('stone');
   // [name test, texture, metres per tile, bump, mix, neutral tint (null keeps the material colour), emissive scale]
-  const rules: [RegExp, any, number, number, number, [number, number, number] | null, number][] = [
+  const rules: [RegExp, any, number, number, number, [number, number, number] | null, number, number?][] = [
     [/^VillageGround_mat$/, grass, 6.0, 0.25, 0.5, null, 0.6],
     [/^VillageNature_cobble$/, T.cobble, 2.4, 1.4, 1, [0.95, 0.92, 0.86], 0.4],
     [/^(VillageNature_flags|.*[Ff]lag.*_mat|.*[Pp]laza.*_mat)$/, T.flags, 3.0, 1.2, 1, [0.92, 0.92, 0.88], 0.4],
-    [/^VillageGrey_Wall$/, T.plaster, 6.0, 0.5, 1, [1, 0.98, 0.94], 0.55],
+    [/^VillageGrey_Wall$/, T.plaster, 6.0, 0.5, 1, [1, 0.98, 0.94], 0.4, 0.22],
     [/^VillageGrey_Thatch$/, T.tiles, 2.6, 1.2, 1, [0.95, 0.9, 0.86], 0.2],
+    [/^VillageGrey_Terrace$/, bark, 2.2, 1.0, 1, [0.82, 0.74, 0.66], 0.7, 0.12],
     [/^VillageGrey_Trunk$/, bark, 2.0, 1.0, 1, [0.8, 0.75, 0.7], 0.5],
     [/^VillageGrey_TerraceCap$/, moss, 2.5, 0.9, 1, null, 0.5],
     [/^VillageArt_(stone|slate)$/, T.masonry, 2.2, 1.2, 1, [0.95, 0.93, 0.9], 0.25],
@@ -450,9 +504,28 @@ function texturizeVillage(K: EngineKit, scene: Scene): void {
     if (!(m instanceof StandardMaterial) || (m as any)._lumenTri) continue;
     const r = rules.find((x) => x[0].test(m.name));
     if (!r) continue;
-    const [, tex, metres, bump, mix, tint, eScale] = r;
-    (m as any)._lumenTri = new TriplanarPlugin(m, tex, { scale: 1 / metres, bump, mix });
+    const [re, tex, metres, bump, mix, tint, eScale, fill0] = r;
+    // Phase C: soft sky/bounce fill on vertical walls only (shaded faces stop reading pitch-black; ground shadows untouched)
+    const fill = fill0 ?? (/Wall|plaster|stone|slate|timber|door|shutter|trim/.test(re.source) ? 0.16 : 0);
+    (m as any)._lumenTri = new TriplanarPlugin(m, tex, { scale: 1 / metres, bump, mix, fill });
     if (tint) m.diffuseColor = new Color3(tint[0], tint[1], tint[2]);
     m.emissiveColor = m.emissiveColor.scale(eScale);
+  }
+}
+
+// Phase C: swap the flat grey cloud blobs for Level 1's sculpted multi-puff cumulus (same thin instances, so the drift
+// motion and the gameplay shade puffs are untouched; the soft luminous material lifts their undersides).
+function sculptVillageClouds(K: EngineKit, w: WorldInstance): void {
+  const ims = new Set<Mesh>((w.v7?.movers || []).filter((m: any) => m.cloudInst && m.cloudInst.im).map((m: any) => m.cloudInst.im));
+  for (const im of ims) {
+    if ((im.metadata && im.metadata.artNode) || (im as any).userData?.artNode) continue;
+    const old = im.material as PBRMaterial | null;
+    cloudGeo(K, { sy: 0.35, puffs: 6, quality: K.quality }).applyToMesh(im, false);
+    im.useVertexColors = true;
+    const cm = new PBRMaterial('VillageCloudMat', K.scene);
+    cm.albedoColor = new Color3(1, 0.99, 0.97); cm.roughness = 1; cm.metallic = 0; cm.metallicF0Factor = 0.05;
+    cm.emissiveColor = old?.emissiveColor ? old.emissiveColor.clone().add(new Color3(0.12, 0.12, 0.13)) : new Color3(0.55, 0.57, 0.62);
+    cm.emissiveIntensity = Math.max(0.35, old?.emissiveIntensity ?? 0.35);
+    im.material = cm;
   }
 }

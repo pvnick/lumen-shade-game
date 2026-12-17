@@ -8,7 +8,7 @@ import type { Material } from '@babylonjs/core/Materials/material';
 import type { UniformBuffer } from '@babylonjs/core/Materials/uniformBuffer';
 import type { BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture';
 
-export interface TriplanarOpts { scale: number; bump?: number; mix?: number; contrast?: number }
+export interface TriplanarOpts { scale: number; bump?: number; mix?: number; contrast?: number; fill?: number }
 
 export class TriplanarPlugin extends MaterialPluginBase {
   private readonly tex: BaseTexture;
@@ -16,7 +16,7 @@ export class TriplanarPlugin extends MaterialPluginBase {
   constructor(material: Material, tex: BaseTexture, opts: TriplanarOpts) {
     super(material, 'LumenTriplanar', 200, { LUMEN_TRIPLANAR: false });
     this.tex = tex;
-    this.o = { bump: 0.6, mix: 1, contrast: 1, ...opts };
+    this.o = { bump: 0.6, mix: 1, contrast: 1, fill: 0, ...opts };
     this._enable(true);
   }
   override prepareDefines(defines: any): void { defines.LUMEN_TRIPLANAR = true; }
@@ -24,16 +24,19 @@ export class TriplanarPlugin extends MaterialPluginBase {
   override getSamplers(samplers: string[]): void { samplers.push('triTex'); }
   override getActiveTextures(active: BaseTexture[]): void { active.push(this.tex); }
   override getUniforms() {
-    return { ubo: [{ name: 'triParams', size: 4, type: 'vec4' }], fragment: 'uniform vec4 triParams;' };
+    return { ubo: [{ name: 'triParams', size: 4, type: 'vec4' }, { name: 'triFill', size: 1, type: 'float' }], fragment: 'uniform vec4 triParams;\nuniform float triFill;' };
   }
   override bindForSubMesh(ubo: UniformBuffer): void {
     ubo.updateFloat4('triParams', this.o.scale, this.o.bump, this.o.mix, this.o.contrast);
+    ubo.updateFloat('triFill', this.o.fill);
     ubo.setTexture('triTex', this.tex);
   }
   override getCustomCode(shaderType: string): Record<string, string> | null {
     if (shaderType !== 'fragment') return null;
     return {
       CUSTOM_FRAGMENT_DEFINITIONS: 'uniform sampler2D triTex;',
+      // vertical faces only: soft sky/bounce fill scaled by the textured albedo
+      CUSTOM_FRAGMENT_BEFORE_FOG: 'color.rgb += baseColor.rgb * triFill * vec3(0.95, 0.97, 1.05) * (1.0 - abs(normalW.y));',
       CUSTOM_FRAGMENT_UPDATE_DIFFUSE: /* glsl */ `
         {
           vec3 tp = vPositionW * triParams.x;
