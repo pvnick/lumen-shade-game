@@ -908,3 +908,21 @@ html.touch #tutSub { bottom: calc(160px + env(safe-area-inset-bottom)); }
     font-size: 11px; letter-spacing: 0.2px; padding: 4px 10px; max-width: calc(100vw - 48px - 108px);
   }
 }
+
+/* Level 2 (Hushed Village) only, touch mode: a subtle dark pill behind the top HUD text so it never washes out over the
+   bright village sky (Sentinel cycle 1). body.lvl-village is set by the village world, so Level 1 is untouched. */
+html.touch body.lvl-village #meterWrap,
+html.touch body.lvl-village #status,
+html.touch body.lvl-village #clock {
+  background: rgba(14, 16, 30, 0.42);
+  border-radius: 999px;
+  padding: 3px 10px;
+  box-shadow: 0 0 10px rgba(10, 12, 24, 0.25);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+}
+html.touch body.lvl-village #meterWrap { padding: 4px 10px 6px; margin-left: -6px; }
+html.touch body.lvl-village #status { margin-left: -6px; }
+html.touch body.lvl-village #clock { display: inline-block; }
+html.touch body.lvl-village #sunDial { text-align: center; }
+

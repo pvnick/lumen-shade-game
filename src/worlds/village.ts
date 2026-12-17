@@ -23,6 +23,7 @@ import { TriplanarPlugin } from '../engine/triplanar.js';
 import { buildOakTreeInstances, buildPinkBushInstances, type FloraPlacement } from './flora.js';
 import { cloudGeo } from './props.js';
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
+import { buildVillageOverhaul, createVillageSkinMats, dressMovingSails, prewarmVillage, reskinVillagePropKit, villageShadowFloor, type OHBox } from './village-overhaul.js';
 
 export { HUSH_LAMP, villageCreatures, creatureRuleViolations, type CreaturePlacement } from '../levels/village-creatures.js';
 import { HUSH_LAMP, villageCreatures } from '../levels/village-creatures.js';
@@ -66,7 +67,7 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
   // M3: village-only sky. Deeper zenith, warm low horizon, lighter haze so the buildings stand off the sky (Sentinel item 3).
   // The sun and hemi multipliers are Level 1's exactly, so light levels on the ground (and the solver, which never reads
   // the theme) are unchanged. Level 1 keeps its own L1_THEME untouched.
-  theme: { ...L1_THEME, skyTop: 0x34599a, skyHor: 0xf2c896, skyMix: 0.86, skyPano: 0.5, skyAct: { binary: [0x2f86f0, 0xf6dba2], figure8: [0x16707e, 0x9fd4cc], eclipse: [0x4b3d68, 0xd8813f], amt: 0.9, pano: 0.3 }, fog: 0xe6d6bd, fogMix: 0.42, fogNear: 80, fogFar: 330,
+  theme: { ...L1_THEME, skyTop: 0x34599a, skyHor: 0xf2c896, skyMix: 0.86, skyPano: 0.5, skyAct: { binary: [0x1f6fe0, 0xf3d49c], figure8: [0x16707e, 0x9fd4cc], eclipse: [0x4b3d68, 0xd8813f], amt: 0.9, pano: 0.3 }, fog: 0xe6d6bd, fogMix: 0.42, fogNear: 80, fogFar: 330,
     // Phase A (Paul, v.18: "shadows are invisible"): stronger key sun and a dimmer sky fill so cast shadows read dark on the
     // ground (visual only; gameplay light uses rays, not light intensity).
     hemi: (L1_THEME.hemi ?? 1) * 0.58, sun: (L1_THEME.sun ?? 1) * 1.4 },
@@ -289,7 +290,7 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
         continue;
       }
       vbox('VillageBox_' + b.id, OX + b.x, y, OZ + b.z, b.w, b.h, b.d, /Trunk/.test(b.id) ? mTrunk : /^rootTerrace/.test(b.id) ? mTerrace : mWall, b.yaw, { surface: b.surface, occlude: b.occlude !== false });
-      if (!/Trunk|bellTower|rowHouses|orchardWall|^rootTerrace/.test(b.id)) { // Phase C: no pyramid caps on the Great Tree terraces (plank decks + mossy knots read instead) // Weaver's Row blocks get no cone roof (a 60 m cone would cover the lane)
+      if (!/Trunk|bellTower|rowHouses|orchardWall|^rootTerrace|^(mill|cottageA|cottageB|stallW|stallE)$/.test(b.id)) { // cycle 1: these five get gabled roofs (village-overhaul.ts) // Phase C: no pyramid caps on the Great Tree terraces (plank decks + mossy knots read instead) // Weaver's Row blocks get no cone roof (a 60 m cone would cover the lane)
         const roof = MeshBuilder.CreateCylinder('VillageRoof_' + b.id, { diameterTop: 0, diameterBottom: Math.max(b.w, b.d) * 1.25, height: 2.2, tessellation: 4 }, scene);
         roof.position.set(OX + b.x, y + b.h + 1.1, OZ + b.z); roof.rotation.y = Math.PI / 4; roof.material = /^rootTerrace/.test(b.id) ? mTerraceCap : mThatch;
         K.addShadowCaster?.(roof, false);
@@ -301,7 +302,7 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
     {
       // centred over the real trunk (the old oval floated 50 m south of it); the Canopy Crown -> sky-temple sightline stays clear
       const gtb = (L.groundBoxes ?? []).find((b: any) => b.id === 'greatTreeTrunk') as any, gcx = gtb ? gtb.x : 0, gcz = gtb ? gtb.z : 343;
-      const cy = gAt(gcx, gcz) + (gtb ? gtb.h : 9) + 14, puffs: Mesh[] = []; let cs = 7;
+      const cy = gAt(gcx, gcz) + (gtb ? gtb.h : 9) + 13, puffs: Mesh[] = []; let cs = 7;
       const crownB = (L.groundBoxes ?? []).find((b: any) => b.id === 'rootTerrace8') as any, st = (L as any).skyTemple;
       const eye = crownB ? new Vector3(crownB.x, gAt(crownB.x, crownB.z) + crownB.h + 1.2, crownB.z) : null;
       const sDir = eye && st ? new Vector3(st.x - eye.x, st.y - eye.y, st.z - eye.z).normalize() : null;
@@ -311,8 +312,11 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
         return false;
       };
       const cr = () => { cs = (cs * 1664525 + 1013904223) >>> 0; return cs / 4294967296; };
-      for (let i = 0; i < 64; i++) {
-        const a = i * 2.399 + cr() * 0.4, u = 0.2 + 0.8 * Math.sqrt(cr()), rx = 15 * u, h = (cr() - 0.3) * 9 * (1.1 - u * 0.5), rr = 3.0 + cr() * 3.4;
+      for (let i = 0; i < 104; i++) {
+        // cycle 1: 64 crown puffs + 40 outer skirt puffs (r 14-20 m, hanging lower) so the layered canopy reads on approach;
+        // the skirt stays outside the climb camera's orbit and every puff still clears the crown + sky-temple sightline
+        const sk = i >= 64, a = i * 2.399 + cr() * 0.4, u = sk ? 0.75 + 0.25 * cr() : 0.2 + 0.8 * Math.sqrt(cr()), rx = (sk ? 20 : 16) * u, h = sk ? -5 - cr() * 2 : (cr() - 0.3) * 9 * (1.1 - u * 0.5), rr = sk ? 2.4 + cr() * 1.2 : 3.0 + cr() * 3.4;
+        if (sk && rx < 15) continue;
         const px0 = gcx + Math.cos(a) * rx, pz0 = gcz + Math.sin(a) * rx;
         if (blocks(px0, cy + h, pz0, rr)) continue;
         const p = MeshBuilder.CreateIcoSphere('GTPuff' + i, { radius: rr, subdivisions: 3, flat: false, updatable: true }, scene);
@@ -430,6 +434,14 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
     w._gateCues = [];
     const TRIALS = structuredClone(L.trials).map(({ logic: _logic, ...t }) => t) as PuzzleTrialSpec[];
     w.puzzles = createPuzzleSystem(K, w, [OX, OZ], gAt, TRIALS);
+    // Overhaul cycle 1: gabled roofs, Weaver's Row bays, carved stone arches + stone-and-timber shrines (visual only)
+    buildVillageOverhaul(scene, K, OX, OZ, gAt, (L.groundBoxes ?? []) as OHBox[]);
+    (w as any)._skin = createVillageSkinMats(scene);
+    texturizeVillage(K, scene);
+    { const T = vtexCache.get(scene)!; (w as any)._sailTex = [T.cloth, T.planks]; }
+    if (typeof document !== 'undefined') document.body?.classList.add('lvl-village');
+    prewarmVillage(scene);
+    prewarmSkins(scene, (w as any)._skin);
     const navCtx = { OX, OZ, gAt, ter };
     w._gateBarriers = buildGateBarriers(K, L.gates, L.gateBarrier, navCtx);
     w.nav = buildNav(L.navigation, L.gates, navCtx);
@@ -447,6 +459,7 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
   apply() {},
   tick(w: WorldInstance, K: EngineKit, dt: number, t: number) {
     if (!w._villageClouds && w.v7 && w.v7.movers) { w._villageClouds = true; sculptVillageClouds(K, w); }
+    try { villageLookC(K, w, t); } catch (e) { (w as any)._lookT = 1e9; console.warn('village lookC', e); }
     try { villageShadowFill(K, w, t); } catch (e) { (w as any)._fillT = 1e9; (w as any)._boughDressed = true; console.warn('village fill', e); } // never let dressing stall the loop
     if (w._gateBarriers) {
       for (const gb of w._gateBarriers) {
@@ -505,6 +518,20 @@ function texturizeVillage(K: EngineKit, scene: Scene): void {
     [/^VillageArt_(clothA|clothB)$/, T.cloth, 2.0, 0.4, 1, [1, 1, 1], 0.35],
     [/^VillageArt_(iron|bronze|glassDark)$/, T.iron, 1.0, 0.6, 0.7, null, 0.4],
     [/^VillageNature_(bark|barkDeep|barkMoss)$/, bark, 1.6, 1.0, 1, null, 0.6],
+    [/^VillageNature_trunkBark$/, bark, 2.6, 1.1, 0.75, null, 0.6],
+    // cycle 1 dressing + the village skin for the puzzle kit
+    [/^VillageOH_stone$/, T.masonry, 2.0, 1.3, 1, [0.86, 0.82, 0.76], 0.3, 0.16],
+    [/^VillageOH_carved$/, T.masonry, 1.3, 1.2, 1, [0.98, 0.94, 0.86], 0.32, 0.16],
+    [/^VillageOH_moss$/, moss, 1.2, 0.9, 1, null, 0.6],
+    [/^VillageOH_(timber|sign|signB)$/, T.planks, 1.3, 1.0, 0.9, null, 0.35, 0.14],
+    [/^VillageOH_tile$/, T.tiles, 2.2, 1.2, 1, [0.97, 0.9, 0.86], 0.25],
+    [/^VillageOH_plaster[A-E]$/, T.plaster, 5.0, 0.5, 0.85, null, 0.35, 0.2],
+    [/^VillageOH_iron$/, T.iron, 1.0, 0.6, 0.7, null, 0.4],
+    [/^VillageOH_(shutter|shutterB|door)$/, T.planks, 1.2, 1.0, 0.55, null, 0.3],
+    [/^VillageSkin_(carved|stone)$/, T.masonry, 1.2, 1.2, 1, null, 0.45, 0.16],
+    [/^VillageSkin_bronze$/, T.iron, 0.8, 0.7, 0.45, null, 0.5],
+    [/^VillageSkin_timber$/, T.planks, 1.0, 1.0, 1, null, 0.45, 0.14],
+    [/^VillageSkin_slate$/, T.tiles, 1.2, 1.1, 1, null, 0.45],
     [/^VillageNature_plank$/, T.planks, 1.2, 1.0, 1, [0.85, 0.8, 0.75], 0.4],
     [/^VillageNature_rock$/, rock, 1.5, 1.2, 1, null, 0.4],
     [/^HushLampPost$/, T.iron, 1.0, 0.6, 0.8, null, 0.6],
@@ -615,5 +642,26 @@ function villageShadowFill(K: EngineKit, w: WorldInstance, t: number): void {
         else if (slab.material && (slab.material as any).diffuseColor) (slab.material as any).diffuseColor = new Color3(0.2, 0.3, 0.16);
       }
     }
+  }
+}
+
+// ---------------------------------------------------------------- Overhaul cycle 1: per-frame look-C upkeep
+// Shadow floor every frame (main.ts resets the hemi each frame before the world tick); the moving sails are dressed as soon as
+// the movers exist and the Level 1 puzzle kit gets its village skin once the GLBs have arrived and merged (checked ~2x/s).
+function villageLookC(K: EngineKit, w: WorldInstance, t: number): void {
+  const ww = w as any;
+  villageShadowFloor(K);
+  // wall clock, not the sim clock t: reading pauses (and the capture harness's forced pause) freeze t, which used to stop
+  // these retries before the late GLB puzzle kit had arrived, leaving the purple booths and white arches unskinned
+  const now = typeof performance !== 'undefined' ? performance.now() / 1000 : t;
+  if (ww._lookT !== undefined && now - ww._lookT < 0.5) return; ww._lookT = now;
+  if (!ww._sailsDressed && ww._sailTex) { if (dressMovingSails(K.scene, ww._sailTex[0], ww._sailTex[1]) > 0) { ww._sailsDressed = true; dressMovingSails(K.scene, ww._sailTex[0], ww._sailTex[1], ['mover_awningSouth', 'mover_awningNorth'], false); } }
+  if (ww._skin) reskinVillagePropKit(K.scene, ww._skin); // cheap: only swaps meshes still on their GLB PBR material
+}
+// compile the skin shaders up front on a hidden stand-in, so the swap never compiles on a gameplay frame
+function prewarmSkins(scene: Scene, skin: Record<string, StandardMaterial>): void {
+  for (const m of Object.values(skin)) {
+    const d = MeshBuilder.CreateBox('VillageSkinWarm_' + m.name, { size: 0.01 }, scene); d.isPickable = false; d.position.y = -500;
+    m.forceCompilationAsync(d).catch(() => {}).finally(() => d.dispose());
   }
 }
