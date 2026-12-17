@@ -162,6 +162,8 @@ const CUES: Record<string, () => void> = {
   rekindle: () => { tone('sine', 392, 784, 0.14, 0.02, 0.5); tone('triangle', 988, 988, 0.06, 0.01, 0.6, 0.15); },
   land: () => noise(0.12, 0.12, 500),
   splash: () => { noise(0.16, 0.14, 1600); noise(0.09, 0.22, 720, 0.03); tone('sine', 380, 160, 0.045, 0.008, 0.16); },
+  // sunpool checkpoint: a soft, watery two-note fall (not the lamp refill, not the rekindle rise)
+  sunpool: () => { tone('sine', 1175, 1170, 0.05, 0.02, 0.7); tone('sine', 880, 876, 0.045, 0.03, 0.9, 0.18); noise(0.025, 0.25, 2600, 0.02); },
   die: () => { tone('sine', 330, 110, 0.15, 0.01, 0.8); noise(0.06, 0.5, 900); },
   burn: () => { tone('sawtooth', 260, 140, 0.08, 0.01, 0.22); noise(0.07, 0.24, 1800, 0.02); },
 };

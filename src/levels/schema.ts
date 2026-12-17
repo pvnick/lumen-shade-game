@@ -343,6 +343,8 @@ export const LevelSchema = z
     startLamp: StartLamp,
     lamps: z.array(Lamp),
     /** sandbox levels: non-lamp rest points (sunpools) that save Foto's place; no light, no ring, not counted as lamps */
+    /** sandbox levels: the distant sky temple glimpsed high above (visual only) */
+    skyTemple: z.object({ x: num, z: num, y: num, size: num.positive(), alpha: num.min(0).max(1), color: z.tuple([num, num, num]) }).strict().optional(),
     restPoints: z.array(z.object({ name: z.string().min(1), x: num, z: num, up: num.min(0).optional(), r: num.positive(), respawn: V2.optional() }).strict()).optional(),
     goal: z.object({ x: num, z: num, up: num.min(0).optional(), r: num.positive() }).strict(),
     colBoxes: z.array(ColBox),

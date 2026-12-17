@@ -46,6 +46,7 @@ v['lamps'] = [l for l in L1['lamps'] if l['z'] < MEADOW_Z] + [
   {'x': 0, 'z': 268, 'kind': 'post', 'name': 'Root Lamp'},
   {'x': P6_CROWN[0], 'z': P6_CROWN[1], 'up': P6_CROWN[2], 'kind': 'shrine', 'name': 'Canopy Crown', 'goal': True}]
 v['restPoints'] = [{'name': 'Sunpool of the Great Tree', 'x': P6_POOL[0], 'z': P6_POOL[1], 'r': 1.8}]
+v['skyTemple'] = {'x': 5, 'z': 573, 'y': 150, 'size': 34, 'alpha': 0.6, 'color': [0.98, 0.97, 0.93]}  # visual only: pale temple glimpsed high beyond the crown
 v['goal'] = {'x': P6_CROWN[0], 'z': P6_CROWN[1], 'up': P6_CROWN[2], 'r': 2.0}
 v['colBoxes'] = [b for b in L1['colBoxes'] if b['z'] < MEADOW_Z]
 # greybox buildings: solid ground-snapped boxes (thatched cottages, greenhouse, market stalls, bell tower, mill, tree trunk)

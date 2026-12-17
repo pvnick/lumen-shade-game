@@ -3520,6 +3520,8 @@ function update(dt: number): void {
         if (checkpoint === rp) continue;
         if (Math.hypot(P.pos.x - rp.pos.x, P.pos.z - rp.pos.z) < rp.r && Math.abs(P.pos.y - rp.pos.y) < 2) {
           checkpoint = rp as LampEntry;
+          (rp as any).saved = true; // the reflection blooms (village tick) with the soft water chime
+          sfx('sunpool');
           flashHint(rp.name + ': Foto will rekindle here. Its warm water holds him in light through the night.', 3.5);
         }
       }

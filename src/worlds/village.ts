@@ -105,8 +105,75 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
       disc.rotation.x = Math.PI / 2; disc.position.set(OX + rp.x, y + 0.04, OZ + rp.z); disc.isPickable = false;
       const dm = new StandardMaterial('Sunpool_mat_' + rp.name, scene);
       dm.disableLighting = true; dm.emissiveColor = new Color3(1.0, 0.86, 0.52); dm.alpha = 0.32; disc.material = dm;
-      return { name: rp.name, pos: disc.position.clone(), r: rp.r, respawn: rp.respawn ?? ([0, 0] as Vec2Tuple), rest: true };
+      // M2 visual: terrain-conforming warm glow over the sunpool's 4.5 m safe-light ring (each vertex follows the slope,
+      // lifted 0.07 m), fading to nothing at the rim. Emissive mesh only: no shader light, no collider, no shadow.
+      {
+        const NR = 10, NA = 48, RG = 4.5, pos: number[] = [], col: number[] = [], idx: number[] = [];
+        pos.push(OX + rp.x, gAt(rp.x, rp.z) + 0.07, OZ + rp.z); col.push(1.0, 0.8, 0.45, 0.34);
+        for (let i = 1; i <= NR; i++) for (let j = 0; j < NA; j++) {
+          const rr = (RG * i) / NR, a = (j / NA) * Math.PI * 2, lx = rp.x + rr * Math.cos(a), lz = rp.z + rr * Math.sin(a);
+          pos.push(OX + lx, gAt(lx, lz) + 0.07, OZ + lz);
+          const f = 1 - i / NR; col.push(1.0, 0.78, 0.42, 0.3 * f * f);
+        }
+        for (let j = 0; j < NA; j++) idx.push(0, 1 + j, 1 + ((j + 1) % NA));
+        for (let i = 1; i < NR; i++) for (let j = 0; j < NA; j++) {
+          const a0 = 1 + (i - 1) * NA + j, a1 = 1 + (i - 1) * NA + ((j + 1) % NA), b0 = 1 + i * NA + j, b1 = 1 + i * NA + ((j + 1) % NA);
+          idx.push(a0, b0, a1, a1, b0, b1);
+        }
+        const vd = new VertexData(); vd.positions = pos; vd.indices = idx; vd.colors = col;
+        const gm = new Mesh('SunpoolGlow_' + rp.name, scene); vd.applyToMesh(gm);
+        const gmat = new StandardMaterial('SunpoolGlow_mat_' + rp.name, scene);
+        gmat.disableLighting = true; gmat.emissiveColor = new Color3(1, 1, 1); gm.useVertexColors = true; gmat.alphaMode = 1; // additive: a glow, and vertex alpha tints it
+        gmat.backFaceCulling = false; gmat.disableDepthWrite = true;
+        gm.material = gmat; gm.hasVertexAlpha = true; gm.isPickable = false; gm.receiveShadows = false;
+      }
+      // checkpoint cue visual (r18): a pale reflection of Foto that blooms across the water when he first steps in (main.ts sets saved)
+      const refl = MeshBuilder.CreateSphere('SunpoolRefl_' + rp.name, { diameter: rp.r * 0.55, segments: 16 }, scene);
+      refl.position.set(OX + rp.x, y + 0.08, OZ + rp.z); refl.scaling.y = 0.12; refl.isPickable = false;
+      const rm = new StandardMaterial('SunpoolRefl_mat_' + rp.name, scene);
+      rm.disableLighting = true; rm.emissiveColor = new Color3(1.0, 0.95, 0.78); rm.alpha = 0; refl.material = rm;
+      // one pale ripple ring runs outward when Foto's place is saved, then a thin ring stays at the pool's rim. No light is added.
+      const ripple = MeshBuilder.CreateTorus('SunpoolRipple_' + rp.name, { diameter: 2, thickness: 0.07, tessellation: 48 }, scene);
+      ripple.position.set(OX + rp.x, y + 0.06, OZ + rp.z); ripple.isPickable = false; ripple.setEnabled(false);
+      // drape the flat cue rings onto the slope so they never sink into the uphill ground (visual only)
+      const drape = (m: Mesh, lift: number) => {
+        const pos = m.getVerticesData('position'); if (!pos) return;
+        for (let i = 0; i < pos.length; i += 3) {
+          const lx = rp.x + pos[i] * m.scaling.x, lz = rp.z + pos[i + 2] * m.scaling.z;
+          pos[i + 1] += gAt(lx, lz) + lift - (y + 0.05);
+        }
+        m.updateVerticesData('position', pos); m.refreshBoundingInfo();
+      };
+      const pm = new StandardMaterial('SunpoolRipple_mat_' + rp.name, scene);
+      pm.disableLighting = true; pm.emissiveColor = new Color3(1.0, 0.96, 0.84); pm.alpha = 0; ripple.material = pm;
+      const rim = MeshBuilder.CreateTorus('SunpoolRim_' + rp.name, { diameter: rp.r * 2, thickness: 0.06, tessellation: 56 }, scene);
+      rim.position.set(OX + rp.x, y + 0.05, OZ + rp.z); rim.isPickable = false;
+      const km = new StandardMaterial('SunpoolRim_mat_' + rp.name, scene);
+      km.disableLighting = true; km.emissiveColor = new Color3(1.0, 0.96, 0.84); km.alpha = 0; rim.material = km;
+      drape(rim, 0.06);
+      // the disc is rotated x=PI/2, so its local +y is world +z and its local +z is world -y: drape along local z
+      { const pos = disc.getVerticesData('position'); if (pos) {
+          for (let i = 0; i < pos.length; i += 3) { const lx = rp.x + pos[i], lz = rp.z + pos[i + 1]; pos[i + 2] -= gAt(lx, lz) + 0.05 - (y + 0.04); }
+          disc.updateVerticesData('position', pos); disc.refreshBoundingInfo(); } }
+      return { name: rp.name, pos: disc.position.clone(), r: rp.r, respawn: rp.respawn ?? ([0, 0] as Vec2Tuple), rest: true, refl, reflMat: rm, ripple, rippleMat: pm, rimMat: km, saved: false };
     });
+    // P6 sky-temple glimpse (r18): a distant, faint pale-white temple silhouette high in the sky beyond the crown (canon: white
+    // temple, never violet). Visual only: no light, no collider, no shadow; fog off so distance does not wash it out.
+    if ((L as any).skyTemple) {
+      const st = (L as any).skyTemple;
+      const grp = new TransformNode('SkyTemple', scene);
+      const tm = new StandardMaterial('SkyTemple_mat', scene);
+      tm.disableLighting = true; tm.fogEnabled = false; tm.emissiveColor = new Color3(st.color[0], st.color[1], st.color[2]); tm.alpha = st.alpha;
+      const body = MeshBuilder.CreateCylinder('SkyTemple_body', { diameterTop: st.size * 0.55, diameterBottom: st.size, height: st.size * 0.32, tessellation: 4 }, scene);
+      body.rotation.y = Math.PI / 4; body.parent = grp; body.material = tm;
+      const spire = MeshBuilder.CreateCylinder('SkyTemple_spire', { diameterTop: 0, diameterBottom: st.size * 0.42, height: st.size * 0.6, tessellation: 4 }, scene);
+      spire.rotation.y = Math.PI / 4; spire.position.y = st.size * 0.46; spire.parent = grp; spire.material = tm;
+      const isle = MeshBuilder.CreateCylinder('SkyTemple_isle', { diameterTop: st.size * 1.15, diameterBottom: st.size * 0.25, height: st.size * 0.3, tessellation: 7 }, scene);
+      isle.position.y = -st.size * 0.31; isle.parent = grp; isle.material = tm;
+      for (const m of [body, spire, isle]) { m.isPickable = false; m.receiveShadows = false; }
+      grp.position.set(OX + st.x, st.y, OZ + st.z);
+      grp.rotation.y = Math.atan2(-st.x, -st.z);
+    }
     w.goal = { x: OX + L.goal.x, y: gAt(L.goal.x, L.goal.z) + (L.goal.up ?? 0), z: OZ + L.goal.z, r: L.goal.r };
     for (const b of L.colBoxes) K.colBox(OX + b.x, gAt(b.x, b.z) + (b.y || 0), OZ + b.z, b.w, b.h, b.d, b.yaw, { occlude: b.occlude, surface: b.surface });
     // greybox buildings: walls + a thatch cap (solid; they cast shade like any building)
@@ -205,6 +272,21 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
         const isOpen = gb.open(w.sw || []);
         gb.box.y0 = isOpen ? -1e4 : gb.y0;
         gb.box.y1 = isOpen ? -1e4 + 1 : gb.y1;
+      }
+    }
+    if (w.restPoints) {
+      // sunpool cue: before it is saved, a faint shimmer that breathes; once saved, Foto's pale reflection blooms and stays
+      for (const rp of w.restPoints as any[]) {
+        if (!rp.reflMat) continue;
+        if (rp.saved) {
+          rp.bloom = Math.min(1, (rp.bloom ?? 0) + dt / 1.2); rp.reflMat.alpha = 0.34 * rp.bloom; rp.refl.scaling.x = rp.refl.scaling.z = 0.6 + 0.4 * rp.bloom;
+          if (rp.ripple) {
+            rp.rippleT = (rp.rippleT ?? 0) + dt;
+            const u = Math.min(1, rp.rippleT / 1.6); const rad = 0.15 + (rp.r - 0.15) * u;
+            rp.ripple.setEnabled(u < 1); rp.ripple.scaling.set(rad, 1, rad); rp.rippleMat.alpha = 0.75 * (1 - u);
+            rp.rimMat.alpha = 0.55 * rp.bloom;
+          }
+        } else rp.reflMat.alpha = 0.06 + 0.04 * Math.sin((t || 0) * 1.7);
       }
     }
     if (w.puzzles) {
