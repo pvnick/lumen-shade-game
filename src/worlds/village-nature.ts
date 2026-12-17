@@ -1,0 +1,248 @@
+// M3 pass 2: organic environment (visual only). Great Tree roots/ribs/walkway dressing/canopy, village + orchard trees,
+// bushes, tufts, wildflowers, brook reeds and mossy rocks, draped cobble lanes and the Hush Lamp plaza.
+// Nothing here is a collider, nothing casts shadows, nothing is pickable, no light is added. Everything receives shadows,
+// so shade still reads on paths and foliage. Pieces merge per material; the small scatter uses thin instances.
+import type { Scene } from '@babylonjs/core/scene';
+import { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder';
+import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
+import { Color3 } from '@babylonjs/core/Maths/math.color';
+import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
+import '@babylonjs/core/Meshes/thinInstanceMesh';
+
+export interface NatureBox { id: string; x: number; z: number; w: number; h: number; d: number }
+export interface NatureCtx {
+  OX: number; OZ: number; gAt: (x: number, z: number) => number;
+  boxes: NatureBox[]; lamps: { x: number; z: number }[]; hush: [number, number];
+  sunpool: { x: number; z: number; r: number }; skyTemple?: { x: number; y: number; z: number };
+  seals: [number, number][];
+}
+
+const PAL: Record<string, [string, number]> = {
+  bark: ['#7d5d44', 0.24], barkDeep: ['#5f4634', 0.2], leafA: ['#86b46e', 0.34], leafB: ['#64975f', 0.3], leafC: ['#a6c983', 0.36],
+  cypress: ['#4f7d58', 0.26], orchardLeaf: ['#93b56c', 0.34], fruit: ['#e9b765', 0.42], blossom: ['#f3dcc0', 0.42],
+  plank: ['#9b7757', 0.26], rope: ['#c2a87e', 0.32], vine: ['#6f9a58', 0.3], moss: ['#7f9a62', 0.28], rock: ['#a49d90', 0.26],
+  reed: ['#b3bd7c', 0.32], hedge: ['#6c9a5c', 0.28], kerb: ['#b8ab96', 0.3], flagDark: ['#8f877c', 0.22],
+};
+
+// small seeded RNG so the dressing is identical every load (screenshots + Sentinel diffs stay stable)
+function rng(seed: number) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+
+export function buildVillageNature(scene: Scene, c: NatureCtx): Mesh[] {
+  const { OX, OZ, gAt } = c;
+  const R = rng(20261216);
+  const bins: Record<string, Mesh[]> = {};
+  let n = 0;
+  const add = (k: string, m: Mesh) => { (bins[k] ||= []).push(m); return m; };
+  const blob = (k: string, x: number, y: number, z: number, r: number, sy = 1, sub = 1) => {
+    const m = MeshBuilder.CreateIcoSphere('vn' + n++, { radius: r, subdivisions: sub, flat: true }, scene);
+    m.position.set(OX + x, y, OZ + z); m.scaling.y = sy; m.rotation.y = R() * 6.28; return add(k, m);
+  };
+  const cyl = (k: string, x: number, y: number, z: number, dB: number, dT: number, h: number, tess = 7) => {
+    const m = MeshBuilder.CreateCylinder('vn' + n++, { diameterBottom: dB, diameterTop: dT, height: h, tessellation: tess }, scene);
+    m.position.set(OX + x, y, OZ + z); return add(k, m);
+  };
+  // a limb from a to b (local coords, absolute y)
+  const limb = (k: string, a: Vector3, b: Vector3, dA: number, dB: number, tess = 6) => {
+    const d = b.subtract(a), len = d.length();
+    const m = MeshBuilder.CreateCylinder('vn' + n++, { diameterBottom: dA, diameterTop: dB, height: len, tessellation: tess }, scene);
+    const mid = a.add(b).scale(0.5); m.position.set(OX + mid.x, mid.y, OZ + mid.z);
+    const up = new Vector3(0, 1, 0), dir = d.normalize(), axis = Vector3.Cross(up, dir), ang = Math.acos(Math.max(-1, Math.min(1, Vector3.Dot(up, dir))));
+    m.rotationQuaternion = axis.lengthSquared() < 1e-6 ? Quaternion.Identity() : Quaternion.RotationAxis(axis.normalize(), ang);
+    return add(k, m);
+  };
+  const box = (k: string, x: number, y: number, z: number, w: number, h: number, d: number, ry = 0) => {
+    const m = MeshBuilder.CreateBox('vn' + n++, { width: w, height: h, depth: d }, scene);
+    m.position.set(OX + x, y, OZ + z); m.rotation.y = ry; return add(k, m);
+  };
+  const near = (x: number, z: number, px: number, pz: number, r: number) => (x - px) ** 2 + (z - pz) ** 2 < r * r;
+  const inBox = (x: number, z: number, pad: number) => c.boxes.some((b) => Math.abs(x - b.x) < b.w / 2 + pad && Math.abs(z - b.z) < b.d / 2 + pad);
+  const nearLamp = (x: number, z: number, r: number) => c.lamps.some((l) => near(x, z, l.x, l.z, r)) || near(x, z, c.hush[0], c.hush[1], r);
+
+  // ---------- Great Tree ----------
+  const trunk = c.boxes.find((b) => b.id === 'greatTreeTrunk');
+  const terraces = c.boxes.filter((b) => /^rootTerrace/.test(b.id));
+  if (trunk) {
+    const tx = trunk.x, tz = trunk.z, g0 = gAt(tx, tz), H = trunk.h;
+    // flared root buttresses between the terraces, gripping the slope
+    for (let i = 0; i < 8; i++) {
+      const a = (i + 0.5) * (Math.PI / 4), ca = Math.cos(a), sa = Math.sin(a);
+      const ox = tx + ca * 7.2, oz = tz + sa * 7.2;
+      if (near(ox, oz, c.sunpool.x, c.sunpool.z, c.sunpool.r + 3)) continue;
+      limb('bark', new Vector3(tx + ca * 2.2, g0 + 2.6, tz + sa * 2.2), new Vector3(ox, gAt(ox, oz) - 0.15, oz), 1.5, 0.45, 6);
+      limb('barkDeep', new Vector3(tx + ca * 2.6, g0 + 1.2, tz + sa * 2.6), new Vector3(tx + Math.cos(a + 0.25) * 5.2, gAt(tx + Math.cos(a + 0.25) * 5.2, tz + Math.sin(a + 0.25) * 5.2) - 0.1, tz + Math.sin(a + 0.25) * 5.2), 0.9, 0.3, 6);
+    }
+    // fluted, slightly twisting bark ribs wrapping the square trunk silhouette (rounds it into a tree)
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2, r0 = 2.75;
+      limb(i % 2 ? 'bark' : 'barkDeep', new Vector3(tx + Math.cos(a) * r0, g0 - 0.2, tz + Math.sin(a) * r0),
+        new Vector3(tx + Math.cos(a + 0.35) * 2.35, g0 + H + 0.4, tz + Math.sin(a + 0.35) * 2.35), 0.95, 0.6, 6);
+    }
+    // upper trunk rising to the boughs, then limbs out to the canopy
+    cyl('bark', tx, g0 + H + 3.4, tz, 4.6, 3.0, 6.8, 9);
+    const top = new Vector3(tx, g0 + H + 6.4, tz);
+    // sky-temple sightline from the Canopy Crown: keep foliage out of that cone
+    const crown = terraces.find((t) => t.id === 'rootTerrace8') ?? terraces[terraces.length - 1];
+    const eye = crown ? new Vector3(crown.x, gAt(crown.x, crown.z) + crown.h + 1.2, crown.z) : top;
+    const st = c.skyTemple ? new Vector3(c.skyTemple.x, c.skyTemple.y, c.skyTemple.z) : null;
+    const stDir = st ? st.subtract(eye).normalize() : null;
+    const clearOfSightlines = (p: Vector3, r: number) => {
+      if (crown && Math.hypot(p.x - crown.x, p.z - crown.z) < 4.2 + r) return false; // nothing hangs over the crown platform
+      if (stDir) { const v = p.subtract(eye); const along = Vector3.Dot(v, stDir); if (along > 0) { const perp = v.subtract(stDir.scale(along)).length(); if (perp < r + 2 + along * 0.35) return false; } }
+      return true;
+    };
+    const L = ['leafA', 'leafB', 'leafC'];
+    for (let i = 0; i < 9; i++) {
+      const a = i * 0.7 + 2.2, len = 7 + R() * 4, rise = 4 + R() * 4;
+      const end = new Vector3(tx + Math.cos(a) * len, top.y + rise, tz + Math.sin(a) * len);
+      if (!clearOfSightlines(end, 3.5)) continue;
+      limb('bark', top.add(new Vector3(0, -1 + R() * 2, 0)), end, 1.1, 0.35, 6);
+      for (let k = 0; k < 4; k++) {
+        const p = end.add(new Vector3((R() - 0.5) * 4, (R() - 0.2) * 2.4, (R() - 0.5) * 4)), rr = 2.2 + R() * 1.6;
+        if (clearOfSightlines(p, rr)) blob(L[(i + k) % 3], p.x, p.y, p.z, rr, 0.72);
+      }
+    }
+    // a high crown mass behind (south-west of) the trunk so the tree has a silhouette, clear of the temple cone
+    for (let k = 0; k < 10; k++) {
+      const a = Math.PI * (0.55 + R() * 0.9), rr2 = 3 + R() * 6;
+      const p = new Vector3(tx + Math.cos(a) * rr2, top.y + 5 + R() * 6, tz + Math.sin(a) * rr2), rr = 2.6 + R() * 1.8;
+      if (clearOfSightlines(p, rr)) blob(L[k % 3], p.x, p.y, p.z, rr, 0.7);
+    }
+    // walkway dressing on every terrace: plank decking, brackets, outer posts + rope rail, vine sprigs
+    for (const t of terraces) {
+      const yTop = gAt(t.x, t.z) + t.h, ax = t.x - tx, az = t.z - tz, ang = Math.atan2(az, ax);
+      for (let s = -2; s <= 2; s++) box('plank', t.x, yTop + 0.04, t.z, 4.5, 0.07, 0.78, -ang + Math.PI / 2 + 0).position.addInPlace(new Vector3(Math.cos(ang + Math.PI / 2) * s * 0.88, 0, Math.sin(ang + Math.PI / 2) * s * 0.88));
+      const ox = tx + Math.cos(ang) * 8.1, oz = tz + Math.sin(ang) * 8.1;
+      if (t.h > 1.5) limb('barkDeep', new Vector3(tx + Math.cos(ang) * 2.6, yTop - 1.8, tz + Math.sin(ang) * 2.6), new Vector3(tx + Math.cos(ang) * 6.6, yTop - 0.1, tz + Math.sin(ang) * 6.6), 0.36, 0.26, 5);
+      const pa = ang + Math.PI / 2, ex = Math.cos(pa) * 2.1, ez = Math.sin(pa) * 2.1;
+      for (const s of [-1, 0, 1]) cyl('plank', ox + ex * s, yTop + 0.5, oz + ez * s, 0.14, 0.12, 1.0, 5);
+      limb('rope', new Vector3(ox - ex, yTop + 0.9, oz - ez), new Vector3(ox + ex, yTop + 0.9, oz + ez), 0.07, 0.07, 4);
+      for (let v = 0; v < 4; v++) { const f = -0.8 + v * 0.55; blob('vine', ox + ex * f, yTop + 0.75 - (v % 2) * 0.25, oz + ez * f, 0.2, 0.8, 0); }
+    }
+  }
+
+  // ---------- village trees ----------
+  const broad = (x: number, z: number, s: number) => {
+    const y = gAt(x, z);
+    cyl('bark', x, y + 1.6 * s, z, 0.7 * s, 0.45 * s, 3.4 * s, 6);
+    for (let k = 0; k < 4; k++) blob(['leafA', 'leafB', 'leafC'][k % 3], x + (R() - 0.5) * 2.2 * s, y + (3.8 + R() * 1.6) * s, z + (R() - 0.5) * 2.2 * s, (1.5 + R() * 0.7) * s, 0.8);
+  };
+  const cypress = (x: number, z: number, s: number) => {
+    const y = gAt(x, z);
+    cyl('barkDeep', x, y + 0.5, z, 0.4, 0.3, 1, 5);
+    const m = blob('cypress', x, y + 3.6 * s, z, 1.2 * s, 3.0, 1); void m;
+  };
+  const orchard = (x: number, z: number) => {
+    const y = gAt(x, z), lean = (R() - 0.5) * 0.8;
+    limb('bark', new Vector3(x, y - 0.1, z), new Vector3(x + lean, y + 2.0, z + lean * 0.5), 0.55, 0.35, 6);
+    for (let k = 0; k < 3; k++) limb('bark', new Vector3(x + lean, y + 1.9, z + lean * 0.5), new Vector3(x + lean + Math.cos(k * 2.1) * 1.3, y + 2.9, z + Math.sin(k * 2.1) * 1.3), 0.3, 0.14, 5);
+    for (let k = 0; k < 4; k++) {
+      const px = x + lean + (R() - 0.5) * 2.4, pz = z + (R() - 0.5) * 2.4, py = y + 3.1 + R() * 0.8;
+      blob(k === 3 ? 'blossom' : 'orchardLeaf', px, py, pz, 1.1 + R() * 0.4, 0.75);
+      if (k < 3) blob('fruit', px + 0.8, py - 0.4, pz + 0.3, 0.14, 1, 0);
+    }
+  };
+  for (const [x, z, s] of [[-25, 72, 1.1], [26, 76, 1], [-27, 116, 1.15], [27, 98, 1], [27, 126, 1.05], [21, 141, 0.95], [-21, 162, 1], [-26, 190, 1.1]] as [number, number, number][]) broad(x, z, s);
+  for (const [x, z] of [[-27, 86], [-27, 96], [24, 188], [26, 180], [-26, 202], [-20, 318], [22, 318], [-25, 334], [25, 346], [-14, 330]] as [number, number][]) cypress(x, z, 1 + R() * 0.25);
+  // P5 Cloud-Gap Orchard: gnarled fruit trees flanking the lane, well clear of the seals and the cloud-gap lane
+  for (const z of [282, 289, 302]) for (const x of [-17, -23, 17, 23]) if (!c.seals.some(([sx, sz]) => near(x, z, sx, sz, 5))) orchard(x + (R() - 0.5), z + (R() - 0.5) * 1.5);
+  for (const z of [266, 274]) for (const x of [-20, 20]) orchard(x, z);
+
+  // ---------- brook: reeds, mossy rocks ----------
+  for (const bz of [35.2, 38.8]) for (let i = 0; i < 16; i++) {
+    const x = (R() < 0.5 ? -1 : 1) * (3.2 + R() * 6.4), z = bz + (R() - 0.5) * 0.6;
+    for (let k = 0; k < 3; k++) cyl('reed', x + (R() - 0.5) * 0.3, gAt(x, z) + 0.5, z + (R() - 0.5) * 0.3, 0.06, 0.02, 1.0 + R() * 0.5, 4);
+  }
+  for (let i = 0; i < 10; i++) { const x = (R() < 0.5 ? -1 : 1) * (3 + R() * 7), z = 37 + (R() < 0.5 ? -1.9 : 1.9) + (R() - 0.5); const y = gAt(x, z); blob('rock', x, y, z, 0.35 + R() * 0.35, 0.55); blob('moss', x, y + 0.18, z, 0.3 + R() * 0.2, 0.35, 0); }
+
+  // ---------- hedges + bushes ----------
+  for (let z = 4; z < 32; z += 1.6) for (const x of [-11.2, 11.2]) if (!nearLamp(x, z, 5.5)) blob('hedge', x + (R() - 0.5) * 0.3, gAt(x, z) + 0.35, z, 0.75 + R() * 0.2, 0.7);
+  for (let z = 40; z < 56; z += 1.7) for (const x of [-9.3, 9.3]) if (!nearLamp(x, z, 5.5)) blob('hedge', x, gAt(x, z) + 0.3, z, 0.65, 0.7);
+  // hedge along the orchard wall top (not the lane side)
+  for (let z = 216; z < 261; z += 1.8) if (!near(-4, z, c.hush[0], c.hush[1], 7)) blob('hedge', -6.2, gAt(-16.5, z) + 3.2 + 0.3, z, 0.8, 0.6);
+
+  // ---------- Hush Lamp plaza: flagstones + stone kerb + moss (somber, no light) ----------
+  {
+    const [hx, hz] = c.hush;
+    drapeDisc(scene, 'HushPlaza_Flags', OX, OZ, gAt, hx, hz, 4.3, 0.03, [0.6, 0.57, 0.53], [0.47, 0.45, 0.43], R, add);
+    for (let i = 0; i < 28; i++) { const a = (i / 28) * Math.PI * 2, x = hx + Math.cos(a) * 4.45, z = hz + Math.sin(a) * 4.45; box('kerb', x, gAt(x, z) + 0.08, z, 0.95, 0.22, 0.34, -a + Math.PI / 2); if (i % 4 === 1) blob('moss', x, gAt(x, z) + 0.2, z, 0.25, 0.4, 0); }
+  }
+
+  // ---------- cobble lanes (draped strips; cut inside every lamp ring so the rings stay clean) ----------
+  const lanes: [number, number][][] = [
+    [[0, 58], [0, 222]], [[0, 238], [0, 320]],
+    [[-1, 96], [-15, 93]], [[1, 112], [12, 111]], [[0, 150], [-7, 150]], [[0, 150], [7, 150]], [[1, 200], [11, 200]],
+  ];
+  for (const ln of lanes) drapeStrip(scene, OX, OZ, gAt, ln, 2.4, (x, z) => nearLamp(x, z, 5.0) || inBox(x, z, -0.2), R, add);
+
+  // ---------- scatter (thin instances): grass/fern tufts + wildflowers ----------
+  const tufts: Matrix[] = [], flowers: Matrix[] = [];
+  for (let i = 0; i < 900; i++) {
+    const x = -29 + R() * 58, z = 2 + R() * 350;
+    if (z < 66 && Math.abs(x) > 11) continue; if (Math.abs(x) < 2.2) continue;
+    if (inBox(x, z, 0.8) || nearLamp(x, z, 5.2) || near(x, z, c.sunpool.x, c.sunpool.z, c.sunpool.r + 1.5) || c.seals.some(([sx, sz]) => near(x, z, sx, sz, 2.5))) continue;
+    if (trunk && near(x, z, trunk.x, trunk.z, 9)) continue;
+    if (Math.abs(z - 37) < 1.4 && Math.abs(x) < 10) continue;
+    const s = 0.6 + R() * 0.7;
+    const m = Matrix.Compose(new Vector3(s, s * (0.8 + R() * 0.6), s), Quaternion.RotationAxis(Vector3.Up(), R() * 6.28), new Vector3(OX + x, gAt(x, z) + 0.12 * s, OZ + z));
+    if (R() < 0.3 && ((z > 66 && z < 92) || z < 34 || (z > 262 && z < 320))) flowers.push(m); else tufts.push(m);
+  }
+  const out: Mesh[] = [];
+  const mat = (k: string) => { const [hex, e] = PAL[k] ?? ['#ff00ff', 0.3]; const m = new StandardMaterial('VillageNature_' + k, scene); const col = Color3.FromHexString(hex); m.diffuseColor = col.scale(0.8); m.emissiveColor = col.scale(e); m.specularColor = Color3.Black(); return m; };
+  const tuft = MeshBuilder.CreateCylinder('VillageNature_tufts', { diameterTop: 0.05, diameterBottom: 0.55, height: 0.26, tessellation: 5 }, scene);
+  tuft.material = mat('moss'); tuft.isPickable = false; tuft.receiveShadows = true; tuft.thinInstanceAdd(tufts); out.push(tuft);
+  const fl = MeshBuilder.CreateIcoSphere('VillageNature_flowers', { radius: 0.11, subdivisions: 0, flat: true }, scene);
+  const fm = mat('blossom'); fm.emissiveColor = new Color3(0.5, 0.42, 0.3); fl.material = fm; fl.isPickable = false; fl.receiveShadows = true; fl.thinInstanceAdd(flowers); out.push(fl);
+
+  for (const [k, ms] of Object.entries(bins)) {
+    const merged = Mesh.MergeMeshes(ms, true, true);
+    if (!merged) continue;
+    merged.name = 'VillageNature_' + k; merged.material = k === 'cobble' || k === 'flags' ? merged.material : mat(k);
+    merged.isPickable = false; merged.receiveShadows = true; merged.freezeWorldMatrix();
+    out.push(merged);
+  }
+  return out;
+}
+
+// vertex-coloured, terrain-draped cobble strip along a polyline; quads failing keep() are skipped
+function drapeStrip(scene: Scene, OX: number, OZ: number, gAt: (x: number, z: number) => number, pts: [number, number][], width: number,
+  skip: (x: number, z: number) => boolean, R: () => number, add: (k: string, m: Mesh) => Mesh) {
+  const pos: number[] = [], col: number[] = [], idx: number[] = [], across = 4;
+  for (let s = 0; s < pts.length - 1; s++) {
+    const [ax, az] = pts[s], [bx, bz] = pts[s + 1], len = Math.hypot(bx - ax, bz - az), steps = Math.max(1, Math.ceil(len / 0.7));
+    const nx = -(bz - az) / len, nz = (bx - ax) / len;
+    for (let i = 0; i < steps; i++) for (let j = 0; j < across; j++) {
+      const t0 = i / steps, t1 = (i + 1) / steps, u0 = (j / across - 0.5) * width, u1 = ((j + 1) / across - 0.5) * width;
+      const cx = ax + (bx - ax) * (t0 + t1) / 2 + nx * (u0 + u1) / 2, cz = az + (bz - az) * (t0 + t1) / 2 + nz * (u0 + u1) / 2;
+      if (skip(cx, cz)) continue;
+      const edge = j === 0 || j === across - 1, v = 0.64 + R() * 0.16 - (edge ? 0.06 : 0);
+      const base = pos.length / 3;
+      for (const [t, u] of [[t0, u0], [t0, u1], [t1, u0], [t1, u1]]) {
+        const x = ax + (bx - ax) * t + nx * u, z = az + (bz - az) * t + nz * u;
+        pos.push(OX + x, gAt(x, z) + 0.035, OZ + z); col.push(v * 1.02, v * 0.97, v * 0.88, 1);
+      }
+      idx.push(base, base + 2, base + 1, base + 1, base + 2, base + 3);
+    }
+  }
+  if (!idx.length) return;
+  const m = new Mesh('vnLane', scene); const vd = new VertexData(); vd.positions = pos; vd.indices = idx; vd.colors = col;
+  const normals: number[] = []; VertexData.ComputeNormals(pos, idx, normals); vd.normals = normals; vd.applyToMesh(m);
+  const mt = new StandardMaterial('VillageNature_cobble', scene); mt.diffuseColor = new Color3(0.9, 0.86, 0.78); mt.emissiveColor = new Color3(0.28, 0.25, 0.21); mt.specularColor = Color3.Black(); mt.zOffset = -1; mt.backFaceCulling = false;
+  m.useVertexColors = true; m.material = mt; add('cobble', m);
+}
+
+function drapeDisc(scene: Scene, name: string, OX: number, OZ: number, gAt: (x: number, z: number) => number, cx: number, cz: number, r: number, lift: number,
+  cA: number[], cB: number[], R: () => number, add: (k: string, m: Mesh) => Mesh) {
+  const NR = 6, NA = 28, pos: number[] = [], col: number[] = [], idx: number[] = [];
+  for (let i = 0; i < NR; i++) for (let j = 0; j < NA; j++) {
+    const r0 = (i / NR) * r, r1 = ((i + 1) / NR) * r, a0 = (j / NA) * Math.PI * 2, a1 = ((j + 1) / NA) * Math.PI * 2;
+    const c = R() < 0.5 ? cA : cB, k = 0.9 + R() * 0.15, base = pos.length / 3;
+    for (const [rr, aa] of [[r0, a0], [r0, a1], [r1, a0], [r1, a1]]) { const x = cx + Math.cos(aa) * rr, z = cz + Math.sin(aa) * rr; pos.push(OX + x, gAt(x, z) + lift, OZ + z); col.push(c[0] * k, c[1] * k, c[2] * k, 1); }
+    idx.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
+  }
+  const m = new Mesh(name, scene); const vd = new VertexData(); vd.positions = pos; vd.indices = idx; vd.colors = col;
+  const normals: number[] = []; VertexData.ComputeNormals(pos, idx, normals); vd.normals = normals; vd.applyToMesh(m);
+  const mt = new StandardMaterial(name + '_mat', scene); mt.diffuseColor = new Color3(0.85, 0.83, 0.8); mt.emissiveColor = new Color3(0.16, 0.15, 0.15); mt.specularColor = Color3.Black(); mt.zOffset = -1; mt.backFaceCulling = false;
+  m.useVertexColors = true; m.material = mt; add('flags', m);
+}

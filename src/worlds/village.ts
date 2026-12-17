@@ -17,6 +17,7 @@ import { createPuzzleSystem, type PuzzleTrialSpec } from '../v7/puzzles.js';
 import { buildL1Fence } from './L1/l1-fence.js';
 import { L1_THEME } from './L1/first-light.world.js';
 import { buildVillageArt, type ArtBox } from './village-art.js';
+import { buildVillageNature, type NatureBox } from './village-nature.js';
 
 export { HUSH_LAMP, villageCreatures, creatureRuleViolations, type CreaturePlacement } from '../levels/village-creatures.js';
 import { HUSH_LAMP, villageCreatures } from '../levels/village-creatures.js';
@@ -283,6 +284,14 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
     });
     // M3 pass 1 hero architecture: visual-only dressing on the greybox buildings (no colliders, no shadow casters, merged)
     buildVillageArt(scene, OX, OZ, gAt, (L.groundBoxes ?? []) as ArtBox[]);
+    // M3 pass 2 organic environment: Great Tree, trees, undergrowth, lanes, Hush plaza (visual only; no colliders/casters/lights)
+    {
+      const seals: [number, number][] = [];
+      for (const t of L.trials as any[]) for (const s of [...(t.sunSeals ?? []), ...(t.receptors ?? []), ...(t.mirrors ?? [])]) seals.push([s.lx, s.lz]);
+      const rp0 = (L.restPoints ?? [])[0];
+      buildVillageNature(scene, { OX, OZ, gAt, boxes: (L.groundBoxes ?? []) as NatureBox[], lamps: L.lamps, hush: HUSH_LAMP, seals,
+        sunpool: rp0 ? { x: rp0.x, z: rp0.z, r: rp0.r } : { x: 16, z: 332.5, r: 1.8 }, skyTemple: (L as any).skyTemple });
+    }
     buildL1Fence(K, w, (L.bounds.walkable as [number, number][]).filter((p) => p[1] <= 66), { OX, OZ }, gAt);
 
     w.inter = w.inter || [];
