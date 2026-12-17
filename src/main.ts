@@ -1209,6 +1209,7 @@ function setSunAt(t: number): { isDay: boolean; f: number } {
 }
 K.setSunAt = setSunAt;
 
+const actTop = new Color3(), actHor = new Color3();
 function updateSky(): { isDay: boolean; f: number; dayAmt: number } {
   const { isDay, f } = setSunAt(clockT);
   const th = W.theme || null;
@@ -1227,6 +1228,21 @@ function updateSky(): { isDay: boolean; f: number; dayAmt: number } {
     const mixAmt = (th.skyMix ?? 0.6) * (0.3 + 0.7 * dayAmt);
     Color3.LerpToRef(tmpC, tTop, mixAmt, tmpC);
     Color3.LerpToRef(tmpC2, tHor, mixAmt, tmpC2);
+  }
+  // M4 fix1: optional per-act sky tint (village theme only; Level 1's theme has no skyAct, so this block never runs there).
+  // Follows the orbit's smooth act weights (binary -> figure-8 -> eclipse), so act borders read in the sky without a snap.
+  if (th && th.skyAct && W.v7 && W.v7.orbitAt) {
+    const pose = W.v7.orbitAt(clockT);
+    if (pose && typeof pose.wFig8 === 'number') {
+      const A = th.skyAct, wF = Math.max(0, Math.min(1, pose.wFig8)), wE = Math.max(0, Math.min(1, pose.wEcl || 0));
+      Color3.LerpToRef(hexToColor3(A.binary[0]), hexToColor3(A.figure8[0]), wF, actTop);
+      Color3.LerpToRef(actTop, hexToColor3(A.eclipse[0]), wE, actTop);
+      Color3.LerpToRef(hexToColor3(A.binary[1]), hexToColor3(A.figure8[1]), wF, actHor);
+      Color3.LerpToRef(actHor, hexToColor3(A.eclipse[1]), wE, actHor);
+      const k = A.amt * (0.25 + 0.75 * dayAmt);
+      Color3.LerpToRef(tmpC, actTop, k, tmpC);
+      Color3.LerpToRef(tmpC2, actHor, k, tmpC2);
+    }
   }
 
   skyU.uPanoAmt.value = W.theme?.skyPano ?? 0.85;
@@ -2229,16 +2245,18 @@ function levelDone(): void {
     if (deaths === 0) bits.push('Never went dark');
     else if (badges[sid].clean) bits.push('Never-went-dark earned');
     const L = ctl();
-    bits.push(`${L.act} ${L.next} for the next level`);
+    // M4 fix1 (D3): a preview sandbox level (index past the base list, e.g. the village) has no next level: no Next prompt
+    if (W.id < BASE_LEVEL_COUNT) bits.push(`${L.act} ${L.next} for the next level`);
     bEl.textContent = bits.join(' · ');
   }
   const nx = W.id + 1 < BASE_LEVEL_COUNT ? W.id + 1 : 1;
   const nb = $('nextBtn');
   if (nb) {
-    nb.textContent = nx === 1 && W.id >= BASE_LEVEL_COUNT - 1 ? `Replay: ${LEVELS[1].name}` : `Next: ${LEVELS[nx].name}`;
+    const sandbox = W.id >= BASE_LEVEL_COUNT; // the sandbox replays itself (Level 1 keeps its Replay: First Light)
+    nb.textContent = sandbox ? `Replay: ${W.def.name}` : nx === 1 && W.id >= BASE_LEVEL_COUNT - 1 ? `Replay: ${LEVELS[1].name}` : `Next: ${LEVELS[nx].name}`;
     nb.onclick = () => {
       setHidden('lvlDone', true);
-      startGame(nx);
+      startGame(sandbox ? W.id : nx);
     };
   }
   setHidden('lvlDone', false);

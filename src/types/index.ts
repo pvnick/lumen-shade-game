@@ -146,6 +146,8 @@ export interface WorldTheme {
   fogFar?: number;
   /** Optional painted-cloud panorama strength for the sky dome (default 0.85). */
   skyPano?: number;
+  /** Optional per-act sky tint [top, horizon] hex for each orbit act, blended by the orbit's act weights (village only). */
+  skyAct?: { binary: [number, number]; figure8: [number, number]; eclipse: [number, number]; amt: number };
   hemi?: number;
   sun?: number;
   [k: string]: any;

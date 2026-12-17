@@ -61,7 +61,7 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
   // M3: village-only sky. Deeper zenith, warm low horizon, lighter haze so the buildings stand off the sky (Sentinel item 3).
   // The sun and hemi multipliers are Level 1's exactly, so light levels on the ground (and the solver, which never reads
   // the theme) are unchanged. Level 1 keeps its own L1_THEME untouched.
-  theme: { ...L1_THEME, skyTop: 0x34599a, skyHor: 0xf2c896, skyMix: 0.86, skyPano: 0.5, fog: 0xe6d6bd, fogMix: 0.42, fogNear: 80, fogFar: 330 },
+  theme: { ...L1_THEME, skyTop: 0x34599a, skyHor: 0xf2c896, skyMix: 0.86, skyPano: 0.5, skyAct: { binary: [0x3a78cc, 0xf8dca8], figure8: [0x1f6a70, 0xb8dcc0], eclipse: [0x263246, 0xe88a4e], amt: 0.85 }, fog: 0xe6d6bd, fogMix: 0.42, fogNear: 80, fogFar: 330 },
   swInit: () => L.switches.map(() => 0),
   terrain: {
     origin: L.terrain.origin, size: L.terrain.size, res: L.terrain.res, nX: L.terrain.nX, nZ: L.terrain.nZ,
@@ -145,13 +145,31 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
         gm.material = gmat; gm.hasVertexAlpha = true; gm.isPickable = false; gm.receiveShadows = false;
       }
       // checkpoint cue visual (r18): a pale reflection of Foto that blooms across the water when he first steps in (main.ts sets saved)
-      const refl = MeshBuilder.CreateSphere('SunpoolRefl_' + rp.name, { diameter: rp.r * 0.55, segments: 16 }, scene);
-      refl.position.set(OX + rp.x, y + 0.08, OZ + rp.z); refl.scaling.y = 0.12; refl.isPickable = false;
+      // M4 fix1 (D1): every visible sunpool piece follows the slope per vertex (world-space groundY + eps); no flat disc or ring remains
+      const drapedDisc = (name: string, radius: number, lift: number, NR = 6, NA = 40): Mesh => {
+        const dp: number[] = [], di: number[] = [];
+        dp.push(OX + rp.x, gAt(rp.x, rp.z) + lift, OZ + rp.z);
+        for (let i = 1; i <= NR; i++) for (let j = 0; j < NA; j++) {
+          const rr = (radius * i) / NR, an = (j / NA) * Math.PI * 2, lx = rp.x + rr * Math.cos(an), lz = rp.z + rr * Math.sin(an);
+          dp.push(OX + lx, gAt(lx, lz) + lift, OZ + lz);
+        }
+        for (let j = 0; j < NA; j++) di.push(0, 1 + j, 1 + ((j + 1) % NA));
+        for (let i = 1; i < NR; i++) for (let j = 0; j < NA; j++) {
+          const a0 = 1 + (i - 1) * NA + j, a1 = 1 + (i - 1) * NA + ((j + 1) % NA), b0 = 1 + i * NA + j, b1 = 1 + i * NA + ((j + 1) % NA);
+          di.push(a0, b0, a1, a1, b0, b1);
+        }
+        const dv = new VertexData(); dv.positions = dp; dv.indices = di; const nn: number[] = []; VertexData.ComputeNormals(dp, di, nn); dv.normals = nn;
+        const dm2 = new Mesh(name, scene); dv.applyToMesh(dm2); dm2.isPickable = false; return dm2;
+      };
+      // ring path that hugs the ground at radius rad (used for the saved-ripple, rebuilt as it grows)
+      const ringPath = (rad: number, lift: number): Vector3[] => { const pts: Vector3[] = []; for (let j = 0; j <= 48; j++) { const an = (j / 48) * Math.PI * 2, lx = rp.x + rad * Math.cos(an), lz = rp.z + rad * Math.sin(an); pts.push(new Vector3(OX + lx, gAt(lx, lz) + lift, OZ + lz)); } return pts; };
+      const refl = drapedDisc('SunpoolRefl_' + rp.name, rp.r * 0.3, 0.12);
       const rm = new StandardMaterial('SunpoolRefl_mat_' + rp.name, scene);
-      rm.disableLighting = true; rm.emissiveColor = new Color3(1.0, 0.95, 0.78); rm.alpha = 0; refl.material = rm;
+      rm.disableLighting = true; rm.emissiveColor = new Color3(1.0, 0.95, 0.78); rm.alpha = 0; rm.backFaceCulling = false; refl.material = rm;
       // one pale ripple ring runs outward when Foto's place is saved, then a thin ring stays at the pool's rim. No light is added.
-      const ripple = MeshBuilder.CreateTorus('SunpoolRipple_' + rp.name, { diameter: 2, thickness: 0.07, tessellation: 48 }, scene);
-      ripple.position.set(OX + rp.x, y + 0.06, OZ + rp.z); ripple.isPickable = false; ripple.setEnabled(false);
+      const ripple = MeshBuilder.CreateTube('SunpoolRipple_' + rp.name, { path: ringPath(1, 0.1), radius: 0.035, tessellation: 6, updatable: true }, scene);
+      ripple.isPickable = false; ripple.setEnabled(false);
+      const setRipple = (rad: number) => { MeshBuilder.CreateTube('SunpoolRipple_' + rp.name, { path: ringPath(rad, 0.1), radius: 0.035, instance: ripple }); };
       // drape the flat cue rings onto the slope so they never sink into the uphill ground (visual only)
       const drape = (m: Mesh, lift: number) => {
         const pos = m.getVerticesData('position'); if (!pos) return;
@@ -192,7 +210,7 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
         const vd = new VertexData(); vd.positions = pos; vd.indices = idx; vd.colors = col;
         const pool = new Mesh('SunpoolWater_' + rp.name, scene); vd.applyToMesh(pool);
         const pmat = new StandardMaterial('SunpoolWater_mat_' + rp.name, scene);
-        pmat.disableLighting = true; pmat.emissiveColor = new Color3(1, 1, 1); pmat.backFaceCulling = false; pmat.zOffset = -2;
+        pmat.disableLighting = true; pmat.emissiveColor = new Color3(1, 1, 1); pmat.backFaceCulling = false; pmat.zOffset = -0.5; // was -2, which drew the pool over Foto's body (D1)
         pool.useVertexColors = true; pool.hasVertexAlpha = true; pool.material = pmat; pool.isPickable = false; pool.receiveShadows = false;
         // a warm stone lip so the pool reads as water held in the ground, not a decal
         const lipPath: Vector3[] = []; const lr = rp.r + 0.1;
@@ -203,7 +221,7 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
         lm.diffuseColor = new Color3(0.62, 0.55, 0.45); lm.emissiveColor = new Color3(0.42, 0.33, 0.22); lm.specularColor = Color3.Black(); lip.material = lm;
 
       }
-      return { name: rp.name, pos: disc.position.clone(), r: rp.r, respawn: rp.respawn ?? ([0, 0] as Vec2Tuple), rest: true, refl, reflMat: rm, ripple, rippleMat: pm, rimMat: km, saved: false };
+      return { name: rp.name, pos: disc.position.clone(), r: rp.r, respawn: rp.respawn ?? ([0, 0] as Vec2Tuple), rest: true, refl, reflMat: rm, ripple, setRipple, rippleMat: pm, rimMat: km, saved: false };
     });
     // P6 sky-temple glimpse (r18): a distant, faint pale-white temple silhouette high in the sky beyond the crown (canon: white
     // temple, never violet). Visual only: no light, no collider, no shadow; fog off so distance does not wash it out.
@@ -346,11 +364,11 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
       for (const rp of w.restPoints as any[]) {
         if (!rp.reflMat) continue;
         if (rp.saved) {
-          rp.bloom = Math.min(1, (rp.bloom ?? 0) + dt / 1.2); rp.reflMat.alpha = 0.34 * rp.bloom; rp.refl.scaling.x = rp.refl.scaling.z = 0.6 + 0.4 * rp.bloom;
+          rp.bloom = Math.min(1, (rp.bloom ?? 0) + dt / 1.2); rp.reflMat.alpha = 0.34 * rp.bloom; // draped disc: fade only, no flat rescale
           if (rp.ripple) {
             rp.rippleT = (rp.rippleT ?? 0) + dt;
             const u = Math.min(1, rp.rippleT / 1.6); const rad = 0.15 + (rp.r - 0.15) * u;
-            rp.ripple.setEnabled(u < 1); rp.ripple.scaling.set(rad, 1, rad); rp.rippleMat.alpha = 0.75 * (1 - u);
+            rp.ripple.setEnabled(u < 1); if (u < 1) rp.setRipple(rad); rp.rippleMat.alpha = 0.75 * (1 - u);
             rp.rimMat.alpha = 0.55 * rp.bloom;
           }
         } else rp.reflMat.alpha = 0.06 + 0.04 * Math.sin((t || 0) * 1.7);
