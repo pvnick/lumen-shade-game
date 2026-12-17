@@ -117,7 +117,11 @@ const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
 const need = new Set(['assets/foto.glb', 'audio/day.mp3', 'audio/night.mp3', 'audio/shade.mp3']);
 for (const m of read('src/audio/sfx.ts').matchAll(/file:\s*'([^']+\.mp3)'/g)) need.add('audio/sfx/' + m[1]);
 const amb = /const AMB_GAINS[^{]*\{([^}]*)\}/s.exec(read('src/audio/music.ts'));
-if (amb) for (const m of amb[1].matchAll(/'?([a-z-]+)'?\s*:/g)) { need.add(`audio/ambience/${m[1]}.mp3`); need.add(`audio/music/${m[1]}.mp3`); }
+// worlds with a music bed are listed in DAY_WORLDS (ambience-only worlds such as the village have none); older code used AMB_GAINS for both
+const dayW = /const DAY_WORLDS = new Set\(\[([^\]]*)\]\)/.exec(read('src/audio/music.ts'));
+const dayIds = dayW ? new Set([...dayW[1].matchAll(/'([a-z-]+)'/g)].map((m) => m[1])) : null;
+if (amb) for (const m of amb[1].matchAll(/'?([a-z-]+)'?\s*:/g)) { need.add(`audio/ambience/${m[1]}.mp3`); if (!dayIds || dayIds.has(m[1])) need.add(`audio/music/${m[1]}.mp3`); }
+if (dayIds) for (const id of dayIds) need.add(`audio/music/${id}.mp3`);
 const packs = /L1_PACK_NAMES[^=]*=\s*\[([^\]]*)\]/s.exec(read('src/main.ts'));
 if (packs) for (const m of packs[1].matchAll(/'([^']+)'/g)) need.add(`assets/packs/${m[1]}.glb`);
 for (const p of [...need].sort()) if (!fs.existsSync(path.join(game, p))) problems.push(`missing asset referenced by code: ${p}`);

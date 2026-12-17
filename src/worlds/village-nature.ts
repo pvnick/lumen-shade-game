@@ -20,7 +20,7 @@ export interface NatureCtx {
 }
 
 const PAL: Record<string, [string, number]> = {
-  bark: ['#4a3728', 0.1], barkDeep: ['#3b2c20', 0.08], barkMoss: ['#354830', 0.1], leafDeep: ['#3f6b45', 0.2], leafA: ['#86b46e', 0.34], leafB: ['#64975f', 0.3], leafC: ['#a6c983', 0.36],
+  bark: ['#463a30', 0.06], barkDeep: ['#352b23', 0.05], barkMoss: ['#354830', 0.1], leafDeep: ['#3f6b45', 0.2], leafA: ['#86b46e', 0.34], leafB: ['#64975f', 0.3], leafC: ['#a6c983', 0.36],
   cypress: ['#4f7d58', 0.26], orchardLeaf: ['#93b56c', 0.34], fruit: ['#e9b765', 0.42], blossom: ['#f3dcc0', 0.42],
   plank: ['#9b7757', 0.26], rope: ['#c2a87e', 0.32], vine: ['#6f9a58', 0.3], moss: ['#7f9a62', 0.28], rock: ['#a49d90', 0.26],
   reed: ['#b3bd7c', 0.32], hedge: ['#6c9a5c', 0.28], kerb: ['#b8ab96', 0.3], flagDark: ['#8f877c', 0.22],
@@ -211,7 +211,7 @@ export function buildVillageNature(scene: Scene, c: NatureCtx): Mesh[] {
     if (R() < 0.3 && ((z > 66 && z < 92) || z < 34 || (z > 262 && z < 320))) flowers.push(m); else tufts.push(m);
   }
   const out: Mesh[] = [];
-  const mat = (k: string) => { const [hex, e] = PAL[k] ?? ['#ff00ff', 0.3]; const m = new StandardMaterial('VillageNature_' + k, scene); const col = Color3.FromHexString(hex); m.diffuseColor = col.scale(k.startsWith('bark') ? 0.55 : 0.8); /* weathered walnut bark stays dark in full sun */ m.emissiveColor = col.scale(e); m.specularColor = Color3.Black(); return m; };
+  const mat = (k: string) => { const [hex, e] = PAL[k] ?? ['#ff00ff', 0.3]; const m = new StandardMaterial('VillageNature_' + k, scene); const col = Color3.FromHexString(hex); m.diffuseColor = col.scale(k.startsWith('bark') ? 0.4 : 0.8); /* weathered walnut bark stays dark in full sun */ m.emissiveColor = col.scale(e); m.specularColor = Color3.Black(); return m; };
   const tuft = MeshBuilder.CreateCylinder('VillageNature_tufts', { diameterTop: 0.05, diameterBottom: 0.55, height: 0.26, tessellation: 5 }, scene);
   tuft.material = mat('moss'); tuft.isPickable = false; tuft.receiveShadows = true; tuft.thinInstanceAdd(tufts); tuft.freezeWorldMatrix(); out.push(tuft);
   const fl = MeshBuilder.CreateIcoSphere('VillageNature_flowers', { radius: 0.11, subdivisions: 0, flat: true }, scene);

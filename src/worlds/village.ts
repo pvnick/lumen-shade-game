@@ -34,6 +34,15 @@ function creatureMesh(scene: Scene, name: string, mat: StandardMaterial, dark: b
   return body;
 }
 
+// M4 perf: bake static decorative meshes (no casters, colliders, picking or animation) into one frozen mesh per material
+function mergeStatic(ms: Mesh[], name: string, mat: StandardMaterial): void {
+  if (ms.length < 2) return;
+  const merged = Mesh.MergeMeshes(ms, false, true);
+  if (!merged) return;
+  for (const m of ms) if (!m.isDisposed()) m.dispose(true);
+  merged.name = name; merged.material = mat; merged.isPickable = false; merged.freezeWorldMatrix();
+}
+
 export const VILLAGE_LEVEL_DEF: LevelDef = {
   id: L.id,
   name: L.name,
@@ -262,28 +271,37 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
     scene.onBeforeRenderObservable.add(() => { hub.rotation.z -= 0.9 * (scene.getEngine().getDeltaTime() / 1000); });
     // the laundry-line sun pocket (z 76-82): posts, lines and pale sheets on both sides of the path
     const mSheet = mk('LaundrySheet', '#f6f1e7', 0.4);
+    const laundryPost: Mesh[] = [], laundrySheet: Mesh[] = [];
     for (const sx of [-3.4, 3.4]) {
       for (const pz of [76, 82]) {
         const lp = MeshBuilder.CreateCylinder('LaundryPost', { diameter: 0.12, height: 2.7, tessellation: 6 }, scene);
-        lp.position.set(OX + sx, gAt(sx, pz) + 1.35, OZ + pz); lp.material = mPost; lp.isPickable = false;
+        lp.position.set(OX + sx, gAt(sx, pz) + 1.35, OZ + pz); lp.material = mPost; lp.isPickable = false; laundryPost.push(lp);
       }
       const line = MeshBuilder.CreateBox('LaundryLine', { width: 0.03, height: 0.03, depth: 6 }, scene);
-      line.position.set(OX + sx, gAt(sx, 79) + 2.6, OZ + 79); line.material = mPost; line.isPickable = false;
+      line.position.set(OX + sx, gAt(sx, 79) + 2.6, OZ + 79); line.material = mPost; line.isPickable = false; laundryPost.push(line);
       for (const sz of [77.2, 79, 80.8]) {
         const sh = MeshBuilder.CreateBox('LaundrySheet', { width: 0.04, height: 1.1, depth: 1.3 }, scene);
-        sh.position.set(OX + sx, gAt(sx, sz) + 2.0, OZ + sz); sh.material = mSheet; sh.isPickable = false;
+        sh.position.set(OX + sx, gAt(sx, sz) + 2.0, OZ + sz); sh.material = mSheet; sh.isPickable = false; laundrySheet.push(sh);
       }
     }
+    // M4 perf: static, never cast or collide -> one mesh per material
+    mergeStatic(laundryPost, 'LaundryRig_all', mPost);
+    mergeStatic(laundrySheet, 'LaundrySheet_all', mSheet);
     const post = MeshBuilder.CreateCylinder('HushLamp_Post', { diameter: 0.28, height: 3.6, tessellation: 8 }, scene);
     post.position.set(OX + HUSH_LAMP[0], gAt(HUSH_LAMP[0], HUSH_LAMP[1]) + 1.8, OZ + HUSH_LAMP[1]); post.material = mPost;
     const cage = MeshBuilder.CreateBox('HushLamp_Cage', { size: 0.55 }, scene);
     cage.position.set(OX + HUSH_LAMP[0], gAt(HUSH_LAMP[0], HUSH_LAMP[1]) + 3.7, OZ + HUSH_LAMP[1]); cage.material = mPost;
     // creatures (silent, flavour only: not colliders, not in the solver)
+    const crit: Record<'live' | 'dark', Mesh[]> = { live: [], dark: [] };
     villageCreatures(L.lamps).forEach((c, i) => {
       const m = creatureMesh(scene, (c.kind === 'live' ? 'Creature_Live_' : 'Creature_Dark_') + i, c.kind === 'live' ? mLive : mDark, c.kind === 'dark');
       m.position.set(OX + c.x, gAt(c.x, c.z) + (c.kind === 'live' ? 0.22 : 0.14), OZ + c.z);
       m.rotation.y = c.yaw;
+      crit[c.kind === 'live' ? 'live' : 'dark'].push(m, ...(m.getChildMeshes(true) as Mesh[]));
     });
+    // M4 perf: the creatures never move, cast or collide, so bake each kind into one static mesh (~85 fewer draw calls in view)
+    mergeStatic(crit.live, 'Creature_Live_all', mLive);
+    mergeStatic(crit.dark, 'Creature_Dark_all', mDark);
     // M3 pass 1 hero architecture: visual-only dressing on the greybox buildings (no colliders, no shadow casters, merged)
     buildVillageArt(scene, OX, OZ, gAt, (L.groundBoxes ?? []) as ArtBox[]);
     // M3 pass 2 organic environment: Great Tree, trees, undergrowth, lanes, Hush plaza (visual only; no colliders/casters/lights)
