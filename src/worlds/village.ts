@@ -1,3 +1,4 @@
+import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 // Level 2 "The Hushed Village" (M1 greybox): primitive buildings and trees, lit lamps, the dark Hush Lamp memorial,
 // and silent creature placeholders. Gating, nav and trials come from levels/village/level.json like Level 1.
 // World rule (Paul): nobody survives long in the shade. Living creatures only ever stand inside a lit lamp ring;
@@ -15,6 +16,7 @@ import type { EngineKit, LevelDef, Vec2Tuple, WorldInstance } from '../types/ind
 import { createPuzzleSystem, type PuzzleTrialSpec } from '../v7/puzzles.js';
 import { buildL1Fence } from './L1/l1-fence.js';
 import { L1_THEME } from './L1/first-light.world.js';
+import { buildVillageArt, type ArtBox } from './village-art.js';
 
 export { HUSH_LAMP, villageCreatures, creatureRuleViolations, type CreaturePlacement } from '../levels/village-creatures.js';
 import { HUSH_LAMP, villageCreatures } from '../levels/village-creatures.js';
@@ -46,7 +48,10 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
   killY: L.killY,
   drainMul: VILLAGE.drainMul,
   rules: { ...VILLAGE.rules },
-  theme: { ...L1_THEME },
+  // M3: village-only sky. Deeper zenith, warm low horizon, lighter haze so the buildings stand off the sky (Sentinel item 3).
+  // The sun and hemi multipliers are Level 1's exactly, so light levels on the ground (and the solver, which never reads
+  // the theme) are unchanged. Level 1 keeps its own L1_THEME untouched.
+  theme: { ...L1_THEME, skyTop: 0x34599a, skyHor: 0xf2c896, skyMix: 0.86, skyPano: 0.5, fog: 0xe6d6bd, fogMix: 0.42, fogNear: 80, fogFar: 330 },
   swInit: () => L.switches.map(() => 0),
   terrain: {
     origin: L.terrain.origin, size: L.terrain.size, res: L.terrain.res, nX: L.terrain.nX, nZ: L.terrain.nZ,
@@ -72,7 +77,7 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
     const scene = K.scene;
     // greybox look: soft diffuse + a pastel emissive floor so the primitives read under Level 1's exposure and fog
     const mk = (n: string, c: string, e = 0.35) => { const m = new StandardMaterial(n, scene); const k = Color3.FromHexString(c); m.diffuseColor = k.scale(0.75); m.specularColor = Color3.Black(); m.emissiveColor = k.scale(e); return m; };
-    const mWall = mk('VillageGrey_Wall', '#d9cfc2'), mThatch = mk('VillageGrey_Thatch', '#c9a86a'), mTree = mk('VillageGrey_Tree', '#7fa36b'), mTrunk = mk('VillageGrey_Trunk', '#8a6a4f');
+    const mWall = mk('VillageGrey_Wall', '#ecdcc2'), mThatch = mk('VillageGrey_Thatch', '#b98d63'), mTree = mk('VillageGrey_Tree', '#7fa36b'), mTrunk = mk('VillageGrey_Trunk', '#8a6a4f');
     const mDark = mk('CreatureDark', '#8E8A94', 0.12), mLive = mk('CreatureLive', '#f6c9a8', 0.55), mPost = mk('HushLampPost', '#6f6a72', 0.1);
 
     // greybox terrain mesh from the level's height grid (the Level 1 splat terrain art is not used here)
@@ -155,6 +160,37 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
       { const pos = disc.getVerticesData('position'); if (pos) {
           for (let i = 0; i < pos.length; i += 3) { const lx = rp.x + pos[i], lz = rp.z + pos[i + 1]; pos[i + 2] -= gAt(lx, lz) + 0.05 - (y + 0.04); }
           disc.updateVerticesData('position', pos); disc.refreshBoundingInfo(); } }
+      // M3: the flat fan disc cut through the slope and read as a pale crescent from low cameras. Keep it (its position is
+      // the checkpoint anchor) but hide it, and draw a fine polar-grid pool that follows the ground: a warm gold heart
+      // fading to amber at the rim. Emissive only, no light, no collider, no shadow.
+      disc.isVisible = false;
+      {
+        const NR = 12, NA = 56, pos: number[] = [], col: number[] = [], idx: number[] = [];
+        pos.push(OX + rp.x, gAt(rp.x, rp.z) + 0.09, OZ + rp.z); col.push(1.0, 0.9, 0.62, 0.92);
+        for (let i = 1; i <= NR; i++) for (let j = 0; j < NA; j++) {
+          const t = i / NR, rr = rp.r * t, an = (j / NA) * Math.PI * 2, lx = rp.x + rr * Math.cos(an), lz = rp.z + rr * Math.sin(an);
+          pos.push(OX + lx, gAt(lx, lz) + 0.09, OZ + lz);
+          col.push(1.0, 0.9 - 0.24 * t, 0.62 - 0.32 * t, 0.92 - 0.3 * t * t);
+        }
+        for (let j = 0; j < NA; j++) idx.push(0, 1 + j, 1 + ((j + 1) % NA));
+        for (let i = 1; i < NR; i++) for (let j = 0; j < NA; j++) {
+          const a0 = 1 + (i - 1) * NA + j, a1 = 1 + (i - 1) * NA + ((j + 1) % NA), b0 = 1 + i * NA + j, b1 = 1 + i * NA + ((j + 1) % NA);
+          idx.push(a0, b0, a1, a1, b0, b1);
+        }
+        const vd = new VertexData(); vd.positions = pos; vd.indices = idx; vd.colors = col;
+        const pool = new Mesh('SunpoolWater_' + rp.name, scene); vd.applyToMesh(pool);
+        const pmat = new StandardMaterial('SunpoolWater_mat_' + rp.name, scene);
+        pmat.disableLighting = true; pmat.emissiveColor = new Color3(1, 1, 1); pmat.backFaceCulling = false; pmat.zOffset = -2;
+        pool.useVertexColors = true; pool.hasVertexAlpha = true; pool.material = pmat; pool.isPickable = false; pool.receiveShadows = false;
+        // a warm stone lip so the pool reads as water held in the ground, not a decal
+        const lipPath: Vector3[] = []; const lr = rp.r + 0.1;
+        for (let j = 0; j <= 64; j++) { const an = (j / 64) * Math.PI * 2, lx = rp.x + lr * Math.cos(an), lz = rp.z + lr * Math.sin(an); lipPath.push(new Vector3(OX + lx, gAt(lx, lz) + 0.1, OZ + lz)); }
+        const lip = MeshBuilder.CreateTube('SunpoolLip_' + rp.name, { path: lipPath, radius: 0.09, tessellation: 8 }, scene);
+        lip.isPickable = false;
+        const lm = new StandardMaterial('SunpoolLip_mat_' + rp.name, scene);
+        lm.diffuseColor = new Color3(0.62, 0.55, 0.45); lm.emissiveColor = new Color3(0.42, 0.33, 0.22); lm.specularColor = Color3.Black(); lip.material = lm;
+
+      }
       return { name: rp.name, pos: disc.position.clone(), r: rp.r, respawn: rp.respawn ?? ([0, 0] as Vec2Tuple), rest: true, refl, reflMat: rm, ripple, rippleMat: pm, rimMat: km, saved: false };
     });
     // P6 sky-temple glimpse (r18): a distant, faint pale-white temple silhouette high in the sky beyond the crown (canon: white
@@ -245,6 +281,8 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
       m.position.set(OX + c.x, gAt(c.x, c.z) + (c.kind === 'live' ? 0.22 : 0.14), OZ + c.z);
       m.rotation.y = c.yaw;
     });
+    // M3 pass 1 hero architecture: visual-only dressing on the greybox buildings (no colliders, no shadow casters, merged)
+    buildVillageArt(scene, OX, OZ, gAt, (L.groundBoxes ?? []) as ArtBox[]);
     buildL1Fence(K, w, (L.bounds.walkable as [number, number][]).filter((p) => p[1] <= 66), { OX, OZ }, gAt);
 
     w.inter = w.inter || [];

@@ -1229,6 +1229,7 @@ function updateSky(): { isDay: boolean; f: number; dayAmt: number } {
     Color3.LerpToRef(tmpC2, tHor, mixAmt, tmpC2);
   }
 
+  skyU.uPanoAmt.value = W.theme?.skyPano ?? 0.85;
   skyU.uTop.value.copyFrom(tmpC);
   skyU.uHor.value.copyFrom(tmpC2);
   skyU.uSun.value.copyFrom(sunDir);

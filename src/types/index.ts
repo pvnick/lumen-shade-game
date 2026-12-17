@@ -144,6 +144,8 @@ export interface WorldTheme {
   fogMix?: number;
   fogNear?: number;
   fogFar?: number;
+  /** Optional painted-cloud panorama strength for the sky dome (default 0.85). */
+  skyPano?: number;
   hemi?: number;
   sun?: number;
   [k: string]: any;
