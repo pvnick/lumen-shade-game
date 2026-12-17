@@ -42,6 +42,6 @@ export function launch(tag = 'verify', opts = {}) {
     headless: true,
     protocolTimeout: opts.protocolTimeout ?? (Number(process.env.LUMEN_PROTOCOL_TIMEOUT) || 900000),
     args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', '--disable-dev-shm-usage',
-      '--disable-crash-reporter', `--user-data-dir=/tmp/ch-prof-${tag}-${process.pid}`],
+      '--disable-crash-reporter', `--user-data-dir=${opts.userDataDir ?? `/tmp/ch-prof-${tag}-${process.pid}`}`, ...(opts.extraArgs || [])],
   });
 }

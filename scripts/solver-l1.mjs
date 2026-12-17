@@ -13,6 +13,7 @@
 // levels/first-light/variants.json (what the game reads) and the search report to levels/level1_variants/exposed.json.
 // Usage: node scripts/solver-l1.mjs [--search] [--only=default,a] [--json=out.json]
 import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { startServer, launch, root } from './lib-browser.mjs';
 
@@ -29,6 +30,33 @@ const vdir = path.join(root, 'levels/level1_variants');
 // Sandbox levels split the no-softlock legs across LUMEN_REACH_SHARDS Chromium workers (leg i -> shard i % n) and merge
 // them back into exactly the unsharded result (src/core/reachability.ts mergeReachShards). Level 1 keeps the single run.
 const SHARDS = LEVEL === '1' || LEGACY ? 0 : Math.max(0, +(process.env.LUMEN_REACH_SHARDS ?? 7));
+// LUMEN_REACH_CONC: how many reach shards run at once (worker pool); default = all shards. More, smaller shards let each
+// Chrome exit and free its RAM early, so per-shard memory never piles up (p4e: 6 shards of ~300 legs grew to 2.0-2.3 GB and hit the OOM killer).
+const REACH_CONC = Math.max(1, Math.min(SHARDS || 1, +(process.env.LUMEN_REACH_CONC ?? SHARDS) || SHARDS || 1));
+async function runReachPool(url, t) {
+  const out = new Array(SHARDS);
+  let next = 0;
+  const worker = async () => {
+    while (next < SHARDS) {
+      const k = next++;
+      out[k] = await reachShard(url, t, k, SHARDS);
+    }
+  };
+  await Promise.all(Array.from({ length: REACH_CONC }, worker));
+  return out;
+}
+// Close a shard browser within 10 s; if close hangs (p4e: the runner sat idle after OOM-killed shards), kill its Chrome
+// tree with SIGKILL and remove its temp profile, so a dead shard can never hang the run.
+async function closeShardBrowser(browser, dir, k) {
+  const proc = browser.process();
+  const ok = await Promise.race([browser.close().then(() => true, () => true), new Promise((res) => setTimeout(() => res(false), 10000).unref())]);
+  if (!ok || (proc && proc.exitCode === null && proc.signalCode === null)) {
+    console.log('[solver] shard ' + k + ': browser.close() did not finish in 10 s; killing its Chrome');
+    try { execFileSync('pkill', ['-9', '-f', '--', '--user-data-dir=' + dir]); } catch {}
+    try { if (proc) proc.kill('SIGKILL'); } catch {}
+  }
+  try { fs.rmSync(dir, { recursive: true, force: true }); } catch {}
+}
 
 if (!fs.existsSync(path.join(root, 'game/main.js'))) {
   console.error('game/main.js missing: run `npm run build` first');
@@ -53,6 +81,7 @@ const CPS_FN = `(G) => { const w = G.world, nav = w.nav;
   const near = (x, y, z) => { let bi = -1, bd = 1e9; nav.nodes.forEach((n, i) => { const d = Math.hypot(n.p[0] - x, (n.p[1] - y) * 2, n.p[2] - z); if (d < bd) { bd = d; bi = i; } }); return bi; };
   const cps = [{ name: 'start', node: nav.start }];
   for (const L of w.lamps) { const ro = L.respawn || [1.6, 1.6]; cps.push({ name: L.name, node: near(L.pos.x + ro[0], L.pos.y, L.pos.z + ro[1]) }); }
+  for (const R of (w.restPoints || [])) cps.push({ name: R.name, node: near(R.pos.x + R.respawn[0], R.pos.y, R.pos.z + R.respawn[1]), rest: true }); // sandbox sunpools
   return cps; }`;
 
 async function openLevel(browser, url, t, errs) {
@@ -61,13 +90,22 @@ async function openLevel(browser, url, t, errs) {
   page.on('console', (m) => { if (m.type() === 'error') errs.push('console: ' + m.text()); });
   let q = '?capture&autoplay&q=low&level=' + LEVEL;
   if (t.spec) q += '&variantSpec=' + encodeURIComponent(JSON.stringify(t.spec));
-  await page.goto(url + q, { waitUntil: 'load', timeout: 120000 });
-  await page.waitForFunction('window.__game && window.__game.reach', { timeout: 120000 });
+  const PAGE_WAIT = Number(process.env.LUMEN_REACH_PAGE_WAIT) || 600000; // sandbox reach shards only: slow loads under retry/restore
+  await page.goto(url + q, { waitUntil: 'load', timeout: PAGE_WAIT });
+  await page.waitForFunction('window.__game && window.__game.reach', { timeout: PAGE_WAIT });
   return page;
 }
 
+let reachAttempt = 0;
 async function reachShardOnce(url, t, k, n) {
-  const browser = await launch('reach' + k, { protocolTimeout: 3600000 });
+  // P6 (elevation + trial 6 + sunpool checkpoint) made each reach shard take more than the 60 min protocol timeout
+  // (p6 run: all 3 shards timed out twice). Sandbox reach shards get 4 h; LUMEN_REACH_TIMEOUT (ms) overrides. Level 1 never shards.
+  // Fresh profile per shard attempt: a retry in the same profile made Chrome restore the dead attempt's session (old tabs
+  // incl. a stale village page), and the retry then failed to get window.__game.reach within 120 s (p4 run, 11:36).
+  const shardDir = `/tmp/ch-prof-reach${k}-${process.pid}-a${++reachAttempt}`;
+  const browser = await launch('reach' + k, { protocolTimeout: Number(process.env.LUMEN_REACH_TIMEOUT) || 14400000, userDataDir: shardDir,
+    // cap each shard renderer's JS heap so V8 collects between legs (6 shards grew to 15 of 16 GB, p4c 15:38)
+    extraArgs: [`--js-flags=--max-old-space-size=${Number(process.env.LUMEN_REACH_HEAP_MB) || 1800}`] });
   const errs = [];
   let died;
   const death = new Promise((_, rej) => { died = rej; });
@@ -87,9 +125,10 @@ async function reachShardOnce(url, t, k, n) {
     ]);
     if (!r) throw new Error('shard ' + k + ': reach returned nothing');
     await page.close().catch(() => {});
+    console.log('[solver] shard ' + k + ' done (' + (r.runs ?? '?') + ' checks)');
     return { r, errs };
   } finally {
-    await browser.close().catch(() => {});
+    await closeShardBrowser(browser, shardDir, k);
   }
 }
 
@@ -224,7 +263,7 @@ try {
       const id = t.spec ? t.spec.id : 'default';
       const browser = await launch('solver' + wi, LEVEL === '1' ? {} : { protocolTimeout: 3600000 }); // sandbox levels: 60 min per evaluate
       try {
-        const shardsP = SHARDS ? Promise.all(Array.from({ length: SHARDS }, (_, k) => reachShard(url, t, k, SHARDS))) : null;
+        const shardsP = SHARDS ? runReachPool(url, t) : null;
         if (shardsP) shardsP.catch(() => {});
         const r = await checkOne(browser, url, t, shardsP);
         r.slot = t.slot; r.id = id; r.spec = t.spec;

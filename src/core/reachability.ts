@@ -28,6 +28,8 @@ import type { SolveOptions, SolveResult } from './solver.js';
 export interface Checkpoint {
   name: string;
   node: number;
+  /** sandbox rest point (sunpool): a leg START checkpoint, never a leg-end sanctuary (Foto does not refill there) */
+  rest?: boolean;
 }
 
 export interface ReachResult {
@@ -65,10 +67,10 @@ export interface ReachShard {
 const needsOf = (g: GateData): number[] => g.solverNeeds ?? g.gameNeeds ?? [];
 
 /** Reachable switch states per segment (index 0..gates.length), segments cut at the sorted gate lines. */
-export function reachableSegmentStates(L: LevelFile, nodeZ: (name: string) => number, sw0: number[]): number[][][] {
+export function reachableSegmentStates(L: LevelFile, nodeZ: (name: string) => number, sw0: number[], segOfName?: (name: string) => number): number[][][] {
   const gates = L.gates.slice().sort((a, b) => a.barrier.lz - b.barrier.lz);
   const segOf = (z: number) => gates.filter((g) => z > g.barrier.lz).length;
-  const acts = L.navigation.anchors.filter((a) => a.act).map((a) => ({ seg: segOf(nodeZ(a.name)), act: a.act! }));
+  const acts = L.navigation.anchors.filter((a) => a.act).map((a) => ({ seg: segOfName ? segOfName(a.name) : segOf(nodeZ(a.name)), act: a.act! }));
   const open = (g: GateData, sw: number[]) => needsOf(g).every((i) => !!sw[i]);
   const per: number[][][] = gates.map(() => []).concat([[]]);
   const seen = new Set<string>();
@@ -165,7 +167,42 @@ export function checkSoftlocksReachable(
     if (!(Math.min(zs[0], zs[1]) < g.barrier.lz && Math.max(zs[0], zs[1]) > g.barrier.lz)) fail('gate ' + g.id + ' nav pair does not straddle barrier.lz ' + g.barrier.lz, -1);
   }
 
-  const per = reachableSegmentStates(L, nodeZ, sw0);
+  // Graph segments (sandbox levels with a raised 'jump' gate only; Level 1 has none and keeps the z cut): a spiral climb
+  // doubles back in z (the Canopy Gate's far side, the crown, lies at lower z than the terraces before it), so a node's
+  // segment is the nav-graph component it sits in once every gate's crossing edge is cut, numbered by the gate order.
+  const graphSeg = gates.some((g) => (g as { kind?: string }).kind === 'jump');
+  let segNode: ((node: number) => number) | null = null;
+  if (graphSeg) {
+    const isCut = (a: number, b: number) => gates.some((g) => {
+      const [p, q] = (g.nav as string[]).map((n) => nav.id[n]);
+      return (a === p && b === q) || (a === q && b === p);
+    });
+    const comp = new Array(nav.nodes.length).fill(-1);
+    let nc = 0;
+    for (let s0 = 0; s0 < nav.nodes.length; s0++) {
+      if (comp[s0] >= 0) continue;
+      const st = [s0]; comp[s0] = nc;
+      while (st.length) {
+        const u = st.pop()!;
+        for (const e of nav.edges) {
+          if (e.a !== u && e.b !== u) continue;
+          const v = e.a === u ? e.b : e.a;
+          if (comp[v] >= 0 || isCut(e.a, e.b)) continue;
+          comp[v] = nc; st.push(v);
+        }
+      }
+      nc++;
+    }
+    const segOfComp = new Map<number, number>([[comp[nav.start], 0]]);
+    gates.forEach((g, i) => {
+      const [p, q] = (g.nav as string[]).map((n) => nav.id[n]);
+      if (segOfComp.has(comp[p]) && !segOfComp.has(comp[q])) segOfComp.set(comp[q], i + 1);
+      else if (segOfComp.has(comp[q]) && !segOfComp.has(comp[p])) segOfComp.set(comp[p], i + 1);
+      else fail('gate ' + g.id + ' does not join a reached segment to a new one in the nav graph', -1);
+    });
+    segNode = (node: number) => segOfComp.get(comp[node]) ?? -1;
+  }
+  const per = reachableSegmentStates(L, nodeZ, sw0, segNode ? (name: string) => segNode!(nav.id[name]) : undefined);
   const all = new Set<string>();
   per.forEach((ss) => ss.forEach((s) => all.add(s.join(''))));
   res.switchStates = [...all];
@@ -173,8 +210,10 @@ export function checkSoftlocksReachable(
   const segOf = (z: number) => gates.filter((g) => z > g.barrier.lz).length;
 
   // checkpoints by segment; lamps (not the start) are the sanctuaries legs end at
-  const cps = checkpointsIn.map((c) => ({ ...c, z: zOf(c.node), seg: segOf(zOf(c.node)) }));
-  const lamps = cps.filter((c) => c.node !== nav.start).sort((a, b) => a.z - b.z);
+  const cps = checkpointsIn.map((c) => ({ ...c, z: zOf(c.node), seg: segNode ? segNode(c.node) : segOf(zOf(c.node)) }));
+  for (const c of cps) if (c.seg < 0) fail('checkpoint ' + c.name + ' is in no segment of the nav graph', -1);
+  // rest points start legs but are not sanctuaries: legs end at real lamps (or the goal) only
+  const lamps = cps.filter((c) => c.node !== nav.start && !c.rest).sort((a, b) => (segNode ? a.seg - b.seg : 0) || a.z - b.z);
   for (let seg = 0; seg <= gates.length; seg++) {
     const gateName = seg < gates.length ? gates[seg].id : '(last)';
     const states = per[seg];
@@ -186,12 +225,12 @@ export function checkSoftlocksReachable(
     }
     // leg target: the first lamp past this segment's gate, else the goal
     const hi = seg < gates.length ? gates[seg].barrier.lz : Infinity;
-    const nextLamp = lamps.find((c) => c.z > hi);
+    const nextLamp = segNode ? lamps.find((c) => c.seg > seg) : lamps.find((c) => c.z > hi);
     const target = nextLamp ? nextLamp.node : nav.goal;
     const targetName = nextLamp ? nextLamp.name : 'goal';
     const targetZ = nextLamp ? nextLamp.z : Infinity;
     // switches the leg can depend on: gates it must cross, plus earlier gates whose switches vary in this segment
-    const crossed = gates.slice(seg).filter((g) => g.barrier.lz < targetZ);
+    const crossed = segNode ? gates.slice(seg, nextLamp ? nextLamp.seg : gates.length) : gates.slice(seg).filter((g) => g.barrier.lz < targetZ);
     const read = new Set<number>(crossed.flatMap(needsOf));
     for (const g of gates.slice(0, seg)) for (const i of needsOf(g)) if (states.some((s) => s[i] !== states[0][i])) read.add(i);
     const key = (s: number[]) => (swLight ? s.join('') : [...read].sort((a, b) => a - b).map((i) => s[i]).join(''));

@@ -74,6 +74,8 @@ interface Label {
  * so def.apply is not re-run for every sample; the player's real z is restored afterwards.
  */
 export const SUN_Z_STEP = 1;
+/** max entries in a per-solve light-sample memo before it is cleared (pure cache; V8 Maps fail past 2^24 entries) */
+const SAMPLE_CACHE_CAP = 2000000;
 
 let lastSky: { tb: number; sw: number[] } | null = null;
 
@@ -182,6 +184,9 @@ function solveLevelAt(K: EngineKit, w: WorldInstance, opts: SolveOptions): Solve
     syncSky(tb, sw, z);
     p.set(x, y, z);
     r = V7.evalRate(p, tb, sw);
+    // pure memo: clearing it changes no result, and keeps one long leg under V8's 2^24 Map entry limit
+    // (village reach legs hit 'Map maximum size exceeded' at ~3 GB, p4f/p4g)
+    if (v7Cache!.size >= SAMPLE_CACHE_CAP) v7Cache!.clear();
     v7Cache!.set(k, r);
     return r;
   }
@@ -199,6 +204,7 @@ function solveLevelAt(K: EngineKit, w: WorldInstance, opts: SolveOptions): Solve
       if (def.light) e = Math.max(e, def.light(w, K, p));
       v = e;
     }
+    if (cache.size >= SAMPLE_CACHE_CAP) cache.clear(); // pure memo, see v7Cache
     cache.set(k, v);
     return v;
   }
