@@ -3022,6 +3022,9 @@ function animate(dt: number): void {
   }
 
   pLight.intensity = (0.15 + 5 * mg) * flick;
+  // Phase A: the village's StandardMaterials attenuate point lights linearly to range, so Foto's 8 m light flooded his own
+  // shadow and the ground around him. The village keeps it tight; Level 1 (PBR, inverse-square) keeps 8 m.
+  pLight.range = W.def?.id === 'village' ? 3.2 : 8;
   halo.mat.alpha = (0.03 + 0.45 * mg) * flick * (foto ? 0.55 : 1);
   const hs = 1.2 + 1.4 * mg;
   halo.mesh.scaling.set(hs, hs, hs);
@@ -3104,6 +3107,7 @@ function animate(dt: number): void {
       }
     }
     l.light.intensity = 16 + Math.sin(animT * 7 + l.pos.x) * 1.5;
+    if (W.def?.id === 'village') l.light.range = 8; // Phase A: linear Standard falloff at 14 m washed out every shadow near a lamp
   }
 
   if (lampBeaconT > 0) {

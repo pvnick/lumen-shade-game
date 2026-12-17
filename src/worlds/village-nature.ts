@@ -250,7 +250,7 @@ function drapeStrip(scene: Scene, OX: number, OZ: number, gAt: (x: number, z: nu
   if (!idx.length) return;
   const m = new Mesh('vnLane', scene); const vd = new VertexData(); vd.positions = pos; vd.indices = idx; vd.colors = col;
   const normals: number[] = []; VertexData.ComputeNormals(pos, idx, normals); vd.normals = normals; vd.applyToMesh(m);
-  const mt = new StandardMaterial('VillageNature_cobble', scene); mt.diffuseColor = new Color3(0.9, 0.86, 0.78); mt.emissiveColor = new Color3(0.28, 0.25, 0.21); mt.specularColor = Color3.Black(); mt.zOffset = -1; mt.backFaceCulling = false;
+  const mt = new StandardMaterial('VillageNature_cobble', scene); mt.diffuseColor = new Color3(0.9, 0.86, 0.78); mt.emissiveColor = new Color3(0.06, 0.055, 0.045); mt.specularColor = Color3.Black(); mt.zOffset = -1; mt.backFaceCulling = false;
   m.useVertexColors = true; m.material = mt; add('cobble', m);
 }
 
@@ -265,6 +265,6 @@ function drapeDisc(scene: Scene, name: string, OX: number, OZ: number, gAt: (x: 
   }
   const m = new Mesh(name, scene); const vd = new VertexData(); vd.positions = pos; vd.indices = idx; vd.colors = col;
   const normals: number[] = []; VertexData.ComputeNormals(pos, idx, normals); vd.normals = normals; vd.applyToMesh(m);
-  const mt = new StandardMaterial(name + '_mat', scene); mt.diffuseColor = new Color3(0.85, 0.83, 0.8); mt.emissiveColor = new Color3(0.16, 0.15, 0.15); mt.specularColor = Color3.Black(); mt.zOffset = -1; mt.backFaceCulling = false;
+  const mt = new StandardMaterial(name + '_mat', scene); mt.diffuseColor = new Color3(0.85, 0.83, 0.8); mt.emissiveColor = new Color3(0.05, 0.05, 0.05); mt.specularColor = Color3.Black(); mt.zOffset = -1; mt.backFaceCulling = false;
   m.useVertexColors = true; m.material = mt; add('flags', m);
 }

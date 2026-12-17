@@ -61,7 +61,10 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
   // M3: village-only sky. Deeper zenith, warm low horizon, lighter haze so the buildings stand off the sky (Sentinel item 3).
   // The sun and hemi multipliers are Level 1's exactly, so light levels on the ground (and the solver, which never reads
   // the theme) are unchanged. Level 1 keeps its own L1_THEME untouched.
-  theme: { ...L1_THEME, skyTop: 0x34599a, skyHor: 0xf2c896, skyMix: 0.86, skyPano: 0.5, skyAct: { binary: [0x2f86f0, 0xf6dba2], figure8: [0x16707e, 0x9fd4cc], eclipse: [0x4b3d68, 0xd8813f], amt: 0.9, pano: 0.3 }, fog: 0xe6d6bd, fogMix: 0.42, fogNear: 80, fogFar: 330 },
+  theme: { ...L1_THEME, skyTop: 0x34599a, skyHor: 0xf2c896, skyMix: 0.86, skyPano: 0.5, skyAct: { binary: [0x2f86f0, 0xf6dba2], figure8: [0x16707e, 0x9fd4cc], eclipse: [0x4b3d68, 0xd8813f], amt: 0.9, pano: 0.3 }, fog: 0xe6d6bd, fogMix: 0.42, fogNear: 80, fogFar: 330,
+    // Phase A (Paul, v.18: "shadows are invisible"): stronger key sun and a dimmer sky fill so cast shadows read dark on the
+    // ground (visual only; gameplay light uses rays, not light intensity).
+    hemi: (L1_THEME.hemi ?? 1) * 0.58, sun: (L1_THEME.sun ?? 1) * 1.4 },
   swInit: () => L.switches.map(() => 0),
   terrain: {
     origin: L.terrain.origin, size: L.terrain.size, res: L.terrain.res, nX: L.terrain.nX, nZ: L.terrain.nZ,
@@ -105,7 +108,7 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
       const nrm: number[] = []; VertexData.ComputeNormals(pos, idx, nrm);
       const vd = new VertexData(); vd.positions = pos; vd.indices = idx; vd.normals = nrm; vd.colors = col;
       const gm = new Mesh('VillageGround', scene); vd.applyToMesh(gm); gm.receiveShadows = true; gm.isPickable = false;
-      const mg = new StandardMaterial('VillageGround_mat', scene); mg.specularColor = Color3.Black(); mg.diffuseColor = new Color3(0.7, 0.7, 0.7); mg.emissiveColor = new Color3(0.12, 0.14, 0.1); mg.backFaceCulling = false; gm.material = mg;
+      const mg = new StandardMaterial('VillageGround_mat', scene); mg.specularColor = Color3.Black(); mg.diffuseColor = new Color3(0.7, 0.7, 0.7); mg.emissiveColor = new Color3(0.025, 0.03, 0.02); /* low self-glow so shadows read */ mg.backFaceCulling = false; gm.material = mg;
     }
     const vbox = (name: string, x: number, y: number, z: number, w: number, h: number, d: number, m: StandardMaterial, yaw = 0, o?: { surface?: string; occlude?: boolean }) => {
       K.colBox(x, y, z, w, h, d, yaw, { occlude: !!o?.occlude, surface: o?.surface });
@@ -257,7 +260,9 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
       grp.rotation.y = Math.atan2(-st.x, -st.z);
     }
     w.goal = { x: OX + L.goal.x, y: gAt(L.goal.x, L.goal.z) + (L.goal.up ?? 0), z: OZ + L.goal.z, r: L.goal.r };
-    for (const b of L.colBoxes) K.colBox(OX + b.x, gAt(b.x, b.z) + (b.y || 0), OZ + b.z, b.w, b.h, b.d, b.yaw, { occlude: b.occlude, surface: b.surface });
+    // Gap/water volumes (the brook) are built once by attachV7 with their gap/water flags; re-adding them here as plain
+    // solid boxes put a 1.85 m invisible wall across the brook that no jump could clear (Paul, v.18: stuck at the first fence).
+    for (const b of L.colBoxes) { if (b.gap || b.water) continue; K.colBox(OX + b.x, gAt(b.x, b.z) + (b.y || 0), OZ + b.z, b.w, b.h, b.d, b.yaw, { occlude: b.occlude, surface: b.surface }); }
     // greybox buildings: walls + a thatch cap (solid; they cast shade like any building)
     // glass (the P2 greenhouse): passes sun, so it is a non-occluding, non-shadow-casting pale pane box with a glass ridge
     const mGlass = new StandardMaterial('VillageGlass_mat', scene);
@@ -347,6 +352,11 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
         sunpool: rp0 ? { x: rp0.x, z: rp0.z, r: rp0.r } : { x: 16, z: 332.5, r: 1.8 }, skyTemple: (L as any).skyTemple });
     }
     buildL1Fence(K, w, (L.bounds.walkable as [number, number][]).filter((p) => p[1] <= 66), { OX, OZ }, gAt);
+    // Phase A: fences, hedges, bushes, trees, planks and rocks cast visible ground shadows (visual only: gameplay shade
+    // comes from the occluder list, which is unchanged). Lamp rings stay shadow-free via the lamp no-shadow material plugin.
+    if (K.addShadowCaster) for (const m of scene.meshes) {
+      if (/^(L1FencePost|L1FenceRail)/.test(m.name) || /^VillageNature_(bark|barkDeep|barkMoss|leaf|cypress|orchardLeaf|plank|rock|moss)/.test(m.name)) K.addShadowCaster(m, false);
+    }
 
     w.inter = w.inter || [];
     w._gateCues = [];
