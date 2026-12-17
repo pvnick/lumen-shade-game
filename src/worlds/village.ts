@@ -113,9 +113,9 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
       for (let j = 0; j < t.nZ - 1; j++) for (let i = 0; i < t.nX - 1; i++) { const a = j * t.nX + i; idx.push(a, a + 1, a + t.nX, a + 1, a + t.nX + 1, a + t.nX); }
       const nrm: number[] = []; VertexData.ComputeNormals(pos, idx, nrm);
       // Phase D: soft hill shading. The meadow's far hill faces away from the low morning sun, so its true normals got no
-      // sunlight at all and the whole slope read as a black band. Easing the slope part of the lighting normals (x/z x0.3)
+      // sunlight at all and the whole slope read as a black band. Easing the slope part of the lighting normals (x/z x0.18, D.2)
       // keeps the hills' form but lets every slope catch some sun. Flat ground keeps an up normal, so cast shadows on it are unchanged.
-      for (let k = 0; k < nrm.length; k += 3) { const nx = nrm[k] * 0.3, ny = nrm[k + 1], nz = nrm[k + 2] * 0.3, l = Math.hypot(nx, ny, nz) || 1; nrm[k] = nx / l; nrm[k + 1] = ny / l; nrm[k + 2] = nz / l; }
+      for (let k = 0; k < nrm.length; k += 3) { const nx = nrm[k] * 0.18, ny = nrm[k + 1], nz = nrm[k + 2] * 0.18, l = Math.hypot(nx, ny, nz) || 1; nrm[k] = nx / l; nrm[k + 1] = ny / l; nrm[k + 2] = nz / l; }
       const vd = new VertexData(); vd.positions = pos; vd.indices = idx; vd.normals = nrm; vd.colors = col;
       const gm = new Mesh('VillageGround', scene); vd.applyToMesh(gm); gm.receiveShadows = true; gm.isPickable = false;
       const mg = new StandardMaterial('VillageGround_mat', scene); mg.specularColor = Color3.Black(); mg.diffuseColor = new Color3(0.7, 0.7, 0.7); mg.emissiveColor = new Color3(0.025, 0.03, 0.02); /* low self-glow so shadows read */ mg.backFaceCulling = false;
@@ -414,7 +414,11 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
         }
       }
     }
-    buildL1Fence(K, w, (L.bounds.walkable as [number, number][]).filter((p) => p[1] <= 66), { OX, OZ }, gAt);
+    // Phase D.2 (P0, Paul's phone test): the old z <= 66 filter kept (30,66) and (-30,66) side by side, so the fence ran (and its
+    // collider stood) straight across the cobble lane just behind the opened Pasture Gate. The meadow fence is now an explicit
+    // open chain in the same winding: it starts and ends at the lane mouth (x = +-12 .. +-30 on z = 66) and never crosses it.
+    // The spawn end uses a 1 cm dip so fenceChains sees no zMin edge and keeps the back fence as one open run.
+    buildL1Fence(K, w, [[-30, 66], [-12, 66], [-12, 56], [-10, 56], [-10, 34], [-12, 34], [-12, 0], [0, -0.01], [12, 0], [12, 34], [10, 34], [10, 56], [12, 56], [12, 66], [30, 66]], { OX, OZ }, gAt);
     // Phase A: fences, hedges, bushes, trees, planks and rocks cast visible ground shadows (visual only: gameplay shade
     // comes from the occluder list, which is unchanged). Lamp rings stay shadow-free via the lamp no-shadow material plugin.
     if (K.addShadowCaster) for (const m of scene.meshes) {
