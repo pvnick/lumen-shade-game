@@ -284,7 +284,7 @@ function useArrays(w: WorldInstance): void {
   activeTerrain = w.terrain || null;
 }
 
-setLampZoneSource(() => lamps, () => TUNE.lampSafeRadiusMul);
+setLampZoneSource(() => lamps, () => TUNE.lampSafeRadiusMul * (W.def?.id === 'village' ? 1.12 : 1));
 
 // Lighting & Physics engines
 const lighting = createLightingEngine(
@@ -1826,9 +1826,12 @@ function enterWorld(i: number, opts: { noCard?: boolean; short?: boolean } = {})
       const x2 = 60 - 43 * Math.cos(a);
       const y2 = 60 - 43 * Math.sin(a);
       const labelR = m.labelR != null && isFinite(m.labelR) ? m.labelR : 34;
+      const lx = 60 - labelR * Math.cos(a), ly = 60 - labelR * Math.sin(a) + 3;
+      const lbl = m.label || '';
+      const bg = w.def?.id === 'village' && lbl ? `<rect class="mkBg" x="${(lx - Math.max(12, lbl.length * 2.5 + 3)).toFixed(1)}" y="${(ly - 7.5).toFixed(1)}" width="${(Math.max(24, lbl.length * 5 + 6)).toFixed(1)}" height="10" rx="3.5" ry="3.5"/>` : '';
       g.insertAdjacentHTML(
         'beforeend',
-        `<g class="mk" data-f="${m.f}"><line x1="${x}" y1="${y}" x2="${x2}" y2="${y2}" stroke="${m.color}" stroke-width="2.5"/><text x="${60 - labelR * Math.cos(a)}" y="${60 - labelR * Math.sin(a) + 3}" fill="${m.color}" font-size="8" text-anchor="middle">${m.label || ''}</text></g>`
+        `<g class="mk" data-f="${m.f}"><line x1="${x}" y1="${y}" x2="${x2}" y2="${y2}" stroke="${m.color}" stroke-width="2.5"/>${bg}<text x="${lx}" y="${ly}" fill="${m.color}" font-size="8" text-anchor="middle">${lbl}</text></g>`
       );
     }
   }
@@ -1995,7 +1998,7 @@ function enterPreparedGame(): void {
   lockPointer();
 }
 function beginNewGame(level: number): void {
-  if (!wantsFirstRunIntro()) { releaseBackgroundFetches(); startGame(level, { defer: true }); return; }
+  if (!wantsFirstRunIntro()) { if (titlePrepTimer) { clearTimeout(titlePrepTimer); titlePrepTimer = 0; } releaseBackgroundFetches(); startGame(level, { defer: true }); return; }
   introForceUsed = true;
   introCardShown = false;
   if (titlePrepTimer) { clearTimeout(titlePrepTimer); titlePrepTimer = 0; } // no title-screen prebuild (noCard) can start after Play
@@ -4205,6 +4208,13 @@ if (titleIdle && state === 'start' && !isIntroPlaying()) {
       if (state === 'start' && !isIntroPlaying() && !introPrep.promise && wantsFirstRunIntro()) void prepareLevelBehindIntro(V7_LEVEL ?? firstUnsolved(), true);
     }, +(params.get('titleprepdelay') ?? 1200) || 0);
   }
+} else if (state === 'start' && !CAPTURE && !FAST && !NORENDER && V7_LEVEL != null && LEVELS[V7_LEVEL]?.id === 'village' && params.get('titleprep') !== '0') {
+  // Level 2 Village only: pre-build & GPU-warm behind the title screen even when the first-run intro is skipped,
+  // eliminating post-Play spawn hitches (Sentinel Cycle 2). Level 1 is untouched.
+  titlePrepTimer = window.setTimeout(() => {
+    titlePrepTimer = 0;
+    if (state === 'start' && !isIntroPlaying() && !introPrep.promise) void prepareLevelBehindIntro(V7_LEVEL, true);
+  }, 120);
 }
 
 if (CAPTURE || FAST) loop();

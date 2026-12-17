@@ -171,14 +171,64 @@ export function buildVillageOverhaul(scene: Scene, K: EngineKit, OX: number, OZ:
         if (i !== 1) { box('stone', xc + bw * 0.25, y0 + b.h + 1.2, fz + 1.2, 0.8, 2.4, 0.8); box('stone', xc + bw * 0.25, y0 + b.h + 2.45, fz + 1.2, 0.96, 0.14, 0.96); }
       }
       for (let q = 0; q < 7; q++) for (const xe of [b.x - b.w / 2, b.x + b.w / 2]) box('stone', xe, y0 + 0.4 + q * 2.0, fz - 0.06, q % 2 ? 0.5 : 0.7, 0.7, 0.2); // corner quoins
+      // Cycle 2: north end face (+z, seen looking back from the orchard/Great Tree) gets matching 3 half-timbered bays + gables
+      const nz = b.z + b.d / 2;
+      for (let i = 0; i < 3; i++) {
+        const xc = b.x - b.w / 2 + bw * (i + 0.5);
+        box(cols[(i + 1) % 3], xc, y0 + 4.4 + (b.h - 4.4) / 2, nz + 0.05, bw - 0.25, b.h - 4.4, 0.1);
+        box('timber', xc - bw / 2 + 0.12, y0 + b.h / 2, nz + 0.1, 0.24, b.h, 0.12);
+        for (const v of [4.4, 8.8, b.h - 0.15]) box('timber', xc, y0 + v, nz + 0.1, bw, 0.22, 0.12);
+        for (const v of [6.6, 11.0]) for (const u of [-2.0, 2.0]) {
+          box('glass', xc + u, y0 + v, nz + 0.12, 1.3, 1.5, 0.06);
+          for (const s of [-1, 1]) box(i % 2 ? 'shutter' : 'shutterB', xc + u + s * 0.92, y0 + v, nz + 0.14, 0.52, 1.5, 0.06);
+          if (v < 8) {
+            box('timber', xc + u, y0 + v - 0.92, nz + 0.24, 1.35, 0.26, 0.34);
+            for (let k = 0; k < 4; k++) blob(['flowerP', 'flowerG', 'flowerR', 'leaf'][(k + i) % 4], xc + u - 0.4 + k * 0.27, y0 + v - 0.72, nz + 0.26, 0.15, 0.8);
+          }
+        }
+        const gr = [2.2, 3.4, 2.6][i], gg = triPrism('oh' + n++, scene, bw - 0.2, gr, 0.3); gg.position.set(OX + xc, y0 + b.h, OZ + nz - 0.1); add(cols[(i + 1) % 3], gg);
+        for (const s of [-1, 1]) { const th = Math.atan2(gr, bw / 2); box('timber', xc + s * bw / 4, y0 + b.h + gr / 2 + 0.05, nz + 0.08, (bw / 2) / Math.cos(th) + 0.2, 0.24, 0.12, 0, 0, -s * th); }
+      }
     }
-    // the low west wall opposite: ivy and flowering tubs along its coping break up the long blank run
+    // Cycle 2: Weaver's Row right facade (orchardWallW east lane face, x = wb.x + wb.w/2): varied half-timbered bays,
+    // stone foundation plinth to lane ground, shutters, flower boxes, and hanging shop signs matching the left facade.
     const wb = by.orchardWallW;
     if (wb) {
-      const wx = wb.x + wb.w / 2, y0 = gAt(wb.x, wb.z);
-      for (let z = wb.z - wb.d / 2 + 2; z < wb.z + wb.d / 2 - 1; z += 3.1 + R() * 2) {
-        for (let k = 0; k < 4; k++) blob('leaf', wx + 0.12, y0 + wb.h - 0.2 - k * 0.55 * R(), z + (R() - 0.5) * 1.2, 0.35 + R() * 0.25, 1.3);
-        if (R() < 0.5) blob(R() < 0.5 ? 'flowerP' : 'flowerG', wx + 0.25, y0 + wb.h - 0.1, z + 0.4, 0.18, 0.8);
+      const wx = wb.x + wb.w / 2, y0 = gAt(wb.x, wb.z), topY = y0 + wb.h;
+      const bays = 6, hw = wb.d / bays;
+      const plasters = ['plasterC', 'plasterE', 'plasterA', 'plasterD', 'plasterB', 'plasterC'];
+      for (let i = 0; i < bays; i++) {
+        const zc = wb.z - wb.d / 2 + hw * (i + 0.5), pw = hw - 0.45;
+        const laneY = gAt(wx + 0.4, zc);
+        // grounded stone masonry plinth from lane level up to the wall base so the right facade never floats
+        const plinthH = Math.max(0.6, y0 - laneY + 0.55);
+        box('stone', wx - 0.12, laneY + plinthH / 2 - 0.15, zc, 0.48, plinthH + 0.3, hw + 0.04);
+        box('carved', wx + 0.14, y0 + 0.45, zc, 0.24, 0.18, hw + 0.06);
+        // varied plaster bay panel + dark timber framing & diagonal braces
+        box(plasters[i], wx + 0.05, y0 + wb.h / 2, zc, 0.12, wb.h - 0.2, pw);
+        for (const zz of [-pw / 2 + 0.1, pw / 2 - 0.1]) box('timber', wx + 0.12, y0 + wb.h / 2, zc + zz, 0.16, wb.h, 0.22);
+        for (const vy of [0.55, wb.h - 0.18]) box('timber', wx + 0.12, y0 + vy, zc, 0.16, 0.2, pw + 0.12);
+        for (const s of [-1, 1]) box('timber', wx + 0.12, y0 + wb.h * 0.52, zc + s * (pw * 0.34), 0.12, wb.h * 0.78, 0.14, s * 0.38, 0, 0);
+        // shuttered window + flower box on each bay
+        for (const u of [-1.4, 1.4]) {
+          const wz = zc + u, wy = y0 + wb.h * 0.56;
+          box('glass', wx + 0.13, wy, wz, 0.06, 1.3, 1.15);
+          for (const s of [-1, 1]) box(i % 2 ? 'shutter' : 'shutterB', wx + 0.15, wy, wz + s * 0.82, 0.06, 1.3, 0.46);
+          box('timber', wx + 0.24, wy - 0.78, wz, 0.34, 0.26, 1.25);
+          for (let k = 0; k < 5; k++) blob(['flowerP', 'flowerG', 'flowerR', 'leaf', 'leaf'][(k + i) % 5], wx + 0.26 + (R() - 0.5) * 0.12, wy - 0.58 + R() * 0.06, wz - 0.45 + k * 0.22, 0.15, 0.8);
+          for (let k = 0; k < 2; k++) blob('leaf', wx + 0.38, wy - 0.92 - k * 0.18, wz - 0.2 + k * 0.4, 0.1, 1.5);
+        }
+        // hanging shop sign on wrought-iron bracket (alternating bays, high above Foto)
+        if (i % 2 === 1) {
+          const sz = zc - pw / 2 + 0.8;
+          box('iron', wx + 0.62, topY - 0.55, sz, 1.2, 0.07, 0.07);
+          box('iron', wx + 0.28, topY - 0.82, sz, 0.07, 0.55, 0.07, 0, 0, 0.75);
+          box(i % 4 === 1 ? 'sign' : 'signB', wx + 0.75, topY - 1.12, sz, 0.88, 0.64, 0.08);
+          box('iron', wx + 0.75, topY - 0.78, sz, 0.92, 0.06, 0.1);
+        }
+        // ivy & blossoms spilling over the coping
+        for (let k = 0; k < 3; k++) blob('leaf', wx + 0.16, topY - 0.15 - k * 0.45 * R(), zc + (R() - 0.5) * 3.5, 0.32 + R() * 0.2, 1.2);
+        if (i % 2 === 0) blob(i % 4 === 0 ? 'flowerP' : 'flowerG', wx + 0.24, topY - 0.08, zc + 0.5, 0.18, 0.8);
       }
     }
   }

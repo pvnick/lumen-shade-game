@@ -67,7 +67,7 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
   // M3: village-only sky. Deeper zenith, warm low horizon, lighter haze so the buildings stand off the sky (Sentinel item 3).
   // The sun and hemi multipliers are Level 1's exactly, so light levels on the ground (and the solver, which never reads
   // the theme) are unchanged. Level 1 keeps its own L1_THEME untouched.
-  theme: { ...L1_THEME, skyTop: 0x34599a, skyHor: 0xf2c896, skyMix: 0.86, skyPano: 0.5, skyAct: { binary: [0x1f6fe0, 0xf3d49c], figure8: [0x16707e, 0x9fd4cc], eclipse: [0x4b3d68, 0xd8813f], amt: 0.9, pano: 0.3 }, fog: 0xe6d6bd, fogMix: 0.42, fogNear: 80, fogFar: 330,
+  theme: { ...L1_THEME, skyTop: 0x1c5cd6, skyHor: 0x76bef8, skyMix: 0.9, skyPano: 0.35, skyAct: { binary: [0x0e52dc, 0x60b4fa], figure8: [0x16707e, 0x9fd4cc], eclipse: [0x4b3d68, 0xd8813f], amt: 0.94, pano: 0.22 }, fog: 0xa6d2f6, fogMix: 0.42, fogNear: 80, fogFar: 330,
     // Phase A (Paul, v.18: "shadows are invisible"): stronger key sun and a dimmer sky fill so cast shadows read dark on the
     // ground (visual only; gameplay light uses rays, not light intensity).
     hemi: (L1_THEME.hemi ?? 1) * 0.58, sun: (L1_THEME.sun ?? 1) * 1.4 },
@@ -448,10 +448,20 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
     w.sw = VILLAGE_LEVEL_DEF.swInit!(w);
     void VILLAGE_SPEC;
   },
-  reset(w: WorldInstance) {
+  reset(w: WorldInstance, K: EngineKit) {
     w.sw = VILLAGE_LEVEL_DEF.swInit!(w);
     if (w._gateCues) w._gateCues.length = 0;
     if (w.puzzles) w.puzzles.reset();
+    // Cycle 2: run one-shot visual dressing (clouds, sails, ivy curtains, Great Bough, initial shadow fill & skin swap)
+    // inside enterWorld BEFORE gameplay starts, eliminating t=0..1.33s post-Play spawn hitches.
+    const ww = w as any;
+    if (!ww._rtPrewarmed) {
+      ww._rtPrewarmed = true;
+      if (!w._villageClouds && w.v7 && w.v7.movers) { w._villageClouds = true; sculptVillageClouds(K, w); }
+      try { villageLookC(K, w, 0, true); } catch (e) { console.warn('village prewarm lookC', e); }
+      try { villageShadowFill(K, w, 0); } catch (e) { console.warn('village prewarm fill', e); }
+      prewarmVillage(K.scene);
+    }
   },
   light(w: WorldInstance, _K: EngineKit, p) {
     return w.puzzles ? w.puzzles.lightAt(p) : 0;
@@ -517,8 +527,8 @@ function texturizeVillage(K: EngineKit, scene: Scene): void {
     [/^VillageArt_(shutter|shutterB)$/, T.planks, 1.2, 1.0, 0.55, null, 0.3],
     [/^VillageArt_(clothA|clothB)$/, T.cloth, 2.0, 0.4, 1, [1, 1, 1], 0.35],
     [/^VillageArt_(iron|bronze|glassDark)$/, T.iron, 1.0, 0.6, 0.7, null, 0.4],
-    [/^VillageNature_(bark|barkDeep|barkMoss)$/, bark, 1.6, 1.0, 1, null, 0.6],
-    [/^VillageNature_trunkBark$/, bark, 2.6, 1.1, 0.75, null, 0.6],
+    [/^VillageNature_(bark|barkDeep|barkMoss)$/, bark, 1.6, 1.0, 0.85, null, 0.8, 0.22],
+    [/^VillageNature_trunkBark$/, bark, 2.4, 1.25, 0.55, null, 0.9, 0.26],
     // cycle 1 dressing + the village skin for the puzzle kit
     [/^VillageOH_stone$/, T.masonry, 2.0, 1.3, 1, [0.86, 0.82, 0.76], 0.3, 0.16],
     [/^VillageOH_carved$/, T.masonry, 1.3, 1.2, 1, [0.98, 0.94, 0.86], 0.32, 0.16],
@@ -606,7 +616,7 @@ function villageShadowFill(K: EngineKit, w: WorldInstance, t: number): void {
       const len = wide ? hx : hz, n = Math.max(4, Math.round(len * 1.6));
       for (let i = 0; i < n; i++) for (let row = 0; row < 2; row++) {
         const pr = hy * (0.75 + 0.3 * rr()), u = -len + (2 * len) * (i + 0.5) / n + (rr() - 0.5) * 0.4, yy = (row ? 0.45 : -0.35) * hy + (rr() - 0.5) * 0.3;
-        const q = MeshBuilder.CreateIcoSphere(gn + 'Puff' + i + '_' + row, { radius: pr, subdivisions: 3, flat: false, updatable: true }, s);
+        const q = MeshBuilder.CreateIcoSphere(gn + 'Puff' + i + '_' + row, { radius: pr, subdivisions: 2, flat: false, updatable: true }, s);
         const pv = q.getVerticesData('position')!, pc: number[] = [];
         for (let j = 0; j < pv.length; j += 3) { const tt = Math.min(1, Math.max(0, 0.5 + 0.5 * pv[j + 1] / pr)); pc.push(0.12 + 0.3 * tt * tt, 0.28 + 0.3 * tt, 0.13 + 0.03 * tt, 1); }
         q.setVerticesData('color', pc); q.position.set(wide ? u : 0, yy, wide ? 0 : u); if (wide) q.scaling.z = 0.55; else q.scaling.x = 0.55; parts.push(q);
@@ -625,7 +635,7 @@ function villageShadowFill(K: EngineKit, w: WorldInstance, t: number): void {
       const parts: Mesh[] = []; let sd = 11; const rr = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
       for (let i = 0; i < 9; i++) {
         const a = i * 2.4, d = 1.2 + 2.4 * rr(), pr = 1.5 + rr() * 1.1;
-        const p = MeshBuilder.CreateIcoSphere('GBPuff' + i, { radius: pr, subdivisions: 3, flat: false, updatable: true }, s);
+        const p = MeshBuilder.CreateIcoSphere('GBPuff' + i, { radius: pr, subdivisions: 2, flat: false, updatable: true }, s);
         const pv = p.getVerticesData('position')!, pn: number[] = [], pc: number[] = [], ph = rr() * 9;
         for (let j = 0; j < pv.length; j += 3) { const f = 1 + 0.13 * Math.sin(pv[j] / pr * 3 + ph) * Math.sin(pv[j + 1] / pr * 2.6 + ph) * Math.sin(pv[j + 2] / pr * 3.2 + ph); pv[j] *= f; pv[j + 1] *= f; pv[j + 2] *= f;
           const l = Math.hypot(pv[j], pv[j + 1], pv[j + 2]) || 1, ny = pv[j + 1] / l, tt = 0.5 + 0.45 * ny; pn.push(pv[j] / l, ny, pv[j + 2] / l); pc.push(0.13 + 0.4 * tt * tt, 0.3 + 0.35 * tt, 0.15, 1); }
@@ -648,13 +658,13 @@ function villageShadowFill(K: EngineKit, w: WorldInstance, t: number): void {
 // ---------------------------------------------------------------- Overhaul cycle 1: per-frame look-C upkeep
 // Shadow floor every frame (main.ts resets the hemi each frame before the world tick); the moving sails are dressed as soon as
 // the movers exist and the Level 1 puzzle kit gets its village skin once the GLBs have arrived and merged (checked ~2x/s).
-function villageLookC(K: EngineKit, w: WorldInstance, t: number): void {
+function villageLookC(K: EngineKit, w: WorldInstance, t: number, force = false): void {
   const ww = w as any;
   villageShadowFloor(K);
   // wall clock, not the sim clock t: reading pauses (and the capture harness's forced pause) freeze t, which used to stop
   // these retries before the late GLB puzzle kit had arrived, leaving the purple booths and white arches unskinned
   const now = typeof performance !== 'undefined' ? performance.now() / 1000 : t;
-  if (ww._lookT !== undefined && now - ww._lookT < 0.5) return; ww._lookT = now;
+  if (!force && ww._lookT !== undefined && now - ww._lookT < 0.5) return; ww._lookT = now;
   if (!ww._sailsDressed && ww._sailTex) { if (dressMovingSails(K.scene, ww._sailTex[0], ww._sailTex[1]) > 0) { ww._sailsDressed = true; dressMovingSails(K.scene, ww._sailTex[0], ww._sailTex[1], ['mover_awningSouth', 'mover_awningNorth'], false); } }
   if (ww._skin) reskinVillagePropKit(K.scene, ww._skin); // cheap: only swaps meshes still on their GLB PBR material
 }

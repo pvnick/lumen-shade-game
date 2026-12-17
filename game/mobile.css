@@ -925,4 +925,8 @@ html.touch body.lvl-village #meterWrap { padding: 4px 10px 6px; margin-left: -6p
 html.touch body.lvl-village #status { margin-left: -6px; }
 html.touch body.lvl-village #clock { display: inline-block; }
 html.touch body.lvl-village #sunDial { text-align: center; }
+/* Cycle 2: dark pill backing behind the tiny Morning/Noon/Dusk arc labels on mobile village HUD */
+#dialMarks .mkBg { display: none; }
+html.touch body.lvl-village #dialMarks .mkBg { display: inline; fill: rgba(12, 16, 30, 0.64); }
+html.touch body.lvl-village #dialMarks text { font-weight: 600; paint-order: stroke; stroke: rgba(10, 12, 24, 0.72); stroke-width: 1.4px; stroke-linejoin: round; }
 

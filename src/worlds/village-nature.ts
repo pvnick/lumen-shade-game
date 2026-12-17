@@ -23,7 +23,7 @@ export interface NatureCtx {
 }
 
 const PAL: Record<string, [string, number]> = {
-  bark: ['#463a30', 0.06], trunkBark: ['#d2aa84', 0.1], barkDeep: ['#352b23', 0.05], barkMoss: ['#354830', 0.1], leafDeep: ['#3f6b45', 0.2], leafA: ['#86b46e', 0.34], leafB: ['#64975f', 0.3], leafC: ['#a6c983', 0.36],
+  bark: ['#8e6848', 0.18], trunkBark: ['#e8c298', 0.24], barkDeep: ['#6a4c34', 0.14], barkMoss: ['#4a683e', 0.16], leafDeep: ['#3f6b45', 0.2], leafA: ['#86b46e', 0.34], leafB: ['#64975f', 0.3], leafC: ['#a6c983', 0.36],
   cypress: ['#4f7d58', 0.26], orchardLeaf: ['#93b56c', 0.34], fruit: ['#e9b765', 0.42], blossom: ['#f3dcc0', 0.42],
   plank: ['#9b7757', 0.26], rope: ['#c2a87e', 0.32], vine: ['#6f9a58', 0.3], moss: ['#7f9a62', 0.28], rock: ['#a49d90', 0.26],
   reed: ['#b3bd7c', 0.32], grassBlade: ['#7fa553', 0.22], fpink: ['#ec93b6', 0.4], fgold: ['#f2cd5c', 0.42], hedge: ['#6c9a5c', 0.28], kerb: ['#b8ab96', 0.3], flagDark: ['#8f877c', 0.22],
@@ -108,13 +108,15 @@ export function buildVillageNature(scene: Scene, c: NatureCtx): Mesh[] {
       const Ht = H + 9.5, band = H + 0.8, NY = 44, NA = 56, pos: number[] = [], col: number[] = [], idx: number[] = [];
       for (let j = 0; j <= NY; j++) {
         const y = -0.4 + (Ht + 0.4) * j / NY, u = Math.max(0, (y - band) / (Ht - band));
-        const base = 3.66 - 1.6 * Math.pow(u, 0.9), amp = 0.05 + 0.1 * u, tw = 0.06 * y, lx = 0.8 * u * u, lz = -0.45 * u * u;
+        // Cycle 2: deeper warm-walnut bark flutes & gnarled ridge contrast (radius capped <= 3.72 m on terrace band so terraces 1-7 stay clear)
+        const base = 3.58 - 1.54 * Math.pow(u, 0.9), amp = 0.075 + 0.095 * u, tw = 0.065 * y, lx = 0.8 * u * u, lz = -0.45 * u * u;
         for (let i = 0; i <= NA; i++) {
-          const a = (i / NA) * Math.PI * 2, fl = Math.cos(7 * (a - tw)), fis = Math.sin(a * 23 + y * 0.9) * Math.sin(a * 13 - y * 1.7);
-          const rr = base * (1 + amp * fl) + 0.03 * fis + 0.04 * Math.sin(y * 2.1 + a * 3);
+          const a = (i / NA) * Math.PI * 2, fl = Math.cos(7 * (a - tw)), fis = Math.sin(a * 23 + y * 0.95) * Math.sin(a * 13 - y * 1.7);
+          const rr = Math.min(3.72, base * (1 + amp * fl) + 0.055 * fis + 0.05 * Math.sin(y * 2.1 + a * 3));
           pos.push(OX + tx + lx + Math.cos(a) * rr, g0 + y, OZ + tz + lz + Math.sin(a) * rr);
-          const k = 0.5 + 0.5 * fl, dk = 0.62 + 0.38 * k - 0.16 * Math.max(0, fis), moss = Math.max(0, Math.sin(a + 1.2)) * Math.max(0, 1 - y / 7) * 0.55;
-          col.push(0.62 * dk * (1 - moss) + 0.34 * moss, 0.47 * dk * (1 - moss) + 0.45 * moss, 0.34 * dk * (1 - moss) + 0.24 * moss, 1);
+          const k = 0.5 + 0.5 * fl, ridge = Math.pow(k, 0.85), dk = 0.54 + 0.56 * ridge - 0.24 * Math.max(0, fis);
+          const moss = Math.max(0, Math.sin(a + 1.2)) * Math.max(0, 1 - y / 6.5) * 0.48;
+          col.push(Math.min(1, 0.88 * dk * (1 - moss) + 0.42 * moss), Math.min(1, 0.67 * dk * (1 - moss) + 0.56 * moss), Math.min(1, 0.46 * dk * (1 - moss) + 0.28 * moss), 1);
         }
       }
       for (let j = 0; j < NY; j++) for (let i = 0; i < NA; i++) { const a0 = j * (NA + 1) + i, a1 = a0 + 1, b0 = a0 + NA + 1, b1 = b0 + 1; idx.push(a0, a1, b0, a1, b1, b0); }
@@ -170,7 +172,9 @@ export function buildVillageNature(scene: Scene, c: NatureCtx): Mesh[] {
         const p = col.getVerticesData('position')!, ph = R() * 6;
         const inx = (tx - t.x) / 6, inz = (tz - t.z) / 6; for (let i = 0; i < p.length; i += 3) { const yy = p[i + 1] / CH + 0.5, a2 = Math.atan2(p[i + 2], p[i]); const f = 1 + 0.1 * Math.sin(a2 * 5 + ph + yy * 2.2) + 0.05 * Math.sin(a2 * 11 - yy * 5) + 0.3 * Math.max(0, 0.3 - yy) * (1 + Math.sin(a2 * 3 + ph)); p[i] *= f; p[i + 2] *= f; const lean = 0.35 * yy * yy; p[i] += inx * lean; p[i + 2] += inz * lean; }
         const nr: number[] = []; VertexData.ComputeNormals(p, col.getIndices()!, nr); col.setVerticesData('position', p); col.setVerticesData('normal', nr);
-        col.position.set(OX + t.x, (g - 0.3) + CH / 2, OZ + t.z); add(t.h > 4 ? 'bark' : 'barkDeep', col);
+        const cc: number[] = []; for (let i = 0; i < p.length; i += 3) { const yy = p[i + 1] / CH + 0.5, a2 = Math.atan2(p[i + 2], p[i]); const rk = 0.5 + 0.5 * Math.sin(a2 * 5 + ph + yy * 2.2), dk = 0.56 + 0.46 * rk, ms = Math.max(0, 0.35 - yy) * 0.9; cc.push(Math.min(1, 0.88 * dk * (1 - ms) + 0.42 * ms), Math.min(1, 0.68 * dk * (1 - ms) + 0.58 * ms), Math.min(1, 0.48 * dk * (1 - ms) + 0.3 * ms), 1); }
+        col.removeVerticesData('uv'); col.setVerticesData('color', cc);
+        col.position.set(OX + t.x, (g - 0.3) + CH / 2, OZ + t.z); add('trunkBark', col);
         for (let k = 0; k < 5; k++) { const a3 = R() * 6.28; blob('barkMoss', t.x + Math.cos(a3) * 3.0, yTop - 0.25, t.z + Math.sin(a3) * 3.0, 0.45 + R() * 0.25, 0.4, 0); }
       }
       for (let s = -2; s <= 2; s++) box('plank', t.x, yTop + 0.04, t.z, 4.5, 0.07, 0.78, -ang + Math.PI / 2 + 0).position.addInPlace(new Vector3(Math.cos(ang + Math.PI / 2) * s * 0.88, 0, Math.sin(ang + Math.PI / 2) * s * 0.88));
