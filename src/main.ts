@@ -1210,6 +1210,7 @@ function setSunAt(t: number): { isDay: boolean; f: number } {
 K.setSunAt = setSunAt;
 
 const actTop = new Color3(), actHor = new Color3();
+let actWF = 0, actWE = 0;
 function updateSky(): { isDay: boolean; f: number; dayAmt: number } {
   const { isDay, f } = setSunAt(clockT);
   const th = W.theme || null;
@@ -1229,22 +1230,6 @@ function updateSky(): { isDay: boolean; f: number; dayAmt: number } {
     Color3.LerpToRef(tmpC, tTop, mixAmt, tmpC);
     Color3.LerpToRef(tmpC2, tHor, mixAmt, tmpC2);
   }
-  // M4 fix1: optional per-act sky tint (village theme only; Level 1's theme has no skyAct, so this block never runs there).
-  // Follows the orbit's smooth act weights (binary -> figure-8 -> eclipse), so act borders read in the sky without a snap.
-  if (th && th.skyAct && W.v7 && W.v7.orbitAt) {
-    const pose = W.v7.orbitAt(clockT);
-    if (pose && typeof pose.wFig8 === 'number') {
-      const A = th.skyAct, wF = Math.max(0, Math.min(1, pose.wFig8)), wE = Math.max(0, Math.min(1, pose.wEcl || 0));
-      Color3.LerpToRef(hexToColor3(A.binary[0]), hexToColor3(A.figure8[0]), wF, actTop);
-      Color3.LerpToRef(actTop, hexToColor3(A.eclipse[0]), wE, actTop);
-      Color3.LerpToRef(hexToColor3(A.binary[1]), hexToColor3(A.figure8[1]), wF, actHor);
-      Color3.LerpToRef(actHor, hexToColor3(A.eclipse[1]), wE, actHor);
-      const k = A.amt * (0.25 + 0.75 * dayAmt);
-      Color3.LerpToRef(tmpC, actTop, k, tmpC);
-      Color3.LerpToRef(tmpC2, actHor, k, tmpC2);
-    }
-  }
-
   skyU.uPanoAmt.value = W.theme?.skyPano ?? 0.85;
   skyU.uTop.value.copyFrom(tmpC);
   skyU.uHor.value.copyFrom(tmpC2);
@@ -1424,6 +1409,29 @@ function updateSky(): { isDay: boolean; f: number; dayAmt: number } {
     if (v7CounterSun) v7CounterSun.object.visible = false;
   }
 
+  // M4 fix2 (V2): village-only per-act sky palette. Runs LAST (after anti-shade fog, eclipse fx and any world sky layer) so
+  // nothing downstream mutes it. Act = W.v7.activeOrbitPattern (the same key the HUD shows), eased so borders never snap.
+  // Level 1's theme has no skyAct, so this block never runs there.
+  if (th && th.skyAct) {
+    // Act palette follows the act zone Foto stands in (local z), so the sky
+    // changes with the route rather than lagging the orbit timer. Borders blend
+    // with smoothstep: binary < ~165, eclipse ~262-288, figure-8 elsewhere.
+    const A = th.skyAct, lz = P.pos.z - (W.def?.origin?.[1] || 0);
+    const ss = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+    const tE = ss(254, 264, lz) * (1 - ss(286, 296, lz));
+    const tF = ss(155, 175, lz);
+    actWF = tF;
+    actWE = tE;
+    Color3.LerpToRef(hexToColor3(A.binary[0]), hexToColor3(A.figure8[0]), actWF, actTop);
+    Color3.LerpToRef(actTop, hexToColor3(A.eclipse[0]), actWE, actTop);
+    Color3.LerpToRef(hexToColor3(A.binary[1]), hexToColor3(A.figure8[1]), actWF, actHor);
+    Color3.LerpToRef(actHor, hexToColor3(A.eclipse[1]), actWE, actHor);
+    const k = A.amt * (0.2 + 0.8 * dayAmt);
+    Color3.LerpToRef(skyU.uTop.value, actTop, k, skyU.uTop.value);
+    Color3.LerpToRef(skyU.uHor.value, actHor, k, skyU.uHor.value);
+    Color3.LerpToRef(scene.fogColor, actHor, k * 0.55, scene.fogColor);
+    if (A.pano != null) skyU.uPanoAmt.value = A.pano;
+  }
   skyDome.syncUniforms();
   return { isDay, f, dayAmt };
 }
@@ -1570,6 +1578,7 @@ function buildWorld(i: number): WorldInstance {
     fogFar: th.fogFar ?? 200,
     hemi: th.hemi ?? 1,
     sun: th.sun ?? 1,
+    skyAct: th.skyAct, // village-only per-act palette (undefined for Level 1)
   };
   return w;
 }

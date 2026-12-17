@@ -61,7 +61,7 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
   // M3: village-only sky. Deeper zenith, warm low horizon, lighter haze so the buildings stand off the sky (Sentinel item 3).
   // The sun and hemi multipliers are Level 1's exactly, so light levels on the ground (and the solver, which never reads
   // the theme) are unchanged. Level 1 keeps its own L1_THEME untouched.
-  theme: { ...L1_THEME, skyTop: 0x34599a, skyHor: 0xf2c896, skyMix: 0.86, skyPano: 0.5, skyAct: { binary: [0x3a78cc, 0xf8dca8], figure8: [0x1f6a70, 0xb8dcc0], eclipse: [0x263246, 0xe88a4e], amt: 0.85 }, fog: 0xe6d6bd, fogMix: 0.42, fogNear: 80, fogFar: 330 },
+  theme: { ...L1_THEME, skyTop: 0x34599a, skyHor: 0xf2c896, skyMix: 0.86, skyPano: 0.5, skyAct: { binary: [0x2f86f0, 0xf6dba2], figure8: [0x16707e, 0x9fd4cc], eclipse: [0x4b3d68, 0xd8813f], amt: 0.9, pano: 0.3 }, fog: 0xe6d6bd, fogMix: 0.42, fogNear: 80, fogFar: 330 },
   swInit: () => L.switches.map(() => 0),
   terrain: {
     origin: L.terrain.origin, size: L.terrain.size, res: L.terrain.res, nX: L.terrain.nX, nZ: L.terrain.nZ,
@@ -126,10 +126,10 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
       // lifted 0.07 m), fading to nothing at the rim. Emissive mesh only: no shader light, no collider, no shadow.
       {
         const NR = 10, NA = 48, RG = 4.5, pos: number[] = [], col: number[] = [], idx: number[] = [];
-        pos.push(OX + rp.x, gAt(rp.x, rp.z) + 0.07, OZ + rp.z); col.push(1.0, 0.8, 0.45, 0.34);
+        pos.push(OX + rp.x, gAt(rp.x, rp.z) + 0.04, OZ + rp.z); col.push(1.0, 0.8, 0.45, 0.34);
         for (let i = 1; i <= NR; i++) for (let j = 0; j < NA; j++) {
           const rr = (RG * i) / NR, a = (j / NA) * Math.PI * 2, lx = rp.x + rr * Math.cos(a), lz = rp.z + rr * Math.sin(a);
-          pos.push(OX + lx, gAt(lx, lz) + 0.07, OZ + lz);
+          pos.push(OX + lx, gAt(lx, lz) + 0.04, OZ + lz);
           const f = 1 - i / NR; col.push(1.0, 0.78, 0.42, 0.3 * f * f);
         }
         for (let j = 0; j < NA; j++) idx.push(0, 1 + j, 1 + ((j + 1) % NA));
@@ -163,13 +163,13 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
       };
       // ring path that hugs the ground at radius rad (used for the saved-ripple, rebuilt as it grows)
       const ringPath = (rad: number, lift: number): Vector3[] => { const pts: Vector3[] = []; for (let j = 0; j <= 48; j++) { const an = (j / 48) * Math.PI * 2, lx = rp.x + rad * Math.cos(an), lz = rp.z + rad * Math.sin(an); pts.push(new Vector3(OX + lx, gAt(lx, lz) + lift, OZ + lz)); } return pts; };
-      const refl = drapedDisc('SunpoolRefl_' + rp.name, rp.r * 0.3, 0.12);
+      const refl = drapedDisc('SunpoolRefl_' + rp.name, rp.r * 0.3, 0.05);
       const rm = new StandardMaterial('SunpoolRefl_mat_' + rp.name, scene);
       rm.disableLighting = true; rm.emissiveColor = new Color3(1.0, 0.95, 0.78); rm.alpha = 0; rm.backFaceCulling = false; refl.material = rm;
       // one pale ripple ring runs outward when Foto's place is saved, then a thin ring stays at the pool's rim. No light is added.
-      const ripple = MeshBuilder.CreateTube('SunpoolRipple_' + rp.name, { path: ringPath(1, 0.1), radius: 0.035, tessellation: 6, updatable: true }, scene);
+      const ripple = MeshBuilder.CreateTube('SunpoolRipple_' + rp.name, { path: ringPath(1, 0.05), radius: 0.035, tessellation: 6, updatable: true }, scene);
       ripple.isPickable = false; ripple.setEnabled(false);
-      const setRipple = (rad: number) => { MeshBuilder.CreateTube('SunpoolRipple_' + rp.name, { path: ringPath(rad, 0.1), radius: 0.035, instance: ripple }); };
+      const setRipple = (rad: number) => { MeshBuilder.CreateTube('SunpoolRipple_' + rp.name, { path: ringPath(rad, 0.05), radius: 0.035, instance: ripple }); };
       // drape the flat cue rings onto the slope so they never sink into the uphill ground (visual only)
       const drape = (m: Mesh, lift: number) => {
         const pos = m.getVerticesData('position'); if (!pos) return;
@@ -186,6 +186,7 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
       const km = new StandardMaterial('SunpoolRim_mat_' + rp.name, scene);
       km.disableLighting = true; km.emissiveColor = new Color3(1.0, 0.96, 0.84); km.alpha = 0; rim.material = km;
       drape(rim, 0.06);
+      rim.setEnabled(false); // M4 fix2 (D1): the rigid bright rim ring read as a saucer edge; removed (material kept for the tick)
       // the disc is rotated x=PI/2, so its local +y is world +z and its local +z is world -y: drape along local z
       { const pos = disc.getVerticesData('position'); if (pos) {
           for (let i = 0; i < pos.length; i += 3) { const lx = rp.x + pos[i], lz = rp.z + pos[i + 1]; pos[i + 2] -= gAt(lx, lz) + 0.05 - (y + 0.04); }
@@ -195,12 +196,17 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
       // fading to amber at the rim. Emissive only, no light, no collider, no shadow.
       disc.isVisible = false;
       {
-        const NR = 12, NA = 56, pos: number[] = [], col: number[] = [], idx: number[] = [];
-        pos.push(OX + rp.x, gAt(rp.x, rp.z) + 0.09, OZ + rp.z); col.push(1.0, 0.9, 0.62, 0.92);
+        // M4 fix2 (D1): a feathered light-spring, not a hard oval. Every vertex sits at groundY(world x, z) + 0.03; alpha fades
+        // smoothly from a warm translucent gold heart to 0 at the edge, so there is no edge line to read as a tilted disc.
+        // Normal depth test, zOffset 0, rendering group 0, no depth write: anything standing on/near it (Foto) draws cleanly.
+        const NR = 16, NA = 64, pos: number[] = [], col: number[] = [], idx: number[] = [], PR = 1.7;
+        pos.push(OX + rp.x, gAt(rp.x, rp.z) + 0.03, OZ + rp.z); col.push(1.0, 0.86, 0.5, 0.62);
         for (let i = 1; i <= NR; i++) for (let j = 0; j < NA; j++) {
-          const t = i / NR, rr = rp.r * t, an = (j / NA) * Math.PI * 2, lx = rp.x + rr * Math.cos(an), lz = rp.z + rr * Math.sin(an);
-          pos.push(OX + lx, gAt(lx, lz) + 0.09, OZ + lz);
-          col.push(1.0, 0.9 - 0.24 * t, 0.62 - 0.32 * t, 0.92 - 0.3 * t * t);
+          const t = i / NR, wob = 1 + 0.07 * Math.sin(j * 0.39 * 3 + 1.3) + 0.04 * Math.sin(j * 0.39 * 7), rr = PR * t * wob;
+          const an = (j / NA) * Math.PI * 2, lx = rp.x + rr * Math.cos(an), lz = rp.z + rr * Math.sin(an);
+          pos.push(OX + lx, gAt(lx, lz) + 0.03, OZ + lz);
+          const fa = Math.pow(1 - t, 1.6);
+          col.push(1.0, 0.86 - 0.18 * t, 0.5 - 0.22 * t, 0.62 * fa);
         }
         for (let j = 0; j < NA; j++) idx.push(0, 1 + j, 1 + ((j + 1) % NA));
         for (let i = 1; i < NR; i++) for (let j = 0; j < NA; j++) {
@@ -210,16 +216,26 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
         const vd = new VertexData(); vd.positions = pos; vd.indices = idx; vd.colors = col;
         const pool = new Mesh('SunpoolWater_' + rp.name, scene); vd.applyToMesh(pool);
         const pmat = new StandardMaterial('SunpoolWater_mat_' + rp.name, scene);
-        pmat.disableLighting = true; pmat.emissiveColor = new Color3(1, 1, 1); pmat.backFaceCulling = false; pmat.zOffset = -0.5; // was -2, which drew the pool over Foto's body (D1)
-        pool.useVertexColors = true; pool.hasVertexAlpha = true; pool.material = pmat; pool.isPickable = false; pool.receiveShadows = false;
-        // a warm stone lip so the pool reads as water held in the ground, not a decal
-        const lipPath: Vector3[] = []; const lr = rp.r + 0.1;
-        for (let j = 0; j <= 64; j++) { const an = (j / 64) * Math.PI * 2, lx = rp.x + lr * Math.cos(an), lz = rp.z + lr * Math.sin(an); lipPath.push(new Vector3(OX + lx, gAt(lx, lz) + 0.1, OZ + lz)); }
-        const lip = MeshBuilder.CreateTube('SunpoolLip_' + rp.name, { path: lipPath, radius: 0.09, tessellation: 8 }, scene);
-        lip.isPickable = false;
-        const lm = new StandardMaterial('SunpoolLip_mat_' + rp.name, scene);
-        lm.diffuseColor = new Color3(0.62, 0.55, 0.45); lm.emissiveColor = new Color3(0.42, 0.33, 0.22); lm.specularColor = Color3.Black(); lip.material = lm;
-
+        pmat.disableLighting = true; pmat.emissiveColor = new Color3(1, 1, 1); pmat.backFaceCulling = false; pmat.zOffset = 0; pmat.disableDepthWrite = true;
+        pool.useVertexColors = true; pool.hasVertexAlpha = true; pool.material = pmat; pool.isPickable = false; pool.receiveShadows = false; pool.renderingGroupId = 0;
+        // mossy river stones seated into the slope around the spring (y = groundY - 0.08 + a little of their height), merged, no
+        // collider, no shadow casting, not pickable. They replace the old continuous stone lip, which hovered on the downhill side.
+        const stones: Mesh[] = [];
+        for (let k = 0; k < 11; k++) {
+          const an = k * 0.571 + 0.25 * Math.sin(k * 2.3), rr = PR + 0.12 + 0.18 * Math.sin(k * 1.7), sr = 0.16 + 0.07 * Math.sin(k * 3.1 + 0.5);
+          const lx = rp.x + rr * Math.cos(an), lz = rp.z + rr * Math.sin(an);
+          const st = MeshBuilder.CreateIcoSphere('SunpoolStone_' + k, { radius: sr, subdivisions: 1, flat: true }, scene);
+          st.scaling.set(1.25, 0.6, 1.0); st.rotation.y = an;
+          st.position.set(OX + lx, gAt(lx, lz) - 0.08 + sr * 0.6 * 0.55, OZ + lz);
+          stones.push(st);
+        }
+        const sm = Mesh.MergeMeshes(stones, true, true);
+        if (sm) {
+          sm.name = 'SunpoolStones_' + rp.name; sm.isPickable = false; sm.receiveShadows = true;
+          const smat = new StandardMaterial('SunpoolStones_mat_' + rp.name, scene);
+          smat.diffuseColor = new Color3(0.27, 0.32, 0.22); smat.emissiveColor = new Color3(0.05, 0.07, 0.04); smat.specularColor = Color3.Black(); sm.material = smat;
+          sm.freezeWorldMatrix();
+        }
       }
       return { name: rp.name, pos: disc.position.clone(), r: rp.r, respawn: rp.respawn ?? ([0, 0] as Vec2Tuple), rest: true, refl, reflMat: rm, ripple, setRipple, rippleMat: pm, rimMat: km, saved: false };
     });
