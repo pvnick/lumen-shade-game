@@ -153,6 +153,17 @@ const selftest = [];
   console.log('[levels] village creatures: ' + placed.filter((c) => c.kind === 'live').length + ' living (in light), ' + placed.filter((c) => c.kind === 'dark').length + ' darkened' + (bad.length ? ' VIOLATIONS: ' + bad.join('; ') : ''));
   selftest.push({ name: 'village: living creatures stay in light, darkened ones outside the rings', ok: bad.length === 0 });
   selftest.push({ name: 'village rule check flags a living creature in shade', ok: C.creatureRuleViolations([{ kind: 'live', x: 0, z: 222, yaw: 0 }], lamps).length === 1 });
+  const sBad = C.sanctuarySlotViolations();
+  selftest.push({ name: 'village: all Sunpool sanctuary slots sit cleanly on rim (2.2..3.4 m)', ok: sBad.length === 0 });
+  const s0 = C.evalVillageSanctuary([]);
+  const sPartial = C.evalVillageSanctuary([0, 1, 0, 1, 0, 1, 0, 0, 0, 0, 0]); // market done (sw3); belltower missing sw10; orchard missing sw6
+  const sAll = C.evalVillageSanctuary([0, 1, 0, 1, 1, 1, 1, 0, 0, 0, 1]);
+  selftest.push({
+    name: 'village: evalVillageSanctuary tracks district switch bitmask and rescued count',
+    ok: s0.completedMask === 0 && s0.rescuedCount === 0
+      && sPartial.completedMask === 0b0010 && sPartial.rescuedCount === 2
+      && sAll.completedMask === 0b1111 && sAll.rescuedCount === 8 && sAll.districtsDone.every(Boolean),
+  });
 }
 for (const t of selftest) console.log('[levels] selftest ' + (t.ok ? 'PASS' : 'FAIL') + ' ' + t.name);
 const selfOk = selftest.every((t) => t.ok);

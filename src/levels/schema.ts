@@ -128,7 +128,11 @@ const Suns = z
   .strict();
 
 // ---------------------------------------------------------------- solver navigation + gates (everything that decides finishability)
-const NavAct = z.object({ sw: swIdx, kind: z.enum(['set', 'toggle']), v: int, label: z.string(), dur: num.optional(), needsSun: z.boolean().optional() }).strict();
+const NavAct = z.object({
+  sw: swIdx, kind: z.enum(['set', 'toggle']), v: int, label: z.string(),
+  dur: num.optional(), needsSun: z.boolean().optional(), needsEclipse: z.boolean().optional(),
+  needsSw: z.array(swIdx).min(1).optional(),
+}).strict();
 export const NavigationSchema = z
   .object({
     /** local (x, z) of the solver's start and goal nodes */
@@ -592,7 +596,10 @@ export function checkLevelRefs(L: LevelFile, H: HeightsFile | null): string[] {
   for (const a of L.navigation.anchors) {
     if (navNames.has(a.name)) out.push('navigation anchor "' + a.name + '" is duplicated or reserved');
     navNames.add(a.name);
-    if (a.act) sw('navigation anchor ' + a.name, a.act.sw);
+    if (a.act) {
+      sw('navigation anchor ' + a.name, a.act.sw);
+      if (a.act.needsSw) a.act.needsSw.forEach((i) => sw('navigation anchor ' + a.name + ' needsSw', i));
+    }
   }
   const navRef = (where: string, n: string) => {
     if (!navNames.has(n)) out.push(where + ': "' + n + '" is not a navigation node');
@@ -679,7 +686,14 @@ export function checkLevelRefs(L: LevelFile, H: HeightsFile | null): string[] {
     const reads = [...t.gate.orbs.map((o) => o.swIdx), ...(t.bellConduits || []).map((b) => b.swIdx)];
     for (const i of reads) if (!lg.reads.includes(i)) out.push('trial ' + t.id + ': a component reads switch ' + i + ' not in logic.reads');
   }
-  for (const a of L.navigation.anchors) if (a.act && !owner.has(a.act.sw)) out.push('navigation anchor ' + a.name + ': act switch ' + a.act.sw + ' is set by no trial');
+  for (const a of L.navigation.anchors) {
+    if (a.act && !owner.has(a.act.sw)) out.push('navigation anchor ' + a.name + ': act switch ' + a.act.sw + ' is set by no trial');
+    if (a.act?.needsSw) {
+      for (const i of a.act.needsSw) {
+        if (!actSetters.has(i)) out.push('navigation anchor ' + a.name + ': needsSw switch ' + i + ' has no navigation anchor act that sets it');
+      }
+    }
+  }
   for (const it of L.interactables) {
     const t = trialById.get(owner.get(it.sw) || '');
     if (!t) continue;

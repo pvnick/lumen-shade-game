@@ -87,6 +87,7 @@ export function reachableSegmentStates(L: LevelFile, nodeZ: (name: string) => nu
     const [seg, s] = q[qi];
     for (const a of acts) {
       if (a.seg !== seg) continue;
+      if (a.act.needsSw && !a.act.needsSw.every((i) => !!s[i])) continue;
       const v = a.act.kind === 'toggle' ? 1 - s[a.act.sw] : a.act.v;
       if (v === s[a.act.sw]) continue;
       const n = s.slice();
@@ -233,6 +234,7 @@ export function checkSoftlocksReachable(
     const crossed = segNode ? gates.slice(seg, nextLamp ? nextLamp.seg : gates.length) : gates.slice(seg).filter((g) => g.barrier.lz < targetZ);
     const read = new Set<number>(crossed.flatMap(needsOf));
     for (const g of gates.slice(0, seg)) for (const i of needsOf(g)) if (states.some((s) => s[i] !== states[0][i])) read.add(i);
+    for (const a of L.navigation.anchors) if (a.act?.needsSw) for (const i of a.act.needsSw) read.add(i);
     const key = (s: number[]) => (swLight ? s.join('') : [...read].sort((a, b) => a - b).map((i) => s[i]).join(''));
     const classes = new Map<string, number[]>();
     for (const s of states) if (!classes.has(key(s))) classes.set(key(s), s);

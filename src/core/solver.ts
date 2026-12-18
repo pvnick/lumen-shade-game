@@ -4,7 +4,7 @@
 
 import { levelPhysics } from '../levels/physics.js';
 import type { EngineKit, NavEdge, NavNode, WorldInstance } from '../types/index.js';
-import { SUN_ACT, sunActLit } from './sun-act.js';
+import { SUN_ACT, eclipseActLit, sunActLit } from './sun-act.js';
 
 export interface SolveOptions {
   t0?: number;
@@ -60,6 +60,7 @@ interface Label {
   node: number;
   sw: number[];
   t: number;
+  f: number;
   m: number;
   prev: Label | null;
   step: { type: string; edge?: number; gate?: string; label?: string; sw?: number[] };
@@ -106,7 +107,7 @@ function solveLevelAt(K: EngineKit, w: WorldInstance, opts: SolveOptions): Solve
   const DAY = w.day;
   const CYC = w.day + w.night;
   const t0 = opts.t0 ?? w.startF * DAY;
-  const tEnd = opts.tEnd ?? (w.v7 ? t0 + CYC : DAY * 0.985);
+  const tEnd = opts.tEnd ?? (w.v7 ? t0 + 2 * CYC : DAY * 0.985);
   const wrap = (t: number) => ((t % CYC) + CYC) % CYC;
   const allowWait = opts.wait !== false;
   const allowAct = opts.act !== false;
@@ -143,6 +144,76 @@ function solveLevelAt(K: EngineKit, w: WorldInstance, opts: SolveOptions): Solve
   const TER = w.terrain || null;
   const v7Cache = V7 ? new Map<string, any>() : null;
 
+  // Minimal subset of switch indices that can affect lighting/evalRate (null = fall back to all switches).
+  const addTriggerSw = (tr: any, out: Set<number>): void => {
+    if (!tr) return;
+    if (typeof tr.sw === 'number') out.add(tr.sw);
+    if (Array.isArray(tr.allSw)) for (const idx of tr.allSw) if (typeof idx === 'number') out.add(idx);
+  };
+  const addSwOffsetSw = (so: any, out: Set<number>): void => {
+    if (!so) return;
+    const items = Array.isArray(so) ? so : [so];
+    for (const it of items) {
+      if (Array.isArray(it?.sw)) for (const idx of it.sw) if (typeof idx === 'number') out.add(idx);
+      else if (typeof it?.sw === 'number') out.add(it.sw);
+    }
+  };
+  const isEmptyFn = (fn: unknown): boolean =>
+    typeof fn !== 'function' ||
+    /^\s*(?:function\s*\w*\s*|async\s*)?(?:\w+\s*)?\([^)]*\)\s*(?:=>)?\s*\{\s*\}\s*$/.test(fn.toString());
+  let lightSwIndices: number[] | null = [];
+  if (keyDep) {
+    if (!V7 || !isEmptyFn(def._v7OrigApply)) {
+      lightSwIndices = null;
+    } else {
+      const swSet = new Set<number>();
+      let unknown = false;
+      if (Array.isArray(V7.movers)) {
+        for (const m of V7.movers) {
+          if (!(m.occObj || m.occList || m.kind === 'light' || m.kind === 'drainZone' || m.kind === 'sun')) continue;
+          addTriggerSw(m.motion?.trigger, swSet);
+          addSwOffsetSw(m.motion?.swOffset, swSet);
+          addTriggerSw(m.enabledBy?.trigger, swSet);
+        }
+      }
+      if (V7.goodSun) {
+        addTriggerSw(V7.goodSun.motion?.trigger, swSet);
+        addSwOffsetSw(V7.goodSun.motion?.swOffset, swSet);
+      }
+      if (V7.evilSun) {
+        addTriggerSw(V7.evilSun.motion?.trigger, swSet);
+        addSwOffsetSw(V7.evilSun.motion?.swOffset, swSet);
+        addTriggerSw(V7.evilSun.trigger, swSet);
+      }
+      if (V7.zones && Array.isArray(V7.zones.list)) {
+        for (const z of V7.zones.list) {
+          if (z.mechType !== 'front' || !z.mech) continue;
+          if (typeof z.mech.base === 'function') {
+            unknown = true;
+            break;
+          }
+          if (Array.isArray(z.mech.braziers)) for (const idx of z.mech.braziers) if (typeof idx === 'number') swSet.add(idx);
+          if (Array.isArray(z.mech.sw)) for (const idx of z.mech.sw) if (typeof idx === 'number') swSet.add(idx);
+        }
+      }
+      if (Array.isArray(def.triggers)) {
+        for (const tr of def.triggers) {
+          for (const a of tr?.actions || []) {
+            if (a?.type === 'evilSunRise' && typeof a.sw === 'number') swSet.add(a.sw);
+          }
+        }
+      }
+      lightSwIndices = unknown || swSet.size === 0 ? null : [...swSet].sort((a, b) => a - b);
+    }
+  }
+  const lightSwKey = (sw: number[]): string => {
+    if (lightSwIndices === null) return '|' + swKey(sw);
+    if (lightSwIndices.length === 0) return '';
+    let s = '|';
+    for (let i = 0; i < lightSwIndices.length; i++) s += sw[lightSwIndices[i]] ?? 0;
+    return s;
+  };
+
   function boxRampSupport(x: number, z: number, maxY: number): number {
     let g = -1e9;
     const bList = w.boxes || K.boxes || [];
@@ -176,9 +247,223 @@ function solveLevelAt(K: EngineKit, w: WorldInstance, opts: SolveOptions): Solve
     return TER.groundAt(P[0], P[2]);
   }
 
+  // Strictly admissible, consistent lower-bound travel time hTime[node] to GOAL via backward Dijkstra on the nav graph.
+  // Using per-edge exact minDt avoids cliff/jump maxSpeed inflation and follows walls/spiral climbs.
+  const nodeYs = new Float64Array(nodes.length);
+  for (let i = 0; i < nodes.length; i++) nodeYs[i] = nodeY(nodes[i]);
+  let maxDrag = 1;
+  if (V7) {
+    if (V7.zones && Array.isArray(V7.zones.list)) {
+      for (const z of V7.zones.list) if (typeof z.drag === 'number' && z.drag > maxDrag) maxDrag = z.drag;
+    }
+    if (Array.isArray(V7.movers)) {
+      for (const m of V7.movers) {
+        if (m.drainCfg && typeof m.drainCfg.drag === 'number' && m.drainCfg.drag > maxDrag) maxDrag = m.drainCfg.drag;
+      }
+    }
+  }
+  const invDrag = 1 / maxDrag;
+  const revAdj: [number, number][][] = nodes.map(() => []);
+  const revEdgeIdx: number[][] = nodes.map(() => []);
+  const edgeMinDt = (e: NavEdge, from: number, to: number): number => {
+    const A = nodes[from].p;
+    const B = nodes[to].p;
+    const Ay = nodeYs[from];
+    const By = nodeYs[to];
+    if (e.kind === 'jump' && By - Ay > 2.4) return Infinity;
+    const d2 = Math.hypot(B[0] - A[0], B[2] - A[2]);
+    const dy = Math.abs(By - Ay);
+    if (e.kind === 'climb') return (dy / CLIMB) * invDrag;
+    if (e.kind === 'drop') return 1.1 * invDrag;
+    if (e.kind === 'jump') return Math.max(0.65, d2 / SPEED) * invDrag;
+    if (TER) return ((d2 > 1e-6 ? d2 : dy * 0.5) / SPEED) * invDrag;
+    return (Math.hypot(d2, dy * 0.3) / SPEED) * invDrag;
+  };
+  for (let i = 0; i < edges.length; i++) {
+    const e = edges[i];
+    if (BAN.size && (BAN.has(nodes[e.a].name) || BAN.has(nodes[e.b].name))) continue;
+    const dtAB = edgeMinDt(e, e.a, e.b);
+    if (dtAB < Infinity) {
+      revAdj[e.b].push([e.a, dtAB]);
+      revEdgeIdx[e.b].push(i);
+    }
+    if (!e.one) {
+      const dtBA = edgeMinDt(e, e.b, e.a);
+      if (dtBA < Infinity) {
+        revAdj[e.a].push([e.b, dtBA]);
+        revEdgeIdx[e.a].push(i);
+      }
+    }
+  }
+  const backwardTimeTo = (target: number): Float32Array => {
+    const dist = new Float32Array(nodes.length);
+    dist.fill(Infinity);
+    dist[target] = 0;
+    const hHeap: number[] = [target];
+    const hPush = (u: number) => {
+      hHeap.push(u);
+      let i = hHeap.length - 1;
+      while (i > 0) {
+        const j = (i - 1) >> 1;
+        if (dist[hHeap[j]] <= dist[hHeap[i]]) break;
+        [hHeap[i], hHeap[j]] = [hHeap[j], hHeap[i]];
+        i = j;
+      }
+    };
+    const hPop = (): number => {
+      const top = hHeap[0];
+      const last = hHeap.pop()!;
+      if (hHeap.length) {
+        hHeap[0] = last;
+        let i = 0;
+        for (;;) {
+          const l = 2 * i + 1;
+          const r = l + 1;
+          let s = i;
+          if (l < hHeap.length && dist[hHeap[l]] < dist[hHeap[s]]) s = l;
+          if (r < hHeap.length && dist[hHeap[r]] < dist[hHeap[s]]) s = r;
+          if (s === i) break;
+          [hHeap[i], hHeap[s]] = [hHeap[s], hHeap[i]];
+          i = s;
+        }
+      }
+      return top;
+    };
+    const done = new Uint8Array(nodes.length);
+    while (hHeap.length) {
+      const u = hPop();
+      if (done[u]) continue;
+      done[u] = 1;
+      const du = dist[u];
+      const lst = revAdj[u];
+      for (let i = 0; i < lst.length; i++) {
+        const [v, dt] = lst[i];
+        const nd = du + dt;
+        if (nd < dist[v]) {
+          dist[v] = nd;
+          hPush(v);
+        }
+      }
+    }
+    return dist;
+  };
+  const hTime = backwardTimeTo(GOAL);
+
+  // Switch-aware admissible lower bound: if a monotone set-to-1 switch is conjunctively required by a gate
+  // separating `node` from GOAL and is still 0, any valid path must visit an act node setting it first.
+  const sw0 = (opts.sw0 || (def.swInit ? def.swInit(w) : [])).slice();
+  const triggerSw = new Set<number>();
+  if (Array.isArray(def.triggers)) {
+    for (const tr of def.triggers) {
+      for (const a of tr?.actions || []) {
+        if ((a?.type === 'setSw' || a?.type === 'evilSunRise') && typeof a.sw === 'number') triggerSw.add(a.sw);
+      }
+    }
+  }
+  interface ReqSw {
+    sw: number;
+    neededAt: Uint8Array;
+    acts: { node: number; distTo: Float32Array; postTime: number; needsSw: number[] }[];
+  }
+  const reqSwitches: ReqSw[] = [];
+  if (allowAct && sw0.length > 0) {
+    syncSky(Math.round(wrap(t0) * 2) / 2, sw0, nodes[opts.start ?? nav.start].p[2]);
+    const actsBySw: number[][] = Array.from({ length: sw0.length }, () => []);
+    const nonMono = new Set<number>(triggerSw);
+    for (let i = 0; i < nodes.length; i++) {
+      const a = nodes[i].act;
+      if (!a || a.sw < 0 || a.sw >= sw0.length) continue;
+      if (a.kind === 'set' && (a.v ?? 1) === 1) actsBySw[a.sw].push(i);
+      else nonMono.add(a.sw);
+    }
+    const allOnes = new Array(sw0.length).fill(1);
+    const revNeeded = (blocked: Uint8Array): Uint8Array => {
+      const can = new Uint8Array(nodes.length);
+      can[GOAL] = 1;
+      const q: number[] = [GOAL];
+      for (let qi = 0; qi < q.length; qi++) {
+        const u = q[qi];
+        const lst = revEdgeIdx[u];
+        for (let i = 0; i < lst.length; i++) {
+          const ei = lst[i];
+          if (blocked[ei]) continue;
+          const e = edges[ei];
+          const v = e.b === u ? e.a : e.b;
+          if (!can[v]) {
+            can[v] = 1;
+            q.push(v);
+          }
+        }
+      }
+      const needed = new Uint8Array(nodes.length);
+      for (let i = 0; i < nodes.length; i++) if (!can[i]) needed[i] = 1;
+      return needed;
+    };
+    const reqBySw = new Map<number, ReqSw>();
+    for (let s = 0; s < sw0.length; s++) {
+      if (nonMono.has(s) || actsBySw[s].length === 0) continue;
+      const testSw = allOnes.slice();
+      testSw[s] = 0;
+      const blocked = new Uint8Array(edges.length);
+      let anyBlocked = false;
+      for (let ei = 0; ei < edges.length; ei++) {
+        const e = edges[ei];
+        if (e.gate && e.gate(w, allOnes) && !e.gate(w, testSw)) {
+          blocked[ei] = 1;
+          anyBlocked = true;
+        }
+      }
+      if (!anyBlocked) continue;
+      const neededAt = revNeeded(blocked);
+      const acts = actsBySw[s].map((ni) => {
+        const a = nodes[ni].act!;
+        const dur = a.dur ?? SUN_ACT.solverStep;
+        return { node: ni, distTo: backwardTimeTo(ni), postTime: dur + hTime[ni], needsSw: a.needsSw ? a.needsSw.slice() : [] };
+      });
+      const r: ReqSw = { sw: s, neededAt, acts };
+      reqSwitches.push(r);
+      reqBySw.set(s, r);
+    }
+    for (let i = 0; i < reqSwitches.length; i++) {
+      const r = reqSwitches[i];
+      if (r.acts.length !== 1) continue;
+      const a0 = r.acts[0];
+      for (const pSw of a0.needsSw) {
+        if (nonMono.has(pSw) || actsBySw[pSw].length === 0) continue;
+        if (!reqBySw.has(pSw)) {
+          const neededAt = new Uint8Array(r.neededAt);
+          const acts = actsBySw[pSw].map((ni) => {
+            const a = nodes[ni].act!;
+            const dur = a.dur ?? SUN_ACT.solverStep;
+            return { node: ni, distTo: backwardTimeTo(ni), postTime: dur + a0.distTo[ni] + a0.postTime, needsSw: a.needsSw ? a.needsSw.slice() : [] };
+          });
+          const pr: ReqSw = { sw: pSw, neededAt, acts };
+          reqSwitches.push(pr);
+          reqBySw.set(pSw, pr);
+        }
+      }
+    }
+  }
+  const hAt = (node: number, sw: number[]): number => {
+    let h = hTime[node];
+    if (h === Infinity) return Infinity;
+    for (let i = 0; i < reqSwitches.length; i++) {
+      const r = reqSwitches[i];
+      if (sw[r.sw] || !r.neededAt[node]) continue;
+      let best = Infinity;
+      for (let j = 0; j < r.acts.length; j++) {
+        const a = r.acts[j];
+        const v = a.distTo[node] + a.postTime;
+        if (v < best) best = v;
+      }
+      if (best > h) h = best;
+    }
+    return h;
+  };
+
   function v7Sample(x: number, y: number, z: number, t: number, sw: number[]) {
     const tb = Math.round(wrap(t) * 2) / 2;
-    const k = `${x.toFixed(1)},${y.toFixed(1)},${BIN && ZSTEP <= 0 ? z.toFixed(2) : z.toFixed(1)}|${tb}${keyDep ? '|' + swKey(sw) : ''}${BIN ? '|' + quantZ(z) : ''}`;
+    const k = `${x.toFixed(1)},${y.toFixed(1)},${BIN && ZSTEP <= 0 ? z.toFixed(2) : z.toFixed(1)}|${tb}${lightSwKey(sw)}${BIN ? '|' + quantZ(z) : ''}`;
     let r = v7Cache!.get(k);
     if (r !== undefined) return r;
     syncSky(tb, sw, z);
@@ -193,7 +478,7 @@ function solveLevelAt(K: EngineKit, w: WorldInstance, opts: SolveOptions): Solve
 
   function sample(x: number, y: number, z: number, t: number, sw: number[]): number {
     const tb = Math.round(wrap(t) * 2) / 2;
-    const k = `${x.toFixed(1)},${y.toFixed(1)},${BIN && ZSTEP <= 0 ? z.toFixed(2) : z.toFixed(1)}|${tb}${keyDep ? '|' + swKey(sw) : ''}${BIN ? '|' + quantZ(z) : ''}`;
+    const k = `${x.toFixed(1)},${y.toFixed(1)},${BIN && ZSTEP <= 0 ? z.toFixed(2) : z.toFixed(1)}|${tb}${lightSwKey(sw)}${BIN ? '|' + quantZ(z) : ''}`;
     let v = cache.get(k);
     if (v !== undefined) return v;
     syncSky(tb, sw, z);
@@ -223,6 +508,15 @@ function solveLevelAt(K: EngineKit, w: WorldInstance, opts: SolveOptions): Solve
     syncSky(tb, sw, z);
     p.set(x, y, z);
     return K.sunExposure(p);
+  };
+
+  /** Anti-Sun shade (0..1) on a spot the way the game's eclipse mirrors test it (puzzles.ts: antiShade > 0.30, daytime only) */
+  const antiAtAct = (x: number, y: number, z: number, t: number, sw: number[]): number => {
+    const tb = Math.round(wrap(t) * 2) / 2;
+    if (tb >= DAY) return 0;
+    syncSky(tb, sw, z);
+    p.set(x, y, z);
+    return V7 && V7.light && V7.light.evilAt ? V7.light.evilAt(p) : 0;
   };
 
   const gateOK = (e: { gate?: (w: WorldInstance, sw: number[]) => boolean }, t: number, sw: number[], z: number) => {
@@ -342,137 +636,157 @@ function solveLevelAt(K: EngineKit, w: WorldInstance, opts: SolveOptions): Solve
     if (!e.one) adj[e.b].push(i);
   });
 
-  const heap: Label[] = [];
-  const push = (l: Label) => {
-    heap.push(l);
-    let i = heap.length - 1;
-    while (i > 0) {
-      const j = (i - 1) >> 1;
-      if (heap[j].t <= heap[i].t) break;
-      [heap[i], heap[j]] = [heap[j], heap[i]];
-      i = j;
-    }
-  };
-  const pop = (): Label => {
-    const top = heap[0];
-    const last = heap.pop()!;
-    if (heap.length) {
-      heap[0] = last;
-      let i = 0;
-      for (;;) {
-        const l = 2 * i + 1;
-        const r = l + 1;
-        let s = i;
-        if (l < heap.length && heap[l].t < heap[s].t) s = l;
-        if (r < heap.length && heap[r].t < heap[s].t) s = r;
-        if (s === i) break;
-        [heap[i], heap[s]] = [heap[s], heap[i]];
-        i = s;
-      }
-    }
-    return top;
-  };
-
-  const labels = new Map<string, Label>();
-  const firstSeen = new Set<string>();
-  const add = (
-    node: number,
-    sw: number[],
-    t: number,
-    m: number,
-    prev: Label | null,
-    step: Label['step']
-  ) => {
-    if (!allowWait) {
-      const kk = node + '|' + swKey(sw);
-      if (firstSeen.has(kk)) return;
-      firstSeen.add(kk);
-    }
-    const tb = Math.floor(t * 2);
-    const k = node + '|' + swKey(sw) + '|';
-    const o1 = labels.get(k + tb);
-    const o0 = labels.get(k + (tb - 1));
-    if ((o1 && o1.m >= m - 0.5) || (o0 && o0.m >= m + 3)) return;
-    if (o1) o1.dead = true;
-    const lab: Label = { node, sw, t, m, prev, step };
-    labels.set(k + tb, lab);
-    push(lab);
-  };
-
-  const sw0 = (opts.sw0 || (def.swInit ? def.swInit(w) : [])).slice();
-  add(opts.start ?? nav.start, sw0, t0, opts.m0 ?? 100, null, { type: 'start' });
+  const startNode = opts.start ?? nav.start;
+  const m0 = opts.m0 ?? 100;
   let found: Label | null = null;
   let exp = 0;
 
-  while (heap.length && exp < maxExp) {
-    const l = pop();
-    if (l.dead) continue;
-    exp++;
-    if (l.node === GOAL) {
-      found = l;
-      break;
-    }
-    for (const ei of adj[l.node]) {
-      const e = edges[ei];
-      if (BAN.size && (BAN.has(nodes[e.a].name) || BAN.has(nodes[e.b].name))) continue;
-      const r = traverse(e, l.node, l.t, l.m, l.sw);
-      if (!r) continue;
-      const to = l.node === e.a ? e.b : e.a;
-      add(to, r.sw || l.sw, r.t, r.m, l, { type: e.kind, edge: ei, gate: e.gateName });
-    }
-    const nd = nodes[l.node];
-    const ndY = nodeY(nd);
-    if (allowAct && nd.act) {
-      const a = nd.act;
-      const nextVal =
-        a.kind === 'toggle'
-          ? 1 - l.sw[a.sw]
-          : a.kind === 'set'
-            ? (a.v ?? 1)
-            : (l.sw[a.sw] + 1) % (a.n || 2);
-      if (nextVal !== l.sw[a.sw]) {
-        const sw = l.sw.slice();
-        sw[a.sw] = nextVal;
+  const runSearch = (hWeight: number, budget: number): boolean => {
+    const heap: Label[] = [];
+    const less = (a: Label, b: Label): boolean =>
+      a.f !== b.f ? a.f < b.f : a.t !== b.t ? a.t > b.t : a.m > b.m;
+    const push = (l: Label) => {
+      heap.push(l);
+      let i = heap.length - 1;
+      while (i > 0) {
+        const j = (i - 1) >> 1;
+        if (!less(heap[i], heap[j])) break;
+        [heap[i], heap[j]] = [heap[j], heap[i]];
+        i = j;
+      }
+    };
+    const pop = (): Label => {
+      const top = heap[0];
+      const last = heap.pop()!;
+      if (heap.length) {
+        heap[0] = last;
+        let i = 0;
+        for (;;) {
+          const l = 2 * i + 1;
+          const r = l + 1;
+          let s = i;
+          if (l < heap.length && less(heap[l], heap[s])) s = l;
+          if (r < heap.length && less(heap[r], heap[s])) s = r;
+          if (s === i) break;
+          [heap[i], heap[s]] = [heap[s], heap[i]];
+          i = s;
+        }
+      }
+      return top;
+    };
+
+    const labels = new Map<string, Label>();
+    const firstSeen = new Set<string>();
+    const add = (
+      node: number,
+      sw: number[],
+      t: number,
+      m: number,
+      prev: Label | null,
+      step: Label['step']
+    ) => {
+      if (!allowWait) {
+        const kk = node + '|' + swKey(sw);
+        if (firstSeen.has(kk)) return;
+        firstSeen.add(kk);
+      }
+      const h = hAt(node, sw);
+      if (t + h > tEnd) return;
+      const tb = Math.floor(t * 2);
+      const k = node + '|' + swKey(sw) + '|';
+      const o1 = labels.get(k + tb);
+      const o0 = labels.get(k + (tb - 1));
+      if ((o1 && o1.m >= m - 0.5) || (o0 && o0.m >= m + 3)) return;
+      if (o1) o1.dead = true;
+      const lab: Label = { node, sw, t, f: t + hWeight * h, m, prev, step };
+      labels.set(k + tb, lab);
+      push(lab);
+    };
+
+    add(startNode, sw0, t0, m0, null, { type: 'start' });
+    const limit = exp + budget;
+    while (heap.length && exp < limit) {
+      const l = pop();
+      if (l.dead) continue;
+      exp++;
+      if (l.node === GOAL) {
+        found = l;
+        return true;
+      }
+      for (const ei of adj[l.node]) {
+        const e = edges[ei];
+        if (BAN.size && (BAN.has(nodes[e.a].name) || BAN.has(nodes[e.b].name))) continue;
+        const r = traverse(e, l.node, l.t, l.m, l.sw);
+        if (!r) continue;
+        const to = l.node === e.a ? e.b : e.a;
+        add(to, r.sw || l.sw, r.t, r.m, l, { type: e.kind, edge: ei, gate: e.gateName });
+      }
+      const nd = nodes[l.node];
+      const ndY = nodeYs[l.node];
+      if (allowAct && nd.act) {
+        const a = nd.act;
+        const swOK = !a.needsSw || a.needsSw.every((i) => !!l.sw[i]);
+        const nextVal =
+          a.kind === 'toggle'
+            ? 1 - l.sw[a.sw]
+            : a.kind === 'set'
+              ? (a.v ?? 1)
+              : (l.sw[a.sw] + 1) % (a.n || 2);
+        if (swOK && nextVal !== l.sw[a.sw]) {
+          const sw = l.sw.slice();
+          sw[a.sw] = nextVal;
+          const P = nd.p;
+          // optional act timing (additive: acts without dur/needsSun/needsEclipse behave exactly as before, one 0.6 s step)
+          // needsSun/needsEclipse acts follow the shared charge rule (src/core/sun-act.ts): active at every slice, start to end
+          const dur = a.dur ?? SUN_ACT.solverStep;
+          let am = l.m;
+          let at = l.t;
+          const lit = (tt: number) => sunActLit(sunAtAct(P[0], ndY + SUN_ACT.probeUp, P[2], tt, l.sw));
+          const ecl = (tt: number) => eclipseActLit(antiAtAct(P[0], ndY + SUN_ACT.probeUp, P[2], tt, l.sw));
+          let condOK = (!a.needsSun || lit(at)) && (!a.needsEclipse || ecl(at));
+          for (let left = dur; left > 1e-9 && am > FLOOR && condOK; left -= SUN_ACT.solverStep) {
+            const dt = Math.min(SUN_ACT.solverStep, left);
+            am = Math.min(100, am + rateAt(P[0], ndY, P[2], at, l.sw) * dt);
+            at += dt;
+            if (a.needsSun && !lit(at)) condOK = false;
+            if (a.needsEclipse && !ecl(at)) condOK = false;
+          }
+          if (am > FLOOR && condOK) add(l.node, sw, at, am, l, { type: 'act', label: a.label, sw: sw.slice() });
+        }
+      }
+      if (allowWait && !nd.noWait) {
+        let t = l.t;
+        let m = l.m;
+        let ok = true;
         const P = nd.p;
-        // optional act timing (additive: acts without dur/needsSun behave exactly as before, one 0.6 s step)
-        // needsSun acts follow the shared sun-charge rule (src/core/sun-act.ts): sunlit at every slice, start to end
-        const dur = a.dur ?? SUN_ACT.solverStep;
-        let am = l.m;
-        let at = l.t;
-        const lit = (tt: number) => sunActLit(sunAtAct(P[0], ndY + SUN_ACT.probeUp, P[2], tt, l.sw));
-        let sunOK = !a.needsSun || lit(at);
-        for (let left = dur; left > 1e-9 && am > FLOOR && sunOK; left -= SUN_ACT.solverStep) {
-          const dt = Math.min(SUN_ACT.solverStep, left);
-          am = Math.min(100, am + rateAt(P[0], ndY, P[2], at, l.sw) * dt);
-          at += dt;
-          if (a.needsSun) sunOK = lit(at);
+        for (let i = 0; i < 4; i++) {
+          if (nd.waitGate && !gateOK({ gate: nd.waitGate }, t, l.sw, nd.p[2])) {
+            ok = false;
+            break;
+          }
+          m = Math.min(100, m + (rateAt(P[0], ndY, P[2], t, l.sw) * WAITSTEP) / 4);
+          t += WAITSTEP / 4;
+          if (m <= FLOOR || t > tEnd) {
+            ok = false;
+            break;
+          }
+          if (nd.waitGate && !gateOK({ gate: nd.waitGate }, t, l.sw, nd.p[2])) {
+            ok = false;
+            break;
+          }
         }
-        if (am > FLOOR && sunOK) add(l.node, sw, at, am, l, { type: 'act', label: a.label, sw: sw.slice() });
+        if (ok) add(l.node, l.sw, t, m, l, { type: 'wait' });
       }
     }
-    if (allowWait && !nd.noWait) {
-      let t = l.t;
-      let m = l.m;
-      let ok = true;
-      const P = nd.p;
-      for (let i = 0; i < 4; i++) {
-        if (nd.waitGate && !gateOK({ gate: nd.waitGate }, t, l.sw, nd.p[2])) {
-          ok = false;
-          break;
-        }
-        m = Math.min(100, m + (rateAt(P[0], ndY, P[2], t, l.sw) * WAITSTEP) / 4);
-        t += WAITSTEP / 4;
-        if (m <= FLOOR || t > tEnd) {
-          ok = false;
-          break;
-        }
-        if (nd.waitGate && !gateOK({ gate: nd.waitGate }, t, l.sw, nd.p[2])) {
-          ok = false;
-          break;
-        }
-      }
-      if (ok) add(l.node, l.sw, t, m, l, { type: 'wait' });
-    }
+    return heap.length === 0; // true = search space completely exhausted (proved infeasible)
+  };
+
+  // Pass 1: strictly admissible A* (w=1) for optimal arrival time & exact Level 1 results.
+  // Pass 2 (only if Pass 1 hits its budget while states remain open, e.g. multi-wait long levels): weighted A* (w=5) reusing the warm light cache.
+  const pass1Budget = allowWait && maxExp >= 100000 ? Math.min(40000, Math.floor(maxExp * 0.25)) : maxExp;
+  const done1 = runSearch(1, pass1Budget);
+  if (!found && !done1 && exp < maxExp) {
+    runSearch(5, maxExp - exp);
   }
 
   const res: SolveResult = {

@@ -30,8 +30,27 @@ import { cloudGeo } from './props.js';
 import { buildSkyline, type SkylineHandle } from './skyline.js';
 import { buildVillageOverhaul, createVillageSkinMats, brightenVillageClouds, dressMarketAwnings, dressMovingClouds, dressVillageGates, footbridgeDeckY, GATE_FLANK_RUNS, prewarmVillage, reskinVillagePropKit, villageAntiCurve, villageShadowFloor, type OHBox } from './village-overhaul.js';
 
-export { HUSH_LAMP, villageCreatures, creatureRuleViolations, type CreaturePlacement } from '../levels/village-creatures.js';
-import { HUSH_LAMP, villageCreatures } from '../levels/village-creatures.js';
+export {
+  HUSH_LAMP,
+  SUNPOOL_SANCTUARY_CENTER,
+  VILLAGE_SANCTUARY_DISTRICTS,
+  evalVillageSanctuary,
+  sanctuarySlotViolations,
+  villageCreatures,
+  creatureRuleViolations,
+  type CreaturePlacement,
+  type SanctuarySlot,
+  type VillageSanctuaryDistrict,
+  type VillageSanctuaryState,
+} from '../levels/village-creatures.js';
+import {
+  HUSH_LAMP,
+  SUNPOOL_SANCTUARY_CENTER,
+  VILLAGE_SANCTUARY_DISTRICTS,
+  districtIndexForLamp,
+  evalVillageSanctuary,
+  villageCreatures,
+} from '../levels/village-creatures.js';
 
 // Deterministic smooth 2D hash/fbm for organic meadow terrain mottling
 function h2(ix: number, iz: number): number {
@@ -755,9 +774,22 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
     const darkBelly: [number, number, number] = [0.60, 0.58, 0.63];
     const darkEar: [number, number, number] = [0.46, 0.44, 0.49];
 
-    const liveBodyParts: Mesh[] = [], darkParts: Mesh[] = [];
-    const liveHeads: { x: number; y: number; z: number; baseYaw: number; phase: number; flinch: number }[] = [];
-    let headProto: Mesh | null = null;
+    const darkParts: Mesh[] = [];
+    interface LiveCritter {
+      x: number;
+      y: number;
+      z: number;
+      baseYaw: number;
+      phase: number;
+      coatIdx: number;
+      districtIdx: number;
+      isSanctuary: boolean;
+      flinch: number;
+      joy: number;
+      reveal: number;
+      pitch: number;
+    }
+    const liveCritters: LiveCritter[] = [];
 
     villageCreatures(L.lamps).forEach((c, i) => {
       const gy = gAt(c.x, c.z);
@@ -771,69 +803,285 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
           darkParts.push(m);
         }
       } else {
-        const pal = liveCoats[i % liveCoats.length];
-        const { body, head } = buildCritterParts(scene, false, pal[0], pal[1], pal[2]);
-        const bm = Mesh.MergeMeshes(body, true, true);
-        if (bm) {
-          bm.position.set(OX + c.x, gy + 0.01, OZ + c.z);
-          bm.rotation.y = c.yaw;
-          bm.bakeCurrentTransformIntoVertices();
-          liveBodyParts.push(bm);
-        }
-        if (!headProto) {
-          headProto = Mesh.MergeMeshes(head, true, true);
-          if (headProto) {
-            headProto.name = 'Creature_Live_Heads';
-            headProto.material = mLive;
-            headProto.useVertexColors = true;
-            headProto.isPickable = false;
-            headProto.receiveShadows = false; // zero shadows inside lamp rings!
-            headProto.alwaysSelectAsActiveMesh = true;
-          }
-        } else {
-          for (const hm of head) hm.dispose();
-        }
-        liveHeads.push({ x: OX + c.x, y: gy + 0.335, z: OZ + c.z, baseYaw: c.yaw, phase: i * 1.17, flinch: 0 });
+        liveCritters.push({
+          x: OX + c.x,
+          y: gy + 0.01,
+          z: OZ + c.z,
+          baseYaw: c.yaw,
+          phase: i * 1.17,
+          coatIdx: i % liveCoats.length,
+          districtIdx: districtIndexForLamp(c.lampName),
+          isSanctuary: false,
+          flinch: 0,
+          joy: 0,
+          reveal: 1,
+          pitch: 0,
+        });
       }
     });
 
-    const liveBodyMerged = mergeStatic(liveBodyParts, 'Creature_Live_all', mLive, true);
-    if (liveBodyMerged) liveBodyMerged.receiveShadows = false;
+    // 8 Sunpool sanctuary critters (2 per village district, hidden until their district's light-works are mended)
+    VILLAGE_SANCTUARY_DISTRICTS.forEach((d, di) => {
+      d.slots.forEach((slot, si) => {
+        const gy = gAt(slot.x, slot.z);
+        liveCritters.push({
+          x: OX + slot.x,
+          y: gy + 0.02,
+          z: OZ + slot.z,
+          baseYaw: slot.yaw,
+          phase: (di * 2 + si) * 1.43 + 0.5,
+          coatIdx: slot.coatIdx % liveCoats.length,
+          districtIdx: di,
+          isSanctuary: true,
+          flinch: 0,
+          joy: 0,
+          reveal: 0,
+          pitch: 0,
+        });
+      });
+    });
+
     const darkMerged = mergeStatic(darkParts, 'Creature_Dark_all', mDark, true);
     if (darkMerged) darkMerged.receiveShadows = true;
 
-    if (headProto && liveHeads.length > 0) {
-      const hBuf = new Float32Array(liveHeads.length * 16);
-      const hMat = new Matrix(), hQ = new Quaternion(), hS = new Vector3(), hP = new Vector3();
-      const syncHeads = (t: number, dt: number, fx: number, fz: number) => {
-        for (let i = 0; i < liveHeads.length; i++) {
-          const h = liveHeads[i];
-          const dx = fx - h.x, dz = fz - h.z, d = Math.hypot(dx, dz);
-          // Turn gently to watch Foto when he is nearby (< 14 m); tender frightened squash when Foto passes within 3 m
-          let yaw = h.baseYaw + Math.sin(t * 0.9 + h.phase) * 0.14;
-          if (d < 14 && d > 0.15) {
-            const toFoto = Math.atan2(dx, dz);
-            const blend = 1 - sstep(4, 14, d);
-            let diff = toFoto - yaw;
-            while (diff > Math.PI) diff -= Math.PI * 2;
-            while (diff < -Math.PI) diff += Math.PI * 2;
-            yaw += diff * blend * 0.85;
-          }
-          const targetFlinch = d < 3.0 ? 1 : 0;
-          h.flinch += (targetFlinch - h.flinch) * Math.min(1, dt * 8);
-          const breath = Math.sin(t * 2.6 + h.phase) * 0.014;
-          const sy = 1 - 0.16 * h.flinch;
-          const sxz = 1 + 0.08 * h.flinch;
-          hS.set(sxz, sy, sxz);
-          Quaternion.RotationYawPitchRollToRef(yaw, 0.08 * h.flinch, 0, hQ);
-          hP.set(h.x, h.y + breath - 0.04 * h.flinch, h.z);
-          Matrix.ComposeToRef(hS, hQ, hP, hMat);
-          hMat.copyToArray(hBuf, i * 16);
+    // 2 ThinInstanced draw calls for ALL living critters (24 lamp + 8 Sunpool sanctuary), tinted per-instance by coatIdx
+    const protoParts = buildCritterParts(scene, false, [1, 1, 1], [1.0, 0.99, 0.96], [0.89, 0.83, 0.81]);
+    const bodyProto = Mesh.MergeMeshes(protoParts.body, true, true);
+    const headProto = Mesh.MergeMeshes(protoParts.head, true, true);
+    if (bodyProto && headProto && liveCritters.length > 0) {
+      for (const [mesh, name] of [[bodyProto, 'Creature_Live_Bodies'], [headProto, 'Creature_Live_Heads']] as [Mesh, string][]) {
+        mesh.name = name;
+        mesh.material = mLive;
+        mesh.useVertexColors = true;
+        mesh.isPickable = false;
+        mesh.receiveShadows = false; // zero shadows inside lamp & Sunpool rings!
+        mesh.alwaysSelectAsActiveMesh = true;
+      }
+
+      const nLive = liveCritters.length;
+      const bBuf = new Float32Array(nLive * 16);
+      const hBuf = new Float32Array(nLive * 16);
+      const cBuf = new Float32Array(nLive * 4);
+      for (let i = 0; i < nLive; i++) {
+        const coat = liveCoats[liveCritters[i].coatIdx % liveCoats.length][0];
+        cBuf[i * 4] = coat[0];
+        cBuf[i * 4 + 1] = coat[1];
+        cBuf[i * 4 + 2] = coat[2];
+        cBuf[i * 4 + 3] = 1;
+      }
+      bodyProto.thinInstanceSetBuffer('color', cBuf, 4, true);
+      headProto.thinInstanceSetBuffer('color', cBuf, 4, true);
+
+      // Lightweight warm-gold rising celebration mote burst (1 ThinInstanced draw call only while active, 0 when idle)
+      const BURST_CAP = 48;
+      interface BurstMote {
+        x: number; y: number; z: number;
+        vy: number; swirlR: number; ph: number; size: number;
+        age: number; life: number;
+      }
+      const burstPool: BurstMote[] = Array.from({ length: BURST_CAP }, () => ({
+        x: 0, y: -500, z: 0, vy: 1, swirlR: 0.2, ph: 0, size: 0.05, age: 1, life: 1,
+      }));
+      let burstCursor = 0;
+      let burstSeed = 71093;
+      const br = () => { burstSeed = (burstSeed * 1664525 + 1013904223) >>> 0; return burstSeed / 4294967296; };
+      const burstMesh = MeshBuilder.CreateSphere('VillageSanctuaryBurstMotes', { diameter: 2, segments: 4 }, scene);
+      const burstMat = new StandardMaterial('VillageSanctuaryBurstMotes_mat', scene);
+      burstMat.disableLighting = true;
+      burstMat.emissiveColor = new Color3(1.0, 0.90, 0.50);
+      burstMat.alpha = 0.85;
+      burstMat.disableDepthWrite = true;
+      burstMesh.material = burstMat;
+      burstMesh.isPickable = false;
+      burstMesh.receiveShadows = false;
+      burstMesh.alwaysSelectAsActiveMesh = true;
+      burstMesh.setEnabled(false);
+      const burstBuf = new Float32Array(BURST_CAP * 16);
+
+      const lampByName = new Map(L.lamps.map((ld) => [ld.name, ld]));
+      const emitBurstRing = (lx: number, lz: number, count: number, rMin: number, rMax: number) => {
+        if (Math.hypot(lx - HUSH_LAMP[0], lz - HUSH_LAMP[1]) < 6.5) return; // keep Hush Lamp strictly dark
+        for (let k = 0; k < count; k++) {
+          const m = burstPool[burstCursor];
+          burstCursor = (burstCursor + 1) % BURST_CAP;
+          const a = (k / count) * Math.PI * 2 + br() * 0.45;
+          const r = rMin + br() * (rMax - rMin);
+          const mx = lx + Math.cos(a) * r;
+          const mz = lz + Math.sin(a) * r;
+          if (Math.hypot(mx - HUSH_LAMP[0], mz - HUSH_LAMP[1]) < 6.5) continue;
+          m.x = OX + mx;
+          m.y = gAt(mx, mz) + 0.25 + br() * 0.45;
+          m.z = OZ + mz;
+          m.vy = 0.75 + br() * 0.65;
+          m.swirlR = 0.14 + br() * 0.22;
+          m.ph = br() * Math.PI * 2;
+          m.size = 0.048 + br() * 0.036;
+          m.age = 0;
+          m.life = 2.0 + br() * 0.8;
         }
-        headProto!.thinInstanceSetBuffer('matrix', hBuf, 16, false);
       };
-      syncHeads(0, 0.016, OX, OZ + 10);
-      (w as any)._syncCritterHeads = syncHeads;
+
+      let prevSanctuaryMask = 0;
+      const bMat = new Matrix(), bQ = new Quaternion(), bS = new Vector3(), bP = new Vector3();
+      const hMat = new Matrix(), hQ = new Quaternion(), hS = new Vector3(), hP = new Vector3();
+      const idQ = Quaternion.Identity();
+
+      const syncCritters = (t: number, dt: number, fx: number, fy: number, fz: number, sw: readonly number[]) => {
+        const sState = evalVillageSanctuary(sw);
+        const newlyDone = sState.completedMask & ~prevSanctuaryMask;
+        if (newlyDone !== 0) {
+          for (let di = 0; di < VILLAGE_SANCTUARY_DISTRICTS.length; di++) {
+            if ((newlyDone & (1 << di)) === 0) continue;
+            // Calm golden celebration burst at the Sunpool and newly mended district lamp(s)
+            emitBurstRing(SUNPOOL_SANCTUARY_CENTER[0], SUNPOOL_SANCTUARY_CENTER[1], 14, 1.8, 3.2);
+            for (const lname of VILLAGE_SANCTUARY_DISTRICTS[di].sourceLamps) {
+              const ld = lampByName.get(lname);
+              if (ld) emitBurstRing(ld.x, ld.z, 10, 0.7, 2.3);
+            }
+          }
+        }
+        prevSanctuaryMask = sState.completedMask;
+
+        for (let i = 0; i < nLive; i++) {
+          const c = liveCritters[i];
+          const districtDone = c.districtIdx >= 0 && !!sState.districtsDone[c.districtIdx];
+
+          if (c.isSanctuary) {
+            if (districtDone) {
+              c.reveal = Math.min(1, c.reveal + dt / 0.8);
+            } else {
+              c.reveal = 0;
+            }
+            if (c.reveal <= 0.001) {
+              bS.set(0, 0, 0); bP.set(c.x, c.y, c.z);
+              Matrix.ComposeToRef(bS, idQ, bP, bMat);
+              bMat.copyToArray(bBuf, i * 16);
+              bMat.copyToArray(hBuf, i * 16);
+              continue;
+            }
+            // Smooth cubic ease-out scale 0 -> 1 over ~0.8 s
+            const sc = 1 - Math.pow(1 - c.reveal, 3);
+            const hopWave = Math.max(0, Math.sin(t * 3.4 + c.phase));
+            const hopY = sc * hopWave * hopWave * 0.085;
+            const breath = Math.sin(t * 2.4 + c.phase) * 0.014 * sc;
+            const stretchY = sc * (1 + hopWave * 0.07 - 0.02);
+            const stretchXZ = sc * (1 - hopWave * 0.035 + 0.01);
+
+            bS.set(stretchXZ, stretchY, stretchXZ);
+            Quaternion.RotationYawPitchRollToRef(c.baseYaw, 0, 0, bQ);
+            bP.set(c.x, c.y + hopY, c.z);
+            Matrix.ComposeToRef(bS, bQ, bP, bMat);
+            bMat.copyToArray(bBuf, i * 16);
+
+            // Smoothly turn & tilt heads up to watch Foto around the Sunpool and climbing the Great Tree
+            const dx = fx - c.x, dz = fz - c.z, d = Math.hypot(dx, dz);
+            const dy = fy + 0.55 - (c.y + 0.325);
+            let yaw = c.baseYaw + Math.sin(t * 0.8 + c.phase) * 0.12;
+            let targetPitch = 0;
+            if (d < 36 && d > 0.15) {
+              const toFoto = Math.atan2(dx, dz);
+              const blend = 1 - sstep(16, 36, d);
+              let diff = toFoto - yaw;
+              while (diff > Math.PI) diff -= Math.PI * 2;
+              while (diff < -Math.PI) diff += Math.PI * 2;
+              yaw += diff * blend * 0.88;
+              const elev = Math.atan2(dy, Math.max(1.5, d));
+              targetPitch = -Math.max(-0.18, Math.min(0.62, elev)) * blend;
+            }
+            c.pitch += (targetPitch - c.pitch) * Math.min(1, dt * 6);
+            hS.set(sc, sc, sc);
+            Quaternion.RotationYawPitchRollToRef(yaw, c.pitch, 0, hQ);
+            hP.set(c.x, c.y + 0.325 * stretchY + hopY + breath, c.z);
+            Matrix.ComposeToRef(hS, hQ, hP, hMat);
+            hMat.copyToArray(hBuf, i * 16);
+          } else {
+            // Existing lit-lamp critter: frightened flinch until its district is mended, then joyful hop & warm gaze
+            const dx = fx - c.x, dz = fz - c.z, d = Math.hypot(dx, dz);
+            c.joy += ((districtDone ? 1 : 0) - c.joy) * Math.min(1, dt * 4);
+            const targetFlinch = !districtDone && d < 3.0 ? 1 : 0;
+            c.flinch += (targetFlinch - c.flinch) * Math.min(1, dt * 8);
+
+            const hopWave = Math.max(0, Math.sin(t * 4.2 + c.phase));
+            const hopY = c.joy * hopWave * hopWave * 0.13;
+            const breath = Math.sin(t * 2.6 + c.phase) * 0.014;
+
+            const bodySy = 1 - 0.10 * c.flinch + c.joy * (hopWave * 0.09 - 0.025);
+            const bodySxz = 1 + 0.05 * c.flinch - c.joy * (hopWave * 0.045 - 0.012);
+            bS.set(bodySxz, bodySy, bodySxz);
+            Quaternion.RotationYawPitchRollToRef(c.baseYaw, 0, 0, bQ);
+            bP.set(c.x, c.y + hopY, c.z);
+            Matrix.ComposeToRef(bS, bQ, bP, bMat);
+            bMat.copyToArray(bBuf, i * 16);
+
+            let yaw = c.baseYaw + Math.sin(t * 0.9 + c.phase) * 0.14;
+            if (d < 14 && d > 0.15) {
+              const toFoto = Math.atan2(dx, dz);
+              const blend = 1 - sstep(4, 14, d);
+              let diff = toFoto - yaw;
+              while (diff > Math.PI) diff -= Math.PI * 2;
+              while (diff < -Math.PI) diff += Math.PI * 2;
+              yaw += diff * blend * 0.85;
+            }
+            const headSy = 1 - 0.16 * c.flinch;
+            const headSxz = 1 + 0.08 * c.flinch;
+            const headPitch = 0.08 * c.flinch - 0.06 * c.joy * hopWave;
+            hS.set(headSxz, headSy, headSxz);
+            Quaternion.RotationYawPitchRollToRef(yaw, headPitch, 0, hQ);
+            hP.set(c.x, c.y + 0.325 * bodySy + hopY + breath - 0.04 * c.flinch, c.z);
+            Matrix.ComposeToRef(hS, hQ, hP, hMat);
+            hMat.copyToArray(hBuf, i * 16);
+          }
+        }
+        bodyProto.thinInstanceSetBuffer('matrix', bBuf, 16, false);
+        headProto.thinInstanceSetBuffer('matrix', hBuf, 16, false);
+
+        // Update warm-gold celebration burst motes (0 draw calls when none are active)
+        let activeBursts = 0;
+        for (let i = 0; i < BURST_CAP; i++) {
+          const m = burstPool[i];
+          if (m.age < m.life) {
+            m.age += dt;
+            if (m.age < m.life) {
+              activeBursts++;
+              const u = m.age / m.life;
+              const env = Math.sin(u * Math.PI);
+              const sc = m.size * env;
+              const ang = m.ph + m.age * 2.3;
+              bS.set(sc, sc, sc);
+              bP.set(m.x + Math.cos(ang) * m.swirlR * u, m.y + m.vy * m.age, m.z + Math.sin(ang) * m.swirlR * u);
+              Matrix.ComposeToRef(bS, idQ, bP, bMat);
+              bMat.copyToArray(burstBuf, i * 16);
+              continue;
+            }
+          }
+          bS.set(0, 0, 0); bP.set(0, -500, 0);
+          Matrix.ComposeToRef(bS, idQ, bP, bMat);
+          bMat.copyToArray(burstBuf, i * 16);
+        }
+        if (activeBursts > 0) {
+          burstMesh.setEnabled(true);
+          burstMesh.thinInstanceSetBuffer('matrix', burstBuf, 16, false);
+        } else if (burstMesh.isEnabled()) {
+          burstMesh.setEnabled(false);
+        }
+      };
+
+      const resetSanctuary = (sw: readonly number[]) => {
+        prevSanctuaryMask = 0;
+        for (const c of liveCritters) {
+          c.flinch = 0;
+          c.joy = 0;
+          c.pitch = 0;
+          c.reveal = c.isSanctuary ? 0 : 1;
+        }
+        for (const m of burstPool) m.age = m.life;
+        burstMesh.setEnabled(false);
+        syncCritters(0, 0.016, OX, gAt(0, 10), OZ + 10, sw);
+      };
+
+      syncCritters(0, 0.016, OX, gAt(0, 10), OZ + 10, []);
+      (w as any)._syncCritterHeads = syncCritters;
+      (w as any)._resetVillageSanctuary = resetSanctuary;
     }
 
     // ---------- 10. Floating Sunlit Pollen Motes (1 ThinInstanced draw call, fades softly during Anti-Sun!) ----------
@@ -997,6 +1245,7 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
     w.sw = VILLAGE_LEVEL_DEF.swInit!(w);
     if (w._gateCues) w._gateCues.length = 0;
     if (w.puzzles) w.puzzles.reset();
+    if ((w as any)._resetVillageSanctuary) (w as any)._resetVillageSanctuary(w.sw || []);
     polishVillageLamps(K, w);
     const ww = w as any;
     if (!ww._rtPrewarmed) {
@@ -1042,9 +1291,9 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
       sky.setTint(shV > 0.02 ? 0x2a1b54 : 0xd8e8f8, shV > 0.02 ? Math.min(0.84, 0.14 + shV * 0.70) : 0.08);
     }
 
-    // Animate huddled living creatures watching Foto & tenderly flinching when he passes close
+    // Animate huddled living creatures & Sunpool sanctuary survivors watching Foto
     if (ww._syncCritterHeads && K.P?.pos) {
-      ww._syncCritterHeads(animT, dt, K.P.pos.x, K.P.pos.z);
+      ww._syncCritterHeads(animT, dt, K.P.pos.x, K.P.pos.y, K.P.pos.z, w.sw || []);
     }
     if (ww._syncSunMotes) {
       ww._syncSunMotes(animT, antiShade);

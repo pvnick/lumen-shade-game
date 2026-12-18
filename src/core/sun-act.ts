@@ -6,6 +6,8 @@
 export const SUN_ACT = {
   /** sun exposure (0..1) a sun-charged spot needs */
   exposureAbove: 0.35,
+  /** Anti-Sun shade (0..1) an eclipse-charged spot needs (matches puzzles.ts antiShade > 0.30) */
+  eclipseAbove: 0.30,
   /** sample height above the ground (m) */
   probeUp: 1.0,
   /** solver time slice (s) */
@@ -15,6 +17,11 @@ export const SUN_ACT = {
 /** true while a sun-charged spot counts as sunlit */
 export function sunActLit(exposure: number): boolean {
   return exposure > SUN_ACT.exposureAbove;
+}
+
+/** true while an eclipse-charged spot counts as Anti-Sun active */
+export function eclipseActLit(antiShade: number): boolean {
+  return antiShade > SUN_ACT.eclipseAbove;
 }
 
 /** advance a continuous sun charge (seconds of unbroken sun); an unlit moment resets it */

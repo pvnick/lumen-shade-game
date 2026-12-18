@@ -26,7 +26,7 @@ import {
   translateVD,
 } from '../engine/geometry.js';
 import { applyPropSkins } from './prop-skins.js';
-import { SUN_ACT, sunCharge } from '../core/sun-act.js';
+import { SUN_ACT, eclipseActLit, sunCharge } from '../core/sun-act.js';
 import type {
   BoxCollider,
   BoxOccluder,
@@ -1033,7 +1033,7 @@ export function createPuzzleSystem(
       tmpProbe.set(mir.wx, mir.beamY + 0.35, mir.wz);
       const sunHere = isDay ? sunExpFn(tmpProbe) : 0;
       const isEclipse = mir.spec.polarity === 'eclipse';
-      const active = isEclipse ? antiShade > 0.30 : sunHere > 0.35 && antiShade < 0.50;
+      const active = isEclipse ? eclipseActLit(antiShade) : sunHere > SUN_ACT.exposureAbove && antiShade < 0.50;
       mir.beamActive = active;
 
       // Raycast against all shutters + target receptor

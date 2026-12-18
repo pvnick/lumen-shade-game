@@ -163,6 +163,10 @@ export interface NavAct {
   dur?: number;
   /** the act only works while sun is on this spot (a Sun-Prism mirror throws a beam only in sun: puzzles.ts sunHere > 0.35) */
   needsSun?: boolean;
+  /** the act only works while the Anti-Sun is active on this spot (an Eclipse mirror fires only when antiShade > 0.30) */
+  needsEclipse?: boolean;
+  /** prerequisite switches that must be on (1) before this act can fire (e.g. a shutter clearing a mirror's beam) */
+  needsSw?: number[];
 }
 
 export interface NavNode {

@@ -10,8 +10,8 @@ H1 = json.load(open(os.path.join(root, 'levels/first-light/heights.json')))
 MEADOW_Z = 66
 v = copy.deepcopy(L1)
 v.update({'id': 'village', 'name': 'The Hushed Village', 'sub': 'A passage through the half-swallowed village',
-          'goalName': 'Root Door', 'intro': 'Find a safe way through the hushed village to the great tree.',
-          'outro': 'Foto reached the roots of the great tree.', 'origin': [41000, 0]})
+          'goalName': 'Canopy Crown', 'intro': 'Find a safe way through the hushed village to the great tree.',
+          'outro': 'Foto reached the Canopy Crown, the village survivors gathered safely at the Sunpool below.', 'origin': [41000, 0]})
 # terrain: Level 1's rows up to the meadow edge, then held flat north to z 350
 t = v['terrain']; nX = t['nX']; z0 = t['origin'][1]; res = t['res']
 nZ = int((350 - z0) / res) + 1
@@ -70,7 +70,7 @@ pg = next(m for m in L1['movers'] if m['id'] == 'pastureGate')
 DZ = 217.5
 P5C = (285, 296)  # cloud z (their ground shade falls north of them; see findings)
 P5S = ((-10, 296), (10, 296))  # orchard seals
-root_gate = copy.deepcopy(pg); root_gate['id'] = 'rootDoor'; root_gate['motion']['trigger'] = {'sw': 1, 'on': 1, 'rest': 0}
+root_gate = copy.deepcopy(pg); root_gate['id'] = 'rootDoor'; root_gate['motion']['trigger'] = {'allSw': [1, 10], 'on': 1, 'rest': 0}
 for k in root_gate['motion']['keys']: k['p'][2] += DZ
 # drifting cloud shade (the same cloud movers Level 1 uses, which the solver models). The sun stands low in the north,
 # so a cloud's shadow lands ~32 m south of it: one shades the market lane (z~145), one
@@ -124,38 +124,49 @@ v['movers'].append({'id': 'canopyGate', 'motion': {'type': 'keys', 'period': 1, 
 v['movers'].append({'id': 'greatBough', 'motion': {'type': 'keys', 'period': 1, 'unit': 'f', 'mode': 'clamp',
   'trigger': {'allSw': [7, 8], 'on': 1, 'rest': 0}, 'keys': [{'at': 0, 'p': [P6B[0], P6B[2], P6B[1]]}, {'at': 1, 'p': [P6B[0], -40, P6B[1]]}]},
   'target': {'kind': 'wall', 'size': [P6B[3], 0.5, P6B[3]], 'occlude': True, 'color': 0x6E9A5A}})
-v['switches'] = [L1['switches'][0], {'sw': 1, 'name': 'Bell-Tower Beam (Root Door)'}, {'sw': 2, 'name': 'Market Awning Pulley'}, {'sw': 3, 'name': 'Market Gate Latch'}, {'sw': 4, 'name': 'Greenhouse Mirror'}, {'sw': 5, 'name': 'West Orchard Seal'}, {'sw': 6, 'name': 'East Orchard Seal'}, {'sw': 7, 'name': 'Low Bough Seal'}, {'sw': 8, 'name': 'High Bough Seal'}]
+v['switches'] = [L1['switches'][0], {'sw': 1, 'name': 'Bell-Tower Beam (Root Door)'}, {'sw': 2, 'name': 'Market Awning Pulley'}, {'sw': 3, 'name': 'Market Gate Sun Seal'}, {'sw': 4, 'name': 'Greenhouse Mirror'}, {'sw': 5, 'name': 'West Orchard Seal'}, {'sw': 6, 'name': 'East Orchard Seal'}, {'sw': 7, 'name': 'Low Bough Seal'}, {'sw': 8, 'name': 'High Bough Seal'}, {'sw': 9, 'name': 'Conservatory Shade Shutter'}, {'sw': 10, 'name': 'Bell-Tower Eclipse Beam'}]
 t1 = copy.deepcopy(L1['trials'][0])
 tr = copy.deepcopy(t1)
-tr.update({'id': 'trial_root_door', 'trialNum': 2, 'name': 'The Root Door', 'logic': {'sets': [1], 'reads': [1], 'unlocks': 'rootDoor'}})
-tr['gate'].update({'id': 'rootDoor', 'trialNum': 2, 'name': 'Root Door', 'lz': t1['gate']['lz'] + DZ})
-for o in tr['gate']['orbs']: o.update({'id': 'root_sun', 'swIdx': 1})
-for r in tr['receptors']:
-  r.update({'id': 'root_rec', 'name': 'Root Door Sun Seal', 'lz': r['lz'] + DZ, 'swIdx': 1, 'conduitPoints': [[p[0], p[1] + DZ] for p in r['conduitPoints']]})
-for m in tr['mirrors']:
-  m.update({'id': 'root_mirror', 'name': 'Bell-Tower Mirror', 'lz': m['lz'] + DZ, 'targetReceptorId': 'root_rec', 'swIdx': 1})
-# P4 Bell-tower sundial: the mirror stands at the tower's north-west foot (in the spire's sweeping shadow for part of
-# every cycle, and the game's mirror only throws a beam while sun is on it), aimed at the sun seal beside the Row Lamp;
-# the seal's conduit runs up the lane to the sun-sealed Root Door.
+tr.update({'id': 'trial_root_door', 'trialNum': 2, 'name': 'The Root Door', 'logic': {'sets': [1, 10], 'reads': [1, 10], 'unlocks': 'rootDoor'}})
+tr['gate'].update({'id': 'rootDoor', 'trialNum': 2, 'name': 'Root Door', 'lz': t1['gate']['lz'] + DZ,
+                   'orbs': [{'id': 'root_eclipse', 'polarity': 'eclipse', 'swIdx': 10}, {'id': 'root_sun', 'polarity': 'sun', 'swIdx': 1}]})
+# P4 Bell-tower dual sundial: golden sun mirror at the tower's north-west foot (sw[1]) + violet eclipse mirror on the
+# open west side of Square Lamp (sw[10], 0% burn, fires only during the Anti-Sun phase); twin conduits run north to Root Door.
 P4M, P4R = (5.6, 207.2), (2.6, 211.6)
-for r in tr['receptors']:
-  r.update({'lx': P4R[0], 'lz': P4R[1], 'conduitPoints': [[P4R[0], P4R[1]], [P4R[0], 277.8], [1.3, 277.8], [0, 278.4]]})
-for m in tr['mirrors']:
-  m.update({'lx': P4M[0], 'lz': P4M[1], 'yawAngles': [0.6, -1.9, math.atan2(P4R[0] - P4M[0], P4R[1] - P4M[1])], 'initialIdx': 0, 'solutionIdx': 2, 'maxRange': 13.5})
-# P2 Greenhouse bounce (switch 4): a mirror at the glass greenhouse's west door catches the sun through the panes and
-# bounces a beam north out past the north glass, down the shaded lane to the sun seal by the Greenhouse Gate (z 124).
+P4EM, P4ER = (-6.0, 170.0), (-3.6, 178.0)
+tr['receptors'] = [
+  {'id': 'root_rec', 'name': 'Root Door Sun Seal', 'polarity': 'sun', 'lx': P4R[0], 'lz': P4R[1], 'swIdx': 1, 'hoodOpenDir': '+x',
+   'conduitPoints': [[P4R[0], P4R[1]], [P4R[0], 277.8], [1.3, 277.8], [1.15, 278.4]]},
+  {'id': 'root_ecl_rec', 'name': 'Root Door Eclipse Seal', 'polarity': 'eclipse', 'lx': P4ER[0], 'lz': P4ER[1], 'swIdx': 10, 'hoodOpenDir': '-z',
+   'conduitPoints': [[P4ER[0], P4ER[1]], [P4ER[0], 209.6], [-2.6, 211.6], [-2.6, 277.8], [-1.3, 277.8], [-1.15, 278.4]]},
+]
+tr['mirrors'] = [
+  {'id': 'root_mirror', 'name': 'Bell-Tower Mirror', 'polarity': 'sun', 'lx': P4M[0], 'lz': P4M[1], 'targetReceptorId': 'root_rec', 'swIdx': 1,
+   'yawAngles': [0.6, -1.9, math.atan2(P4R[0] - P4M[0], P4R[1] - P4M[1])], 'initialIdx': 0, 'solutionIdx': 2, 'maxRange': 13.5},
+  {'id': 'root_ecl_mirror', 'name': 'Bell-Tower Eclipse Mirror', 'polarity': 'eclipse', 'lx': P4EM[0], 'lz': P4EM[1], 'targetReceptorId': 'root_ecl_rec', 'swIdx': 10,
+   'yawAngles': [-0.9, 1.4, math.atan2(P4ER[0] - P4EM[0], P4ER[1] - P4EM[1])], 'initialIdx': 0, 'solutionIdx': 2, 'maxRange': 13.5},
+]
+# P2 Shuttered conservatory (switches 9 + 4): a shade shutter across the beam line blocks gh_mirror -> gh_rec until
+# Foto slides it open from the sunlit west side of the glass greenhouse (sw[9]), then aims the mirror (sw[4]).
 P2M, P2R = (12.0, 111.0), (4.2, 121.4)
 tg = copy.deepcopy(t1)
-tg.update({'id': 'trial_greenhouse', 'trialNum': 4, 'name': 'The Greenhouse Bounce', 'logic': {'sets': [4], 'reads': [4], 'unlocks': 'greenhouseGate'}})
+tg.update({'id': 'trial_greenhouse', 'trialNum': 4, 'name': 'The Greenhouse Bounce', 'logic': {'sets': [4, 9], 'reads': [4, 9], 'unlocks': 'greenhouseGate'}})
 tg['gate'].update({'id': 'greenhouseGate', 'trialNum': 4, 'name': 'Greenhouse Gate', 'lz': 124})
 for o in tg['gate']['orbs']: o.update({'id': 'gh_sun', 'swIdx': 4})
+tg['shutters'] = [{'id': 'gh_shutter', 'name': 'Conservatory Shade Shutter', 'swIdx': 9,
+                   'lx': 8.1, 'lz': 116.2, 'w': 2.8, 'h': 3.2, 'd': 0.85,
+                   'slideOffset': [-3.8, 0, 0], 'leverLx': 10.6, 'leverLz': 107.0,
+                   'conduitPoints': [[10.6, 107.0], [8.1, 107.0], [8.1, 115.8]]}]
 for r in tg['receptors']:
   r.update({'id': 'gh_rec', 'name': 'Greenhouse Sun Seal', 'lx': P2R[0], 'lz': P2R[1], 'swIdx': 4, 'hoodOpenDir': '-z',
             'conduitPoints': [[P2R[0], P2R[1]], [P2R[0], 123.4], [1.3, 123.4], [0, 123.9]]})
 for m in tg['mirrors']:
   m.update({'id': 'gh_mirror', 'name': 'Greenhouse Mirror', 'lx': P2M[0], 'lz': P2M[1], 'targetReceptorId': 'gh_rec', 'swIdx': 4,
             'yawAngles': [2.4, 0.9, math.atan2(P2R[0] - P2M[0], P2R[1] - P2M[1])], 'initialIdx': 0, 'solutionIdx': 2, 'maxRange': 15})
-# P3 trial: the coupled awning pulley (switch 2) and the north cleat that latches the Market Gate (switch 3)
+# P3 trial: coupled awning pulley (switch 2) + Market Gate Sun Seal (switch 3) directly under awningNorth's closed shade.
+# Pulling cleat_south opens awningSouth and unfurls awningNorth over mk_seal; pulling cleat_mid swaps the shade back so
+# mk_seal is flooded with sunlight and can charge (1.2 s unbroken sun) to open marketGate.
+SEAL_CHARGE = 1.2
 tm = {'id': 'trial_market_awnings', 'trialNum': 3, 'name': 'The Market Awnings', 'logic': {'sets': [2, 3], 'reads': [3], 'unlocks': 'marketGate'},
       'gate': {'id': 'marketGate', 'trialNum': 3, 'name': 'Market Gate', 'lx': 0, 'lz': 166, 'width': 4.2, 'height': 3.1,
                'orbs': [{'id': 'mk_latch', 'polarity': 'sun', 'swIdx': 3}]},
@@ -163,13 +174,12 @@ tm = {'id': 'trial_market_awnings', 'trialNum': 3, 'name': 'The Market Awnings',
       'shutters': [{'id': 'mk_cleat_s', 'name': 'Awning Rope Cleat', 'swIdx': 2, 'lx': 3.4, 'lz': 133.5, 'w': 0.4, 'h': 1.2, 'd': 0.4,
                     'slideOffset': [0, -1.1, 0], 'leverLx': 2.6, 'leverLz': 133.5},
                    {'id': 'mk_cleat_m', 'name': 'Awning Rope Cleat (mid)', 'swIdx': 2, 'lx': 3.4, 'lz': 150, 'w': 0.4, 'h': 1.2, 'd': 0.4,
-                    'slideOffset': [0, -1.1, 0], 'leverLx': 2.6, 'leverLz': 150},
-                   {'id': 'mk_cleat_n', 'name': 'Market Gate Cleat', 'swIdx': 3, 'lx': 3.4, 'lz': 162, 'w': 0.4, 'h': 1.2, 'd': 0.4,
-                    'slideOffset': [0, -1.1, 0], 'leverLx': 2.6, 'leverLz': 162}]}
+                    'slideOffset': [0, -1.1, 0], 'leverLx': 2.6, 'leverLz': 150}],
+      'sunSeals': [{'id': 'mk_seal', 'name': 'Market Gate Sun Seal', 'swIdx': 3, 'lx': 0.0, 'lz': 161.5, 'chargeSec': SEAL_CHARGE,
+                    'conduitPoints': [[0.0, 161.5], [0.0, 165.4]]}]}
 # P5 trial: two sun seals at the orchard's sides; each charges only while Foto stands on it in unbroken sun for
 # SEAL_CHARGE s (the shared rule in src/core/sun-act.ts, the same one the solver's needsSun acts use), then stays lit
 # and a root-vein glows from it to the Orchard Gate. Both open the gate.
-SEAL_CHARGE = 1.2
 to = {'id': 'trial_orchard_seals', 'trialNum': 5, 'name': 'The Cloud-Gap Orchard', 'logic': {'sets': [5, 6], 'reads': [5, 6], 'unlocks': 'orchardGate'},
       'gate': {'id': 'orchardGate', 'trialNum': 5, 'name': 'Orchard Gate', 'lx': 0, 'lz': 306, 'width': 4.2, 'height': 3.1,
                'orbs': [{'id': 'or_seal_w', 'polarity': 'sun', 'swIdx': 5}, {'id': 'or_seal_e', 'polarity': 'sun', 'swIdx': 6}]},
@@ -193,11 +203,13 @@ anch = [a for a in n['anchors'] if a['at'][1] < MEADOW_Z + 8 and a['name'] != 'c
 # rope levers toggle, exactly like the game's lever (src/v7/puzzles.ts shutter use(): sw = sw ? 0 : 1); two levers work one rope
 anch += [{'name': 'cleat_south', 'at': [2.6, 133.5], 'act': {'sw': 2, 'kind': 'toggle', 'v': 1, 'label': 'Pull the awning rope'}},
          {'name': 'cleat_mid', 'at': [2.6, 150], 'act': {'sw': 2, 'kind': 'toggle', 'v': 1, 'label': 'Pull the awning rope back'}},
-         {'name': 'cleat_north', 'at': [2.6, 162], 'act': {'sw': 3, 'kind': 'toggle', 'v': 1, 'label': 'Latch the market gate'}},
+         {'name': 'mk_seal', 'at': [0.0, 161.5], 'act': {'sw': 3, 'kind': 'set', 'v': 1, 'label': 'Charge the market gate sun seal in the sun', 'dur': SEAL_CHARGE, 'needsSun': True}},
          {'name': 'mgate_s', 'at': [0, 163.5]}, {'name': 'mgate_n', 'at': [0, 168.5]}]
-anch += [{'name': 'gh_mirror', 'at': [11.2, 112.4], 'act': {'sw': 4, 'kind': 'set', 'v': 1, 'label': 'Aim the greenhouse mirror', 'dur': 1.8, 'needsSun': True}},
+anch += [{'name': 'gh_shutter', 'at': [10.6, 107.0], 'act': {'sw': 9, 'kind': 'set', 'v': 1, 'label': 'Open the conservatory shade shutter'}},
+         {'name': 'gh_mirror', 'at': [11.2, 112.4], 'act': {'sw': 4, 'kind': 'set', 'v': 1, 'label': 'Aim the greenhouse mirror', 'dur': 1.8, 'needsSun': True, 'needsSw': [9]}},
          {'name': 'ghgate_s', 'at': [0, 121.5]}, {'name': 'ghgate_n', 'at': [0, 126.5]}]
 anch += [{'name': 'root_mirror', 'at': [4.8, 208.0], 'act': {'sw': 1, 'kind': 'set', 'v': 1, 'label': 'Turn the bell-tower mirror', 'dur': 1.8, 'needsSun': True}},
+         {'name': 'root_ecl_mirror', 'at': [-5.2, 170.0], 'act': {'sw': 10, 'kind': 'set', 'v': 1, 'label': 'Turn the bell-tower eclipse mirror during the Anti-Sun', 'dur': 1.8, 'needsEclipse': True}},
          {'name': 'rdoor_s', 'at': [0, 277.5]}, {'name': 'rdoor_n', 'at': [0, 281.5]}]
 # orchard seals latch for good (set) after SEAL_CHARGE s of unbroken sun on them (needsSun + dur: the game's own rule)
 anch += [{'name': 'seal_w', 'at': list(P5S[0]), 'act': {'sw': 5, 'kind': 'set', 'v': 1, 'label': 'Charge the west orchard seal in the sun', 'dur': SEAL_CHARGE, 'needsSun': True}},
@@ -232,7 +244,7 @@ for g in v['groundBoxes']:
 v['navigation'] = {'start': n['start'], 'goal': [P6_CROWN[0], P6_CROWN[1]], 'goalUp': P6_CROWN[2], 'anchors': anch, 'lattice': lat, 'blockers': blk,
                    'jumps': [j for j in n['jumps'] if j[0] in ('brook_s', 'log1_s')] + [['climb_base', 'terrace1']] + [['terrace%d' % i, 'terrace%d' % (i + 1)] for i in range(1, 7)], 'links': []}  # terrace7 -> goal is the Canopy Gate's gated jump
 g0 = copy.deepcopy(L1['gates'][0])
-v['gates'] = [g0, {'id': 'rootDoor', 'trial': 'trial_root_door', 'nav': ['rdoor_s', 'rdoor_n'], 'solverNeeds': [1], 'gameNeeds': [1],
+v['gates'] = [g0, {'id': 'rootDoor', 'trial': 'trial_root_door', 'nav': ['rdoor_s', 'rdoor_n'], 'solverNeeds': [1, 10], 'gameNeeds': [1, 10],
                    'barrier': {'lz': 279.5, 'halfOpen': 2.1}},
               {'id': 'marketGate', 'trial': 'trial_market_awnings', 'nav': ['mgate_s', 'mgate_n'], 'solverNeeds': [3], 'gameNeeds': [3],
                'barrier': {'lz': 166, 'halfOpen': 2.1}},
