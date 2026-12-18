@@ -4,6 +4,15 @@
 
 import { levelPhysics } from '../levels/physics.js';
 import type { EngineKit, NavEdge, NavNode, WorldInstance } from '../types/index.js';
+import {
+  buildPuzzleQualityReport,
+  probeTimingSlack,
+  runGreedyPolicy,
+  type GreedyFotoResult,
+  type PuzzleQualityReport,
+  type QualityScoreWeights,
+  type TimingProbe,
+} from './puzzle-quality.js';
 import { SUN_ACT, eclipseActLit, sunActLit } from './sun-act.js';
 
 export interface SolveOptions {
@@ -1019,4 +1028,524 @@ function naiveCheckAt(K: EngineKit, w: WorldInstance) {
     };
   }
   return out;
+}
+
+// ------------------------------------------------------------------ Puzzle quality metrics & Greedy Foto
+
+export interface QualityOptions extends SolveOptions {
+  /** Walking/running speed for Greedy Foto (defaults to opts.speed ?? 5.6). */
+  greedySpeed?: number;
+  /** Low-meter threshold at which Greedy Foto ducks to an adjacent sunlit/lamp node (default 35). */
+  greedyDuckMeter?: number;
+  /** Maximum timing delay in seconds probed for slackSec (default 1.5). */
+  maxSlackSec?: number;
+  /** Reuse a precomputed SolveResult instead of running solveLevel again. */
+  solveResult?: SolveResult;
+  /** Optional custom score weights. */
+  weights?: Partial<QualityScoreWeights>;
+}
+
+/**
+ * Lightweight nav-graph simulator shared by runGreedyFoto and timing-perturbation replay.
+ * Mirrors solveLevelAt / naiveCheckAt physics (speed, v7 evalRate, gates, lamps, terrain, sun-acts)
+ * without touching solveLevel's search behaviour.
+ */
+function createQualitySim(K: EngineKit, w: WorldInstance, opts: QualityOptions) {
+  const nav = w.nav!;
+  const nodes = nav.nodes;
+  const edges = nav.edges;
+  const def = w.def!;
+  const R = w.rules;
+  const TH = levelPhysics(w.def && w.def.id).thresholds;
+  const DAY = w.day;
+  const CYC = w.day + w.night;
+  const t0 = opts.t0 ?? w.startF * DAY;
+  const tEnd = opts.tEnd ?? (w.v7 ? t0 + CYC : DAY * 0.985);
+  const wrap = (t: number) => ((t % CYC) + CYC) % CYC;
+  const CLIMB = 4.2;
+  const V7 = w.v7;
+  const TER = w.terrain || null;
+  const BINARY = !!(def.suns && def.suns.binary);
+  const BIN = BINARY && opts.sunModel !== 'spawn';
+  const ZSTEP = opts.sunZStep ?? SUN_Z_STEP;
+  const sw0 = (opts.sw0 || (def.swInit ? def.swInit(w) : [])).slice();
+  const p = K.V3();
+
+  if (BINARY && !BIN) K.P.pos.z = nodes[nav.start].p[2];
+
+  let applied = '';
+  let lastApplied: { tb: number; sw: number[] } | null = null;
+  const quantZ = (z: number): number =>
+    BIN ? (ZSTEP > 0 ? Math.round(z / ZSTEP) * ZSTEP : Math.round(z * 100) / 100) : 0;
+
+  function syncSky(t: number, sw: number[], z: number): number {
+    // 50 ms quantization preserves smooth timing-perturbation probing (+0.3, +0.5, binary search)
+    const tb = Math.round(wrap(t) * 20) / 20;
+    const zq = quantZ(z);
+    const ak = `${tb}|${sw.join('')}|${zq}`;
+    if (ak !== applied) {
+      if (BIN) K.P.pos.z = zq;
+      K.setSunAt(tb);
+      def.apply?.(w, K, tb, true, sw);
+      applied = ak;
+      lastApplied = { tb, sw };
+    }
+    return tb;
+  }
+
+  function boxRampSupport(x: number, z: number, maxY: number): number {
+    let g = -1e9;
+    const bList = w.boxes || K.boxes || [];
+    for (let i = 0; i < bList.length; i++) {
+      const b = bList[i];
+      if (b.lip || b.gap || b.y1 > maxY || b.y1 < g) continue;
+      const px = x - b.x;
+      const pz = z - b.z;
+      const lx = b.c * px - b.s * pz;
+      const lz = b.s * px + b.c * pz;
+      if (Math.abs(lx) <= b.hw + 0.12 && Math.abs(lz) <= b.hd + 0.12) g = b.y1;
+    }
+    const rList = w.ramps || K.ramps || [];
+    for (let i = 0; i < rList.length; i++) {
+      const r = rList[i];
+      const px = x - r.ax;
+      const pz = z - r.az;
+      const s = px * r.ux + pz * r.uz;
+      if (s < -0.2 || s > r.len + 0.2) continue;
+      if (Math.abs(-px * r.uz + pz * r.ux) > r.hw) continue;
+      const h = r.ay + r.dy * Math.max(0, Math.min(1, s / r.len));
+      if (h <= maxY + 0.35 && h > g) g = h;
+    }
+    return g;
+  }
+
+  function nodeY(nd: NavNode): number {
+    const P = nd.p;
+    if (!TER) return P[1];
+    if (P[1] != null) return Math.max(P[1], TER.groundAt(P[0], P[2]));
+    return TER.groundAt(P[0], P[2]);
+  }
+
+  function sampleStep(x: number, y: number, z: number, t: number, sw: number[]): { rate: number; drag: number } {
+    const tb = syncSky(t, sw, z);
+    p.set(x, y, z);
+    if (V7) {
+      const st = V7.evalRate(p, tb, sw);
+      return { rate: st.rate, drag: st.drag };
+    }
+    let v: number;
+    if (K.nearLamp(p)) v = -1;
+    else {
+      let e = tb >= DAY ? 0 : K.sunExposure(p);
+      if (def.light) e = Math.max(e, def.light(w, K, p));
+      v = e;
+    }
+    const rate =
+      v < 0 ? 40 : v > TH.sunAbove ? R.sun : v > TH.dappleAbove ? -R.dapple : -(tb >= DAY ? R.night : R.shade);
+    return { rate, drag: 1 };
+  }
+
+  function sunAtAct(x: number, y: number, z: number, t: number, sw: number[]): number {
+    const tb = syncSky(t, sw, z);
+    if (tb >= DAY) return 0;
+    p.set(x, y, z);
+    return K.sunExposure(p);
+  }
+
+  function gateOK(e: { gate?: (w: WorldInstance, sw: number[]) => boolean }, t: number, sw: number[], z: number): boolean {
+    if (!e.gate) return true;
+    syncSky(t, sw, z);
+    return e.gate(w, sw);
+  }
+
+  function traverseEdge(
+    e: NavEdge,
+    from: number,
+    tStart: number,
+    mStart: number,
+    swStart: number[],
+    speed: number,
+    floor: number
+  ): {
+    ok: boolean;
+    t: number;
+    m: number;
+    minM: number;
+    sw: number[];
+    fracDone: number;
+    reason: 'ok' | 'dark' | 'gate-shut' | 'terrain' | 'timeout';
+  } {
+    const ndA = nodes[from];
+    const ndB = nodes[from === e.a ? e.b : e.a];
+    const A = ndA.p;
+    const B = ndB.p;
+    const Ay = nodeY(ndA);
+    const By = nodeY(ndB);
+    if (!gateOK(e, tStart, swStart, A[2])) {
+      return { ok: false, t: tStart, m: mStart, minM: mStart, sw: swStart, fracDone: 0, reason: 'gate-shut' };
+    }
+
+    let pts: [number, number, number, number][];
+    if (e.kind === 'climb') {
+      const n = Math.max(2, Math.ceil(Math.abs(By - Ay) / 0.5));
+      pts = [];
+      for (let i = 1; i <= n; i++) {
+        pts.push([A[0], Ay + ((By - Ay) * i) / n, A[2], Math.abs(By - Ay) / n / CLIMB]);
+      }
+    } else if (e.kind === 'drop') {
+      pts = [
+        [B[0], (Ay + By) / 2, B[2], 0.5],
+        [B[0], By, B[2], 0.6],
+      ];
+    } else if (e.kind === 'jump') {
+      if (By - Ay > 2.4) {
+        return { ok: false, t: tStart, m: mStart, minM: mStart, sw: swStart, fracDone: 0, reason: 'terrain' };
+      }
+      const L = Math.hypot(B[0] - A[0], B[2] - A[2]);
+      const totDt = Math.max(0.65, L / speed);
+      const n = 4;
+      pts = [];
+      for (let i = 1; i <= n; i++) {
+        const u = i / n;
+        const x = A[0] + (B[0] - A[0]) * u;
+        const z = A[2] + (B[2] - A[2]) * u;
+        const y = Ay + (By - Ay) * u + 4 * 0.9 * u * (1 - u);
+        pts.push([x, y, z, totDt / n]);
+      }
+    } else if (TER) {
+      const L2 = Math.hypot(B[0] - A[0], B[2] - A[2]);
+      const stepDist = Math.min(0.8, Math.max(0.45, TER.res * 0.4));
+      const n = Math.max(2, Math.ceil(L2 / stepDist));
+      pts = [];
+      let prevX = A[0];
+      let prevZ = A[2];
+      const prevBg = boxRampSupport(prevX, prevZ, Ay + TER.stepHeight + 0.05);
+      let prevY = prevBg > TER.groundAt(prevX, prevZ) - 0.14 ? prevBg : TER.groundAt(prevX, prevZ);
+      for (let i = 1; i <= n; i++) {
+        const u = i / n;
+        const x = A[0] + (B[0] - A[0]) * u;
+        const z = A[2] + (B[2] - A[2]) * u;
+        const th = TER.groundAt(x, z);
+        const bg = boxRampSupport(x, z, prevY + TER.stepHeight + 0.05);
+        const onBox = bg > th - 0.14 && bg <= prevY + TER.stepHeight + 0.05;
+        if (!onBox && !TER.inBounds(x, z, 0)) {
+          return { ok: false, t: tStart, m: mStart, minM: mStart, sw: swStart, fracDone: (i - 1) / n, reason: 'terrain' };
+        }
+        const y = onBox ? bg : th;
+        const dy = y - prevY;
+        const ds = Math.hypot(x - prevX, z - prevZ);
+        if (!onBox) {
+          if (dy > TER.stepHeight + 1e-4) {
+            return { ok: false, t: tStart, m: mStart, minM: mStart, sw: swStart, fracDone: (i - 1) / n, reason: 'terrain' };
+          }
+          if (dy > 0.008 && ds > 1e-5) {
+            const norm = TER.normalAt(x, z);
+            if (norm.y < TER.minNy || dy / ds > TER.maxSlopeTan + 0.04) {
+              const hl = Math.hypot(norm.x, norm.z);
+              const ux = hl > 1e-5 ? -norm.x / hl : (x - prevX) / ds;
+              const uz = hl > 1e-5 ? -norm.z / hl : (z - prevZ) / ds;
+              const hAhead = TER.groundAt(x + ux * 0.85, z + uz * 0.85);
+              if (hAhead > prevY + TER.stepHeight + 0.1) {
+                return { ok: false, t: tStart, m: mStart, minM: mStart, sw: swStart, fracDone: (i - 1) / n, reason: 'terrain' };
+              }
+            }
+          }
+        }
+        const d3 = Math.hypot(ds, dy * 0.5);
+        pts.push([x, y, z, d3 / speed]);
+        prevX = x;
+        prevY = y;
+        prevZ = z;
+      }
+    } else {
+      const L = Math.hypot(B[0] - A[0], B[2] - A[2], (By - Ay) * 0.3);
+      const n = Math.max(1, Math.ceil(L / 1.0));
+      pts = [];
+      for (let i = 1; i <= n; i++) {
+        pts.push([
+          A[0] + ((B[0] - A[0]) * i) / n,
+          Ay + ((By - Ay) * i) / n,
+          A[2] + ((B[2] - A[2]) * i) / n,
+          L / n / speed,
+        ]);
+      }
+    }
+
+    let t = tStart;
+    let m = mStart;
+    let minM = mStart;
+    let curSw = swStart;
+    for (let i = 0; i < pts.length; i++) {
+      const [x, y, z, dt] = pts[i];
+      if (V7 && V7.evalTriggersForSolver) {
+        const nextSw = V7.evalTriggersForSolver(x, y, z, t, curSw);
+        if (nextSw) curSw = nextSw;
+      }
+      const st = sampleStep(x, y, z, t, curSw);
+      const stepDt = dt / st.drag;
+      m = Math.min(100, m + st.rate * stepDt);
+      if (m < minM) minM = m;
+      t += stepDt;
+      if (m <= floor) {
+        return { ok: false, t, m: Math.max(0, m), minM: Math.max(0, minM), sw: curSw, fracDone: i / pts.length, reason: 'dark' };
+      }
+      if (t > tEnd) {
+        return { ok: false, t, m, minM, sw: curSw, fracDone: i / pts.length, reason: 'timeout' };
+      }
+      if (e.gateAll && !gateOK(e, t, curSw, z)) {
+        return { ok: false, t, m, minM, sw: curSw, fracDone: i / pts.length, reason: 'gate-shut' };
+      }
+    }
+    if (!gateOK(e, t, curSw, pts.length ? pts[pts.length - 1][2] : B[2])) {
+      return { ok: false, t, m, minM, sw: curSw, fracDone: 1, reason: 'gate-shut' };
+    }
+    return { ok: true, t, m, minM, sw: curSw, fracDone: 1, reason: 'ok' };
+  }
+
+  function stepAct(
+    nd: NavNode,
+    tStart: number,
+    mStart: number,
+    swStart: number[],
+    floor: number
+  ): { ok: boolean; acted: boolean; t: number; m: number; minM: number; sw: number[]; reason: string } {
+    const a = nd.act;
+    if (!a) return { ok: true, acted: false, t: tStart, m: mStart, minM: mStart, sw: swStart, reason: 'ok' };
+    const nextVal =
+      a.kind === 'toggle'
+        ? 1 - swStart[a.sw]
+        : a.kind === 'set'
+          ? (a.v ?? 1)
+          : (swStart[a.sw] + 1) % (a.n || 2);
+    if (nextVal === swStart[a.sw]) {
+      return { ok: true, acted: false, t: tStart, m: mStart, minM: mStart, sw: swStart, reason: 'ok' };
+    }
+    const ndY = nodeY(nd);
+    const P = nd.p;
+    const dur = a.dur ?? SUN_ACT.solverStep;
+    let am = mStart;
+    let minM = mStart;
+    let at = tStart;
+    const lit = (tt: number) => sunActLit(sunAtAct(P[0], ndY + SUN_ACT.probeUp, P[2], tt, swStart));
+    let sunOK = !a.needsSun || lit(at);
+    for (let left = dur; left > 1e-9 && am > floor && sunOK && at <= tEnd; left -= SUN_ACT.solverStep) {
+      const dt = Math.min(SUN_ACT.solverStep, left);
+      const st = sampleStep(P[0], ndY, P[2], at, swStart);
+      am = Math.min(100, am + st.rate * dt);
+      if (am < minM) minM = am;
+      at += dt;
+      if (a.needsSun) sunOK = lit(at);
+    }
+    if (!sunOK) return { ok: false, acted: false, t: at, m: am, minM, sw: swStart, reason: 'sun-act' };
+    if (am <= floor) return { ok: false, acted: false, t: at, m: Math.max(0, am), minM: Math.max(0, minM), sw: swStart, reason: 'dark' };
+    if (at > tEnd) return { ok: false, acted: false, t: at, m: am, minM, sw: swStart, reason: 'timeout' };
+    const nextSw = swStart.slice();
+    nextSw[a.sw] = nextVal;
+    return { ok: true, acted: true, t: at, m: am, minM, sw: nextSw, reason: 'ok' };
+  }
+
+  function stepWait(
+    nd: NavNode,
+    dur: number,
+    tStart: number,
+    mStart: number,
+    swStart: number[],
+    floor: number
+  ): { ok: boolean; t: number; m: number; minM: number; reason: string } {
+    if (dur <= 1e-6) return { ok: true, t: tStart, m: mStart, minM: mStart, reason: 'ok' };
+    const slices = Math.max(2, Math.ceil(dur / 0.2));
+    const dt = dur / slices;
+    const ndY = nodeY(nd);
+    const P = nd.p;
+    let t = tStart;
+    let m = mStart;
+    let minM = mStart;
+    for (let i = 0; i < slices; i++) {
+      if (nd.waitGate && !gateOK({ gate: nd.waitGate }, t, swStart, P[2])) {
+        return { ok: false, t, m, minM, reason: 'gate-shut' };
+      }
+      const st = sampleStep(P[0], ndY, P[2], t, swStart);
+      m = Math.min(100, m + st.rate * dt);
+      if (m < minM) minM = m;
+      t += dt;
+      if (m <= floor) return { ok: false, t, m: Math.max(0, m), minM: Math.max(0, minM), reason: 'dark' };
+      if (t > tEnd) return { ok: false, t, m, minM, reason: 'timeout' };
+      if (nd.waitGate && !gateOK({ gate: nd.waitGate }, t, swStart, P[2])) {
+        return { ok: false, t, m, minM, reason: 'gate-shut' };
+      }
+    }
+    return { ok: true, t, m, minM, reason: 'ok' };
+  }
+
+  function restoreSky(z0: number) {
+    K.P.pos.z = z0;
+    if (lastApplied) {
+      K.setSunAt(lastApplied.tb);
+      def.apply?.(w, K, lastApplied.tb, true, lastApplied.sw);
+    }
+  }
+
+  return {
+    nav,
+    nodes,
+    edges,
+    t0,
+    tEnd,
+    sw0,
+    nodeY,
+    sampleStep,
+    gateOK,
+    traverseEdge,
+    stepAct,
+    stepWait,
+    restoreSky,
+  };
+}
+
+/**
+ * Naive Greedy Foto bot: always moves directly toward the goal, ducks to an immediately adjacent
+ * sunlit/lamp node when glow is low, never waits for moving shade, never backtracks for switches.
+ */
+export function runGreedyFoto(K: EngineKit, w: WorldInstance, opts: QualityOptions = {}): GreedyFotoResult {
+  const z0 = K.P.pos.z;
+  const sim = createQualitySim(K, w, opts);
+  const speed = opts.greedySpeed ?? opts.speed ?? 5.6;
+  const start = opts.start ?? sim.nav.start;
+  const goal = opts.goal ?? sim.nav.goal;
+  const m0 = opts.m0 ?? 100;
+  try {
+    return runGreedyPolicy({
+      nodes: sim.nodes.map((nd) => ({ name: nd.name, p: nd.p, hasAct: !!nd.act })),
+      edges: sim.edges.map((e) => ({ a: e.a, b: e.b, one: e.one })),
+      start,
+      goal,
+      t0: sim.t0,
+      tEnd: sim.tEnd,
+      m0,
+      sw0: sim.sw0,
+      duckMeter: opts.greedyDuckMeter ?? 35,
+      gateOK: (ei, t, sw, from) => sim.gateOK(sim.edges[ei], t, sw, sim.nodes[from].p[2]),
+      rateAtNode: (idx, t, sw) => {
+        const nd = sim.nodes[idx];
+        return sim.sampleStep(nd.p[0], sim.nodeY(nd), nd.p[2], t, sw).rate;
+      },
+      traverse: (ei, from, t, m, sw) => sim.traverseEdge(sim.edges[ei], from, t, m, sw, speed, 0),
+      tryAct: (idx, t, m, sw) => {
+        const r = sim.stepAct(sim.nodes[idx], t, m, sw, 0);
+        return { acted: r.ok && r.acted, t: r.ok ? r.t : t, m: r.ok ? r.m : m, minM: r.ok ? r.minM : m, sw: r.ok ? r.sw : sw };
+      },
+    });
+  } finally {
+    sim.restoreSky(z0);
+  }
+}
+
+/**
+ * Compute Paul's 4 puzzle-quality metrics and MAP-Elites behavior features for the current level
+ * using the real solver, Greedy Foto bot, and timing-perturbation replay.
+ */
+export function qualityReport(K: EngineKit, w: WorldInstance, opts: QualityOptions = {}): PuzzleQualityReport {
+  const smartResult = opts.solveResult ?? solveLevel(K, w, opts);
+  const greedyResult = runGreedyFoto(K, w, opts);
+
+  let slackSec = 0;
+  let probes: TimingProbe[] = [];
+  let replayMinMeter: number | undefined;
+
+  if (smartResult.ok && smartResult.steps && smartResult.steps.length > 0) {
+    const z0 = K.P.pos.z;
+    const sim = createQualitySim(K, w, opts);
+    const speed = opts.speed ?? 5.6;
+    const m0 = opts.m0 ?? 100;
+    const startIdx = opts.start ?? sim.nav.start;
+    const nameToIdx = new Map<string, number>();
+    for (let i = 0; i < sim.nodes.length; i++) nameToIdx.set(sim.nodes[i].name, i);
+
+    const adj: number[][] = sim.nodes.map(() => []);
+    sim.edges.forEach((e, ei) => {
+      adj[e.a].push(ei);
+      if (!e.one) adj[e.b].push(ei);
+    });
+
+    const findEdge = (from: number, to: number, kind: string, gate?: string): NavEdge | null => {
+      let fallback: NavEdge | null = null;
+      for (const ei of adj[from]) {
+        const e = sim.edges[ei];
+        const nb = e.a === from ? e.b : e.a;
+        if (nb !== to) continue;
+        if (e.kind === kind && (!gate || e.gateName === gate)) return e;
+        if (!fallback) fallback = e;
+      }
+      return fallback;
+    };
+
+    const steps = smartResult.steps;
+    const replayAtDelay = (delaySec: number): TimingProbe => {
+      let curIdx = nameToIdx.get(steps[0].node) ?? startIdx;
+      let t = sim.t0;
+      let m = m0;
+      let minM = m0;
+      let sw = sim.sw0.slice();
+
+      if (delaySec > 0) {
+        const w0 = sim.stepWait(sim.nodes[curIdx], delaySec, t, m, sw, 0);
+        if (!w0.ok) return { delaySec, ok: false, minMeter: Math.round(w0.minM * 100) / 100, reason: w0.reason };
+        t = w0.t;
+        m = w0.m;
+        if (w0.minM < minM) minM = w0.minM;
+      }
+
+      for (let i = 1; i < steps.length; i++) {
+        const s = steps[i];
+        const prev = steps[i - 1];
+        if (s.type === 'wait') {
+          const waitDur = Math.max(0.5, s.t - prev.t);
+          const wr = sim.stepWait(sim.nodes[curIdx], waitDur, t, m, sw, 0);
+          if (!wr.ok) return { delaySec, ok: false, minMeter: Math.round(Math.min(minM, wr.minM) * 100) / 100, reason: wr.reason };
+          t = wr.t;
+          m = wr.m;
+          if (wr.minM < minM) minM = wr.minM;
+        } else if (s.type === 'act') {
+          const ar = sim.stepAct(sim.nodes[curIdx], t, m, sw, 0);
+          if (!ar.ok) return { delaySec, ok: false, minMeter: Math.round(Math.min(minM, ar.minM) * 100) / 100, reason: ar.reason };
+          t = ar.t;
+          m = ar.m;
+          if (ar.minM < minM) minM = ar.minM;
+          sw = ar.sw;
+        } else {
+          const nextIdx = nameToIdx.get(s.node);
+          if (nextIdx === undefined) return { delaySec, ok: false, minMeter: Math.round(minM * 100) / 100, reason: 'missing-node' };
+          const e = findEdge(curIdx, nextIdx, s.type, s.gate);
+          if (!e) return { delaySec, ok: false, minMeter: Math.round(minM * 100) / 100, reason: 'missing-edge' };
+          const tr = sim.traverseEdge(e, curIdx, t, m, sw, speed, 0);
+          if (!tr.ok) return { delaySec, ok: false, minMeter: Math.round(Math.min(minM, tr.minM) * 100) / 100, reason: tr.reason };
+          curIdx = nextIdx;
+          t = tr.t;
+          m = tr.m;
+          if (tr.minM < minM) minM = tr.minM;
+          sw = tr.sw;
+        }
+      }
+      return { delaySec, ok: true, minMeter: Math.round(minM * 100) / 100 };
+    };
+
+    try {
+      const base = replayAtDelay(0);
+      if (base.ok) replayMinMeter = base.minMeter;
+      const probed = probeTimingSlack(replayAtDelay, opts.maxSlackSec ?? 1.5);
+      slackSec = probed.slackSec;
+      probes = probed.probes;
+    } finally {
+      sim.restoreSky(z0);
+    }
+  }
+
+  return buildPuzzleQualityReport({
+    smartResult,
+    greedyResult,
+    slackSec,
+    probes,
+    replayMinMeter,
+    weights: opts.weights,
+  });
 }

@@ -7,7 +7,7 @@ import { LUMEN_VERSION, LUMEN_SHA, LUMEN_STAMP, LUMEN_BUILT_AT, LUMEN_CHANNEL } 
 import { clamp, lerp, smooth, rand, rr, V3, C, hexToColor3 } from './core/math.js';
 import { input, press, release, consume, held, endFrame, clearAll } from './core/input.js';
 import { lowLightWarnDue } from './core/warn.js';
-import { solveLevel, naiveCheck } from './core/solver.js';
+import { solveLevel, naiveCheck, qualityReport } from './core/solver.js';
 
 import { music } from './audio/music.js';
 import { sfx, sfxLog, applySfxTune } from './audio/sfx.js';
@@ -4373,6 +4373,11 @@ const gameApi: any = {
     if (W.id !== i && !sandboxKeepsCurrent(i)) enterWorld(i, { noCard: true });
     hideCard();
     return naiveCheck(K, W);
+  },
+  puzzleQuality: (i: number, opts?: any) => {
+    if (W.id !== i && !sandboxKeepsCurrent(i)) enterWorld(i, { noCard: true });
+    hideCard();
+    return qualityReport(K, W, opts || {});
   },
   levelMenu: () => toggleLevelMenu(),
   startGame: (i?: number) => startGame(i),
