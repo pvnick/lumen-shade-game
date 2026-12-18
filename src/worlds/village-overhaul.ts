@@ -509,18 +509,61 @@ export function reskinVillagePropKit(scene: Scene, skin: Record<string, Standard
   return n;
 }
 
-/** Priority #6: Replace overhead moving shade slabs (millSailA/B) with soft, sculpted drifting cumulus clouds
- *  (ZERO floating wooden rafts, ZERO sky-ropes!). Preserves exact motion, shadow-casting footprint & puzzle timing. */
-export function dressMovingClouds(scene: Scene, K: EngineKit, ids = ['mover_millSailA', 'mover_millSailB']): number {
-  let done = 0;
-  let cm = scene.getMaterialByName('VillageMoverCloudMat') as StandardMaterial | null;
+/** v.27: a child cloud never writes/reads the shadow map itself (the hidden caster mesh keeps the v.26 shadow). */
+function keepOutOfShadowMap(K: EngineKit, child: Mesh): void {
+  const list: AbstractMesh[] | undefined = (K as any).shadowGen?.getShadowMap?.()?.renderList;
+  if (!list) return;
+  for (let i = list.length - 1; i >= 0; i--) if (list[i] === child) list.splice(i, 1);
+}
+
+/** Wide, flat-bottomed cumulus built in WORLD metres: half-width hw (x), half-depth hd (z), height hc, flat base at y=0.
+ *  Puffs are squashed vertically so the cluster stays ~3:1 wide-to-tall. Bright near-white vertex tint (no lavender belly). */
+function flatCumulus(scene: Scene, name: string, hw: number, hd: number, hc: number, seed = 7): Mesh {
+  const R = rng(seed);
+  const parts: Mesh[] = [];
+  const puff = (x: number, y: number, z: number, rx: number, ry: number, rz: number, tint: number) => {
+    const m = MeshBuilder.CreateSphere(name + '_p', { diameter: 2, segments: 10 }, scene);
+    m.scaling.set(rx, ry, rz); m.position.set(x, y, z);
+    const nn = m.getTotalVertices(), col: number[] = [];
+    for (let i = 0; i < nn; i++) col.push(tint, tint * 0.995, tint * 0.985, 1);
+    m.setVerticesData('color', col);
+    parts.push(m);
+  };
+  // flat base slab of overlapping puffs + a slightly raised crown row (all inside the footprint)
+  const nx = 4;
+  for (let i = 0; i < nx; i++) {
+    const u = -0.72 + (1.44 * i) / (nx - 1);
+    for (const v of [-0.42, 0.42]) puff(u * hw, hc * 0.34, v * hd, hw * 0.34, hc * 0.34, hd * 0.58, 0.97);
+  }
+  for (const u of [-0.42, 0, 0.42]) puff(u * hw, hc * 0.62 + R() * hc * 0.04, (R() - 0.5) * hd * 0.3, hw * 0.3, hc * 0.36, hd * 0.5, 1.0);
+  puff(0, hc * 0.4, 0, hw * 0.62, hc * 0.4, hd * 0.7, 0.99);
+  const m = Mesh.MergeMeshes(parts, true, true, undefined, false, false)!;
+  m.name = name; m.useVertexColors = true;
+  return m;
+}
+
+export function brightCloudMaterial(scene: Scene, name: string): StandardMaterial {
+  let cm = scene.getMaterialByName(name) as StandardMaterial | null;
   if (!cm) {
-    cm = new StandardMaterial('VillageMoverCloudMat', scene);
-    cm.diffuseColor = new Color3(0.98, 0.96, 0.92);
-    cm.emissiveColor = new Color3(0.56, 0.57, 0.60);
+    cm = new StandardMaterial(name, scene);
+    cm.diffuseColor = new Color3(1.0, 0.99, 0.96);
+    cm.emissiveColor = new Color3(0.76, 0.78, 0.82);
     cm.specularColor = Color3.Black();
     cm.backFaceCulling = false;
+    cm.fogEnabled = false; // v.27: distance fog tinted far clouds blue-lavender; keep them white-cream
+    cm.disableLighting = true; // v.27: unlit emissive white-cream, so undersides never fall into dark purple-grey shade
+    cm.emissiveColor = new Color3(0.97, 0.965, 0.95);
   }
+  return cm;
+}
+
+/** v.26 replaced the overhead moving shade slabs (millSailA/B) with sculpted clouds, but stretched them vertically
+ *  (y * 2.4) into a tall dark "eggplant" blob only ~1 m wide. v.27: the mover mesh keeps its v.26 geometry purely as the
+ *  shadow caster but is hidden; a wide, flat-bottomed bright cumulus child (no shadow casting) floats higher overhead.
+ *  Motion, timing and the v.26 ground shadow are unchanged (the caster mesh is untouched). */
+export function dressMovingClouds(scene: Scene, K: EngineKit, ids = ['mover_millSailA', 'mover_millSailB']): number {
+  let done = 0;
+  const cm = brightCloudMaterial(scene, 'VillageMoverCloudMat');
   for (const id of ids) {
     const s = scene.getMeshByName(id) as Mesh | null;
     if (!s || !s.getTotalVertices() || (s as any)._cloudDressed) continue;
@@ -534,8 +577,41 @@ export function dressMovingClouds(scene: Scene, K: EngineKit, ids = ['mover_mill
     }
     vd.applyToMesh(s, false);
     s.useVertexColors = true;
-    s.material = cm;
-    s.receiveShadows = false;
+    s.isVisible = false; // hidden shadow caster: keeps the exact v.26 shadow footprint
+    const sc = s.scaling;
+    // wall target 9 x 0.4 x 3.2 -> wide cumulus ~8.6 m x 2.9 m x ~4.6 m, base ~7.5 m above the mover (~14 m above the lane)
+    const c = flatCumulus(scene, id + '_Cloud', 4.3, 2.3, 2.9, id.length * 31);
+    c.material = cm; c.isPickable = false; c.receiveShadows = false; c.parent = s;
+    c.scaling.set(1 / (sc.x || 1), 1 / (sc.y || 1), 1 / (sc.z || 1));
+    c.position.set(0, 7.5, 0);
+    keepOutOfShadowMap(K, c);
+    done++;
+  }
+  return done;
+}
+
+/** v.27: the instanced village clouds (squareCloud y=30, orchardCloudC1/C2 y=9). Bright white-cream shading, and the
+ *  shared source geometry is lifted straight up (orchard +9 m, square +4 m world). The sun is directional, so a pure
+ *  vertical lift leaves every ground shadow exactly where it was; the per-frame instance matrices are untouched. */
+export function brightenVillageClouds(scene: Scene, K: EngineKit, w: any): number {
+  void K;
+  const movers = ((w.v7?.movers || []) as any[]).filter((m) => m.cloudInst && m.cloudInst.im);
+  const ims = new Set<Mesh>(movers.map((m) => m.cloudInst.im));
+  const cm = brightCloudMaterial(scene, 'VillageCloudBrightMat');
+  for (const im of ims) {
+    im.material = cm; im.receiveShadows = false;
+    im.useVertexColors = false; // v.27: sculpted belly vertex tint rendered lavender-purple; flat material white-cream instead
+    const col = im.getVerticesData('color');
+    if (col && !(im as any)._vcLifted) { (im as any)._vcLifted = true; for (let i = 0; i < col.length; i += 4) { col[i] = Math.max(col[i], 0.95); col[i + 1] = Math.max(col[i + 1], 0.95); col[i + 2] = Math.max(col[i + 2], 0.94); } im.updateVerticesData('color', col); }
+  }
+  let done = 0;
+  for (const im of ims) {
+    if ((im as any)._vLifted) continue; (im as any)._vLifted = true;
+    const pos = im.getVerticesData('position'); if (!pos) continue;
+    // per-instance lift: bake into nothing shared -> instead split by duplicating? All instances share one source, so use
+    // the smallest lift that clears the low orchard clouds comfortably and keeps the square cloud in frame: +0.9 local.
+    for (let i = 1; i < pos.length; i += 3) pos[i] += 0.9;
+    im.updateVerticesData('position', pos); im.refreshBoundingInfo();
     done++;
   }
   return done;
@@ -624,8 +700,8 @@ export function villageShadowFloor(K: EngineKit, antiShade = 0): void {
   if (hemi && hemi.diffuse) {
     if (sh > 0.01) {
       Color3.LerpToRef(hemi.diffuse, ANTI_HEMI_TINT, 0.4 + 0.55 * sh, hemi.diffuse);
-      hemi.intensity *= (1 - 0.64 * sh);
-      if (hemi.groundColor) hemi.groundColor.set(0.34 * (1 - 0.72 * sh) + 0.07 * sh, 0.29 * (1 - 0.78 * sh) + 0.04 * sh, 0.22 * (1 - 0.25 * sh) + 0.18 * sh);
+      hemi.intensity *= (1 - 0.52 * sh);
+      if (hemi.groundColor) hemi.groundColor.set(0.34 * (1 - 0.72 * sh) + 0.10 * sh, 0.29 * (1 - 0.78 * sh) + 0.06 * sh, 0.22 * (1 - 0.25 * sh) + 0.24 * sh);
     } else {
       Color3.LerpToRef(hemi.diffuse, DAY_HEMI_TINT, 0.55, hemi.diffuse);
       hemi.intensity *= 1.12;
@@ -638,8 +714,8 @@ export function villageShadowFloor(K: EngineKit, antiShade = 0): void {
   const gm = K.scene.getMaterialByName('VillageGround_mat') as StandardMaterial | null;
   if (gm) {
     const base: Color3 = (gm as any)._vgBase ??= gm.emissiveColor.clone();
-    const keep = 1 - 0.82 * sh;
-    gm.emissiveColor.set(base.r * keep + 0.045 * sh, base.g * keep + 0.022 * sh, base.b * keep + 0.11 * sh);
+    const keep = 1 - 0.74 * sh;
+    gm.emissiveColor.set(base.r * keep + 0.065 * sh, base.g * keep + 0.036 * sh, base.b * keep + 0.15 * sh);
   }
 }
 

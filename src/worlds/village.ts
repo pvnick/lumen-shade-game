@@ -23,7 +23,7 @@ import { TriplanarPlugin } from '../engine/triplanar.js';
 import { buildOakTreeInstances, buildPinkBushInstances, type FloraPlacement } from './flora.js';
 import { cloudGeo } from './props.js';
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
-import { buildVillageOverhaul, createVillageSkinMats, dressMarketAwnings, dressMovingClouds, dressVillageGates, footbridgeDeckY, GATE_FLANK_RUNS, prewarmVillage, reskinVillagePropKit, villageShadowFloor, type OHBox } from './village-overhaul.js';
+import { buildVillageOverhaul, createVillageSkinMats, brightenVillageClouds, dressMarketAwnings, dressMovingClouds, dressVillageGates, footbridgeDeckY, GATE_FLANK_RUNS, prewarmVillage, reskinVillagePropKit, villageShadowFloor, type OHBox } from './village-overhaul.js';
 
 export { HUSH_LAMP, villageCreatures, creatureRuleViolations, type CreaturePlacement } from '../levels/village-creatures.js';
 import { HUSH_LAMP, villageCreatures } from '../levels/village-creatures.js';
@@ -511,7 +511,7 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
     const ww = w as any;
     if (!ww._rtPrewarmed) {
       ww._rtPrewarmed = true;
-      if (!w._villageClouds && w.v7 && w.v7.movers) { w._villageClouds = true; sculptVillageClouds(K, w); }
+      if (!w._villageClouds && w.v7 && w.v7.movers) { w._villageClouds = true; sculptVillageClouds(K, w); brightenVillageClouds(K.scene, K, w); }
       try { villageLookC(K, w, 0, true); } catch (e) { console.warn('village prewarm lookC', e); }
       try { villageShadowFill(K, w, 0); } catch (e) { console.warn('village prewarm fill', e); }
       prewarmVillage(K.scene);
@@ -522,7 +522,7 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
   },
   apply() {},
   tick(w: WorldInstance, K: EngineKit, dt: number, t: number) {
-    if (!w._villageClouds && w.v7 && w.v7.movers) { w._villageClouds = true; sculptVillageClouds(K, w); }
+    if (!w._villageClouds && w.v7 && w.v7.movers) { w._villageClouds = true; sculptVillageClouds(K, w); brightenVillageClouds(K.scene, K, w); }
     try { villageLookC(K, w, t); } catch (e) { (w as any)._lookT = 1e9; console.warn('village lookC', e); }
     try { villageShadowFill(K, w, t); } catch (e) { (w as any)._fillT = 1e9; (w as any)._boughDressed = true; console.warn('village fill', e); } // never let dressing stall the loop
     if (w._gateBarriers) {

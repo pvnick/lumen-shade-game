@@ -2040,7 +2040,7 @@ export function attachV7(K: EngineKit, w: WorldInstance): any {
             const tKind = m.kind === 'wall' ? 'wall' : 'shade';
             const text =
               (typeof m.telegraph === 'object' && m.telegraph.text) ||
-              (tKind === 'wall' ? 'Moving wall approaching' : 'Moving shade approaching');
+              (tKind === 'wall' ? (w.def?.id === 'village' ? 'Moving shade approaching' : 'Moving wall approaching') : 'Moving shade approaching');
             const warnKey = `v7_tele_${m.id}`;
             const lastT = activeTeleLast.get(m.id) ?? -1e9;
             const canFire = !activeTeleKeys.has(m.id) && teleSimT - lastT >= holdWindow;
