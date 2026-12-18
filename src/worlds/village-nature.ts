@@ -208,54 +208,146 @@ export function buildVillageNature(scene: Scene, c: NatureCtx): Mesh[] {
       if (k < 3) blob('fruit', px + 0.8, py - 0.4, pz + 0.3, 0.14, 1, 0);
     }
   };
-  for (const [x, z, s] of [[-25, 72, 1.1], [26, 76, 1], [-27, 116, 1.15], [27, 98, 1], [27, 126, 1.05], [21, 141, 0.95], [-21, 162, 1], [-26, 190, 1.1]] as [number, number, number][]) broad(x, z, s);
+  // Richer hillside oak framing along outer valley slopes (instanced L1 oaks, well outside walkable lanes & sightlines)
+  for (const [x, z, s] of [
+    [-25, 72, 1.1], [26, 76, 1], [-27, 116, 1.15], [27, 98, 1], [27, 126, 1.05], [21, 141, 0.95], [-21, 162, 1], [-26, 190, 1.1],
+    [-22, 18, 1.0], [22, 22, 1.05], [-24, 44, 1.1], [24, 48, 1.0], [-28, 60, 1.15], [28, 64, 1.1],
+    [-31, 88, 1.2], [30, 84, 1.1], [-30, 138, 1.15], [29, 152, 1.05], [-28, 174, 1.15], [28, 176, 1.05],
+    [-32, 212, 1.2], [32, 208, 1.1], [-33, 248, 1.15], [34, 244, 1.1], [-28, 286, 1.1], [28, 294, 1.05],
+    [-30, 316, 1.15], [30, 322, 1.1],
+  ] as [number, number, number][]) if (!inBox(x, z, 2.5)) broad(x, z, s);
   for (const [x, z] of [[-27, 86], [-27, 96], [24, 188], [26, 180], [-26, 202], [-20, 318], [22, 318], [-25, 334], [25, 346], [-14, 330]] as [number, number][]) cypress(x, z, 1 + R() * 0.25);
   // P5 Cloud-Gap Orchard: gnarled fruit trees flanking the lane, well clear of the seals and the cloud-gap lane
   for (const z of [282, 289, 302]) for (const x of [-17, -23, 17, 23]) if (!c.seals.some(([sx, sz]) => near(x, z, sx, sz, 5))) orchard(x + (R() - 0.5), z + (R() - 0.5) * 1.5);
   for (const z of [266, 274]) for (const x of [-20, 20]) orchard(x, z);
 
-  // ---------- brook: reeds, mossy rocks ----------
-  for (const bz of [35.2, 38.8]) for (let i = 0; i < 16; i++) {
-    const x = (R() < 0.5 ? -1 : 1) * (3.2 + R() * 6.4), z = bz + (R() - 0.5) * 0.6;
+  // Smooth rounded organic river cobble helper (CreateSphere ellipsoid, never jagged icosahedron shards)
+  const cobbleStone = (x: number, z: number, rx: number, ry: number, rz: number, mossy = true) => {
+    const y = gAt(x, z);
+    const m = MeshBuilder.CreateSphere('vn' + n++, { diameter: 2, segments: 8 }, scene);
+    m.scaling.set(rx, ry, rz);
+    m.rotation.y = R() * 6.283;
+    m.position.set(OX + x, y + ry * 0.35 - 0.04, OZ + z);
+    add('rock', m);
+    if (mossy && R() < 0.65) {
+      const ms = MeshBuilder.CreateSphere('vn' + n++, { diameter: 2, segments: 6 }, scene);
+      ms.scaling.set(rx * 0.72, ry * 0.35, rz * 0.72);
+      ms.position.set(OX + x, y + ry * 0.85 - 0.04, OZ + z);
+      add('moss', ms);
+    }
+  };
+
+  // ---------- meadow brook (z=35.4..38.6): flowing blue-teal water ribbon + mossy banks + rounded river cobbles + reeds ----------
+  {
+    const nx = 36, nz = 8, x0 = -11.5, x1 = 11.5, z0 = 35.4, z1 = 38.6;
+    const pos: number[] = [], col: number[] = [], uv: number[] = [], idx: number[] = [];
+    for (let iz = 0; iz <= nz; iz++) {
+      const vz = iz / nz, z = z0 + (z1 - z0) * vz;
+      const edge = Math.abs(vz - 0.5) * 2; // 0 center, 1 bank
+      for (let ix = 0; ix <= nx; ix++) {
+        const vx = ix / nx, x = x0 + (x1 - x0) * vx;
+        const wob = 0.025 * Math.sin(x * 1.1 + vz * 4.0);
+        const gy = gAt(x, z) + 0.09 + (1 - edge * edge) * 0.04 + wob;
+        pos.push(OX + x, gy, OZ + z);
+        uv.push(vx * 6, vz);
+        // Luminous blue-teal center transitioning to sunlit turquoise and soft pale foam at the banks
+        const foam = edge > 0.78 ? (edge - 0.78) / 0.22 : 0;
+        const r = 0.12 + 0.16 * edge + foam * 0.58;
+        const g = 0.54 + 0.18 * edge + foam * 0.26;
+        const b = 0.68 + 0.16 * edge + foam * 0.14;
+        col.push(r, g, b, 1);
+      }
+    }
+    const stride = nx + 1;
+    for (let iz = 0; iz < nz; iz++) for (let ix = 0; ix < nx; ix++) {
+      const a = iz * stride + ix, b = a + 1, c0 = a + stride, d = c0 + 1;
+      idx.push(a, c0, b, b, c0, d);
+    }
+    const wm = new Mesh('VillageBrook_Water', scene);
+    const vd = new VertexData(); vd.positions = pos; vd.indices = idx; vd.colors = col; vd.uvs = uv;
+    const nrm: number[] = []; VertexData.ComputeNormals(pos, idx, nrm); vd.normals = nrm; vd.applyToMesh(wm);
+    const wmat = new StandardMaterial('VillageBrook_Water_mat', scene);
+    wmat.diffuseColor = new Color3(0.85, 0.96, 1.0);
+    wmat.emissiveColor = new Color3(0.16, 0.34, 0.42);
+    wmat.specularColor = new Color3(0.65, 0.85, 0.92);
+    wmat.specularPower = 36;
+    wmat.alpha = 0.92;
+    wmat.backFaceCulling = false;
+    wm.useVertexColors = true; wm.material = wmat; wm.isPickable = false; wm.receiveShadows = true; wm.freezeWorldMatrix();
+  }
+  // reeds & smooth river cobbles along both brook banks (strictly outside the x=-2.5..+2.5 footbridge)
+  for (const bz of [35.1, 38.9]) for (let i = 0; i < 18; i++) {
+    const x = (R() < 0.5 ? -1 : 1) * (2.8 + R() * 7.8), z = bz + (R() - 0.5) * 0.5;
     for (let k = 0; k < 3; k++) cyl('reed', x + (R() - 0.5) * 0.3, gAt(x, z) + 0.6, z + (R() - 0.5) * 0.3, 0.05, 0.015, 1.2 + R() * 0.7, 4);
   }
-  for (let i = 0; i < 10; i++) { const x = (R() < 0.5 ? -1 : 1) * (3 + R() * 7), z = 37 + (R() < 0.5 ? -1.9 : 1.9) + (R() - 0.5); const y = gAt(x, z); blob('rock', x, y, z, 0.35 + R() * 0.35, 0.55); blob('moss', x, y + 0.18, z, 0.3 + R() * 0.2, 0.35, 0); }
+  for (let i = 0; i < 22; i++) {
+    const x = (R() < 0.5 ? -1 : 1) * (2.65 + R() * 8.0), z = 37 + (R() < 0.5 ? -1.75 : 1.75) + (R() - 0.5) * 0.45;
+    cobbleStone(x, z, 0.28 + R() * 0.26, 0.14 + R() * 0.1, 0.24 + R() * 0.2, true);
+  }
 
   // ---------- hedges + bushes ----------
-  // Phase C: the fenced opening meadow gets Level 1's pink-flowering bushes instead of green hedge balls
+  // Phase C: opening meadow + outer valley hillside slopes get Level 1's pink-flowering bushes
   const bush = (x: number, z: number, s: number) => (c.bushes ??= []).push({ x: OX + x, y: gAt(x, z) - 0.04, z: OZ + z, yaw: R() * 6.28, s });
   for (let z = 4; z < 32; z += 1.9) for (const x of [-11.2, 11.2]) if (!nearLamp(x, z, 5.5)) bush(x + (R() - 0.5) * 0.4, z, 0.8 + R() * 0.3);
-  for (let z = 40; z < 56; z += 1.9) for (const x of [-9.3, 9.3]) if (!nearLamp(x, z, 5.5)) bush(x, z, 0.75 + R() * 0.25);
+  for (let z = 41; z < 56; z += 1.9) for (const x of [-9.3, 9.3]) if (!nearLamp(x, z, 5.5)) bush(x, z, 0.75 + R() * 0.25);
   for (const [x, z] of [[-6.5, 10], [7, 16], [-8, 24], [5.5, 48]] as [number, number][]) if (!nearLamp(x, z, 5.5)) bush(x, z, 0.9 + R() * 0.3);
-  // tall reeds + mossy river stones ringing the Sunpool
-  { const sp = c.sunpool; for (let i = 0; i < 16; i++) { const a = (i / 16) * 6.283 + R() * 0.3, rr = sp.r + 0.8 + R() * 0.9, x = sp.x + Math.cos(a) * rr, z = sp.z + Math.sin(a) * rr; if (nearLamp(x, z, 4.6)) continue;
-    if (i % 2) for (let k = 0; k < 4; k++) cyl('reed', x + (R() - 0.5) * 0.35, gAt(x, z) + 0.7, z + (R() - 0.5) * 0.35, 0.05, 0.015, 1.3 + R() * 0.7, 4);
-    else { const y = gAt(x, z); blob('rock', x, y, z, 0.3 + R() * 0.25, 0.55); blob('moss', x, y + 0.14, z, 0.24, 0.35, 0); } } }
+  // Extra hillside pink-bush clusters framing the mill, market, square, and orchard slopes (outside walkable lanes)
+  for (const [x, z, s] of [
+    [-19, 68, 1.0], [18, 70, 0.95], [-21, 80, 1.05], [20, 86, 1.0], [-20, 134, 1.0], [19, 136, 0.95],
+    [-18, 156, 1.0], [18, 158, 1.0], [-20, 178, 1.1], [21, 182, 1.0], [-22, 198, 1.05], [22, 204, 1.0],
+    [-22, 276, 1.0], [22, 278, 1.0], [-21, 296, 1.05], [21, 298, 1.0], [-18, 314, 1.0], [19, 316, 1.0],
+    [-16, 26, 0.95], [16, 28, 0.95], [-17, 50, 0.95], [17, 52, 0.95],
+  ] as [number, number, number][]) if (!inBox(x, z, 1.4) && !nearLamp(x, z, 5.5)) bush(x, z, s);
+
+  // tall reeds + smooth rounded organic mossy river cobbles ringing the Sunpool (no angular icosahedron shards!)
+  { const sp = c.sunpool; for (let i = 0; i < 20; i++) { const a = (i / 20) * 6.283 + R() * 0.25, rr = sp.r + 0.55 + R() * 0.95, x = sp.x + Math.cos(a) * rr, z = sp.z + Math.sin(a) * rr; if (nearLamp(x, z, 4.6)) continue;
+    if (i % 3 === 0) for (let k = 0; k < 4; k++) cyl('reed', x + (R() - 0.5) * 0.35, gAt(x, z) + 0.7, z + (R() - 0.5) * 0.35, 0.05, 0.015, 1.3 + R() * 0.7, 4);
+    else cobbleStone(x, z, 0.24 + R() * 0.22, 0.12 + R() * 0.09, 0.2 + R() * 0.18, true); } }
   // hedge along the orchard wall top (not the lane side)
   for (let z = 216; z < 261; z += 1.8) if (!near(-4, z, c.hush[0], c.hush[1], 7)) blob('hedge', -6.2, gAt(-16.5, z) + 3.2 + 0.3, z, 0.8, 0.6);
 
-  // ---------- Hush Lamp plaza: flagstones + stone kerb + moss (somber, no light) ----------
+  // ---------- Hush Lamp Memorial Plaza: weathered/cracked flagstones + kerb + moss + fallen leaves/petals (strictly dark/somber) ----------
   {
     const [hx, hz] = c.hush;
-    drapeDisc(scene, 'HushPlaza_Flags', OX, OZ, gAt, hx, hz, 4.3, 0.03, [0.6, 0.57, 0.53], [0.47, 0.45, 0.43], R, add);
+    drapeDisc(scene, 'HushPlaza_Flags', OX, OZ, gAt, hx, hz, 4.3, 0.035, [0.64, 0.62, 0.59], [0.51, 0.49, 0.47], R, add);
     for (let i = 0; i < 28; i++) { const a = (i / 28) * Math.PI * 2, x = hx + Math.cos(a) * 4.45, z = hz + Math.sin(a) * 4.45; box('kerb', x, gAt(x, z) + 0.08, z, 0.95, 0.22, 0.34, -a + Math.PI / 2); if (i % 4 === 1) blob('moss', x, gAt(x, z) + 0.2, z, 0.25, 0.4, 0); }
+    // Subtle moss seams & weathered crack strips across the memorial flagstones
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * Math.PI * 2 + R() * 0.3, rr = 1.2 + R() * 2.6, x = hx + Math.cos(a) * rr, z = hz + Math.sin(a) * rr;
+      box('moss', x, gAt(x, z) + 0.045, z, 0.45 + R() * 0.4, 0.02, 0.09, R() * Math.PI);
+    }
+    // Fallen autumn/dry leaves & pale petals resting flat around the memorial plinth and huddled darkened creatures
+    for (let i = 0; i < 48; i++) {
+      const a = R() * Math.PI * 2, rr = 0.65 + R() * 3.2, x = hx + Math.cos(a) * rr, z = hz + Math.sin(a) * rr;
+      const k = i % 3 === 0 ? 'palePetal' : 'dryLeaf';
+      box(k, x, gAt(x, z) + 0.05, z, 0.14 + R() * 0.1, 0.015, 0.09 + R() * 0.07, R() * Math.PI);
+    }
   }
 
-  // ---------- cobble lanes (draped strips; cut inside every lamp ring so the rings stay clean) ----------
+  // ---------- cobble lanes (draped strips; cut inside every lamp ring; tapered stepping stones before Pasture Gate z=62) ----------
   const lanes: [number, number][][] = [
-    [[0, 58], [0, 222]], [[0, 238], [0, 320]],
+    [[0, 61.5], [0, 222]], [[0, 238], [0, 320]],
     [[-1, 96], [-15, 93]], [[1, 112], [12, 111]], [[0, 150], [-7, 150]], [[0, 150], [7, 150]], [[1, 200], [11, 200]],
   ];
   for (const ln of lanes) drapeStrip(scene, OX, OZ, gAt, ln, 2.4, (x, z) => nearLamp(x, z, 5.0) || inBox(x, z, -0.2), R, add);
+  // Natural stepping-stone taper approaching Pasture Gate (z=56.5..61.4) so there is no abrupt rectangular cobble edge
+  for (const [sx, sz, sw, sd, ry] of [
+    [-0.55, 60.8, 0.85, 0.62, 0.12], [0.55, 60.5, 0.8, 0.58, -0.15], [0.0, 59.7, 0.9, 0.65, 0.08],
+    [-0.48, 58.9, 0.72, 0.55, -0.2], [0.42, 58.4, 0.68, 0.52, 0.22], [-0.15, 57.5, 0.62, 0.48, 0.1],
+  ] as [number, number, number, number, number][]) {
+    if (!nearLamp(sx, sz, 4.9)) box('kerb', sx, gAt(sx, sz) + 0.03, sz, sw, 0.05, sd, ry);
+  }
 
   // ---------- scatter (thin instances): grass/fern tufts + wildflowers ----------
   const tufts: Matrix[] = [], flowers: Matrix[] = [];
   for (let i = 0; i < 1500; i++) {
     const x = -29 + R() * 58, z = 2 + R() * 350;
-    if (z < 66 && Math.abs(x) > 11) continue; if (Math.abs(x) < 2.2) continue;
+    if (z < 62 && Math.abs(x) > 11) continue; if (Math.abs(x) < 2.2) continue;
     if (inBox(x, z, 0.8) || nearLamp(x, z, 5.2) || near(x, z, c.sunpool.x, c.sunpool.z, c.sunpool.r + 1.5) || c.seals.some(([sx, sz]) => near(x, z, sx, sz, 2.5))) continue;
     if (trunk && near(x, z, trunk.x, trunk.z, 9)) continue;
-    if (Math.abs(z - 37) < 1.4 && Math.abs(x) < 10) continue;
+    // Strip ALL grass tufts & wildflowers from the brook ribbon AND the footbridge footprint
+    if (Math.abs(z - 37) < 2.6 && Math.abs(x) < 12.5) continue;
+    if (Math.abs(x) < 3.4 && z >= 33.2 && z <= 40.8) continue;
     const s = 0.6 + R() * 0.7;
     const m = Matrix.Compose(new Vector3(s, s * (0.8 + R() * 0.6), s), Quaternion.RotationAxis(Vector3.Up(), R() * 6.28), new Vector3(OX + x, gAt(x, z) - 0.03, OZ + z));
     if (R() < 0.32 && ((z > 66 && z < 92) || z < 60 || (z > 262 && z < 340))) flowers.push(m); else tufts.push(m);
@@ -328,10 +420,10 @@ function drapeDisc(scene: Scene, name: string, OX: number, OZ: number, gAt: (x: 
     const r0 = (i / NR) * r, r1 = ((i + 1) / NR) * r, a0 = (j / NA) * Math.PI * 2, a1 = ((j + 1) / NA) * Math.PI * 2;
     const c = R() < 0.5 ? cA : cB, k = 0.9 + R() * 0.15, base = pos.length / 3;
     for (const [rr, aa] of [[r0, a0], [r0, a1], [r1, a0], [r1, a1]]) { const x = cx + Math.cos(aa) * rr, z = cz + Math.sin(aa) * rr; pos.push(OX + x, gAt(x, z) + lift, OZ + z); col.push(c[0] * k, c[1] * k, c[2] * k, 1); }
-    idx.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
+    idx.push(base, base + 2, base + 1, base + 1, base + 2, base + 3);
   }
   const m = new Mesh(name, scene); const vd = new VertexData(); vd.positions = pos; vd.indices = idx; vd.colors = col;
   const normals: number[] = []; VertexData.ComputeNormals(pos, idx, normals); vd.normals = normals; vd.applyToMesh(m);
-  const mt = new StandardMaterial(name + '_mat', scene); mt.diffuseColor = new Color3(0.85, 0.83, 0.8); mt.emissiveColor = new Color3(0.05, 0.05, 0.05); mt.specularColor = Color3.Black(); mt.zOffset = -1; mt.backFaceCulling = false;
+  const mt = new StandardMaterial(name + '_mat', scene); mt.diffuseColor = new Color3(0.85, 0.83, 0.8); mt.emissiveColor = new Color3(0.14, 0.14, 0.13); mt.specularColor = Color3.Black(); mt.zOffset = -1; mt.backFaceCulling = false;
   m.useVertexColors = true; m.material = mt; add('flags', m);
 }

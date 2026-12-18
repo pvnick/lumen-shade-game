@@ -23,7 +23,7 @@ import { TriplanarPlugin } from '../engine/triplanar.js';
 import { buildOakTreeInstances, buildPinkBushInstances, type FloraPlacement } from './flora.js';
 import { cloudGeo } from './props.js';
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
-import { buildVillageOverhaul, createVillageSkinMats, dressMovingSails, prewarmVillage, reskinVillagePropKit, villageShadowFloor, type OHBox } from './village-overhaul.js';
+import { buildVillageOverhaul, createVillageSkinMats, dressMarketAwnings, dressMovingClouds, dressVillageGates, footbridgeDeckY, GATE_FLANK_RUNS, prewarmVillage, reskinVillagePropKit, villageShadowFloor, type OHBox } from './village-overhaul.js';
 
 export { HUSH_LAMP, villageCreatures, creatureRuleViolations, type CreaturePlacement } from '../levels/village-creatures.js';
 import { HUSH_LAMP, villageCreatures } from '../levels/village-creatures.js';
@@ -67,7 +67,7 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
   // M3: village-only sky. Deeper zenith, warm low horizon, lighter haze so the buildings stand off the sky (Sentinel item 3).
   // The sun and hemi multipliers are Level 1's exactly, so light levels on the ground (and the solver, which never reads
   // the theme) are unchanged. Level 1 keeps its own L1_THEME untouched.
-  theme: { ...L1_THEME, skyTop: 0x1c5cd6, skyHor: 0x76bef8, skyMix: 0.9, skyPano: 0.35, skyAct: { binary: [0x0e52dc, 0x60b4fa], figure8: [0x16707e, 0x9fd4cc], eclipse: [0x4b3d68, 0xd8813f], amt: 0.94, pano: 0.22 }, fog: 0xa6d2f6, fogMix: 0.42, fogNear: 80, fogFar: 330,
+  theme: { ...L1_THEME, skyTop: 0x1c5cd6, skyHor: 0x76bef8, skyMix: 0.9, skyPano: 0.35, skyAct: { binary: [0x0e52dc, 0x60b4fa], figure8: [0x085a78, 0x359ab0], eclipse: [0x4b3d68, 0xd8813f], amt: 0.94, pano: 0.22 }, fog: 0xa6d2f6, fogMix: 0.42, fogNear: 80, fogFar: 330,
     // Phase A (Paul, v.18: "shadows are invisible"): stronger key sun and a dimmer sky fill so cast shadows read dark on the
     // ground (visual only; gameplay light uses rays, not light intensity).
     hemi: (L1_THEME.hemi ?? 1) * 0.58, sun: (L1_THEME.sun ?? 1) * 1.4 },
@@ -215,13 +215,13 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
         // smoothly from a warm translucent gold heart to 0 at the edge, so there is no edge line to read as a tilted disc.
         // Normal depth test, zOffset 0, rendering group 0, no depth write: anything standing on/near it (Foto) draws cleanly.
         const NR = 16, NA = 64, pos: number[] = [], col: number[] = [], idx: number[] = [], PR = 1.7;
-        pos.push(OX + rp.x, gAt(rp.x, rp.z) + 0.03, OZ + rp.z); col.push(1.0, 0.86, 0.5, 0.62);
+        pos.push(OX + rp.x, gAt(rp.x, rp.z) + 0.035, OZ + rp.z); col.push(1.0, 0.88, 0.46, 0.78);
         for (let i = 1; i <= NR; i++) for (let j = 0; j < NA; j++) {
           const t = i / NR, wob = 1 + 0.07 * Math.sin(j * 0.39 * 3 + 1.3) + 0.04 * Math.sin(j * 0.39 * 7), rr = PR * t * wob;
           const an = (j / NA) * Math.PI * 2, lx = rp.x + rr * Math.cos(an), lz = rp.z + rr * Math.sin(an);
           pos.push(OX + lx, gAt(lx, lz) + 0.03, OZ + lz);
           const fa = Math.pow(1 - t, 1.6);
-          col.push(1.0, 0.86 - 0.18 * t, 0.5 - 0.22 * t, 0.62 * fa);
+          col.push(1.0, 0.88 - 0.16 * t, 0.46 - 0.22 * t, 0.76 * fa);
         }
         for (let j = 0; j < NA; j++) idx.push(0, 1 + j, 1 + ((j + 1) % NA));
         for (let i = 1; i < NR; i++) for (let j = 0; j < NA; j++) {
@@ -239,9 +239,9 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
         for (let k = 0; k < 11; k++) {
           const an = k * 0.571 + 0.25 * Math.sin(k * 2.3), rr = PR + 0.12 + 0.18 * Math.sin(k * 1.7), sr = 0.16 + 0.07 * Math.sin(k * 3.1 + 0.5);
           const lx = rp.x + rr * Math.cos(an), lz = rp.z + rr * Math.sin(an);
-          const st = MeshBuilder.CreateIcoSphere('SunpoolStone_' + k, { radius: sr, subdivisions: 2, flat: false }, scene);
-          st.scaling.set(1.25, 0.6, 1.0); st.rotation.y = an;
-          st.position.set(OX + lx, gAt(lx, lz) - 0.08 + sr * 0.6 * 0.55, OZ + lz);
+          const st = MeshBuilder.CreateSphere('SunpoolStone_' + k, { diameter: sr * 2.1, segments: 10 }, scene);
+          st.scaling.set(1.3, 0.46, 1.05); st.rotation.y = an;
+          st.position.set(OX + lx, gAt(lx, lz) - 0.06 + sr * 0.42, OZ + lz);
           stones.push(st);
         }
         const sm = Mesh.MergeMeshes(stones, true, true);
@@ -261,14 +261,15 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
       const grp = new TransformNode('SkyTemple', scene);
       const tm = new StandardMaterial('SkyTemple_mat', scene);
       tm.disableLighting = true; tm.fogEnabled = false; tm.emissiveColor = new Color3(st.color[0], st.color[1], st.color[2]); tm.alpha = st.alpha;
-      const body = MeshBuilder.CreateCylinder('SkyTemple_body', { diameterTop: st.size * 0.55, diameterBottom: st.size, height: st.size * 0.32, tessellation: 4 }, scene);
+      const sz = st.size * 1.18;
+      const body = MeshBuilder.CreateCylinder('SkyTemple_body', { diameterTop: sz * 0.55, diameterBottom: sz, height: sz * 0.34, tessellation: 4 }, scene);
       body.rotation.y = Math.PI / 4; body.parent = grp; body.material = tm;
-      const spire = MeshBuilder.CreateCylinder('SkyTemple_spire', { diameterTop: 0, diameterBottom: st.size * 0.42, height: st.size * 0.6, tessellation: 4 }, scene);
-      spire.rotation.y = Math.PI / 4; spire.position.y = st.size * 0.46; spire.parent = grp; spire.material = tm;
-      const isle = MeshBuilder.CreateCylinder('SkyTemple_isle', { diameterTop: st.size * 1.15, diameterBottom: st.size * 0.25, height: st.size * 0.3, tessellation: 7 }, scene);
-      isle.position.y = -st.size * 0.31; isle.parent = grp; isle.material = tm;
+      const spire = MeshBuilder.CreateCylinder('SkyTemple_spire', { diameterTop: 0, diameterBottom: sz * 0.44, height: sz * 0.72, tessellation: 4 }, scene);
+      spire.rotation.y = Math.PI / 4; spire.position.y = sz * 0.52; spire.parent = grp; spire.material = tm;
+      const isle = MeshBuilder.CreateCylinder('SkyTemple_isle', { diameterTop: sz * 1.18, diameterBottom: sz * 0.25, height: sz * 0.32, tessellation: 7 }, scene);
+      isle.position.y = -sz * 0.32; isle.parent = grp; isle.material = tm;
       for (const m of [body, spire, isle]) { m.isPickable = false; m.receiveShadows = false; }
-      grp.position.set(OX + st.x, st.y, OZ + st.z);
+      grp.position.set(OX + st.x, st.y + 18, OZ + st.z);
       grp.rotation.y = Math.atan2(-st.x, -st.z);
     }
     w.goal = { x: OX + L.goal.x, y: gAt(L.goal.x, L.goal.z) + (L.goal.up ?? 0), z: OZ + L.goal.z, r: L.goal.r };
@@ -373,10 +374,39 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
     // M4 perf: static, never cast or collide -> one mesh per material
     mergeStatic(laundryPost, 'LaundryRig_all', mPost);
     mergeStatic(laundrySheet, 'LaundrySheet_all', mSheet);
-    const post = MeshBuilder.CreateCylinder('HushLamp_Post', { diameter: 0.28, height: 3.6, tessellation: 8 }, scene);
-    post.position.set(OX + HUSH_LAMP[0], gAt(HUSH_LAMP[0], HUSH_LAMP[1]) + 1.8, OZ + HUSH_LAMP[1]); post.material = mPost;
-    const cage = MeshBuilder.CreateBox('HushLamp_Cage', { size: 0.55 }, scene);
-    cage.position.set(OX + HUSH_LAMP[0], gAt(HUSH_LAMP[0], HUSH_LAMP[1]) + 3.7, OZ + HUSH_LAMP[1]); cage.material = mPost;
+    {
+      const hx = OX + HUSH_LAMP[0], hz = OZ + HUSH_LAMP[1], hy = gAt(HUSH_LAMP[0], HUSH_LAMP[1]);
+      const mAsh = new StandardMaterial('HushLamp_Ash', scene);
+      mAsh.diffuseColor = new Color3(0.24, 0.24, 0.25); mAsh.emissiveColor = Color3.Black(); mAsh.specularColor = Color3.Black();
+      const mSoot = new StandardMaterial('HushLamp_Soot', scene);
+      mSoot.diffuseColor = new Color3(0.08, 0.08, 0.09); mSoot.emissiveColor = Color3.Black(); mSoot.specularColor = Color3.Black();
+      const mPlinth = new StandardMaterial('HushLamp_Plinth', scene);
+      mPlinth.diffuseColor = new Color3(0.50, 0.49, 0.47); mPlinth.emissiveColor = new Color3(0.06, 0.06, 0.06); mPlinth.specularColor = Color3.Black();
+      // Stepped octagonal weathered stone memorial plinth around post base
+      const pl1 = MeshBuilder.CreateCylinder('HushLamp_Plinth1', { diameter: 1.35, height: 0.16, tessellation: 8 }, scene);
+      pl1.position.set(hx, hy + 0.08, hz); pl1.material = mPlinth; pl1.isPickable = false; pl1.receiveShadows = true;
+      const pl2 = MeshBuilder.CreateCylinder('HushLamp_Plinth2', { diameter: 0.92, height: 0.18, tessellation: 8 }, scene);
+      pl2.position.set(hx, hy + 0.24, hz); pl2.material = mPlinth; pl2.isPickable = false; pl2.receiveShadows = true;
+      // Cold wrought-iron post + collars
+      const post = MeshBuilder.CreateCylinder('HushLamp_Post', { diameterBottom: 0.30, diameterTop: 0.20, height: 3.45, tessellation: 8 }, scene);
+      post.position.set(hx, hy + 1.85, hz); post.material = mPost; post.isPickable = false;
+      const pan = MeshBuilder.CreateCylinder('HushLamp_Pan', { diameterBottom: 0.34, diameterTop: 0.68, height: 0.16, tessellation: 6 }, scene);
+      pan.position.set(hx, hy + 3.55, hz); pan.material = mPost; pan.isPickable = false;
+      // Cold ash mound & blackened extinguished wick stub inside open lantern frame (strictly dark, zero glow)
+      const ash = MeshBuilder.CreateCylinder('HushLamp_AshMound', { diameterBottom: 0.42, diameterTop: 0.24, height: 0.10, tessellation: 8 }, scene);
+      ash.position.set(hx, hy + 3.66, hz); ash.material = mAsh; ash.isPickable = false;
+      const wick = MeshBuilder.CreateCylinder('HushLamp_Wick', { diameter: 0.06, height: 0.22, tessellation: 6 }, scene);
+      wick.position.set(hx, hy + 3.78, hz); wick.rotation.z = 0.22; wick.material = mSoot; wick.isPickable = false;
+      // 4 wrought-iron corner cage bars + dark soot-stained pyramid hood & finial
+      for (const [bx, bz] of [[-0.24, -0.24], [0.24, -0.24], [-0.24, 0.24], [0.24, 0.24]]) {
+        const bar = MeshBuilder.CreateBox('HushLamp_Bar', { width: 0.055, height: 0.62, depth: 0.055 }, scene);
+        bar.position.set(hx + bx, hy + 3.92, hz + bz); bar.material = mPost; bar.isPickable = false;
+      }
+      const hood = MeshBuilder.CreateCylinder('HushLamp_Hood', { diameterBottom: 0.82, diameterTop: 0.10, height: 0.42, tessellation: 4 }, scene);
+      hood.rotation.y = Math.PI / 4; hood.position.set(hx, hy + 4.42, hz); hood.material = mSoot; hood.isPickable = false;
+      const fin = MeshBuilder.CreateCylinder('HushLamp_Finial', { diameterBottom: 0.12, diameterTop: 0.02, height: 0.26, tessellation: 6 }, scene);
+      fin.position.set(hx, hy + 4.72, hz); fin.material = mPost; fin.isPickable = false;
+    }
     // creatures (silent, flavour only: not colliders, not in the solver)
     const crit: Record<'live' | 'dark', Mesh[]> = { live: [], dark: [] };
     villageCreatures(L.lamps).forEach((c, i) => {
@@ -422,7 +452,31 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
     // collider stood) straight across the cobble lane just behind the opened Pasture Gate. The meadow fence is now an explicit
     // open chain in the same winding: it starts and ends at the lane mouth (x = +-12 .. +-30 on z = 66) and never crosses it.
     // The spawn end uses a 1 cm dip so fenceChains sees no zMin edge and keeps the back fence as one open run.
-    buildL1Fence(K, w, [[-30, 66], [-12, 66], [-12, 56], [-10, 56], [-10, 34], [-12, 34], [-12, 0], [0, -0.01], [12, 0], [12, 34], [10, 34], [10, 56], [12, 56], [12, 66], [30, 66]], { OX, OZ }, gAt);
+    // Priority #2: Connect the north meadow fence directly to BOTH Pasture Gate stone pillars (z=62, x=+-2.35)
+    // and extend out to the valley slopes (x=+-30) with zero fence crossing the |x|<2.35 cobblestone opening.
+    buildL1Fence(K, w, [[-2.35, 62], [-12, 62], [-12, 56], [-10, 56], [-10, 34], [-12, 34], [-12, 0], [0, -0.01], [12, 0], [12, 34], [10, 34], [10, 56], [12, 56], [12, 62], [2.35, 62]], { OX, OZ }, gAt);
+    buildL1Fence(K, w, [[-30, 62], [-12, 62]], { OX, OZ }, gAt);
+    buildL1Fence(K, w, [[12, 62], [30, 62]], { OX, OZ }, gAt);
+    // Priority #1: Solid walkable wooden footbridge deck colliders (z=34.2..39.8, smooth step <= 0.14m) + solid stone side parapets
+    for (let i = 0; i < 6; i++) {
+      const za = 34.2 + (5.6 * i) / 6, zb = 34.2 + (5.6 * (i + 1)) / 6, zc = (za + zb) * 0.5;
+      const topY = footbridgeDeckY(zc, gAt);
+      K.colBox(OX, topY - 0.6, OZ + zc, 3.65, 0.6, (zb - za) + 0.08, 0, { occlude: false, surface: 'wood' });
+    }
+    for (const sx of [-2.05, 2.05]) {
+      const baseY = gAt(sx, 37) - 0.5;
+      const topY = footbridgeDeckY(37, gAt) + 1.05;
+      K.colBox(OX + sx, baseY, OZ + 37, 0.54, topY - baseY, 5.7, 0, { occlude: false, surface: 'stone' });
+    }
+    // Priority #2: Solid colliders for all ground gate flanking walls (so Foto cannot clip through gate flank walls)
+    for (const gf of GATE_FLANK_RUNS) {
+      for (const [xa, xb] of gf.segs) {
+        const xc = (xa + xb) * 0.5, len = xb - xa;
+        const gy = Math.min(gAt(xa, gf.z), gAt(xb, gf.z), gAt(xc, gf.z)) - 0.6;
+        const top = Math.max(gAt(xa, gf.z), gAt(xb, gf.z), gAt(xc, gf.z)) + 2.2;
+        K.colBox(OX + xc, gy, OZ + gf.z, len, top - gy, 0.64, 0, { occlude: false, surface: 'stone' });
+      }
+    }
     // Phase A: fences, hedges, bushes, trees, planks and rocks cast visible ground shadows (visual only: gameplay shade
     // comes from the occluder list, which is unchanged). Lamp rings stay shadow-free via the lamp no-shadow material plugin.
     if (K.addShadowCaster) for (const m of scene.meshes) {
@@ -587,8 +641,7 @@ function sculptVillageClouds(K: EngineKit, w: WorldInstance): void {
 const GROUNDISH = /ground|terrain|cobble|flag|lane|path|road|grass|meadow|turf|sunpool|water|sky|cloud|foto|lamp|glow|ring|halo|ripple|refl|hush|shadow|decal|lantern|window|seal/i;
 function villageShadowFill(K: EngineKit, w: WorldInstance, t: number): void {
   const s = K.scene, ww = w as any;
-  const hemi = s.getLightByName('hemi') as any;
-  if (hemi && hemi.groundColor) hemi.groundColor.set(0.34, 0.29, 0.22); // warm ground bounce reaches walls/undersides, never up-facing ground
+  /* hemi.groundColor is managed per-frame by villageShadowFloor(K, antiShade) */
   // gentle golden shimmer on the sunpool water (no light, so the 8-light cap holds)
   const sh = 0.5 + 0.5 * Math.sin(t * 1.7) * Math.sin(t * 0.63 + 1.1);
   for (const m of s.materials) if (/^Sunpool(Refl|Water|Glow)_mat_/.test(m.name)) { const sm = m as StandardMaterial; const base: Color3 = (sm as any)._spBase ??= sm.emissiveColor.clone(); const k = 0.9 + 0.22 * sh; sm.emissiveColor.set(Math.min(1.25, base.r * k * 1.04), Math.min(1.2, base.g * k * 0.95), Math.min(1, base.b * k * 0.72)); } // warm golden-amber water glow
@@ -608,7 +661,7 @@ function villageShadowFill(K: EngineKit, w: WorldInstance, t: number): void {
   }
   // floating shade gates (gameplay movers) read as hanging ivy curtains instead of bare mossy panels (visual only)
   if (!ww._gatesDressed) { ww._gatesDressed = true;
-    for (const gn of ['mover_canopyGate', 'mover_orchardGate']) {
+    for (const gn of ['mover_canopyGate']) {
       const g = s.getMeshByName(gn) as Mesh | null; if (!g || !g.getTotalVertices()) continue;
       g.computeWorldMatrix(true); const bi = g.getBoundingInfo().boundingBox, ex = bi.extendSize, sc = g.scaling;
       const hx = ex.x * Math.abs(sc.x), hy = ex.y * Math.abs(sc.y), hz = ex.z * Math.abs(sc.z), wide = hx >= hz;
@@ -658,15 +711,32 @@ function villageShadowFill(K: EngineKit, w: WorldInstance, t: number): void {
 // ---------------------------------------------------------------- Overhaul cycle 1: per-frame look-C upkeep
 // Shadow floor every frame (main.ts resets the hemi each frame before the world tick); the moving sails are dressed as soon as
 // the movers exist and the Level 1 puzzle kit gets its village skin once the GLBs have arrived and merged (checked ~2x/s).
+const WIN_DAY = new Color3(0.05, 0.06, 0.08);
+const WIN_DUSK = new Color3(1.15, 0.72, 0.26);
 function villageLookC(K: EngineKit, w: WorldInstance, t: number, force = false): void {
   const ww = w as any;
-  villageShadowFloor(K);
-  // wall clock, not the sim clock t: reading pauses (and the capture harness's forced pause) freeze t, which used to stop
-  // these retries before the late GLB puzzle kit had arrived, leaving the purple booths and white arches unskinned
+  const antiShade = w.v7 && w.v7.antiSun ? Math.max(0, Math.min(1, w.v7.antiSun.shade || 0)) : 0;
+  villageShadowFloor(K, antiShade);
+  // Warm amber cottage & Weaver's Row window glow during dusk/shade/Anti-Sun (zero per-frame allocations)
+  const dayLen = w.day || 160;
+  const fDay = ((t || 0) % (dayLen * 2)) / dayLen;
+  const duskAmt = Math.max(antiShade, fDay > 0.72 ? Math.min(1, (fDay - 0.72) / 0.2) : fDay < 0.08 ? Math.min(1, (0.08 - fDay) / 0.08) : 0);
+  for (const nm of ['VillageOH_glass', 'VillageArt_glassDark']) {
+    const gm = K.scene.getMaterialByName(nm) as StandardMaterial | null;
+    if (gm) Color3.LerpToRef(WIN_DAY, WIN_DUSK, duskAmt, gm.emissiveColor);
+  }
   const now = typeof performance !== 'undefined' ? performance.now() / 1000 : t;
   if (!force && ww._lookT !== undefined && now - ww._lookT < 0.5) return; ww._lookT = now;
-  if (!ww._sailsDressed && ww._sailTex) { if (dressMovingSails(K.scene, ww._sailTex[0], ww._sailTex[1]) > 0) { ww._sailsDressed = true; dressMovingSails(K.scene, ww._sailTex[0], ww._sailTex[1], ['mover_awningSouth', 'mover_awningNorth'], false); } }
-  if (ww._skin) reskinVillagePropKit(K.scene, ww._skin); // cheap: only swaps meshes still on their GLB PBR material
+  if (!ww._cloudsDressed) {
+    if (dressMovingClouds(K.scene, K) > 0) ww._cloudsDressed = true;
+  }
+  if (!ww._awningsDressed && ww._sailTex) {
+    if (dressMarketAwnings(K.scene, ww._sailTex[0]) > 0) ww._awningsDressed = true;
+  }
+  if (!ww._gateDoorsDressed && ww._sailTex) {
+    if (dressVillageGates(K.scene, ww._sailTex[1]) > 0) ww._gateDoorsDressed = true;
+  }
+  if (ww._skin) reskinVillagePropKit(K.scene, ww._skin);
 }
 // compile the skin shaders up front on a hidden stand-in, so the swap never compiles on a gameplay frame
 function prewarmSkins(scene: Scene, skin: Record<string, StandardMaterial>): void {
