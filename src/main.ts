@@ -3163,14 +3163,16 @@ const moveInput = () =>
 const restIsHeld = () => input.restHeld || !!keys.KeyE;
 
 const _fieldOcc: Occluder[] = [];
-const _fieldCloudsNow: { mx: number; my: number; mz: number; r: number }[] = [];
-const _fieldCloudsSoon: { mx: number; my: number; mz: number; r: number }[] = [];
+const _fieldCloudsNow: { mx: number; my: number; mz: number; r: number; box?: boolean; hw?: number; hd?: number; c?: number; s?: number }[] = [];
+const _fieldCloudsSoon: { mx: number; my: number; mz: number; r: number; box?: boolean; hw?: number; hd?: number; c?: number; s?: number }[] = [];
 
 function syncGroundShadeField(forceUpload = false): void {
   if (!v7EvilTint || !W.v7) return;
   const isBin = !!(W.def && W.def.suns && W.def.suns.binary);
   if (!isBin) return;
 
+  const isVillage = W.def?.id === 'village';
+  const villageFlag = isVillage ? 1 + clamp((scene as any)._villageAntiCurve || 0, 0, 1) : 0;
   const pose = W.v7.binaryPose;
   const parked = !!(W.v7.antiSun && W.v7.antiSun.parked);
   const isDay = clockT < DAY;
@@ -3187,10 +3189,11 @@ function syncGroundShadeField(forceUpload = false): void {
       pose.sweepDir[0],
       pose.sweepDir[1],
       pose.wFig8,
-      pose.wEcl
+      pose.wEcl,
+      villageFlag
     );
   } else {
-    v7EvilTint.setWave(ox, oz + 130, 0, 0, 0, -1, 0, 0, 0);
+    v7EvilTint.setWave(ox, oz + 130, 0, 0, 0, -1, 0, 0, 0, villageFlag);
   }
   v7EvilTint.setLamps(lamps, P.pos.x, P.pos.z);
 
@@ -3225,17 +3228,41 @@ function syncGroundShadeField(forceUpload = false): void {
 
   // Project live + future (+2.0 s) cloud shadow discs directly from moving clouds so cloud shadows
   // glide across the valley floor with exact per-elevation projection & 2-second motion previews!
+  // Level 2 village also projects its box-shaped moving clouds (millSailA/B, audioKind='cloud') analytically.
   _fieldCloudsNow.length = 0;
   _fieldCloudsSoon.length = 0;
   const ctxM = { day: DAY, night: NIGHT, cycle: CYCLE };
   const moversList = W.v7.movers || [];
   for (let i = 0; i < moversList.length; i++) {
     const m = moversList[i];
-    if (!m || m.kind !== 'cloud' || !m.enabled) continue;
-    const r = (m.r ?? 8.5) * 1.02;
-    _fieldCloudsNow.push({ mx: m.world[0], my: m.world[1] ?? 28, mz: m.world[2], r });
-    const fPose = evalMotion(m.motion, clockT + 2.0, W.sw, ctxM);
-    _fieldCloudsSoon.push({ mx: ox + fPose.p[0], my: fPose.p[1], mz: oz + fPose.p[2], r });
+    if (!m || !m.enabled) continue;
+    if (m.kind === 'cloud') {
+      const r = (m.r ?? 8.5) * 1.02;
+      _fieldCloudsNow.push({ mx: m.world[0], my: m.world[1] ?? 28, mz: m.world[2], r });
+      const fPose = evalMotion(m.motion, clockT + 2.0, W.sw, ctxM);
+      _fieldCloudsSoon.push({ mx: ox + fPose.p[0], my: fPose.p[1], mz: oz + fPose.p[2], r });
+    } else if (isVillage && m.kind === 'wall' && m.audioKind === 'cloud' && m.footprint === 'box') {
+      const my = (m.world[1] ?? 6.5) + (m.h ?? 0.4) * 0.5;
+      const hw = m.hw ?? 4.5;
+      const hd = m.hd ?? 1.6;
+      const c = m.curC ?? 1;
+      const s = m.curS ?? 0;
+      _fieldCloudsNow.push({ mx: m.world[0], my, mz: m.world[2], r: 0, box: true, hw, hd, c, s });
+      const lead = (m.telegraph && typeof m.telegraph === 'object' ? m.telegraph.lead : null) ?? 1.2;
+      const fPose = evalMotion(m.motion, clockT + lead, W.sw, ctxM);
+      const fYaw = (m.target?.yaw ?? 0) + (fPose.yaw ?? 0);
+      _fieldCloudsSoon.push({
+        mx: ox + fPose.p[0],
+        my: fPose.p[1] + (m.h ?? 0.4) * 0.5,
+        mz: oz + fPose.p[2],
+        r: 0,
+        box: true,
+        hw,
+        hd,
+        c: Math.cos(fYaw),
+        s: Math.sin(fYaw),
+      });
+    }
   }
 
   _fieldOccBuf = packOccluders(_fieldOcc, _fieldOccBuf);
@@ -3245,6 +3272,7 @@ function syncGroundShadeField(forceUpload = false): void {
   _gsUpK = smooth(0.04, 0.14, sunDir.y);
   _gsShDx = shDx;
   _gsShDz = shDz;
+  _gsIsVillage = isVillage;
   v7EvilTint.updateField(px, pz, sampleGroundShadeCell);
 }
 
@@ -3258,37 +3286,51 @@ let _gsPy = 0;
 let _gsUpK = 0;
 let _gsShDx = 0;
 let _gsShDz = 0;
+let _gsIsVillage = false;
+function sampleCloudList(
+  list: typeof _fieldCloudsNow,
+  wx: number,
+  wz: number,
+  gy: number
+): number {
+  let best = 0;
+  for (let k = 0; k < list.length; k++) {
+    const c = list[k];
+    const h = Math.max(0, c.my - gy);
+    const ax = wx - (c.mx + _gsShDx * h);
+    const az = wz - (c.mz + _gsShDz * h);
+    if (c.box) {
+      const bx = (c.c ?? 1) * ax - (c.s ?? 0) * az;
+      const bz = (c.s ?? 0) * ax + (c.c ?? 1) * az;
+      const dx = Math.abs(bx) - (c.hw ?? 4.5);
+      const dz = Math.abs(bz) - (c.hd ?? 1.6);
+      const ox = dx > 0 ? dx : 0;
+      const oz = dz > 0 ? dz : 0;
+      const sdf = Math.sqrt(ox * ox + oz * oz) + Math.min(Math.max(dx, dz), 0);
+      if (sdf < 1.15) {
+        const s = 1 - smooth(0.05, 1.15, sdf);
+        if (s > best) best = s;
+      }
+    } else {
+      const d = Math.sqrt(ax * ax + az * az);
+      const rEdge = _gsIsVillage ? c.r * 1.04 : c.r;
+      if (d < rEdge) {
+        const s = 1 - smooth(c.r * (_gsIsVillage ? 0.68 : 0.56), rEdge, d);
+        if (s > best) best = s;
+      }
+    }
+  }
+  return best;
+}
 function sampleGroundShadeCell(wx: number, wz: number, out: [number, number, number?]): void {
   const gy = _gsTer ? _gsTer.groundAt(wx, wz) : _gsPy;
   // Live real shadow from trees, bushes, rocks, walls, shutters, and clouds
   const tr = _fieldOccN ? transmitPacked(wx, gy + 0.35, wz, _fieldOccBuf, _fieldOccN) : 1;
   let objShade = 1 - tr * _gsUpK;
 
-  // Smooth soft-edged cloud shadow coverage (live + 2.0 s ahead, exact height above local terrain)
-  let cNow = 0;
-  for (let k = 0; k < _fieldCloudsNow.length; k++) {
-    const c = _fieldCloudsNow[k];
-    const h = Math.max(0, c.my - gy);
-    const ax = wx - (c.mx + _gsShDx * h);
-    const az = wz - (c.mz + _gsShDz * h);
-    const d = Math.sqrt(ax * ax + az * az);
-    if (d < c.r) {
-      const s = 1 - smooth(c.r * 0.56, c.r, d);
-      if (s > cNow) cNow = s;
-    }
-  }
-  let cSoon = 0;
-  for (let k = 0; k < _fieldCloudsSoon.length; k++) {
-    const c = _fieldCloudsSoon[k];
-    const h = Math.max(0, c.my - gy);
-    const ax = wx - (c.mx + _gsShDx * h);
-    const az = wz - (c.mz + _gsShDz * h);
-    const d = Math.sqrt(ax * ax + az * az);
-    if (d < c.r) {
-      const s = 1 - smooth(c.r * 0.56, c.r, d);
-      if (s > cSoon) cSoon = s;
-    }
-  }
+  // Smooth soft-edged cloud shadow coverage (live + future telegraph, exact height above local terrain)
+  const cNow = sampleCloudList(_fieldCloudsNow, wx, wz, gy);
+  const cSoon = sampleCloudList(_fieldCloudsSoon, wx, wz, gy);
   if (cNow > objShade) objShade = cNow;
   out[0] = objShade;
   out[1] = Math.max(cSoon, objShade);

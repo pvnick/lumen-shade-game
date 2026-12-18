@@ -929,4 +929,14 @@ html.touch body.lvl-village #sunDial { text-align: center; }
 #dialMarks .mkBg { display: none; }
 html.touch body.lvl-village #dialMarks .mkBg { display: inline; fill: rgba(12, 16, 30, 0.64); }
 html.touch body.lvl-village #dialMarks text { font-weight: 600; paint-order: stroke; stroke: rgba(10, 12, 24, 0.72); stroke-width: 1.4px; stroke-linejoin: round; }
+/* Mobile portrait village HUD: keep #goalCallout neatly below #clock/#evLine/#tMenu so it never collides with 'Moving shade approaching' */
+@media (orientation: portrait) {
+  html.touch body.lvl-village #goalCallout {
+    top: calc(114px + env(safe-area-inset-top));
+    left: 50%;
+    transform: translateX(-50%);
+    max-width: calc(100vw - 24px);
+    white-space: nowrap;
+  }
+}
 

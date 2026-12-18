@@ -43,22 +43,29 @@ export class TriplanarPlugin extends MaterialPluginBase {
           vec3 tw = pow(abs(normalW), vec3(4.0)); tw /= (tw.x + tw.y + tw.z + 1e-4);
           vec3 tc = texture2D(triTex, tp.zy).rgb * tw.x + texture2D(triTex, tp.xz).rgb * tw.y + texture2D(triTex, tp.xy).rgb * tw.z;
           tc = clamp((tc - 0.5) * triParams.w + 0.5, 0.0, 1.0);
-          tc = mix(vec3(dot(tc, vec3(0.3333))) * 0.15 + tc * 0.85, tc, 1.0 - smoothstep(0.03, 0.12, length(fwidth(tp))));
-          baseColor.rgb *= mix(vec3(1.0), tc * 1.6, triParams.z);
-          // relief from a blurrier mip (bias 2) so the screen-space derivative doesn't sparkle on fine albedo
-          vec3 hc = texture2D(triTex, tp.zy, 2.0).rgb * tw.x + texture2D(triTex, tp.xz, 2.0).rgb * tw.y + texture2D(triTex, tp.xy, 2.0).rgb * tw.z;
+          float fw = length(fwidth(tp));
+          tc = mix(vec3(dot(tc, vec3(0.3333))) * 0.12 + tc * 0.88, tc, 1.0 - smoothstep(0.025, 0.11, fw));
+          baseColor.rgb *= mix(vec3(1.0), tc * 1.44, triParams.z);
+          // relief from a blurrier mip (bias 2.2) with mobile-safe determinant & grazing clamp (zero black 2x2 quad speckles)
+          vec3 hc = texture2D(triTex, tp.zy, 2.2).rgb * tw.x + texture2D(triTex, tp.xz, 2.2).rgb * tw.y + texture2D(triTex, tp.xy, 2.2).rgb * tw.z;
           float th = dot(hc, vec3(0.3333));
           vec3 dpx = dFdx(vPositionW), dpy = dFdy(vPositionW);
-          float dhx = dFdx(th), dhy = dFdy(th);
+          float dhx = clamp(dFdx(th), -0.18, 0.18), dhy = clamp(dFdy(th), -0.18, 0.18);
           vec3 r1 = cross(dpy, normalW), r2 = cross(normalW, dpx);
           float det = dot(dpx, r1);
-          // surface gradient in world units: height = luminance * (bump * 3% of the tile size), clamped so no pixel flips
-          vec3 sg = sign(det) * (dhx * r1 + dhy * r2) / max(abs(det), 1e-10);
-          sg *= triParams.y * 0.03 / triParams.x;
-          // fade the relief out with distance so far tiles don't sparkle
-          sg *= 1.0 - smoothstep(0.02, 0.09, length(fwidth(tp)));
-          float sl = length(sg); if (sl > 0.8) sg *= 0.8 / sl;
-          if (sl == sl) normalW = normalize(normalW - sg);
+          float valid = step(1e-5, abs(det));
+          vec3 sg = valid * sign(det) * (dhx * r1 + dhy * r2) / max(abs(det), 1e-5);
+          sg *= triParams.y * 0.022 / max(triParams.x, 0.05);
+          // fade the relief out with distance and grazing angles so far/mobile tiles stay clean & speckle-free
+          vec3 viewDirW = normalize(vEyePosition.xyz - vPositionW);
+          float graze = smoothstep(0.12, 0.42, abs(dot(normalW, viewDirW)));
+          sg *= (1.0 - smoothstep(0.018, 0.075, fw)) * graze;
+          float sl = length(sg);
+          if (sl > 0.36) sg *= 0.36 / sl;
+          if (sl == sl && sl > 0.0001) {
+            vec3 nCand = normalize(normalW - sg);
+            if (dot(nCand, normalW) > 0.65) normalW = nCand;
+          }
         }
       `,
     };
