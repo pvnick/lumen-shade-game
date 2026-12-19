@@ -1,10 +1,10 @@
-// Level 2 ("The Hushed Village") — minimal template-driven loader sharing Level 1's theme, terrain, physics, and shading.
-// Level data lives in levels/village/ (level.json + heights.json + level.ts).
+// Level 2 ("The Hushed Village") — cohesive 4-act light-escort level on Level 1's shared template.
+// Level data lives in levels/village/ (level.json + heights.json + level.ts); escort mechanics in src/mechanics/escort.ts.
 
 import { VILLAGE, VILLAGE_LEVEL as L, VILLAGE_SPEC } from '../levels/village.js';
 import { buildGateBarriers, buildNav } from '../levels/nav.js';
 import type { EngineKit, LevelDef, Vec2Tuple, WorldInstance } from '../types/index.js';
-import { createPuzzleSystem, type PuzzleTrialSpec } from '../mechanics/puzzles.js';
+import { createVillageEscort } from '../mechanics/escort.js';
 import { L1_BIOME, L1_THEME } from './L1/first-light.world.js';
 import { buildL1Fence } from './L1/l1-fence.js';
 import {
@@ -27,7 +27,7 @@ function buildVillageTerrain() {
     maxSlopeDeg: t.maxSlopeDeg,
     stepHeight: t.stepHeight,
     triangulation: t.triangulation,
-    mesh: false, // built via shared terrain-gen.ts + evilTint in build() (mechanics/terrain.ts has no buildMesh)
+    mesh: false, // built via shared terrain-gen.ts + evilTint in build()
     surfaces: t.surfaces,
   };
 }
@@ -100,8 +100,9 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
     w._gateCues = [];
     for (const it of L.interactables || []) VILLAGE_SPEC.behaviours?.[it.behaviour]?.(K, w, it, OX, OZ, gAt);
 
-    const trials = structuredClone(L.trials).map(({ logic: _logic, ...t }) => t) as PuzzleTrialSpec[];
-    w.puzzles = createPuzzleSystem(K, w, [OX, OZ], gAt, trials);
+    const escort = createVillageEscort(K, w, [OX, OZ], gAt);
+    w.escort = escort;
+    w.sandbox = escort;
 
     const navCtx = { OX, OZ, gAt, ter: physTerrain };
     w._gateBarriers = buildGateBarriers(K, L.gates, L.gateBarrier, navCtx);
@@ -111,10 +112,10 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
   reset(w: WorldInstance) {
     w.sw = VILLAGE_LEVEL_DEF.swInit!(w);
     if (w._gateCues) w._gateCues.length = 0;
-    if (w.puzzles) w.puzzles.reset();
+    if (w.escort) w.escort.reset();
   },
   light(w: WorldInstance, _K: EngineKit, p) {
-    return w.puzzles ? w.puzzles.lightAt(p) : 0;
+    return w.escort ? w.escort.lightAt(p) : 0;
   },
   apply() {},
   tick(w: WorldInstance, K: EngineKit, dt: number, t: number, wallDt?: number) {
@@ -125,10 +126,10 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
         gb.box.y1 = isOpen ? -1e4 + 1 : gb.y1;
       }
     }
-    if (w.puzzles) {
+    if (w.escort) {
       const antiShade = w.mechanics && w.mechanics.antiSun ? w.mechanics.antiSun.shade : 0;
-      const isDay = t < (w.day || 160);
-      w.puzzles.tick(dt, K.animT || t || 0, K.sunExposure, antiShade, isDay);
+      const isDay = t < (w.day || 180);
+      w.escort.tick(dt, t, K.animT || t || 0, K.sunExposure, antiShade, isDay);
     }
     const cueDt = wallDt != null && wallDt > 0 ? wallDt : dt;
     if (w._gateCues && w._gateCues.length && cueDt > 0) {

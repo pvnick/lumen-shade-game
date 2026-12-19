@@ -296,6 +296,7 @@ export interface WorldInstance {
   surfaceAt?: (x: number, y: number, z: number) => string | null;
   mechanics?: any;
   sandbox?: any;
+  escort?: any;
   _groundedWorld?: any;
   _umbralWalls?: any[];
   artWallGeo?: any;

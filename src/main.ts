@@ -4395,6 +4395,8 @@ const gameApi: any = {
   },
   get sandbox() { return W.sandbox ? W.sandbox.getState() : null; },
   triggerSandboxStation: (id: string | number) => (W.sandbox ? W.sandbox.triggerStation(id) : false),
+  get escort() { return W.escort ? W.escort.getState() : null; },
+  triggerEscort: (id: string) => (W.escort ? W.escort.trigger(id) : false),
   babylon,
 };
 

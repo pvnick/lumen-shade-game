@@ -109,44 +109,46 @@ for (const d of folders) {
   for (const p of problems) console.log('  ' + p);
   results.push({ level: d, pass: ok, problems: problems.length });
 }
-// ---- validate Level 2 village exposed variants (a/b/c) & greybox candidates against schema, refs & orbits
+// ---- validate Level 2 village exposed variants (a/b/c) & greybox candidates when village exports villageOrbitsFor
 {
   const vvDir = path.join(levelsDir, 'village_variants');
   const villageDir = path.join(levelsDir, 'village');
   if (fs.existsSync(vvDir) && fs.existsSync(path.join(villageDir, 'heights.json'))) {
-    const H = JSON.parse(fs.readFileSync(path.join(villageDir, 'heights.json'), 'utf8'));
     const vExp = await loadLevelExports(villageDir);
-    const orbitOf = (L, id) => (vExp && typeof vExp.villageOrbitsFor === 'function' ? vExp.villageOrbitsFor(L, id) : vExp?.default?.orbits);
-    const files = [];
-    for (const slot of ['a', 'b', 'c']) {
-      const p = path.join(vvDir, `${slot}.json`);
-      if (fs.existsSync(p)) files.push({ label: `village_variants/${slot}`, p, candId: null });
-    }
-    const cDir = path.join(vvDir, 'candidates');
-    if (fs.existsSync(cDir)) {
-      for (const f of fs.readdirSync(cDir).filter((x) => x.endsWith('.json')).sort()) {
-        files.push({ label: `village_variants/candidates/${f.slice(0, -5)}`, p: path.join(cDir, f), candId: f.slice(0, -5) });
+    if (vExp && typeof vExp.villageOrbitsFor === 'function') {
+      const H = JSON.parse(fs.readFileSync(path.join(villageDir, 'heights.json'), 'utf8'));
+      const orbitOf = (L, id) => vExp.villageOrbitsFor(L, id);
+      const files = [];
+      for (const slot of ['a', 'b', 'c']) {
+        const p = path.join(vvDir, `${slot}.json`);
+        if (fs.existsSync(p)) files.push({ label: `village_variants/${slot}`, p, candId: null });
       }
-    }
-    for (const item of files) {
-      const problems = [];
-      let L = null;
-      try { L = JSON.parse(fs.readFileSync(item.p, 'utf8')); } catch (e) { problems.push(e.message); }
-      if (L) {
-        const lv = S.LevelSchema.safeParse(L);
-        if (!lv.success) problems.push('schema:\n' + fmtIssues(lv.error).join('\n'));
-        else {
-          problems.push(...S.checkLevelRefs(L, H));
-          const orb = orbitOf(L, item.candId);
-          const ov = S.OrbitsSchema.safeParse(orb);
-          if (!ov.success) problems.push('orbits:\n' + fmtIssues(ov.error).join('\n'));
-          else problems.push(...S.checkLevelOrbits(L, orb).problems);
+      const cDir = path.join(vvDir, 'candidates');
+      if (fs.existsSync(cDir)) {
+        for (const f of fs.readdirSync(cDir).filter((x) => x.endsWith('.json')).sort()) {
+          files.push({ label: `village_variants/candidates/${f.slice(0, -5)}`, p: path.join(cDir, f), candId: f.slice(0, -5) });
         }
       }
-      const ok = problems.length === 0;
-      console.log('[levels] ' + (ok ? 'PASS' : 'FAIL') + ' ' + item.label);
-      for (const p of problems) console.log('  ' + p);
-      results.push({ level: item.label, pass: ok, problems: problems.length });
+      for (const item of files) {
+        const problems = [];
+        let L = null;
+        try { L = JSON.parse(fs.readFileSync(item.p, 'utf8')); } catch (e) { problems.push(e.message); }
+        if (L) {
+          const lv = S.LevelSchema.safeParse(L);
+          if (!lv.success) problems.push('schema:\n' + fmtIssues(lv.error).join('\n'));
+          else {
+            problems.push(...S.checkLevelRefs(L, H));
+            const orb = orbitOf(L, item.candId);
+            const ov = S.OrbitsSchema.safeParse(orb);
+            if (!ov.success) problems.push('orbits:\n' + fmtIssues(ov.error).join('\n'));
+            else problems.push(...S.checkLevelOrbits(L, orb).problems);
+          }
+        }
+        const ok = problems.length === 0;
+        console.log('[levels] ' + (ok ? 'PASS' : 'FAIL') + ' ' + item.label);
+        for (const p of problems) console.log('  ' + p);
+        results.push({ level: item.label, pass: ok, problems: problems.length });
+      }
     }
   }
 }

@@ -1,88 +1,47 @@
 {
   "format": 1,
   "id": "village",
-  "name": "The Hushed Village · Shutter A1",
-  "sub": "shutter-a1 · Shutter & Mirror Courtyard",
-  "goalName": "Village Shrine",
-  "intro": "Slide the stone shutter clear, time the drifting cloud, and aim the Sun Mirror north.",
-  "outro": "The courtyard archway opens into warm light.",
-  "origin": [
-    41000,
-    0
-  ],
-  "day": 160,
+  "name": "The Hushed Village",
+  "sub": "Four Acts · Lantern, Reclamation, Bridge & Light Shrine",
+  "goalName": "Light Shrine",
+  "intro": "Carry the lantern down the hushed boulevard, clear each band of shade, and lead every stranded creature home to the Light Shrine.",
+  "outro": "Beneath the Great Tree, the hushed village gathers in warm light once more.",
+  "origin": [41000, 0],
+  "day": 180,
   "night": 40,
-  "startF": 0.08,
+  "startF": 0.25,
   "floorY": -12,
   "killY": -10,
   "theme": "first-light",
   "switches": [
-    {
-      "sw": 0,
-      "name": "Courtyard Shadow Shutter"
-    },
-    {
-      "sw": 1,
-      "name": "Solar Receptor (Exit Gate)"
-    }
+    { "sw": 0, "name": "Act 3 Gate Shutter" }
   ],
   "terrain": {
-    "origin": [
-      -8,
-      0
-    ],
-    "size": [
-      16,
-      76
-    ],
+    "origin": [-16, -6],
+    "size": [32, 264],
     "res": 2,
-    "nX": 9,
-    "nZ": 39,
+    "nX": 17,
+    "nZ": 133,
     "heights": "heights.json",
     "surface": "grass",
     "maxSlopeDeg": 50,
     "stepHeight": 0.35,
     "triangulation": "v00-v11",
-    "mesh": true,
+    "mesh": false,
     "surfaces": [
-      {
-        "rect": [
-          -2.2,
-          4,
-          2.2,
-          62
-        ],
-        "surface": "stone"
-      },
-      {
-        "rect": [
-          -6,
-          16,
-          6,
-          46
-        ],
-        "surface": "stone"
-      }
+      { "rect": [-3.4, -2, 3.4, 104], "surface": "stone" },
+      { "rect": [-7.5, 44, 7.5, 76], "surface": "stone" },
+      { "rect": [-3.4, 125, 3.4, 221], "surface": "stone" },
+      { "rect": [-7.5, 148, 7.5, 198], "surface": "stone" },
+      { "rect": [-7.5, 222, 7.5, 240], "surface": "stone" }
     ]
   },
   "bounds": {
     "walkable": [
-      [
-        -8,
-        0
-      ],
-      [
-        8,
-        0
-      ],
-      [
-        8,
-        68
-      ],
-      [
-        -8,
-        68
-      ]
+      [-13, -2],
+      [13, -2],
+      [13, 248],
+      [-13, 248]
     ],
     "lips": 0.4
   },
@@ -92,439 +51,152 @@
     "kind": "post",
     "name": "Entry Lamp",
     "face": 0,
-    "offset": [
-      0,
-      1.2
-    ]
+    "offset": [0, 1.2]
   },
   "lamps": [
-    {
-      "x": 4.8,
-      "z": 18,
-      "kind": "post",
-      "name": "Courtyard Lamp"
-    },
-    {
-      "x": 0,
-      "z": 62,
-      "kind": "shrine",
-      "name": "Village Shrine",
-      "goal": true
-    }
+    { "x": -4.2, "z": 18, "kind": "post", "name": "Plaza Post" },
+    { "x": 5.2, "z": 42, "kind": "post", "name": "Square Post" },
+    { "x": -5.5, "z": 96, "kind": "post", "name": "Riverside Post" },
+    { "x": -5.5, "z": 152, "kind": "post", "name": "Market Post" },
+    { "x": 5.2, "z": 184, "kind": "post", "name": "Gatehouse Post" },
+    { "x": 0, "z": 230, "kind": "shrine", "name": "Light Shrine", "goal": true }
   ],
   "goal": {
     "x": 0,
-    "z": 62,
-    "r": 2.6
+    "z": 230,
+    "r": 3.4
   },
   "colBoxes": [],
   "groundBoxes": [],
-  "walls": [
-    {
-      "id": "frame_pier_w",
-      "height": 4.2,
-      "thick": 0.9,
-      "color": 9340540,
-      "occlude": true,
-      "castShadow": true,
-      "segments": [
-        [
-          -3.2,
-          35.55,
-          -3.2,
-          36.45
-        ]
-      ]
-    },
-    {
-      "id": "frame_pier_e",
-      "height": 4.2,
-      "thick": 0.9,
-      "color": 9340540,
-      "occlude": true,
-      "castShadow": true,
-      "segments": [
-        [
-          3.2,
-          35.55,
-          3.2,
-          36.45
-        ]
-      ]
-    },
-    {
-      "id": "frame_lintel",
-      "y": 3.6,
-      "height": 0.6,
-      "thick": 0.9,
-      "color": 8024938,
-      "occlude": true,
-      "castShadow": true,
-      "segments": [
-        [
-          -3.65,
-          36,
-          3.65,
-          36
-        ]
-      ]
-    }
-  ],
+  "walls": [],
   "zones": [],
   "movers": [
     {
-      "id": "exitGate",
+      "id": "forestGate",
       "audioKind": "gate",
       "motion": {
         "type": "keys",
         "period": 1,
         "unit": "f",
         "mode": "clamp",
-        "trigger": {
-          "allSw": [
-            1
-          ],
-          "on": 1,
-          "rest": 0
-        },
+        "trigger": { "allSw": [0], "on": 1, "rest": 0 },
         "keys": [
-          {
-            "at": 0,
-            "p": [
-              0,
-              0,
-              50
-            ]
-          },
-          {
-            "at": 1,
-            "p": [
-              0,
-              -4.5,
-              50
-            ]
-          }
+          { "at": 0, "p": [0, 0, 198] },
+          { "at": 1, "p": [0, -4.2, 198] }
         ]
       },
       "target": {
         "kind": "wall",
-        "size": [
-          3.4,
-          3.2,
-          0.7
-        ],
+        "size": [7.0, 3.4, 0.55],
         "occlude": false,
         "color": 8158068
-      }
-    },
-    {
-      "id": "courtCloud",
-      "audioKind": "cloud",
-      "telegraph": {
-        "lead": 2.5
-      },
-      "motion": {
-        "type": "path",
-        "points": [
-          [
-            4.5,
-            29,
-            44
-          ],
-          [
-            -4.5,
-            29,
-            24
-          ]
-        ],
-        "period": 28,
-        "phase": 0.32,
-        "mode": "pingpong",
-        "ease": "smooth"
-      },
-      "target": {
-        "kind": "cloud",
-        "r": 5.4,
-        "sy": 0.35,
-        "t": 0.06,
-        "puffs": 5
       }
     }
   ],
   "navigation": {
-    "start": [
-      0,
-      5.2
-    ],
-    "goal": [
-      0,
-      62
-    ],
+    "start": [0, 5.2],
+    "goal": [0, 230],
     "anchors": [
+      { "name": "plaza_post", "at": [-4.2, 18] },
+      { "name": "square_post", "at": [5.2, 42] },
+      { "name": "beacon_spot", "at": [0, 68] },
+      { "name": "riverside_post", "at": [-5.5, 96] },
+      { "name": "bridge_s", "at": [0, 106] },
+      { "name": "bridge_n", "at": [0, 124] },
+      { "name": "market_post", "at": [-5.5, 152] },
+      { "name": "gatehouse_post", "at": [5.2, 184] },
       {
-        "name": "lamp_think",
-        "at": [
-          4.8,
-          18
-        ]
+        "name": "act3_lever",
+        "at": [-4.8, 194],
+        "act": { "sw": 0, "kind": "set", "v": 1, "label": "Open Act 3 Gate Shutter" }
       },
-      {
-        "name": "shutter_lever",
-        "at": [
-          -4.8,
-          22
-        ],
-        "act": {
-          "sw": 0,
-          "kind": "set",
-          "v": 1,
-          "label": "Open Courtyard Shutter"
-        }
-      },
-      {
-        "name": "sun_mirror",
-        "at": [
-          0,
-          29
-        ],
-        "act": {
-          "sw": 1,
-          "kind": "set",
-          "v": 1,
-          "label": "Aim Sun Mirror",
-          "needsSw": [
-            0
-          ],
-          "needsSun": true,
-          "dur": 1.2
-        }
-      },
-      {
-        "name": "gate_s",
-        "at": [
-          0,
-          48
-        ]
-      },
-      {
-        "name": "gate_n",
-        "at": [
-          0,
-          52
-        ]
-      }
+      { "name": "gate_s", "at": [0, 195] },
+      { "name": "gate_n", "at": [0, 201] }
     ],
     "lattice": {
-      "x": [
-        -6,
-        6
-      ],
-      "z": [
-        6,
-        62
-      ],
-      "step": 3,
+      "x": [-9, 9],
+      "z": [6, 236],
+      "step": 6,
       "inBoundsPad": 0.8,
-      "anchorClear": 2,
-      "link": 5.5,
-      "sampleStep": 0.5
+      "anchorClear": 2.0,
+      "link": 9.0,
+      "sampleStep": 0.8
     },
     "blockers": [
-      {
-        "from": [
-          -8,
-          50
-        ],
-        "to": [
-          8,
-          50
-        ],
-        "radius": 0.9,
-        "note": "exit gate line"
-      },
-      {
-        "from": [
-          -3.65,
-          36
-        ],
-        "to": [
-          -2.75,
-          36
-        ],
-        "radius": 0.65,
-        "note": "west stone pier"
-      },
-      {
-        "from": [
-          2.75,
-          36
-        ],
-        "to": [
-          3.65,
-          36
-        ],
-        "radius": 0.65,
-        "note": "east stone pier"
-      }
+      { "from": [-13, 198], "to": [13, 198], "radius": 0.9, "note": "act 3 forest gate line" }
     ],
     "jumps": [],
     "links": [
-      [
-        "start",
-        "lamp_think"
-      ],
-      [
-        "lamp_think",
-        "sun_mirror"
-      ],
-      [
-        "shutter_lever",
-        "sun_mirror"
-      ]
+      ["start", "plaza_post"],
+      ["plaza_post", "square_post"],
+      ["square_post", "beacon_spot"],
+      ["beacon_spot", "riverside_post"],
+      ["riverside_post", "bridge_s"],
+      ["bridge_s", "bridge_n"],
+      ["bridge_n", "market_post"],
+      ["market_post", "gatehouse_post"],
+      ["gatehouse_post", "act3_lever"],
+      ["act3_lever", "gate_s"],
+      ["gate_n", "goal"]
     ]
   },
   "gates": [
     {
-      "id": "exitGate",
-      "trial": "trial1_shutter_mirror",
-      "nav": [
-        "gate_s",
-        "gate_n"
-      ],
-      "solverNeeds": [
-        1
-      ],
-      "gameNeeds": [
-        1
-      ],
-      "barrier": {
-        "lz": 50,
-        "halfOpen": 1.7
-      }
+      "id": "forestGate",
+      "trial": "trial_act3_gate",
+      "nav": ["gate_s", "gate_n"],
+      "solverNeeds": [0],
+      "gameNeeds": [0],
+      "barrier": { "lz": 198, "halfOpen": 3.6 }
     }
   ],
   "gateBarrier": {
-    "halfWidth": 9,
+    "halfWidth": 14,
     "height": 14,
     "depth": 0.7
   },
   "interactables": [],
   "trials": [
     {
-      "id": "trial1_shutter_mirror",
+      "id": "trial_act3_gate",
       "trialNum": 1,
-      "name": "Shuttered Archway",
+      "name": "Act 3 Gate Shutter",
       "logic": {
-        "sets": [
-          0,
-          1
-        ],
-        "reads": [
-          0,
-          1
-        ],
-        "unlocks": "exitGate"
+        "sets": [0],
+        "reads": [0],
+        "unlocks": "forestGate"
       },
       "gate": {
-        "id": "exitGate",
+        "id": "forestGate",
         "trialNum": 1,
-        "name": "Courtyard Gate",
+        "name": "Forest Gate",
         "lx": 0,
-        "lz": 50,
-        "width": 3.4,
+        "lz": 198,
+        "width": 7.2,
         "orbs": [
-          {
-            "id": "exit_sun_orb",
-            "polarity": "sun",
-            "swIdx": 1
-          }
+          { "id": "forest_gate_orb", "polarity": "sun", "swIdx": 0 }
         ]
       },
       "shutters": [
         {
-          "id": "court_shutter",
-          "name": "Courtyard Shutter",
+          "id": "act3_shutter",
+          "name": "Act 3 Gate Shutter",
           "swIdx": 0,
           "lx": 0,
-          "lz": 36,
-          "w": 5.4,
-          "h": 3.55,
-          "d": 0.65,
-          "slideOffset": [
-            0,
-            -3.7,
-            0
-          ],
+          "lz": 198,
+          "w": 8.4,
+          "h": 3.8,
+          "d": 0.7,
+          "slideOffset": [0, -4.0, 0],
           "leverLx": -4.8,
-          "leverLz": 22,
-          "conduitPoints": [
-            [
-              -4.8,
-              22
-            ],
-            [
-              -4.8,
-              34.4
-            ],
-            [
-              -1.4,
-              34.4
-            ],
-            [
-              0,
-              35.6
-            ]
-          ]
-        }
-      ],
-      "receptors": [
-        {
-          "id": "sun_receptor",
-          "name": "Solar Receptor",
-          "polarity": "sun",
-          "lx": 0,
-          "lz": 43,
-          "swIdx": 1,
-          "hoodOpenDir": "-z",
-          "conduitPoints": [
-            [
-              0,
-              43
-            ],
-            [
-              0,
-              49.5
-            ]
-          ]
-        }
-      ],
-      "mirrors": [
-        {
-          "id": "sun_mirror",
-          "name": "Courtyard Sun Mirror",
-          "polarity": "sun",
-          "lx": 0,
-          "lz": 29,
-          "yawAngles": [
-            0.85,
-            0,
-            -0.85
-          ],
-          "initialIdx": 0,
-          "solutionIdx": 1,
-          "targetReceptorId": "sun_receptor",
-          "maxRange": 18,
-          "swIdx": 1
+          "leverLz": 194
         }
       ]
     }
   ],
   "art": {
     "models": {
-      "cloud": {
-        "node": "Cloud_Puff",
-        "cast": false
-      }
+      "cloud": { "node": "Cloud_Puff", "cast": false }
     },
     "walls": {},
     "zones": {},
@@ -541,85 +213,85 @@
       "color": 12069119,
       "intensity": 1,
       "effect": "drain",
-      "rate": 27,
+      "rate": 24,
       "threshold": 0.26,
-      "window": [
-        0,
-        1
-      ],
-      "telegraph": {
-        "lead": 2.75
-      }
+      "window": [0, 1],
+      "telegraph": { "lead": 2.75 }
     }
   },
   "marks": [
-    {
-      "f": 0.25,
-      "label": "Morning",
-      "color": "#ffe082",
-      "go": true
-    },
-    {
-      "f": 0.5,
-      "label": "Noon",
-      "color": "#a8f0c0",
-      "go": true
-    },
-    {
-      "f": 0.75,
-      "label": "Dusk",
-      "color": "#c4a8f0",
-      "go": false
-    }
+    { "f": 0.25, "label": "Morning", "color": "#ffe082", "go": true },
+    { "f": 0.5, "label": "Noon", "color": "#a8f0c0", "go": true },
+    { "f": 0.75, "label": "Dusk", "color": "#c4a8f0", "go": false }
   ],
   "rooms": [
-    {
-      "id": "shutter-a1_courtyard",
-      "rect": [
-        -8,
-        0,
-        8,
-        68
-      ],
-      "role": "courtyard",
-      "counterSunMode": "full"
-    }
+    { "id": "entry_plaza", "rect": [-13, -2, 13, 25], "role": "plaza", "counterSunMode": "faint" },
+    { "id": "town_square", "rect": [-13, 25, 13, 80], "role": "square", "counterSunMode": "smudge" },
+    { "id": "brook_crossing", "rect": [-13, 80, 13, 145], "role": "brook", "counterSunMode": "full" },
+    { "id": "market_lane", "rect": [-13, 145, 13, 205], "role": "market", "counterSunMode": "full" },
+    { "id": "shrine_terrace", "rect": [-13, 205, 13, 248], "role": "shrine", "counterSunMode": "faint" }
   ],
   "events": [],
   "triggers": [
     {
-      "id": "hint_shutter",
+      "id": "village_lantern_hint",
       "once": true,
-      "when": {
-        "zMin": 12
-      },
+      "when": { "zMin": 4 },
       "prompt": {
-        "title": "Shuttered Archway",
-        "body": "Pull the west lever to drop the shutter, then aim the Sun Mirror north when the cloud clears.",
-        "short": "Drop the shutter, then aim the Sun Mirror north.",
-        "at": [
-          -4.8,
-          22
-        ],
-        "demo": {
-          "kind": "use",
-          "from": [
-            0,
-            20
-          ]
-        },
+        "title": "The Hushed Village",
+        "body": "Pick up the lantern beside the Entry Lamp and guide the stranded creatures north toward the Great Tree.",
+        "short": "Pick up the lantern and guide the creatures north.",
+        "at": [1.6, 6.0],
+        "demo": { "kind": "use", "from": [0, 5.2] },
+        "tone": "info",
+        "dur": 6
+      }
+    },
+    {
+      "id": "village_act1_hint",
+      "once": true,
+      "when": { "zMin": 38 },
+      "prompt": {
+        "title": "Town Square Beacon",
+        "body": "Open the Act 1 Shadow Shutter and aim the Prism Mirror into the Reclamation Beacon to flood the square with safe light.",
+        "short": "Open the shutter and aim the mirror at the Reclamation Beacon.",
+        "at": [-6.2, 52],
+        "demo": { "kind": "use", "from": [0, 46] },
+        "tone": "info",
+        "dur": 6
+      }
+    },
+    {
+      "id": "village_act2_hint",
+      "once": true,
+      "when": { "zMin": 90 },
+      "prompt": {
+        "title": "Light-Solid Bridge",
+        "body": "Open the riverside shutter and aim the mirror into the bridge crystal so the Light-Solid Bridge solidifies in golden light.",
+        "short": "Open the shutter and aim the mirror into the bridge crystal.",
+        "at": [6.4, 99],
+        "demo": { "kind": "use", "from": [0, 96] },
+        "tone": "info",
+        "dur": 6
+      }
+    },
+    {
+      "id": "village_act3_hint",
+      "once": true,
+      "when": { "zMin": 154 },
+      "prompt": {
+        "title": "Market Lane & Forest Gate",
+        "body": "Push the Shade-Cart aside on its rails, gather Fern at the Gatehouse Post, and open the Act 3 Gate Shutter.",
+        "short": "Push the Shade-Cart aside and open the Gate Shutter.",
+        "at": [0, 168],
+        "demo": { "kind": "use", "from": [0, 160] },
         "tone": "info",
         "dur": 6
       }
     }
   ],
   "dressing": {
-    "spawn": {
-      "x": 0,
-      "y": 0,
-      "z": 5.2,
-      "face": 0
-    },
+    "spawn": { "x": 0, "y": 0, "z": 5.2, "face": 0 },
     "lamps": [],
     "acts": [],
     "walls": [],
