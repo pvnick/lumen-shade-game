@@ -632,6 +632,9 @@ export function createPrimitiveSandbox(
     const shortName = spec.name.length > 20 ? spec.name.slice(0, 19) + '…' : spec.name;
     ctx.fillText(shortName, 128, 142);
     tex.update();
+    // Counteract horizontal UV flip from rotateYVD(plaqueVD, Math.PI) on the +Z front face
+    tex.uScale = -1;
+    tex.uOffset = 1;
 
     const pMat = new StandardMaterial(`PlinthPlaqueMat_${spec.num}`, scene);
     pMat.diffuseTexture = tex;
