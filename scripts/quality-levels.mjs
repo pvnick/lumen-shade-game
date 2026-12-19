@@ -49,9 +49,12 @@ async function measureLevel(label, query) {
         },
       };
     });
-    console.error(`[quality-levels] ${label} done: solve=${data.timingsMs.solve}ms (ok=${data.solve.ok}), quality=${data.timingsMs.quality}ms (score=${data.quality.score})`);
+    const gb = data.quality.greedyBot;
+    console.error(`[quality-levels] ${label} done: solve=${data.timingsMs.solve}ms (ok=${data.solve.ok}), quality=${data.timingsMs.quality}ms (score=${data.quality.score}, greedyBot.solved=${gb?.solved} reason=${gb?.reason} steps=${gb?.steps} time=${gb?.time}s)`);
     assert.equal(errs.length, 0, `${label}: unexpected browser errors: ${errs.join(' | ')}`);
     assert.equal(data.solve.ok, true, `${label}: window.__game.solve(0) must return ok=true`);
+    assert.equal(data.quality.greedyBot?.solved, false, `${label}: greedyBot.solved must be false`);
+    assert.equal(data.quality.greedyBot?.pass, true, `${label}: greedyBot.pass must be true`);
     assert.equal(data.quality.pass, true, `${label}: window.__game.puzzleQuality(0) must pass`);
     return data;
   } finally {

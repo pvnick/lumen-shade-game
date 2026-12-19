@@ -1,12 +1,13 @@
 // Validate every level folder (levels/<name>/level.json + its heights file + optional variants.json) against
 // the Zod schema in src/levels/schema.ts and its cross-reference rules. Part of npm run verify.
 // Prints LEVELS_SUMMARY {...}; exit 0 only when every level is valid.
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import * as esbuild from 'esbuild';
-import { root } from './lib-browser.mjs';
+import { startServer, launch, root } from './lib-browser.mjs';
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lumen-levels-'));
 const outfile = path.join(tmp, 'schema.mjs');
@@ -188,9 +189,110 @@ const selftest = [];
   selftest.push({ name: 'PHYSICS_BASE movement == TUNE_DEFAULTS', ok: Ph.TUNE_MOVEMENT_KEYS.every((k) => Ph.PHYSICS_BASE.movement[k] === Ph.TUNE_DEFAULTS[k]) });
   const r1 = Ph.resolvePhysics(mod.physics);
   selftest.push({ name: 'Level 1 physics: base movement/thresholds/antiSun, own light', ok: JSON.stringify({ ...r1, light: undefined }) === JSON.stringify({ ...Ph.PHYSICS_BASE, light: undefined }) && r1.light.drainMul === 1.5 });
+  // greedy-bot gate selftests (bundled pure puzzle-quality module)
+  const pqOut = path.join(tmp, 'puzzle-quality.mjs');
+  await esbuild.build({
+    entryPoints: [path.join(root, 'src/core/puzzle-quality.ts')],
+    bundle: true, format: 'esm', platform: 'node', target: ['node20'], outfile: pqOut, logLevel: 'error',
+  });
+  const PQ = await import(pathToFileURL(pqOut).href);
+  const smartOk = {
+    ok: true, expansions: 20, ms: 5, t0: 0, f0: 0, samples: 40, tEnd: 12, minMeter: '25',
+    steps: [
+      { type: 'start', node: 'start', t: 0, f: 0, day: 1, m: 100, sw: '0', p: [0, 0, 0] },
+      { type: 'walk', node: 'goal', t: 12, f: 0.1, day: 1, m: 25, sw: '0', p: [0, 0, 30] },
+    ],
+  };
+  const toyGreedy = { ok: true, progressFrac: 1, endMeter: 100, minMeter: 90, durationSec: 12, steps: 4, endNode: 'goal', reason: 'goal', duckedCount: 0 };
+  const toyGate = PQ.greedyBotGate(toyGreedy);
+  const toyRep = PQ.buildPuzzleQualityReport({ smartResult: smartOk, greedyResult: toyGreedy, slackSec: 1.0 });
+  selftest.push({ name: 'greedy-bot gate rejects toy solved by greedy bot even when smart ok', ok: toyGate.solved === true && toyGate.pass === false && toyRep.greedyBot.solved === true && toyRep.pass === false });
+  const realGreedy = { ok: false, progressFrac: 0.25, endMeter: 0, minMeter: 0, durationSec: 6.5, steps: 2, endNode: 'gate_s', reason: 'gate-shut', duckedCount: 0 };
+  const realGate = PQ.greedyBotGate(realGreedy);
+  const realRep = PQ.buildPuzzleQualityReport({ smartResult: smartOk, greedyResult: realGreedy, slackSec: 1.0 });
+  selftest.push({ name: 'greedy-bot gate accepts puzzle when greedy fails and smart ok', ok: realGate.solved === false && realGate.pass === true && realRep.greedyBot.solved === false && realRep.pass === true });
 }
 for (const t of selftest) console.log('[levels] selftest ' + (t.ok ? 'PASS' : 'FAIL') + ' ' + t.name);
+
+// ---- greedy-bot hard gate on the real built game in headless Chromium
+const GREEDY_EXEMPT = {
+  primitives: 'primitive sandbox',
+  _template: 'format template',
+};
+const GREEDY_TARGETS = [
+  { level: 'first-light', label: 'first-light', query: '?capture&autoplay&q=low' },
+  { level: 'first-light', label: 'first-light/a', query: '?capture&autoplay&q=low&variant=a' },
+  { level: 'first-light', label: 'first-light/b', query: '?capture&autoplay&q=low&variant=b' },
+  { level: 'first-light', label: 'first-light/c', query: '?capture&autoplay&q=low&variant=c' },
+  { level: 'village', label: 'village', query: '?capture&autoplay&q=low&level=village' },
+  { level: 'village', label: 'village/a', query: '?capture&autoplay&q=low&level=village&variant=a' },
+  { level: 'village', label: 'village/b', query: '?capture&autoplay&q=low&level=village&variant=b' },
+  { level: 'village', label: 'village/c', query: '?capture&autoplay&q=low&level=village&variant=c' },
+  { level: 'primitives', label: 'primitives', query: '?capture&autoplay&q=low&level=primitives' },
+];
+
+execFileSync(process.execPath, [path.join(root, 'scripts/build.mjs')], { stdio: 'inherit' });
+const greedyResults = [];
+const profileDir = `/tmp/ch-prof-check-levels-${process.pid}`;
+const { srv, url } = await startServer();
+let browser;
+try {
+  browser = await launch('check-levels', { userDataDir: profileDir });
+  for (const target of GREEDY_TARGETS) {
+    const page = await browser.newPage();
+    const errs = [];
+    page.on('pageerror', (e) => errs.push('pageerror: ' + e.message));
+    page.on('console', (m) => { if (m.type() === 'error') errs.push('console: ' + m.text()); });
+    try {
+      await page.goto(url + target.query, { waitUntil: 'load', timeout: 120000 });
+      await page.waitForFunction('window.__game && window.__game.puzzleQuality', { timeout: 120000 });
+      const gb = await page.evaluate(() => {
+        const G = window.__game;
+        return G.puzzleQuality(G.world.id).greedyBot;
+      });
+      const exempt = GREEDY_EXEMPT[target.level];
+      const hasErrs = errs.length > 0;
+      const status = hasErrs ? 'FAIL' : exempt ? 'SKIP' : gb.solved ? 'FAIL' : 'PASS';
+      const ok = !hasErrs && (Boolean(exempt) || !gb.solved);
+      console.log(
+        `[levels] greedy-bot ${status} ${target.label} solved=${gb.solved} reason=${gb.reason} steps=${gb.steps} time=${gb.time}` +
+          (exempt && !hasErrs ? ` (${exempt})` : '') +
+          (hasErrs ? ` errors=${errs.join(' | ')}` : '')
+      );
+      greedyResults.push({
+        label: target.label,
+        level: target.level,
+        pass: ok,
+        ...(exempt ? { skipped: true, exempt } : {}),
+        solved: gb.solved,
+        reason: gb.reason,
+        steps: gb.steps,
+        time: gb.time,
+        errors: errs.length,
+      });
+    } finally {
+      await page.close();
+    }
+  }
+} finally {
+  if (browser) await browser.close();
+  srv.close();
+  fs.rmSync(profileDir, { recursive: true, force: true });
+}
+for (const d of folders) {
+  if (GREEDY_TARGETS.some((t) => t.level === d)) continue;
+  const exempt = GREEDY_EXEMPT[d];
+  if (exempt) {
+    console.log(`[levels] greedy-bot SKIP ${d} solved=false reason=exempt steps=0 time=0 (${exempt})`);
+    greedyResults.push({ label: d, level: d, pass: true, skipped: true, exempt, solved: false, reason: 'exempt', steps: 0, time: 0, errors: 0 });
+  } else {
+    console.log(`[levels] greedy-bot FAIL ${d} not covered by the greedy-bot gate (add it to GREEDY_TARGETS or GREEDY_EXEMPT)`);
+    greedyResults.push({ label: d, level: d, pass: false });
+  }
+}
+
 const selfOk = selftest.every((t) => t.ok);
-const pass = selfOk && folders.length > 0 && results.every((r) => r.pass);
-console.log('LEVELS_SUMMARY ' + JSON.stringify({ pass, levels: results, selftest: selftest.filter((t) => t.ok).length + '/' + selftest.length }));
+const greedyOk = greedyResults.every((r) => r.pass);
+const pass = selfOk && greedyOk && folders.length > 0 && results.every((r) => r.pass);
+console.log('LEVELS_SUMMARY ' + JSON.stringify({ pass, levels: results, greedy: greedyResults, selftest: selftest.filter((t) => t.ok).length + '/' + selftest.length }));
 process.exit(pass ? 0 : 1);

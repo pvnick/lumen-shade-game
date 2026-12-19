@@ -1,19 +1,9 @@
-// Pure puzzle-quality metrics and MAP-Elites finalist selector for Lumen.
+// Pure puzzle-quality metrics and greedy-bot gate for Lumen.
 // Zero Babylon/engine imports: runs identically in the browser bundle and directly in Node.
 
 import type { SolveResult, SolveStep } from './solver.js';
 
 // ------------------------------------------------------------------ Data shapes
-
-export type MechanicBehaviorTag =
-  | 'wait-shade'
-  | 'backtrack-switch'
-  | 'chain-shadows'
-  | 'eclipse-timing'
-  | 'sun-seal'
-  | 'shutter-or-awning'
-  | 'vertical-jump'
-  | 'direct-dash';
 
 export type TensionBand = 'toothless' | 'sweet-spot' | 'razor-thin' | 'unbeatable';
 
@@ -29,6 +19,16 @@ export interface GreedyFotoResult {
   reason: 'goal' | 'dark' | 'gate-shut' | 'stuck' | 'timeout';
   /** How many times Greedy ducked into an adjacent sunlit/lamp node when low on meter. */
   duckedCount: number;
+}
+
+export interface GreedyBotGate {
+  /** true when the dumb greedy bot reached the goal on its first try -> the blueprint is a basic toy. */
+  solved: boolean;
+  /** !solved */
+  pass: boolean;
+  reason: GreedyFotoResult['reason'];
+  steps: number;
+  time: number; // durationSec
 }
 
 export interface AhaGapMetric {
@@ -64,12 +64,6 @@ export interface TensionMarginMetric {
   /** 0..1: peaks for 15-35% min glow with >= 0.5 s slack; penalizes toothless & razor-thin. */
   score: number;
   probes: TimingProbe[];
-}
-
-export interface MapElitesFeature {
-  tags: MechanicBehaviorTag[];
-  /** Canonical sorted tag string (e.g. "backtrack-switch+wait-shade"). */
-  bucketKey: string;
 }
 
 export interface SmartPathSummary {
@@ -109,53 +103,12 @@ export interface PuzzleQualityReport {
   pass: boolean;
   score: number;
   weights: QualityScoreWeights;
+  greedyBot: GreedyBotGate;
   aha: AhaGapMetric;
   insight: InsightVsTediumMetric;
   tension: TensionMarginMetric;
-  elites: MapElitesFeature;
   greedy: GreedyFotoResult;
   smart: SmartPathSummary;
-}
-
-export interface QualityObjectives {
-  ahaGap: number;
-  insightVsTedium: number;
-  tensionMargin: number;
-}
-
-export type MapElitesFinalistSource = 'bucket' | 'pareto-fill' | 'fallback';
-
-export interface MapElitesCandidate<T = unknown> {
-  id: string;
-  pass: boolean;
-  score: number;
-  tags: readonly MechanicBehaviorTag[];
-  bucketKey?: string;
-  /** Optional 3-objective vector (all maximized); falls back to metrics or score. */
-  ahaGap?: number;
-  insightVsTedium?: number;
-  tensionMargin?: number;
-  metrics?: QualityObjectives | Pick<PuzzleQualityReport, 'aha' | 'insight' | 'tension'>;
-  payload?: T;
-}
-
-export interface MapElitesFinalist<T = unknown> {
-  variant: string;
-  id: string;
-  score: number;
-  bucketKey: string;
-  tags: MechanicBehaviorTag[];
-  bucketSize: number;
-  source: MapElitesFinalistSource;
-  objectives: QualityObjectives;
-  payload?: T;
-}
-
-export interface MapElitesSelection<T = unknown> {
-  finalists: MapElitesFinalist<T>[];
-  totalCandidates: number;
-  passingCandidates: number;
-  distinctBuckets: number;
 }
 
 // ------------------------------------------------------------------ Pure greedy bot adapter
@@ -510,6 +463,17 @@ export function runGreedyPolicy(sim: GreedySimAdapter): GreedyFotoResult {
   };
 }
 
+export function greedyBotGate(greedy: GreedyFotoResult): GreedyBotGate {
+  const solved = !!greedy.ok;
+  return {
+    solved,
+    pass: !solved,
+    reason: greedy.reason,
+    steps: greedy.steps,
+    time: greedy.durationSec,
+  };
+}
+
 export function computeAhaGap(greedyOk: boolean, smartOk: boolean, greedyProgressFrac: number): AhaGapMetric {
   const prog = round3(clamp01(greedyProgressFrac));
   let ahaGap = 0;
@@ -714,397 +678,6 @@ export function probeTimingSlack(
   return { slackSec: round2(a), probes };
 }
 
-// ------------------------------------------------------------------ Metric 4: Behavior tags & MAP-Elites
-
-const ECLIPSE_RE = /eclipse|\becl\b|_ecl_|conjunction/i;
-const SUN_SEAL_RE = /\bseal\b|sun[-_\s]?seal/i;
-const SHUTTER_AWNING_RE = /shutter|awning|cleat|rope/i;
-
-export function extractBehaviorTags(steps: readonly SolveStep[] | undefined): MechanicBehaviorTag[] {
-  if (!steps || steps.length === 0) return [];
-  const tags = new Set<MechanicBehaviorTag>();
-
-  let waitCount = 0;
-  let actCount = 0;
-  const swStates = new Set<string>();
-  const moveNodes: { node: string; p: [number, number, number] }[] = [];
-  const visitedMoveNodes = new Set<string>();
-  let revisitedNode = false;
-  let reversedAfterAct = false;
-  let prevMoveVec: [number, number] | null = null;
-  let justActed = false;
-
-  // Track drain-then-recover cycles for 'chain-shadows'.
-  let peakM = steps[0].m;
-  let dipped = false;
-  let dipCycles = 0;
-  let prevDay = steps[0].day;
-  let prevF = steps[0].f;
-
-  for (let i = 0; i < steps.length; i++) {
-    const s = steps[i];
-    const prev = i > 0 ? steps[i - 1] : null;
-    if (s.sw !== undefined) swStates.add(s.sw);
-
-    const text = `${s.node || ''} ${s.label || ''} ${s.gate || ''}`;
-    if (ECLIPSE_RE.test(text) || s.f >= 0.72 || s.day > prevDay || (i > 0 && s.f < prevF - 0.3)) {
-      tags.add('eclipse-timing');
-    }
-    if (SUN_SEAL_RE.test(text)) {
-      tags.add('sun-seal');
-    }
-    if (SHUTTER_AWNING_RE.test(text)) {
-      tags.add('shutter-or-awning');
-    }
-
-    if (s.type === 'wait') {
-      waitCount++;
-      tags.add('wait-shade');
-      if (s.f >= 0.65) tags.add('eclipse-timing');
-    } else if (s.type === 'act') {
-      actCount++;
-      justActed = true;
-    } else {
-      // start or movement step (walk / jump / climb / drop)
-      if (s.type === 'jump' || s.type === 'climb' || s.type === 'drop') {
-        tags.add('vertical-jump');
-      } else if (prev && Math.abs(s.p[1] - prev.p[1]) >= 1.2) {
-        tags.add('vertical-jump');
-      }
-
-      if (visitedMoveNodes.has(s.node)) {
-        revisitedNode = true;
-      } else {
-        visitedMoveNodes.add(s.node);
-      }
-
-      if (moveNodes.length > 0) {
-        const lastP = moveNodes[moveNodes.length - 1].p;
-        const dx = s.p[0] - lastP[0];
-        const dz = s.p[2] - lastP[2];
-        const len = Math.hypot(dx, dz);
-        if (len > 0.25) {
-          const curVec: [number, number] = [dx / len, dz / len];
-          if (justActed && prevMoveVec) {
-            const dot = curVec[0] * prevMoveVec[0] + curVec[1] * prevMoveVec[1];
-            if (dot < -0.25) reversedAfterAct = true;
-          }
-          prevMoveVec = curVec;
-          justActed = false;
-        }
-      }
-      moveNodes.push({ node: s.node, p: s.p });
-    }
-
-    // Drain -> recovery cycle tracking (distinct shadow crossings separated by light recovery).
-    if (s.m > peakM) {
-      if (dipped && s.m >= peakM - 5) {
-        // Recovered back toward peak after dipping.
-        dipCycles++;
-        dipped = false;
-      }
-      peakM = s.m;
-    } else if (!dipped && (peakM - s.m >= 15 || s.m <= 75)) {
-      dipped = true;
-    } else if (dipped && prev && s.m - prev.m >= 15) {
-      dipCycles++;
-      dipped = false;
-      peakM = s.m;
-    }
-
-    prevDay = s.day;
-    prevF = s.f;
-  }
-  if (dipped && dipCycles >= 1) {
-    // Final shaded crossing after an earlier recover counts as a second chained crossing.
-    dipCycles++;
-  }
-  if (dipCycles >= 2) {
-    tags.add('chain-shadows');
-  }
-
-  const swChanged = swStates.size > 1 || actCount > 0;
-  if (swChanged && (revisitedNode || reversedAfterAct)) {
-    tags.add('backtrack-switch');
-  }
-
-  if ((waitCount === 0 && !swChanged && !revisitedNode) || tags.size === 0) {
-    tags.add('direct-dash');
-  }
-
-  return sortTags(Array.from(tags));
-}
-
-export function sortTags(tags: readonly MechanicBehaviorTag[]): MechanicBehaviorTag[] {
-  return Array.from(new Set(tags)).sort();
-}
-
-export function canonicalBucketKey(tags: readonly MechanicBehaviorTag[]): string {
-  const sorted = sortTags(tags);
-  return sorted.length > 0 ? sorted.join('+') : 'none';
-}
-
-function strictlyDominates(a: QualityObjectives, b: QualityObjectives): boolean {
-  return (
-    a.ahaGap >= b.ahaGap &&
-    a.insightVsTedium >= b.insightVsTedium &&
-    a.tensionMargin >= b.tensionMargin &&
-    (a.ahaGap > b.ahaGap ||
-      a.insightVsTedium > b.insightVsTedium ||
-      a.tensionMargin > b.tensionMargin)
-  );
-}
-
-/**
- * Pure non-dominated Pareto frontier over (ahaGap, insightVsTedium, tensionMargin), all maximized.
- * Drops points strictly dominated by any other point; keeps ties (identical objective vectors).
- * Preserves input order deterministically.
- */
-export function paretoFrontier<P extends QualityObjectives>(points: readonly P[]): P[] {
-  const out: P[] = [];
-  for (let i = 0; i < points.length; i++) {
-    const p = points[i];
-    let dominated = false;
-    for (let j = 0; j < points.length; j++) {
-      if (i === j) continue;
-      if (strictlyDominates(points[j], p)) {
-        dominated = true;
-        break;
-      }
-    }
-    if (!dominated) out.push(p);
-  }
-  return out;
-}
-
-function resolveCandidateObjectives(c: MapElitesCandidate<unknown>): QualityObjectives {
-  const m = c.metrics;
-  const fromMetrics: Partial<QualityObjectives> | undefined = m
-    ? 'ahaGap' in m
-      ? m
-      : {
-          ahaGap: m.aha.ahaGap,
-          insightVsTedium: m.insight.score,
-          tensionMargin: m.tension.score,
-        }
-    : undefined;
-  return {
-    ahaGap: c.ahaGap ?? fromMetrics?.ahaGap ?? c.score,
-    insightVsTedium: c.insightVsTedium ?? fromMetrics?.insightVsTedium ?? c.score,
-    tensionMargin: c.tensionMargin ?? fromMetrics?.tensionMargin ?? c.score,
-  };
-}
-
-interface ObjectiveBounds {
-  minAha: number;
-  spanAha: number;
-  minInsight: number;
-  spanInsight: number;
-  minTension: number;
-  spanTension: number;
-}
-
-function computeObjectiveBounds(points: readonly QualityObjectives[]): ObjectiveBounds {
-  if (points.length === 0) {
-    return { minAha: 0, spanAha: 0, minInsight: 0, spanInsight: 0, minTension: 0, spanTension: 0 };
-  }
-  let minAha = Infinity;
-  let maxAha = -Infinity;
-  let minInsight = Infinity;
-  let maxInsight = -Infinity;
-  let minTension = Infinity;
-  let maxTension = -Infinity;
-  for (const p of points) {
-    if (p.ahaGap < minAha) minAha = p.ahaGap;
-    if (p.ahaGap > maxAha) maxAha = p.ahaGap;
-    if (p.insightVsTedium < minInsight) minInsight = p.insightVsTedium;
-    if (p.insightVsTedium > maxInsight) maxInsight = p.insightVsTedium;
-    if (p.tensionMargin < minTension) minTension = p.tensionMargin;
-    if (p.tensionMargin > maxTension) maxTension = p.tensionMargin;
-  }
-  return {
-    minAha,
-    spanAha: maxAha - minAha,
-    minInsight,
-    spanInsight: maxInsight - minInsight,
-    minTension,
-    spanTension: maxTension - minTension,
-  };
-}
-
-function normalizedObjectiveDistance(
-  a: QualityObjectives,
-  b: QualityObjectives,
-  bounds: ObjectiveBounds
-): number {
-  const da = bounds.spanAha > 0 ? (a.ahaGap - b.ahaGap) / bounds.spanAha : 0;
-  const di = bounds.spanInsight > 0 ? (a.insightVsTedium - b.insightVsTedium) / bounds.spanInsight : 0;
-  const dt = bounds.spanTension > 0 ? (a.tensionMargin - b.tensionMargin) / bounds.spanTension : 0;
-  return Math.hypot(da, di, dt);
-}
-
-export function selectMapElitesFinalists<T = unknown>(
-  candidates: readonly MapElitesCandidate<T>[],
-  k = 3
-): MapElitesSelection<T> {
-  const targetK = Math.max(0, k);
-  const passing = candidates.filter((c) => c.pass);
-
-  interface Wrapped extends QualityObjectives {
-    candidate: MapElitesCandidate<T>;
-    index: number;
-    bucketKey: string;
-    tags: MechanicBehaviorTag[];
-  }
-
-  const wrapped: Wrapped[] = passing.map((candidate, index) => {
-    const tags = sortTags(candidate.tags);
-    const bucketKey = candidate.bucketKey ?? canonicalBucketKey(tags);
-    const obj = resolveCandidateObjectives(candidate);
-    return {
-      candidate,
-      index,
-      bucketKey,
-      tags,
-      ahaGap: obj.ahaGap,
-      insightVsTedium: obj.insightVsTedium,
-      tensionMargin: obj.tensionMargin,
-    };
-  });
-
-  const buckets = new Map<string, Wrapped[]>();
-  for (const w of wrapped) {
-    const list = buckets.get(w.bucketKey);
-    if (list) list.push(w);
-    else buckets.set(w.bucketKey, [w]);
-  }
-
-  // Within each bucket, drop strictly dominated candidates via Pareto frontier first,
-  // then pick the best frontier elite by combined score (deterministic id/index tie-break).
-  const bucketElites: { bucketKey: string; elite: Wrapped; count: number }[] = [];
-  for (const [bucketKey, members] of buckets.entries()) {
-    const frontier = paretoFrontier(members);
-    let elite = frontier[0];
-    for (let i = 1; i < frontier.length; i++) {
-      const cur = frontier[i];
-      if (
-        cur.candidate.score > elite.candidate.score ||
-        (cur.candidate.score === elite.candidate.score &&
-          (cur.candidate.id < elite.candidate.id ||
-            (cur.candidate.id === elite.candidate.id && cur.index < elite.index)))
-      ) {
-        elite = cur;
-      }
-    }
-    bucketElites.push({ bucketKey, elite, count: members.length });
-  }
-
-  bucketElites.sort((a, b) => {
-    const scoreDiff = b.elite.candidate.score - a.elite.candidate.score;
-    if (scoreDiff !== 0) return scoreDiff;
-    if (a.bucketKey !== b.bucketKey) return a.bucketKey < b.bucketKey ? -1 : 1;
-    if (a.elite.candidate.id !== b.elite.candidate.id) {
-      return a.elite.candidate.id < b.elite.candidate.id ? -1 : 1;
-    }
-    return a.elite.index - b.elite.index;
-  });
-
-  const selected: { item: Wrapped; source: MapElitesFinalistSource }[] = [];
-  const selectedIndices = new Set<number>();
-  const selectedIds = new Set<string>();
-
-  const take = (item: Wrapped, source: MapElitesFinalistSource) => {
-    selected.push({ item, source });
-    selectedIndices.add(item.index);
-    selectedIds.add(item.candidate.id);
-  };
-
-  // Phase 1: distinct bucket elites ranked by score.
-  for (const entry of bucketElites) {
-    if (selected.length >= targetK) break;
-    if (selectedIndices.has(entry.elite.index) || selectedIds.has(entry.elite.candidate.id)) continue;
-    take(entry.elite, 'bucket');
-  }
-
-  // Greedy farthest-point spread fill in normalized 3D objective space.
-  const fillBySpread = (
-    pool: readonly Wrapped[],
-    boundsPool: readonly QualityObjectives[],
-    source: MapElitesFinalistSource
-  ) => {
-    const bounds = computeObjectiveBounds(boundsPool);
-    while (selected.length < targetK) {
-      let best: Wrapped | null = null;
-      let bestMinDist = -1;
-      for (const cand of pool) {
-        if (selectedIndices.has(cand.index) || selectedIds.has(cand.candidate.id)) continue;
-        let minDist = Infinity;
-        for (const s of selected) {
-          const d = normalizedObjectiveDistance(cand, s.item, bounds);
-          if (d < minDist) minDist = d;
-        }
-        if (best === null) {
-          best = cand;
-          bestMinDist = minDist;
-        } else {
-          const distDiff = minDist - bestMinDist;
-          if (distDiff > 1e-12) {
-            best = cand;
-            bestMinDist = minDist;
-          } else if (Math.abs(distDiff) <= 1e-12) {
-            const scoreDiff = cand.candidate.score - best.candidate.score;
-            if (
-              scoreDiff > 0 ||
-              (scoreDiff === 0 &&
-                (cand.candidate.id < best.candidate.id ||
-                  (cand.candidate.id === best.candidate.id && cand.index < best.index)))
-            ) {
-              best = cand;
-              bestMinDist = minDist;
-            }
-          }
-        }
-      }
-      if (!best) break;
-      take(best, source);
-    }
-  };
-
-  // Phase 2: if fewer than k distinct buckets exist, fill from the global Pareto frontier.
-  if (selected.length < targetK && wrapped.length > 0) {
-    const globalFrontier = paretoFrontier(wrapped);
-    fillBySpread(globalFrontier, globalFrontier, 'pareto-fill');
-  }
-
-  // Phase 3: if the frontier runs out, fall back to remaining passing candidates by the same spread rule.
-  if (selected.length < targetK && wrapped.length > 0) {
-    fillBySpread(wrapped, wrapped, 'fallback');
-  }
-
-  const finalists: MapElitesFinalist<T>[] = selected.map(({ item, source }, idx) => ({
-    variant: String.fromCharCode(97 + idx), // 'a', 'b', 'c', ...
-    id: item.candidate.id,
-    score: round3(item.candidate.score),
-    bucketKey: item.bucketKey,
-    tags: item.tags,
-    bucketSize: buckets.get(item.bucketKey)?.length ?? 1,
-    source,
-    objectives: {
-      ahaGap: item.ahaGap,
-      insightVsTedium: item.insightVsTedium,
-      tensionMargin: item.tensionMargin,
-    },
-    ...(item.candidate.payload !== undefined ? { payload: item.candidate.payload } : {}),
-  }));
-
-  return {
-    finalists,
-    totalCandidates: candidates.length,
-    passingCandidates: passing.length,
-    distinctBuckets: buckets.size,
-  };
-}
-
 // ------------------------------------------------------------------ Combined quality report builder
 
 export function buildPuzzleQualityReport(params: {
@@ -1123,6 +696,7 @@ export function buildPuzzleQualityReport(params: {
       ? round2(Math.min(smart.minMeter, params.replayMinMeter))
       : smart.minMeter;
 
+  const greedyBot = greedyBotGate(params.greedyResult);
   const aha = computeAhaGap(params.greedyResult.ok, smart.ok, params.greedyResult.progressFrac);
   const insight = scoreInsightVsTedium({
     smartOk: smart.ok,
@@ -1134,13 +708,8 @@ export function buildPuzzleQualityReport(params: {
     waitCount: smart.waitCount,
   });
   const tension = scoreTensionMargin(smart.ok, effectiveMinMeter, params.slackSec, params.probes || []);
-  const tags = smart.ok ? extractBehaviorTags(params.smartResult.steps) : [];
-  const elites: MapElitesFeature = {
-    tags,
-    bucketKey: canonicalBucketKey(tags),
-  };
 
-  const pass = smart.ok;
+  const pass = smart.ok && greedyBot.pass;
   const score = pass
     ? round3(
         clamp01(
@@ -1155,10 +724,10 @@ export function buildPuzzleQualityReport(params: {
     pass,
     score,
     weights,
+    greedyBot,
     aha,
     insight,
     tension,
-    elites,
     greedy: params.greedyResult,
     smart: { ...smart, minMeter: effectiveMinMeter },
   };

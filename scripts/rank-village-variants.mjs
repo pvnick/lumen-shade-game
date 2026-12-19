@@ -1,17 +1,16 @@
-// Automated solver + Bitter-Lesson quality ranking pipeline for Level 2 ("The Hushed Village") greybox candidates.
+// Automated solver + quality ranking pipeline for Level 2 ("The Hushed Village") greybox candidates.
 // 1. Runs scripts/gen-village-greybox.mjs and builds the preview bundle.
 // 2. Evaluates all 6 candidates in headless Chromium:
 //      - window.__game.solve(li)               (Beatable)
 //      - window.__game.naive(li) + noWait/noAct (RushingFails)
 //      - window.__game.reach(li, checkpoints)   (NoSoftlocks: 0 softlocks)
-//      - window.__game.puzzleQuality(li, { solveResult }) (4 Bitter-Lesson quality metrics)
-// 3. Selects top 3 finalists across distinct mechanic buckets via selectMapElitesFinalists (src/core/puzzle-quality.ts).
+//      - window.__game.puzzleQuality(li, { solveResult }) (puzzle quality metrics + greedy-bot gate)
+// 3. Selects the top 3 passing candidates by quality score (desc, tie-break by id asc).
 // 4. Writes levels/village_variants/{a,b,c}.json, levels/village/level.json (#1 winner), and ranking.json.
 // 5. Rebuilds preview bundle and verifies ?level=village&variant=a|b|c load cleanly with zero errors.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import * as esbuild from 'esbuild';
 import { startServer, launch, root } from './lib-browser.mjs';
 
 const CANDIDATE_IDS = [
@@ -35,20 +34,6 @@ const BUCKET_OF = {
 const VILLAGE_DIR = path.join(root, 'levels', 'village');
 const VARIANTS_DIR = path.join(root, 'levels', 'village_variants');
 const CAND_DIR = path.join(VARIANTS_DIR, 'candidates');
-
-// Import selectMapElitesFinalists cleanly from src/core/puzzle-quality.ts (zero Babylon deps)
-const pqBuilt = await esbuild.build({
-  entryPoints: [path.join(root, 'src/core/puzzle-quality.ts')],
-  bundle: true,
-  write: false,
-  format: 'esm',
-  platform: 'neutral',
-  target: ['es2022'],
-});
-const pqMod = await import(
-  'data:text/javascript;base64,' + Buffer.from(pqBuilt.outputFiles[0].text).toString('base64')
-);
-const { selectMapElitesFinalists } = pqMod;
 
 // Step 1: generate candidates & build preview bundle
 console.log('[rank] generating 6 greybox candidates...');
@@ -114,7 +99,7 @@ async function evalCandidate(id) {
       }
       const reach = G.reach(li, checkpoints);
 
-      // 4) Bitter-Lesson Puzzle Quality Report (4 metrics)
+      // 4) Puzzle Quality Report (greedy-bot gate + quality metrics)
       const quality = G.puzzleQuality(li, { solveResult: solve });
       const { steps: _omit, ...smartSummary } = quality.smart;
 
@@ -165,7 +150,7 @@ async function evalCandidate(id) {
       r.quality.pass;
 
     console.log(
-      `[rank] ${id}: pass=${invariantsPass} solve=${r.beatable.pass} rushFail=${r.rushingFails.pass} (noWait=${r.rushingFails.walkNoWait}/sp=${r.rushingFails.sprintNoWait}/naive="${r.rushingFails.naiveRush}") softlocks=${r.noSoftlocks.softlocks}/${r.noSoftlocks.runs} score=${r.quality.score} (aha=${r.quality.aha.ahaGap} ins=${r.quality.insight.score} ten=${r.quality.tension.score} [m=${r.quality.tension.minMeter}%,sl=${r.quality.tension.slackSec}s,${r.quality.tension.band}]) bucket=${r.quality.elites.bucketKey}`
+      `[rank] ${id}: pass=${invariantsPass} solve=${r.beatable.pass} rushFail=${r.rushingFails.pass} (noWait=${r.rushingFails.walkNoWait}/sp=${r.rushingFails.sprintNoWait}/naive="${r.rushingFails.naiveRush}") softlocks=${r.noSoftlocks.softlocks}/${r.noSoftlocks.runs} score=${r.quality.score} (aha=${r.quality.aha.ahaGap} ins=${r.quality.insight.score} ten=${r.quality.tension.score} [m=${r.quality.tension.minMeter}%,sl=${r.quality.tension.slackSec}s,${r.quality.tension.band}])`
     );
     if (errs.length) console.error(`[rank] ${id} browser errors:`, errs);
     if (!r.noSoftlocks.pass) console.error(`[rank] ${id} softlock fails:`, r.noSoftlocks.fails);
@@ -220,7 +205,8 @@ async function smokeVariantSlot(slot, expectedSubPrefix) {
 }
 
 let results = [];
-let selection;
+let finalists = [];
+let passingCount = 0;
 let smokeOk = false;
 
 try {
@@ -229,48 +215,48 @@ try {
     results.push(await evalCandidate(id));
   }
 
-  // Step 3: MAP-Elites + Pareto selection (top 3 across distinct behavior buckets)
-  const mapCandidates = results.map((r) => ({
-    id: r.id,
-    pass: r.pass,
-    score: r.quality.score,
-    tags: r.quality.elites.tags,
-    bucketKey: r.quality.elites.bucketKey,
-    ahaGap: r.quality.aha.ahaGap,
-    insightVsTedium: r.quality.insight.score,
-    tensionMargin: r.quality.tension.score,
-    payload: { designBucket: r.designBucket },
-  }));
-  selection = selectMapElitesFinalists(mapCandidates, 3);
+  // Step 3: Pick top 3 passing candidates by quality score (desc), tie-break by id (asc)
+  const passing = results.filter((r) => r.pass);
+  passingCount = passing.length;
+  finalists = [...passing]
+    .sort((a, b) => b.quality.score - a.quality.score || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+    .slice(0, 3)
+    .map((r, idx) => ({
+      variant: String.fromCharCode(97 + idx), // 'a', 'b', 'c'
+      id: r.id,
+      score: r.quality.score,
+      objectives: {
+        ahaGap: r.quality.aha.ahaGap,
+        insightVsTedium: r.quality.insight.score,
+        tensionMargin: r.quality.tension.score,
+      },
+    }));
 
   const slotById = new Map();
-  for (const f of selection.finalists) {
+  for (const f of finalists) {
     slotById.set(f.id, f.variant);
   }
 
   // Step 4: Write a.json, b.json, c.json, levels/village/level.json (#1 winner), and ranking.json
-  for (const f of selection.finalists) {
+  for (const f of finalists) {
     const src = path.join(CAND_DIR, `${f.id}.json`);
     const dst = path.join(VARIANTS_DIR, `${f.variant}.json`);
     fs.copyFileSync(src, dst);
   }
-  if (selection.finalists.length > 0) {
-    const winner = selection.finalists[0];
+  if (finalists.length > 0) {
+    const winner = finalists[0];
     fs.copyFileSync(path.join(CAND_DIR, `${winner.id}.json`), path.join(VILLAGE_DIR, 'level.json'));
   }
 
   const rankingDoc = {
     generatedAt: new Date().toISOString(),
     summary: {
-      totalCandidates: selection.totalCandidates,
-      passingCandidates: selection.passingCandidates,
-      distinctBuckets: selection.distinctBuckets,
-      finalists: selection.finalists.map((f) => ({
+      totalCandidates: results.length,
+      passingCandidates: passingCount,
+      finalists: finalists.map((f) => ({
         slot: f.variant,
         id: f.id,
         designBucket: BUCKET_OF[f.id],
-        bucketKey: f.bucketKey,
-        source: f.source,
         score: f.score,
         objectives: f.objectives,
       })),
@@ -293,8 +279,6 @@ try {
       minMeter: r.quality.tension.minMeter,
       slackSec: r.quality.tension.slackSec,
       tensionBand: r.quality.tension.band,
-      bucketKey: r.quality.elites.bucketKey,
-      tags: r.quality.elites.tags,
       score: r.quality.score,
       planPreview: r.planPreview,
     })),
@@ -302,11 +286,11 @@ try {
   fs.writeFileSync(path.join(VARIANTS_DIR, 'ranking.json'), JSON.stringify(rankingDoc, null, 2) + '\n');
 
   // Step 5: Rebuild preview bundle with finalized a/b/c + level.json and smoke-verify ?level=village&variant=a|b|c
-  if (selection.finalists.length === 3) {
+  if (finalists.length === 3) {
     console.log('[rank] rebuilding preview bundle with chosen a/b/c winners...');
     execFileSync('node', [path.join(root, 'scripts/build.mjs')], { stdio: 'inherit' });
     const checks = [];
-    for (const f of selection.finalists) {
+    for (const f of finalists) {
       checks.push(await smokeVariantSlot(f.variant, f.id));
     }
     smokeOk = checks.every(Boolean);
@@ -330,11 +314,11 @@ const hdr = [
   'MinM/Slk'.padEnd(11),
   'Score'.padEnd(6),
   'Slot'.padEnd(5),
-  'Bucket',
+  'Design',
 ].join(' | ');
 console.log(hdr);
-console.log('-'.repeat(hdr.length + 28));
-const slotById = new Map((selection?.finalists || []).map((f) => [f.id, f.variant.toUpperCase()]));
+console.log('-'.repeat(hdr.length + 12));
+const slotById = new Map(finalists.map((f) => [f.id, f.variant.toUpperCase()]));
 for (const r of results) {
   const row = [
     r.id.padEnd(12),
@@ -347,21 +331,20 @@ for (const r of results) {
     `${Math.round(r.quality.tension.minMeter)}%/${r.quality.tension.slackSec.toFixed(1)}s`.padEnd(11),
     r.quality.score.toFixed(3).padEnd(6),
     (slotById.get(r.id) || '-').padEnd(5),
-    `${r.designBucket} [${r.quality.elites.bucketKey}]`,
+    r.designBucket,
   ].join(' | ');
   console.log(row);
 }
 
 const finalistsOk =
-  selection &&
-  selection.finalists.length === 3 &&
-  selection.finalists.every((f) => {
+  finalists.length === 3 &&
+  finalists.every((f) => {
     const r = results.find((x) => x.id === f.id);
     return r && r.beatable.pass && r.rushingFails.pass && r.noSoftlocks.pass;
   }) &&
   smokeOk;
 
 console.log(
-  `\n[rank] finalists=${selection?.finalists?.length ?? 0}/3 distinctBuckets=${selection?.distinctBuckets ?? 0} smoke=${smokeOk} overall=${finalistsOk ? 'PASS' : 'FAIL'}`
+  `\n[rank] finalists=${finalists.length}/3 passing=${passingCount}/${results.length} smoke=${smokeOk} overall=${finalistsOk ? 'PASS' : 'FAIL'}`
 );
 process.exit(finalistsOk ? 0 : 1);

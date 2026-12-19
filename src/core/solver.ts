@@ -838,198 +838,6 @@ function solveLevelAt(K: EngineKit, w: WorldInstance, opts: SolveOptions): Solve
   return res;
 }
 
-export function naiveCheck(K: EngineKit, w: WorldInstance) {
-  const z0 = K.P.pos.z;
-  naiveSky = null;
-  try {
-    return naiveCheckAt(K, w);
-  } finally {
-    K.P.pos.z = z0;
-    if (naiveSky) {
-      K.setSunAt(naiveSky.t);
-      w.def?.apply?.(w, K, naiveSky.t, true, naiveSky.sw);
-    }
-    naiveSky = null;
-  }
-}
-let naiveSky: { t: number; sw: number[] } | null = null;
-
-function naiveCheckAt(K: EngineKit, w: WorldInstance) {
-  const binary = !!(w.def && w.def.suns && w.def.suns.binary); // the suns follow the player's z (see solveLevel)
-  const nav = w.nav!;
-  const nodes = nav.nodes;
-  const edges = nav.edges;
-  const def = w.def!;
-  const sw0 = (def.swInit ? def.swInit(w) : []).slice();
-  const t0 = w.startF * w.day;
-  if (binary) K.P.pos.z = nodes[nav.start].p[2];
-  K.setSunAt(t0);
-  def.apply?.(w, K, t0, true, sw0);
-  naiveSky = { t: t0, sw: sw0 };
-
-  const S = nodes[nav.start].p;
-  const G = nodes[nav.goal].p;
-  let walls = 0;
-  for (const b of K.boxes) {
-    if (b.thin || b.y1 < Math.min(S[1], G[1]) + 0.3 || b.y0 > Math.max(S[1], G[1]) + 1) continue;
-    for (let i = 0; i <= 200; i++) {
-      const t = i / 200;
-      const x = S[0] + (G[0] - S[0]) * t;
-      const z = S[2] + (G[2] - S[2]) * t;
-      const px = x - b.x;
-      const pz = z - b.z;
-      const lx = b.c * px - b.s * pz;
-      const lz = b.s * px + b.c * pz;
-      if (Math.abs(lx) < b.hw && Math.abs(lz) < b.hd) {
-        walls++;
-        break;
-      }
-    }
-  }
-
-  const dist = nodes.map(() => Infinity);
-  const prev = nodes.map(() => -1);
-  dist[nav.start] = 0;
-  const done = new Set<number>();
-  const adj: number[][] = nodes.map(() => []);
-  edges.forEach((e, i) => {
-    adj[e.a].push(i);
-    if (!e.one) adj[e.b].push(i);
-  });
-
-  while (true) {
-    let u = -1;
-    let best = Infinity;
-    for (let i = 0; i < nodes.length; i++) {
-      if (!done.has(i) && dist[i] < best) {
-        best = dist[i];
-        u = i;
-      }
-    }
-    if (u < 0) break;
-    done.add(u);
-    for (const ei of adj[u]) {
-      const e = edges[ei];
-      if (e.gate && !e.gate(w, sw0)) continue;
-      const v = u === e.a ? e.b : e.a;
-      const A = nodes[u].p;
-      const B = nodes[v].p;
-      const d = Math.hypot(A[0] - B[0], A[1] - B[1], A[2] - B[2]);
-      if (dist[u] + d < dist[v]) {
-        dist[v] = dist[u] + d;
-        prev[v] = u;
-      }
-    }
-  }
-
-  const out: any = { straightLineWalls: walls };
-  if (!isFinite(dist[nav.goal])) {
-    out.shortest = 'no route: the way is shut at the start (a gate/door/bridge must be opened first)';
-  } else {
-    const path: number[] = [];
-    for (let v = nav.goal; v >= 0; v = prev[v]) path.unshift(v);
-    out.shortestLen = Math.round(dist[nav.goal]);
-    out.shortestPath = path.map((i) => nodes[i].name);
-  }
-
-  {
-    const d2 = nodes.map(() => Infinity);
-    const pv = nodes.map(() => -1);
-    const dn = new Set<number>();
-    d2[nav.start] = 0;
-    while (true) {
-      let u = -1;
-      let best = Infinity;
-      for (let i = 0; i < nodes.length; i++) {
-        if (!dn.has(i) && d2[i] < best) {
-          best = d2[i];
-          u = i;
-        }
-      }
-      if (u < 0) break;
-      dn.add(u);
-      for (const ei of adj[u]) {
-        const e = edges[ei];
-        const v = u === e.a ? e.b : e.a;
-        const A = nodes[u].p;
-        const B = nodes[v].p;
-        const d = Math.hypot(A[0] - B[0], A[1] - B[1], A[2] - B[2]);
-        if (d2[u] + d < d2[v]) {
-          d2[v] = d2[u] + d;
-          pv[v] = u;
-        }
-      }
-    }
-    const path: number[] = [];
-    for (let v = nav.goal; v >= 0; v = pv[v]) path.unshift(v);
-    const R = w.rules;
-    const TH = levelPhysics(w.def && w.def.id).thresholds; // level physics (same thresholds the game uses)
-    const p = K.V3();
-    let t = t0;
-    let m = 100;
-    let died: string | null = null;
-    let gateShut: string | null = null;
-    const swR = sw0.slice();
-    if (nodes.some((n) => n.act)) {
-      for (const n of nodes) if (n.act && n.act.kind === 'toggle') swR[n.act.sw] = 1;
-    }
-    for (let i = 1; i < path.length && !died; i++) {
-      const A = nodes[path[i - 1]].p;
-      const B = nodes[path[i]].p;
-      const L = Math.hypot(B[0] - A[0], B[1] - A[1], B[2] - A[2]);
-      const n = Math.max(1, Math.ceil(L));
-      const e = edges.find(
-        (e2) => (e2.a === path[i - 1] && e2.b === path[i]) || (e2.b === path[i - 1] && e2.a === path[i])
-      );
-      if (binary) K.P.pos.z = A[2];
-      K.setSunAt(t);
-      def.apply?.(w, K, t, true, swR);
-      naiveSky = { t, sw: swR };
-      if (e && e.gate && !e.gate(w, swR) && !gateShut) {
-        gateShut = `${e.gateName || 'gate'} shut at ${nodes[path[i]].name} (f=${(t / w.day).toFixed(2)})`;
-      }
-      for (let k = 1; k <= n; k++) {
-        const u = k / n;
-        const x = A[0] + (B[0] - A[0]) * u;
-        const z = A[2] + (B[2] - A[2]) * u;
-        const y =
-          e && e.kind === 'jump'
-            ? A[1] + (B[1] - A[1]) * u + 4 * 0.9 * u * (1 - u)
-            : w.terrain
-              ? w.terrain.groundAt(x, z)
-              : A[1] + (B[1] - A[1]) * u;
-        const dt = L / n / 8.4;
-        if (binary) K.P.pos.z = z;
-        K.setSunAt(t);
-        def.apply?.(w, K, t, true, swR);
-      naiveSky = { t, sw: swR };
-        p.set(x, y, z);
-        if (w.mechanics) {
-          const st = w.mechanics.evalRate(p, t, swR);
-          const stepDt = dt / st.drag;
-          m = Math.min(100, m + st.rate * stepDt);
-          t += stepDt;
-        } else {
-          let v = K.sunExposure(p);
-          if (def.light) v = Math.max(v, def.light(w, K, p));
-          if (K.nearLamp(p)) v = -1;
-          m = Math.min(100, m + (v < 0 ? 40 : v > TH.sunAbove ? R.sun : v > TH.dappleAbove ? -R.dapple : -R.shade) * dt);
-          t += dt;
-        }
-        if (m <= 0) {
-          died = `goes dark at ${nodes[path[i]].name} after ${Math.round(t - t0)} s (f=${(t / w.day).toFixed(2)})`;
-          break;
-        }
-      }
-    }
-    out.rush = {
-      route: path.map((i) => nodes[i].name).join(' > '),
-      result: died || gateShut || `reaches the goal with ${Math.round(m)}% light`,
-    };
-  }
-  return out;
-}
-
 // ------------------------------------------------------------------ Puzzle quality metrics & Greedy Foto
 
 export interface QualityOptions extends SolveOptions {
@@ -1047,7 +855,7 @@ export interface QualityOptions extends SolveOptions {
 
 /**
  * Lightweight nav-graph simulator shared by runGreedyFoto and timing-perturbation replay.
- * Mirrors solveLevelAt / naiveCheckAt physics (speed, mechanics evalRate, gates, lamps, terrain, sun-acts)
+ * Mirrors solveLevelAt physics (speed, mechanics evalRate, gates, lamps, terrain, sun-acts)
  * without touching solveLevel's search behaviour.
  */
 function createQualitySim(K: EngineKit, w: WorldInstance, opts: QualityOptions) {
@@ -1455,7 +1263,7 @@ export function runGreedyFoto(K: EngineKit, w: WorldInstance, opts: QualityOptio
 }
 
 /**
- * Compute Paul's 4 puzzle-quality metrics and MAP-Elites behavior features for the current level
+ * Compute puzzle-quality metrics and the greedy-bot gate for the current level
  * using the real solver, Greedy Foto bot, and timing-perturbation replay.
  */
 export function qualityReport(K: EngineKit, w: WorldInstance, opts: QualityOptions = {}): PuzzleQualityReport {
