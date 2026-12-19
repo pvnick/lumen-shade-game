@@ -8,6 +8,7 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
+import { PointLight } from '@babylonjs/core/Lights/pointLight';
 import { Constants } from '@babylonjs/core/Engines/constants';
 import { Color3, Vector3 } from '@babylonjs/core/Maths/math';
 import type { Scene } from '@babylonjs/core/scene';
@@ -16,6 +17,7 @@ import { clamp, lerp, hexToColor3, C, rand, rr } from '../core/math.js';
 import {
   applyThinInstances,
   boxGeo,
+  computeNormalsVD,
   coneVD,
   cylVD,
   octaVD,
@@ -99,6 +101,7 @@ export interface VillageEscortHandle {
   nearestHint: (p: Vector3) => string;
   getState: () => EscortDebugState;
   trigger: (id: string) => boolean;
+  dispose: () => void;
 }
 
 type RoofArchetype = 'gabled' | 'hipped' | 'shed' | 'courtyard_L' | 'tower_bell' | 'gatehouse';
@@ -193,10 +196,10 @@ const HUSH_POST_POS: Vec2Tuple = [-9.0, -17.0];
 const SHRINE_POS: Vec2Tuple = [-14.0, 36.0];
 const GREAT_TREE_POS: Vec2Tuple = [-36.0, 41.0];
 const FOOD_BOWLS: readonly Vec2Tuple[] = [
-  [-17.4, 32.6],
-  [-15.1, 32.6],
-  [-12.8, 32.6],
-  [-10.5, 32.6],
+  [-17.2, 34.0],
+  [-15.3, 38.0],
+  [-12.7, 38.0],
+  [-10.8, 34.0],
 ];
 
 const LIGHT_POSTS: readonly LightPostSpec[] = [
@@ -218,22 +221,6 @@ const RAVINE_POLY: readonly Vec2Tuple[] = [
   [-11.0, 19.0],
   [-17.0, 8.0],
   [-15.0, -1.0],
-];
-
-const NW_NORTH_BAND: readonly Vec2Tuple[] = [
-  [-60.0, 42.0],
-  [-46.0, 46.0],
-  [4.0, 48.0],
-  [54.0, 46.0],
-  [58.0, 53.0],
-  [-64.0, 53.0],
-];
-
-const NW_WEST_BAND: readonly Vec2Tuple[] = [
-  [-64.0, 6.0],
-  [-60.5, 6.0],
-  [-60.0, 42.0],
-  [-64.0, 48.0],
 ];
 
 const RETAINING_WALLS: readonly { id: string; lowY: number; highY: number; pts: readonly Vec2Tuple[] }[] = [
@@ -359,12 +346,12 @@ const LIVING_CREATURE_SPECS: readonly LivingCreatureSpec[] = (() => {
       const bowlIdx = idx % FOOD_BOWLS.length;
       const slot = bowlCounts[bowlIdx]++;
       const bowl = FOOD_BOWLS[bowlIdx];
-      // Cluster 3-4 creatures cleanly around each bowl on the +9 shrine terrace
+      // Cluster 3-4 creatures cleanly around each interior sanctuary bowl (strictly inside x:[-19.4..-8.6], z:[31.8..40.2])
       const bAng = (slot / 4) * Math.PI * 2 + 0.55 + bowlIdx * 0.4;
-      const bDist = 0.88 + (slot % 2) * 0.22;
+      const bDist = 0.82 + (slot % 2) * 0.13;
       const bowlStand: Vec2Tuple = [
-        +(bowl[0] + Math.cos(bAng) * bDist).toFixed(2),
-        +(bowl[1] + Math.sin(bAng) * bDist).toFixed(2),
+        +clamp(bowl[0] + Math.cos(bAng) * bDist, -19.4, -8.6).toFixed(2),
+        +clamp(bowl[1] + Math.sin(bAng) * bDist, 31.8, 40.2).toFixed(2),
       ];
       // Two tidy concentric trailing arcs inside the 4.5 m lantern ring
       const ring = idx < 6 ? 0 : 1;
@@ -505,7 +492,8 @@ function makeExtrudedPolyVD(pts: readonly Vec2Tuple[], y0: number, y1: number, t
     const base = pos.length / 3;
     pos.push(...a, ...b, ...c);
     nrm.push(nx, ny, nz, nx, ny, nz, nx, ny, nz);
-    idx.push(base, base + 1, base + 2);
+    // Babylon RH FRONTSIDE (ClockWiseSideOrientation) expects CW indices when viewed from outside (+n)
+    idx.push(base, base + 2, base + 1);
   };
 
   const topAt = (p: Vec2Tuple) => (topYFn ? topYFn(p) : y1);
@@ -521,8 +509,7 @@ function makeExtrudedPolyVD(pts: readonly Vec2Tuple[], y0: number, y1: number, t
     const nz = -dx / len;
     const aTop = topAt(a);
     const bTop = topAt(b);
-    // Babylon RH front face is CCW when viewed from outside (+n):
-    // aBot -> aTop -> bTop and aBot -> bTop -> bBot
+    // Passed in outward-CCW order; pushTri flips to CW indices for Babylon FRONTSIDE
     pushTri([a[0], y0, a[1]], [a[0], aTop, a[1]], [b[0], bTop, b[1]], nx, 0, nz);
     pushTri([a[0], y0, a[1]], [b[0], bTop, b[1]], [b[0], y0, b[1]], nx, 0, nz);
   }
@@ -584,7 +571,7 @@ function makeTaperedCapVD(pts: readonly Vec2Tuple[], y0: number, y1: number, sca
     const base = pos.length / 3;
     pos.push(...a, ...b, ...c);
     nrm.push(nx / l, ny / l, nz / l, nx / l, ny / l, nz / l, nx / l, ny / l, nz / l);
-    idx.push(base, base + 1, base + 2);
+    idx.push(base, base + 2, base + 1);
   };
   for (let i = 0; i < ccw.length; i++) {
     const j = (i + 1) % ccw.length;
@@ -639,7 +626,7 @@ function makeHippedRoofVD(w: number, d: number, h: number): VertexData {
       pos.push(...a, ...b, ...c);
     }
     nrm.push(nx / l, ny / l, nz / l, nx / l, ny / l, nz / l, nx / l, ny / l, nz / l);
-    idx.push(base, base + 1, base + 2);
+    idx.push(base, base + 2, base + 1);
   };
   if (ridgeAlongZ) {
     pushTri(sw, se, r0);
@@ -673,7 +660,8 @@ function makeGableEndsVD(span: number, h: number, run: number, ridgeAlongZ: bool
     const base = pos.length / 3;
     pos.push(...a, ...b, ...c);
     nrm.push(...n, ...n, ...n);
-    idx.push(base, base + 1, base + 2);
+    // Input triples are CCW from +n; emit CW indices for Babylon FRONTSIDE matching normal n
+    idx.push(base, base + 2, base + 1);
   };
   if (ridgeAlongZ) {
     addTri([-hs, 0, hr], [hs, 0, hr], [0, h, hr], [0, 0, 1]);
@@ -1172,10 +1160,10 @@ export function createVillageEscort(
           }
         }
         if (skip) continue;
-        const pieceLen = Math.hypot(x1 - x0, z1 - z0) + 0.25;
-        const wallH = rw.highY - rw.lowY + 0.35;
-        const wall = vdToMesh(`RetWall_${rw.id}_${i}_${k}`, boxGeo(0.55, wallH, pieceLen), darkStoneMat, scene);
-        wall.position.set(OX + mx, rw.lowY + wallH * 0.5 - 0.2, OZ + mz);
+        const pieceLen = Math.hypot(x1 - x0, z1 - z0) + 0.45;
+        const wallH = rw.highY - rw.lowY + 0.65;
+        const wall = vdToMesh(`RetWall_${rw.id}_${i}_${k}`, boxGeo(1.2, wallH, pieceLen), darkStoneMat, scene);
+        wall.position.set(OX + mx, rw.lowY + wallH * 0.5 - 0.35, OZ + mz);
         wall.rotation.y = Math.atan2(x1 - x0, z1 - z0);
         wall.receiveShadows = true;
         wall.parent = group;
@@ -1234,17 +1222,335 @@ export function createVillageEscort(
     }
   }
 
-  // 6b. Light Shrine Sanctuary Halo (9.5 m) & 4 grounded food bowls at spec positions
+  // 6b. Light Shrine — warm, well-lit open-entry sanctuary building at SHRINE_POS = [-14.0, 36.0]
   const shrineWy = gAt(SHRINE_POS[0], SHRINE_POS[1]);
+  const shrineWx = OX + SHRINE_POS[0];
+  const shrineWz = OZ + SHRINE_POS[1];
   const shrineGrp = new TransformNode('ShrineTerraceGrp', scene);
-  shrineGrp.position.set(OX + SHRINE_POS[0], shrineWy, OZ + SHRINE_POS[1]);
+  shrineGrp.position.set(shrineWx, shrineWy, shrineWz);
   shrineGrp.parent = group;
   const shrineHalo = makeGroundHalo('ShrineSanctuaryHalo', SHRINE_SAFE_R, 0xffd268, shrineGrp, 0.44);
 
+  // Warm sanctuary materials (reusing K.M PBR + emissive glass; maxSimultaneousLights=8 for interior PointLights)
+  const shrineWallMat = K.M(0xeadcc2, {
+    roughness: 0.84,
+    metalness: 0.02,
+    emissive: 0x6b4e24,
+    emissiveIntensity: 0.2,
+  });
+  shrineWallMat.maxSimultaneousLights = 8;
+  const shrineFloorMat = K.M(0xc8b99e, {
+    roughness: 0.82,
+    metalness: 0.04,
+    emissive: 0x5c4420,
+    emissiveIntensity: 0.16,
+  });
+  shrineFloorMat.maxSimultaneousLights = 8;
+  const shrineTrimMat = K.M(0x9c8a72, {
+    roughness: 0.85,
+    metalness: 0.05,
+    emissive: 0x3b2c16,
+    emissiveIntensity: 0.08,
+  });
+  shrineTrimMat.maxSimultaneousLights = 8;
+  const shrineRoofMat = K.M(0x6b4532, { roughness: 0.84, metalness: 0.04 });
+  const shrineWindowMat = makeEmissiveMat('ShrineWindowGlowMat', 0xffdb84);
+  const shrineLanternGlowMat = makeEmissiveMat('ShrineInteriorLanternMat', 0xffe08a);
+
+  // Grounded sub-plinth (sunk -0.65 m so SW terrace dip at 8.53 never floats) + raised floor slab (14.0 x 11.6 x 0.35 m, top at +0.08 m)
+  const shrineSubPlinth = vdToMesh('ShrineSubPlinth', boxGeo(14.3, 0.58, 11.9), darkStoneMat, scene);
+  shrineSubPlinth.position.set(0, -0.36, 0);
+  shrineSubPlinth.receiveShadows = true;
+  shrineSubPlinth.parent = shrineGrp;
+
+  const shrineFloor = vdToMesh('ShrineFloorSlab', boxGeo(14.0, 0.35, 11.6), shrineFloorMat, scene);
+  shrineFloor.position.set(0, -0.095, 0);
+  shrineFloor.receiveShadows = true;
+  shrineFloor.parent = shrineGrp;
+
+  // Gentle low stone threshold step at the open south doorway (no collider — seamless walk-in)
+  const shrineThreshold = vdToMesh('ShrineThresholdStep', boxGeo(6.8, 0.24, 1.05), shrineTrimMat, scene);
+  shrineThreshold.position.set(0, -0.08, -6.12);
+  shrineThreshold.receiveShadows = true;
+  shrineThreshold.parent = shrineGrp;
+
+  // Glowing warm mosaic / hearth ring on the interior floor around the central shrine pedestal
+  const hearthOuterVD = ringVD(1.65, 2.55, 36);
+  rotateXVD(hearthOuterVD, -Math.PI / 2);
+  const hearthOuter = vdToMesh('ShrineHearthStoneRing', hearthOuterVD, shrineTrimMat, scene);
+  hearthOuter.position.set(0, 0.092, 0);
+  hearthOuter.receiveShadows = true;
+  hearthOuter.parent = shrineGrp;
+
+  const hearthGlowMat = makeEmissiveMat('ShrineHearthGlowMat', 0xffd26e, 0.86, false);
+  hearthGlowMat.zOffset = -2;
+  const hearthGlowVD = ringVD(1.92, 2.26, 36);
+  rotateXVD(hearthGlowVD, -Math.PI / 2);
+  const hearthGlow = vdToMesh('ShrineHearthGlowRing', hearthGlowVD, hearthGlowMat, scene);
+  hearthGlow.isPickable = false;
+  hearthGlow.position.set(0, 0.098, 0);
+  hearthGlow.parent = shrineGrp;
+
+  const hearthInnerVD = ringVD(0.95, 1.16, 28);
+  rotateXVD(hearthInnerVD, -Math.PI / 2);
+  const hearthInner = vdToMesh('ShrineHearthInnerRing', hearthInnerVD, hearthGlowMat, scene);
+  hearthInner.isPickable = false;
+  hearthInner.position.set(0, 0.098, 0);
+  hearthInner.parent = shrineGrp;
+
+  // Walls: grounded -0.4 m to eave y = 5.0 m (height 5.4 m, center y = 2.3 m), thickness 0.65 m
+  const sWallH = 5.4;
+  const sWallCy = 2.3;
+  const sWallT = 0.65;
+
+  const sWallW = vdToMesh('ShrineWallWest', boxGeo(sWallT, sWallH, 11.2), shrineWallMat, scene);
+  sWallW.position.set(-6.55, sWallCy, 0);
+  sWallW.receiveShadows = true;
+  sWallW.parent = shrineGrp;
+  K.addShadowCaster(sWallW, false);
+
+  const sWallE = vdToMesh('ShrineWallEast', boxGeo(sWallT, sWallH, 11.2), shrineWallMat, scene);
+  sWallE.position.set(6.55, sWallCy, 0);
+  sWallE.receiveShadows = true;
+  sWallE.parent = shrineGrp;
+  K.addShadowCaster(sWallE, false);
+
+  const sWallN = vdToMesh('ShrineWallNorth', boxGeo(13.6, sWallH, sWallT), shrineWallMat, scene);
+  sWallN.position.set(0, sWallCy, 5.35);
+  sWallN.receiveShadows = true;
+  sWallN.parent = shrineGrp;
+  K.addShadowCaster(sWallN, false);
+
+  // Wide open South entrance archway (z = -5.35): left pier x:-6.8..-3.2, right pier x:+3.2..+6.8 -> 6.4 m x 4.6 m open doorway
+  const sPierL = vdToMesh('ShrineSouthPierW', boxGeo(3.6, sWallH, sWallT), shrineWallMat, scene);
+  sPierL.position.set(-5.0, sWallCy, -5.35);
+  sPierL.receiveShadows = true;
+  sPierL.parent = shrineGrp;
+  K.addShadowCaster(sPierL, false);
+
+  const sPierR = vdToMesh('ShrineSouthPierE', boxGeo(3.6, sWallH, sWallT), shrineWallMat, scene);
+  sPierR.position.set(5.0, sWallCy, -5.35);
+  sPierR.receiveShadows = true;
+  sPierR.parent = shrineGrp;
+  K.addShadowCaster(sPierR, false);
+
+  // Clean timber-and-stone lintel beam above the 4.6 m tall open doorway
+  const sLintelStone = vdToMesh('ShrineSouthLintelStone', boxGeo(13.8, 0.42, 0.88), shrineTrimMat, scene);
+  sLintelStone.position.set(0, 4.81, -5.35);
+  sLintelStone.receiveShadows = true;
+  sLintelStone.parent = shrineGrp;
+  K.addShadowCaster(sLintelStone, false);
+
+  const sLintelTimber = vdToMesh('ShrineSouthLintelTimber', boxGeo(7.5, 0.24, 0.98), woodMat, scene);
+  sLintelTimber.position.set(0, 4.72, -5.35);
+  sLintelTimber.receiveShadows = true;
+  sLintelTimber.parent = shrineGrp;
+
+  // Corner pilasters & doorway jamb pilasters (timber/stone framing)
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) {
+      const pil = vdToMesh(`ShrineCornerPil_${sx}_${sz}`, boxGeo(0.92, sWallH + 0.08, 0.92), shrineTrimMat, scene);
+      pil.position.set(sx * 6.72, sWallCy + 0.04, sz * 5.52);
+      pil.receiveShadows = true;
+      pil.parent = shrineGrp;
+      K.addShadowCaster(pil, false);
+
+      const cap = vdToMesh(`ShrineCornerCap_${sx}_${sz}`, boxGeo(1.06, 0.26, 1.06), woodMat, scene);
+      cap.position.set(sx * 6.72, 4.98, sz * 5.52);
+      cap.parent = shrineGrp;
+    }
+    const jamb = vdToMesh(`ShrineDoorJamb_${sx}`, boxGeo(0.54, 5.0, 0.86), shrineTrimMat, scene);
+    jamb.position.set(sx * 3.47, 2.1, -5.35);
+    jamb.receiveShadows = true;
+    jamb.parent = shrineGrp;
+    K.addShadowCaster(jamb, false);
+  }
+
+  // Large warm-glowing emissive windows on West, East, and North walls (visible from both outside and inside)
+  for (const side of [-1, 1]) {
+    for (let wi = 0; wi < 3; wi++) {
+      const wz = -3.0 + wi * 3.0;
+      const pane = vdToMesh(`ShrineSideWin_${side}_${wi}`, boxGeo(0.74, 2.45, 1.65), shrineWindowMat, scene);
+      pane.position.set(side * 6.55, 2.65, wz);
+      pane.parent = shrineGrp;
+
+      const sill = vdToMesh(`ShrineSideWinSill_${side}_${wi}`, boxGeo(0.88, 0.16, 1.92), woodMat, scene);
+      sill.position.set(side * 6.55, 1.38, wz);
+      sill.parent = shrineGrp;
+
+      const head = vdToMesh(`ShrineSideWinHead_${side}_${wi}`, boxGeo(0.88, 0.16, 1.92), woodMat, scene);
+      head.position.set(side * 6.55, 3.92, wz);
+      head.parent = shrineGrp;
+
+      const mullion = vdToMesh(`ShrineSideWinMul_${side}_${wi}`, boxGeo(0.82, 2.48, 0.12), woodMat, scene);
+      mullion.position.set(side * 6.55, 2.65, wz);
+      mullion.parent = shrineGrp;
+    }
+  }
+  const northWinSpecs: readonly [number, number, number, number][] = [
+    [-3.7, 2.65, 1.7, 2.45],
+    [0.0, 2.85, 2.2, 2.85],
+    [3.7, 2.65, 1.7, 2.45],
+  ];
+  for (let wi = 0; wi < northWinSpecs.length; wi++) {
+    const [wx, wy, ww, wh] = northWinSpecs[wi];
+    const pane = vdToMesh(`ShrineNorthWin_${wi}`, boxGeo(ww, wh, 0.74), shrineWindowMat, scene);
+    pane.position.set(wx, wy, 5.35);
+    pane.parent = shrineGrp;
+
+    const sill = vdToMesh(`ShrineNorthWinSill_${wi}`, boxGeo(ww + 0.28, 0.16, 0.88), woodMat, scene);
+    sill.position.set(wx, wy - wh * 0.5 - 0.06, 5.35);
+    sill.parent = shrineGrp;
+
+    const head = vdToMesh(`ShrineNorthWinHead_${wi}`, boxGeo(ww + 0.28, 0.16, 0.88), woodMat, scene);
+    head.position.set(wx, wy + wh * 0.5 + 0.06, 5.35);
+    head.parent = shrineGrp;
+
+    const mullion = vdToMesh(`ShrineNorthWinMul_${wi}`, boxGeo(0.12, wh + 0.04, 0.82), woodMat, scene);
+    mullion.position.set(wx, wy, 5.35);
+    mullion.parent = shrineGrp;
+  }
+
+  // Vaulted / pitched roof (eaves y = 5.0 m, ridge y = 7.6 m) + North/South pitched gable pediments
+  const sRoofH = 2.6;
+  const sRoofEaveY = 5.0;
+  const sRoofHalfSpan = 7.65;
+  const sSlopeAngle = Math.atan2(sRoofH, 6.8);
+  const sHalfSlopeLen = Math.hypot(sRoofHalfSpan, sRoofHalfSpan * Math.tan(sSlopeAngle)) + 0.18;
+  const sRoofRun = 12.7;
+
+  const sGables = vdToMesh('ShrineGablePediments', makeGableEndsVD(13.6, sRoofH + 0.04, 10.7, true), shrineWallMat, scene);
+  sGables.position.set(0, sRoofEaveY, 0);
+  sGables.receiveShadows = true;
+  sGables.parent = shrineGrp;
+  K.addShadowCaster(sGables, false);
+
+  // Glowing rose / oculus window in both South and North gable pediments
+  for (const gz of [-5.35, 5.35]) {
+    const oculusVD = cylVD(0.82, 0.82, 0.36, 16);
+    rotateXVD(oculusVD, Math.PI * 0.5);
+    const oculus = vdToMesh(`ShrineGableOculus_${gz}`, oculusVD, shrineWindowMat, scene);
+    oculus.position.set(0, 6.08, gz);
+    oculus.parent = shrineGrp;
+
+    const oculusRingVD = cylVD(0.95, 0.95, 0.24, 16);
+    rotateXVD(oculusRingVD, Math.PI * 0.5);
+    const oculusRim = vdToMesh(`ShrineGableOculusRim_${gz}`, oculusRingVD, woodMat, scene);
+    oculusRim.position.set(0, 6.08, gz);
+    oculusRim.parent = shrineGrp;
+  }
+
+  for (const side of [-1, 1]) {
+    const slope = vdToMesh(`ShrineRoofSlope_${side}`, boxGeo(sHalfSlopeLen, 0.28, sRoofRun), shrineRoofMat, scene);
+    const midX = side * (sRoofHalfSpan * 0.5);
+    const midY = sRoofEaveY + sRoofH - (sRoofHalfSpan * 0.5) * Math.tan(sSlopeAngle) + 0.08;
+    slope.position.set(midX, midY, 0);
+    slope.rotation.z = -side * sSlopeAngle;
+    slope.receiveShadows = true;
+    slope.parent = shrineGrp;
+    K.addShadowCaster(slope, false);
+  }
+  const sRidgeBeam = vdToMesh('ShrineRoofRidgeBeam', boxGeo(0.32, 0.34, sRoofRun + 0.2), darkWoodMat, scene);
+  sRidgeBeam.position.set(0, sRoofEaveY + sRoofH + 0.1, 0);
+  sRidgeBeam.parent = shrineGrp;
+
+  // Exposed interior vaulted collar beams & rafters high overhead (never blocking doorway or camera)
+  for (const tz of [-2.1, 0.1, 2.3]) {
+    const collar = vdToMesh(`ShrineCollarBeam_${tz}`, boxGeo(9.6, 0.22, 0.24), woodMat, scene);
+    collar.position.set(0, 5.45, tz);
+    collar.parent = shrineGrp;
+  }
+
+  // Glowing clerestory lantern cupola along the ridge (y = 7.45..9.75)
+  const cupolaGlass = vdToMesh('ShrineCupolaClerestory', boxGeo(2.05, 1.12, 6.2), shrineWindowMat, scene);
+  cupolaGlass.position.set(0, 8.15, 0);
+  cupolaGlass.parent = shrineGrp;
+
+  for (const cx of [-1.05, 1.05]) {
+    for (const cz of [-3.1, -1.05, 1.05, 3.1]) {
+      const post = vdToMesh(`ShrineCupolaPost_${cx}_${cz}`, boxGeo(0.2, 1.32, 0.2), darkWoodMat, scene);
+      post.position.set(cx, 8.1, cz);
+      post.parent = shrineGrp;
+    }
+  }
+  const cupolaCap = vdToMesh('ShrineCupolaRoof', makeHippedRoofVD(2.9, 7.2, 1.05), shrineRoofMat, scene);
+  cupolaCap.position.set(0, 8.72, 0);
+  cupolaCap.receiveShadows = true;
+  cupolaCap.parent = shrineGrp;
+  K.addShadowCaster(cupolaCap, false);
+
+  const cupolaCrest = vdToMesh('ShrineCupolaCrest', boxGeo(0.18, 0.24, 4.4), bronzeMat, scene);
+  cupolaCrest.position.set(0, 9.8, 0);
+  cupolaCrest.parent = shrineGrp;
+
+  // 4 warm emissive hanging interior lanterns / braziers under the vaulted roof beams
+  const hangingCoords: readonly [number, number][] = [
+    [-3.6, -2.1],
+    [3.6, -2.1],
+    [-3.6, 2.3],
+    [3.6, 2.3],
+  ];
+  for (let hi = 0; hi < hangingCoords.length; hi++) {
+    const [hx, hz] = hangingCoords[hi];
+    const rod = vdToMesh(`ShrineHangRod_${hi}`, cylVD(0.035, 0.035, 1.45, 6), bronzeMat, scene);
+    rod.position.set(hx, 4.72, hz);
+    rod.parent = shrineGrp;
+
+    const cup = vdToMesh(`ShrineHangCup_${hi}`, cylVD(0.32, 0.2, 0.22, 10), bronzeMat, scene);
+    cup.position.set(hx, 3.9, hz);
+    cup.parent = shrineGrp;
+
+    const glow = vdToMesh(`ShrineHangGlow_${hi}`, octaVD(0.28), shrineLanternGlowMat, scene);
+    glow.position.set(hx, 4.18, hz);
+    glow.parent = shrineGrp;
+  }
+
+  // Well-lit interior PointLights (main warm gold interior light + subtle south entrance fill light)
+  const shrinePointLight = new PointLight('ShrineSanctuaryPointLight', new Vector3(shrineWx, shrineWy + 3.8, shrineWz), scene);
+  shrinePointLight.diffuse = new Color3(1.0, 0.84, 0.52);
+  shrinePointLight.specular = new Color3(1.0, 0.84, 0.52);
+  shrinePointLight.intensity = 2.4;
+  shrinePointLight.range = 20;
+
+  const shrineEntranceLight = new PointLight('ShrineEntranceFillLight', new Vector3(shrineWx, shrineWy + 3.4, OZ + 30.8), scene);
+  shrineEntranceLight.diffuse = new Color3(1.0, 0.84, 0.52);
+  shrineEntranceLight.specular = new Color3(1.0, 0.84, 0.52);
+  shrineEntranceLight.intensity = 1.1;
+  shrineEntranceLight.range = 12;
+
+  // Sanctuary colliders: ONLY solid West, East, North walls & two South flanking piers (NEVER doorway or interior floor)
+  const shrineColY0 = shrineWy - 0.4;
+  K.colBox(shrineWx - 6.55, shrineColY0, shrineWz, sWallT, sWallH, 11.2, 0, {
+    occlude: false,
+    noCam: false,
+    surface: 'stone',
+  });
+  K.colBox(shrineWx + 6.55, shrineColY0, shrineWz, sWallT, sWallH, 11.2, 0, {
+    occlude: false,
+    noCam: false,
+    surface: 'stone',
+  });
+  K.colBox(shrineWx, shrineColY0, shrineWz + 5.35, 13.6, sWallH, sWallT, 0, {
+    occlude: false,
+    noCam: false,
+    surface: 'stone',
+  });
+  K.colBox(shrineWx - 5.0, shrineColY0, shrineWz - 5.35, 3.6, sWallH, sWallT, 0, {
+    occlude: false,
+    noCam: true,
+    surface: 'stone',
+  });
+  K.colBox(shrineWx + 5.0, shrineColY0, shrineWz - 5.35, 3.6, sWallH, sWallT, 0, {
+    occlude: false,
+    noCam: true,
+    surface: 'stone',
+  });
+
+  // 4 Food Bowls placed cleanly inside the well-lit sanctuary floor
   const berryMat = makeEmissiveMat('FoodBowlBerriesMat', 0xffc84e);
   for (let i = 0; i < FOOD_BOWLS.length; i++) {
     const [bx, bz] = FOOD_BOWLS[i];
-    const by = gAt(bx, bz);
+    const by = Math.max(gAt(bx, bz), shrineWy + 0.08);
     const bGrp = new TransformNode(`FoodBowl_${i}`, scene);
     bGrp.position.set(OX + bx, by, OZ + bz);
     bGrp.parent = group;
@@ -1268,7 +1574,7 @@ export function createVillageEscort(
     }
   }
 
-  // 6c. Great Tree at (-36, 41) on +9.0: trunk radius 4.0 m, canopy radius 12.5 m, canopy top >= 29 m above ground
+  // 6c. Monumental Great Tree at (-36, 41) on +9.0: ~65 m tall, ~59 m wide canopy towering over the village
   const gtWy = gAt(GREAT_TREE_POS[0], GREAT_TREE_POS[1]);
   const gtWx = OX + GREAT_TREE_POS[0];
   const gtWz = OZ + GREAT_TREE_POS[1];
@@ -1276,87 +1582,270 @@ export function createVillageEscort(
   gtGrp.position.set(gtWx, gtWy, gtWz);
   gtGrp.parent = group;
 
-  const gtTrunk = vdToMesh('GreatTreeTrunk', cylVD(3.1, 4.1, 20.5, 14), barkMat, scene);
-  gtTrunk.position.y = 9.75;
+  // Massive ancient trunk: base radius ~7.2 m tapering to ~4.8 m at y = 44 m (sunk -1.8 m into ground)
+  const gtTrunk = vdToMesh('GreatTreeTrunk', cylVD(4.8, 7.2, 45.8, 18), barkMat, scene);
+  gtTrunk.position.y = 21.1;
   gtTrunk.receiveShadows = true;
+  gtTrunk.alwaysSelectAsActiveMesh = true;
   gtTrunk.parent = gtGrp;
   K.addShadowCaster(gtTrunk, false);
 
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * Math.PI * 2 + 0.18;
-    const buttress = vdToMesh(`GreatTreeRoot_${i}`, boxGeo(1.4, 5.8, 3.8), barkMat, scene);
-    buttress.position.set(Math.sin(a) * 3.8, 1.6, Math.cos(a) * 3.8);
+  // 10 sweeping grounded buttress roots reaching 7.5–10.5 m radially into the ground
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2 + 0.14;
+    const r0 = 4.4;
+    const y0 = 10.6 + (i % 2) * 1.4;
+    const r1 = 7.9 + (i % 3) * 1.15; // 7.9, 9.05, 10.2 m radial reach
+    const y1 = -1.9;
+    const dr = r1 - r0;
+    const dy = y0 - y1;
+    const rootLen = Math.hypot(dr, dy);
+    const tilt = Math.atan2(dr, dy);
+    const buttress = vdToMesh(`GreatTreeRoot_${i}`, cylVD(1.1, 2.35, rootLen, 8), barkMat, scene);
+    buttress.position.set(Math.sin(a) * ((r0 + r1) * 0.5), (y0 + y1) * 0.5, Math.cos(a) * ((r0 + r1) * 0.5));
     buttress.rotation.y = a;
-    buttress.rotation.x = 0.48;
+    buttress.rotation.x = -tilt;
     buttress.receiveShadows = true;
+    buttress.alwaysSelectAsActiveMesh = true;
     buttress.parent = gtGrp;
     K.addShadowCaster(buttress, false);
   }
 
-  // Tiered canopy: radius 12.5 m, top at +31.5 m (>= 28 m spec!)
-  const gtCanopySpecs: readonly [number, number, number, number, number, number, boolean][] = [
-    [0, 21.0, 0, 12.5, 4.8, 12.5, false],
-    [-6.5, 19.5, -2.5, 7.2, 3.8, 7.0, false],
-    [6.5, 19.8, -2.0, 7.2, 3.8, 7.0, false],
-    [0, 20.0, 6.2, 7.0, 3.6, 6.8, false],
-    [0, 25.0, -0.5, 9.6, 4.2, 9.4, false],
-    [0, 28.4, 0, 6.8, 3.4, 6.6, true],
+  // 6 massive angled primary boughs radiating outward at y = 30..44 m
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + 0.35;
+    const r0 = 3.2;
+    const y0 = 30.8 + (i % 3) * 2.8;
+    const r1 = 16.0 + (i % 2) * 2.4;
+    const y1 = 41.2 + (i % 3) * 1.4;
+    const dr = r1 - r0;
+    const dy = y1 - y0;
+    const boughLen = Math.hypot(dr, dy);
+    const tilt = Math.atan2(dr, dy);
+    const bough = vdToMesh(`GreatTreeBough_${i}`, cylVD(1.25, 2.5, boughLen, 10), barkMat, scene);
+    bough.position.set(Math.sin(a) * ((r0 + r1) * 0.5), (y0 + y1) * 0.5, Math.cos(a) * ((r0 + r1) * 0.5));
+    bough.rotation.y = a;
+    bough.rotation.x = tilt;
+    bough.receiveShadows = true;
+    bough.alwaysSelectAsActiveMesh = true;
+    bough.parent = gtGrp;
+    K.addShadowCaster(bough, false);
+  }
+
+  // Monumental multi-tiered canopy: ~65 m tall, ~59 m wide (radius ~29.5 m)
+  const gtCanopySpecs: readonly [number, number, number, number, number, number, 'deep' | 'mid' | 'sun'][] = [
+    // Deep forest green lower/outer tiers (wide silhouette)
+    [-17.5, 42.0, -3.0, 12.5, 7.2, 12.0, 'deep'],
+    [17.5, 42.5, -2.5, 12.5, 7.2, 12.0, 'deep'],
+    [-11.5, 41.5, 14.0, 12.0, 7.0, 11.8, 'deep'],
+    [12.0, 41.8, 13.5, 12.0, 7.0, 11.8, 'deep'],
+    [-11.0, 41.2, -14.0, 11.8, 6.8, 11.5, 'deep'],
+    [11.5, 41.6, -13.5, 11.8, 6.8, 11.5, 'deep'],
+    // Rich emerald mid-canopy core & lobes
+    [0, 43.8, 0, 21.0, 8.8, 20.5, 'mid'],
+    [-11.0, 49.5, -4.5, 12.0, 7.2, 11.5, 'mid'],
+    [11.5, 50.0, -3.5, 12.0, 7.2, 11.5, 'mid'],
+    [-3.0, 50.5, 10.5, 12.5, 7.4, 12.0, 'mid'],
+    [2.0, 49.2, -10.5, 12.2, 7.0, 11.8, 'mid'],
+    // Warm sunlit golden-green upper crown tiers (apex at +65.0 m)
+    [0, 54.5, 0, 16.5, 7.8, 16.0, 'sun'],
+    [-6.5, 56.5, 3.5, 10.5, 6.2, 10.0, 'sun'],
+    [6.5, 56.0, -3.0, 10.2, 6.0, 9.8, 'sun'],
+    [0, 59.5, -0.5, 10.5, 5.5, 10.0, 'sun'],
   ];
   for (let i = 0; i < gtCanopySpecs.length; i++) {
-    const [cx, cy, cz, sx, sy, sz, sunTop] = gtCanopySpecs[i];
-    const crown = vdToMesh(`GreatTreeCrown_${i}`, sphereVD(1.0, 12), sunTop ? sunCrownMat : crownLeafMat, scene);
+    const [cx, cy, cz, sx, sy, sz, tier] = gtCanopySpecs[i];
+    const cMat = tier === 'sun' ? sunCrownMat : tier === 'deep' ? pineLeafMat : crownLeafMat;
+    const crown = vdToMesh(`GreatTreeCrown_${i}`, sphereVD(1.0, 12), cMat, scene);
     crown.scaling.set(sx, sy, sz);
     crown.position.set(cx, cy, cz);
     crown.receiveShadows = true;
+    crown.alwaysSelectAsActiveMesh = true;
     crown.parent = gtGrp;
     K.addShadowCaster(crown, false);
   }
-  K.colCyl(gtWx, gtWz, 4.0, gtWy - 0.5, gtWy + 18.0, { noCam: true, surface: 'wood' });
+  // Trunk east edge is x = -29.2, leaving 8.4 m clear gap to Light Shrine west wall at x = -20.8
+  K.colCyl(gtWx, gtWz, 6.8, gtWy - 1.0, gtWy + 22.0, { noCam: true, surface: 'wood' });
 
-  // 6d. NW Forest Edge trees (north & west bands), grounded & batched via ThinInstances
-  const forestCoords: [number, number, number][] = [];
-  // Deterministic grid scan over north & west forest bands
-  for (let fz = 6; fz <= 52; fz += 5.5) {
-    for (let fx = -63.5; fx <= 56; fx += 6.2) {
-      const jx = fx + (((Math.sin(fx * 12.7 + fz * 31.1) * 43758.5) % 1) * 2.2);
-      const jz = fz + (((Math.sin(fx * 27.3 + fz * 19.7) * 24634.1) % 1) * 2.0);
-      if (!pointInPoly(jx, jz, NW_NORTH_BAND) && !pointInPoly(jx, jz, NW_WEST_BAND)) continue;
-      if (Math.hypot(jx - GREAT_TREE_POS[0], jz - GREAT_TREE_POS[1]) < 11.5) continue;
-      if (Math.hypot(jx - SHRINE_POS[0], jz - SHRINE_POS[1]) < 9.5) continue;
-      const sc = 0.95 + Math.abs(Math.sin(jx * 3.1 + jz * 5.7)) * 0.35;
-      forestCoords.push([jx, jz, sc]);
+  // 6d. Large, deep, dense multi-layered forest + grounded forest-floor skirt (ThinInstances)
+  const forestFloorMat = K.M(0x283622, { roughness: 0.96, metalness: 0.01 });
+
+  // North forest floor slab: x:[-158..+78], z:[46..+145], top at +8.85 m (tucked under +9 village terrace)
+  const northForestSlab = vdToMesh('ForestFloorNorth', boxGeo(236, 3.0, 99), forestFloorMat, scene);
+  northForestSlab.position.set(OX - 40, 8.85 - 1.5, OZ + 95.5);
+  northForestSlab.receiveShadows = true;
+  northForestSlab.alwaysSelectAsActiveMesh = true;
+  northForestSlab.parent = group;
+
+  // Elevation function for the West forest floor apron (matches village west edge smoothly with zero pokes)
+  const westSkirtY = (fx: number, fz: number): number => {
+    const outerY =
+      fz >= 6
+        ? 8.85
+        : fz >= 2
+          ? lerp(clamp(gAt(-62, 2), 0, 8.85) - 0.15, 8.85, (fz - 2) / 4)
+          : clamp(gAt(-62, fz), 0, 8.85) - 0.15;
+    if (fx <= -67) return outerY;
+    const edgeG = gAt(clamp(fx, -66, -58), clamp(fz, -54, 58)) - 0.18;
+    const blend = clamp((fx - -67) / 4.5, 0, 1);
+    return Math.min(outerY, lerp(outerY, edgeG, blend));
+  };
+
+  // West forest floor sloped apron: x:[-158..-58], z:[-45..+47] (meets North slab cleanly at z=46..47)
+  const westCols = 14;
+  const westRows = 28;
+  const wfPos: number[] = [];
+  const wfIdx: number[] = [];
+  const wfX0 = -158;
+  const wfX1 = -58;
+  const wfZ0 = -45;
+  const wfZ1 = 47;
+  for (let rz = 0; rz <= westRows; rz++) {
+    const fz = lerp(wfZ0, wfZ1, rz / westRows);
+    for (let cx = 0; cx <= westCols; cx++) {
+      // Concentrate column vertices near the village west border (-72..-58) for crisp edge tuck
+      const u = cx / westCols;
+      const fx = u < 0.5 ? lerp(wfX0, -72, u * 2) : lerp(-72, wfX1, (u - 0.5) * 2);
+      const fy = fz > 45.5 ? Math.min(westSkirtY(fx, fz), 8.82) : westSkirtY(fx, fz);
+      wfPos.push(OX + fx, fy, OZ + fz);
     }
   }
-  if (forestCoords.length > 0) {
-    const fTrunkMesh = vdToMesh('ForestEdgeTrunks', cylVD(0.28, 0.42, 4.6, 8), barkMat, scene);
-    fTrunkMesh.receiveShadows = true;
-    fTrunkMesh.parent = group;
-    K.addShadowCaster(fTrunkMesh, false);
-
-    const fCanopyLowMesh = vdToMesh('ForestEdgeCanopyLow', coneVD(2.2, 5.0, 9), pineLeafMat, scene);
-    fCanopyLowMesh.receiveShadows = true;
-    fCanopyLowMesh.parent = group;
-    K.addShadowCaster(fCanopyLowMesh, false);
-
-    const fCanopyTopMesh = vdToMesh('ForestEdgeCanopyTop', coneVD(1.55, 4.0, 9), crownLeafMat, scene);
-    fCanopyTopMesh.receiveShadows = true;
-    fCanopyTopMesh.parent = group;
-    K.addShadowCaster(fCanopyTopMesh, false);
-
-    const trunkInsts: { x: number; y: number; z: number; sx: number; sy: number; sz: number; yaw: number }[] = [];
-    const lowInsts: { x: number; y: number; z: number; sx: number; sy: number; sz: number; yaw: number }[] = [];
-    const topInsts: { x: number; y: number; z: number; sx: number; sy: number; sz: number; yaw: number }[] = [];
-    for (let i = 0; i < forestCoords.length; i++) {
-      const [fx, fz, sc] = forestCoords[i];
-      const fy = gAt(fx, fz);
-      const yaw = i * 1.17;
-      trunkInsts.push({ x: OX + fx, y: fy + 2.0 * sc - 0.35, z: OZ + fz, sx: sc, sy: sc, sz: sc, yaw });
-      lowInsts.push({ x: OX + fx, y: fy + 5.3 * sc, z: OZ + fz, sx: sc, sy: sc, sz: sc, yaw });
-      topInsts.push({ x: OX + fx, y: fy + 8.0 * sc, z: OZ + fz, sx: sc, sy: sc, sz: sc, yaw });
+  const stride = westCols + 1;
+  for (let rz = 0; rz < westRows; rz++) {
+    for (let cx = 0; cx < westCols; cx++) {
+      const v00 = rz * stride + cx;
+      const v10 = v00 + 1;
+      const v01 = v00 + stride;
+      const v11 = v01 + 1;
+      // CW when viewed from +Y (Babylon RH FRONTSIDE)
+      wfIdx.push(v00, v10, v11, v00, v11, v01);
     }
-    applyThinInstances(fTrunkMesh, trunkInsts);
-    applyThinInstances(fCanopyLowMesh, lowInsts);
-    applyThinInstances(fCanopyTopMesh, topInsts);
+  }
+  const westFloorVD = new VertexData();
+  westFloorVD.positions = wfPos;
+  westFloorVD.indices = wfIdx;
+  computeNormalsVD(westFloorVD, false);
+  const westForestFloor = vdToMesh('ForestFloorWest', westFloorVD, forestFloorMat, scene);
+  westForestFloor.receiveShadows = true;
+  westForestFloor.alwaysSelectAsActiveMesh = true;
+  westForestFloor.parent = group;
+
+  // Deterministic dense multi-layered forest (~440 trees: tall pines + broadleaf crowns)
+  interface ForestInst {
+    x: number;
+    y: number;
+    z: number;
+    sx: number;
+    sy: number;
+    sz: number;
+    yaw: number;
+  }
+  const pineTrunks: ForestInst[] = [];
+  const pineLow: ForestInst[] = [];
+  const pineTop: ForestInst[] = [];
+  const broadTrunks: ForestInst[] = [];
+  const broadLow: ForestInst[] = [];
+  const broadTop: ForestInst[] = [];
+
+  for (let fz = -38; fz <= 135; fz += 7.6) {
+    for (let fx = -145; fx <= 72; fx += 7.6) {
+      if (fx > -52 && fz < 41) continue;
+      const h1 = Math.sin(fx * 12.7 + fz * 31.1) * 43758.5453;
+      const h2 = Math.sin(fx * 27.3 + fz * 19.7) * 24634.1234;
+      const h3 = Math.sin(fx * 41.9 + fz * 11.3) * 19283.7654;
+      const r1 = h1 - Math.floor(h1);
+      const r2 = h2 - Math.floor(h2);
+      const r3 = h3 - Math.floor(h3);
+      const jx = fx + (r1 - 0.5) * 5.2;
+      const jz = fz + (r2 - 0.5) * 5.2;
+      const inNorth = jx >= -145 && jx <= 72 && jz >= 41 && jz <= 135;
+      const inWest = jx >= -145 && jx <= -52 && jz >= -38 && jz <= 135;
+      if (!inNorth && !inWest) continue;
+      if (jx > -58 && jz < 43) continue;
+      if (Math.hypot(jx - GREAT_TREE_POS[0], jz - GREAT_TREE_POS[1]) < 14.5) continue;
+      if (Math.hypot(jx - SHRINE_POS[0], jz - SHRINE_POS[1]) < 13.5) continue;
+      if (isInsideBuilding(jx, jz, 3.5)) continue;
+
+      const dxOut = Math.max(0, -58 - jx);
+      const dzOut = Math.max(0, jz - 43);
+      const depth = Math.hypot(dxOut, dzOut);
+      const tDepth = clamp(depth / 30, 0, 1);
+      const sc = lerp(1.05 + r3 * 0.5, 1.7 + r3 * 1.2, tDepth);
+
+      const inVillageTer = jx >= -64 && jx <= 64 && jz >= -52 && jz <= 56;
+      const fy = inVillageTer ? gAt(jx, jz) : jz >= 46 ? 8.85 : westSkirtY(jx, jz);
+      const yaw = r1 * Math.PI * 2;
+      const isBroadleaf = ((Math.round(fx) * 7 + Math.round(fz) * 13) & 3) === 0;
+
+      if (isBroadleaf) {
+        // Broadleaf tree: trunk base at fy - 0.65 (cyl h = 5.4 -> center at fy - 0.65 + 2.7 * sc)
+        const wSc = sc * (0.95 + r2 * 0.25);
+        broadTrunks.push({ x: OX + jx, y: fy - 0.65 + 2.7 * sc, z: OZ + jz, sx: sc, sy: sc, sz: sc, yaw });
+        broadLow.push({ x: OX + jx, y: fy + 6.4 * sc, z: OZ + jz, sx: wSc * 2.5, sy: sc * 2.1, sz: wSc * 2.5, yaw });
+        broadTop.push({
+          x: OX + jx + Math.sin(yaw) * 0.6 * sc,
+          y: fy + 8.9 * sc,
+          z: OZ + jz + Math.cos(yaw) * 0.6 * sc,
+          sx: wSc * 1.85,
+          sy: sc * 1.65,
+          sz: wSc * 1.85,
+          yaw,
+        });
+      } else {
+        // Tall conifer pine: trunk base sunk -0.65 m below ground, 2-tier cones reaching ~11.6 * sc (20–34 m deep)
+        pineTrunks.push({ x: OX + jx, y: fy - 0.65 + 2.5 * sc, z: OZ + jz, sx: sc, sy: sc, sz: sc, yaw });
+        pineLow.push({ x: OX + jx, y: fy + 5.8 * sc, z: OZ + jz, sx: sc, sy: sc, sz: sc, yaw });
+        pineTop.push({ x: OX + jx, y: fy + 9.0 * sc, z: OZ + jz, sx: sc, sy: sc, sz: sc, yaw });
+      }
+    }
+  }
+
+  if (pineTrunks.length > 0) {
+    const fPineTrunk = vdToMesh('ForestPineTrunks', cylVD(0.28, 0.44, 5.0, 8), barkMat, scene);
+    fPineTrunk.receiveShadows = true;
+    fPineTrunk.alwaysSelectAsActiveMesh = true;
+    fPineTrunk.parent = group;
+    K.addShadowCaster(fPineTrunk, false);
+
+    const fPineLow = vdToMesh('ForestPineCanopyLow', coneVD(2.35, 5.8, 8), pineLeafMat, scene);
+    fPineLow.receiveShadows = true;
+    fPineLow.alwaysSelectAsActiveMesh = true;
+    fPineLow.parent = group;
+    K.addShadowCaster(fPineLow, false);
+
+    const fPineTop = vdToMesh('ForestPineCanopyTop', coneVD(1.65, 4.9, 8), crownLeafMat, scene);
+    fPineTop.receiveShadows = true;
+    fPineTop.alwaysSelectAsActiveMesh = true;
+    fPineTop.parent = group;
+    K.addShadowCaster(fPineTop, false);
+
+    applyThinInstances(fPineTrunk, pineTrunks);
+    applyThinInstances(fPineLow, pineLow);
+    applyThinInstances(fPineTop, pineTop);
+  }
+
+  if (broadTrunks.length > 0) {
+    const fBroadTrunk = vdToMesh('ForestBroadTrunks', cylVD(0.32, 0.5, 5.4, 8), barkMat, scene);
+    fBroadTrunk.receiveShadows = true;
+    fBroadTrunk.alwaysSelectAsActiveMesh = true;
+    fBroadTrunk.parent = group;
+    K.addShadowCaster(fBroadTrunk, false);
+
+    const fBroadLow = vdToMesh('ForestBroadCanopyLow', sphereVD(1.0, 8), crownLeafMat, scene);
+    fBroadLow.receiveShadows = true;
+    fBroadLow.alwaysSelectAsActiveMesh = true;
+    fBroadLow.parent = group;
+    K.addShadowCaster(fBroadLow, false);
+
+    const fBroadTop = vdToMesh('ForestBroadCanopyTop', sphereVD(1.0, 8), sunCrownMat, scene);
+    fBroadTop.receiveShadows = true;
+    fBroadTop.alwaysSelectAsActiveMesh = true;
+    fBroadTop.parent = group;
+    K.addShadowCaster(fBroadTop, false);
+
+    applyThinInstances(fBroadTrunk, broadTrunks);
+    applyThinInstances(fBroadLow, broadLow);
+    applyThinInstances(fBroadTop, broadTop);
   }
 
   // ========================================================================= 7. Carryable Lantern (Lantern Court)
@@ -2243,6 +2732,13 @@ export function createVillageEscort(
     if (Math.abs(alx) <= BRIDGE_WIDTH * 0.5 + 0.25 && Math.abs(alz) <= swAbutLen * 0.5 + 0.2) {
       return Math.max(gAt(lx, lz), BRIDGE_DECK_Y0 + 0.02);
     }
+    // Raised Light Shrine sanctuary floor slab (top at shrineWy + 0.08)
+    if (
+      Math.abs(lx - SHRINE_POS[0]) <= 6.8 &&
+      Math.abs(lz - SHRINE_POS[1]) <= 5.6
+    ) {
+      return Math.max(gAt(lx, lz), shrineWy + 0.08);
+    }
     return gAt(lx, lz);
   }
 
@@ -2854,8 +3350,15 @@ export function createVillageEscort(
         c.earL.rotation.z = 0.42;
         c.earR.rotation.z = -0.42;
       } else if (c.state === 'at_shrine') {
-        const tx = OX + c.spec.bowlStand[0];
-        const tz = OZ + c.spec.bowlStand[1];
+        const cLx = c.wx - OX;
+        const cLz = c.wz - OZ;
+        // Funnel cleanly through the wide open South archway (z ~ 30.8, x: -17.2..-10.8) before walking to interior bowl
+        let tx = OX + c.spec.bowlStand[0];
+        let tz = OZ + c.spec.bowlStand[1];
+        if (cLz < SHRINE_POS[1] - 4.8 && Math.abs(cLx - SHRINE_POS[0]) > 2.6) {
+          tx = OX + SHRINE_POS[0];
+          tz = OZ + SHRINE_POS[1] - 4.4;
+        }
         moved = stepCreatureSafely(c, tx, tz, 6.2 * dt);
         if (moved < 0.01) {
           c.yaw = Math.atan2(OX + c.spec.bowl[0] - c.wx, OZ + c.spec.bowl[1] - c.wz);
@@ -3126,6 +3629,15 @@ export function createVillageEscort(
     }
   }
 
+  let disposed = false;
+  function dispose(): void {
+    if (disposed) return;
+    disposed = true;
+    if (!shrinePointLight.isDisposed()) shrinePointLight.dispose();
+    if (!shrineEntranceLight.isDisposed()) shrineEntranceLight.dispose();
+  }
+  group.onDisposeObservable.add(dispose);
+
   return {
     group,
     tick,
@@ -3135,5 +3647,6 @@ export function createVillageEscort(
     nearestHint,
     getState,
     trigger,
+    dispose,
   };
 }
