@@ -712,7 +712,7 @@
     },
     {
       "x": -26,
-      "z": 20,
+      "z": 22,
       "kind": "post",
       "name": "LP6 west +6 m terrace near R5"
     },
@@ -1035,7 +1035,7 @@
         "name": "lp6",
         "at": [
           -26,
-          20
+          22
         ]
       },
       {
@@ -1702,8 +1702,8 @@
           "id": "bridge_lock",
           "name": "Bridge Receptor Lock",
           "swIdx": 1,
-          "lx": -11,
-          "lz": 3,
+          "lx": -14.2,
+          "lz": 3.2,
           "w": 4.5,
           "h": 2,
           "d": 0.6,

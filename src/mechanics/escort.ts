@@ -20,6 +20,7 @@ import {
   computeNormalsVD,
   coneVD,
   cylVD,
+  discVD,
   octaVD,
   planeVD,
   ringVD,
@@ -183,7 +184,7 @@ const BRIDGE_END: Vec2Tuple = [1.0, 11.0];
 const BRIDGE_WIDTH = 4.5;
 const BRIDGE_DECK_Y0 = 3.0;
 const BRIDGE_DECK_Y1 = 6.0;
-const BRIDGE_RECEPTOR_POS: Vec2Tuple = [-11.0, 3.0];
+const BRIDGE_RECEPTOR_POS: Vec2Tuple = [-14.2, 3.2];
 // NE stone bridge-head quay on +6.0 connecting bridge exit between B26 and B23 to Upper Bell-Court
 const BRIDGE_NE_QUAY: readonly [number, number, number, number] = [-9.0, 10.0, 0.0, 19.6];
 
@@ -192,7 +193,7 @@ const SHORTCUT_SHUTTER_FROM: Vec2Tuple = [-15.0, 18.0];
 const SHORTCUT_SHUTTER_TO: Vec2Tuple = [-8.0, 21.0];
 const SHORTCUT_SENSOR_POS: Vec2Tuple = [-11.0, 19.5];
 
-const HUSH_POST_POS: Vec2Tuple = [-9.0, -17.0];
+const HUSH_POST_POS: Vec2Tuple = [-9.0, -14.2];
 const SHRINE_POS: Vec2Tuple = [-14.0, 36.0];
 const GREAT_TREE_POS: Vec2Tuple = [-36.0, 41.0];
 const FOOD_BOWLS: readonly Vec2Tuple[] = [
@@ -208,8 +209,40 @@ const LIGHT_POSTS: readonly LightPostSpec[] = [
   { id: 'LP3', pos: [14.0, -3.0], r: POST_SAFE_R, count: 2 },
   { id: 'LP4', pos: [48.0, -3.0], r: POST_SAFE_R, count: 2 },
   { id: 'LP5', pos: [20.0, 19.0], r: POST_SAFE_R, count: 2 },
-  { id: 'LP6', pos: [-26.0, 20.0], r: POST_SAFE_R, count: 2 },
+  { id: 'LP6', pos: [-26.0, 22.0], r: POST_SAFE_R, count: 2 },
   { id: 'LP7', pos: [36.0, 20.0], r: POST_SAFE_R, count: 1 },
+];
+
+const BOWL_ELEV = 1.5;
+const BOWL_OUTER_POLY: readonly Vec2Tuple[] = [
+  [-48.0, -9.0],
+  [-36.0, -11.5],
+  [-24.0, -9.0],
+  [-21.0, -2.0],
+  [-24.0, 5.0],
+  [-36.0, 7.0],
+  [-47.0, 4.0],
+  [-50.0, -3.0],
+];
+const BOWL_FLOOR_POLY: readonly Vec2Tuple[] = [
+  [-46.25, -8.02],
+  [-35.93, -10.17],
+  [-25.61, -8.02],
+  [-23.03, -2.0],
+  [-25.61, 4.02],
+  [-35.93, 5.74],
+  [-45.39, 3.16],
+  [-47.97, -2.86],
+];
+
+const VILLAGE_RAMPS: readonly { id: string; low: Vec2Tuple; high: Vec2Tuple; width: number }[] = [
+  { id: 'R1', low: [-48.5, -20.0], high: [-47.0, -12.0], width: 6.0 },
+  { id: 'R2', low: [-29.0, 3.0], high: [-23.0, 8.0], width: 5.5 },
+  { id: 'R3', low: [-41.0, 8.0], high: [-39.0, 18.0], width: 6.0 },
+  { id: 'R4', low: [36.0, 2.0], high: [34.0, 13.0], width: 6.0 },
+  { id: 'R5', low: [-28.0, 25.0], high: [-23.0, 33.0], width: 6.5 },
+  { id: 'R6', low: [30.0, 27.0], high: [24.0, 34.0], width: 5.5 },
+  { id: 'R7', low: [-20.0, 11.0], high: [-12.0, 23.0], width: 6.0 },
 ];
 
 const RAVINE_POLY: readonly Vec2Tuple[] = [
@@ -288,14 +321,14 @@ const RAMP_KEEP_CLEARS: readonly { ax: number; az: number; bx: number; bz: numbe
   { ax: 26, az: -22, bx: 29, bz: 1, hw: 6.0 },
 ];
 
-// All 32 buildings verbatim from level2_hushed_village_parametric_spec.json (B23 exact for 0.67 m Prism 3 beam clearance)
+// All 32 buildings from level2_hushed_village_parametric_spec.json (B02..B06 staggered for organic street rhythm; B23 exact for 0.67 m Prism 3 beam clearance)
 const BUILDING_SPECS: readonly BuildingSpec[] = [
   { id: 'B01', archetype: 'gatehouse', height: 9, baseElev: 0, angleDeg: -10, centroid: [51, -36], plasterHex: 0xbdb4a2, roofHex: 0x4b4648, poly: [[47, -41.39], [52.91, -42.43], [54.65, -41.21], [56.21, -32.35], [55, -30.61], [49.09, -29.57], [47.35, -30.79], [45.79, -39.65]] },
-  { id: 'B02', archetype: 'gabled', height: 5, baseElev: 0, angleDeg: 2, centroid: [30, -43.5], plasterHex: 0xbcb19d, roofHex: 0x553b30, poly: [[23.09, -46.24], [37.08, -45.75], [36.91, -40.76], [22.92, -41.25]] },
-  { id: 'B03', archetype: 'courtyard_L', height: 5.5, baseElev: 0, angleDeg: -177, centroid: [10.33, -41.98], plasterHex: 0xd0c4ae, roofHex: 0x684838, poly: [[18.2, -45.58], [2.22, -46.41], [2.01, -42.42], [11, -41.95], [10.79, -37.95], [17.78, -37.59]] },
-  { id: 'B04', archetype: 'gabled', height: 4.5, baseElev: 0, angleDeg: -4, centroid: [-10, -42.5], plasterHex: 0xc2b6a0, roofHex: 0x5a3f32, poly: [[-16.19, -45.07], [-4.22, -45.91], [-3.81, -39.93], [-15.78, -39.09]] },
-  { id: 'B05', archetype: 'gabled', height: 6, baseElev: 0, angleDeg: 3, centroid: [-28, -42], plasterHex: 0xc7bba6, roofHex: 0x5d4133, poly: [[-34.83, -45.36], [-20.85, -44.63], [-21.17, -38.64], [-35.15, -39.37]] },
-  { id: 'B06', archetype: 'hipped', height: 5, baseElev: 0, angleDeg: -3, centroid: [-48, -42], plasterHex: 0xc9beaa, roofHex: 0x624436, poly: [[-54.17, -45.18], [-42.19, -45.81], [-41.83, -38.82], [-53.81, -38.19]] },
+  { id: 'B02', archetype: 'gabled', height: 5, baseElev: 0, angleDeg: 7, centroid: [30, -41.7], plasterHex: 0xbcb19d, roofHex: 0x553b30, poly: [[23.36, -45.03], [37.25, -43.32], [36.64, -38.37], [22.75, -40.08]] },
+  { id: 'B03', archetype: 'courtyard_L', height: 5.5, baseElev: 0, angleDeg: -181, centroid: [10.33, -42.88], plasterHex: 0xd0c4ae, roofHex: 0x684838, poly: [[17.93, -47.02], [1.93, -46.73], [2, -42.74], [11, -42.9], [11.07, -38.89], [18.07, -39.02]] },
+  { id: 'B04', archetype: 'gabled', height: 4.5, baseElev: 0, angleDeg: -10, centroid: [-10, -40.4], plasterHex: 0xc2b6a0, roofHex: 0x5a3f32, poly: [[-16.42, -42.31], [-4.61, -44.4], [-3.58, -38.49], [-15.39, -36.4]] },
+  { id: 'B05', archetype: 'gabled', height: 6, baseElev: 0, angleDeg: 8, centroid: [-28, -43.4], plasterHex: 0xc7bba6, roofHex: 0x5d4133, poly: [[-34.51, -47.34], [-20.65, -45.4], [-21.49, -39.46], [-35.35, -41.4]] },
+  { id: 'B06', archetype: 'hipped', height: 5, baseElev: 0, angleDeg: -8, centroid: [-48, -40.1], plasterHex: 0xc9beaa, roofHex: 0x624436, poly: [[-54.42, -42.73], [-42.54, -44.4], [-41.58, -37.47], [-53.46, -35.8]] },
   { id: 'B07', archetype: 'courtyard_L', height: 6, baseElev: 0, angleDeg: -6, centroid: [1.67, -25.97], plasterHex: 0xbcb19d, roofHex: 0x553b30, poly: [[-4.49, -20.79], [9.43, -22.26], [8.96, -26.73], [1.01, -25.9], [0.54, -30.37], [-5.43, -29.74]] },
   { id: 'B08', archetype: 'gabled', height: 5, baseElev: 0, angleDeg: 8, centroid: [-16, -25], plasterHex: 0xd0c4ae, roofHex: 0x684838, poly: [[-20.53, -28.67], [-10.63, -27.27], [-11.47, -21.33], [-21.37, -22.73]] },
   { id: 'B09', archetype: 'gabled', height: 4.5, baseElev: 0, angleDeg: -10, centroid: [-32, -23], plasterHex: 0xc2b6a0, roofHex: 0x5a3f32, poly: [[-36.95, -25.17], [-28.09, -26.74], [-27.05, -20.83], [-35.91, -19.26]] },
@@ -762,8 +795,25 @@ export function createVillageEscort(
 
   // Shared materials (zero procedural canvas textures, zero custom shaders)
   const stoneMat = K.M(0x7e7d76, { roughness: 0.9, metalness: 0.04 });
+  stoneMat.maxSimultaneousLights = 8;
   const darkStoneMat = K.M(0x4b4e58, { roughness: 0.88, metalness: 0.08 });
+  darkStoneMat.maxSimultaneousLights = 8;
+  const cobbleMat = K.M(0x8d887e, { roughness: 0.92, metalness: 0.02 });
+  cobbleMat.zOffset = -1;
+  cobbleMat.maxSimultaneousLights = 8;
+  const courtyardFlagMat = K.M(0x9a9386, { roughness: 0.9, metalness: 0.03 });
+  courtyardFlagMat.zOffset = -1;
+  courtyardFlagMat.maxSimultaneousLights = 8;
+  const rampStoneMat = K.M(0xa89f90, { roughness: 0.88, metalness: 0.03 });
+  rampStoneMat.zOffset = -1;
+  rampStoneMat.maxSimultaneousLights = 8;
   const bronzeMat = K.M(0x9e8048, { roughness: 0.42, metalness: 0.66 });
+  const cradleBrassMat = K.M(0xc49a45, {
+    roughness: 0.34,
+    metalness: 0.76,
+    emissive: 0x4a3410,
+    emissiveIntensity: 0.55,
+  });
   const steelMat = K.M(0x616874, { roughness: 0.46, metalness: 0.72 });
   const woodMat = K.M(0x6b4d35, { roughness: 0.86, metalness: 0.04 });
   const darkWoodMat = K.M(0x433024, { roughness: 0.9, metalness: 0.03 });
@@ -794,6 +844,7 @@ export function createVillageEscort(
     let m = plasterCache.get(hex);
     if (!m) {
       m = K.M(hex, { roughness: 0.92, metalness: 0.02 });
+      m.maxSimultaneousLights = 8;
       plasterCache.set(hex, m);
     }
     return m;
@@ -841,7 +892,8 @@ export function createVillageEscort(
     r: number,
     hex: number,
     parent: TransformNode,
-    alpha = 0.42
+    alpha = 0.48,
+    innerDiscAlpha = 0.18
   ): { mesh: Mesh; mat: StandardMaterial } {
     const rvd = ringVD(Math.max(0.25, r - 0.24), r, 44);
     rotateXVD(rvd, -Math.PI / 2);
@@ -851,6 +903,16 @@ export function createVillageEscort(
     mesh.isPickable = false;
     mesh.position.y = 0.06;
     mesh.parent = parent;
+    if (innerDiscAlpha > 0) {
+      const dvd = discVD(Math.max(0.25, r - 0.22), 40);
+      rotateXVD(dvd, -Math.PI / 2);
+      const discMat = makeEmissiveMat(name + '_disc_mat', hex, innerDiscAlpha, false);
+      discMat.zOffset = -2;
+      const disc = vdToMesh(name + '_disc', dvd, discMat, scene);
+      disc.isPickable = false;
+      disc.position.y = -0.005;
+      disc.parent = mesh;
+    }
     return { mesh, mat };
   }
 
@@ -892,7 +954,9 @@ export function createVillageEscort(
     };
   }
 
-  // Upgrade level.json lamp radii (LP1..LP7 -> 4.6 m, Light Shrine -> 9.5 m) without double-building posts
+  const ownedLights: PointLight[] = [];
+
+  // Upgrade level.json lamp radii (LP1..LP7 -> 4.6 m, Light Shrine -> 9.5 m) & warm golden pools
   for (const lamp of w.lamps || []) {
     const lx = lamp.pos.x - OX;
     const lz = lamp.pos.z - OZ;
@@ -902,6 +966,22 @@ export function createVillageEscort(
       for (const lp of LIGHT_POSTS) {
         if (Math.hypot(lx - lp.pos[0], lz - lp.pos[1]) < 1.5) {
           lamp.r = lp.r;
+          const warmCol = hexToColor3(0xffcf7a);
+          if (lamp.light instanceof PointLight) {
+            lamp.light.diffuse = warmCol.clone();
+            lamp.light.specular = warmCol.clone();
+            lamp.light.intensity = 14;
+            lamp.light.range = 13;
+          } else {
+            const pt = new PointLight(`VillagePostLight_${lp.id}`, new Vector3(0.5, 2.35, 0), scene);
+            pt.diffuse = warmCol.clone();
+            pt.specular = warmCol.clone();
+            pt.intensity = 14;
+            pt.range = 13;
+            pt.parent = lamp.group;
+            ownedLights.push(pt);
+          }
+          makeGroundHalo(`LampPool_${lp.id}`, lp.r, 0xffcf7a, lamp.group, 0.56, 0.18);
           break;
         }
       }
@@ -969,17 +1049,14 @@ export function createVillageEscort(
     const [cx, cz] = b.centroid;
     const localPoly: Vec2Tuple[] = b.poly.map(([x, z]) => [x - cx, z - cz]);
 
-    // Grounding: sample gAt at all corners & centroid; anchor plinth down past minG so zero corners float
+    // Grounding: sample gAt at all corners & centroid; anchor plinth -3.0 m below minG/baseY so zero corners float
     let minG = gAt(cx, cz);
-    let maxG = minG;
     for (const [px, pz] of b.poly) {
       const gy = gAt(px, pz);
       if (gy < minG) minG = gy;
-      if (gy > maxG) maxG = gy;
     }
     const baseY = b.baseElev;
-    const plinthDrop = Math.max(maxG - minG, baseY - minG) + 0.55;
-    const plinthBotY = Math.min(minG, baseY) - 0.55;
+    const plinthBotY = Math.min(minG, baseY) - 3.0;
     const plinthTopY = baseY + 0.38;
     const roofTopY = baseY + b.height;
 
@@ -987,8 +1064,8 @@ export function createVillageEscort(
     bGrp.position.set(OX + cx, 0, OZ + cz);
     bGrp.parent = group;
 
-    // Grounded stone plinth prism extending down past minG (ensures B15, B16, B23, B26 never float)
-    const plinth = vdToMesh(`BPlinth_${b.id}`, makeExtrudedPolyVD(localPoly, Math.min(plinthBotY, baseY - plinthDrop), plinthTopY), darkStoneMat, scene);
+    // Grounded stone plinth prism extending -3.0 m past minG/baseY (ensures zero floating on slopes)
+    const plinth = vdToMesh(`BPlinth_${b.id}`, makeExtrudedPolyVD(localPoly, plinthBotY, plinthTopY), darkStoneMat, scene);
     plinth.receiveShadows = true;
     plinth.parent = bGrp;
     K.addShadowCaster(plinth, false);
@@ -1123,7 +1200,7 @@ export function createVillageEscort(
     }
 
     // Colliders: fitted oriented box(es) matching footprint, extending from plinth bottom to roof top
-    const colY0 = Math.min(plinthBotY, baseY - plinthDrop);
+    const colY0 = plinthBotY;
     const colH = roofTopY - colY0 + 0.3;
     for (let ri = 0; ri < rects.length; ri++) {
       const r = rects[ri];
@@ -1135,7 +1212,7 @@ export function createVillageEscort(
     }
   }
 
-  // Grounded stone retaining wall facing strips along the 3 terrace drop edges (skipping ramps, trench & ravine)
+  // Grounded stone retaining walls along the 3 terrace drop edges (skipping ramps, trench, ravine & sunken courtyard bowl)
   for (const rw of RETAINING_WALLS) {
     for (let i = 0; i < rw.pts.length - 1; i++) {
       const [ax, az] = rw.pts[i];
@@ -1151,7 +1228,14 @@ export function createVillageEscort(
         const z1 = lerp(az, bz, t1);
         const mx = (x0 + x1) * 0.5;
         const mz = (z0 + z1) * 0.5;
-        if (pointInPoly(mx, mz, RAVINE_POLY)) continue;
+        if (
+          pointInPoly(mx, mz, RAVINE_POLY) ||
+          pointInPoly(mx, mz, BOWL_OUTER_POLY) ||
+          pointInPoly(x0, z0, BOWL_OUTER_POLY) ||
+          pointInPoly(x1, z1, BOWL_OUTER_POLY)
+        ) {
+          continue;
+        }
         let skip = false;
         for (const rk of RAMP_KEEP_CLEARS) {
           if (distToSegment(mx, mz, rk.ax, rk.az, rk.bx, rk.bz) < rk.hw) {
@@ -1160,20 +1244,434 @@ export function createVillageEscort(
           }
         }
         if (skip) continue;
+        const localMinG = Math.min(rw.lowY, gAt(x0, z0), gAt(x1, z1), gAt(mx, mz));
+        const botY = localMinG - 3.0;
+        const topY = rw.highY + 0.24;
+        const wallH = topY - botY;
         const pieceLen = Math.hypot(x1 - x0, z1 - z0) + 0.45;
-        const wallH = rw.highY - rw.lowY + 0.65;
-        const wall = vdToMesh(`RetWall_${rw.id}_${i}_${k}`, boxGeo(1.2, wallH, pieceLen), darkStoneMat, scene);
-        wall.position.set(OX + mx, rw.lowY + wallH * 0.5 - 0.35, OZ + mz);
-        wall.rotation.y = Math.atan2(x1 - x0, z1 - z0);
+        const wallYaw = Math.atan2(x1 - x0, z1 - z0);
+
+        const wall = vdToMesh(`RetWall_${rw.id}_${i}_${k}`, boxGeo(2.1, wallH, pieceLen), darkStoneMat, scene);
+        wall.position.set(OX + mx, (botY + topY) * 0.5, OZ + mz);
+        wall.rotation.y = wallYaw;
         wall.receiveShadows = true;
         wall.parent = group;
+
+        const cap = vdToMesh(`RetCap_${rw.id}_${i}_${k}`, boxGeo(2.35, 0.26, pieceLen + 0.08), stoneMat, scene);
+        cap.position.set(OX + mx, topY + 0.13, OZ + mz);
+        cap.rotation.y = wallYaw;
+        cap.receiveShadows = true;
+        cap.parent = group;
       }
     }
   }
 
+  // ========================================================================= 5b. Ground Paving, Ravine Quarry Walls & Village Yard Walls
+
+  /** Build a terrain-conforming stone ribbon mesh sampled every 1.5 m along pts, with optional side stone curbs. */
+  function buildPavedStrip(
+    name: string,
+    pts: readonly Vec2Tuple[],
+    halfWidth: number,
+    mat: any,
+    curbMat?: any
+  ): void {
+    if (pts.length < 2) return;
+    // Resample polyline every 1.5 m preserving vertices
+    const samples: Vec2Tuple[] = [[pts[0][0], pts[0][1]]];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [ax, az] = pts[i];
+      const [bx, bz] = pts[i + 1];
+      const segLen = Math.hypot(bx - ax, bz - az);
+      const nSub = Math.max(1, Math.ceil(segLen / 1.5));
+      for (let k = 1; k <= nSub; k++) {
+        const u = k / nSub;
+        samples.push([lerp(ax, bx, u), lerp(az, bz, u)]);
+      }
+    }
+    const nS = samples.length;
+    if (nS < 2) return;
+
+    const pos: number[] = [];
+    const uvs: number[] = [];
+    const idx: number[] = [];
+    const leftPts: [number, number, number][] = [];
+    const rightPts: [number, number, number][] = [];
+    let cumDist = 0;
+
+    for (let i = 0; i < nS; i++) {
+      const [px, pz] = samples[i];
+      if (i > 0) cumDist += Math.hypot(px - samples[i - 1][0], pz - samples[i - 1][1]);
+      const prev = samples[Math.max(0, i - 1)];
+      const next = samples[Math.min(nS - 1, i + 1)];
+      const tx = next[0] - prev[0];
+      const tz = next[1] - prev[1];
+      const tLen = Math.hypot(tx, tz) || 1;
+      const ux = tx / tLen;
+      const uz = tz / tLen;
+      // Right vector when looking from +Y along (ux, uz): T x Y = (-uz, 0, ux)
+      const rx = -uz;
+      const rz = ux;
+
+      const lx = px - rx * halfWidth;
+      const lz = pz - rz * halfWidth;
+      const rEdgeX = px + rx * halfWidth;
+      const rEdgeZ = pz + rz * halfWidth;
+
+      const ly = gAt(lx, lz) + 0.05;
+      const cy = gAt(px, pz) + 0.05;
+      const ry = gAt(rEdgeX, rEdgeZ) + 0.05;
+
+      leftPts.push([lx, ly - 0.05, lz]);
+      rightPts.push([rEdgeX, ry - 0.05, rEdgeZ]);
+
+      pos.push(OX + lx, ly, OZ + lz, OX + px, cy, OZ + pz, OX + rEdgeX, ry, OZ + rEdgeZ);
+      const vCoord = cumDist / 2.5;
+      uvs.push(0, vCoord, 0.5, vCoord, 1, vCoord);
+    }
+
+    for (let i = 0; i < nS - 1; i++) {
+      const mx = (samples[i][0] + samples[i + 1][0]) * 0.5;
+      const mz = (samples[i][1] + samples[i + 1][1]) * 0.5;
+      if (pointInPoly(mx, mz, RAVINE_POLY)) continue;
+      const r0 = i * 3;
+      const r1 = (i + 1) * 3;
+      // CW from +Y: (r0+c) -> (r1+c) -> (r1+c+1) and (r0+c) -> (r1+c+1) -> (r0+c+1)
+      for (let c = 0; c < 2; c++) {
+        idx.push(r0 + c, r1 + c, r1 + c + 1, r0 + c, r1 + c + 1, r0 + c + 1);
+      }
+    }
+
+    if (idx.length > 0) {
+      const vd = new VertexData();
+      vd.positions = pos;
+      vd.uvs = uvs;
+      vd.indices = idx;
+      computeNormalsVD(vd, false);
+      const mesh = vdToMesh(name, vd, mat, scene);
+      mesh.receiveShadows = true;
+      mesh.isPickable = false;
+      mesh.parent = group;
+    }
+
+    if (curbMat) {
+      for (const [sideTag, edge] of [
+        ['L', leftPts],
+        ['R', rightPts],
+      ] as const) {
+        for (let i = 0; i < edge.length - 1; i++) {
+          const [ax, ay, az] = edge[i];
+          const [bx, by, bz] = edge[i + 1];
+          const dx = bx - ax;
+          const dy = by - ay;
+          const dz = bz - az;
+          const horiz = Math.hypot(dx, dz);
+          if (horiz < 0.05) continue;
+          const len3 = Math.hypot(horiz, dy);
+          const curbH = 0.94; // sunk -0.60 m below ground, rises +0.34 m above ground
+          const curb = vdToMesh(`${name}_Curb_${sideTag}_${i}`, boxGeo(0.32, curbH, len3 + 0.08), curbMat, scene);
+          curb.position.set(OX + (ax + bx) * 0.5, (ay + by) * 0.5 - 0.13, OZ + (az + bz) * 0.5);
+          curb.rotation.set(-Math.atan2(dy, horiz), Math.atan2(dx, dz), 0);
+          curb.receiveShadows = true;
+          curb.isPickable = false;
+          curb.parent = group;
+        }
+      }
+    }
+  }
+
+  // 1. Two-way cobblestone / flagstone street loop
+  buildPavedStrip(
+    'Street_LowerSouth',
+    [
+      [48, -36],
+      [34, -33],
+      [12, -34],
+      [-14, -33],
+      [-34, -33],
+      [-48, -28],
+    ],
+    2.6,
+    cobbleMat
+  );
+  buildPavedStrip(
+    'Street_WestSpine',
+    [
+      [-48, -28],
+      [-47, -12],
+      [-41, 4],
+      [-39, 18],
+      [-28, 25],
+      [-14, 30],
+    ],
+    2.5,
+    cobbleMat
+  );
+  buildPavedStrip(
+    'Street_EastLowerSpur',
+    [
+      [34, -33],
+      [42, -26],
+      [44, -20],
+    ],
+    2.4,
+    cobbleMat
+  );
+  buildPavedStrip(
+    'Street_EastMarket',
+    [
+      [28, -3],
+      [36, 2],
+      [34, 13],
+      [30, 27],
+      [24, 34],
+      [12, 34],
+      [-6, 34],
+    ],
+    2.5,
+    cobbleMat
+  );
+  buildPavedStrip(
+    'Street_MidCrossWest',
+    [
+      [-36, -3],
+      [-22, -4],
+      [-16, -2],
+    ],
+    2.3,
+    cobbleMat
+  );
+  buildPavedStrip(
+    'Street_MidCrossEast',
+    [
+      [8, -3],
+      [14, -3],
+      [28, -3],
+      [46, -3],
+    ],
+    2.5,
+    cobbleMat
+  );
+  buildPavedStrip(
+    'Street_UpperBellCourt',
+    [
+      [-26, 22],
+      [-12, 22],
+      [2, 21.8],
+      [20, 19.5],
+      [36, 20],
+    ],
+    2.5,
+    cobbleMat
+  );
+
+  // 2. Paved Sunken Beacon Courtyard bowl floor slab + low stone rim parapet wall
+  {
+    const floorCCW = ensureCCW(BOWL_FLOOR_POLY);
+    const floorTris = triangulateCCW(floorCCW);
+    const fPos: number[] = [];
+    const fNrm: number[] = [];
+    const fUv: number[] = [];
+    const fIdx: number[] = [];
+    const floorY = BOWL_ELEV + 0.05;
+    for (let i = 0; i < floorCCW.length; i++) {
+      const [fx, fz] = floorCCW[i];
+      fPos.push(OX + fx, floorY, OZ + fz);
+      fNrm.push(0, 1, 0);
+      fUv.push(fx / 3.0, fz / 3.0);
+    }
+    for (const [ia, ib, ic] of floorTris) {
+      // CW from +Y for RH FRONTSIDE (CCW in XZ is [ia, ic, ib] CW from +Y)
+      fIdx.push(ia, ic, ib);
+    }
+    const bowlFloorVD = new VertexData();
+    bowlFloorVD.positions = fPos;
+    bowlFloorVD.normals = fNrm;
+    bowlFloorVD.uvs = fUv;
+    bowlFloorVD.indices = fIdx;
+    const bowlFloorMesh = vdToMesh('SunkenBowlFloorSlab', bowlFloorVD, courtyardFlagMat, scene);
+    bowlFloorMesh.receiveShadows = true;
+    bowlFloorMesh.isPickable = false;
+    bowlFloorMesh.parent = group;
+
+    // Low stone rim parapet around BOWL_OUTER_POLY (skipping R1, R2, R3, Prism 1 & east access mouths)
+    const rimCCW = ensureCCW(BOWL_OUTER_POLY);
+    for (let i = 0; i < rimCCW.length; i++) {
+      const [ax, az] = rimCCW[i];
+      const [bx, bz] = rimCCW[(i + 1) % rimCCW.length];
+      const eLen = Math.hypot(bx - ax, bz - az);
+      const subs = Math.max(2, Math.ceil(eLen / 2.6));
+      for (let k = 0; k < subs; k++) {
+        const x0 = lerp(ax, bx, k / subs);
+        const z0 = lerp(az, bz, k / subs);
+        const x1 = lerp(ax, bx, (k + 1) / subs);
+        const z1 = lerp(az, bz, (k + 1) / subs);
+        const mx = (x0 + x1) * 0.5;
+        const mz = (z0 + z1) * 0.5;
+        if (
+          distToSegment(mx, mz, -47.0, -12.0, -40.0, -6.0) < 4.5 ||
+          distToSegment(mx, mz, -29.0, 3.0, -23.0, 8.0) < 4.4 ||
+          distToSegment(mx, mz, -41.0, 5.2, -41.0, 8.0) < 4.0 ||
+          Math.hypot(mx - -21.5, mz - -3.0) < 4.6 ||
+          Math.hypot(mx - PRISM1_POS[0], mz - PRISM1_POS[1]) < 3.0
+        ) {
+          continue;
+        }
+        const rimY = Math.max(gAt(mx, mz), 2.8);
+        const pBot = rimY - 1.8;
+        const pTop = rimY + 0.45;
+        const pLen = Math.hypot(x1 - x0, z1 - z0) + 0.14;
+        const pYaw = Math.atan2(x1 - x0, z1 - z0);
+        const par = vdToMesh(`BowlRimParapet_${i}_${k}`, boxGeo(0.55, pTop - pBot, pLen), stoneMat, scene);
+        par.position.set(OX + mx, (pBot + pTop) * 0.5, OZ + mz);
+        par.rotation.y = pYaw;
+        par.receiveShadows = true;
+        par.parent = group;
+      }
+    }
+  }
+
+  // 3. All 7 paved wide ramps (R1..R7) with low stone curbs along both sides
+  for (const r of VILLAGE_RAMPS) {
+    buildPavedStrip(`RampPaving_${r.id}`, [r.low, r.high], r.width * 0.5, rampStoneMat, stoneMat);
+  }
+
+  // 4. Stepped cut-stone quarry rock walls lining RAVINE_POLY (replaces stretched vertical grass cliffs)
+  {
+    const ravCCW = ensureCCW(RAVINE_POLY);
+    const [nqX0, nqZ0, nqX1, nqZ1] = BRIDGE_NE_QUAY;
+    for (let i = 0; i < ravCCW.length; i++) {
+      const [ax, az] = ravCCW[i];
+      const [bx, bz] = ravCCW[(i + 1) % ravCCW.length];
+      const dx = bx - ax;
+      const dz = bz - az;
+      const edgeLen = Math.hypot(dx, dz) || 1;
+      // Outward normal for CCW polygon in XZ: (+dz/len, -dx/len)
+      const outNx = dz / edgeLen;
+      const outNz = -dx / edgeLen;
+      const subs = Math.max(2, Math.ceil(edgeLen / 3.5));
+      for (let k = 0; k < subs; k++) {
+        const x0 = lerp(ax, bx, k / subs);
+        const z0 = lerp(az, bz, k / subs);
+        const x1 = lerp(ax, bx, (k + 1) / subs);
+        const z1 = lerp(az, bz, (k + 1) / subs);
+        const mx = (x0 + x1) * 0.5;
+        const mz = (z0 + z1) * 0.5;
+        // Skip only the SW bridge abutment entrance and the NE quay entrance
+        if (Math.hypot(mx - BRIDGE_START[0], mz - BRIDGE_START[1]) < 3.6) continue;
+        if (mx >= nqX0 - 0.6 && mx <= nqX1 + 0.6 && mz >= nqZ0 - 0.8 && mz <= nqZ1 + 0.8) continue;
+
+        const outX = mx + outNx * 1.4;
+        const outZ = mz + outNz * 1.4;
+        const rimY = Math.max(gAt(outX, outZ), 3.0);
+        const pieceLen = Math.hypot(x1 - x0, z1 - z0) + 0.55;
+        const yaw = Math.atan2(x1 - x0, z1 - z0);
+
+        const wallBot = -5.8;
+        const wallTop = rimY + 0.25;
+        const wx = OX + mx + outNx * 0.25;
+        const wz = OZ + mz + outNz * 0.25;
+
+        const cliff = vdToMesh(`RavineCliff_${i}_${k}`, boxGeo(2.2, wallTop - wallBot, pieceLen), darkStoneMat, scene);
+        cliff.position.set(wx, (wallBot + wallTop) * 0.5, wz);
+        cliff.rotation.y = yaw;
+        cliff.receiveShadows = true;
+        cliff.parent = group;
+
+        const ledgeTop = -0.8;
+        const ledge = vdToMesh(`RavineLedge_${i}_${k}`, boxGeo(3.4, ledgeTop - wallBot, pieceLen), darkStoneMat, scene);
+        ledge.position.set(OX + mx - outNx * 0.4, (wallBot + ledgeTop) * 0.5, OZ + mz - outNz * 0.4);
+        ledge.rotation.y = yaw;
+        ledge.receiveShadows = true;
+        ledge.parent = group;
+
+        const cap = vdToMesh(`RavineCap_${i}_${k}`, boxGeo(2.45, 0.28, pieceLen + 0.08), stoneMat, scene);
+        cap.position.set(wx, rimY + 0.35, wz);
+        cap.rotation.y = yaw;
+        cap.receiveShadows = true;
+        cap.parent = group;
+      }
+    }
+  }
+
+  // 5. Low stone parapet curb along the terrace drop edge south/SE of LP6 [-26, 22]
+  {
+    const lp6CurbPts: readonly Vec2Tuple[] = [
+      [-28.0, 16.5],
+      [-23.2, 16.5],
+      [-20.4, 20.2],
+    ];
+    for (let i = 0; i < lp6CurbPts.length - 1; i++) {
+      const [ax, az] = lp6CurbPts[i];
+      const [bx, bz] = lp6CurbPts[i + 1];
+      const mx = (ax + bx) * 0.5;
+      const mz = (az + bz) * 0.5;
+      const segLen = Math.hypot(bx - ax, bz - az) + 0.2;
+      const yaw = Math.atan2(bx - ax, bz - az);
+      const baseG = Math.max(gAt(mx, mz), 5.8);
+      const botY = baseG - 1.6;
+      const topY = baseG + 0.62;
+      const curb = vdToMesh(`LP6CliffParapet_${i}`, boxGeo(0.5, topY - botY, segLen), darkStoneMat, scene);
+      curb.position.set(OX + mx, (botY + topY) * 0.5, OZ + mz);
+      curb.rotation.y = yaw;
+      curb.receiveShadows = true;
+      curb.parent = group;
+
+      const cap = vdToMesh(`LP6CliffParapetCap_${i}`, boxGeo(0.64, 0.16, segLen + 0.08), stoneMat, scene);
+      cap.position.set(OX + mx, topY + 0.08, OZ + mz);
+      cap.rotation.y = yaw;
+      cap.receiveShadows = true;
+      cap.parent = group;
+    }
+  }
+
+  // 6. Eight low stone village yard / garden boundary walls flanking east & mid-terrace streets (passages >= 5.5 m clear)
+  const YARD_WALLS: readonly { id: string; a: Vec2Tuple; b: Vec2Tuple }[] = [
+    { id: 'YW_B07_B13', a: [9.0, -26.4], b: [12.0, -28.0] },
+    { id: 'YW_B08_B09', a: [-21.2, -23.5], b: [-27.2, -22.2] },
+    { id: 'YW_B16_East', a: [15.0, -8.5], b: [20.5, -8.5] },
+    { id: 'YW_B19_East', a: [19.0, 2.8], b: [24.2, 2.8] },
+    { id: 'YW_B23_East', a: [5.4, 12.2], b: [11.2, 12.2] },
+    { id: 'YW_B25_B32', a: [47.0, 9.8], b: [49.2, 8.6] },
+    { id: 'YW_B28_B29', a: [27.0, 38.2], b: [35.6, 36.8] },
+    { id: 'YW_B28_B31', a: [10.0, 43.2], b: [13.2, 42.6] },
+  ];
+  for (const yw of YARD_WALLS) {
+    const [ax, az] = yw.a;
+    const [bx, bz] = yw.b;
+    const mx = (ax + bx) * 0.5;
+    const mz = (az + bz) * 0.5;
+    const len = Math.hypot(bx - ax, bz - az);
+    const yaw = Math.atan2(bx - ax, bz - az);
+    const minG = Math.min(gAt(ax, az), gAt(bx, bz), gAt(mx, mz));
+    const maxG = Math.max(gAt(ax, az), gAt(bx, bz), gAt(mx, mz));
+    const botY = minG - 2.0;
+    const topY = maxG + 1.5;
+    const h = topY - botY;
+
+    const wall = vdToMesh(`YardWall_${yw.id}`, boxGeo(0.55, h, len), darkStoneMat, scene);
+    wall.position.set(OX + mx, (botY + topY) * 0.5, OZ + mz);
+    wall.rotation.y = yaw;
+    wall.receiveShadows = true;
+    wall.parent = group;
+    K.addShadowCaster(wall, false);
+
+    const cap = vdToMesh(`YardWallCap_${yw.id}`, boxGeo(0.7, 0.18, len + 0.12), stoneMat, scene);
+    cap.position.set(OX + mx, topY + 0.09, OZ + mz);
+    cap.rotation.y = yaw;
+    cap.receiveShadows = true;
+    cap.parent = group;
+
+    K.colBox(OX + mx, botY, OZ + mz, 0.62, h + 0.25, len, yaw, {
+      occlude: false,
+      noCam: true,
+      surface: 'stone',
+    });
+  }
+
   // ========================================================================= 6. Memorial, Shrine + 4 Bowls, Great Tree & NW Forest
 
-  // 6a. Hush Post Memorial at (-9, -17) on +3.0: darkened unlit post + 2 still ash-grey frozen creatures
+  // 6a. Hush Post Memorial at (-9, -14.2) on +3.0: darkened unlit post + 2 still ash-grey frozen creatures
   const hushWy = gAt(HUSH_POST_POS[0], HUSH_POST_POS[1]);
   const hushGrp = new TransformNode('HushPostMemorial', scene);
   hushGrp.position.set(OX + HUSH_POST_POS[0], hushWy, OZ + HUSH_POST_POS[1]);
@@ -1257,9 +1755,9 @@ export function createVillageEscort(
   const shrineWindowMat = makeEmissiveMat('ShrineWindowGlowMat', 0xffdb84);
   const shrineLanternGlowMat = makeEmissiveMat('ShrineInteriorLanternMat', 0xffe08a);
 
-  // Grounded sub-plinth (sunk -0.65 m so SW terrace dip at 8.53 never floats) + raised floor slab (14.0 x 11.6 x 0.35 m, top at +0.08 m)
-  const shrineSubPlinth = vdToMesh('ShrineSubPlinth', boxGeo(14.3, 0.58, 11.9), darkStoneMat, scene);
-  shrineSubPlinth.position.set(0, -0.36, 0);
+  // Grounded sub-plinth (sunk -3.0 m below shrineWy so zero corners ever float on terrace slopes) + raised floor slab (14.0 x 11.6 x 0.35 m, top at +0.08 m)
+  const shrineSubPlinth = vdToMesh('ShrineSubPlinth', boxGeo(14.3, 3.2, 11.9), darkStoneMat, scene);
+  shrineSubPlinth.position.set(0, -1.62, 0);
   shrineSubPlinth.receiveShadows = true;
   shrineSubPlinth.parent = shrineGrp;
 
@@ -2256,9 +2754,38 @@ export function createVillageEscort(
   cartDeck.parent = cartGrp;
   K.addShadowCaster(cartDeck, false);
 
-  const cartCradle = vdToMesh('CartLanternCradle', cylVD(0.46, 0.36, 0.34, 10), bronzeMat, scene);
-  cartCradle.position.set(0, 0.72, 0.2);
+  // Ornate wrought-iron & gleaming brass lantern cradle on the front deck (z = +0.55)
+  const cartCradleBlock = vdToMesh('CartCradleBlock', boxGeo(0.96, 0.18, 0.78), darkWoodMat, scene);
+  cartCradleBlock.position.set(0, 0.64, 0.55);
+  cartCradleBlock.receiveShadows = true;
+  cartCradleBlock.parent = cartGrp;
+
+  for (const sx of [-0.42, 0.42]) {
+    const post = vdToMesh(`CartCradleIronPost_${sx}`, cylVD(0.055, 0.065, 0.95, 8), steelMat, scene);
+    post.position.set(sx, 1.15, 0.55);
+    post.parent = cartGrp;
+    K.addShadowCaster(post, false);
+
+    const brace = vdToMesh(`CartCradleIronBrace_${sx}`, boxGeo(0.08, 0.34, 0.08), steelMat, scene);
+    brace.position.set(sx * 0.72, 1.48, 0.55);
+    brace.rotation.z = sx < 0 ? -0.68 : 0.68;
+    brace.parent = cartGrp;
+  }
+  const cartCradleArch = vdToMesh('CartCradleIronArch', boxGeo(0.94, 0.1, 0.1), steelMat, scene);
+  cartCradleArch.position.set(0, 1.62, 0.55);
+  cartCradleArch.parent = cartGrp;
+
+  const cartCradleHook = vdToMesh('CartCradleIronHook', cylVD(0.03, 0.03, 0.24, 6), steelMat, scene);
+  cartCradleHook.position.set(0, 1.48, 0.55);
+  cartCradleHook.parent = cartGrp;
+
+  const cartCradle = vdToMesh('CartLanternCradle', cylVD(0.54, 0.36, 0.32, 12), cradleBrassMat, scene);
+  cartCradle.position.set(0, 0.85, 0.55);
   cartCradle.parent = cartGrp;
+
+  const cartCradleRim = vdToMesh('CartLanternCradleRim', cylVD(0.6, 0.54, 0.1, 14), cradleBrassMat, scene);
+  cartCradleRim.position.set(0, 1.02, 0.55);
+  cartCradleRim.parent = cartGrp;
 
   const cartPushBar = vdToMesh('CartPushBar', boxGeo(1.5, 0.12, 0.12), darkWoodMat, scene);
   cartPushBar.position.set(0, 1.05, -0.95);
@@ -2284,7 +2811,9 @@ export function createVillageEscort(
         pickUpLantern();
       } else {
         const pose = cartPoseAt(cartProgress);
-        placeLanternAt('cart', OX + pose.x, pose.y, OZ + pose.z, pose.y + 0.88);
+        const cx = OX + pose.x + Math.sin(pose.yaw) * 0.55;
+        const cz = OZ + pose.z + Math.cos(pose.yaw) * 0.55;
+        placeLanternAt('cart', cx, pose.y, cz, pose.y + 0.88);
         if (K.sfx) K.sfx('switch');
       }
       syncAllPuzzles();
@@ -2304,23 +2833,120 @@ export function createVillageEscort(
   };
   w.inter.push(cartPushInter);
 
-  // Trench Shadow Shutter (24,-6) -> (32,-6), sensor (28,-6)
+  // Trench Shadow Shutter (24,-6) -> (32,-6), sensor (28,-6) & Vaulted Stone Shade Tunnel (x:[24..32], z:[-14..-4.5])
   const trSpanW = Math.hypot(TRENCH_SHUTTER_TO[0] - TRENCH_SHUTTER_FROM[0], TRENCH_SHUTTER_TO[1] - TRENCH_SHUTTER_FROM[1]);
   const trCx = (TRENCH_SHUTTER_FROM[0] + TRENCH_SHUTTER_TO[0]) * 0.5;
   const trCz = (TRENCH_SHUTTER_FROM[1] + TRENCH_SHUTTER_TO[1]) * 0.5;
   const trWy = gAt(trCx, trCz);
+
+  // Vaulted stone shade tunnel: heavy masonry flanking walls, 4 thick arched vault ribs & overhanging vault roof slab
+  {
+    const trWallZ0 = -14.0;
+    const trWallZ1 = -4.5;
+    const trWallLen = trWallZ1 - trWallZ0;
+    const trWallCz = (trWallZ0 + trWallZ1) * 0.5;
+    const trFloorMin = Math.min(gAt(28, trWallZ0), gAt(28, -9.2), trWy);
+    const trWallBot = trFloorMin - 3.0;
+    const trWallTop = trWy + 4.3;
+    const trWallH = trWallTop - trWallBot;
+
+    for (const [sideTag, wx] of [
+      ['W', 23.6],
+      ['E', 32.4],
+    ] as const) {
+      const fWall = vdToMesh(`TrenchVaultWall_${sideTag}`, boxGeo(1.0, trWallH, trWallLen), darkStoneMat, scene);
+      fWall.position.set(OX + wx, (trWallBot + trWallTop) * 0.5, OZ + trWallCz);
+      fWall.receiveShadows = true;
+      fWall.parent = group;
+      K.addShadowCaster(fWall, false);
+      K.colBox(OX + wx, trWallBot, OZ + trWallCz, 1.0, trWallH, trWallLen, 0, {
+        occlude: false,
+        noCam: true,
+        surface: 'stone',
+      });
+    }
+
+    // 4 thick arched stone vault ribs (pilasters + angled haunches + crown keystone beam)
+    const ribZs = [-13.0, -10.5, -8.0, -5.8] as const;
+    for (let ri = 0; ri < ribZs.length; ri++) {
+      const rz = ribZs[ri];
+      for (const side of [-1, 1]) {
+        const px = 28.0 + side * 3.85;
+        const pil = vdToMesh(`TrenchRibPil_${ri}_${side}`, boxGeo(0.75, trWallH, 0.8), stoneMat, scene);
+        pil.position.set(OX + px, (trWallBot + trWallTop) * 0.5, OZ + rz);
+        pil.receiveShadows = true;
+        pil.parent = group;
+        K.addShadowCaster(pil, false);
+
+        const haunch = vdToMesh(`TrenchRibHaunch_${ri}_${side}`, boxGeo(2.0, 0.52, 0.78), stoneMat, scene);
+        haunch.position.set(OX + 28.0 + side * 3.0, trWy + 3.65, OZ + rz);
+        haunch.rotation.z = side * 0.42;
+        haunch.receiveShadows = true;
+        haunch.parent = group;
+        K.addShadowCaster(haunch, false);
+      }
+      const crown = vdToMesh(`TrenchRibCrown_${ri}`, boxGeo(5.6, 0.52, 0.82), stoneMat, scene);
+      crown.position.set(OX + 28.0, trWy + 4.02, OZ + rz);
+      crown.receiveShadows = true;
+      crown.parent = group;
+      K.addShadowCaster(crown, false);
+
+      const keystone = vdToMesh(`TrenchRibKey_${ri}`, boxGeo(0.78, 0.68, 0.94), darkStoneMat, scene);
+      keystone.position.set(OX + 28.0, trWy + 4.04, OZ + rz);
+      keystone.receiveShadows = true;
+      keystone.parent = group;
+    }
+
+    // Continuous overhanging stone vault roof slab casting real shade across the trench rails
+    const vaultRoof = vdToMesh('TrenchVaultRoof', boxGeo(9.8, 0.55, 8.4), darkStoneMat, scene);
+    vaultRoof.position.set(OX + 28.0, trWy + 4.35, OZ - 9.2);
+    vaultRoof.receiveShadows = true;
+    vaultRoof.parent = group;
+    K.addShadowCaster(vaultRoof, false);
+
+    // Register roof as a real BoxOccluder so sunExposure & shade field darken the trench floor
+    w.occ.push({
+      type: 'box',
+      x: OX + 28.0,
+      z: OZ - 9.2,
+      y0: trWy + 4.05,
+      y1: trWy + 4.7,
+      hw: 4.9,
+      hd: 4.2,
+      c: 1,
+      s: 0,
+      t: 0,
+    });
+
+    // Stone parapet trim along all 4 edges on top of the vault roof
+    for (const [tag, px, pz, pw, pd] of [
+      ['S', 28.0, -13.2, 9.8, 0.45],
+      ['N', 28.0, -5.2, 9.8, 0.45],
+      ['W', 23.3, -9.2, 0.45, 8.4],
+      ['E', 32.7, -9.2, 0.45, 8.4],
+    ] as const) {
+      const trim = vdToMesh(`TrenchVaultParapet_${tag}`, boxGeo(pw, 0.62, pd), stoneMat, scene);
+      trim.position.set(OX + px, trWy + 4.92, OZ + pz);
+      trim.receiveShadows = true;
+      trim.parent = group;
+      K.addShadowCaster(trim, false);
+    }
+  }
 
   for (const [tag, px, pz] of [
     ['W', TRENCH_SHUTTER_FROM[0], TRENCH_SHUTTER_FROM[1]],
     ['E', TRENCH_SHUTTER_TO[0], TRENCH_SHUTTER_TO[1]],
   ] as const) {
     const py = gAt(px, pz);
-    const pier = vdToMesh(`TrenchPier_${tag}`, boxGeo(0.75, 4.2, 0.75), darkStoneMat, scene);
-    pier.position.set(OX + px, py + 1.9, OZ + pz);
+    const pBot = py - 3.0;
+    const pTop = trWy + 4.3;
+    const pH = pTop - pBot;
+    const pier = vdToMesh(`TrenchPier_${tag}`, boxGeo(0.75, pH, 0.75), darkStoneMat, scene);
+    pier.position.set(OX + px, (pBot + pTop) * 0.5, OZ + pz);
     pier.receiveShadows = true;
     pier.parent = group;
     K.addShadowCaster(pier, false);
-    K.colBox(OX + px, py - 0.3, OZ + pz, 0.78, 4.2, 0.78, 0, { occlude: false, noCam: true, surface: 'stone' });
+    K.colBox(OX + px, pBot, OZ + pz, 0.78, pH, 0.78, 0, { occlude: false, noCam: true, surface: 'stone' });
   }
   const trSensorMat = makeEmissiveMat('TrenchSensorMat', 0x4b6285);
   const trSensorGem = vdToMesh('TrenchSensorCrystal', octaVD(0.32), trSensorMat, scene);
@@ -2379,18 +3005,20 @@ export function createVillageEscort(
     cartCol.c = Math.cos(pose.yaw);
     cartCol.s = Math.sin(pose.yaw);
 
-    cartCradleInter.pos.set(wx, pose.y + 0.9, wz);
+    const cradleWx = wx + Math.sin(pose.yaw) * 0.55;
+    const cradleWz = wz + Math.cos(pose.yaw) * 0.55;
+    cartCradleInter.pos.set(cradleWx, pose.y + 0.95, cradleWz);
     cartPushInter.pos.set(wx - Math.sin(pose.yaw) * 1.4, pose.y + 0.9, wz - Math.cos(pose.yaw) * 1.4);
 
     if (lantern.host === 'cart') {
-      lantern.wx = wx;
+      lantern.wx = cradleWx;
       lantern.wy = pose.y;
-      lantern.wz = wz;
+      lantern.wz = cradleWz;
       lantern.meshY = pose.y + 0.88;
-      lanGrp.position.set(wx, lantern.meshY, wz);
+      lanGrp.position.set(cradleWx, lantern.meshY, cradleWz);
       lanHalo.mesh.position.y = pose.y - lantern.meshY + 0.06;
-      lanLamp.pos.set(wx, pose.y, wz);
-      lanLamp.group.position.set(wx, pose.y, wz);
+      lanLamp.pos.set(cradleWx, pose.y, cradleWz);
+      lanLamp.group.position.set(cradleWx, pose.y, cradleWz);
       lampsDirty = true;
 
       if (!trenchShutterOpen && cartProgress >= cartSensorProgress - 0.02) {
@@ -2497,14 +3125,27 @@ export function createVillageEscort(
     surface: 'stone',
   });
 
-  // Bridge receptor crystal pedestal at (-11, 3) on the SW bank edge
+  // Bridge receptor crystal pedestal at (-14.2, 3.2) on the NW corner of the SW abutment (clean bridge sightline)
   const recWx = OX + BRIDGE_RECEPTOR_POS[0];
   const recWz = OZ + BRIDGE_RECEPTOR_POS[1];
   const recTopY = BRIDGE_DECK_Y0 + 1.4;
-  const recPillar = vdToMesh('BridgeReceptorPillar', cylVD(0.32, 0.42, 7.6, 8), darkStoneMat, scene);
-  recPillar.position.set(recWx, BRIDGE_DECK_Y0 - 3.2, recWz);
+  const recPillarBot = -5.5;
+  const recPillarTop = recTopY - 0.32;
+  const recPillar = vdToMesh('BridgeReceptorPillar', cylVD(0.34, 0.44, recPillarTop - recPillarBot, 10), darkStoneMat, scene);
+  recPillar.position.set(recWx, (recPillarBot + recPillarTop) * 0.5, recWz);
   recPillar.receiveShadows = true;
   recPillar.parent = group;
+  K.addShadowCaster(recPillar, false);
+
+  const recCapital = vdToMesh('BridgeReceptorCapital', cylVD(0.56, 0.34, 0.24, 10), stoneMat, scene);
+  recCapital.position.set(recWx, recTopY - 0.36, recWz);
+  recCapital.receiveShadows = true;
+  recCapital.parent = group;
+
+  const recCradle = vdToMesh('BridgeReceptorCradle', cylVD(0.38, 0.26, 0.2, 10), bronzeMat, scene);
+  recCradle.position.set(recWx, recTopY - 0.2, recWz);
+  recCradle.parent = group;
+
   const bridgeCrystalMat = makeEmissiveMat('BridgeCrystalMat', 0x456085);
   const bridgeCrystal = vdToMesh('BridgeCrystal', octaVD(0.38), bridgeCrystalMat, scene);
   bridgeCrystal.position.set(recWx, recTopY, recWz);
@@ -2518,7 +3159,8 @@ export function createVillageEscort(
   const brLen3 = Math.hypot(brRampLen, brDy);
   const brPitch = -Math.atan2(brDy, brRampLen);
 
-  const bridgeMat = makeEmissiveMat('LightSolidBridgeMat', 0x90bcd8, 0.2, false);
+  const bridgeMat = makeEmissiveMat('LightSolidBridgeMat', 0x7aadcf, 0.13, false);
+  bridgeMat.disableDepthWrite = true;
   const bridgeDeck = vdToMesh('LightSolidBridgeDeck', boxGeo(BRIDGE_WIDTH, 0.24, brLen3 + 2.4), bridgeMat, scene);
   bridgeDeck.position.set(
     OX + brRampStartX + brUx * (brRampLen * 0.52),
@@ -2527,6 +3169,15 @@ export function createVillageEscort(
   );
   bridgeDeck.rotation.set(brPitch, brYaw, 0);
   bridgeDeck.parent = group;
+
+  // Thin low glowing side-guide rails along left/right edges of the bridge span
+  const bridgeRailMat = makeEmissiveMat('LightSolidBridgeRailMat', 0x9ac8e8, 0.42, false);
+  bridgeRailMat.disableDepthWrite = true;
+  for (const side of [-1, 1]) {
+    const rail = vdToMesh(`LightSolidBridgeRail_${side}`, boxGeo(0.12, 0.14, brLen3 + 2.4), bridgeRailMat, scene);
+    rail.position.set(side * (BRIDGE_WIDTH * 0.5 - 0.08), 0.18, 0);
+    rail.parent = bridgeDeck;
+  }
 
   // Dynamic sloped RampCollider in K.ramps (disabled at ay = -1e4 when unlit -> ZERO walkable surface!)
   const bridgeRamp: RampCollider = {
@@ -2571,7 +3222,11 @@ export function createVillageEscort(
       bridgeTopSeamCol.y0 = BRIDGE_DECK_Y1 - 0.45;
       bridgeTopSeamCol.y1 = BRIDGE_DECK_Y1 + 0.02;
       bridgeMat.alpha = 0.94;
+      bridgeMat.disableDepthWrite = false;
       bridgeMat.emissiveColor.set(1.48, 1.18, 0.42);
+      bridgeRailMat.alpha = 0.96;
+      bridgeRailMat.disableDepthWrite = false;
+      bridgeRailMat.emissiveColor.set(1.6, 1.32, 0.52);
       bridgeCrystalMat.emissiveColor.set(1.6, 1.32, 0.46);
       if (becameSolid && playCue) {
         if (K.sfx) K.sfx('open');
@@ -2582,8 +3237,12 @@ export function createVillageEscort(
       bridgeRamp.by = -1e4 + brDy;
       bridgeTopSeamCol.y0 = -1e4;
       bridgeTopSeamCol.y1 = -1e4 + 0.5;
-      bridgeMat.alpha = 0.2;
-      bridgeMat.emissiveColor.set(0.56, 0.74, 0.88);
+      bridgeMat.alpha = 0.13;
+      bridgeMat.disableDepthWrite = true;
+      bridgeMat.emissiveColor.set(0.48, 0.68, 0.86);
+      bridgeRailMat.alpha = 0.42;
+      bridgeRailMat.disableDepthWrite = true;
+      bridgeRailMat.emissiveColor.set(0.62, 0.8, 0.94);
       bridgeCrystalMat.emissiveColor.set(0.28, 0.38, 0.54);
     }
   }
@@ -2619,22 +3278,62 @@ export function createVillageEscort(
   // Local +X of box runs along (scDx, scDz) -> engine yaw = -atan2(scDz, scDx)
   const scYaw = -Math.atan2(scDz, scDx);
 
-  for (const [tag, px, pz] of [
-    ['W', SHORTCUT_SHUTTER_FROM[0], SHORTCUT_SHUTTER_FROM[1]],
-    ['E', SHORTCUT_SHUTTER_TO[0], SHORTCUT_SHUTTER_TO[1]],
+  // Grounded stone portal for Shortcut Shadow Shutter: deep piers, heavy overhead lintel, threshold sill & flanking wing walls
+  const scUx = scDx / scSpanW;
+  const scUz = scDz / scSpanW;
+  for (const [tag, px, pz, dir] of [
+    ['W', SHORTCUT_SHUTTER_FROM[0], SHORTCUT_SHUTTER_FROM[1], -1],
+    ['E', SHORTCUT_SHUTTER_TO[0], SHORTCUT_SHUTTER_TO[1], 1],
   ] as const) {
     const py = gAt(px, pz);
-    const pier = vdToMesh(`ShortcutPier_${tag}`, boxGeo(0.75, 4.2, 0.75), darkStoneMat, scene);
-    pier.position.set(OX + px, py + 1.9, OZ + pz);
+    const pBot = py - 3.0;
+    const pTop = scWy + 4.3;
+    const pH = pTop - pBot;
+    const pier = vdToMesh(`ShortcutPier_${tag}`, boxGeo(0.82, pH, 0.82), darkStoneMat, scene);
+    pier.position.set(OX + px, (pBot + pTop) * 0.5, OZ + pz);
+    pier.rotation.y = scYaw;
     pier.receiveShadows = true;
     pier.parent = group;
     K.addShadowCaster(pier, false);
-    K.colBox(OX + px, py - 0.4, OZ + pz, 0.78, 4.3, 0.78, 0, { occlude: false, noCam: true, surface: 'stone' });
+    K.colBox(OX + px, pBot, OZ + pz, 0.82, pH, 0.82, scYaw, { occlude: false, noCam: true, surface: 'stone' });
+
+    // Flanking stone wing wall (2.4 m wide, sunk -3.0 m deep into the slope)
+    const wingCx = px + dir * scUx * 1.55;
+    const wingCz = pz + dir * scUz * 1.55;
+    const wingG = Math.min(gAt(wingCx, wingCz), py);
+    const wingBot = wingG - 3.0;
+    const wingTop = Math.max(py, scWy) + 2.4;
+    const wingH = wingTop - wingBot;
+    const wing = vdToMesh(`ShortcutWingWall_${tag}`, boxGeo(2.4, wingH, 0.82), darkStoneMat, scene);
+    wing.position.set(OX + wingCx, (wingBot + wingTop) * 0.5, OZ + wingCz);
+    wing.rotation.y = scYaw;
+    wing.receiveShadows = true;
+    wing.parent = group;
+    K.addShadowCaster(wing, false);
+
+    const wingCap = vdToMesh(`ShortcutWingCap_${tag}`, boxGeo(2.54, 0.22, 0.98), stoneMat, scene);
+    wingCap.position.set(OX + wingCx, wingTop + 0.11, OZ + wingCz);
+    wingCap.rotation.y = scYaw;
+    wingCap.receiveShadows = true;
+    wingCap.parent = group;
   }
+
+  const scLintel = vdToMesh('ShortcutShutterLintel', boxGeo(scSpanW + 1.4, 0.55, 0.95), stoneMat, scene);
+  scLintel.position.set(OX + scCx, scWy + 4.15, OZ + scCz);
+  scLintel.rotation.y = scYaw;
+  scLintel.receiveShadows = true;
+  scLintel.parent = group;
+  K.addShadowCaster(scLintel, false);
+
+  const scThreshold = vdToMesh('ShortcutShutterSill', boxGeo(scSpanW + 0.8, 0.36, 1.15), stoneMat, scene);
+  scThreshold.position.set(OX + scCx, scWy - 0.15, OZ + scCz);
+  scThreshold.rotation.y = scYaw;
+  scThreshold.receiveShadows = true;
+  scThreshold.parent = group;
 
   const scSensorMat = makeEmissiveMat('ShortcutSensorMat', 0x4b6285);
   const scSensorGem = vdToMesh('ShortcutSensorCrystal', octaVD(0.34), scSensorMat, scene);
-  scSensorGem.position.set(OX + SHORTCUT_SENSOR_POS[0], scWy + 2.8, OZ + SHORTCUT_SENSOR_POS[1]);
+  scSensorGem.position.set(OX + SHORTCUT_SENSOR_POS[0], scWy + 3.65, OZ + SHORTCUT_SENSOR_POS[1]);
   scSensorGem.parent = group;
 
   const scGateMesh = vdToMesh('ShortcutShutterBlade', boxGeo(scSpanW, 3.6, 0.55), darkWoodMat, scene);
@@ -3215,7 +3914,7 @@ export function createVillageEscort(
     prism3.setYaw(prism3CurYaw);
 
     if (prism3Idx === 1) {
-      beamP3Out.setEndpoints(true, prism3.wx, prism3.beamY, prism3.wz, OX + SHORTCUT_SENSOR_POS[0], scWy + 2.8, OZ + SHORTCUT_SENSOR_POS[1]);
+      beamP3Out.setEndpoints(true, prism3.wx, prism3.beamY, prism3.wz, OX + SHORTCUT_SENSOR_POS[0], scWy + 3.65, OZ + SHORTCUT_SENSOR_POS[1]);
     } else {
       const outLen = 16.0;
       beamP3Out.setEndpoints(
@@ -3635,6 +4334,9 @@ export function createVillageEscort(
     disposed = true;
     if (!shrinePointLight.isDisposed()) shrinePointLight.dispose();
     if (!shrineEntranceLight.isDisposed()) shrineEntranceLight.dispose();
+    for (const pt of ownedLights) {
+      if (!pt.isDisposed()) pt.dispose();
+    }
   }
   group.onDisposeObservable.add(dispose);
 

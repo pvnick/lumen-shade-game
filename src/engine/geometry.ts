@@ -338,7 +338,7 @@ export function createBillboardGlow(
   const mesh = vdToMesh(name, planeVD(1, 1, true), mat, scene);
   mesh.scaling.set(size, size, size);
   mesh.billboardMode = Mesh.BILLBOARDMODE_ALL;
-  mesh.renderingGroupId = 1;
+  mesh.renderingGroupId = 0;
   mesh.applyFog = false;
   if (parent) mesh.parent = parent;
   return { mesh, mat };

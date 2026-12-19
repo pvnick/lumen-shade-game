@@ -158,6 +158,25 @@ const trenchFlankBldgs = spec.buildings
   .filter((b) => b.id === 'B11' || b.id === 'B17')
   .map((b) => b.footprint.engine);
 
+// Synced v37 spatial overrides (matching src/mechanics/escort.ts; B23 preserved verbatim for Prism 3 beam clearance)
+const LP6_POS = [-26.0, 22.0];
+const BRIDGE_RECEPTOR_POS = [-14.2, 3.2];
+const SOUTH_ROW_STAGGER = {
+  B02: { angleDeg: 7, centroid: [30, -41.7], poly: [[23.36, -45.03], [37.25, -43.32], [36.64, -38.37], [22.75, -40.08]] },
+  B03: { angleDeg: -181, centroid: [10.33, -42.88], poly: [[17.93, -47.02], [1.93, -46.73], [2, -42.74], [11, -42.9], [11.07, -38.89], [18.07, -39.02]] },
+  B04: { angleDeg: -10, centroid: [-10, -40.4], poly: [[-16.42, -42.31], [-4.61, -44.4], [-3.58, -38.49], [-15.39, -36.4]] },
+  B05: { angleDeg: 8, centroid: [-28, -43.4], poly: [[-34.51, -47.34], [-20.65, -45.4], [-21.49, -39.46], [-35.35, -41.4]] },
+  B06: { angleDeg: -8, centroid: [-48, -40.1], poly: [[-54.42, -42.73], [-42.54, -44.4], [-41.58, -37.47], [-53.46, -35.8]] },
+};
+// Verify every staggered south-row footprint stays inside the playable boundary
+for (const [bid, b] of Object.entries(SOUTH_ROW_STAGGER)) {
+  for (const [px, pz] of b.poly) {
+    if (!pointInPoly(px, pz, boundaryPoly)) {
+      throw new Error(`Staggered building ${bid} vertex [${px},${pz}] lies outside boundaryPoly!`);
+    }
+  }
+}
+
 function baseTerraceElevation(x, z) {
   for (let i = 0; i < terraces.length; i++) {
     if (pointInPoly(x, z, terraces[i].poly)) return terraces[i].elev;
@@ -360,12 +379,15 @@ const startLamp = {
 };
 
 const lamps = [
-  ...spec.light_posts_and_creatures.light_posts.map((lp) => ({
-    x: lp.position.engine[0],
-    z: lp.position.engine[1],
-    kind: 'post',
-    name: `${lp.id} ${lp.location}`,
-  })),
+  ...spec.light_posts_and_creatures.light_posts.map((lp) => {
+    const pos = lp.id === 'LP6' ? LP6_POS : lp.position.engine;
+    return {
+      x: pos[0],
+      z: pos[1],
+      kind: 'post',
+      name: `${lp.id} ${lp.location}`,
+    };
+  }),
   {
     x: shrinePos[0],
     z: shrinePos[1],
@@ -429,7 +451,6 @@ const prism3Pos = verbs.prism_mirrors.find((p) => p.id === 'PRISM_3').position.e
 const cartStart = verbs.shade_cart.start_position.engine; // [27.5, -11]
 const trenchSensor = trenchShutterSpec.sensor.engine; // [28, -6]
 const shortcutSensor = shortcutShutterSpec.sensor.engine; // [-11, 19.5]
-const bridgeSpec = verbs.light_solid_bridge;
 
 const levelJson = {
   format: 1,
@@ -577,7 +598,7 @@ const levelJson = {
       { name: 'bridge_s', at: [-15.5, -0.5] },
       { name: 'bridge_n', at: [-2.0, 12.0] },
       { name: 'lp5', at: [20, 19] },
-      { name: 'lp6', at: [-26, 20] },
+      { name: 'lp6', at: LP6_POS },
       { name: 'lp7', at: [36, 20] },
       {
         name: 'prism3',
@@ -709,8 +730,8 @@ const levelJson = {
           id: 'bridge_lock',
           name: 'Bridge Receptor Lock',
           swIdx: 1,
-          lx: bridgeSpec.receptor.engine[0],
-          lz: bridgeSpec.receptor.engine[1],
+          lx: BRIDGE_RECEPTOR_POS[0],
+          lz: BRIDGE_RECEPTOR_POS[1],
           w: 4.5,
           h: 2.0,
           d: 0.6,

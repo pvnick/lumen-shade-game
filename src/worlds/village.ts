@@ -34,6 +34,26 @@ function buildVillageTerrain() {
 
 const VILLAGE_WALKABLE_POLY = L.bounds.walkable as [number, number][];
 
+// Moody dusk/slate village lighting so unlit shade contrasts crisply against warm golden pools and Shrine
+const VILLAGE_THEME = Object.freeze({
+  ...L1_THEME,
+  sun: 0.28,
+  hemi: 0.52,
+  fog: 0x363e54,
+  fogMix: 0.78,
+  skyTop: 0x1f2740,
+  skyHor: 0x3e4762,
+  skyMix: 0.85,
+  skyPano: 0.42,
+  skyAct: {
+    binary: [0x1f2740, 0x3e4762] as [number, number],
+    figure8: [0x1f2740, 0x3e4762] as [number, number],
+    eclipse: [0x1f2740, 0x3e4762] as [number, number],
+    amt: 0.45,
+    pano: 0.42,
+  },
+});
+
 export const VILLAGE_LEVEL_DEF: LevelDef = {
   id: L.id,
   name: L.name,
@@ -49,7 +69,7 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
   killY: L.killY,
   drainMul: VILLAGE.drainMul,
   rules: { ...VILLAGE.rules },
-  theme: { ...L1_THEME },
+  theme: { ...VILLAGE_THEME },
   swInit: () => L.switches.map(() => 0),
   terrain: buildVillageTerrain(),
   bounds: { walkable: VILLAGE_WALKABLE_POLY, lips: L.bounds.lips },
@@ -74,6 +94,7 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
     const gTer = normalizeTerrain(VILLAGE_LEVEL_DEF.terrain, [OX, OZ]);
     const groundTex = loadGroundTextures(K.scene, 'assets/worlds/tex/', quality);
     const groundMat = makeGroundMaterial(K.scene, groundTex, L1_BIOME, quality);
+    groundMat.maxSimultaneousLights = 8;
     if (K.evilTint) K.evilTint.patch(groundMat);
     const builtTerrain = buildTerrainMesh(K.scene, gTer, {
       biome: L1_BIOME,
@@ -111,6 +132,7 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
   },
   reset(w: WorldInstance) {
     w.sw = VILLAGE_LEVEL_DEF.swInit!(w);
+    if (w.theme) w.theme.skyPano = VILLAGE_THEME.skyPano;
     if (w._gateCues) w._gateCues.length = 0;
     if (w.escort) w.escort.reset();
   },
@@ -119,6 +141,9 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
   },
   apply() {},
   tick(w: WorldInstance, K: EngineKit, dt: number, t: number, wallDt?: number) {
+    if (w.theme && w.theme.skyPano !== VILLAGE_THEME.skyPano) {
+      w.theme.skyPano = VILLAGE_THEME.skyPano;
+    }
     if (w._gateBarriers) {
       for (const gb of w._gateBarriers) {
         const isOpen = gb.open(w.sw || []);
