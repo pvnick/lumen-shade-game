@@ -688,12 +688,12 @@ export function createVillageEscort(
 
   // Grounded stone bridge entrance portal (z = 107.5) & exit piers (z = 122.5)
   for (const px of [-2.85, 2.85]) {
-    const sPier = vdToMesh(`BridgePortalPierS_${px}`, boxGeo(0.62, 4.9, 0.62), darkStoneMat, scene);
-    sPier.position.set(OX + px, 0.25, OZ + BRIDGE_Z0);
+    const sPier = vdToMesh(`BridgePortalPierS_${px}`, boxGeo(0.62, 7.6, 0.62), darkStoneMat, scene);
+    sPier.position.set(OX + px, 1.6, OZ + BRIDGE_Z0);
     sPier.receiveShadows = true;
     sPier.parent = group;
     K.addShadowCaster(sPier, false);
-    K.colBox(OX + px, -2.2, OZ + BRIDGE_Z0, 0.64, 4.9, 0.64, 0, { occlude: false, noCam: true, surface: 'stone' });
+    K.colBox(OX + px, -2.2, OZ + BRIDGE_Z0, 0.64, 7.6, 0.64, 0, { occlude: false, noCam: true, surface: 'stone' });
 
     const nPier = vdToMesh(`BridgePortalPierN_${px}`, boxGeo(0.58, 3.3, 0.58), darkStoneMat, scene);
     nPier.position.set(OX + px, -0.55, OZ + BRIDGE_Z1);
@@ -703,7 +703,7 @@ export function createVillageEscort(
     K.colBox(OX + px, -2.2, OZ + BRIDGE_Z1, 0.6, 3.3, 0.6, 0, { occlude: false, noCam: true, surface: 'stone' });
   }
   const bridgeLintel = vdToMesh('BridgePortalLintel', boxGeo(6.4, 0.36, 0.62), stoneMat, scene);
-  bridgeLintel.position.set(OX, 2.74, OZ + BRIDGE_Z0);
+  bridgeLintel.position.set(OX, 5.42, OZ + BRIDGE_Z0);
   bridgeLintel.receiveShadows = true;
   bridgeLintel.parent = group;
   K.addShadowCaster(bridgeLintel, false);
@@ -711,7 +711,7 @@ export function createVillageEscort(
   // Bridge Crystal receptor mounted in the archway keystone at (0, 2.35, 107.5) + flush floor rune at (0, 0.08, 107.5)
   const bridgeCrystalMat = makeEmissiveMat('BridgeCrystalMat', 0x456085);
   const bridgeCrystal = vdToMesh('BridgeCrystal', octaVD(0.36), bridgeCrystalMat, scene);
-  bridgeCrystal.position.set(OX + ACT2_CRYSTAL_POS[0], 2.32, OZ + ACT2_CRYSTAL_POS[1]);
+  bridgeCrystal.position.set(OX + ACT2_CRYSTAL_POS[0], 4.95, OZ + ACT2_CRYSTAL_POS[1]);
   bridgeCrystal.parent = group;
 
   const bridgeRuneMat = makeEmissiveMat('BridgeRuneMat', 0x456085, 0.85, false);
@@ -1870,13 +1870,13 @@ export function createVillageEscort(
         if (playerNearShrine) {
           c.state = 'at_shrine';
           if (K.sfx) K.sfx('mote');
-        } else if (!lantern.carried && distToLantern <= 4.3 && playerDistToLantern > 5.6) {
+        } else if (!lantern.carried) {
           c.state = 'waiting_at_lantern';
         }
       } else if (c.state === 'waiting_at_lantern') {
         if (playerNearShrine && distToFoto <= 14.0) {
           c.state = 'at_shrine';
-        } else if (distToFoto <= 4.8 || (lantern.carried && distToFoto <= 6.5)) {
+        } else if (lantern.carried && distToFoto <= 6.8) {
           c.state = 'following';
         }
       }
