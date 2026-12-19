@@ -1,4 +1,4 @@
-// Lumen v7 engine: deterministic movers, two suns, drifting clouds, maze walls, zones, drain multiplier, start lamp.
+// Lumen engine: deterministic movers, two suns, drifting clouds, maze walls, zones, drain multiplier, start lamp.
 // Every mover pose is a pure function of (t = level clock seconds, sw = switch array).
 // Babylon.js 9.x + TypeScript port (Right-Handed Y-Up coordinate system: +X East, +Y Up, +Z North).
 
@@ -716,7 +716,7 @@ export function mazeWalls(
     });
     m.metallicF0Factor = 0.22;
     if (m.bumpTexture) m.bumpTexture.level = 1.65;
-    if (K.v7EvilTint) K.v7EvilTint.patch(m);
+    if (K.evilTint) K.evilTint.patch(m);
     return m;
   };
   let sharedMat: PBRMaterial | null = null;
@@ -829,10 +829,10 @@ export function resolveLevelParam(param: string | null | undefined, levels: Leve
   return null;
 }
 
-export function attachV7(K: EngineKit, w: WorldInstance): any {
+export function attachMechanics(K: EngineKit, w: WorldInstance): any {
   const def = w.def;
   if (!def) return null;
-  const hasV7 = !!(
+  const hasMechanics = !!(
     def.movers ||
     def.suns ||
     def.walls ||
@@ -850,7 +850,7 @@ export function attachV7(K: EngineKit, w: WorldInstance): any {
     def.triggers ||
     def.terrain
   );
-  if (!hasV7) return null;
+  if (!hasMechanics) return null;
 
   const origin: Vec2Tuple = def.origin || [0, 0];
   const [OX, OZ] = origin;
@@ -908,7 +908,7 @@ export function attachV7(K: EngineKit, w: WorldInstance): any {
         K.lamps.find(l => l.name && l.name.toLowerCase() === sl.lamp.toLowerCase()) ||
         null;
       if (!lampEntry) {
-        console.warn(`Lumen v7 startCheck: level "${def.id}" startLamp "${sl.lamp}" not found in w.lamps`);
+        console.warn(`Lumen startCheck: level "${def.id}" startLamp "${sl.lamp}" not found in w.lamps`);
       }
     } else {
       const sy = sl.y != null ? sl.y : (w.terrain ? w.terrain.groundAt(OX + sl.x, OZ + sl.z) : 0);
@@ -933,7 +933,7 @@ export function attachV7(K: EngineKit, w: WorldInstance): any {
       let warned = false;
       if (!ok) {
         warned = true;
-        console.warn(`Lumen v7 startCheck: level "${def.id}" start is ${dist.toFixed(2)} m from startLamp "${lampEntry.name}" (> 1.5 m)`);
+        console.warn(`Lumen startCheck: level "${def.id}" start is ${dist.toFixed(2)} m from startLamp "${lampEntry.name}" (> 1.5 m)`);
       }
       startCheck = { ok, dist: +dist.toFixed(3), maxDist: 1.5, lamp: lampEntry.name, inRing, warned };
     } else {
@@ -1105,7 +1105,7 @@ export function attachV7(K: EngineKit, w: WorldInstance): any {
   }
   if (evilSpec) ensureEvil(evilSpec);
 
-  // v7.2.3: the inverse bad sun uses a post-process violet shade (GradeShader uAnti) that cannot go below lit colour x violet,
+  // The inverse bad sun uses a post-process violet shade (GradeShader uAnti) that cannot go below lit colour x violet,
   // eased over ANTI_EASE seconds of game time. Zero negative DirectionalLight!
   const ANTI_SHADE = (evilLook && evilLook.antiShade) ?? 1;
   const ANTI_EASE = (evilLook && evilLook.antiEase) ?? 1.5;
@@ -1270,7 +1270,7 @@ export function attachV7(K: EngineKit, w: WorldInstance): any {
         m.occList.push(o);
       }
       // Art hook: a named cloud model replaces the procedural puffs (the occluding puff spheres stay the rule)
-      // In binary dual-sun worlds, high clouds project smooth frustum-free shadows via v7cloudOnly instead of the +-58m shadow map
+      // In binary dual-sun worlds, high clouds project smooth frustum-free shadows via cloudOnly instead of the +-58m shadow map
       const defaultCloudCast = !(def.suns && def.suns.binary);
       const cloudMs = moverModelSpec(def, spec);
       const cloudCast = !!(tg.cast ?? cloudMs?.cast ?? defaultCloudCast);
@@ -1563,8 +1563,8 @@ export function attachV7(K: EngineKit, w: WorldInstance): any {
         ? def.events.map(e => ({ ...e }))
         : [];
     for (const [f0, f1] of eclipseSpec.windows) {
-      baseEvs.push({ f: f0, go: false, text: 'Eclipse begins', v7Audio: true });
-      baseEvs.push({ f: f1, go: true, text: 'Eclipse ends', v7Audio: true });
+      baseEvs.push({ f: f0, go: false, text: 'Eclipse begins', levelAudio: true });
+      baseEvs.push({ f: f1, go: true, text: 'Eclipse ends', levelAudio: true });
     }
     w.events = baseEvs;
   }
@@ -1575,11 +1575,11 @@ export function attachV7(K: EngineKit, w: WorldInstance): any {
   const audioTeleKeys = new Set<string>();
   const activeTeleLast = new Map<string, number>();
   const audioTeleLast = new Map<string, number>();
-  let prevV7WarnKeys = new Set<string>();
+  let prevWarnKeys = new Set<string>();
   const shutterRattled = new Map<string, boolean>();
   const swayPrevU = new Map<string, number>();
   const tidePrevU = new Map<string, number>();
-  const v7Warns: { key: string; text: string }[] = [];
+  const mechWarns: { key: string; text: string }[] = [];
   let teleAcc = 0;
   let teleSimT = 0;
   let teleLastClockT: number | null = null;
@@ -1807,13 +1807,13 @@ export function attachV7(K: EngineKit, w: WorldInstance): any {
         audioTeleKeys.clear();
         activeTeleLast.clear();
         audioTeleLast.clear();
-        prevV7WarnKeys.clear();
+        prevWarnKeys.clear();
       }
     }
     teleLastClockT = t;
 
-    v7Warns.length = 0;
-    const curV7WarnKeys = new Set<string>();
+    mechWarns.length = 0;
+    const curWarnKeys = new Set<string>();
     const seenNow = new Set<string>();
     const audioSeenNow = new Set<string>();
     const pts = buildTeleSamples();
@@ -1902,7 +1902,7 @@ export function attachV7(K: EngineKit, w: WorldInstance): any {
             const text =
               (typeof z.telegraph === 'object' && z.telegraph.text) ||
               (tKind === 'wall' ? 'Umbral wall approaching' : 'Moving shade approaching');
-            const warnKey = `v7_tele_${z.id}`;
+            const warnKey = `tele_${z.id}`;
             const lastT = activeTeleLast.get(z.id) ?? -1e9;
             const canFire = !activeTeleKeys.has(z.id) && teleSimT - lastT >= holdWindow;
             if (canFire) {
@@ -1912,9 +1912,9 @@ export function attachV7(K: EngineKit, w: WorldInstance): any {
             } else {
               activeTeleKeys.add(z.id);
             }
-            if ((canFire || prevV7WarnKeys.has(warnKey)) && !curV7WarnKeys.has(warnKey)) {
-              curV7WarnKeys.add(warnKey);
-              v7Warns.push({ key: warnKey, text });
+            if ((canFire || prevWarnKeys.has(warnKey)) && !curWarnKeys.has(warnKey)) {
+              curWarnKeys.add(warnKey);
+              mechWarns.push({ key: warnKey, text });
             }
           }
           if (z.mechType !== 'shutter') {
@@ -2041,7 +2041,7 @@ export function attachV7(K: EngineKit, w: WorldInstance): any {
             const text =
               (typeof m.telegraph === 'object' && m.telegraph.text) ||
               (tKind === 'wall' ? (w.def?.id === 'village' ? 'Moving shade approaching' : 'Moving wall approaching') : 'Moving shade approaching');
-            const warnKey = `v7_tele_${m.id}`;
+            const warnKey = `tele_${m.id}`;
             const lastT = activeTeleLast.get(m.id) ?? -1e9;
             const canFire = !activeTeleKeys.has(m.id) && teleSimT - lastT >= holdWindow;
             if (canFire) {
@@ -2051,9 +2051,9 @@ export function attachV7(K: EngineKit, w: WorldInstance): any {
             } else {
               activeTeleKeys.add(m.id);
             }
-            if ((canFire || prevV7WarnKeys.has(warnKey)) && !curV7WarnKeys.has(warnKey)) {
-              curV7WarnKeys.add(warnKey);
-              v7Warns.push({ key: warnKey, text });
+            if ((canFire || prevWarnKeys.has(warnKey)) && !curWarnKeys.has(warnKey)) {
+              curWarnKeys.add(warnKey);
+              mechWarns.push({ key: warnKey, text });
             }
           }
           audioSeenNow.add(m.id);
@@ -2077,7 +2077,7 @@ export function attachV7(K: EngineKit, w: WorldInstance): any {
       }
     }
 
-    prevV7WarnKeys = curV7WarnKeys;
+    prevWarnKeys = curWarnKeys;
     for (const k of [...activeTeleKeys]) {
       if (!seenNow.has(k)) activeTeleKeys.delete(k);
     }
@@ -2087,11 +2087,11 @@ export function attachV7(K: EngineKit, w: WorldInstance): any {
   }
 
   function syncWarns(): void {
-    if (!v7Warns.length && (!w.warns || !w.warns.length)) return;
-    const base = Array.isArray(w.warns) ? w.warns.filter(x => !x.key || !x.key.startsWith('v7_tele_')) : [];
+    if (!mechWarns.length && (!w.warns || !w.warns.length)) return;
+    const base = Array.isArray(w.warns) ? w.warns.filter(x => !x.key || !x.key.startsWith('tele_')) : [];
     const seenKeys = new Set(base.map(x => x.key).filter(Boolean));
-    for (let i = 0; i < v7Warns.length; i++) {
-      const vw = v7Warns[i];
+    for (let i = 0; i < mechWarns.length; i++) {
+      const vw = mechWarns[i];
       if (vw.key && seenKeys.has(vw.key)) continue;
       if (vw.key) seenKeys.add(vw.key);
       base.push(vw);
@@ -2149,9 +2149,9 @@ export function attachV7(K: EngineKit, w: WorldInstance): any {
     let flame: Mesh | null = null;
     let glow: Mesh | null = null;
     let bFx: any = null;
-    if (K.lib && K.lib.has('Sun_Brazier') && K.v7fx) {
+    if (K.lib && K.lib.has('Sun_Brazier') && K.fxKit) {
       const mdl: TransformNode = K.lib.clone('Sun_Brazier');
-      bFx = K.v7fx.brazier(mdl);
+      bFx = K.fxKit.brazier(mdl);
       if (w.sw && w.sw[swIdx]) bFx.light();
       mdl.parent = grp;
     } else {
@@ -2264,8 +2264,8 @@ export function attachV7(K: EngineKit, w: WorldInstance): any {
 
     let poolFx: any = null;
     let petalModel: TransformNode | null = null;
-    if (K.v7fx) {
-      poolFx = K.v7fx.moonpetalPool({ r, lightRange, y: py + 0.07 });
+    if (K.fxKit) {
+      poolFx = K.fxKit.moonpetalPool({ r, lightRange, y: py + 0.07 });
       poolFx.object.position.set(wx, py + 0.07, wz);
       poolFx.object.parent = w.group;
       if (K.lib && K.lib.has('Moonpetal')) {
@@ -2274,7 +2274,7 @@ export function attachV7(K: EngineKit, w: WorldInstance): any {
           petalModel.position.set(wx, py, wz);
           petalModel.scaling.set(2.2, 2.2, 2.2);
           petalModel.parent = w.group;
-          K.v7fx.moonpetal(petalModel, 0);
+          K.fxKit.moonpetal(petalModel, 0);
         }
       }
     }
@@ -2338,7 +2338,7 @@ export function attachV7(K: EngineKit, w: WorldInstance): any {
         mp.pointLight.intensity = tw >= mp.openF * w.day ? mp.intensity : 0;
       }
       if (mp.poolFx) mp.poolFx.set(open);
-      if (mp.petalModel && K.v7fx) K.v7fx.moonpetal(mp.petalModel, open);
+      if (mp.petalModel && K.fxKit) K.fxKit.moonpetal(mp.petalModel, open);
     }
   }
 
@@ -2683,22 +2683,22 @@ export function attachV7(K: EngineKit, w: WorldInstance): any {
     if (count > 0) tm.thinInstanceBufferUpdated('matrix');
   }
 
-  function postHUD({ ui, status: v7St, state, deathCause, meterEl, inGoal }: any): void {
-    if (state === 'play' && !inGoal && v7St === 'burning') {
+  function postHUD({ ui, status: lightSt, state, deathCause, meterEl, inGoal }: any): void {
+    if (state === 'play' && !inGoal && lightSt === 'burning') {
       ui.status.textContent = isBinarySuns ? '🔥 SHADE BURN (3×)' : '🔥 BURNING';
       ui.status.style.color = '#ff4a62';
       if (meterEl) {
         meterEl.style.boxShadow = '0 0 0 2px #ff3c58, 0 0 16px rgba(255,60,88,0.85)';
         meterEl.style.borderColor = '#ff3c58';
       }
-    } else if (state === 'play' && !inGoal && v7St === 'antiShade') {
+    } else if (state === 'play' && !inGoal && lightSt === 'antiShade') {
       ui.status.textContent = '☾ ANTI-SUN SHADE';
       ui.status.style.color = '#c58cff';
       if (meterEl) {
         meterEl.style.boxShadow = '0 0 0 2px #9e62ff, 0 0 12px rgba(158,98,255,0.72)';
         meterEl.style.borderColor = '#9e62ff';
       }
-    } else if (state === 'play' && !inGoal && v7St === 'umbral') {
+    } else if (state === 'play' && !inGoal && lightSt === 'umbral') {
       ui.status.textContent = '▮ UMBRAL WALL';
       ui.status.style.color = '#b86cff';
       if (meterEl) {
@@ -2709,9 +2709,9 @@ export function attachV7(K: EngineKit, w: WorldInstance): any {
       meterEl.style.boxShadow = '';
       meterEl.style.borderColor = '';
     }
-    if (state === 'dead' && deathCause === 'shade' && w.v7 && w.v7.lastDeathKind) {
+    if (state === 'dead' && deathCause === 'shade' && w.mechanics && w.mechanics.lastDeathKind) {
       ui.prompt.textContent =
-        w.v7.lastDeathKind === 'burning'
+        w.mechanics.lastDeathKind === 'burning'
           ? "Drained by the Anti-Sun's shade"
           : 'Consumed by the creeping shade';
     }
@@ -2994,12 +2994,12 @@ export function attachV7(K: EngineKit, w: WorldInstance): any {
       : null;
 
   // If evil sun has effect:'charge', also expose it via def.light so base sun exposure sees it as a second good sun
-  if (evilState && evilState.effect === 'charge' && !def._v7ChargeWrapped) {
-    def._v7ChargeWrapped = true;
+  if (evilState && evilState.effect === 'charge' && !def._mechChargeWrapped) {
+    def._mechChargeWrapped = true;
     const origLight = def.light;
     def.light = (w2: WorldInstance, K2: EngineKit, p: Vector3) => {
       const base = origLight ? origLight(w2, K2, p) : 0;
-      return Math.max(base, w2.v7 && w2.v7.light ? w2.v7.light.evilAt(p) : 0);
+      return Math.max(base, w2.mechanics && w2.mechanics.light ? w2.mechanics.light.evilAt(p) : 0);
     };
   }
 
@@ -3192,7 +3192,7 @@ export function attachV7(K: EngineKit, w: WorldInstance): any {
     };
   }
 
-  // 5d-3. Pure future-time exposure query (Art v7 pass 2): expAt(x, z, t) -> { good, evil }
+  // 5d-3. Pure future-time exposure query: expAt(x, z, t) -> { good, evil }
   // Evaluates world (x, z) at ground y (via K.findGround or w.floorY) at level time t (e.g. clockT + 2.75),
   // using the exact 6-sample rule on every preset, without disturbing live pose, sunDir, or visual meshes.
   const expTmpPt = new Vector3();
@@ -3337,7 +3337,7 @@ export function attachV7(K: EngineKit, w: WorldInstance): any {
       }
     }
 
-    const origApply = def._v7OrigApply;
+    const origApply = def._mechOrigApply;
     const callOrig = typeof origApply === 'function' && origApply.length > 0;
 
     try {
@@ -3445,7 +3445,7 @@ export function attachV7(K: EngineKit, w: WorldInstance): any {
     }
   }
 
-  // 5d-4. Art FX level-data surface (w.v7.fx): lamps, per-room Counter-Sun `from`, shutters, gazes, eclipse windows in s, moonpetals
+  // 5d-4. Art FX level-data surface (w.mechanics.fx): lamps, per-room Counter-Sun `from`, shutters, gazes, eclipse windows in s, moonpetals
   const fxRooms = Array.isArray(def.rooms)
     ? def.rooms.map((rm: any, idx: number) => {
         const r = rm && rm.rect ? rm.rect.slice() : null;
@@ -3760,7 +3760,7 @@ export function attachV7(K: EngineKit, w: WorldInstance): any {
     inGoal,
     meter,
     drainPerSec,
-    v7Status,
+    lightStatus,
     sw,
     lampRestPressed,
   }: any): void {
@@ -3783,7 +3783,7 @@ export function attachV7(K: EngineKit, w: WorldInstance): any {
     }
 
     // 2. Discrete setters (call only on change)
-    const burnOn = activePlay && v7Status === 'burning';
+    const burnOn = activePlay && lightStatus === 'burning';
     if (burnOn !== audioState.burning) {
       audioState.burning = burnOn;
       callAudioHook('setBurning', burnOn);
@@ -3895,7 +3895,7 @@ export function attachV7(K: EngineKit, w: WorldInstance): any {
                 ? 'full'
                 : 'hidden';
         }
-        // v7.2 orbit: on inverse-look levels follow the ladder the sky is actually showing
+        // orbit: on inverse-look levels follow the ladder the sky is actually showing
         if (
           antiSun.enabled &&
           (antiSun.mode === 'hidden' || antiSun.mode === 'faint' || antiSun.mode === 'smudge' || antiSun.mode === 'full')
@@ -4042,7 +4042,7 @@ export function attachV7(K: EngineKit, w: WorldInstance): any {
   }
 
   const legacyGood = compileOrbit({ good: LEGACY_GOOD_ORBIT })!.good;
-  // orbitAt(t): both suns at level clock t (pure; does not touch live state). Used by __game.v7.orbitAt and tests.
+  // orbitAt(t): both suns at level clock t (pure; does not touch live state). Used by __game.mechanics.orbitAt and tests.
   function orbitAt(t = curT, sw = w.sw) {
     const tw = wrapTime(t, ctx);
     let g: Vec3Tuple;
@@ -4081,7 +4081,7 @@ export function attachV7(K: EngineKit, w: WorldInstance): any {
 
   const orbit = { spec: orbitSpec, def: def.orbit || null, at: orbitAt, antiSun };
 
-  w.v7 = {
+  w.mechanics = {
     movers,
     zones,
     orbit,
@@ -4148,47 +4148,47 @@ export function attachV7(K: EngineKit, w: WorldInstance): any {
   };
 
   // Wrap def lifecycle methods ONCE per def (and supply defaults for pure-data levels)
-  if (!def._v7Wrapped) {
-    def._v7Wrapped = true;
+  if (!def._mechWrapped) {
+    def._mechWrapped = true;
     if (!def.swInit) {
       const maxSw = braziers.reduce((acc, b) => Math.max(acc, b.sw + 1), 0);
       def.swInit = () => new Array(maxSw).fill(0);
     }
     const origApply = def.apply;
-    def._v7OrigApply = origApply || null;
+    def._mechOrigApply = origApply || null;
     def.apply = (w2: WorldInstance, K2: EngineKit, t: number, quiet?: boolean, sw?: number[]) => {
-      if (w2.v7) w2.v7.apply(t, sw ?? w2.sw);
+      if (w2.mechanics) w2.mechanics.apply(t, sw ?? w2.sw);
       if (origApply) origApply(w2, K2, t, quiet, sw);
     };
     const origTick = def.tick;
     def.tick = (w2: WorldInstance, K2: EngineKit, dt: number, t: number, wallDt?: number) => {
-      if (w2.v7) w2.v7.tick(dt, t);
+      if (w2.mechanics) w2.mechanics.tick(dt, t);
       if (origTick) origTick(w2, K2, dt, t, wallDt);
-      if (w2.v7 && w2.v7.syncWarns) w2.v7.syncWarns();
+      if (w2.mechanics && w2.mechanics.syncWarns) w2.mechanics.syncWarns();
     };
     const origReset = def.reset;
     def.reset = (w2: WorldInstance, K2: EngineKit) => {
       if (origReset) origReset(w2, K2);
       else w2.sw = def.swInit!(w2).slice();
-      if (w2.v7) {
-        for (const m of w2.v7.movers) m.livePrev = null;
-        if (w2.v7._resetState) w2.v7._resetState();
-        w2.v7.apply(w2.startF * w2.day, w2.sw);
+      if (w2.mechanics) {
+        for (const m of w2.mechanics.movers) m.livePrev = null;
+        if (w2.mechanics._resetState) w2.mechanics._resetState();
+        w2.mechanics.apply(w2.startF * w2.day, w2.sw);
       }
     };
   }
 
-  w.v7._resetState = () => {
+  w.mechanics._resetState = () => {
     eclipseTeleFired.clear();
     activeTeleKeys.clear();
     audioTeleKeys.clear();
     activeTeleLast.clear();
     audioTeleLast.clear();
-    prevV7WarnKeys.clear();
+    prevWarnKeys.clear();
     shutterRattled.clear();
     swayPrevU.clear();
     tidePrevU.clear();
-    v7Warns.length = 0;
+    mechWarns.length = 0;
     teleAcc = 0;
     teleSimT = 0;
     teleLastClockT = null;
@@ -4215,17 +4215,17 @@ export function attachV7(K: EngineKit, w: WorldInstance): any {
         setNodeVisible(evilState.tintMesh, false);
       }
     }
-    w.v7.lastDeathKind = null;
+    w.mechanics.lastDeathKind = null;
   };
 
   // Initial pose at startF
   apply(w.startF * w.day, def.swInit ? def.swInit(w) : []);
-  return w.v7;
+  return w.mechanics;
 }
 
 export function makeExpAt(w: WorldInstance) {
-  if (w && w.v7 && typeof w.v7.expAt === 'function') {
-    return (x: number, z: number, t?: number, sw?: number[]) => w.v7.expAt(x, z, t, sw);
+  if (w && w.mechanics && typeof w.mechanics.expAt === 'function') {
+    return (x: number, z: number, t?: number, sw?: number[]) => w.mechanics.expAt(x, z, t, sw);
   }
   return () => ({ good: 0, evil: 0 });
 }

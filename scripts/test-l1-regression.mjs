@@ -1,5 +1,5 @@
-// Comprehensive Level 1 (v7-first-light) Regression Suite for Babylon.js + TypeScript Rewrite.
-// Covers: playtest-hooks, l1-v721 (N6/N7/N9 + merged act3RidgeGate veil), orbit-sky (audio hooks, post-win park,
+// Comprehensive Level 1 (first-light) Regression Suite for Babylon.js + TypeScript Rewrite.
+// Covers: playtest-hooks, L1 art/gates (N6/N7/N9 + merged act3RidgeGate veil), orbit-sky (audio hooks, post-win park,
 // art hooks), antilight-g1g2 (smooth shade edge, zero negative lights), quality presets (high/mobile/low),
 // and real-physics opening-corridor + latch + rest-skip gameplay checks.
 import http from 'node:http';
@@ -125,7 +125,7 @@ try {
         goalText: document.getElementById('goalCallout')?.textContent || '',
       };
     });
-    check(afterPlay.state === 'play' && afterPlay.id === 'v7-first-light', 'Play button starts Level 1 (v7-first-light)');
+    check(afterPlay.state === 'play' && afterPlay.id === 'first-light', 'Play button starts Level 1 (first-light)');
     check(/First Bloom/i.test(afterPlay.cardG), `Intro card shows First Bloom goal ('${afterPlay.cardG}')`);
     check(afterPlay.goalVisible && /First Bloom/i.test(afterPlay.goalText), `Goal callout visible after intro dismiss ('${afterPlay.goalText}')`);
     check(errs.length === 0, `Suite 1 zero runtime errors (${errs.join(' | ')})`);
@@ -141,7 +141,7 @@ try {
     const errs = [];
     p.on('pageerror', (e) => errs.push('pageerror: ' + e.message));
 
-    await p.goto(url + '?norender&autoplay&level=v7-first-light', { waitUntil: 'load', timeout: 60000 });
+    await p.goto(url + '?norender&autoplay&level=first-light', { waitUntil: 'load', timeout: 60000 });
     await p.waitForFunction('window.__game && window.__game.renderOnce', { timeout: 30000 });
     const nr = await p.evaluate(async () => {
       const G = __game;
@@ -161,7 +161,7 @@ try {
   }
 
   // ====================================================================
-  // SUITE 3: Full Level 1 Deep Checks (v7.2.1 + Orbit Sky + Anti-Light + Physics + Quality)
+  // SUITE 3: Full Level 1 Deep Checks (Orbit Sky + Anti-Light + Physics + Quality)
   // ====================================================================
   {
     const p = await browser.newPage();
@@ -170,7 +170,7 @@ try {
     p.on('pageerror', (e) => errs.push('pageerror: ' + e.message));
     p.on('console', (m) => { if (m.type() === 'error') errs.push('console.error: ' + m.text()); });
 
-    await p.goto(url + '?fast&norender&autoplay&q=high&level=v7-first-light', { waitUntil: 'load', timeout: 60000 });
+    await p.goto(url + '?fast&norender&autoplay&q=high&level=first-light', { waitUntil: 'load', timeout: 60000 });
     await p.waitForFunction('window.__game && window.__game.step && window.__game.renderOnce', { timeout: 30000 });
 
     // A. No umbral walls, no lee, high clouds, 3D oaks & pink bushes, opening corridor & real physics walk
@@ -190,7 +190,7 @@ try {
       const hasWaystone = (W.lamps || []).some((lp) => /waystone/i.test(lp.name || ''));
 
       // 3) High clouds (all live moving clouds y >= 25m, Cloud_Bank slots y >= 50m)
-      const moverClouds = (W.v7?.movers || []).filter((m) => m.kind === 'cloud');
+      const moverClouds = (W.mechanics?.movers || []).filter((m) => m.kind === 'cloud');
       const minCloudY = moverClouds.length ? Math.min(...moverClouds.map((c) => c.world?.[1] ?? 0)) : 0;
       const bankSlots = W.def.art?.sky?.cloudBank?.slots || [];
       const minBankY = bankSlots.length ? Math.min(...bankSlots.map((s) => s[1] || 0)) : 99;
@@ -208,7 +208,7 @@ try {
       let minCorridorExp = Infinity;
       for (let lz = 10; lz <= 52; lz += 2) {
         const y = G.groundAt(ox, oz + lz);
-        const e = G.v7.expAt(ox, y + 0.6, oz + lz);
+        const e = G.mechanics.expAt(ox, y + 0.6, oz + lz);
         if (e < minCorridorExp) minCorridorExp = e;
       }
 
@@ -217,7 +217,7 @@ try {
       const startF = W.def.startF || 0.08;
       G.setTime((day * startF + 13.0) / day);
       G.step(1 / 60, 5);
-      const evilBehindWall = G.v7.evilAt(ox + 2.0, G.groundAt(ox + 2.0, oz + 225) + 0.5, oz + 225);
+      const evilBehindWall = G.mechanics.evilAt(ox + 2.0, G.groundAt(ox + 2.0, oz + 225) + 0.5, oz + 225);
 
       // 7) Dual-Sun Physics + Creeping Object Shade + Variable Jump + Sun-Motes + Auto Orbit Escalation
       G.enter(1);
@@ -226,8 +226,8 @@ try {
       G.setTime((day * startF + 13.0) / day);
       G.step(1 / 60, 55);
       const creepInShade = +(G.tendrilCreep || 0).toFixed(3);
-      const burnCheck = G.v7.evalRate(ox + 2.2, G.groundAt(ox + 2.2, oz + 104) + 0.1, oz + 104);
-      const openCheck = G.v7.evalRate(ox - 5.0, G.groundAt(ox - 5.0, oz + 104) + 0.1, oz + 104);
+      const burnCheck = G.mechanics.evalRate(ox + 2.2, G.groundAt(ox + 2.2, oz + 104) + 0.1, oz + 104);
+      const openCheck = G.mechanics.evalRate(ox - 5.0, G.groundAt(ox - 5.0, oz + 104) + 0.1, oz + 104);
       // Move into Stile Lamp (0, 82) -> tendrils must recoil
       G.teleport(ox, G.groundAt(ox, oz + 82) + 0.1, oz + 82);
       G.step(1 / 60, 120);
@@ -298,8 +298,8 @@ try {
       G.setTime(0.08);
       G.step(1 / 60, 10);
       // Phone pass item 3: the default style (a) shows a short, non-modal in-world hint (no box, no dismiss button)
-      const tut1Title = G.v7.prompt?.title || '';
-      const tut1Text = G.v7.prompt?.text || '';
+      const tut1Title = G.mechanics.prompt?.title || '';
+      const tut1Text = G.mechanics.prompt?.text || '';
       const hintEl = document.getElementById('tutHint');
       const tut1Hint = hintEl && !hintEl.classList.contains('hidden') ? hintEl.textContent || '' : '';
       const tut1HasKbd = !!document.querySelector('#tutHint kbd');
@@ -310,7 +310,7 @@ try {
       G.teleport(ox + 2.2, G.groundAt(ox + 2.2, oz + 104) + 0.1, oz + 104);
       G.setTime((day * startF + 13.0) / day);
       G.step(1 / 60, 50);
-      const burnPromptTitle = G.v7.prompt?.title || '';
+      const burnPromptTitle = G.mechanics.prompt?.title || '';
       const burnPromptTone = document.getElementById('tutHint')?.dataset?.tone || '';
       const obj6 = document.getElementById('tutObjStep')?.textContent || '';
 
@@ -395,12 +395,12 @@ try {
       G.teleport(ox + 2.2, G.groundAt(ox + 2.2, oz + 104) + 0.1, oz + 104);
       G.setTime((day * startF + 13.0) / day);
       G.step(1 / 60, 20);
-      const statusBefore = G.v7.status;
+      const statusBefore = G.mechanics.status;
       G.showTutorialTip();
       G.step(1 / 60, 2);
-      const m0 = G.meter, c0 = G.clockT, r0 = G.v7.prompt?.remaining || 0;
+      const m0 = G.meter, c0 = G.clockT, r0 = G.mechanics.prompt?.remaining || 0;
       G.step(1 / 60, 30);
-      const m1 = G.meter, c1 = G.clockT, r1 = G.v7.prompt?.remaining || 0;
+      const m1 = G.meter, c1 = G.clockT, r1 = G.mechanics.prompt?.remaining || 0;
       const paused = G.readingPause;
       const out = { statusBefore, meterLoss: +(m0 - m1).toFixed(2), clockDelta: +(c1 - c0).toFixed(3), remDelta: +(r0 - r1).toFixed(2), paused, styles: {} };
       // each style, from the zone trigger at Meadow Brook (tut_jump carries a spot + jump demo)
@@ -408,22 +408,22 @@ try {
         G.enter(1);
         G.hideCard();
         G.setTutorialStyle(st);
-        G.v7.resetPrompts();
+        G.mechanics.resetPrompts();
         G.setTime(0.1);
         G.teleport(ox, G.groundAt(ox, oz + 30) + 0.1, oz + 30);
         G.meter = 100;
         G.step(1 / 30, 4);
-        const r = { style: G.tutorialStyle, id: G.v7.prompt?.id || null, hint: vis('tutHint'), sub: vis('tutSub'), stuck: vis('tutStuck'), guide: !!G.tutorialGuideActive, text: (G.v7.prompt?.short || '').slice(0, 80) };
+        const r = { style: G.tutorialStyle, id: G.mechanics.prompt?.id || null, hint: vis('tutHint'), sub: vis('tutSub'), stuck: vis('tutStuck'), guide: !!G.tutorialGuideActive, text: (G.mechanics.prompt?.short || '').slice(0, 80) };
         // let the hint run out on its own (no dismiss needed)
-        const firstId = G.v7.prompt?.id;
-        for (let i = 0; i < 300 && G.v7.prompt && G.v7.prompt.id === firstId; i++) { G.meter = 100; G.step(1 / 30, 1); }
-        r.selfFaded = !G.v7.prompt || G.v7.prompt.id !== firstId;
+        const firstId = G.mechanics.prompt?.id;
+        for (let i = 0; i < 300 && G.mechanics.prompt && G.mechanics.prompt.id === firstId; i++) { G.meter = 100; G.step(1 / 30, 1); }
+        r.selfFaded = !G.mechanics.prompt || G.mechanics.prompt.id !== firstId;
         if (st === 'c') {
           // minimal: nothing until the player stands still long enough, then one line in #tutStuck
           const sec = G.tutorialStuck.sec;
-          for (let i = 0; i < Math.ceil((sec + 8) * 30) && !G.v7.prompt; i++) { G.meter = 100; G.step(1 / 30, 1); }
+          for (let i = 0; i < Math.ceil((sec + 8) * 30) && !G.mechanics.prompt; i++) { G.meter = 100; G.step(1 / 30, 1); }
           G.step(1 / 30, 10); // let the one-liner fade in
-          r.stuckShown = vis('tutStuck') && G.v7.prompt?.id === 'stuck_hint';
+          r.stuckShown = vis('tutStuck') && G.mechanics.prompt?.id === 'stuck_hint';
           r.stuckText = (document.getElementById('tutStuck')?.textContent || '').slice(0, 90);
         }
         out.styles[st] = r;
@@ -459,16 +459,16 @@ try {
       G.teleport(ox - 4.5, G.groundAt(ox - 4.5, oz + 94) + 0.1, oz + 94); // west of the 6 m spineWall's morning shadow
       G.setTime((day * startF + 1.5) / day);
       G.step(1 / 60, 4);
-      const sunExp = G.v7.expAt(G.P.pos.x, G.P.pos.y, G.P.pos.z);
-      const antiStart = G.world.v7?.antiSun?.shade || 0;
+      const sunExp = G.mechanics.expAt(G.P.pos.x, G.P.pos.y, G.P.pos.z);
+      const antiStart = G.world.mechanics?.antiSun?.shade || 0;
       const mStart = G.meter;
 
       // Linger still for 2.5s in bright sunlight beside the wall shadow -> creeping tendrils must drain meter!
       G.step(1 / 60, 150);
-      const sunExpAfter = G.v7.expAt(G.P.pos.x, G.P.pos.y, G.P.pos.z);
+      const sunExpAfter = G.mechanics.expAt(G.P.pos.x, G.P.pos.y, G.P.pos.z);
       const creepPeak = +(G.tendrilCreep || 0).toFixed(3);
       const mAfterCreep = +G.meter.toFixed(1);
-      const antiAfter = G.world.v7?.antiSun?.shade || 0;
+      const antiAfter = G.world.mechanics?.antiSun?.shade || 0;
       const hudStatusText = document.getElementById('status')?.textContent || '';
 
       // Sprint west (-X, away from spineWall into open sunlight) sheds creeping shade & stops the drain (Dash was removed)
@@ -530,8 +530,8 @@ try {
       G.rotateMirror('t1_mirror');
       G.step(1 / 60, 50); // beam charges & latches Receptor 1
       const t1After = G.puzzles.trials[0];
-      const beamExp = G.v7.expAt(ox - 0.5, G.groundAt(ox - 0.5, oz + 57.5) + 0.9, oz + 57.5);
-      const gate1Y = G.v7.pose('pastureGate')?.p?.[1] ?? 99;
+      const beamExp = G.mechanics.expAt(ox - 0.5, G.groundAt(ox - 0.5, oz + 57.5) + 0.9, oz + 57.5);
+      const gate1Y = G.mechanics.pose('pastureGate')?.p?.[1] ?? 99;
 
       // --- TRIAL II: East Shadow-Shutter blocks Mirror beam until opened + West Sluice Bell ---
       G.setTime(startF);
@@ -544,13 +544,13 @@ try {
       G.toggleShutter('t2_shutter');
       G.step(1 / 60, 80);
       const t2Half = G.puzzles.trials[1];
-      const gate2StillLockedAtHalf = (G.v7.pose('sluiceGate')?.p?.[1] ?? -99) > 0;
+      const gate2StillLockedAtHalf = (G.mechanics.pose('sluiceGate')?.p?.[1] ?? -99) > 0;
       // Ring Sluice Bell -> 2/2 Orbs lit & Gate II opens!
       G.teleport(ox - 7.5, G.groundAt(ox - 7.5, oz + 192) + 0.1, oz + 192);
       G.interact();
       G.step(1 / 60, 10);
       const t2Solved = G.puzzles.trials[1];
-      const gate2Y = G.v7.pose('sluiceGate')?.p?.[1] ?? 99;
+      const gate2Y = G.mechanics.pose('sluiceGate')?.p?.[1] ?? 99;
 
       // --- TRIAL III: Twin-Sun Conjunction (Regular Sun Orb + Anti-Sun Eclipse Orb through Basin Shutter!) ---
       G.setTime(startF); // Regular Sun dominant
@@ -573,7 +573,7 @@ try {
       G.setTime((day * startF + 13.0) / day);
       G.step(1 / 60, 65);
       const t3Solved = G.puzzles.trials[2];
-      const gate3Y = G.v7.pose('sanctumGate')?.p?.[1] ?? 99;
+      const gate3Y = G.mechanics.pose('sanctumGate')?.p?.[1] ?? 99;
 
       return {
         t1Ok: !t1Init.solved && t1After.solved && beamExp >= 0.99 && gate1Y < 0,
@@ -607,7 +607,7 @@ try {
       for (let s = 0; s < 26; s += 2) {
         G.setTime((day * startF + s) / day);
         G.step(1 / 60, 45);
-        const o = G.v7.orbitAt();
+        const o = G.mechanics.orbitAt();
         const dot = Math.max(-1, Math.min(1, o.good[0] * o.evil[0] + o.good[1] * o.evil[1] + o.good[2] * o.evil[2]));
         const sep = Math.acos(dot) * 180 / Math.PI;
         if (sep < minSepDeg) minSepDeg = sep;
@@ -618,16 +618,16 @@ try {
         if (gEl > maxGoodEl) maxGoodEl = gEl;
         if (eEl < minAntiEl) minAntiEl = eEl;
         if (eEl > maxAntiEl) maxAntiEl = eEl;
-        const sh = G.world.v7.antiSun.shade || 0;
+        const sh = G.world.mechanics.antiSun.shade || 0;
         if (sh > maxShade) maxShade = sh;
         if (sh < minShade) minShade = sh;
-        if (G.world.v7.antiSun.mode !== 'full' || G.world.v7.antiSun.shown < 0.7) alwaysFull = false;
+        if (G.world.mechanics.antiSun.mode !== 'full' || G.world.mechanics.antiSun.shown < 0.7) alwaysFull = false;
       }
 
       // Post-win park
       G.levelDone();
       G.step(1 / 60, 15);
-      const anti = G.world.v7.antiSun;
+      const anti = G.world.mechanics.antiSun;
       return {
         alwaysFull,
         minSepDeg: +minSepDeg.toFixed(1),
@@ -660,7 +660,7 @@ try {
         G.teleport(ox, G.groundAt(ox, oz + z) + 0.1, oz + z);
         G.step(1 / 60, 1);
         G.setTime((day * startF + 8.5) / day);
-        const o = G.v7.orbitAt();
+        const o = G.mechanics.orbitAt();
         if (prevG) {
           const dg = Math.acos(Math.max(-1, Math.min(1, prevG[0]*o.good[0] + prevG[1]*o.good[1] + prevG[2]*o.good[2]))) * 180 / Math.PI;
           const de = Math.acos(Math.max(-1, Math.min(1, prevE[0]*o.evil[0] + prevE[1]*o.evil[1] + prevE[2]*o.evil[2]))) * 180 / Math.PI;
@@ -675,26 +675,26 @@ try {
       G.teleport(ox, G.groundAt(ox, oz + 130) + 0.1, oz + 130);
       G.setTime((day * startF + 8.2) / day);
       G.step(1 / 60, 4);
-      const bp = G.world.v7.binaryPose;
+      const bp = G.world.mechanics.binaryPose;
       const swx = bp.sweepDir[0], swz = bp.sweepDir[1];
-      const waveBehind = G.v7.evilAt(ox - swx * 35, 2, oz + 130 - swz * 35);
-      const waveMid    = G.v7.evilAt(ox,            2, oz + 130);
-      const waveAhead  = G.v7.evilAt(ox + swx * 35, 2, oz + 130 + swz * 35);
+      const waveBehind = G.mechanics.evilAt(ox - swx * 35, 2, oz + 130 - swz * 35);
+      const waveMid    = G.mechanics.evilAt(ox,            2, oz + 130);
+      const waveAhead  = G.mechanics.evilAt(ox + swx * 35, 2, oz + 130 + swz * 35);
       // 3s later at the exact same mid point, the creeping wave has rolled forward cleanly!
       G.setTime((day * startF + 11.2) / day);
       G.step(1 / 60, 4);
-      const waveMidLater = G.v7.evilAt(ox, 2, oz + 130);
+      const waveMidLater = G.mechanics.evilAt(ox, 2, oz + 130);
 
       // 3) Zero cloud teleportation across full 40s cycle
       G.setTime(startF);
       G.step(1 / 60, 2);
-      const cloudIds = (G.world.v7.movers || []).filter((m) => m.kind === 'cloud').map((m) => m.id);
+      const cloudIds = (G.world.mechanics.movers || []).filter((m) => m.kind === 'cloud').map((m) => m.id);
       const prevCloud = new Map();
       let maxCloudJump = 0;
       for (let f = 0; f < 1200; f++) {
         G.step(1 / 30, 1);
         for (const cid of cloudIds) {
-          const pos = G.v7.pose(cid)?.p;
+          const pos = G.mechanics.pose(cid)?.p;
           if (!pos) continue;
           const pr = prevCloud.get(cid);
           if (pr) {
@@ -707,7 +707,7 @@ try {
 
       // 4) Live GPU unified ground shade field uniforms active on renderOnce
       G.renderOnce();
-      const et = G.v7.evilTint;
+      const et = G.mechanics.evilTint;
       const waveUniformOk = !!(et && et.uniforms.uWaveMeta.value.w > 0.5 && et.uniforms.uWaveMeta.value.z > 0 && et.uniforms.uEvilRect.value.w > 0.5);
 
       return {
@@ -735,12 +735,12 @@ try {
       G.teleport(ox, G.groundAt(ox, oz + 210) + 0.1, oz + 210);
       G.setTime(0.54);
       G.step(1 / 60, 5);
-      let prev = G.world.v7.antiSun.shade || 0;
+      let prev = G.world.mechanics.antiSun.shade || 0;
       let maxStep = 0;
       let negSeen = 0;
       for (let i = 0; i < 180; i++) {
         G.step(1 / 60, 1);
-        const cur = G.world.v7.antiSun.shade || 0;
+        const cur = G.world.mechanics.antiSun.shade || 0;
         const d = Math.abs(cur - prev);
         if (d > maxStep) maxStep = d;
         prev = cur;
@@ -786,7 +786,7 @@ try {
     const errs = [];
     p.on('pageerror', (e) => errs.push('pageerror: ' + e.message));
     p.on('console', (m) => { if (m.type() === 'error') errs.push('console.error: ' + m.text()); });
-    await p.goto(url + '?fast&norender&autoplay&q=high&level=v7-first-light', { waitUntil: 'load', timeout: 60000 });
+    await p.goto(url + '?fast&norender&autoplay&q=high&level=first-light', { waitUntil: 'load', timeout: 60000 });
     await p.waitForFunction('window.__game && window.__game.step && window.__game.renderOnce', { timeout: 30000 });
 
     const mv = await p.evaluate(() => {
@@ -797,14 +797,14 @@ try {
       const snap = (t) => {
         K.setSunAt(t);
         w.def.apply(w, K, t, true, w.sw);
-        return w.v7.movers.map((m) => ({ id: m.id, p: m.pose.p.slice(), yaw: m.pose.yaw, u: m.pose.u }));
+        return w.mechanics.movers.map((m) => ({ id: m.id, p: m.pose.p.slice(), yaw: m.pose.yaw, u: m.pose.u }));
       };
       const a = snap(12.3);
       snap(47.8);
       snap(99.1);
       snap(0.5);
       const b = snap(12.3);
-      const ev = G.v7.evalMotion;
+      const ev = G.mechanics.evalMotion;
       const ctx = { day: 120, cycle: 150 };
       const path = (mode, extra) => ({ type: 'path', points: [[0, 0, 0], [10, 0, 0]], period: 10, mode, ...(extra || {}) });
       const orbit = { type: 'orbit', center: [1, 2, 3], radius: 5, axis: 'y', period: 20, dir: 1 };

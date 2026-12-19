@@ -1,5 +1,5 @@
 // Procedural Sky Dome in Babylon.js: horizon-zenith gradient, pastel cloud panorama, aurora,
-// sun + 24 rays, v7.2 inverse Counter-Sun, twinkling stars, and moon.
+// sun + 24 rays, inverse Counter-Sun, twinkling stars, and moon.
 import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { ShaderMaterial } from '@babylonjs/core/Materials/shaderMaterial';

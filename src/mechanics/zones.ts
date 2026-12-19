@@ -1,4 +1,4 @@
-// Lumen v7 exact-volume zones: static umbral walls and moving shade/wall shapes.
+// Lumen exact-volume zones: static umbral walls and moving shade/wall shapes.
 // All coordinates are local XZ metres relative to def.origin; every query is pure in (p, t, sw, eclipse).
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
@@ -1058,7 +1058,7 @@ export function createZones(
   shadeMat.alphaMode = Constants.ALPHA_COMBINE;
 
   const unitQuadVD = buildUnitQuadXZ();
-  const fx = K.v7fx || null;
+  const fx = K.fxKit || null;
   const staticWallItems: { id: string; rect: number[] }[] = [];
   const umbralVisuals: UmbralVisualEntry[] = [];
   const clipWarnings: ClipWarning[] = [];
@@ -1079,7 +1079,7 @@ export function createZones(
     return { mesh: im, buf };
   };
 
-  // Build visuals per zone: real V7FX when available, cheap fallback otherwise
+  // Build visuals per zone: real FxKit when available, cheap fallback otherwise
   for (const z of list) {
     if (!z.visual) continue;
     const mat = z.kind === 'wall' ? wallMat : shadeMat;
@@ -1481,7 +1481,7 @@ export function createZones(
     staticWallItems.push(...split);
   }
 
-  // Merge all static ground-level umbral wall rects into ONE V7FX umbralBand (3 draw calls total per level)
+  // Merge all static ground-level umbral wall rects into ONE FxKit umbralBand (3 draw calls total per level)
   let staticWallBand: any = null;
   const staticWallRects = staticWallItems.map(it => it.rect);
   if (fx && staticWallRects.length) {

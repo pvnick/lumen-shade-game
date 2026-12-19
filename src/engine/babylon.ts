@@ -243,7 +243,7 @@ export function createBabylonContext(canvas: HTMLCanvasElement, initialQuality: 
   const footingHooked = new WeakSet<AbstractMesh>();
 
   /**
-   * Fence_Meadow footing only (mesh Fence_Meadow_Cast, split out of MazeWalls_Cast in v7/movers.ts): the footing's bottom sat on the
+   * Fence_Meadow footing only (mesh Fence_Meadow_Cast, split out of MazeWalls_Cast in mechanics/movers.ts): the footing's bottom sat on the
    * terrain, and with the global bias of 0.0005 a ~1 px sliver of sunlit ground flickered along its foot on phones (Sentinel v8.0.8,
    * gate II at z=198). The mesh's own draw callback writes depth with bias 0.0001, but only while the sun shadow map is the bound
    * render target, so that contact shadow stays attached; every other caster keeps 0.0005 (the global 0.0001 of v8.0.10 caused new

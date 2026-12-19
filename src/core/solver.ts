@@ -1,6 +1,6 @@
 // Lumen puzzle solver / solvability checker.
 // Runs in the browser against the real level using exact sun-exposure raycasts, lamp radii,
-// drain/refill rules, gates, beams, terrain slopes, and v7 zones/movers.
+// drain/refill rules, gates, beams, terrain slopes, and mechanics zones/movers.
 
 import { levelPhysics } from '../levels/physics.js';
 import type { EngineKit, NavEdge, NavNode, WorldInstance } from '../types/index.js';
@@ -78,7 +78,7 @@ interface Label {
 
 /**
  * Binary-sun levels (Level 1) move both suns with the player's progress down the valley: the game reads the player's z
- * (v7/movers.ts binaryProgress -> evalBinarySuns, which blends the binary / figure-8 / eclipse acts). The solver moves a
+ * (mechanics/movers.ts binaryProgress -> evalBinarySuns, which blends the binary / figure-8 / eclipse acts). The solver moves a
  * virtual player along the nav graph, so it must put the player at the position it is sampling (K.P.pos.z) before it
  * sets the suns, or every sample would see the spawn's sun. Quantised to SUN_Z_STEP metres (progress changes 0.4% per m)
  * so def.apply is not re-run for every sample; the player's real z is restored afterwards.
@@ -116,7 +116,7 @@ function solveLevelAt(K: EngineKit, w: WorldInstance, opts: SolveOptions): Solve
   const DAY = w.day;
   const CYC = w.day + w.night;
   const t0 = opts.t0 ?? w.startF * DAY;
-  const tEnd = opts.tEnd ?? (w.v7 ? t0 + 2 * CYC : DAY * 0.985);
+  const tEnd = opts.tEnd ?? (w.mechanics ? t0 + 2 * CYC : DAY * 0.985);
   const wrap = (t: number) => ((t % CYC) + CYC) % CYC;
   const allowWait = opts.wait !== false;
   const allowAct = opts.act !== false;
@@ -149,9 +149,9 @@ function solveLevelAt(K: EngineKit, w: WorldInstance, opts: SolveOptions): Solve
     applied = ak;
     lastSky = { tb, sw };
   }
-  const V7 = w.v7;
+  const M = w.mechanics;
   const TER = w.terrain || null;
-  const v7Cache = V7 ? new Map<string, any>() : null;
+  const sampleCache = M ? new Map<string, any>() : null;
 
   // Minimal subset of switch indices that can affect lighting/evalRate (null = fall back to all switches).
   const addTriggerSw = (tr: any, out: Set<number>): void => {
@@ -172,30 +172,30 @@ function solveLevelAt(K: EngineKit, w: WorldInstance, opts: SolveOptions): Solve
     /^\s*(?:function\s*\w*\s*|async\s*)?(?:\w+\s*)?\([^)]*\)\s*(?:=>)?\s*\{\s*\}\s*$/.test(fn.toString());
   let lightSwIndices: number[] | null = [];
   if (keyDep) {
-    if (!V7 || !isEmptyFn(def._v7OrigApply)) {
+    if (!M || !isEmptyFn(def._mechOrigApply)) {
       lightSwIndices = null;
     } else {
       const swSet = new Set<number>();
       let unknown = false;
-      if (Array.isArray(V7.movers)) {
-        for (const m of V7.movers) {
+      if (Array.isArray(M.movers)) {
+        for (const m of M.movers) {
           if (!(m.occObj || m.occList || m.kind === 'light' || m.kind === 'drainZone' || m.kind === 'sun')) continue;
           addTriggerSw(m.motion?.trigger, swSet);
           addSwOffsetSw(m.motion?.swOffset, swSet);
           addTriggerSw(m.enabledBy?.trigger, swSet);
         }
       }
-      if (V7.goodSun) {
-        addTriggerSw(V7.goodSun.motion?.trigger, swSet);
-        addSwOffsetSw(V7.goodSun.motion?.swOffset, swSet);
+      if (M.goodSun) {
+        addTriggerSw(M.goodSun.motion?.trigger, swSet);
+        addSwOffsetSw(M.goodSun.motion?.swOffset, swSet);
       }
-      if (V7.evilSun) {
-        addTriggerSw(V7.evilSun.motion?.trigger, swSet);
-        addSwOffsetSw(V7.evilSun.motion?.swOffset, swSet);
-        addTriggerSw(V7.evilSun.trigger, swSet);
+      if (M.evilSun) {
+        addTriggerSw(M.evilSun.motion?.trigger, swSet);
+        addSwOffsetSw(M.evilSun.motion?.swOffset, swSet);
+        addTriggerSw(M.evilSun.trigger, swSet);
       }
-      if (V7.zones && Array.isArray(V7.zones.list)) {
-        for (const z of V7.zones.list) {
+      if (M.zones && Array.isArray(M.zones.list)) {
+        for (const z of M.zones.list) {
           if (z.mechType !== 'front' || !z.mech) continue;
           if (typeof z.mech.base === 'function') {
             unknown = true;
@@ -261,12 +261,12 @@ function solveLevelAt(K: EngineKit, w: WorldInstance, opts: SolveOptions): Solve
   const nodeYs = new Float64Array(nodes.length);
   for (let i = 0; i < nodes.length; i++) nodeYs[i] = nodeY(nodes[i]);
   let maxDrag = 1;
-  if (V7) {
-    if (V7.zones && Array.isArray(V7.zones.list)) {
-      for (const z of V7.zones.list) if (typeof z.drag === 'number' && z.drag > maxDrag) maxDrag = z.drag;
+  if (M) {
+    if (M.zones && Array.isArray(M.zones.list)) {
+      for (const z of M.zones.list) if (typeof z.drag === 'number' && z.drag > maxDrag) maxDrag = z.drag;
     }
-    if (Array.isArray(V7.movers)) {
-      for (const m of V7.movers) {
+    if (Array.isArray(M.movers)) {
+      for (const m of M.movers) {
         if (m.drainCfg && typeof m.drainCfg.drag === 'number' && m.drainCfg.drag > maxDrag) maxDrag = m.drainCfg.drag;
       }
     }
@@ -470,18 +470,18 @@ function solveLevelAt(K: EngineKit, w: WorldInstance, opts: SolveOptions): Solve
     return h;
   };
 
-  function v7Sample(x: number, y: number, z: number, t: number, sw: number[]) {
+  function mechSample(x: number, y: number, z: number, t: number, sw: number[]) {
     const tb = Math.round(wrap(t) * 2) / 2;
     const k = `${x.toFixed(1)},${y.toFixed(1)},${BIN && ZSTEP <= 0 ? z.toFixed(2) : z.toFixed(1)}|${tb}${lightSwKey(sw)}${BIN ? '|' + quantZ(z) : ''}`;
-    let r = v7Cache!.get(k);
+    let r = sampleCache!.get(k);
     if (r !== undefined) return r;
     syncSky(tb, sw, z);
     p.set(x, y, z);
-    r = V7.evalRate(p, tb, sw);
+    r = M.evalRate(p, tb, sw);
     // pure memo: clearing it changes no result, and keeps one long leg under V8's 2^24 Map entry limit
     // (village reach legs hit 'Map maximum size exceeded' at ~3 GB, p4f/p4g)
-    if (v7Cache!.size >= SAMPLE_CACHE_CAP) v7Cache!.clear();
-    v7Cache!.set(k, r);
+    if (sampleCache!.size >= SAMPLE_CACHE_CAP) sampleCache!.clear();
+    sampleCache!.set(k, r);
     return r;
   }
 
@@ -498,7 +498,7 @@ function solveLevelAt(K: EngineKit, w: WorldInstance, opts: SolveOptions): Solve
       if (def.light) e = Math.max(e, def.light(w, K, p));
       v = e;
     }
-    if (cache.size >= SAMPLE_CACHE_CAP) cache.clear(); // pure memo, see v7Cache
+    if (cache.size >= SAMPLE_CACHE_CAP) cache.clear(); // pure memo, see sampleCache
     cache.set(k, v);
     return v;
   }
@@ -506,8 +506,8 @@ function solveLevelAt(K: EngineKit, w: WorldInstance, opts: SolveOptions): Solve
   const rate = (v: number, t: number) =>
     v < 0 ? 40 : v > TH.sunAbove ? R.sun : v > TH.dappleAbove ? -R.dapple : -(wrap(t) >= DAY ? R.night : R.shade);
 
-  const rateAt = V7
-    ? (x: number, y: number, z: number, t: number, sw: number[]) => v7Sample(x, y, z, t, sw).rate
+  const rateAt = M
+    ? (x: number, y: number, z: number, t: number, sw: number[]) => mechSample(x, y, z, t, sw).rate
     : (x: number, y: number, z: number, t: number, sw: number[]) => rate(sample(x, y, z, t, sw), t);
 
   /** sun on a spot (0..1) the way the game's mirrors test it: day-time sun exposure, no lamp or beam light */
@@ -525,7 +525,7 @@ function solveLevelAt(K: EngineKit, w: WorldInstance, opts: SolveOptions): Solve
     if (tb >= DAY) return 0;
     syncSky(tb, sw, z);
     p.set(x, y, z);
-    return V7 && V7.light && V7.light.evilAt ? V7.light.evilAt(p) : 0;
+    return M && M.light && M.light.evilAt ? M.light.evilAt(p) : 0;
   };
 
   const gateOK = (e: { gate?: (w: WorldInstance, sw: number[]) => boolean }, t: number, sw: number[], z: number) => {
@@ -624,11 +624,11 @@ function solveLevelAt(K: EngineKit, w: WorldInstance, opts: SolveOptions): Solve
 
     let curSw = sw;
     for (const [x, y, z, dt] of pts) {
-      if (V7 && V7.evalTriggersForSolver) {
-        const nextSw = V7.evalTriggersForSolver(x, y, z, t, curSw);
+      if (M && M.evalTriggersForSolver) {
+        const nextSw = M.evalTriggersForSolver(x, y, z, t, curSw);
         if (nextSw) curSw = nextSw;
       }
-      const st = V7 ? v7Sample(x, y, z, t, curSw) : null;
+      const st = M ? mechSample(x, y, z, t, curSw) : null;
       const stepDt = st ? dt / st.drag : dt;
       m = Math.min(100, m + (st ? st.rate : rate(sample(x, y, z, t, curSw), t)) * stepDt);
       t += stepDt;
@@ -1004,8 +1004,8 @@ function naiveCheckAt(K: EngineKit, w: WorldInstance) {
         def.apply?.(w, K, t, true, swR);
       naiveSky = { t, sw: swR };
         p.set(x, y, z);
-        if (w.v7) {
-          const st = w.v7.evalRate(p, t, swR);
+        if (w.mechanics) {
+          const st = w.mechanics.evalRate(p, t, swR);
           const stepDt = dt / st.drag;
           m = Math.min(100, m + st.rate * stepDt);
           t += stepDt;
@@ -1047,7 +1047,7 @@ export interface QualityOptions extends SolveOptions {
 
 /**
  * Lightweight nav-graph simulator shared by runGreedyFoto and timing-perturbation replay.
- * Mirrors solveLevelAt / naiveCheckAt physics (speed, v7 evalRate, gates, lamps, terrain, sun-acts)
+ * Mirrors solveLevelAt / naiveCheckAt physics (speed, mechanics evalRate, gates, lamps, terrain, sun-acts)
  * without touching solveLevel's search behaviour.
  */
 function createQualitySim(K: EngineKit, w: WorldInstance, opts: QualityOptions) {
@@ -1060,10 +1060,10 @@ function createQualitySim(K: EngineKit, w: WorldInstance, opts: QualityOptions) 
   const DAY = w.day;
   const CYC = w.day + w.night;
   const t0 = opts.t0 ?? w.startF * DAY;
-  const tEnd = opts.tEnd ?? (w.v7 ? t0 + CYC : DAY * 0.985);
+  const tEnd = opts.tEnd ?? (w.mechanics ? t0 + CYC : DAY * 0.985);
   const wrap = (t: number) => ((t % CYC) + CYC) % CYC;
   const CLIMB = 4.2;
-  const V7 = w.v7;
+  const M = w.mechanics;
   const TER = w.terrain || null;
   const BINARY = !!(def.suns && def.suns.binary);
   const BIN = BINARY && opts.sunModel !== 'spawn';
@@ -1129,8 +1129,8 @@ function createQualitySim(K: EngineKit, w: WorldInstance, opts: QualityOptions) 
   function sampleStep(x: number, y: number, z: number, t: number, sw: number[]): { rate: number; drag: number } {
     const tb = syncSky(t, sw, z);
     p.set(x, y, z);
-    if (V7) {
-      const st = V7.evalRate(p, tb, sw);
+    if (M) {
+      const st = M.evalRate(p, tb, sw);
       return { rate: st.rate, drag: st.drag };
     }
     let v: number;
@@ -1156,7 +1156,7 @@ function createQualitySim(K: EngineKit, w: WorldInstance, opts: QualityOptions) 
     const tb = syncSky(t, sw, z);
     if (tb >= DAY) return 0;
     p.set(x, y, z);
-    return V7 && V7.light && V7.light.evilAt ? V7.light.evilAt(p) : 0;
+    return M && M.light && M.light.evilAt ? M.light.evilAt(p) : 0;
   }
 
   function gateOK(e: { gate?: (w: WorldInstance, sw: number[]) => boolean }, t: number, sw: number[], z: number): boolean {
@@ -1284,8 +1284,8 @@ function createQualitySim(K: EngineKit, w: WorldInstance, opts: QualityOptions) 
     let curSw = swStart;
     for (let i = 0; i < pts.length; i++) {
       const [x, y, z, dt] = pts[i];
-      if (V7 && V7.evalTriggersForSolver) {
-        const nextSw = V7.evalTriggersForSolver(x, y, z, t, curSw);
+      if (M && M.evalTriggersForSolver) {
+        const nextSw = M.evalTriggersForSolver(x, y, z, t, curSw);
         if (nextSw) curSw = nextSw;
       }
       const st = sampleStep(x, y, z, t, curSw);

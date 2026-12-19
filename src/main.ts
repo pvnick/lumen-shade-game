@@ -13,11 +13,11 @@ import { music } from './audio/music.js';
 import { sfx, sfxLog, applySfxTune } from './audio/sfx.js';
 import { hooks as audioHooks, setAudioHooks, hookLog, clearHookLog, callAudioHook } from './audio/hooks.js';
 import {
-  init as initV7Audio,
-  loadSamples as loadV7AudioSamples,
-  getMusicInsert as getV7MusicInsert,
-  hooks as v7AudioHooks,
-  setExternalHold as setV7AudioHold,
+  init as initLevelAudio,
+  loadSamples as loadLevelAudioSamples,
+  getMusicInsert as getLevelMusicInsert,
+  hooks as levelAudioHooks,
+  setExternalHold as setLevelAudioHold,
 } from '../game/audio/v7/v7audio.js';
 
 import {
@@ -46,13 +46,13 @@ import { createLightingEngine, OCC_STRIDE, packOccluders } from './engine/lighti
 import { createPhysicsEngine, STEP } from './engine/physics.js';
 import { createEngineKit } from './engine/kit.js';
 
-import { createTerrain } from './v7/terrain.js';
-import { PromptController, DEFAULT_TUTORIAL_STYLE, type TutorialStyle } from './v7/triggers.js';
+import { createTerrain } from './mechanics/terrain.js';
+import { PromptController, DEFAULT_TUTORIAL_STYLE, type TutorialStyle } from './mechanics/triggers.js';
 import { createTutorialGuide } from './engine/tutorial-guide.js';
-import { V7FX } from './v7/v7fx.js';
-import { attachV7, resolveLevelParam, mazeWalls, evalMotion, makeExpAt } from './v7/movers.js';
+import { FxKit } from './mechanics/fx.js';
+import { attachMechanics, resolveLevelParam, mazeWalls, evalMotion, makeExpAt } from './mechanics/movers.js';
 
-import { V7_LEVELS } from './worlds/levels-v7.js';
+import { SHARED_LEVELS } from './worlds/levels-shared.js';
 import { VILLAGE_LEVEL_DEF } from './worlds/village.js';
 import { PRIMITIVES_LEVEL_DEF } from './worlds/primitives.js';
 import { TUNE, TUNE_DEFAULTS, evilStageMul, evilStageAt } from './core/tune.js';
@@ -74,11 +74,11 @@ import type {
   Occluder,
   QualityTier,
   RampCollider,
-  V7LightStatus,
+  MechLightStatus,
   WorldInstance,
 } from './types/index.js';
 
-setAudioHooks(v7AudioHooks as any);
+setAudioHooks(levelAudioHooks as any);
 
 // ---------------------------------------------------------------- query params & boot guards
 const params = new URLSearchParams(location.search);
@@ -135,7 +135,7 @@ function stampVersion(): void {
 stampVersion();
 (window as any).__lumenBuild = Object.freeze({ version: LUMEN_VERSION, sha: LUMEN_SHA, builtAt: LUMEN_BUILT_AT, channel: LUMEN_CHANNEL, stamp: LUMEN_STAMP });
 
-// Level registry: index 0 is stub Vale (hidden in menu), index 1 is Level 1 (v7-first-light)
+// Level registry: index 0 is stub Vale (hidden in menu), index 1 is Level 1 (first-light)
 const VALE_STUB: LevelDef = {
   id: 'vale',
   name: 'The Sunlit Vale',
@@ -156,7 +156,7 @@ const VALE_STUB: LevelDef = {
 };
 // Preview builds only: `?variant=a|b|c` swaps in a solver-verified Level 1 timing variant.
 if (__LUMEN_PREVIEW__) {
-  applyLevelVariant(V7_LEVELS[0]);
+  applyLevelVariant(SHARED_LEVELS[0]);
   stampVersion();
   // Stale-tab guard: a phone tab opened before the latest preview deploy keeps running the old JS + Foto model.
   // Check /build-info.json (no-store) on load, every 2 min and whenever the tab comes back; if the deployed sha differs,
@@ -182,11 +182,13 @@ if (__LUMEN_PREVIEW__) {
   setInterval(checkBuild, 120000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) checkBuild(); });
 }
-const LEVELS: LevelDef[] = [VALE_STUB, ...V7_LEVELS];
+const LEVELS: LevelDef[] = [VALE_STUB, ...SHARED_LEVELS];
 const BASE_LEVEL_COUNT = LEVELS.length;
 const MENU_ORDER = LEVELS.map((_, i) => i).slice(1, BASE_LEVEL_COUNT);
 // Preview-only sandbox levels: loaded only when ?level=<id> names them (Level 1 stays the default and the menu is unchanged).
-const V7_LEVEL = resolveLevelParam(params.get('level'), LEVELS, __LUMEN_PREVIEW__ ? [VILLAGE_LEVEL_DEF, PRIMITIVES_LEVEL_DEF] : []);
+const rawLevelParam = params.get('level');
+const mappedLevelParam = rawLevelParam === 'v7-first-light' ? 'first-light' : rawLevelParam;
+const REQUESTED_LEVEL = resolveLevelParam(mappedLevelParam, LEVELS, __LUMEN_PREVIEW__ ? [VILLAGE_LEVEL_DEF, PRIMITIVES_LEVEL_DEF] : []);
 // Debug solve/reach/naive take a level index and switch to it. A preview sandbox level (e.g. ?level=village, index past
 // the menu levels) is not reachable by the Level 1 indices QA passes (solve(1), solve(0)), so while a sandbox level is
 // loaded those calls solve the current level instead of leaving it. Menu levels keep the old switching behaviour.
@@ -350,7 +352,7 @@ let lastTutObjKey = '';
 let tutObjChangedAt = 0;
 
 function showCurrentTutorialTip(): void {
-  if (state !== 'play' || isIntroHold() || cardVisible() || W.def?.id !== 'v7-first-light') return;
+  if (state !== 'play' || isIntroHold() || cardVisible() || W.def?.id !== 'first-light') return;
   const oz = W.def.origin ? W.def.origin[1] : 0;
   const lz = P.pos.z - oz;
   const sw = W.sw || [];
@@ -464,7 +466,7 @@ function updateTutorialObjective(cardUp: boolean): void {
   const wrap = $('tutObj');
   if (!wrap) return;
   // style c (minimal) keeps the screen clear: the objective only surfaces as a stuck hint
-  if (state !== 'play' || cardUp || W.def?.id !== 'v7-first-light' || promptCtrl.style === 'c') {
+  if (state !== 'play' || cardUp || W.def?.id !== 'first-light' || promptCtrl.style === 'c') {
     wrap.classList.add('hidden');
     return;
   }
@@ -557,21 +559,21 @@ function fotoCore(): Vector3 {
   return fxPos.set(P.pos.x, P.pos.y + 0.55, P.pos.z);
 }
 
-// ---------------------------------------------------------------- Art packs, V7FX, V7 Audio
+// ---------------------------------------------------------------- Art packs, FxKit, Level Audio
 const SHARED_PACK_NAMES = ['lumen-trees', 'lumen-trees-elder', 'lumen-foliage', 'lumen-village', 'lumen-mystic', 'lumen-temple'];
 const L1_PACK_NAMES = ['Gate_Pasture', 'Gate_Sluice', 'Cloud_Puff', 'Fence_Meadow', 'Log_Oak', 'Hedge_Row', 'Cloud_Bank'];
 const STANDALONE = typeof window !== 'undefined' && typeof (window as any).LUMEN_FOTO === 'string' && (window as any).LUMEN_FOTO.startsWith('data:');
 
 let lib: AssetLib | null = null;
-let v7fx: V7FX | null = null;
-let v7CounterSun: any = null;
-let v7EvilTint: any = null;
-let v7EvilTintAcc = 0;
-let v7AudioReady = false;
-let v7AudioStateHookedCtx: AudioContext | null = null;
-let v7LampPosX = 1e9;
-let v7LampPosZ = 1e9;
-let v7EvilOwnNow = false;
+let fxKit: FxKit | null = null;
+let counterSunFx: any = null;
+let evilTint: any = null;
+let evilTintAcc = 0;
+let levelAudioReady = false;
+let levelAudioStateHookedCtx: AudioContext | null = null;
+let lampSyncPosX = 1e9;
+let lampSyncPosZ = 1e9;
+let evilOwnNow = false;
 let l1PacksPromise: Promise<any> | null = null;
 let gestureUnlockArmed = false;
 
@@ -588,15 +590,15 @@ function loadL1PacksIfNeeded(): Promise<any> {
   return l1PacksPromise;
 }
 
-function ensureV7Audio(): void {
-  if (v7AudioReady || !music.ctx) return;
+function ensureLevelAudio(): void {
+  if (levelAudioReady || !music.ctx) return;
   if (music.ctx.state === 'suspended') {
-    if (v7AudioStateHookedCtx !== music.ctx) {
-      v7AudioStateHookedCtx = music.ctx;
+    if (levelAudioStateHookedCtx !== music.ctx) {
+      levelAudioStateHookedCtx = music.ctx;
       const onState = () => {
         if (music.ctx && music.ctx.state === 'running') {
           music.ctx.removeEventListener('statechange', onState);
-          ensureV7Audio();
+          ensureLevelAudio();
         }
       };
       music.ctx.addEventListener('statechange', onState);
@@ -605,20 +607,20 @@ function ensureV7Audio(): void {
   }
   const bus = sfx.getBus && sfx.getBus();
   if (!bus) return;
-  v7AudioReady = true;
+  levelAudioReady = true;
   try {
-    initV7Audio(music.ctx, bus);
-    setAudioHooks(v7AudioHooks as any);
-    const ins = getV7MusicInsert();
+    initLevelAudio(music.ctx, bus);
+    setAudioHooks(levelAudioHooks as any);
+    const ins = getLevelMusicInsert();
     if (ins && music.setDayInsert) music.setDayInsert(ins);
     if (!STANDALONE) {
-      loadV7AudioSamples(new URL('audio/v7/', location.href).href).catch(() => {});
+      loadLevelAudioSamples(new URL('audio/v7/', location.href).href).catch(() => {});
     }
   } catch (e) {
-    console.warn('Lumen v7 audio init failed', e);
+    console.warn('Lumen audio init failed', e);
   }
 }
-music.onChange(() => { if (music.ctx) ensureV7Audio(); });
+music.onChange(() => { if (music.ctx) ensureLevelAudio(); });
 
 function armGestureAudioUnlock(): void {
   if (gestureUnlockArmed || CAPTURE || NORENDER) return;
@@ -629,7 +631,7 @@ function armGestureAudioUnlock(): void {
     removeEventListener('keydown', unlock, true);
     removeEventListener('touchstart', unlock, true);
     music.start();
-    ensureV7Audio();
+    ensureLevelAudio();
   };
   addEventListener('pointerdown', unlock, { capture: true, passive: true });
   addEventListener('keydown', unlock, { capture: true });
@@ -649,10 +651,10 @@ async function loadArt(): Promise<void> {
   // Eagerly decode all DREAM WebP data URLs so every dreamTex/dreamNormal is synchronous on Frame 0
   await texKit.preloadDreamTextures().catch(() => {});
 
-  v7fx = new V7FX(scene, { quality, base: 'assets/v7/' });
-  v7CounterSun = v7fx.counterSun({ dist: 380 });
-  v7EvilTint = v7fx.evilTint({ cells: 36, cell: 1.5, threshold: 0.5, lead: 2.0 });
-  v7fx.patchFotoRing(ringMat);
+  fxKit = new FxKit(scene, { quality, base: 'assets/v7/' });
+  counterSunFx = fxKit.counterSun({ dist: 380 });
+  evilTint = fxKit.evilTint({ cells: 36, cell: 1.5, threshold: 0.5, lead: 2.0 });
+  fxKit.patchFotoRing(ringMat);
 
   if (STANDALONE) {
     note?.remove();
@@ -687,10 +689,10 @@ async function loadArt(): Promise<void> {
       Promise.all([
         L.load(SHARED_PACK_NAMES),
         L7.load(['lumen-v7']).catch((e) => {
-          console.warn('Lumen v7 pack unavailable', e);
+          console.warn('Lumen pack unavailable', e);
           return null;
         }),
-        v7fx.load().catch(() => null),
+        fxKit.load().catch(() => null),
       ]),
       timeout,
     ]);
@@ -762,7 +764,7 @@ function tutToWorld(lx: number, lz: number): Vector3 {
 const _hintProj = new Vector3();
 function updateTutorialPresentation(dt: number, simDt: number, resting: boolean, waiting: boolean, introHold: boolean): void {
   const st = promptCtrl.state;
-  const isL1 = W.def?.id === 'v7-first-light';
+  const isL1 = W.def?.id === 'first-light';
   // a: pin the in-world hint over the spot it teaches (falls back to just above Foto when that spot is off-screen)
   const hintEl = $('tutHint');
   if (st && st.style === 'a' && hintEl && !hintEl.classList.contains('hidden')) {
@@ -844,8 +846,8 @@ const kitBundle = createEngineKit({
     DAY,
     quality,
     lib,
-    v7fx,
-    v7EvilTint,
+    fxKit,
+    evilTint,
     ctl: ctl(),
   }),
   flashHint,
@@ -868,10 +870,10 @@ let sunSkip = false;
 let checkpoint: LampEntry | null = null;
 let expSmooth = 1;
 let status: LightStatus = 'sun';
-let v7Status: V7LightStatus = 'sun';
-let v7PrevStatus: V7LightStatus = 'sun';
-let v7DrainPerSec = 0;
-let v7LampRestPressed = false;
+let lightStatus: MechLightStatus = 'sun';
+let prevLightStatus: MechLightStatus = 'sun';
+let mechDrainPerSec = 0;
+let lampRestPressed = false;
 let evilSmooth = 0;
 let shadeAmt = 0;
 let audioShade = 0;
@@ -903,8 +905,10 @@ const seenCards = new Set<string>();
 
 let solved: Record<string, number> = {};
 try { solved = JSON.parse(localStorage.getItem('lumenSolved2') || '{}') || {}; } catch {}
+if (solved['v7-first-light'] && !solved['first-light']) solved['first-light'] = solved['v7-first-light'];
 let badges: Record<string, { best: number; clean: boolean }> = {};
 try { badges = JSON.parse(localStorage.getItem('lumenBadges2') || '{}') || {}; } catch {}
+if (badges['v7-first-light'] && !badges['first-light']) badges['first-light'] = badges['v7-first-light'];
 const isSolved = (i: number) => !!solved[LEVELS[i]?.id];
 const saveBadges = () => { try { localStorage.setItem('lumenBadges2', JSON.stringify(badges)); } catch {} };
 const firstUnsolved = () => {
@@ -921,10 +925,7 @@ const levelNames = LEVELS.map((d, i) =>
 );
 
 const worldAudioId = (w = W): string => {
-  const id = (LEVELS[w.id] && LEVELS[w.id].id) || 'vale';
-  if (id === 'v7-temple-sundial') return 'sundial-temple';
-  if (id.startsWith('v7-')) return id.slice(3);
-  return id;
+  return (LEVELS[w.id] && LEVELS[w.id].id) || 'vale';
 };
 
 function playerSurface(): string {
@@ -1056,7 +1057,7 @@ function currentDrainRate(ctx: any): number {
   if (ctx.lampNear || ctx.resting || ctx.inGoal) return 0;
   let rate = 0;
   if (ctx.onCanopyFloor) rate += 2 * (ctx.isDay ? W.rules.shade : W.rules.night);
-  else if (ctx.v7DrainPerSec != null) return Math.max(0, ctx.v7DrainPerSec);
+  else if (ctx.mechDrainPerSec != null) return Math.max(0, ctx.mechDrainPerSec);
   else if (!ctx.isDay) rate += W.rules.night;
   else if (ctx.status === 'dapple') rate += W.rules.dapple;
   else if (ctx.status === 'shade') rate += W.rules.shade;
@@ -1194,8 +1195,8 @@ const skyCols = {
 };
 const tmpC = new Color3();
 const tmpC2 = new Color3();
-const v7BaseFog = new Color3();
-const v7TravelTmp = new Vector3(0, 0, 1);
+const baseFogCol = new Color3();
+const travelDirTmp = new Vector3(0, 0, 1);
 
 const sunSnapC = new Vector3();
 let sunSnapValid = false;
@@ -1206,7 +1207,7 @@ function setSunAt(t: number): { isDay: boolean; f: number } {
   const a = Math.PI * clamp(f, 0, 1);
   sunDir.set(Math.cos(a), Math.sin(a) * 0.87, -Math.sin(a) * 0.49).normalize();
   if (!isDay) sunDir.set(-1, -0.25, 0).normalize();
-  if (W && W.v7 && W.v7.sunAt) W.v7.sunAt(t, sunDir, isDay);
+  if (W && W.mechanics && W.mechanics.sunAt) W.mechanics.sunAt(t, sunDir, isDay);
   return { isDay, f };
 }
 K.setSunAt = setSunAt;
@@ -1319,54 +1320,54 @@ function updateSky(): { isDay: boolean; f: number; dayAmt: number } {
   const label = !isDay ? 'Night' : f < 0.1 ? 'Dawn' : f < 0.38 ? 'Morning' : f < 0.62 ? 'Midday' : f < 0.85 ? 'Afternoon' : 'Dusk';
   ui.clock.textContent = W === W0 ? `Day ${dayNum} · ${label}` : `${label}${waiting ? ' · waiting ⏩' : ''}`;
 
-  if (W.v7) {
-    W.v7.sky({ sun: sunLight, isDay, dayAmt, t: clockT });
-    if (v7fx) {
+  if (W.mechanics) {
+    W.mechanics.sky({ sun: sunLight, isDay, dayAmt, t: clockT });
+    if (fxKit) {
       const eVis = { approach: 0, dim: 0, inhale: 0, swell: 0 };
-      const ecl = W.v7.fx && W.v7.fx.eclipse;
+      const ecl = W.mechanics.fx && W.mechanics.fx.eclipse;
       if (ecl && ecl.windows && ecl.windows.length) {
         const swMax = ecl.swell ?? 4;
         for (const [t0, t1] of ecl.windows) {
-          const ev = v7fx.eclipse(clockT, t0, t1, swMax);
+          const ev = fxKit.eclipse(clockT, t0, t1, swMax);
           if (ev.approach > eVis.approach) eVis.approach = ev.approach;
           if (ev.dim > eVis.dim) eVis.dim = ev.dim;
           if (ev.inhale > eVis.inhale) eVis.inhale = ev.inhale;
           if (ev.swell > eVis.swell) eVis.swell = ev.swell;
         }
       }
-      v7BaseFog.copyFrom(scene.fogColor);
-      v7fx.applyEclipse(eVis, {
+      baseFogCol.copyFrom(scene.fogColor);
+      fxKit.applyEclipse(eVis, {
         sun: sunLight,
         hemi: hemiLight,
         scene,
-        base: { sun: sunLight.intensity, hemi: hemiLight.intensity, fogColor: v7BaseFog },
+        base: { sun: sunLight.intensity, hemi: hemiLight.intensity, fogColor: baseFogCol },
       });
-      v7fx.liftShade(hemiLight, sunLight, 0.12);
+      fxKit.liftShade(hemiLight, sunLight, 0.12);
 
       let csMode: string | null = null;
-      if (v7CounterSun) {
-        const rm = W.v7.fx && W.v7.fx.roomAt ? W.v7.fx.roomAt(P.pos) : null;
+      if (counterSunFx) {
+        const rm = W.mechanics.fx && W.mechanics.fx.roomAt ? W.mechanics.fx.roomAt(P.pos) : null;
         const wid = W.def?.id || '';
         const defaultMode =
-          ecl || (W.v7.fx && W.v7.fx.evil) || /temple|hourpipe|drifting|rimeglass/.test(wid)
+          ecl || (W.mechanics.fx && W.mechanics.fx.evil) || /temple|hourpipe|drifting|rimeglass/.test(wid)
             ? 'full'
             : /gloamcap|prism/.test(wid)
               ? 'smudge'
               : 'hidden';
-        const mode = W.v7.counterSunOverride || (rm && rm.counterSunMode) || defaultMode;
+        const mode = W.mechanics.counterSunOverride || (rm && rm.counterSunMode) || defaultMode;
         csMode = mode;
         if (rm) {
-          if (rm.from != null) v7CounterSun.setRoom(rm.id, { dir: v7fx.bearingDir(rm.from) });
+          if (rm.from != null) counterSunFx.setRoom(rm.id, { dir: fxKit.bearingDir(rm.from) });
           else {
-            if (rm.travel) v7TravelTmp.set(rm.travel[0] ?? 0, 0, rm.travel[1] ?? 1);
-            else v7TravelTmp.set(0, 0, 1);
-            v7CounterSun.setRoom(rm.id, { travel: v7TravelTmp, sunDir });
+            if (rm.travel) travelDirTmp.set(rm.travel[0] ?? 0, 0, rm.travel[1] ?? 1);
+            else travelDirTmp.set(0, 0, 1);
+            counterSunFx.setRoom(rm.id, { travel: travelDirTmp, sunDir });
           }
         }
-        v7CounterSun.update(camera, sunDir, { mode, eclipse: eVis.approach, travel: v7TravelTmp.set(0, 0, 1) });
+        counterSunFx.update(camera, sunDir, { mode, eclipse: eVis.approach, travel: travelDirTmp.set(0, 0, 1) });
       }
 
-      const anti = W.v7.antiSun && W.v7.antiSun.enabled ? W.v7.antiSun : null;
+      const anti = W.mechanics.antiSun && W.mechanics.antiSun.enabled ? W.mechanics.antiSun : null;
       const isBinarySky = !!(W.def && W.def.suns && W.def.suns.binary);
       if (isBinarySky && anti && !anti.parked) csMode = 'full';
       else if (anti && anti.parked) csMode = 'faint';
@@ -1395,24 +1396,24 @@ function updateSky(): { isDay: boolean; f: number; dayAmt: number } {
           scene,
           hemi: hemiLight,
           sun: sunLight,
-          counterSun: v7CounterSun,
+          counterSun: counterSunFx,
           checkpoint,
           dayFrac: clockT / DAY,
           goalReached: state === 'levelwon' || !!W._goalReached,
         });
       }
-      if (anti && v7CounterSun) v7CounterSun.object.visible = false;
+      if (anti && counterSunFx) counterSunFx.object.visible = false;
     }
-  } else if (v7fx) {
+  } else if (fxKit) {
     skyU.uAntiK.value = 0;
     skyU.uAntiSize.value = 0;
-    v7fx.umbral.uSwell.value = 0;
-    v7fx.umbral.uPulse.value = 0;
-    if (v7CounterSun) v7CounterSun.object.visible = false;
+    fxKit.umbral.uSwell.value = 0;
+    fxKit.umbral.uPulse.value = 0;
+    if (counterSunFx) counterSunFx.object.visible = false;
   }
 
   // M4 fix2 (V2): village-only per-act sky palette. Runs LAST (after anti-shade fog, eclipse fx and any world sky layer) so
-  // nothing downstream mutes it. Act = W.v7.activeOrbitPattern (the same key the HUD shows), eased so borders never snap.
+  // nothing downstream mutes it. Act = W.mechanics.activeOrbitPattern (the same key the HUD shows), eased so borders never snap.
   // Level 1's theme has no skyAct, so this block never runs there.
   if (th && th.skyAct) {
     // Act palette follows the act zone Foto stands in (local z), so the sky
@@ -1453,7 +1454,7 @@ function scanSpotStaysSun(pos: Vector3, startT: number, untilDt: number): boolea
       setSunAt(tf);
       if (W.def) W.def.apply?.(W, K, tf, true);
       const e = tf >= DAY ? 0 : Math.max(sunExposure(pos), W.def && W.def.light ? W.def.light(W, K, pos) : 0);
-      const li = W.v7 && W.v7.lightInfoAt ? W.v7.lightInfoAt(pos, tf) : null;
+      const li = W.mechanics && W.mechanics.lightInfoAt ? W.mechanics.lightInfoAt(pos, tf) : null;
       const ev = li && li.safe && li.value > 0.62 ? li.value : e;
       if (Math.max(e, ev) <= 0.62) {
         ok = false;
@@ -1465,7 +1466,7 @@ function scanSpotStaysSun(pos: Vector3, startT: number, untilDt: number): boolea
       setSunAt(tf);
       if (W.def) W.def.apply?.(W, K, tf, true);
       const e = tf >= DAY ? 0 : Math.max(sunExposure(pos), W.def && W.def.light ? W.def.light(W, K, pos) : 0);
-      const li = W.v7 && W.v7.lightInfoAt ? W.v7.lightInfoAt(pos, tf) : null;
+      const li = W.mechanics && W.mechanics.lightInfoAt ? W.mechanics.lightInfoAt(pos, tf) : null;
       const ev = li && li.safe && li.value > 0.62 ? li.value : e;
       if (Math.max(e, ev) <= 0.62) ok = false;
     }
@@ -1564,7 +1565,7 @@ function buildWorld(i: number): WorldInstance {
     w.terrainMesh.group.parent = w.group;
     if (!w.bounds) w.bounds = w.terrain.bounds.slice();
   }
-  attachV7(K, w);
+  attachMechanics(K, w);
   flushBatches();
   applyMossSafety(w.group, quality, texKit.tex);
   updateGrassQuality(quality);
@@ -1687,7 +1688,7 @@ function enterWorld(i: number, opts: { noCard?: boolean; short?: boolean } = {})
 
   // Zero leaving world's evil light & anti-sun shade
   {
-    const lv = W.v7;
+    const lv = W.mechanics;
     const ev = lv && lv.evilSun;
     if (ev && ev.light) ev.light.intensity = 0;
     if (lv && lv.antiSun) {
@@ -1700,12 +1701,12 @@ function enterWorld(i: number, opts: { noCard?: boolean; short?: boolean } = {})
   W = w;
   useArrays(w);
   w.group.setEnabled(true);
-  if (w.v7 && w.v7.antiSun) {
-    w.v7.antiSun.shade = 0;
-    w.v7.antiSun.shadeTarget = 0;
+  if (w.mechanics && w.mechanics.antiSun) {
+    w.mechanics.antiSun.shade = 0;
+    w.mechanics.antiSun.shadeTarget = 0;
   }
-  if (w.v7 && w.v7.setOrbitPattern) {
-    w.v7.setOrbitPattern(w.def?.suns?.binaryPattern || 'auto');
+  if (w.mechanics && w.mechanics.setOrbitPattern) {
+    w.mechanics.setOrbitPattern(w.def?.suns?.binaryPattern || 'auto');
   }
 
   DAY = w.day;
@@ -1762,24 +1763,24 @@ function enterWorld(i: number, opts: { noCard?: boolean; short?: boolean } = {})
   if (w.def) w.def.reset?.(w, K);
 
   evilSmooth = 0;
-  v7Status = 'sun';
-  v7PrevStatus = 'sun';
-  v7DrainPerSec = 0;
-  v7LampRestPressed = false;
+  lightStatus = 'sun';
+  prevLightStatus = 'sun';
+  mechDrainPerSec = 0;
+  lampRestPressed = false;
   w._rimeLit = false;
   w._goalReached = false;
-  if (v7fx) {
+  if (fxKit) {
     const sx = w.def?.start ? w.def.start[0] : 0;
     const sz = w.def?.start ? w.def.start[2] : 0;
-    v7fx.setLamps(w.lamps, sx, sz);
-    v7LampPosX = sx;
-    v7LampPosZ = sz;
+    fxKit.setLamps(w.lamps, sx, sz);
+    lampSyncPosX = sx;
+    lampSyncPosZ = sz;
   }
-  if (v7CounterSun) v7CounterSun.clearRoom();
-  if (v7EvilTint) {
-    v7EvilTint.uniforms.uEvilRect.value.w = 0;
-    v7EvilTint.setWave(0, 0, 0, 0, 0, -1, 0, 0, 0);
-    v7EvilTintAcc = 0;
+  if (counterSunFx) counterSunFx.clearRoom();
+  if (evilTint) {
+    evilTint.uniforms.uEvilRect.value.w = 0;
+    evilTint.setWave(0, 0, 0, 0, 0, -1, 0, 0, 0);
+    evilTintAcc = 0;
   }
   if (ui.fill && ui.fill.parentElement) {
     ui.fill.parentElement.style.boxShadow = '';
@@ -1884,7 +1885,7 @@ function wantsFirstRunIntro(): boolean {
 function holdGameAudio(): () => void {
   let wasRunning = !!music.ctx && music.ctx.state === 'running';
   let held = true;
-  setV7AudioHold(true);
+  setLevelAudioHold(true);
   const enforce = () => {
     const c = music.ctx;
     if (!held || !c) return;
@@ -1895,7 +1896,7 @@ function holdGameAudio(): () => void {
   return () => {
     held = false;
     clearInterval(iv);
-    setV7AudioHold(false);
+    setLevelAudioHold(false);
     const cc = music.ctx;
     if (wasRunning && cc && cc.state === 'suspended') cc.resume().catch(() => {});
   };
@@ -2017,7 +2018,7 @@ function beginNewGame(level: number): void {
   // The game's ~60 audio downloads were already held back at boot (see below) so the video gets the bandwidth.
   holdBackgroundFetches();
   // Unlock the game's AudioContext inside this gesture (iOS), then hold it silent until the intro is over.
-  if (!CAPTURE && !NORENDER) { music.start(); ensureV7Audio(); }
+  if (!CAPTURE && !NORENDER) { music.start(); ensureLevelAudio(); }
   const restore = holdGameAudio();
   introHoldsLoop = true;
   void prepareLevelBehindIntro(level);
@@ -2077,7 +2078,7 @@ function startGame(level?: number, opts: { gesture?: boolean; defer?: boolean } 
     if (opts.gesture === false) armGestureAudioUnlock();
     else {
       music.start();
-      ensureV7Audio();
+      ensureLevelAudio();
     }
   }
   const target = typeof level === 'number' ? level : 1;
@@ -2136,18 +2137,18 @@ function die(cause?: string | boolean): void {
   const dtEl = $('deadText');
   if (dtEl) dtEl.textContent = touchCopy(`${reason} Foto will rekindle at the ${cpLabel}.`);
   if (W !== W0) flashHint(reason, 2.5);
-  if (W.v7 && c === 'shade' && (v7Status === 'burning' || v7Status === 'antiShade' || v7Status === 'umbral')) {
-    const v7Reason =
-      v7Status === 'burning'
+  if (W.mechanics && c === 'shade' && (lightStatus === 'burning' || lightStatus === 'antiShade' || lightStatus === 'umbral')) {
+    const shadeReason =
+      lightStatus === 'burning'
         ? "Searing Shade Burn (3× damage) drained Foto's light! Stay out of wall, tree, bush, and cloud shadows when the Anti-Sun rises — or wait in a golden Lamp (E)."
-        : v7Status === 'antiShade'
+        : lightStatus === 'antiShade'
           ? "The Anti-Sun's shade drained Foto's light. Shelter inside a golden Lamp (E) when the Anti-Sun rises, or sprint cleanly to the next Lamp!"
           : "The creeping shade drained Foto's light. Keep moving or sprint away from nearby object shadows!";
-    W.v7.lastDeathKind = v7Status;
-    if (dtEl) dtEl.textContent = touchCopy(`${v7Reason} Foto will rekindle at the ${cpLabel}.`);
-    if (W !== W0) flashHint(v7Reason, 4.0);
-  } else if (W.v7) {
-    W.v7.lastDeathKind = null;
+    W.mechanics.lastDeathKind = lightStatus;
+    if (dtEl) dtEl.textContent = touchCopy(`${shadeReason} Foto will rekindle at the ${cpLabel}.`);
+    if (W !== W0) flashHint(shadeReason, 4.0);
+  } else if (W.mechanics) {
+    W.mechanics.lastDeathKind = null;
   }
   updateTouchVisibility();
 }
@@ -2164,7 +2165,7 @@ function respawn(): void {
   const hasLevers = !!(W.sw && W.sw.length);
   const keepState = !hasLevers
     ? 'the sun stays as it was'
-    : W.def && W.def.id === 'v7-first-light'
+    : W.def && W.def.id === 'first-light'
       ? 'the gate, the bell and the sun stay as they were'
       : 'levers and the sun stay as they were';
 
@@ -2247,7 +2248,7 @@ function levelDone(): void {
   saveBadges();
   if (!W.def.rimeLantern) sfx('chime');
   W._goalReached = true;
-  if (W.v7 && W.v7.onLevelDone) W.v7.onLevelDone();
+  if (W.mechanics && W.mechanics.onLevelDone) W.mechanics.onLevelDone();
 
   const dt = $('lvlDoneT');
   if (dt) dt.textContent = `${W.def.name} solved`;
@@ -2410,7 +2411,7 @@ function updateTelegraphs(dt: number): void {
     now.add(w.key);
     if (!warnKeys.has(w.key)) {
       warnKeys.set(w.key, animT);
-      playOrQueueCue((w.key || '').startsWith('v7_tele_') && v7AudioReady ? null : 'warn', '⚠ ' + w.text, 2.5);
+      playOrQueueCue((w.key || '').startsWith('tele_') && levelAudioReady ? null : 'warn', '⚠ ' + w.text, 2.5);
     }
   }
   for (const k of [...warnKeys.keys()]) if (!now.has(k)) warnKeys.delete(k);
@@ -2424,7 +2425,7 @@ function updateTelegraphs(dt: number): void {
     const ef = eventFrac(e)!;
     const g = (((ef * DAY - clockT) % CYCLE) + CYCLE) % CYCLE;
     if (state === 'play' && !isIntroHold() && e._last !== undefined && e._last < 30 && g > e._last + 1 && e.text) {
-      if (!(e.v7Audio && v7AudioReady)) sfx(isGo(e) ? 'open' : 'tick');
+      if (!(e.levelAudio && levelAudioReady)) sfx(isGo(e) ? 'open' : 'tick');
       flashHint(e.text + '.', 3);
       if (waiting && isGo(e)) {
         waiting = false;
@@ -2450,7 +2451,7 @@ function updateTelegraphs(dt: number): void {
     const c = Math.ceil(inSec);
     if (c !== evTick) {
       evTick = c;
-      if (!(next.v7Audio && v7AudioReady)) sfx('tick');
+      if (!(next.levelAudio && levelAudioReady)) sfx('tick');
     }
   } else {
     evTick = -1;
@@ -2471,9 +2472,9 @@ function updateTelegraphs(dt: number): void {
       el.className = inSec < 4 ? 'soon' : '';
     } else if (W.def && W.def.suns && W.def.suns.binary && state === 'play') {
       const L = ctl();
-      const inAnti = !!(W.v7 && W.v7.antiSun && W.v7.antiSun.shade > 0.25);
-      const rem = Math.max(1, Math.ceil((W.v7 && W.v7.nextToggleSec) || 8));
-      const patKey = (W.v7 && W.v7.activeOrbitPattern) || 'binary';
+      const inAnti = !!(W.mechanics && W.mechanics.antiSun && W.mechanics.antiSun.shade > 0.25);
+      const rem = Math.max(1, Math.ceil((W.mechanics && W.mechanics.nextToggleSec) || 8));
+      const patKey = (W.mechanics && W.mechanics.activeOrbitPattern) || 'binary';
       const patName = patKey === 'figure8' ? 'Figure-8' : patKey === 'eclipse' ? 'Eclipse' : 'Binary';
       const lampTxt = waiting
         ? sunSkip ? 'skipping ⏩' : 'waiting ⏩'
@@ -2515,7 +2516,7 @@ function updateTelegraphs(dt: number): void {
     creepT = isHigh ? 0.25 : 0.6;
     creepCount = 0;
     creepOwn = false;
-    v7EvilOwnNow = false;
+    evilOwnNow = false;
     const lead = 2.5 * ts;
     const t1 = clockT + lead;
     if (state === 'play' && !isIntroHold() && !resting && clockT < DAY && t1 < DAY * 0.97) {
@@ -2546,7 +2547,7 @@ function updateTelegraphs(dt: number): void {
       collectRayOcc(P.pos.x, P.pos.y + 0.5, P.pos.z, sunDir.x, sunDir.y, sunDir.z, 10.5, _creepOcc);
       for (const c of creepPts) if (c.ok) c.n = (_creepOcc.length ? transmitList(c.x, c.y + 0.5, c.z, _creepOcc) : 1) * up0;
       const own0 = Math.max(sunExposure(P.pos), lt(P.pos));
-      const ev0 = W.v7 && W.v7.light && W.v7.light.evil && W.v7.light.evil.effect === 'drain' ? W.v7.light.evilAt(P.pos) : 0;
+      const ev0 = W.mechanics && W.mechanics.light && W.mechanics.light.evil && W.mechanics.light.evil.effect === 'drain' ? W.mechanics.light.evilAt(P.pos) : 0;
 
       setSunAt(t1);
       if (W.def) W.def.apply?.(W, K, t1, true);
@@ -2554,7 +2555,7 @@ function updateTelegraphs(dt: number): void {
       collectRayOcc(P.pos.x, P.pos.y + 0.5, P.pos.z, sunDir.x, sunDir.y, sunDir.z, 10.5, _creepOcc);
       for (const c of creepPts) if (c.ok) c.l = (_creepOcc.length ? transmitList(c.x, c.y + 0.5, c.z, _creepOcc) : 1) * up1;
       const own1 = Math.max(sunExposure(P.pos), lt(P.pos));
-      const ev1 = W.v7 && W.v7.light && W.v7.light.evil && W.v7.light.evil.effect === 'drain' ? W.v7.light.evilAt(P.pos) : 0;
+      const ev1 = W.mechanics && W.mechanics.light && W.mechanics.light.evil && W.mechanics.light.evil.effect === 'drain' ? W.mechanics.light.evilAt(P.pos) : 0;
 
       setSunAt(clockT);
       if (W.def) W.def.apply?.(W, K, clockT, true);
@@ -2573,14 +2574,14 @@ function updateTelegraphs(dt: number): void {
       creepPoints.sync(wi, 0.55 + 0.35 * Math.sin(animT * 9));
 
       creepOwn = !nearLamp(P.pos) && own0 > 0.62 && own1 < 0.26;
-      if (W.v7 && W.v7.light && W.v7.light.evil && W.v7.light.evil.effect === 'drain') {
-        const evilOwn = !nearLamp(P.pos) && ev0 <= W.v7.light.evil.threshold && ev1 > W.v7.light.evil.threshold;
+      if (W.mechanics && W.mechanics.light && W.mechanics.light.evil && W.mechanics.light.evil.effect === 'drain') {
+        const evilOwn = !nearLamp(P.pos) && ev0 <= W.mechanics.light.evil.threshold && ev1 > W.mechanics.light.evil.threshold;
         if (evilOwn) {
           creepOwn = true;
-          v7EvilOwnNow = true;
-          W.v7.noteEvilCreep && W.v7.noteEvilCreep(lead / ts);
-        } else if (W.v7.clearEvilCreep) {
-          W.v7.clearEvilCreep();
+          evilOwnNow = true;
+          W.mechanics.noteEvilCreep && W.mechanics.noteEvilCreep(lead / ts);
+        } else if (W.mechanics.clearEvilCreep) {
+          W.mechanics.clearEvilCreep();
         }
       }
     } else {
@@ -2588,7 +2589,7 @@ function updateTelegraphs(dt: number): void {
     }
     if (creepOwn && creepHintT <= 0) {
       creepHintT = 8;
-      playOrQueueCue(v7EvilOwnNow && v7AudioReady ? null : 'creep', 'The shade is creeping toward Foto: find the light!', 3);
+      playOrQueueCue(evilOwnNow && levelAudioReady ? null : 'creep', 'The shade is creeping toward Foto: find the light!', 3);
     }
   }
   teleInfo = { warn: ws.length ? ws[0].key : null, next: next ? next.text : null, inSec, creep: creepCount, own: creepOwn };
@@ -2684,7 +2685,7 @@ function updateParticles(dt: number, sky: { dayAmt: number }): void {
   smoke.update(dt, 0.25, 0.6, 0.25);
 
   const night = 1 - sky.dayAmt;
-  const l1Dawn = W.def?.id === 'v7-first-light' ? clamp(TUNE.dawnMotes, 0, 3) * sky.dayAmt : 0;
+  const l1Dawn = W.def?.id === 'first-light' ? clamp(TUNE.dawnMotes, 0, 3) * sky.dayAmt : 0;
   ambAcc += dt * (quality === 'high' ? 60 : 25) * (1 + 0.9 * l1Dawn);
   if (l1Dawn > 0) {
     atmoMoteColor(dawnMoteC);
@@ -2762,10 +2763,10 @@ function microFeedback(dt: number): void {
 /** Evil-sun tension (stages 2-3 while the Anti-Sun dominates): faint camera tremor + FOV squeeze. Visual only. */
 function applyTensionCam(dt: number): void {
   const k = clamp(TUNE.tensionFx, 0, 2);
-  if (k <= 0 || CAPTURE || state !== 'play' || W.def?.id !== 'v7-first-light') return;
+  if (k <= 0 || CAPTURE || state !== 'play' || W.def?.id !== 'first-light') return;
   const stg = evilStageAt(P.pos.z - (W.def && W.def.origin ? W.def.origin[1] : 0));
   if (stg < 2) return;
-  const anti = W.v7 && W.v7.antiSun ? clamp((W.v7.antiSun.shade - 0.2) / 0.5, 0, 1) : 0;
+  const anti = W.mechanics && W.mechanics.antiSun ? clamp((W.mechanics.antiSun.shade - 0.2) / 0.5, 0, 1) : 0;
   if (anti <= 0) return;
   const a = anti * k * (stg === 3 ? 1 : 0.55);
   const t = animT;
@@ -2781,7 +2782,7 @@ function updateEvilStageCue(): void {
   const badge = $('evilStage');
   const vig = $('evilVig');
   if (!badge || !vig) return;
-  const isL1 = W.def?.id === 'v7-first-light' && state === 'play' && !cardVisible();
+  const isL1 = W.def?.id === 'first-light' && state === 'play' && !cardVisible();
   const lz = P.pos.z - (W.def && W.def.origin ? W.def.origin[1] : 0);
   const stg = isL1 ? evilStageAt(lz) : 0;
   const read = clamp(TUNE.evilStageRead, 0, 2);
@@ -2791,7 +2792,7 @@ function updateEvilStageCue(): void {
     if (isL1 && stg === 0) evilStageShown = 0;
     return;
   }
-  const anti = W.v7 && W.v7.antiSun ? clamp(W.v7.antiSun.shade / 0.6, 0, 1) : 0;
+  const anti = W.mechanics && W.mechanics.antiSun ? clamp(W.mechanics.antiSun.shade / 0.6, 0, 1) : 0;
   badge.classList.remove('hidden');
   badge.dataset.stage = String(stg);
   badge.classList.toggle('up', anti > 0.4);
@@ -2826,12 +2827,12 @@ function updateHUD(sky: { isDay: boolean; f: number }, lampNear: LampEntry | nul
   const vigAmt = inShadeFx ? clamp(shadeAmt * (0.65 + 0.35 * (1 - meter / 100)) + (hudStatus === 'shade' ? 0.15 : 0), 0, 1) : 0;
   const desatAmt = inShadeFx ? clamp(shadeAmt * (0.55 + 0.35 * (1 - meter / 100)), 0, 0.78) : 0;
   ui.vig.style.opacity = String(vigAmt);
-  ui.vig.style.setProperty('--anti', (W.v7 && W.v7.antiSun && W.v7.antiSun.enabled ? clamp(W.v7.antiSun.shade * 1.25, 0, 1) : 0).toFixed(2));
+  ui.vig.style.setProperty('--anti', (W.mechanics && W.mechanics.antiSun && W.mechanics.antiSun.enabled ? clamp(W.mechanics.antiSun.shade * 1.25, 0, 1) : 0).toFixed(2));
   canvas.style.filter = quality !== 'high' && desatAmt > 0.02 ? `saturate(${(1 - desatAmt * 0.6).toFixed(2)})` : '';
 
   babylon.gradeUniforms.uDark = inShadeFx ? clamp(shadeAmt * (0.55 + 0.45 * (1 - meter / 100)), 0, 1) : 0;
   babylon.gradeUniforms.uDesat = desatAmt;
-  babylon.gradeUniforms.uAnti = W.v7 && W.v7.antiSun && W.v7.antiSun.enabled ? W.v7.antiSun.shade : 0;
+  babylon.gradeUniforms.uAnti = W.mechanics && W.mechanics.antiSun && W.mechanics.antiSun.enabled ? W.mechanics.antiSun.shade : 0;
 
   const cardUp = isIntroHold() || cardVisible();
   updateTutorialObjective(cardUp);
@@ -2842,8 +2843,8 @@ function updateHUD(sky: { isDay: boolean; f: number }, lampNear: LampEntry | nul
     onCanopyFloor: false,
     status,
     isDay: sky.isDay,
-    enteredWall: !!(W.v7 && v7Status === 'umbral'),
-    v7DrainPerSec: W.v7 ? v7DrainPerSec : null,
+    enteredWall: !!(W.mechanics && lightStatus === 'umbral'),
+    mechDrainPerSec: W.mechanics ? mechDrainPerSec : null,
   };
   const hudWarn = lowLightWarn(meter, currentDrainRate(hudDrainCtx), hudDrainCtx);
 
@@ -2890,7 +2891,7 @@ function updateHUD(sky: { isDay: boolean; f: number }, lampNear: LampEntry | nul
     !waiting &&
     gap > 3 &&
     !canSkipHere &&
-    (lampPromptT > 0 || (status === 'sun' && (!W.v7 || nearLampDist <= 10)));
+    (lampPromptT > 0 || (status === 'sun' && (!W.mechanics || nearLampDist <= 10)));
   const sunSkipPrompt =
     waiting && sunSkip && !lampNear
       ? `Skipping to the next sun window... (release ${L.rest} or move to stop)`
@@ -3074,22 +3075,22 @@ function animate(dt: number): void {
     }
     const setEvil = (ringMat as any).userData?.setEvil || (ringMat as any).metadata?.setEvil;
     if (setEvil) {
-      const evThr = W.v7 && W.v7.light && W.v7.light.evil ? W.v7.light.evil.threshold : 0.5;
+      const evThr = W.mechanics && W.mechanics.light && W.mechanics.light.evil ? W.mechanics.light.evil.threshold : 0.5;
       const evK =
-        W.v7 && state === 'play'
-          ? v7Status === 'burning'
+        W.mechanics && state === 'play'
+          ? lightStatus === 'burning'
             ? 1
-            : W.v7.light && W.v7.light.evil && evilSmooth >= evThr
+            : W.mechanics.light && W.mechanics.light.evil && evilSmooth >= evThr
               ? clamp((evilSmooth - evThr) / Math.max(0.1, 1 - evThr), 0.35, 1)
               : 0
           : 0;
       setEvil(evK);
     }
-    if (W.v7 && v7Status === 'burning' && state === 'play') {
+    if (W.mechanics && lightStatus === 'burning' && state === 'play') {
       ringMat.emissiveColor.copyFrom(hexToColor3(0xff3830));
       ringMat.alpha = clamp(0.85 + 0.12 * Math.sin(animT * 11), 0, 0.98);
       halo.mat.emissiveColor.copyFrom(hexToColor3(0xff5a4a));
-    } else if (W.v7 && v7Status === 'umbral' && state === 'play') {
+    } else if (W.mechanics && lightStatus === 'umbral' && state === 'play') {
       ringMat.emissiveColor.copyFrom(hexToColor3(0x9a48ff));
       halo.mat.emissiveColor.copyFrom(hexToColor3(0xb478ff));
     } else {
@@ -3162,18 +3163,18 @@ const _fieldCloudsNow: { mx: number; my: number; mz: number; r: number; box?: bo
 const _fieldCloudsSoon: { mx: number; my: number; mz: number; r: number; box?: boolean; hw?: number; hd?: number; c?: number; s?: number }[] = [];
 
 function syncGroundShadeField(forceUpload = false): void {
-  if (!v7EvilTint || !W.v7) return;
+  if (!evilTint || !W.mechanics) return;
   const isBin = !!(W.def && W.def.suns && W.def.suns.binary);
   if (!isBin) return;
 
-  const pose = W.v7.binaryPose;
-  const parked = !!(W.v7.antiSun && W.v7.antiSun.parked);
+  const pose = W.mechanics.binaryPose;
+  const parked = !!(W.mechanics.antiSun && W.mechanics.antiSun.parked);
   const isDay = clockT < DAY;
   const antiGain = pose && isDay && !parked ? 1 : 0;
   const ox = W.def?.origin ? W.def.origin[0] : 0;
   const oz = W.def?.origin ? W.def.origin[1] : 0;
   if (pose) {
-    v7EvilTint.setWave(
+    evilTint.setWave(
       ox,
       oz + 130,
       pose.waveK,
@@ -3185,9 +3186,9 @@ function syncGroundShadeField(forceUpload = false): void {
       pose.wEcl
     );
   } else {
-    v7EvilTint.setWave(ox, oz + 130, 0, 0, 0, -1, 0, 0, 0);
+    evilTint.setWave(ox, oz + 130, 0, 0, 0, -1, 0, 0, 0);
   }
-  v7EvilTint.setLamps(lamps, P.pos.x, P.pos.z);
+  evilTint.setLamps(lamps, P.pos.x, P.pos.z);
 
   if (NORENDER && !forceUpload) return;
   if (state !== 'play' && !forceUpload) return;
@@ -3223,7 +3224,7 @@ function syncGroundShadeField(forceUpload = false): void {
   _fieldCloudsNow.length = 0;
   _fieldCloudsSoon.length = 0;
   const ctxM = { day: DAY, night: NIGHT, cycle: CYCLE };
-  const moversList = W.v7.movers || [];
+  const moversList = W.mechanics.movers || [];
   for (let i = 0; i < moversList.length; i++) {
     const m = moversList[i];
     if (!m || !m.enabled) continue;
@@ -3242,7 +3243,7 @@ function syncGroundShadeField(forceUpload = false): void {
   _gsUpK = smooth(0.04, 0.14, sunDir.y);
   _gsShDx = shDx;
   _gsShDz = shDz;
-  v7EvilTint.updateField(px, pz, sampleGroundShadeCell);
+  evilTint.updateField(px, pz, sampleGroundShadeCell);
 }
 
 // Per-cell sampler for the 36 x 36 ground shade field, run every frame (1296 cells). A module-level function with module-level
@@ -3308,37 +3309,37 @@ function update(dt: number): void {
   animT += dt;
   windTimeRef.value = animT;
 
-  if (v7fx) {
-    v7fx.update(dt, camera);
-    if (W.lamps && W.lamps.length > 8 && Math.hypot(P.pos.x - v7LampPosX, P.pos.z - v7LampPosZ) > 3) {
-      v7fx.setLamps(W.lamps, P.pos.x, P.pos.z);
-      v7LampPosX = P.pos.x;
-      v7LampPosZ = P.pos.z;
+  if (fxKit) {
+    fxKit.update(dt, camera);
+    if (W.lamps && W.lamps.length > 8 && Math.hypot(P.pos.x - lampSyncPosX, P.pos.z - lampSyncPosZ) > 3) {
+      fxKit.setLamps(W.lamps, P.pos.x, P.pos.z);
+      lampSyncPosX = P.pos.x;
+      lampSyncPosZ = P.pos.z;
     }
-    if (v7EvilTint) {
+    if (evilTint) {
       const isBin = !!(W.def && W.def.suns && W.def.suns.binary);
       if (!isBin) {
-        const evObj = W.v7 && W.v7.light && W.v7.light.evil;
+        const evObj = W.mechanics && W.mechanics.light && W.mechanics.light.evil;
         const evInWindow = !!(
           evObj &&
           evObj.effect === 'drain' &&
           (evObj.active ||
-            (W.v7.fx && W.v7.fx.evil && clockT + 2.75 >= W.v7.fx.evil.windowSec[0] && clockT <= W.v7.fx.evil.windowSec[1]))
+            (W.mechanics.fx && W.mechanics.fx.evil && clockT + 2.75 >= W.mechanics.fx.evil.windowSec[0] && clockT <= W.mechanics.fx.evil.windowSec[1]))
         );
-        v7EvilTint.uniforms.uEvilSoft.value = W.def && W.def.art && W.def.art.organicTint ? 1 : 0;
+        evilTint.uniforms.uEvilSoft.value = W.def && W.def.art && W.def.art.organicTint ? 1 : 0;
         if (evInWindow) {
-          v7EvilTintAcc -= dt;
-          if (v7EvilTintAcc <= 0) {
-            v7EvilTintAcc = 0.22;
-            const thr = W.v7.fx.evil.threshold ?? 0.5;
-            v7EvilTint.update(P.pos.x, P.pos.z, (x: number, z: number, dtOff: number) => W.v7.expAt(x, z, clockT + dtOff).evil, {
+          evilTintAcc -= dt;
+          if (evilTintAcc <= 0) {
+            evilTintAcc = 0.22;
+            const thr = W.mechanics.fx.evil.threshold ?? 0.5;
+            evilTint.update(P.pos.x, P.pos.z, (x: number, z: number, dtOff: number) => W.mechanics.expAt(x, z, clockT + dtOff).evil, {
               rows: 6,
               threshold: thr,
               lead: 2.75,
             });
           }
-        } else if (v7EvilTint.uniforms.uEvilRect.value.w !== 0) {
-          v7EvilTint.uniforms.uEvilRect.value.w = 0;
+        } else if (evilTint.uniforms.uEvilRect.value.w !== 0) {
+          evilTint.uniforms.uEvilRect.value.w = 0;
         }
       }
     }
@@ -3494,21 +3495,21 @@ function update(dt: number): void {
   }
 
   const lampNear = nearLamp(P.pos);
-  const v7LightInfo = !lampNear && W.v7 && W.v7.lightInfoAt ? W.v7.lightInfoAt(P.pos, clockT) : null;
-  const v7SafeLight = !!(v7LightInfo && v7LightInfo.safe);
-  const v7Zone = !lampNear && !v7SafeLight && W.v7 && W.v7.zoneAt ? W.v7.zoneAt(P.pos, clockT, W.sw) : null;
-  const v7Ecl = !!(W.v7 && W.v7.eclipseAt && W.v7.eclipseAt(clockT));
-  let v7Sun = sunExposure(P.pos) * (W.v7 && W.v7.light ? W.v7.light.goodIntensity : 1);
-  if (v7Ecl) v7Sun = Math.min(v7Sun, W.v7.eclipseCap ?? 0.55);
-  if (v7Zone && v7Zone.hit === 'shade') v7Sun = 0;
-  const e = Math.max(v7Sun, v7LightInfo ? v7LightInfo.value : 0, W.def && W.def.light ? W.def.light(W, K, P.pos) : 0);
+  const lightInfo = !lampNear && W.mechanics && W.mechanics.lightInfoAt ? W.mechanics.lightInfoAt(P.pos, clockT) : null;
+  const safeLight = !!(lightInfo && lightInfo.safe);
+  const shadeZone = !lampNear && !safeLight && W.mechanics && W.mechanics.zoneAt ? W.mechanics.zoneAt(P.pos, clockT, W.sw) : null;
+  const inEclipse = !!(W.mechanics && W.mechanics.eclipseAt && W.mechanics.eclipseAt(clockT));
+  let mechSun = sunExposure(P.pos) * (W.mechanics && W.mechanics.light ? W.mechanics.light.goodIntensity : 1);
+  if (inEclipse) mechSun = Math.min(mechSun, W.mechanics.eclipseCap ?? 0.55);
+  if (shadeZone && shadeZone.hit === 'shade') mechSun = 0;
+  const e = Math.max(mechSun, lightInfo ? lightInfo.value : 0, W.def && W.def.light ? W.def.light(W, K, P.pos) : 0);
 
   expSmooth += (e - expSmooth) * Math.min(1, dt * 8);
   const TH = activePhysics().thresholds;
   status = lampNear ? 'lamp' : expSmooth > TH.sunAbove ? 'sun' : expSmooth > TH.dappleAbove ? 'dapple' : 'shade';
-  if (v7Ecl && !lampNear && status === 'sun') status = 'dapple';
-  if (v7Zone && !lampNear && (v7Zone.hit === 'wall' || (v7Zone.hit === 'shade' && e <= TH.dappleAbove))) status = 'shade';
-  const v7PreMeter = meter;
+  if (inEclipse && !lampNear && status === 'sun') status = 'dapple';
+  if (shadeZone && !lampNear && (shadeZone.hit === 'wall' || (shadeZone.hit === 'shade' && e <= TH.dappleAbove))) status = 'shade';
+  const preMeter = meter;
 
   if (lampPromptT > 0) lampPromptT = Math.max(0, lampPromptT - dt);
   if (waiting && sunSkip) {
@@ -3530,7 +3531,7 @@ function update(dt: number): void {
       else if (nextGoGap() <= 3 || sunSkipInfo._rem <= 0) stopSunSkip('window', 'The next window is close. Foto stops waiting.', false);
       else if (!restIsHeld() && !isTouch) stopSunSkip('released', null, false);
     }
-  } else if (waiting && !lampNear && !(v7SafeLight && v7LightInfo && v7LightInfo.value > TH.sunAbove)) {
+  } else if (waiting && !lampNear && !(safeLight && lightInfo && lightInfo.value > TH.sunAbove)) {
     waiting = false;
   }
 
@@ -3608,7 +3609,7 @@ function update(dt: number): void {
     }
 
     // Juicy Lamp Sanctuary Flare when diving into a Lamp from shade or searing burn!
-    if (lampNear && !wasInLamp && (v7PrevStatus === 'burning' || v7PrevStatus === 'antiShade' || shadeTendrils.creep > 0.28)) {
+    if (lampNear && !wasInLamp && (prevLightStatus === 'burning' || prevLightStatus === 'antiShade' || shadeTendrils.creep > 0.28)) {
       lampFlareT = 0.65;
       shadeTendrils.snapOff();
       sfx('chime', { rate: 1.15 });
@@ -3620,44 +3621,44 @@ function update(dt: number): void {
     }
     wasInLamp = !!lampNear;
 
-    v7PrevStatus = v7Status;
-    let v7EvilDraining = false;
-    let v7Burning = false;
-    let v7AntiShading = false;
-    v7DrainPerSec = 0;
+    prevLightStatus = lightStatus;
+    let evilDraining = false;
+    let burning = false;
+    let antiShading = false;
+    mechDrainPerSec = 0;
     const evilMul = evilStageMul(P.pos.z - (W.def && W.def.origin ? W.def.origin[1] : 0));
     const isBinaryDualSun = !!(W.def && W.def.suns && W.def.suns.binary);
-    if (W.v7 && !lampNear && !resting) {
+    if (W.mechanics && !lampNear && !resting) {
       let baseRate =
         status === 'sun' && sky.isDay
           ? W.rules.sun
           : status === 'dapple' && sky.isDay
             ? -W.rules.dapple
             : -(sky.isDay ? W.rules.shade : W.rules.night);
-      if (v7SafeLight) {
+      if (safeLight) {
         baseRate =
-          v7LightInfo.rate != null
-            ? v7LightInfo.rate
-            : v7LightInfo.value > TH.sunAbove
+          lightInfo.rate != null
+            ? lightInfo.rate
+            : lightInfo.value > TH.sunAbove
               ? W.rules.sun
-              : v7LightInfo.value > TH.dappleAbove
+              : lightInfo.value > TH.dappleAbove
                 ? -W.rules.dapple
                 : -(sky.isDay ? W.rules.shade : W.rules.night);
-        meter = Math.min(100, v7PreMeter + baseRate * effSimDt);
-        status = v7LightInfo.value > TH.sunAbove ? 'sun' : v7LightInfo.value > TH.dappleAbove ? 'dapple' : 'shade';
-      } else if (v7Zone && v7Zone.hit === 'wall') {
-        baseRate = -(v7Zone.rate ?? W.rules.wall ?? 50);
-        meter = v7PreMeter + baseRate * effSimDt;
+        meter = Math.min(100, preMeter + baseRate * effSimDt);
+        status = lightInfo.value > TH.sunAbove ? 'sun' : lightInfo.value > TH.dappleAbove ? 'dapple' : 'shade';
+      } else if (shadeZone && shadeZone.hit === 'wall') {
+        baseRate = -(shadeZone.rate ?? W.rules.wall ?? 50);
+        meter = preMeter + baseRate * effSimDt;
         status = 'shade';
-      } else if (v7LightInfo && v7LightInfo.rate != null && v7LightInfo.value >= e - 1e-6) {
-        baseRate = v7LightInfo.rate;
-        meter = Math.min(100, v7PreMeter + baseRate * effSimDt);
+      } else if (lightInfo && lightInfo.rate != null && lightInfo.value >= e - 1e-6) {
+        baseRate = lightInfo.rate;
+        meter = Math.min(100, preMeter + baseRate * effSimDt);
       }
       let ex = 0;
-      if (W.v7.light) {
-        const ev = W.v7.light.evilAt(P.pos);
+      if (W.mechanics.light) {
+        const ev = W.mechanics.light.evilAt(P.pos);
         evilSmooth += (ev - evilSmooth) * Math.min(1, dt * 8);
-        const thr = W.v7.light.evil?.threshold ?? 0.26;
+        const thr = W.mechanics.light.evil?.threshold ?? 0.26;
         if (isBinaryDualSun && evilSmooth > thr) {
           // Dual-Sun Optical Physics:
           //   - Open ground under Anti-Sun = manageable ANTI-SUN SHADE (-14 * anti / s)
@@ -3665,26 +3666,26 @@ function update(dt: number): void {
           // Same level physics the solver's rate model reads (movers.ts evalRate: levelPhysics(def.id)).
           const antiPhys = levelPhysics(W.def?.id);
           const wasShaded = e <= antiPhys.thresholds.shadedAtOrBelow;
-          v7EvilDraining = true;
+          evilDraining = true;
           if (wasShaded && burnShieldT <= 0) {
-            v7Burning = true;
+            burning = true;
             const burnRate = -((sky.isDay ? W.rules.shade : W.rules.night) + antiPhys.antiSun.burnRate * evilSmooth * evilMul);
-            meter = Math.max(0, v7PreMeter + burnRate * effSimDt);
+            meter = Math.max(0, preMeter + burnRate * effSimDt);
             baseRate = burnRate;
             ex = 0;
           } else {
-            v7AntiShading = true;
+            antiShading = true;
             const antiRate = -(antiPhys.antiSun.openRate * evilSmooth * evilMul);
-            meter = Math.max(0, v7PreMeter + antiRate * effSimDt);
+            meter = Math.max(0, preMeter + antiRate * effSimDt);
             baseRate = antiRate;
             ex = 0;
           }
           status = 'shade';
         } else if (!isBinaryDualSun) {
-          ex = W.v7.light.rateExtra(evilSmooth);
+          ex = W.mechanics.light.rateExtra(evilSmooth);
           if (ex < 0) {
-            v7EvilDraining = true;
-            v7Burning = true;
+            evilDraining = true;
+            burning = true;
             const net = W.rules.sun + ex;
             if (status === 'sun' && sky.isDay && meter >= 100) meter = Math.min(100, 100 + net * effSimDt);
             else meter += ex * effSimDt;
@@ -3694,7 +3695,7 @@ function update(dt: number): void {
       } else {
         evilSmooth = 0;
       }
-      v7DrainPerSec = inGoalNow || readingPause ? 0 : Math.max(0, -(baseRate + ex));
+      mechDrainPerSec = inGoalNow || readingPause ? 0 : Math.max(0, -(baseRate + ex));
     } else {
       evilSmooth = 0;
     }
@@ -3708,10 +3709,10 @@ function update(dt: number): void {
       vel: P.vel,
       sunDir,
       inLamp: !!lampNear || inGoalNow || resting,
-      inShade: status === 'shade' || v7EvilDraining,
-      isBurning: v7Burning,
+      inShade: status === 'shade' || evilDraining,
+      isBurning: burning,
       sprinting: physics.sprinting && Math.hypot(P.vel.x, P.vel.z) > 7.2,
-      antiShade: W.v7 && W.v7.antiSun ? W.v7.antiSun.shade : 0,
+      antiShade: W.mechanics && W.mechanics.antiSun ? W.mechanics.antiSun.shade : 0,
       nearestLamp: nearLForShade ? { x: nearLForShade.pos.x, z: nearLForShade.pos.z, r: nearLForShade.r } : null,
       shadeCasters: W.shadeCasters || null,
       occluders: occ,
@@ -3722,18 +3723,18 @@ function update(dt: number): void {
       },
     });
     if (tendrilRes.draining && tendrilRes.extraDrain > 0 && !lampNear && !inGoalNow && !resting && !readingPause) {
-      const alreadyInShade = status === 'shade' || v7EvilDraining || !!(v7Zone && v7Zone.hit === 'wall');
+      const alreadyInShade = status === 'shade' || evilDraining || !!(shadeZone && shadeZone.hit === 'wall');
       if (!alreadyInShade) {
         // Creeping shade reaching Foto in sunlit/dappled grass overrides sunlight recharge for a genuine net drain!
         const netCreepDrain = tendrilRes.extraDrain + (status === 'dapple' && sky.isDay ? W.rules.dapple : 0);
-        meter = Math.max(0, v7PreMeter - netCreepDrain * effSimDt);
-        v7DrainPerSec = netCreepDrain;
+        meter = Math.max(0, preMeter - netCreepDrain * effSimDt);
+        mechDrainPerSec = netCreepDrain;
         status = 'shade';
         creepingDrainActive = true;
       } else {
         meter = Math.max(0, meter - tendrilRes.extraDrain * effSimDt);
-        v7DrainPerSec += tendrilRes.extraDrain;
-        creepingDrainActive = !v7Burning && !v7AntiShading;
+        mechDrainPerSec += tendrilRes.extraDrain;
+        creepingDrainActive = !burning && !antiShading;
       }
     } else {
       creepingDrainActive = false;
@@ -3741,25 +3742,25 @@ function update(dt: number): void {
     // Feel Tuner: scale this frame's net luminescence loss (baseline multiplier 1 = unchanged).
     if (TUNE.shadeDrainMul !== 1 && meter < tuneM0) {
       meter = Math.max(0, tuneM0 + (meter - tuneM0) * TUNE.shadeDrainMul);
-      v7DrainPerSec *= TUNE.shadeDrainMul;
+      mechDrainPerSec *= TUNE.shadeDrainMul;
     }
 
-    v7Status = !W.v7
+    lightStatus = !W.mechanics
       ? status
       : lampNear
         ? 'lamp'
-        : v7Zone && v7Zone.hit === 'wall'
+        : shadeZone && shadeZone.hit === 'wall'
           ? 'umbral'
-          : v7Burning
+          : burning
             ? 'burning'
-            : v7AntiShading
+            : antiShading
               ? 'antiShade'
               : status;
-    if (W.v7 && v7Status === 'burning' && v7PrevStatus !== 'burning' && !v7AudioReady) sfx('burn');
+    if (W.mechanics && lightStatus === 'burning' && prevLightStatus !== 'burning' && !levelAudioReady) sfx('burn');
 
     // Reactive tutorial coaching: responds to real events the moment the player experiences them!
-    if (W.def?.id === 'v7-first-light' && !isIntroHold() && !cardVisible()) {
-      const antiNow = W.v7 && W.v7.antiSun ? W.v7.antiSun.shade : 0;
+    if (W.def?.id === 'first-light' && !isIntroHold() && !cardVisible()) {
+      const antiNow = W.mechanics && W.mechanics.antiSun ? W.mechanics.antiSun.shade : 0;
       const curSw0 = W.sw && W.sw[0] ? 1 : 0;
       const curSw1 = W.sw && W.sw[1] ? 1 : 0;
       const curT2Solved = W.sw && W.sw[1] && W.sw[3] ? 1 : 0;
@@ -3817,7 +3818,7 @@ function update(dt: number): void {
       prevT2Solved = curT2Solved;
       prevT3Solved = curT3Solved;
 
-      if (v7Status === 'burning') {
+      if (lightStatus === 'burning') {
         coachOnce(
           'first_burn',
           'SEARING SHADE BURN (3× DAMAGE)!',
@@ -3826,7 +3827,7 @@ function update(dt: number): void {
           9.5,
           true
         );
-      } else if (v7Status === 'antiShade' && antiNow > 0.40) {
+      } else if (lightStatus === 'antiShade' && antiNow > 0.40) {
         coachOnce(
           'first_antishade',
           'ANTI-SUN SHADE RISING',
@@ -3855,20 +3856,20 @@ function update(dt: number): void {
         );
       }
     }
-    const v7InWall = !!(W.v7 && v7Status === 'umbral');
-    const v7EnteredWall = v7InWall && v7PrevStatus !== 'umbral';
+    const inUmbralWall = !!(W.mechanics && lightStatus === 'umbral');
+    const enteredUmbralWall = inUmbralWall && prevLightStatus !== 'umbral';
 
     shadeTime = status === 'shade' ? shadeTime + effSimDt : 0;
     if (resting) meter = 100;
 
-    const drainCtx = { lampNear, resting, inGoal: inGoalNow, onCanopyFloor: false, status, isDay: sky.isDay, enteredWall: v7EnteredWall, v7DrainPerSec: W.v7 ? v7DrainPerSec : null };
+    const drainCtx = { lampNear, resting, inGoal: inGoalNow, onCanopyFloor: false, status, isDay: sky.isDay, enteredWall: enteredUmbralWall, mechDrainPerSec: W.mechanics ? mechDrainPerSec : null };
     const drainRate = readingPause ? 0 : currentDrainRate(drainCtx);
     const ttd = drainRate > 0 ? meter / drainRate : Infinity;
     if (!readingPause && !inGoalNow && !lampNear && !resting && lowLightWarn(meter, drainRate, { ...drainCtx, latched: lowWarnLatched })) {
       lowWarnLatched = true;
       lastWarnLead = isFinite(ttd) ? +ttd.toFixed(2) : 0;
-      if (!(W.v7 && v7AudioReady)) sfx('warn');
-    } else if (lampNear || inGoalNow || resting || (!v7InWall && (drainRate <= 0 || ttd > 5.5))) {
+      if (!(W.mechanics && levelAudioReady)) sfx('warn');
+    } else if (lampNear || inGoalNow || resting || (!inUmbralWall && (drainRate <= 0 || ttd > 5.5))) {
       lowWarnLatched = false;
     }
 
@@ -3924,7 +3925,7 @@ function update(dt: number): void {
       }
     }
 
-    v7LampRestPressed = !!(lampNear && restTap && (waiting || resting));
+    lampRestPressed = !!(lampNear && restTap && (waiting || resting));
     if (W !== W0 && W.goal && Math.hypot(P.pos.x - W.goal.x, P.pos.z - W.goal.z) < W.goal.r && Math.abs(P.pos.y - W.goal.y) < 2.5) {
       levelDone();
     }
@@ -3949,8 +3950,8 @@ function update(dt: number): void {
   audioShade += (targetShade - audioShade) * Math.min(1, dt * 9);
   music.update(sky.dayAmt, audioShade, 1 - clamp(meter / 100, 0, 1), state);
 
-  if (W.v7 && W.v7.updateAudio) {
-    W.v7.updateAudio({
+  if (W.mechanics && W.mechanics.updateAudio) {
+    W.mechanics.updateAudio({
       dt: effSimDt,
       animT,
       t: clockT,
@@ -3962,12 +3963,12 @@ function update(dt: number): void {
       sunSkip,
       inGoal,
       meter,
-      drainPerSec: state === 'play' && !introHold && !readingPause ? v7DrainPerSec : 0,
-      v7Status,
+      drainPerSec: state === 'play' && !introHold && !readingPause ? mechDrainPerSec : 0,
+      lightStatus,
       sw: W.sw,
-      lampRestPressed: v7LampRestPressed,
+      lampRestPressed,
     });
-    v7LampRestPressed = false;
+    lampRestPressed = false;
   }
 
   if (celT > 0) {
@@ -3989,8 +3990,8 @@ function update(dt: number): void {
   syncGroundShadeField(false);
   hudDt = dt;
   updateHUD(sky, lampNear);
-  if (W.v7 && W.v7.postHUD) {
-    W.v7.postHUD({ ui, status: v7Status, state, deathCause, meterEl: ui.fill.parentElement, inGoal });
+  if (W.mechanics && W.mechanics.postHUD) {
+    W.mechanics.postHUD({ ui, status: lightStatus, state, deathCause, meterEl: ui.fill.parentElement, inGoal });
   }
   animate(dt);
 }
@@ -4031,7 +4032,7 @@ addEventListener('keydown', (e) => {
     else if (state === 'play') press('jump');
   }
   if (e.code === 'Enter') {
-    if (state === 'start' && !isMenuOpen()) { e.preventDefault(); beginNewGame(V7_LEVEL ?? firstUnsolved()); return; }
+    if (state === 'start' && !isMenuOpen()) { e.preventDefault(); beginNewGame(REQUESTED_LEVEL ?? firstUnsolved()); return; }
     if (state === 'levelwon') press('confirm');
     else if (state === 'dead' && deadT > deadUiT() && !isMenuOpen()) press('confirm');
   }
@@ -4112,7 +4113,7 @@ const mobileApi = {
 touch.mount(mobileApi);
 
 // Button bindings
-$('playBtn')?.addEventListener('click', () => beginNewGame(V7_LEVEL ?? firstUnsolved()));
+$('playBtn')?.addEventListener('click', () => beginNewGame(REQUESTED_LEVEL ?? firstUnsolved()));
 // Touch has no H key: tapping the objective box re-opens the current tutorial tip.
 $('tutObj')?.addEventListener('click', () => { if (touch.isTouch || isTouch) showCurrentTutorialTip(); });
 $('respawnBtn')?.addEventListener('click', () => respawn());
@@ -4202,8 +4203,8 @@ removeEventListener('keydown', earlyKeyDown);
 const titleIdle = wantsFirstRunIntro() && !params.has('autoplay') && pendingStartAction === null;
 if (wantsFirstRunIntro()) holdBackgroundFetches();
 
-if (params.has('autoplay')) startGame(V7_LEVEL ?? 1, { gesture: false });
-else if (pendingStartAction === 'play') beginNewGame(V7_LEVEL ?? firstUnsolved());
+if (params.has('autoplay')) startGame(REQUESTED_LEVEL ?? 1, { gesture: false });
+else if (pendingStartAction === 'play') beginNewGame(REQUESTED_LEVEL ?? firstUnsolved());
 else if (pendingStartAction === 'levels') toggleLevelMenu();
 pendingStartAction = null;
 
@@ -4214,7 +4215,7 @@ if (titleIdle && state === 'start' && !isIntroPlaying()) {
   if (params.get('titleprep') !== '0') {
     titlePrepTimer = window.setTimeout(() => {
       titlePrepTimer = 0;
-      if (state === 'start' && !isIntroPlaying() && !introPrep.promise && wantsFirstRunIntro()) void prepareLevelBehindIntro(V7_LEVEL ?? firstUnsolved(), true);
+      if (state === 'start' && !isIntroPlaying() && !introPrep.promise && wantsFirstRunIntro()) void prepareLevelBehindIntro(REQUESTED_LEVEL ?? firstUnsolved(), true);
     }, +(params.get('titleprepdelay') ?? 1200) || 0);
   }
 }
@@ -4376,9 +4377,9 @@ const gameApi: any = {
   toggleShutter: (id: string) => (W.puzzles ? W.puzzles.toggleShutter(id) : false),
   get sunMotesCollected() { return sunMotesCollected; },
   get sprinting() { return physics.sprinting; },
-  get orbitPattern() { return W.v7?.orbitPattern || 'auto'; },
-  get activeOrbitPattern() { return W.v7?.activeOrbitPattern || 'binary'; },
-  setOrbitPattern: (pat: 'auto' | 'binary' | 'figure8' | 'eclipse') => { W.v7?.setOrbitPattern?.(pat); },
+  get orbitPattern() { return W.mechanics?.orbitPattern || 'auto'; },
+  get activeOrbitPattern() { return W.mechanics?.activeOrbitPattern || 'binary'; },
+  setOrbitPattern: (pat: 'auto' | 'binary' | 'figure8' | 'eclipse') => { W.mechanics?.setOrbitPattern?.(pat); },
   get deaths() { return deaths; },
   get quality() { return quality; },
   get cam() { return { yaw: physics.camYaw, pitch: physics.camPitch, dist: physics.camDist, pos: camera.position }; },
@@ -4437,41 +4438,41 @@ if (NORENDER) {
   };
 }
 
-gameApi.v7 = {
-  get info() { return W.v7 ? W.v7.debug() : null; },
-  evilAt: (x: number, y: number, z: number) => (W.v7 && W.v7.light ? W.v7.light.evilAt(V3(x, y, z)) : 0),
+gameApi.mechanics = {
+  get info() { return W.mechanics ? W.mechanics.debug() : null; },
+  evilAt: (x: number, y: number, z: number) => (W.mechanics && W.mechanics.light ? W.mechanics.light.evilAt(V3(x, y, z)) : 0),
   expAt: (x: number, y: number, z: number) => {
     const p = V3(x, y, z);
     if (nearLamp(p)) return 2;
     return Math.max(
-      sunExposure(p) * (W.v7 && W.v7.light ? W.v7.light.goodIntensity : 1),
-      W.v7 && W.v7.lightAt ? W.v7.lightAt(p, clockT) : 0,
+      sunExposure(p) * (W.mechanics && W.mechanics.light ? W.mechanics.light.goodIntensity : 1),
+      W.mechanics && W.mechanics.lightAt ? W.mechanics.lightAt(p, clockT) : 0,
       W.def && W.def.light ? W.def.light(W, K, p) : 0
     );
   },
   evalAt: (x: number, y: number, z: number) => {
     const p = V3(x, y, z);
-    return W.v7 && W.v7.light ? W.v7.light.evalAt(p) : { good: sunExposure(p), evil: 0 };
+    return W.mechanics && W.mechanics.light ? W.mechanics.light.evalAt(p) : { good: sunExposure(p), evil: 0 };
   },
-  lightAt: (x: number, y: number, z: number, t?: number) => (W.v7 && W.v7.lightAt ? W.v7.lightAt(V3(x, y, z), t ?? clockT) : 0),
-  enabled: (id: string) => (W.v7 && W.v7.enabled ? W.v7.enabled(id) : false),
-  near: (id: string, x: number, z: number, r?: number, opts?: any) => (W.v7 && W.v7.near ? W.v7.near(id, x, z, r, opts) : false),
-  expAtTime: (x: number, z: number, t?: number, sw?: number[]) => (W.v7 && W.v7.expAt ? W.v7.expAt(x, z, t ?? clockT, sw ?? W.sw) : null),
+  lightAt: (x: number, y: number, z: number, t?: number) => (W.mechanics && W.mechanics.lightAt ? W.mechanics.lightAt(V3(x, y, z), t ?? clockT) : 0),
+  enabled: (id: string) => (W.mechanics && W.mechanics.enabled ? W.mechanics.enabled(id) : false),
+  near: (id: string, x: number, z: number, r?: number, opts?: any) => (W.mechanics && W.mechanics.near ? W.mechanics.near(id, x, z, r, opts) : false),
+  expAtTime: (x: number, z: number, t?: number, sw?: number[]) => (W.mechanics && W.mechanics.expAt ? W.mechanics.expAt(x, z, t ?? clockT, sw ?? W.sw) : null),
   makeExpAt: (w = W) => makeExpAt(w),
-  get fx() { return W.v7 ? W.v7.fx : null; },
-  get v7fx() { return v7fx; },
-  get counterSun() { return v7CounterSun; },
-  get evilTint() { return v7EvilTint; },
-  get audioReady() { return v7AudioReady; },
-  petalAt: (x: number, y: number, z: number, t?: number) => (W.v7 && W.v7.petalAt ? W.v7.petalAt(V3(x, y, z), t ?? clockT) : null),
-  zoneAt: (x: number, y: number, z: number, t?: number, sw?: number[]) => (W.v7 && W.v7.zoneAt ? W.v7.zoneAt(V3(x, y, z), t ?? clockT, sw ?? W.sw) : null),
-  evalRate: (x: number, y: number, z: number, t?: number, sw?: number[]) => (W.v7 && W.v7.evalRate ? W.v7.evalRate(V3(x, y, z), t ?? clockT, sw ?? W.sw) : null),
-  eclipseAt: (t?: number) => (W.v7 && W.v7.eclipseAt ? W.v7.eclipseAt(t ?? clockT) : false),
-  pose: (id: string) => (W.v7 ? W.v7.at(id) : null),
+  get fx() { return W.mechanics ? W.mechanics.fx : null; },
+  get fxKit() { return fxKit; },
+  get counterSun() { return counterSunFx; },
+  get evilTint() { return evilTint; },
+  get audioReady() { return levelAudioReady; },
+  petalAt: (x: number, y: number, z: number, t?: number) => (W.mechanics && W.mechanics.petalAt ? W.mechanics.petalAt(V3(x, y, z), t ?? clockT) : null),
+  zoneAt: (x: number, y: number, z: number, t?: number, sw?: number[]) => (W.mechanics && W.mechanics.zoneAt ? W.mechanics.zoneAt(V3(x, y, z), t ?? clockT, sw ?? W.sw) : null),
+  evalRate: (x: number, y: number, z: number, t?: number, sw?: number[]) => (W.mechanics && W.mechanics.evalRate ? W.mechanics.evalRate(V3(x, y, z), t ?? clockT, sw ?? W.sw) : null),
+  eclipseAt: (t?: number) => (W.mechanics && W.mechanics.eclipseAt ? W.mechanics.eclipseAt(t ?? clockT) : false),
+  pose: (id: string) => (W.mechanics ? W.mechanics.at(id) : null),
   get evil() { return evilSmooth; },
-  get status() { return W.v7 ? v7Status : status; },
+  get status() { return W.mechanics ? lightStatus : status; },
   get startCheck() {
-    if (W.v7 && W.v7.startCheck) return W.v7.startCheck;
+    if (W.mechanics && W.mechanics.startCheck) return W.mechanics.startCheck;
     const st = W.def?.start || [0, 0, -77, 0];
     let best: LampEntry | null = null;
     let bd = Infinity;
@@ -4489,20 +4490,20 @@ gameApi.v7 = {
     };
   },
   evalMotion,
-  orbitAt: (t?: number) => (W.v7 && W.v7.orbitAt ? W.v7.orbitAt(t ?? clockT) : null),
+  orbitAt: (t?: number) => (W.mechanics && W.mechanics.orbitAt ? W.mechanics.orbitAt(t ?? clockT) : null),
   get orbit() {
-    return W.v7 && W.v7.orbit
+    return W.mechanics && W.mechanics.orbit
       ? {
-          def: W.v7.orbit.def,
-          anti: W.v7.antiSun.enabled
+          def: W.mechanics.orbit.def,
+          anti: W.mechanics.antiSun.enabled
             ? {
-                k: +W.v7.antiSun.k.toFixed(3),
-                shown: +(W.v7.antiSun.shown || 0).toFixed(3),
-                size: +(W.v7.antiSun.size || 0).toFixed(3),
-                mode: W.v7.antiSun.mode || null,
-                active: W.v7.antiSun.active,
-                parked: !!W.v7.antiSun.parked,
-                audio: W.v7.antiSun.audio || null,
+                k: +W.mechanics.antiSun.k.toFixed(3),
+                shown: +(W.mechanics.antiSun.shown || 0).toFixed(3),
+                size: +(W.mechanics.antiSun.size || 0).toFixed(3),
+                mode: W.mechanics.antiSun.mode || null,
+                active: W.mechanics.antiSun.active,
+                parked: !!W.mechanics.antiSun.parked,
+                audio: W.mechanics.antiSun.audio || null,
               }
             : null,
         }
@@ -4513,9 +4514,9 @@ gameApi.v7 = {
   clearHookLog,
   setAudioHooks,
   audioHooks,
-  relightRimeLantern: () => (W.v7 && W.v7.relightRimeLantern ? W.v7.relightRimeLantern() : callAudioHook('onRimeLanternRelight')),
-  get triggers() { return W.v7 ? W.v7.triggers : null; },
-  get firedEvents() { return W.v7 && W.v7.triggers ? W.v7.triggers.firedLog.slice() : []; },
+  relightRimeLantern: () => (W.mechanics && W.mechanics.relightRimeLantern ? W.mechanics.relightRimeLantern() : callAudioHook('onRimeLanternRelight')),
+  get triggers() { return W.mechanics ? W.mechanics.triggers : null; },
+  get firedEvents() { return W.mechanics && W.mechanics.triggers ? W.mechanics.triggers.firedLog.slice() : []; },
   get prompt() { return promptCtrl.state; },
   dismissPrompt: () => promptCtrl.dismiss(),
   resetPrompts: () => promptCtrl.resetSeen(),
@@ -4562,7 +4563,7 @@ if (__LUMEN_PREVIEW__) {
         // Dev-only (?tune=dev buttons / ?stage=north|south): drop Foto at either end of Level 1 facing outward,
         // so the end vistas can be checked without solving the gates. Not a checkpoint; nothing else changes.
         jumpToEnd: (which: 'north' | 'south') => {
-          if (state !== 'play' || W === W0 || !W.def || W.def.id !== 'v7-first-light') return false;
+          if (state !== 'play' || W === W0 || !W.def || W.def.id !== 'first-light') return false;
           const [ox, oz] = W.def.origin || [0, 0];
           const lx = which === 'north' ? 1 : -1;
           // north: 5.5 m short of First Bloom (z 254, goal r 3.4), so it does not trigger. 248.5 rather than 246: a 3 m stone wall (z 244,

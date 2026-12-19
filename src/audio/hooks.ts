@@ -1,4 +1,4 @@
-// Lumen v7 audio hook bridge.
+// Lumen audio hook bridge.
 // Exact signatures agreed with audio/v7/v7audio.js.
 
 const noop = (..._args: any[]) => {};

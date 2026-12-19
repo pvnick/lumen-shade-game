@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// v7.1.1 HUD layout: #trigPrompt, #goalCallout, #lvlToast, top buttons, meter, and #tRest vs #dist
+// HUD layout: #trigPrompt, #goalCallout, #lvlToast, top buttons, meter, and #tRest vs #dist
 // must not overlap on desktop, Pixel 7, and iPhone 14 (portrait and landscape).
 import http from 'node:http';
 import fs from 'node:fs';
@@ -59,7 +59,7 @@ try {
     const page = await ctx.newPage();
     const errs = [];
     page.on('pageerror', e => errs.push(e.message));
-    await page.goto(`${url}?fast&autoplay&q=${vp.q}&level=v7-first-light`, { waitUntil: 'load', timeout: 120000 });
+    await page.goto(`${url}?fast&autoplay&q=${vp.q}&level=first-light`, { waitUntil: 'load', timeout: 120000 });
     await page.waitForFunction(() => !!(window.__game && __game.step), null, { timeout: 90000 });
     const info = await page.evaluate((isTouch) => {
       const G = __game;

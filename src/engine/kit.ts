@@ -67,8 +67,8 @@ export interface KitBuilderDeps {
     DAY: number;
     quality: 'high' | 'mobile' | 'low';
     lib: any;
-    v7fx: any;
-    v7EvilTint: any;
+    fxKit: any;
+    evilTint: any;
     ctl: any;
   };
   flashHint: (text: string, sec?: number) => void;
@@ -339,7 +339,7 @@ export function createEngineKit(deps: KitBuilderDeps) {
     const sp = createBillboardGlow('lampGlowSp', glowTex, 0xffb060, 0.6, 3.5, scene, g, true);
     sp.mesh.position.copyFrom(L.position);
 
-    if (refs.v7fx) {
+    if (refs.fxKit) {
       lampWardQueue.push({ x, y: py, z, r: 4.5 });
     } else {
       const rMat = new StandardMaterial('lampRingMat', scene);
@@ -388,12 +388,12 @@ export function createEngineKit(deps: KitBuilderDeps) {
     }
 
     if (lampWardQueue.length) {
-      if (refs.v7fx && refs.v7fx.lampWards) {
-        const lwObj = refs.v7fx.lampWards(lampWardQueue).object;
+      if (refs.fxKit && refs.fxKit.lampWards) {
+        const lwObj = refs.fxKit.lampWards(lampWardQueue).object;
         if (lwObj) lwObj.parent = refs.root;
-      } else if (refs.v7fx && refs.v7fx.lampWard) {
+      } else if (refs.fxKit && refs.fxKit.lampWard) {
         for (const lw of lampWardQueue) {
-          const m = refs.v7fx.lampWard(lw.r).object;
+          const m = refs.fxKit.lampWard(lw.r).object;
           if (m) {
             m.position.set(lw.x, lw.y + 0.06, lw.z);
             m.parent = refs.root;
@@ -486,8 +486,8 @@ export function createEngineKit(deps: KitBuilderDeps) {
     get quality() { return deps.getStateRefs().quality === 'high' ? 'high' : 'low'; },
     get rawQuality() { return deps.getStateRefs().quality; },
     get lib() { return deps.getStateRefs().lib; },
-    get v7fx() { return deps.getStateRefs().v7fx; },
-    get v7EvilTint() { return deps.getStateRefs().v7EvilTint; },
+    get fxKit() { return deps.getStateRefs().fxKit; },
+    get evilTint() { return deps.getStateRefs().evilTint; },
     sunDir: lighting.sunDir,
     setSunAt: () => {}, // wired in main.ts
     sunExposure: lighting.sunExposure,
@@ -505,7 +505,7 @@ export function createEngineKit(deps: KitBuilderDeps) {
     },
     findGround: physics.findGround,
     createTerrain: deps.createTerrain,
-    v7: { mazeWalls: deps.mazeWalls, evalMotion: deps.evalMotion },
+    mechanics: { mazeWalls: deps.mazeWalls, evalMotion: deps.evalMotion },
     prompts: deps.prompts,
     flashHint: deps.flashHint,
     sfx: deps.sfx,

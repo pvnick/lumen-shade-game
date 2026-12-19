@@ -2610,7 +2610,7 @@ export function createPrimitiveSandbox(
   // ========================================================================= 5. Public Handle
 
   function syncDynamicLamps(): void {
-    if (!K.v7fx || !K.v7fx.setLamps) return;
+    if (!K.fxKit || !K.fxKit.setLamps) return;
     const px = K.P ? K.P.pos.x : OX;
     const pz = K.P ? K.P.pos.z : OZ;
     if (!lampsDirty && Math.hypot(px - lastLampSyncX, pz - lastLampSyncZ) < 2.2) return;
@@ -2618,7 +2618,7 @@ export function createPrimitiveSandbox(
     lastLampSyncX = px;
     lastLampSyncZ = pz;
     const activeLamps = (w.lamps || []).filter((l) => l.r > 0.01);
-    K.v7fx.setLamps(activeLamps, px, pz);
+    K.fxKit.setLamps(activeLamps, px, pz);
   }
 
   return {

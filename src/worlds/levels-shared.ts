@@ -1,4 +1,4 @@
-// Lumen v7 Level 1 ("First Light") — Babylon.js + TypeScript.
+// Lumen Level 1 ("First Light") — Babylon.js + TypeScript.
 // Level data lives in levels/first-light/ (level.json + heights.json + variants.json, schema in src/levels/schema.ts).
 // The solver nav graph and the gate-line barriers are built from level.json data (src/levels/nav.ts); orbits and
 // physics come from levels/first-light/level.ts. This file keeps the engine glue and the per-frame tick.
@@ -7,7 +7,7 @@ import { runHook, levelHooks, swSnapshot } from '../levels/define.js';
 import { L1, L1_HEIGHTS, L1_LEVEL as L, L1_SPEC } from '../levels/first-light.js';
 import { buildGateBarriers, buildNav, needsMet } from '../levels/nav.js';
 import type { EngineKit, LevelDef, Vec2Tuple, WorldInstance } from '../types/index.js';
-import { createPuzzleSystem, type PuzzleTrialSpec } from '../v7/puzzles.js';
+import { createPuzzleSystem, type PuzzleTrialSpec } from '../mechanics/puzzles.js';
 import { buildWorld as buildFirstLightWorld, L1_THEME } from './L1/first-light.world.js';
 import { buildL1Fence } from './L1/l1-fence.js';
 import { buildL1EndDressing } from './L1/l1-ends.js';
@@ -141,7 +141,7 @@ export const L1_FIRST_LIGHT: LevelDef = {
       }
     }
     if (w.puzzles) {
-      const antiShade = w.v7 && w.v7.antiSun ? w.v7.antiSun.shade : 0;
+      const antiShade = w.mechanics && w.mechanics.antiSun ? w.mechanics.antiSun.shade : 0;
       const isDay = t < (w.day || 160);
       w.puzzles.tick(dt, K.animT || t || 0, K.sunExposure, antiShade, isDay);
     }
@@ -191,4 +191,4 @@ export const L1_FIRST_LIGHT: LevelDef = {
   },
 };
 
-export const V7_LEVELS: LevelDef[] = [L1_FIRST_LIGHT];
+export const SHARED_LEVELS: LevelDef[] = [L1_FIRST_LIGHT];

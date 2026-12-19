@@ -4,7 +4,7 @@
 import { VILLAGE, VILLAGE_LEVEL as L, VILLAGE_SPEC } from '../levels/village.js';
 import { buildGateBarriers, buildNav } from '../levels/nav.js';
 import type { EngineKit, LevelDef, Vec2Tuple, WorldInstance } from '../types/index.js';
-import { createPuzzleSystem, type PuzzleTrialSpec } from '../v7/puzzles.js';
+import { createPuzzleSystem, type PuzzleTrialSpec } from '../mechanics/puzzles.js';
 import { L1_BIOME, L1_THEME } from './L1/first-light.world.js';
 import { buildL1Fence } from './L1/l1-fence.js';
 import {
@@ -27,7 +27,7 @@ function buildVillageTerrain() {
     maxSlopeDeg: t.maxSlopeDeg,
     stepHeight: t.stepHeight,
     triangulation: t.triangulation,
-    mesh: false, // built via shared terrain-gen.ts + v7EvilTint in build() (v7/terrain.ts has no buildMesh)
+    mesh: false, // built via shared terrain-gen.ts + evilTint in build() (mechanics/terrain.ts has no buildMesh)
     surfaces: t.surfaces,
   };
 }
@@ -69,12 +69,12 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
     const physTerrain = w.terrain;
     const gAt = (lx: number, lz: number): number => (physTerrain ? physTerrain.groundAt(OX + lx, OZ + lz) : 0);
 
-    // Shared Level 1 template terrain mesh, WebP splat material, far skirt, and v7EvilTint ground shading
+    // Shared Level 1 template terrain mesh, WebP splat material, far skirt, and evilTint ground shading
     const quality = K.rawQuality || K.quality || 'high';
     const gTer = normalizeTerrain(VILLAGE_LEVEL_DEF.terrain, [OX, OZ]);
     const groundTex = loadGroundTextures(K.scene, 'assets/worlds/tex/', quality);
     const groundMat = makeGroundMaterial(K.scene, groundTex, L1_BIOME, quality);
-    if (K.v7EvilTint) K.v7EvilTint.patch(groundMat);
+    if (K.evilTint) K.evilTint.patch(groundMat);
     const builtTerrain = buildTerrainMesh(K.scene, gTer, {
       biome: L1_BIOME,
       material: groundMat,
@@ -126,7 +126,7 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
       }
     }
     if (w.puzzles) {
-      const antiShade = w.v7 && w.v7.antiSun ? w.v7.antiSun.shade : 0;
+      const antiShade = w.mechanics && w.mechanics.antiSun ? w.mechanics.antiSun.shade : 0;
       const isDay = t < (w.day || 160);
       w.puzzles.tick(dt, K.animT || t || 0, K.sunExposure, antiShade, isDay);
     }

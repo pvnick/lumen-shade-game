@@ -421,7 +421,7 @@ export function sampleSurface(terrain: TerrainHeightSource, x: number, z: number
   return terrain.surface[iz * nx + ix];
 }
 
-// ---------------------------------------------------------------- heightfield generator from v7 grid (+ optional LD spec)
+// ---------------------------------------------------------------- heightfield generator from level grid (+ optional LD spec)
 export function heightfieldFromGrid(def: any, biome: BiomeInput = 'dawn-meadow', opts: any = {}) {
   const preset = resolveBiomePreset(biome);
 
@@ -1263,7 +1263,7 @@ export function terrainFromSpec(spec: any, biome: BiomeInput = 'dawn-meadow', op
   const meta = {
     biome: preset.id,
     source: 'ld-json' as const,
-    levelId: spec.id || 'v7-first-light',
+    levelId: spec.id || 'first-light',
     triangulation: 'v00-v11' as const,
     surfaceIds: { ...SURFACE },
     footprints,
@@ -1372,7 +1372,7 @@ export function loadGroundTextures(
 }
 
 // ---------------------------------------------------------------- slope-aware 5-surface PBR splat MaterialPluginBase
-// Runs at priority 150 (before EvilTint / Rim / Wind plugins) so v7fx.evilTint.patch(mat)
+// Runs at priority 150 (before EvilTint / Rim / Wind plugins) so fxKit.evilTint.patch(mat)
 // composes cleanly on top of the splatted ground albedo, while Babylon PBR automatically
 // provides directional sun, hemisphere sky, point lamps, shadow maps, fog, and ACES tone mapping.
 export class TerrainSplatPlugin extends MaterialPluginBase {

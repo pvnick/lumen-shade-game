@@ -75,7 +75,7 @@ export class WindMaterialPlugin extends MaterialPluginBase {
   }
 }
 
-// ---------------------------------------------------------------- RimMaterialPlugin (Foto & v7fx.rim)
+// ---------------------------------------------------------------- RimMaterialPlugin (Foto & fxKit.rim)
 export class RimMaterialPlugin extends MaterialPluginBase {
   rimColor: Color3;
   rimStrength: number;

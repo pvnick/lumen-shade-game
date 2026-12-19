@@ -1,4 +1,4 @@
-// Lumen v7.2 orbit engine: the three-body sky (good sun, bad sun, Foto's world). Pure, deterministic math only.
+// Lumen orbit engine: the three-body sky (good sun, bad sun, Foto's world). Pure, deterministic math only.
 // Sky convention: azimuth in degrees, 0 = east (+X), 90 = north (+Z), 180 = west (-X), 270 = south (-Z).
 
 import type { Vec3Tuple } from '../types/index.js';

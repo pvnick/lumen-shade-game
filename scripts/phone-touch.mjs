@@ -135,7 +135,7 @@ try {
         const x = OX, wz = OZ + z;
         G.teleport(x, G.groundAt(x, wz) + 0.05, wz);
         for (let i = 0; i < 4; i++) { G.meter = 100; G.step(1 / 30, 1); }
-        const t = G.v7.prompt ? G.v7.prompt.id : '';
+        const t = G.mechanics.prompt ? G.mechanics.prompt.id : '';
         if (t && t !== last) { seen++; last = t; }
         const mm = document.body.innerText.match(re);
         if (mm) bad.push(`z=${z}: ${mm[0]} in "${(mm.input || '').slice(Math.max(0, mm.index - 40), mm.index + 40).replace(/\s+/g, ' ')}"`);

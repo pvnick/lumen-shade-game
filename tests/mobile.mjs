@@ -409,7 +409,7 @@ async function main() {
     check(initState.keysHidden && initState.touchShown, `Start screen shows #controlsTouch and hides #controlsKeys`);
     check(initState.qualText.includes('Mobile') && initState.qualText.includes('Gfx'), `Quality label rewritten for touch (${initState.qualText})`);
 
-    // 2. Tap Play -> AudioContext unlocked & intro card visible (v7 First Light = Level 1)
+    // 2. Tap Play -> AudioContext unlocked & intro card visible (First Light = Level 1)
     await tapEl(page, cdp, '#playBtn');
     await page.waitForFunction(() => __game.state === 'play', { timeout: 15000 });
     await page.waitForFunction(() => __game.music.ctxState === 'running', { timeout: 15000 });
@@ -420,7 +420,7 @@ async function main() {
       cardN: document.getElementById('lvlCardN')?.textContent || '',
     }));
     check(entryInfo.ctxState === 'running', `AudioContext running after first tap (${entryInfo.ctxState})`);
-    check(entryInfo.level === 1 && entryInfo.id === 'v7-first-light', `Play enters v7 First Light as Level 1 (${JSON.stringify(entryInfo)})`);
+    check(entryInfo.level === 1 && entryInfo.id === 'first-light', `Play enters First Light as Level 1 (${JSON.stringify(entryInfo)})`);
 
     // 3. Intro card visible, rewritten for touch, screenshot, then dismiss by tap
     const cardBefore = await page.evaluate(() => ({
@@ -557,7 +557,7 @@ async function main() {
 
     // 5b. Hold-E vs Tap-E semantics on #tRest
     const restC = await boxCenter(page, '#tRest');
-    const mazeIdx = await page.evaluate(() => __game.LEVELS.findIndex(l => l.id === 'v7-prism-hollow'));
+    const mazeIdx = await page.evaluate(() => __game.LEVELS.findIndex(l => l.id === 'prism-hollow'));
     await page.evaluate(idx => {
       __game.enter(idx);
       const L = __game.world.startLamp || __game.world.lamps[0];
@@ -605,7 +605,7 @@ async function main() {
     await nextFrames(page, 2);
 
     // 6. Interact via #tUse in Prism Hollow
-    const prismIdx = await page.evaluate(() => __game.LEVELS.findIndex(l => l.id === 'v7-prism-hollow'));
+    const prismIdx = await page.evaluate(() => __game.LEVELS.findIndex(l => l.id === 'prism-hollow'));
     await page.evaluate(idx => {
       __game.enter(idx);
       const eye = __game.world.inter[0];
@@ -647,7 +647,7 @@ async function main() {
     const distAfterPinch = await page.evaluate(() => __game.cam.dist);
     check(distAfterPinch > distBeforePinch + 0.3, `Two-finger pinch zoomed camera (${distBeforePinch.toFixed(2)} -> ${distAfterPinch.toFixed(2)})`);
 
-    // 8. Open pause/level menu via #tMenu, verify v7 menu hides Vale + v6.4 modal rules, close via #levelsClose, and cycle quality via #tQual
+    // 8. Open pause/level menu via #tMenu, verify level menu hides Vale + v6.4 modal rules, close via #levelsClose, and cycle quality via #tQual
     await tapEl(page, cdp, '#tMenu');
     await sleep(150);
     const menuOpen = await page.evaluate(() => ({
@@ -665,7 +665,7 @@ async function main() {
         && /Tutorial/i.test(menuOpen.items[0].sub)
         && menuOpen.items[1].name === '2. The Elder Canopy'
         && !menuOpen.items.some(it => /Vale|Prologue/i.test(it.name)),
-      `Level menu lists 8 v7 levels without Vale (${menuOpen.items.map(i => i.name).join(', ')})`
+      `Level menu lists 8 levels without Vale (${menuOpen.items.map(i => i.name).join(', ')})`
     );
     await verifyModalPanel(page, 'Pixel7-portrait', 'levels', ['#levelsClose', '#levelList .lvlBtn'], { checkPortraitClose: true });
 
@@ -729,12 +729,12 @@ async function main() {
     console.log(`FPS mobile preset (swiftshader): ${fpsInfo.rafFps} (rAF=${fpsInfo.frames} frames/2s, __game.fps=${fpsInfo.gameFps})`);
     check(fpsInfo.frames > 0, `Rendering loop active under mobile preset (${fpsInfo.rafFps} fps)`);
 
-    // 10. Finish Level 1 (v7 First Light) via the touch input layer
+    // 10. Finish Level 1 (First Light) via the touch input layer
     const solveRes = await page.evaluate(() => {
       // Follows the solver's margin-25 plan using ONLY the touch layer (stick, Jump, Use, Rest), mirroring the
-      // real-physics replay in levels-v7.mjs: 'jump' steps tap Jump, 'act' steps tap Use, 'wait' steps rest.
+      // real-physics replay in levels-shared.ts: 'jump' steps tap Jump, 'act' steps tap Use, 'wait' steps rest.
       const G = __game, T = __touch;
-      const flIdx = G.LEVELS.findIndex(l => l.id === 'v7-first-light');
+      const flIdx = G.LEVELS.findIndex(l => l.id === 'first-light');
       const plan = G.solve(flIdx, { margin: 25 });
       if (!plan || !plan.ok) return { ok: false, reason: 'solver failed' };
       G.enter(flIdx);

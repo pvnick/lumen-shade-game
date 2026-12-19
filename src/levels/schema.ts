@@ -101,7 +101,7 @@ const PathMotion = z
 const MoverTarget = z.union([
   z.object({ kind: z.literal('wall'), size: V3, occlude: z.boolean().optional(), color: int.optional() }).strict(),
   z.object({ kind: z.literal('cloud'), r: num, sy: num, t: num, puffs: int }).strict(),
-  /** sandbox levels: a safe light pool (no shader light; src/v7/movers.ts kind 'light'), e.g. the village sunpool's night glow */
+  /** sandbox levels: a safe light pool (no shader light; src/mechanics/movers.ts kind 'light'), e.g. the village sunpool's night glow */
   z.object({ kind: z.literal('light'), r: num.positive(), value: num.optional(), safe: z.boolean().optional(), rate: num.optional(), visual: z.boolean().optional() }).strict(),
 ]);
 const Mover = z

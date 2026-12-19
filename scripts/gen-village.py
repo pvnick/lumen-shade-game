@@ -200,7 +200,7 @@ tc = {'id': 'trial_canopy_seals', 'trialNum': 6, 'name': 'The Great Bough', 'log
 v['trials'] = [t1, tr, tm, tg, to, tc]
 n = L1['navigation']
 anch = [a for a in n['anchors'] if a['at'][1] < MEADOW_Z + 8 and a['name'] != 'cairn']
-# rope levers toggle, exactly like the game's lever (src/v7/puzzles.ts shutter use(): sw = sw ? 0 : 1); two levers work one rope
+# rope levers toggle, exactly like the game's lever (src/mechanics/puzzles.ts shutter use(): sw = sw ? 0 : 1); two levers work one rope
 anch += [{'name': 'cleat_south', 'at': [2.6, 133.5], 'act': {'sw': 2, 'kind': 'toggle', 'v': 1, 'label': 'Pull the awning rope'}},
          {'name': 'cleat_mid', 'at': [2.6, 150], 'act': {'sw': 2, 'kind': 'toggle', 'v': 1, 'label': 'Pull the awning rope back'}},
          {'name': 'mk_seal', 'at': [0.0, 161.5], 'act': {'sw': 3, 'kind': 'set', 'v': 1, 'label': 'Charge the market gate sun seal in the sun', 'dur': SEAL_CHARGE, 'needsSun': True}},

@@ -6,7 +6,7 @@
 //   latchGeos(K)                            { post, handle } for the Pasture Latch (same pivots as the old cylinder/box)
 //   makeWallHook(K, w, quality)             the movers.js mazeWalls hook: dry-stone fences, hewn-block shade walls, logs, slabs.
 //                                           Every piece stays inside the collider box; returns null to keep the plain box.
-//   upgradeL1Props(K, w, quality)           one-shot swap of gate/cloud/latch visuals once attachV7 has built them.
+//   upgradeL1Props(K, w, quality)           one-shot swap of gate/cloud/latch visuals once attachMechanics has built them.
 //   waterEdgeStones / makeWallExtras / buildWater / softenEvilTint / pack geometry builders.
 //
 // All geometry carries position/normal/uv/color (4-float RGBA!) so K.mergeGeos and the walls' shared material keep working.
@@ -700,7 +700,7 @@ export function makeWallHook(K: EngineKit, w: WorldInstance, quality: QualityTie
   return hook;
 }
 
-// ---------------------------------------------------------------- one-shot visual upgrade after attachV7
+// ---------------------------------------------------------------- one-shot visual upgrade after attachMechanics
 export function upgradeL1Props(K: EngineKit, w: WorldInstance, quality: QualityTier | string) {
   const out: { gates: string[]; clouds: number; latch: boolean; tris: Record<string, number>; tint?: boolean } = {
     gates: [],
@@ -708,7 +708,7 @@ export function upgradeL1Props(K: EngineKit, w: WorldInstance, quality: QualityT
     latch: false,
     tris: {},
   };
-  const movers = (w.v7 && w.v7.movers) || [];
+  const movers = (w.mechanics && w.mechanics.movers) || [];
   let woodMat: PBRMaterial | null = null;
 
   for (const m of movers) {
@@ -775,7 +775,7 @@ export function upgradeL1Props(K: EngineKit, w: WorldInstance, quality: QualityT
     out.tris.latch = tris(lg.post) + tris(lg.handle);
   }
 
-  out.tint = softenEvilTint(K, w.v7 && w.v7.evilSun && w.v7.evilSun.tintMesh);
+  out.tint = softenEvilTint(K, w.mechanics && w.mechanics.evilSun && w.mechanics.evilSun.tintMesh);
   return out;
 }
 

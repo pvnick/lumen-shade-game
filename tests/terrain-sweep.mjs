@@ -1,4 +1,4 @@
-// Lumen v7 terrain collision sweep, self-occlusion, solver, trigger-prompt, and scripted evil-sun test suite.
+// Lumen terrain collision sweep, self-occlusion, solver, trigger-prompt, and scripted evil-sun test suite.
 // Exercises ?level=sandbox-terrain across desktop and mobile viewports.
 
 import http from 'node:http';
@@ -81,15 +81,15 @@ async function main() {
     page.on('console', m => { if (m.type() === 'error') consoleErrors.push(`desktop: ${m.text()}`); });
 
     await page.goto(`${srv.url}?capture&autoplay&q=low&level=sandbox-terrain`, { waitUntil: 'load', timeout: 90000 });
-    await page.waitForFunction(() => !!(window.__game && window.__game.v7 && window.__game.terrain && window.__game.frame), { timeout: 60000 });
+    await page.waitForFunction(() => !!(window.__game && window.__game.mechanics && window.__game.terrain && window.__game.frame), { timeout: 60000 });
 
     const sweep = await page.evaluate(() => {
       const G = __game;
       const T = G.terrain;
       const [OX, OZ] = G.world.def.origin;
       G.hideCard();
-      G.v7.resetPrompts();
-      G.v7.clearHookLog();
+      G.mechanics.resetPrompts();
+      G.mechanics.clearHookLog();
       G.frame(2, true);
 
       const results = { calls: G.info().calls };
@@ -139,7 +139,7 @@ async function main() {
       G.meter = 100;
       const hillUp = drive(Math.PI, 3.4); // reaches hill top around z=25 (triggers sb_trig_box at z=14)
       // Check box trigger prompt fired during hill climb (desktop wording) + non-overlap with HUD
-      const boxPrompt = G.v7.prompt;
+      const boxPrompt = G.mechanics.prompt;
       const overlapCheck = (() => {
         const tp = document.getElementById('trigPrompt');
         if (!tp || tp.classList.contains('hidden')) return { visible: false, overlaps: [] };
@@ -159,7 +159,7 @@ async function main() {
       })();
       // Dismiss prompt via button click
       document.getElementById('trigPromptDismiss')?.click();
-      const afterDismiss = G.v7.prompt;
+      const afterDismiss = G.mechanics.prompt;
       results.promptDesktop = { fired: boxPrompt, overlapCheck, dismissedOk: afterDismiss === null };
 
       const hillDown = drive(Math.PI, 1.5); // descends to z~33 (still south of circle trigger at z=40, r=4.5)
@@ -177,7 +177,7 @@ async function main() {
       G.teleport(OX, T.groundAt(OX, OZ + 36), OZ + 36);
       G.meter = 100;
       const autoStep = drive(Math.PI, 2.0);
-      const circlePrompt = G.v7.prompt;
+      const circlePrompt = G.mechanics.prompt;
       results.autoStep = { end: autoStep, circlePrompt };
 
       // F. High ledge (0.85 m at z=47): blocked walking, cleared jumping
@@ -193,7 +193,7 @@ async function main() {
       G.teleport(OX, T.groundAt(OX, OZ + 56), OZ + 56);
       G.meter = 100;
       const ontoDeck = drive(Math.PI, 2.0);
-      const polyPrompt = G.v7.prompt;
+      const polyPrompt = G.mechanics.prompt;
       const offDeck = drive(Math.PI, 2.2);
       results.seams = { ontoDeck, offDeck, polyPrompt };
 
@@ -228,16 +228,16 @@ async function main() {
 
       // J. Scripted evil-sun rise trigger (enter z=74 -> sw[0]=1, telegraph hook fires, evilSun activates, ambience hooks fire)
       G.enter(G.level);
-      G.v7.clearHookLog();
+      G.mechanics.clearHookLog();
       G.setTime(0.2);
       G.sky();
       G.frame(2, false);
-      const evilBefore = G.v7.info.evilSun;
+      const evilBefore = G.mechanics.info.evilSun;
       G.teleport(OX + 0, T.groundAt(OX + 0, OZ + 74), OZ + 74);
       G.frame(3, false);
-      const evilAfter = G.v7.info.evilSun;
-      const hooks = G.v7.hookLog.slice();
-      const fired = G.v7.firedEvents.slice();
+      const evilAfter = G.mechanics.info.evilSun;
+      const hooks = G.mechanics.hookLog.slice();
+      const fired = G.mechanics.firedEvents.slice();
       results.evilTrigger = {
         beforeActive: evilBefore?.active,
         afterActive: evilAfter?.active,
@@ -252,7 +252,7 @@ async function main() {
       G.enter(G.level);
       G.teleport(OX, T.groundAt(OX, OZ + 14), OZ + 14);
       G.frame(3, false);
-      results.promptPersistence = { reShown: G.v7.prompt !== null };
+      results.promptPersistence = { reShown: G.mechanics.prompt !== null };
 
       // L. Solver terrain awareness (normal solve succeeds; steep cliff & OOB nodes unreachable)
       const solMain = G.solve(G.level, { margin: 15 });
@@ -288,17 +288,17 @@ async function main() {
     mPage.on('pageerror', e => pageErrors.push(`mobile: ${e.message}`));
     mPage.on('console', m => { if (m.type() === 'error') consoleErrors.push(`mobile: ${m.text()}`); });
     await mPage.goto(`${srv.url}?capture&autoplay&q=mobile&level=sandbox-terrain`, { waitUntil: 'load', timeout: 90000 });
-    await mPage.waitForFunction(() => !!(window.__game && window.__game.v7 && window.__game.terrain && window.__game.frame), { timeout: 60000 });
+    await mPage.waitForFunction(() => !!(window.__game && window.__game.mechanics && window.__game.terrain && window.__game.frame), { timeout: 60000 });
 
     const mobilePrompt = await mPage.evaluate(() => {
       const G = __game;
       const T = G.terrain;
       const [OX, OZ] = G.world.def.origin;
       G.hideCard();
-      G.v7.resetPrompts();
+      G.mechanics.resetPrompts();
       G.teleport(OX, T.groundAt(OX, OZ + 14), OZ + 14);
       G.frame(4, true);
-      const p = G.v7.prompt;
+      const p = G.mechanics.prompt;
       const tp = document.getElementById('trigPrompt');
       const r = tp ? tp.getBoundingClientRect() : null;
       const hudIds = ['meterWrap', 'status', 'music', 'sunDial', 'evLine', 'tMenu', 'tQual', 'tRestart', 'stick', 'tJump', 'tSprint', 'tRest', 'tUse', 'hint', 'prompt', 'dist'];
@@ -327,7 +327,7 @@ async function main() {
     meshPage.on('pageerror', e => pageErrors.push(`mesh: ${e.message}`));
     meshPage.on('console', m => { if (m.type() === 'error') consoleErrors.push(`mesh: ${m.text()}`); });
 
-    await meshPage.goto(`${srv.url}?capture&autoplay&q=low&level=v7-first-light`, { waitUntil: 'load', timeout: 90000 });
+    await meshPage.goto(`${srv.url}?capture&autoplay&q=low&level=first-light`, { waitUntil: 'load', timeout: 90000 });
     await meshPage.waitForFunction(() => !!(window.__game && window.__game.terrain && window.__game.world?._groundedWorld?.terrainMesh), null, { timeout: 60000 });
 
     const l1MeshMatch = await meshPage.evaluate(() => {

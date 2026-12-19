@@ -49,7 +49,7 @@ fs.copyFileSync(path.join(game, 'assets', 'foto.glb'), path.join(out, 'foto.glb'
 const PART = 20 * 1024 * 1024;
 const pub = path.join(out, 'public');
 fs.mkdirSync(path.join(pub, 'media-parts'), { recursive: true });
-// Preview-only ?props=a|b|c skins (src/v7/prop-skins.ts): game/assets/props/<v>/*.glb ship as static assets of THIS
+// Preview-only ?props=a|b|c skins (src/mechanics/prop-skins.ts): game/assets/props/<v>/*.glb ship as static assets of THIS
 // preview Worker only (small, palette-only GLBs). The shared asset Workers (lumen-asset-v7 etc.) are not touched.
 const propsSrc = path.join(game, 'assets', 'props');
 let propsFiles = 0;

@@ -1,4 +1,4 @@
-// Art hook points (v7.2): data-driven 3D model skinning for movers, walls, zones, and sky dressing.
+// Art hook points: data-driven 3D model skinning for movers, walls, zones, and sky dressing.
 // Models are visual skins only; colliders, occluders, and shade rules never change.
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';

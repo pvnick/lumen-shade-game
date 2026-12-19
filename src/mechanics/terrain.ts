@@ -1,4 +1,4 @@
-// Lumen v7 grounded terrain engine: heightfield queries (exact v00->v11 triangle-match groundAt / normalAt),
+// Lumen grounded terrain engine: heightfield queries (exact v00->v11 triangle-match groundAt / normalAt),
 // chunked mobile-friendly Babylon.js terrain mesh, walkable slope/auto-step/cliff-wall/polygon-bounds collision,
 // and fast heightfield sun raymarching for terrain self-occlusion.
 

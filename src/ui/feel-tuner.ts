@@ -6,7 +6,7 @@ import { TUNE, TUNE_DEFAULTS, tuneDiff, resetTune, notifyTune, type TuneValues }
 import { exposedVariants, VARIANT_SLOTS } from '../core/preview.js';
 import { LUMEN_STAMP } from '../core/version.js';
 import { ATMO_PRESETS } from '../worlds/L1/atmosphere.js';
-import { TUTORIAL_STYLES, type TutorialStyle } from '../v7/triggers.js';
+import { TUTORIAL_STYLES, type TutorialStyle } from '../mechanics/triggers.js';
 
 export interface LevelValues {
   slot: string;

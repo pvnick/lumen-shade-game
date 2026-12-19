@@ -1,4 +1,4 @@
-// Lumen v7: time-based low-light warning helper.
+// Lumen: time-based low-light warning helper.
 // Warns when time-to-dark (meter / totalDrainPerSec) <= 4 s, or immediately on entering an umbral wall.
 
 export interface LowLightWarnParams {

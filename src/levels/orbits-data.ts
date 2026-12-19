@@ -283,7 +283,7 @@ function keysAt(m: KeysMotion, u: number): { p: V3; i: number } {
   return { p: L.p, i: L.i };
 }
 
-/** Cycle fraction for a keys motion at time t (same formula as the engine's computeU in src/v7/movers.ts). */
+/** Cycle fraction for a keys motion at time t (same formula as the engine's computeU in src/mechanics/movers.ts). */
 function cycleU(m: KeysMotion, t: number): number {
   const c = (((t / m.period + (m.phase || 0)) % 1) + 1) % 1;
   if (m.mode === 'pingpong') return c <= 0.5 ? c * 2 : (1 - c) * 2;
@@ -325,7 +325,7 @@ export interface SkyPlace {
 
 /**
  * When `at` is given, Anti-Sun dominance is the game's own test: binary orbits use the spatial wave at that place
- * (src/v7/movers.ts evilAt: evalAntiWaveAt(pose, lx, lz) > suns.evil.threshold, only by day); keys orbits use the
+ * (src/mechanics/movers.ts evilAt: evalAntiWaveAt(pose, lx, lz) > suns.evil.threshold, only by day); keys orbits use the
  * evil window, intensity and horizon fade. Without it, the valley-wide approximation the validator uses.
  */
 export function skyAt(ctx: SkyContext, t: number, progress: number, at?: SkyPlace): SkyAt {
@@ -349,7 +349,7 @@ export function skyAt(ctx: SkyContext, t: number, progress: number, at?: SkyPlac
     antiEl = elOf(a.p);
     antiDominant = a.i > 0 && antiEl > 0 && t < ctx.day;
     if (at) {
-      // the game's own test for a keys Anti-Sun (src/v7/movers.ts evalSunsAt + evilAt): inside suns.evil.window, with
+      // the game's own test for a keys Anti-Sun (src/mechanics/movers.ts evalSunsAt + evilAt): inside suns.evil.window, with
       // intensity * pose.i scaled by smooth(0.04, 0.14, direction.y), it must beat suns.evil.threshold to drain.
       const f = t / ctx.day;
       const w = at.evilWindow || [0, 1];

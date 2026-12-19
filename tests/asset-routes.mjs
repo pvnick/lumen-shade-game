@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Gate: every texture/asset the game references must be served (not a 302 fallback to /).
-// Catches the v7.1 gap where /assets/worlds/tex/*.webp were not in lumen-asset-v7 and
+// Catches the gap where /assets/worlds/tex/*.webp were not in lumen-asset-v7 and
 // the main Worker redirected them to /. Checks (1) files exist under game/, (2) the
 // Worker route table + asset-worker file lists cover each path, (3) built payloads if
 // present, (4) optional LUMEN_LIVE_URL / PREVIEW_URL HTTP 200.

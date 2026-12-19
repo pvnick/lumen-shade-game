@@ -22,7 +22,7 @@ const BUDGET = {
     { role: 'sfx', match: /\/sfx\//, maxKB: 300 },
     { role: 'ambience', match: /\/ambience\//, maxKB: 400 },
     { role: 'music', match: /\/music\//, maxKB: 900 },
-    { role: 'v7 cue', match: /\/v7\//, maxKB: 300 },
+    { role: 'cue', match: /\/v7\//, maxKB: 300 },
     { role: 'theme', match: /audio\/(day|night|shade)\.mp3$/, maxKB: 1600 },
   ],
   bundle: { previewKB: 12288, releaseKB: 6144 },
@@ -149,7 +149,7 @@ fs.rmSync(relOut + '.build-info.json', { force: true });
 // 5. Style A prop GLBs: every load('<Name>') in prop-skins.ts must exist for the default style, the release bundle must
 // still request them, and the preview Worker's /assets/props/ route must pass 200/304 through (304 -> 404 was the v8.0.19 bug).
 {
-  const ps = read('src/v7/prop-skins.ts');
+  const ps = read('src/mechanics/prop-skins.ts');
   const dv = (/DEFAULT_PROPS: PropsVariant = '([abc])'/.exec(ps) || [])[1];
   const names = [...new Set([...ps.matchAll(/load\('(\w+)'\)/g)].map((m) => m[1]))];
   if (!dv || !names.length) problems.push('prop-skins.ts: could not read DEFAULT_PROPS / load() names');

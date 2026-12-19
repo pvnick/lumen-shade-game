@@ -1,4 +1,4 @@
-// Lumen v7 generic trigger-area, diegetic tutorial prompt, narrative event, and scripted evil-sun rise system.
+// Lumen generic trigger-area, diegetic tutorial prompt, narrative event, and scripted evil-sun rise system.
 // Deterministic & solver-aware: supports box/circle/polygon/rect areas and clock/or/and conditions,
 // generic `onTrigger` action lists (evilSunRise, skyPreset, ambience, audio, prompt, hint, setSw),
 // and CODER-L1 `def.events` narrative beats.
@@ -327,7 +327,9 @@ function loadSeenPrompts(): Set<string> {
       const arr = JSON.parse(raw);
       if (Array.isArray(arr)) {
         for (const k of arr) {
-          if (typeof k === 'string') out.add(k);
+          if (typeof k === 'string') {
+            out.add(k.startsWith('v7-first-light:') ? 'first-light:' + k.slice('v7-first-light:'.length) : k);
+          }
         }
       }
     }
@@ -786,8 +788,8 @@ export function createTriggerSystem(
         }
       } else if (a.type === 'worldFx') {
         if (a.keepCounterSunHorizon) evilRiseState.keepHorizon = true;
-        if (a.umbralDim != null && K.v7fx && K.v7fx.umbral && K.v7fx.umbral.uSwell) {
-          K.v7fx.umbral.uSwell.value = 0;
+        if (a.umbralDim != null && K.fxKit && K.fxKit.umbral && K.fxKit.umbral.uSwell) {
+          K.fxKit.umbral.uSwell.value = 0;
         }
       }
     }

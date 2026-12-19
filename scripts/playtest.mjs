@@ -138,7 +138,7 @@ try {
       }
     });
 
-    await p.goto(url + '?fast&norender&autoplay&q=high&level=v7-first-light', {
+    await p.goto(url + '?fast&norender&autoplay&q=high&level=first-light', {
       waitUntil: 'load',
       timeout: 60000,
     });
@@ -156,18 +156,18 @@ try {
         id: G.world.def.id,
         pos: [G.P.pos.x, G.P.pos.y, G.P.pos.z],
         camDist: +camDist.toFixed(2),
-        startCheck: G.v7.startCheck,
+        startCheck: G.mechanics.startCheck,
         calls: rc.calls,
         tris: rc.tris,
         status: G.status,
-        orbit: G.v7.orbit,
+        orbit: G.mechanics.orbit,
         occ: G.world.occ.length,
         boxes: G.world.boxes.length,
         lamps: G.world.lamps.map((l) => l.name),
       };
     });
     console.log('Spawn info:', JSON.stringify(spawnInfo));
-    assert(spawnInfo.id === 'v7-first-light', 'Entered v7-first-light');
+    assert(spawnInfo.id === 'first-light', 'Entered first-light');
     assert(spawnInfo.camDist >= 5.5 && spawnInfo.camDist <= 8.5, `Camera follow dist OK (${spawnInfo.camDist}m)`);
     assert(spawnInfo.startCheck?.ok === true, 'Start lamp check OK');
     assert(spawnInfo.calls > 0 && spawnInfo.tris > 0, `Babylon drew frame (${spawnInfo.calls} calls, ${spawnInfo.tris} tris)`);
@@ -177,7 +177,7 @@ try {
     // Sky shot looking right at BOTH orbiting suns (midpoint between Regular Sun & Anti-Sun)
     await p.evaluate(() => {
       const G = __game;
-      const o = G.v7.orbitAt();
+      const o = G.mechanics.orbitAt();
       const mid = [
         (o.good[0] + o.evil[0]) * 0.5,
         (o.good[1] + o.evil[1]) * 0.5,
@@ -241,7 +241,7 @@ try {
       G.setTime(0.28);
       G.step(1 / 60, 15);
       G.renderOnce();
-      return { mode: G.v7.orbit?.anti?.mode, shown: G.v7.orbit?.anti?.shown };
+      return { mode: G.mechanics.orbit?.anti?.mode, shown: G.mechanics.orbit?.anti?.shown };
     });
     assert(act2.mode === 'full' && act2.shown > 0.7, `Act 2 binary Anti-Sun visible (mode=${act2.mode}, shown=${act2.shown})`);
     await p.screenshot({ path: path.join(shotDir, '03-L1-pink-bushes-hedgerow.png') });
@@ -278,8 +278,8 @@ try {
       G.teleport(ox - 5.0, G.groundAt(ox - 5.0, oz + 104) + 0.1, oz + 104);
       G.setTime((day * startF + 13.0) / day);
       G.step(1 / 60, 45);
-      const openRate = G.v7.evalRate(ox - 5.0, G.groundAt(ox - 5.0, oz + 104) + 0.1, oz + 104);
-      const openStatus = G.v7.status;
+      const openRate = G.mechanics.evalRate(ox - 5.0, G.groundAt(ox - 5.0, oz + 104) + 0.1, oz + 104);
+      const openStatus = G.mechanics.status;
 
       // 2) Inside spineWall's real cast shadow during Anti-Sun dominance -> SEARING SHADE BURN (~-40/s, ~3x faster!)
       G.enter(1);
@@ -288,8 +288,8 @@ try {
       G.setTime((day * startF + 13.0) / day);
       G.step(1 / 60, 55);
       G.renderOnce();
-      const burnRate = G.v7.evalRate(ox + 2.2, G.groundAt(ox + 2.2, oz + 104) + 0.1, oz + 104);
-      const burnStatus = G.v7.status;
+      const burnRate = G.mechanics.evalRate(ox + 2.2, G.groundAt(ox + 2.2, oz + 104) + 0.1, oz + 104);
+      const burnStatus = G.mechanics.status;
       const mesh = G.babylon.scene.getMeshByName('ShadeTendrils');
       const creep = +(G.tendrilCreep || 0).toFixed(3);
       return {
@@ -331,7 +331,7 @@ try {
       G.setOrbitPattern('figure8');
       G.step(1 / 60, 6);
       const f8Pat = G.activeOrbitPattern;
-      const f8o = G.v7.orbitAt();
+      const f8o = G.mechanics.orbitAt();
       return { dashDist, motesAfter, f8Pat, f8Mid: [(f8o.good[0] + f8o.evil[0]) * 0.5, (f8o.good[1] + f8o.evil[1]) * 0.5, (f8o.good[2] + f8o.evil[2]) * 0.5] };
     });
     console.log('Sprint & Orbit test:', JSON.stringify(orbitPatternsRes));
@@ -349,7 +349,7 @@ try {
       const startF = G.world.def.startF || 0.08;
       G.setTime((day * startF + 11.0) / day);
       G.step(1 / 60, 20);
-      const eo = G.v7.orbitAt();
+      const eo = G.mechanics.orbitAt();
       const mid = [(eo.good[0] + eo.evil[0]) * 0.5, (eo.good[1] + eo.evil[1]) * 0.5, (eo.good[2] + eo.evil[2]) * 0.5];
       G.renderOnce({ look: mid, lift: 3 });
     });
@@ -365,11 +365,11 @@ try {
       G.setTime(0.48);
       G.step(1 / 60, 30);
       G.renderOnce();
-      const anti = G.world.v7.antiSun;
+      const anti = G.world.mechanics.antiSun;
       const negLights = G.babylon.scene.lights.filter((l) => l.isEnabled() && l.intensity < 0).length;
       return {
-        mode: G.v7.orbit?.anti?.mode,
-        shown: G.v7.orbit?.anti?.shown,
+        mode: G.mechanics.orbit?.anti?.mode,
+        shown: G.mechanics.orbit?.anti?.shown,
         active: anti?.active,
         shade: +(anti?.shade || 0).toFixed(3),
         negLights,
@@ -383,7 +383,7 @@ try {
     // Sky shot during Anti-Sun dominance showing both orbiting suns clearly
     await p.evaluate(() => {
       const G = __game;
-      const o = G.v7.orbitAt();
+      const o = G.mechanics.orbitAt();
       const mid = [
         (o.good[0] + o.evil[0]) * 0.5,
         (o.good[1] + o.evil[1]) * 0.5,
@@ -413,9 +413,9 @@ try {
       return {
         state: G.state,
         doneShown: G.levelDoneShown,
-        parked: G.v7.orbit?.anti?.parked,
-        mode: G.v7.orbit?.anti?.mode,
-        active: G.v7.orbit?.anti?.active,
+        parked: G.mechanics.orbit?.anti?.parked,
+        mode: G.mechanics.orbit?.anti?.mode,
+        active: G.mechanics.orbit?.anti?.active,
       };
     });
     assert(winInfo.state === 'levelwon' && winInfo.doneShown, 'Level done screen shown');

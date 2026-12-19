@@ -1,6 +1,6 @@
-// Lumen v7 art FX kit — pure Babylon.js 9.x + TypeScript port of game/assets/v7/v7fx.js.
+// Lumen art FX kit — pure Babylon.js 9.x + TypeScript implementation.
 // Visual-only layer built from the same authored numbers the gameplay rules read (rects, sectors, wedges, radii),
-// preserving 100% parity with all v7 FX contracts, shader uniforms, plugins, and test hooks.
+// preserving 100% parity with all FX contracts, shader uniforms, plugins, and test hooks.
 import { Scene } from '@babylonjs/core/scene';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
@@ -43,7 +43,7 @@ const sat = (x: number): number => clamp(x, 0, 1);
 // ========================================================================= Shared Types
 export type VisibleNode<T extends TransformNode = TransformNode> = T & { visible: boolean };
 
-export interface V7FXOptions {
+export interface FxKitOptions {
   quality?: string;
   base?: string;
 }
@@ -185,13 +185,13 @@ export function bearingDir(deg: number, elev = 28): Vector3 {
 
 // ========================================================================= Shared GLSL
 const GLSL_HASH = /* glsl */ `
-float v7h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float v7n(vec2 p){
+float fxHash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float fxNoise(vec2 p){
   vec2 i = floor(p), f = fract(p);
   f = f * f * (3.0 - 2.0 * f);
   return mix(
-    mix(v7h(i), v7h(i + vec2(1.0, 0.0)), f.x),
-    mix(v7h(i + vec2(0.0, 1.0)), v7h(i + vec2(1.0, 1.0)), f.x),
+    mix(fxHash(i), fxHash(i + vec2(1.0, 0.0)), f.x),
+    mix(fxHash(i + vec2(0.0, 1.0)), fxHash(i + vec2(1.0, 1.0)), f.x),
     f.y
   );
 }
@@ -218,7 +218,7 @@ float lampGap(vec2 p){
 vec3 umbralSurface(vec2 wxz, float edge){
   float ink = uHasInk > 0.5
     ? texture2D(uInk, wxz * 0.085 + vec2(uTime * 0.006, -uTime * 0.004)).r * 3.2
-    : v7n(wxz * 0.7 + uTime * 0.05) * 0.6 + 0.2;
+    : fxNoise(wxz * 0.7 + uTime * 0.05) * 0.6 + 0.2;
   vec3 c = uInkCol * (0.7 + 0.55 * ink);
   float rim = 1.0 - smoothstep(0.0, 0.38, edge);
   float line = 1.0 - smoothstep(0.03, 0.11, edge);
@@ -233,8 +233,8 @@ varying float vFogDepth;
 `;
 
 const GLSL_FOG_FRAG_APPLY = /* glsl */ `
-float v7fogF = clamp((vFogDepth - uFogRange.x) / max(0.001, uFogRange.y - uFogRange.x), 0.0, 1.0);
-gl_FragColor.rgb = mix(gl_FragColor.rgb, uFogColor, v7fogF);
+float fogF = clamp((vFogDepth - uFogRange.x) / max(0.001, uFogRange.y - uFogRange.x), 0.0, 1.0);
+gl_FragColor.rgb = mix(gl_FragColor.rgb, uFogColor, fogF);
 `;
 
 // Register static shaders once in Babylon Effect.ShadersStore
@@ -244,7 +244,7 @@ function registerCoreShaders(): void {
   _shadersRegistered = true;
 
   // --- UmbralBand Slab
-  Effect.ShadersStore['v7UmbralSlabVertexShader'] = /* glsl */ `
+  Effect.ShadersStore['UmbralSlabVertexShader'] = /* glsl */ `
     precision highp float;
     attribute vec3 position;
     attribute vec2 aOut;
@@ -281,7 +281,7 @@ function registerCoreShaders(): void {
     }
   `;
 
-  Effect.ShadersStore['v7UmbralSlabFragmentShader'] = /* glsl */ `
+  Effect.ShadersStore['UmbralSlabFragmentShader'] = /* glsl */ `
     precision highp float;
     uniform float uDim;
     varying vec2 vLoc;
@@ -306,7 +306,7 @@ function registerCoreShaders(): void {
   `;
 
   // --- UmbralBand Veil
-  Effect.ShadersStore['v7UmbralVeilVertexShader'] = /* glsl */ `
+  Effect.ShadersStore['UmbralVeilVertexShader'] = /* glsl */ `
     precision highp float;
     attribute vec3 position;
     attribute vec2 aOut;
@@ -338,7 +338,7 @@ function registerCoreShaders(): void {
     }
   `;
 
-  Effect.ShadersStore['v7UmbralVeilFragmentShader'] = /* glsl */ `
+  Effect.ShadersStore['UmbralVeilFragmentShader'] = /* glsl */ `
     precision highp float;
     uniform float uDim;
     varying float vUp;
@@ -349,7 +349,7 @@ function registerCoreShaders(): void {
     void main(void){
       if (vOn < 0.001) discard;
       if (lampGap(vW.xz) < 0.0) discard;
-      float n = v7n(vec2(vW.x + vW.z, vW.y * 2.0 - uTime * 0.6) * 1.3);
+      float n = fxNoise(vec2(vW.x + vW.z, vW.y * 2.0 - uTime * 0.6) * 1.3);
       float a = pow(1.0 - vUp, 2.0) * (0.75 + 0.25 * n) * vOn * uDim;
       vec3 c = uInkCol * 0.9;
       gl_FragColor = vec4(c, a);
@@ -358,7 +358,7 @@ function registerCoreShaders(): void {
   `;
 
   // --- UmbralBand Motes (GL_POINTS)
-  Effect.ShadersStore['v7UmbralMotesVertexShader'] = /* glsl */ `
+  Effect.ShadersStore['UmbralMotesVertexShader'] = /* glsl */ `
     precision highp float;
     attribute vec3 position;
     attribute vec4 aRect;
@@ -401,7 +401,7 @@ function registerCoreShaders(): void {
     }
   `;
 
-  Effect.ShadersStore['v7UmbralMotesFragmentShader'] = /* glsl */ `
+  Effect.ShadersStore['UmbralMotesFragmentShader'] = /* glsl */ `
     precision highp float;
     uniform vec3 uRimCol;
     varying float vA;
@@ -414,7 +414,7 @@ function registerCoreShaders(): void {
   `;
 
   // --- UmbralWrap (standard & instanced)
-  Effect.ShadersStore['v7UmbralWrapVertexShader'] = /* glsl */ `
+  Effect.ShadersStore['UmbralWrapVertexShader'] = /* glsl */ `
     precision highp float;
     attribute vec3 position;
     attribute vec3 normal;
@@ -452,7 +452,7 @@ function registerCoreShaders(): void {
     }
   `;
 
-  Effect.ShadersStore['v7UmbralWrapFragmentShader'] = /* glsl */ `
+  Effect.ShadersStore['UmbralWrapFragmentShader'] = /* glsl */ `
     precision highp float;
     uniform sampler2D uMap;
     uniform float uAT;
@@ -463,7 +463,7 @@ function registerCoreShaders(): void {
     ${GLSL_UMBRAL}
     ${GLSL_FOG_FRAG_DECL}
     void main(void){
-      #ifdef V7MAP
+      #ifdef FXMAP
         if (texture2D(uMap, vUv).a < uAT) discard;
       #endif
       vec3 n = normalize(vN);
@@ -476,7 +476,7 @@ function registerCoreShaders(): void {
   `;
 
   // --- Shared flat decal vertex shader
-  Effect.ShadersStore['v7FlatVertexShader'] = /* glsl */ `
+  Effect.ShadersStore['FlatVertexShader'] = /* glsl */ `
     precision highp float;
     attribute vec3 position;
     uniform mat4 world;
@@ -498,7 +498,7 @@ function registerCoreShaders(): void {
   `;
 
   // --- Front curtain
-  Effect.ShadersStore['v7FrontCurtainVertexShader'] = /* glsl */ `
+  Effect.ShadersStore['FrontCurtainVertexShader'] = /* glsl */ `
     precision highp float;
     attribute vec3 position;
     attribute vec2 uv;
@@ -516,7 +516,7 @@ function registerCoreShaders(): void {
     void main(void){
       vUv = uv;
       vec3 p = position;
-      float n = v7n(vec2(p.z * 0.5, uTime * (0.8 + 2.0 * uLean)));
+      float n = fxNoise(vec2(p.z * 0.5, uTime * (0.8 + 2.0 * uLean)));
       p.y = uv.y * uHt * (0.75 + 0.5 * n + 0.3 * uSurge);
       p.x += uv.y * uHt * (0.15 + 0.55 * uLean + 0.35 * uSurge) + (n - 0.5) * 0.4 * uv.y;
       vec4 wp = world * vec4(p, 1.0);
@@ -527,7 +527,7 @@ function registerCoreShaders(): void {
     }
   `;
 
-  Effect.ShadersStore['v7FrontCurtainFragmentShader'] = /* glsl */ `
+  Effect.ShadersStore['FrontCurtainFragmentShader'] = /* glsl */ `
     precision highp float;
     uniform float uLean;
     uniform float uSurge;
@@ -536,7 +536,7 @@ function registerCoreShaders(): void {
     ${GLSL_UMBRAL}
     ${GLSL_FOG_FRAG_DECL}
     void main(void){
-      float boil = v7n(vec2(vW.z * 1.2, vUv.y * 3.0 - uTime * (1.2 + 3.0 * uLean)));
+      float boil = fxNoise(vec2(vW.z * 1.2, vUv.y * 3.0 - uTime * (1.2 + 3.0 * uLean)));
       float top = 1.0 - smoothstep(0.55 + 0.3 * boil, 1.0, vUv.y);
       vec3 c = uInkCol * 1.1 + uRimCol * (0.25 + 0.6 * uLean) * smoothstep(0.4, 0.9, boil) * (1.0 - vUv.y);
       gl_FragColor = vec4(c, top * (0.82 + 0.15 * uLean));
@@ -545,7 +545,7 @@ function registerCoreShaders(): void {
   `;
 
   // --- LampWards (merged)
-  Effect.ShadersStore['v7LampWardsVertexShader'] = /* glsl */ `
+  Effect.ShadersStore['LampWardsVertexShader'] = /* glsl */ `
     precision highp float;
     attribute vec3 position;
     attribute vec3 aLocR;
@@ -565,7 +565,7 @@ function registerCoreShaders(): void {
     }
   `;
 
-  Effect.ShadersStore['v7LampWardsFragmentShader'] = /* glsl */ `
+  Effect.ShadersStore['LampWardsFragmentShader'] = /* glsl */ `
     precision highp float;
     uniform float uOn;
     uniform vec3 uWard;
@@ -589,7 +589,7 @@ function registerCoreShaders(): void {
   `;
 
   // --- LeafFall (GL_POINTS)
-  Effect.ShadersStore['v7LeafFallVertexShader'] = /* glsl */ `
+  Effect.ShadersStore['LeafFallVertexShader'] = /* glsl */ `
     precision highp float;
     attribute vec3 position;
     attribute float aS;
@@ -619,7 +619,7 @@ function registerCoreShaders(): void {
     }
   `;
 
-  Effect.ShadersStore['v7LeafFallFragmentShader'] = /* glsl */ `
+  Effect.ShadersStore['LeafFallFragmentShader'] = /* glsl */ `
     precision highp float;
     varying float vA;
     varying float vS;
@@ -635,7 +635,7 @@ function registerCoreShaders(): void {
   `;
 
   // --- BlackTwin trailing smoke (GL_POINTS)
-  Effect.ShadersStore['v7BlackTwinSmokeVertexShader'] = /* glsl */ `
+  Effect.ShadersStore['BlackTwinSmokeVertexShader'] = /* glsl */ `
     precision highp float;
     attribute vec3 position;
     attribute float aS;
@@ -659,7 +659,7 @@ function registerCoreShaders(): void {
     }
   `;
 
-  Effect.ShadersStore['v7BlackTwinSmokeFragmentShader'] = /* glsl */ `
+  Effect.ShadersStore['BlackTwinSmokeFragmentShader'] = /* glsl */ `
     precision highp float;
     uniform vec3 uInkCol;
     varying float vA;
@@ -724,16 +724,16 @@ export class FotoRingEvilPlugin extends MaterialPluginBase {
         CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION: /* glsl */ `
           #ifdef LUMEN_FOTO_RING
             #ifdef ALBEDO
-              vec2 _v7uv = vAlbedoUV;
+              vec2 _fxUv = vAlbedoUV;
             #elif defined(EMISSIVE)
-              vec2 _v7uv = vEmissiveUV;
+              vec2 _fxUv = vEmissiveUV;
             #else
-              vec2 _v7uv = vec2(0.5);
+              vec2 _fxUv = vec2(0.5);
             #endif
-            float _v7d = length(_v7uv - 0.5) * 2.0;
-            float _v7r = smoothstep(0.84, 0.9, _v7d) * (1.0 - smoothstep(0.95, 1.0, _v7d)) * uFotoEvil * (0.8 + 0.2 * sin(uFotoTime * 9.0));
-            finalEmissive = mix(finalEmissive, vec3(1.0, 0.1, 0.18), _v7r);
-            alpha = max(alpha, _v7r * 0.95);
+            float _fxD = length(_fxUv - 0.5) * 2.0;
+            float _fxR = smoothstep(0.84, 0.9, _fxD) * (1.0 - smoothstep(0.95, 1.0, _fxD)) * uFotoEvil * (0.8 + 0.2 * sin(uFotoTime * 9.0));
+            finalEmissive = mix(finalEmissive, vec3(1.0, 0.1, 0.18), _fxR);
+            alpha = max(alpha, _fxR * 0.95);
           #endif
         `,
       };
@@ -742,18 +742,18 @@ export class FotoRingEvilPlugin extends MaterialPluginBase {
       CUSTOM_FRAGMENT_BEFORE_FOG: /* glsl */ `
         #ifdef LUMEN_FOTO_RING
           #ifdef EMISSIVE
-            vec2 _v7uv = vEmissiveUV;
+            vec2 _fxUv = vEmissiveUV;
           #elif defined(DIFFUSE)
-            vec2 _v7uv = vDiffuseUV;
+            vec2 _fxUv = vDiffuseUV;
           #elif defined(OPACITY)
-            vec2 _v7uv = vOpacityUV;
+            vec2 _fxUv = vOpacityUV;
           #else
-            vec2 _v7uv = vec2(0.5);
+            vec2 _fxUv = vec2(0.5);
           #endif
-          float _v7d = length(_v7uv - 0.5) * 2.0;
-          float _v7r = smoothstep(0.84, 0.9, _v7d) * (1.0 - smoothstep(0.95, 1.0, _v7d)) * uFotoEvil * (0.8 + 0.2 * sin(uFotoTime * 9.0));
-          color.rgb = mix(color.rgb, vec3(1.0, 0.1, 0.18), _v7r);
-          color.a = max(color.a, _v7r * 0.95);
+          float _fxD = length(_fxUv - 0.5) * 2.0;
+          float _fxR = smoothstep(0.84, 0.9, _fxD) * (1.0 - smoothstep(0.95, 1.0, _fxD)) * uFotoEvil * (0.8 + 0.2 * sin(uFotoTime * 9.0));
+          color.rgb = mix(color.rgb, vec3(1.0, 0.1, 0.18), _fxR);
+          color.a = max(color.a, _fxR * 0.95);
         #endif
       `,
     };
@@ -858,22 +858,22 @@ export class EvilTintMaterialPlugin extends MaterialPluginBase {
       CUSTOM_FRAGMENT_DEFINITIONS: /* glsl */ `
         #ifdef LUMEN_EVIL_TINT
           uniform sampler2D uEvilTex;
-          float v7Hash21(vec2 p) {
+          float fxHash21(vec2 p) {
             p = fract(p * vec2(123.34, 456.21));
             p += dot(p, p + 45.32);
             return fract(p.x * p.y);
           }
-          float v7Noise2(vec2 p) {
+          float fxNoise2(vec2 p) {
             vec2 i = floor(p);
             vec2 f = fract(p);
             vec2 u = f * f * (3.0 - 2.0 * f);
             return mix(
-              mix(v7Hash21(i), v7Hash21(i + vec2(1.0, 0.0)), u.x),
-              mix(v7Hash21(i + vec2(0.0, 1.0)), v7Hash21(i + vec2(1.0, 1.0)), u.x),
+              mix(fxHash21(i), fxHash21(i + vec2(1.0, 0.0)), u.x),
+              mix(fxHash21(i + vec2(0.0, 1.0)), fxHash21(i + vec2(1.0, 1.0)), u.x),
               u.y
             );
           }
-          float v7LampGapOne(vec2 p, vec4 L) {
+          float lampGapOne(vec2 p, vec4 L) {
             return L.z > 0.0 ? length(p - L.xy) - L.z : 100.0;
           }
         #endif
@@ -881,142 +881,142 @@ export class EvilTintMaterialPlugin extends MaterialPluginBase {
       [hook]: /* glsl */ `
         #ifdef LUMEN_EVIL_TINT
           {
-            vec3 vV7w = vPositionW;
+            vec3 vFxW = vPositionW;
             // Golden Lamp sanctuary cutout (keeps all shade & burn cleanly outside every Lamp ring)
-            float v7lg = 100.0;
-            v7lg = min(v7lg, v7LampGapOne(vV7w.xz, uShadeLamp0));
-            v7lg = min(v7lg, v7LampGapOne(vV7w.xz, uShadeLamp1));
-            v7lg = min(v7lg, v7LampGapOne(vV7w.xz, uShadeLamp2));
-            v7lg = min(v7lg, v7LampGapOne(vV7w.xz, uShadeLamp3));
-            v7lg = min(v7lg, v7LampGapOne(vV7w.xz, uShadeLamp4));
-            v7lg = min(v7lg, v7LampGapOne(vV7w.xz, uShadeLamp5));
-            v7lg = min(v7lg, v7LampGapOne(vV7w.xz, uShadeLamp6));
-            v7lg = min(v7lg, v7LampGapOne(vV7w.xz, uShadeLamp7));
-            float v7lampClear = smoothstep(-0.12, 0.72, v7lg);
+            float lg = 100.0;
+            lg = min(lg, lampGapOne(vFxW.xz, uShadeLamp0));
+            lg = min(lg, lampGapOne(vFxW.xz, uShadeLamp1));
+            lg = min(lg, lampGapOne(vFxW.xz, uShadeLamp2));
+            lg = min(lg, lampGapOne(vFxW.xz, uShadeLamp3));
+            lg = min(lg, lampGapOne(vFxW.xz, uShadeLamp4));
+            lg = min(lg, lampGapOne(vFxW.xz, uShadeLamp5));
+            lg = min(lg, lampGapOne(vFxW.xz, uShadeLamp6));
+            lg = min(lg, lampGapOne(vFxW.xz, uShadeLamp7));
+            float lampClear = smoothstep(-0.12, 0.72, lg);
 
             if (uWaveMeta.w > 0.001) {
               // === UNIFIED 60 FPS DUAL-SUN GROUND SHADE & CREEPING ANTI-SUN WAVE ===
-              vec2 v7rel = vV7w.xz - uWaveMeta.xy;
-              vec2 v7sw = uWaveParams.yz;
-              float v7s = dot(v7rel, v7sw);
+              vec2 rel = vFxW.xz - uWaveMeta.xy;
+              vec2 sw = uWaveParams.yz;
+              float sDot = dot(rel, sw);
               // Subtle organic creeping ripple along the advancing Anti-Sun wavefront
-              float v7n1 = v7Noise2(vV7w.xz * 0.16 - v7sw * (uEvilTime * 0.55));
-              float v7n2 = v7Noise2(vV7w.xz * 0.42 - v7sw * (uEvilTime * 1.15) + vec2(v7n1 * 1.6));
-              float v7ripple = (v7n1 - 0.5) * 0.10 + (v7n2 - 0.5) * 0.05;
-              float v7lp = uWaveParams.x - v7s * uWaveMeta.z + v7ripple;
+              float n1 = fxNoise2(vFxW.xz * 0.16 - sw * (uEvilTime * 0.55));
+              float n2 = fxNoise2(vFxW.xz * 0.42 - sw * (uEvilTime * 1.15) + vec2(n1 * 1.6));
+              float ripple = (n1 - 0.5) * 0.10 + (n2 - 0.5) * 0.05;
+              float lp = uWaveParams.x - sDot * uWaveMeta.z + ripple;
 
-              float v7domBin = -sin(v7lp);
-              float v7domF8 = clamp((-8.2 * sin(v7lp * 2.0 + 1.570796) - 5.5 * sin(v7lp)) / 10.5, -1.0, 1.0);
-              float v7dAz = -13.0 * cos(v7lp + 0.35) - 13.0 * cos(v7lp);
-              float v7dEl = -7.8 * sin(v7lp - 0.15) - 4.2 * sin(v7lp);
-              float v7prox = clamp(1.15 - length(vec2(v7dAz, v7dEl)) / 15.0, 0.0, 1.0);
-              float v7domEcl = max(-sin(v7lp), v7prox * 0.92);
-              float v7dom = mix(mix(v7domBin, v7domF8, uWaveParams.w), v7domEcl, uWaveExtra.x);
-              float v7anti = smoothstep(0.20, 0.60, v7dom) * uWaveMeta.w * v7lampClear;
+              float domBin = -sin(lp);
+              float domF8 = clamp((-8.2 * sin(lp * 2.0 + 1.570796) - 5.5 * sin(lp)) / 10.5, -1.0, 1.0);
+              float dAz = -13.0 * cos(lp + 0.35) - 13.0 * cos(lp);
+              float dEl = -7.8 * sin(lp - 0.15) - 4.2 * sin(lp);
+              float prox = clamp(1.15 - length(vec2(dAz, dEl)) / 15.0, 0.0, 1.0);
+              float domEcl = max(-sin(lp), prox * 0.92);
+              float dom = mix(mix(domBin, domF8, uWaveParams.w), domEcl, uWaveExtra.x);
+              float anti = smoothstep(0.20, 0.60, dom) * uWaveMeta.w * lampClear;
 
               // Live 60 FPS analytical shadow field (R = live cloud+object shade, G = +2.0s future shade)
-              vec2 v7uv = (vV7w.xz - uEvilRect.xy) / max(0.001, uEvilRect.z);
-              float v7inBox = smoothstep(0.0, 0.09, v7uv.x) * (1.0 - smoothstep(0.91, 1.0, v7uv.x))
-                * smoothstep(0.0, 0.09, v7uv.y) * (1.0 - smoothstep(0.91, 1.0, v7uv.y))
+              vec2 fuv = (vFxW.xz - uEvilRect.xy) / max(0.001, uEvilRect.z);
+              float inBox = smoothstep(0.0, 0.09, fuv.x) * (1.0 - smoothstep(0.91, 1.0, fuv.x))
+                * smoothstep(0.0, 0.09, fuv.y) * (1.0 - smoothstep(0.91, 1.0, fuv.y))
                 * uEvilRect.w;
               // Phone pass: tent-filtered 5-tap read of the 1.5 m field so shade reads as one smooth
               // soft-edged shape instead of a bilinear grid of cells (visual only; drain logic is CPU-side).
-              float v7tx = max(uWaveExtra.y, 0.0001) * 0.85;
-              vec2 v7fc = clamp(v7uv, 0.0, 1.0);
-              vec4 v7f = (texture2D(uEvilTex, v7fc) * 0.32
-                + texture2D(uEvilTex, clamp(v7fc + vec2(-v7tx, -v7tx), 0.0, 1.0)) * 0.17
-                + texture2D(uEvilTex, clamp(v7fc + vec2(v7tx, -v7tx), 0.0, 1.0)) * 0.17
-                + texture2D(uEvilTex, clamp(v7fc + vec2(-v7tx, v7tx), 0.0, 1.0)) * 0.17
-                + texture2D(uEvilTex, clamp(v7fc + vec2(v7tx, v7tx), 0.0, 1.0)) * 0.17) * v7inBox;
-              float v7objShade = v7f.r * v7lampClear;
-              float v7dew = clamp(uWaveExtra.z, 0.0, 1.0);
-              float v7soonShade = v7f.g * v7lampClear;
-              float v7cloudOnly = v7f.b * v7lampClear;
+              float tx = max(uWaveExtra.y, 0.0001) * 0.85;
+              vec2 fc = clamp(fuv, 0.0, 1.0);
+              vec4 fieldSample = (texture2D(uEvilTex, fc) * 0.32
+                + texture2D(uEvilTex, clamp(fc + vec2(-tx, -tx), 0.0, 1.0)) * 0.17
+                + texture2D(uEvilTex, clamp(fc + vec2(tx, -tx), 0.0, 1.0)) * 0.17
+                + texture2D(uEvilTex, clamp(fc + vec2(-tx, tx), 0.0, 1.0)) * 0.17
+                + texture2D(uEvilTex, clamp(fc + vec2(tx, tx), 0.0, 1.0)) * 0.17) * inBox;
+              float objShade = fieldSample.r * lampClear;
+              float dew = clamp(uWaveExtra.z, 0.0, 1.0);
+              float soonShade = fieldSample.g * lampClear;
+              float cloudOnly = fieldSample.b * lampClear;
 
               // 1) Smooth gliding cloud shadows across the valley floor (frustum-free, 100% locked to moving clouds & physics!)
-              if (v7cloudOnly > 0.015) {
-                vec3 v7cloudTint = ${colorVar} * vec3(0.24, 0.27, 0.40);
-                ${colorVar} = mix(${colorVar}, v7cloudTint, clamp(v7cloudOnly * 0.82, 0.0, 0.82));
+              if (cloudOnly > 0.015) {
+                vec3 cloudTint = ${colorVar} * vec3(0.24, 0.27, 0.40);
+                ${colorVar} = mix(${colorVar}, cloudTint, clamp(cloudOnly * 0.82, 0.0, 0.82));
               }
 
               // 1b) Subtle cool ambient-shade reinforcement inside analytical object shadows (grounds non-mesh occluders
               //     like westEscarpment and adds cool sky-bounce depth without softening crisp PCF shadow edges)
-              float v7objOnly = max(0.0, v7objShade - v7cloudOnly);
-              if (v7objOnly > 0.12) {
-                float v7coreK = smoothstep(0.18, 0.72, v7objOnly) * (1.0 - v7anti * 0.5);
-                vec3 v7coolShade = ${colorVar} * vec3(0.48, 0.54, 0.68);
-                ${colorVar} = mix(${colorVar}, v7coolShade, clamp(v7coreK * 0.24, 0.0, 0.24));
+              float objOnly = max(0.0, objShade - cloudOnly);
+              if (objOnly > 0.12) {
+                float coreK = smoothstep(0.18, 0.72, objOnly) * (1.0 - anti * 0.5);
+                vec3 coolShade = ${colorVar} * vec3(0.48, 0.54, 0.68);
+                ${colorVar} = mix(${colorVar}, coolShade, clamp(coreK * 0.24, 0.0, 0.24));
               }
 
               // 1c) Golden Dew only: the warm grade washes shade toward gold, so draining shade gets one gentle tell:
               //     a soft cool blue-grey (slightly desaturated, slightly darker) that fades in over a wide range so it
               //     reads as natural cool shadow, never a coloured patch. Visual only.
-              if (v7dew > 0.001) {
-                float v7drainK = smoothstep(0.02, 0.22, v7objShade); // was (0.15, 0.80): in the meadow the field reads only ~0.1-0.3, so the tell barely showed
-                float v7lum = dot(${colorVar}, vec3(0.30, 0.59, 0.11));
+              if (dew > 0.001) {
+                float drainK = smoothstep(0.02, 0.22, objShade); // was (0.15, 0.80): in the meadow the field reads only ~0.1-0.3, so the tell barely showed
+                float lum = dot(${colorVar}, vec3(0.30, 0.59, 0.11));
                 // Sentinel D3 (cycle 2): measured on the FINAL pixels the previous tint (b well above g, 0.50/0.80/1.34) went mauve once the violet
                 // vignette sat on top. Now a desaturating steel-grey (r < g, b about g): the contrast comes from luminance and desaturation, not hue.
                 // Pink flowers (b and r both above g) are guarded so they stay pink.
-                vec3 v7cool = mix(${colorVar}, vec3(v7lum) * vec3(0.66, 0.93, 1.00), 0.85) * 0.86
+                vec3 cool = mix(${colorVar}, vec3(lum) * vec3(0.66, 0.93, 1.00), 0.85) * 0.86
                   + vec3(0.006, 0.020, 0.032);
-                float v7pink = smoothstep(0.12, 0.35, min(${colorVar}.r - ${colorVar}.g, ${colorVar}.b - ${colorVar}.g) / (v7lum + 0.03));
-                ${colorVar} = mix(${colorVar}, v7cool, clamp(v7drainK * 0.95 * v7dew, 0.0, 0.88) * (1.0 - v7pink));
+                float pink = smoothstep(0.12, 0.35, min(${colorVar}.r - ${colorVar}.g, ${colorVar}.b - ${colorVar}.g) / (lum + 0.03));
+                ${colorVar} = mix(${colorVar}, cool, clamp(drainK * 0.95 * dew, 0.0, 0.88) * (1.0 - pink));
               }
 
               // 2) Delicate gliding motion-telegraph ribbon showing where moving cloud/object shadows arrive in 2s!
-              float v7incoming = clamp((v7soonShade - v7objShade) * 1.45, 0.0, 1.0);
-              if (v7incoming > 0.05) {
-                float v7glide = 0.55 + 0.45 * sin(dot(vV7w.xz, v7sw) * 1.4 - uEvilTime * 4.5 + v7n2 * 3.0);
-                vec3 v7teleCol = mix(vec3(0.32, 0.34, 0.58), vec3(0.62, 0.44, 0.88), v7anti);
-                ${colorVar} = mix(${colorVar}, v7teleCol, clamp(v7incoming * 0.28 * v7glide, 0.0, 0.32));
+              float incoming = clamp((soonShade - objShade) * 1.45, 0.0, 1.0);
+              if (incoming > 0.05) {
+                float glide = 0.55 + 0.45 * sin(dot(vFxW.xz, sw) * 1.4 - uEvilTime * 4.5 + n2 * 3.0);
+                vec3 teleCol = mix(vec3(0.32, 0.34, 0.58), vec3(0.62, 0.44, 0.88), anti);
+                ${colorVar} = mix(${colorVar}, teleCol, clamp(incoming * 0.28 * glide, 0.0, 0.32));
               }
 
               // 3) Creeping purple Anti-Sun twilight wave + luminous amethyst leading edge so you watch it roll across the valley!
-              if (v7anti > 0.01) {
-                float v7front = smoothstep(0.02, 0.32, v7anti) * (1.0 - smoothstep(0.34, 0.82, v7anti));
-                float v7wisp = 0.68 + 0.32 * sin(v7s * 0.85 - uEvilTime * 3.6 + v7n2 * 4.5);
-                vec3 v7twilight = ${colorVar} * vec3(0.56, 0.38, 0.80) + vec3(0.055, 0.014, 0.105);
-                ${colorVar} = mix(${colorVar}, v7twilight, clamp(v7anti * 0.56, 0.0, 0.58));
-                vec3 v7frontCol = vec3(0.76, 0.36, 1.08);
-                ${colorVar} = mix(${colorVar}, v7frontCol, clamp(v7front * v7wisp * 0.42, 0.0, 0.42));
+              if (anti > 0.01) {
+                float front = smoothstep(0.02, 0.32, anti) * (1.0 - smoothstep(0.34, 0.82, anti));
+                float wisp = 0.68 + 0.32 * sin(sDot * 0.85 - uEvilTime * 3.6 + n2 * 4.5);
+                vec3 twilight = ${colorVar} * vec3(0.56, 0.38, 0.80) + vec3(0.055, 0.014, 0.105);
+                ${colorVar} = mix(${colorVar}, twilight, clamp(anti * 0.56, 0.0, 0.58));
+                vec3 frontCol = vec3(0.76, 0.36, 1.08);
+                ${colorVar} = mix(${colorVar}, frontCol, clamp(front * wisp * 0.42, 0.0, 0.42));
               }
 
               // 4) SEARING SHADE BURN (3x): ignites STRICTLY inside real object/cloud shadows when the creeping purple wave hits them!
-              float v7burn = smoothstep(0.16, 0.54, v7objShade) * smoothstep(0.18, 0.52, v7anti);
-              if (v7burn > 0.02) {
-                float v7cA = v7Noise2(vV7w.xz * 1.15 + vec2(uEvilTime * 0.48, -uEvilTime * 0.42));
-                float v7cB = v7Noise2(vV7w.xz * 2.45 - vec2(uEvilTime * 0.68, uEvilTime * 0.36) + vec2(v7cA * 1.7));
-                float v7crack = smoothstep(0.38, 0.68, v7cB) * (0.76 + 0.24 * sin(uEvilTime * 5.8 + v7cA * 9.0));
-                float v7bRim = smoothstep(0.06, 0.36, v7burn) * (1.0 - smoothstep(0.45, 0.90, v7burn));
-                vec3 v7darkCore = vec3(0.06, 0.02, 0.11);
-                vec3 v7sear = mix(vec3(0.95, 0.14, 0.48), vec3(1.55, 0.28, 0.22), v7crack);
-                ${colorVar} = mix(${colorVar}, v7darkCore, clamp(v7burn * 0.65, 0.0, 0.68));
-                ${colorVar} = mix(${colorVar}, v7sear, clamp((v7crack * 0.72 + v7bRim * 0.62) * v7burn, 0.0, 0.86));
+              float burn = smoothstep(0.16, 0.54, objShade) * smoothstep(0.18, 0.52, anti);
+              if (burn > 0.02) {
+                float cA = fxNoise2(vFxW.xz * 1.15 + vec2(uEvilTime * 0.48, -uEvilTime * 0.42));
+                float cB = fxNoise2(vFxW.xz * 2.45 - vec2(uEvilTime * 0.68, uEvilTime * 0.36) + vec2(cA * 1.7));
+                float crack = smoothstep(0.38, 0.68, cB) * (0.76 + 0.24 * sin(uEvilTime * 5.8 + cA * 9.0));
+                float bRim = smoothstep(0.06, 0.36, burn) * (1.0 - smoothstep(0.45, 0.90, burn));
+                vec3 darkCore = vec3(0.06, 0.02, 0.11);
+                vec3 sear = mix(vec3(0.95, 0.14, 0.48), vec3(1.55, 0.28, 0.22), crack);
+                ${colorVar} = mix(${colorVar}, darkCore, clamp(burn * 0.65, 0.0, 0.68));
+                ${colorVar} = mix(${colorVar}, sear, clamp((crack * 0.72 + bRim * 0.62) * burn, 0.0, 0.86));
               }
             } else if (uEvilRect.w > 0.001) {
               // Legacy non-binary evil-sun ground tint fallback
-              vec2 v7j = vec2(
-                sin(vV7w.x * 1.7 + vV7w.z * 0.9) + sin(vV7w.z * 2.3 - vV7w.x * 0.6),
-                sin(vV7w.z * 1.9 + vV7w.x * 1.1) + sin(vV7w.x * 2.9 - vV7w.z * 0.7)
+              vec2 jit = vec2(
+                sin(vFxW.x * 1.7 + vFxW.z * 0.9) + sin(vFxW.z * 2.3 - vFxW.x * 0.6),
+                sin(vFxW.z * 1.9 + vFxW.x * 1.1) + sin(vFxW.x * 2.9 - vFxW.z * 0.7)
               ) * 0.28 * uEvilSoft;
-              vec2 v7uv = (vV7w.xz + v7j - uEvilRect.xy) / uEvilRect.z;
-              vec4 v7t = texture2D(uEvilTex, v7uv)
-                * step(0.0, v7uv.x) * step(v7uv.x, 1.0)
-                * step(0.0, v7uv.y) * step(v7uv.y, 1.0)
+              vec2 euv = (vFxW.xz + jit - uEvilRect.xy) / uEvilRect.z;
+              vec4 texel = texture2D(uEvilTex, euv)
+                * step(0.0, euv.x) * step(euv.x, 1.0)
+                * step(0.0, euv.y) * step(euv.y, 1.0)
                 * uEvilRect.w;
-              float v7e = smoothstep(0.25, 0.4, v7t.r) * (0.55 + 0.45 * v7t.r);
-              float v7s = v7t.g * (1.0 - smoothstep(0.1, 0.3, v7t.r));
-              float v7edge = smoothstep(0.08, 0.45, v7s) * (1.0 - smoothstep(0.55, 0.92, v7s));
-              float v7f = 0.6 + 0.4 * sin(uEvilTime * 7.0 + vV7w.x * 0.9 + vV7w.z * 0.7);
-              float v7h = step(0.62, fract((vV7w.x + vV7w.z) * 0.9 - uEvilTime * 0.6));
-              float v7l = dot(${colorVar}, vec3(0.3, 0.59, 0.11));
-              vec3 v7c = vec3(0.95, 0.26, 0.55) * (0.45 + 0.7 * v7l);
-              v7c = mix(v7c, ${colorVar} * vec3(0.55, 0.34, 0.82) + vec3(0.09, 0.015, 0.13), uEvilSoft);
-              float v7p = 1.0 - uEvilSoft * 0.18 * (0.5 + 0.5 * sin(vV7w.x * 0.45 + 1.3 * sin(vV7w.z * 0.37)));
+              float evilAmt = smoothstep(0.25, 0.4, texel.r) * (0.55 + 0.45 * texel.r);
+              float soonAmt = texel.g * (1.0 - smoothstep(0.1, 0.3, texel.r));
+              float soonEdge = smoothstep(0.08, 0.45, soonAmt) * (1.0 - smoothstep(0.55, 0.92, soonAmt));
+              float flicker = 0.6 + 0.4 * sin(uEvilTime * 7.0 + vFxW.x * 0.9 + vFxW.z * 0.7);
+              float hatch = step(0.62, fract((vFxW.x + vFxW.z) * 0.9 - uEvilTime * 0.6));
+              float luma = dot(${colorVar}, vec3(0.3, 0.59, 0.11));
+              vec3 tintCol = vec3(0.95, 0.26, 0.55) * (0.45 + 0.7 * luma);
+              tintCol = mix(tintCol, ${colorVar} * vec3(0.55, 0.34, 0.82) + vec3(0.09, 0.015, 0.13), uEvilSoft);
+              float pulse = 1.0 - uEvilSoft * 0.18 * (0.5 + 0.5 * sin(vFxW.x * 0.45 + 1.3 * sin(vFxW.z * 0.37)));
               ${colorVar} = mix(
                 ${colorVar},
-                v7c,
-                clamp((v7e * 0.62 + (v7edge * 0.5 + v7s * (0.16 + 0.24 * v7h)) * v7f) * v7p, 0.0, 0.75)
+                tintCol,
+                clamp((evilAmt * 0.62 + (soonEdge * 0.5 + soonAmt * (0.16 + 0.24 * hatch)) * flicker) * pulse, 0.0, 0.75)
               );
             }
           }
@@ -1108,7 +1108,7 @@ RegisterClass('BABYLON.FotoRingEvilPlugin', FotoRingEvilPlugin);
 RegisterClass('BABYLON.EvilTintMaterialPlugin', EvilTintMaterialPlugin);
 RegisterClass('BABYLON.LouvreSlatPlugin', LouvreSlatPlugin);
 
-// ========================================================================= V7FX Class
+// ========================================================================= FxKit Class
 
 interface ManagedShaderEntry {
   mat: ShaderMaterial;
@@ -1116,7 +1116,7 @@ interface ManagedShaderEntry {
   disposed: boolean;
 }
 
-export class V7FX {
+export class FxKit {
   readonly scene: Scene;
   readonly quality: string;
   readonly base: string;
@@ -1134,7 +1134,7 @@ export class V7FX {
   private _cool: Color3 | null = null;
   private _flatSeq = 0;
 
-  constructor(scene: Scene, o: V7FXOptions = {}) {
+  constructor(scene: Scene, o: FxKitOptions = {}) {
     registerCoreShaders();
     this.scene = scene;
     this.quality = o.quality ?? 'high';
@@ -1299,7 +1299,7 @@ export class V7FX {
     }
   }
 
-  private _canvasTex(size: number, draw: (ctx: CanvasRenderingContext2D, s: number) => void, name = 'v7dyn'): DynamicTexture {
+  private _canvasTex(size: number, draw: (ctx: CanvasRenderingContext2D, s: number) => void, name = 'dyn'): DynamicTexture {
     const dt = new DynamicTexture(name, { width: size, height: size }, this.scene, true);
     const ctx = dt.getContext() as unknown as CanvasRenderingContext2D;
     ctx.clearRect(0, 0, size, size);
@@ -1321,7 +1321,7 @@ export class V7FX {
         g.fillStyle = r;
         g.fillRect(0, 0, s, s);
       },
-      'v7_glow'
+      'fx_glow'
     );
     this.tex._glow = t;
     return t;
@@ -1492,9 +1492,9 @@ export class V7FX {
 
     if (P.length > 0) {
       const slabMat = new ShaderMaterial(
-        'v7_umbral_slab_mat',
+        'umbral_slab_mat',
         this.scene,
-        { vertex: 'v7UmbralSlab', fragment: 'v7UmbralSlab' },
+        { vertex: 'UmbralSlab', fragment: 'UmbralSlab' },
         {
           attributes: ['position', 'aOut', 'aLoc', 'aUp', 'aWin'],
           uniforms: [
@@ -1554,9 +1554,9 @@ export class V7FX {
 
     if (vh > 0 && VP.length > 0) {
       const veilMat = new ShaderMaterial(
-        'v7_umbral_veil_mat',
+        'umbral_veil_mat',
         this.scene,
-        { vertex: 'v7UmbralVeil', fragment: 'v7UmbralVeil' },
+        { vertex: 'UmbralVeil', fragment: 'UmbralVeil' },
         {
           attributes: ['position', 'aOut', 'aUp', 'aWin'],
           uniforms: [
@@ -1627,9 +1627,9 @@ export class V7FX {
       const uPx = { value: this.low ? 26 : 34 };
       const mUni = { ...uni, uPx };
       const mm = new ShaderMaterial(
-        'v7_umbral_motes_mat',
+        'umbral_motes_mat',
         this.scene,
-        { vertex: 'v7UmbralMotes', fragment: 'v7UmbralMotes' },
+        { vertex: 'UmbralMotes', fragment: 'UmbralMotes' },
         {
           attributes: ['position', 'aRect', 'aYS', 'aWin'],
           uniforms: [
@@ -1735,16 +1735,16 @@ export class V7FX {
       if (existing) return existing;
 
       const defines: string[] = [];
-      if (map) defines.push('#define V7MAP');
+      if (map) defines.push('#define FXMAP');
       if (instanced) defines.push('#define INSTANCES');
 
       const attrs = ['position', 'normal', 'uv'];
       if (instanced) attrs.push('world0', 'world1', 'world2', 'world3');
 
       const mat = new ShaderMaterial(
-        'v7_umbral_wrap_mat',
+        'umbral_wrap_mat',
         this.scene,
-        { vertex: 'v7UmbralWrap', fragment: 'v7UmbralWrap' },
+        { vertex: 'UmbralWrap', fragment: 'UmbralWrap' },
         {
           attributes: attrs,
           uniforms: [
@@ -1926,7 +1926,7 @@ export class V7FX {
     extraDecl = '',
     extraSync?: (mat: ShaderMaterial, uni: Record<string, { value: any }>) => void
   ): { mat: ShaderMaterial; uniforms: Record<string, { value: any }>; sync: () => void } {
-    const shaderName = `v7Flat_${key}`;
+    const shaderName = `Flat_${key}`;
     if (!Effect.ShadersStore[`${shaderName}FragmentShader`]) {
       Effect.ShadersStore[`${shaderName}FragmentShader`] = /* glsl */ `
         precision highp float;
@@ -1954,9 +1954,9 @@ export class V7FX {
 
     const extraNames = Object.keys(extraUni);
     const mat = new ShaderMaterial(
-      `v7_flat_${key}_${++this._flatSeq}`,
+      `flat_${key}_${++this._flatSeq}`,
       this.scene,
-      { vertex: 'v7Flat', fragment: shaderName },
+      { vertex: 'Flat', fragment: shaderName },
       {
         attributes: ['position'],
         uniforms: [
@@ -1996,7 +1996,7 @@ export class V7FX {
     return { mat, uniforms: uni, sync };
   }
 
-  private _flat(vd: ReturnType<typeof discVD>, mat: ShaderMaterial, y: number, name = 'V7Flat'): VisibleNode<Mesh> {
+  private _flat(vd: ReturnType<typeof discVD>, mat: ShaderMaterial, y: number, name = 'Flat'): VisibleNode<Mesh> {
     const m = vdToMesh(name, vd, mat, this.scene);
     m.rotation.x = -Math.PI / 2;
     m.position.y = y;
@@ -2154,7 +2154,7 @@ export class V7FX {
     const from = o.from ?? toPivot;
     if (Math.abs(posMod(from - toPivot + 180, 360) - 180) > 30) {
       console.warn(
-        '[v7fx] gaze.from',
+        '[fx] gaze.from',
         from,
         'is',
         Math.round(posMod(from - toPivot + 180, 360) - 180),
@@ -2270,7 +2270,7 @@ export class V7FX {
         vec2 q = vW.xz;
         float rip = 0.0;
         for (int k = 0; k < 4; k++) {
-          vec2 c = vec2(v7h(vec2(float(k), 3.0)), v7h(vec2(float(k), 7.0))) * uSize - uSize * 0.5;
+          vec2 c = vec2(fxHash(vec2(float(k), 3.0)), fxHash(vec2(float(k), 7.0))) * uSize - uSize * 0.5;
           float dd = length(vL - c);
           rip += sin(dd * 2.4 - uTime * (2.0 + 4.0 * uWarn)) * exp(-dd * 0.08);
         }
@@ -2280,7 +2280,7 @@ export class V7FX {
         if (lg < 0.0) discard;
         edge = min(edge, lg);
         vec3 c = umbralSurface(q, edge) * (1.0 + rip * 0.6) + uRimCol * max(rip, 0.0) * 0.5;
-        float gl = step(0.985 - 0.05 * uWarn, v7n(q * 3.0 + uTime * 0.7)) * uWarn;
+        float gl = step(0.985 - 0.05 * uWarn, fxNoise(q * 3.0 + uTime * 0.7)) * uWarn;
         outc = vec4(c + vec3(0.8, 0.85, 1.0) * gl, 0.92);
       `,
       { uSize: { value: new Vector2(w, d) }, uWarn: { value: 0 } },
@@ -2334,9 +2334,9 @@ export class V7FX {
     const uHt = { value: o.height ?? 3.2 };
 
     const curtainMat = new ShaderMaterial(
-      'v7_front_curtain_mat',
+      'front_curtain_mat',
       this.scene,
-      { vertex: 'v7FrontCurtain', fragment: 'v7FrontCurtain' },
+      { vertex: 'FrontCurtain', fragment: 'FrontCurtain' },
       {
         attributes: ['position', 'uv'],
         uniforms: [
@@ -2421,7 +2421,7 @@ export class V7FX {
     const coals = findNodeByName(model, 'Sun_Brazier_Coals');
     const flameTex = this.tex.sun_flame || this._glow();
 
-    const flMat = new StandardMaterial('v7_brazier_flame_mat', this.scene);
+    const flMat = new StandardMaterial('brazier_flame_mat', this.scene);
     flMat.disableLighting = true;
     flMat.emissiveColor = hexToColor3(0xffe0b0);
     flMat.emissiveTexture = flameTex;
@@ -2520,9 +2520,9 @@ export class V7FX {
     const uPx = { value: this.low ? 22 : 30 };
 
     const mat = new ShaderMaterial(
-      'v7_leaffall_mat',
+      'leaffall_mat',
       this.scene,
-      { vertex: 'v7LeafFall', fragment: 'v7LeafFall' },
+      { vertex: 'LeafFall', fragment: 'LeafFall' },
       {
         attributes: ['position', 'aS'],
         uniforms: ['view', 'projection', 'uTime', 'uC', 'uOn', 'uPx'],
@@ -2571,7 +2571,7 @@ export class V7FX {
     const size = o.size ?? 26;
     const grp = attachVisibleProxy(new TransformNode('CounterSun', this.scene));
 
-    const discMat = new StandardMaterial('v7_cs_disc_mat', this.scene);
+    const discMat = new StandardMaterial('cs_disc_mat', this.scene);
     discMat.disableLighting = true;
     discMat.emissiveColor = hexToColor3(0x06050c);
     discMat.fogEnabled = false;
@@ -2609,10 +2609,10 @@ export class V7FX {
           g.arc(c, c, c * 0.5, 0, TAU);
           g.fill();
         },
-        'v7_cs_corona'
+        'cs_corona'
       );
 
-    const corMat = new StandardMaterial('v7_cs_cor_mat', this.scene);
+    const corMat = new StandardMaterial('cs_cor_mat', this.scene);
     corMat.disableLighting = true;
     corMat.emissiveTexture = corTex;
     corMat.emissiveColor = Color3.White();
@@ -2625,7 +2625,7 @@ export class V7FX {
     cor.parent = grp;
 
     const glowTex = this._glow();
-    const haloMat = new StandardMaterial('v7_cs_halo_mat', this.scene);
+    const haloMat = new StandardMaterial('cs_halo_mat', this.scene);
     haloMat.disableLighting = true;
     haloMat.emissiveTexture = glowTex;
     haloMat.opacityTexture = glowTex;
@@ -2845,9 +2845,9 @@ export class V7FX {
     };
 
     const mat = new ShaderMaterial(
-      'v7_lamp_wards_mat',
+      'lamp_wards_mat',
       this.scene,
-      { vertex: 'v7LampWards', fragment: 'v7LampWards' },
+      { vertex: 'LampWards', fragment: 'LampWards' },
       {
         attributes: ['position', 'aLocR'],
         uniforms: [
@@ -2900,10 +2900,10 @@ export class V7FX {
 
   // =============================================================== Foto light ring evil rim
   patchFotoRing<T extends Material>(mat: T): T {
-    let plugin: FotoRingEvilPlugin = (mat as any)._v7FotoRingPlugin;
+    let plugin: FotoRingEvilPlugin = (mat as any)._fotoRingPlugin;
     if (!plugin) {
       plugin = new FotoRingEvilPlugin(mat, this.time);
-      (mat as any)._v7FotoRingPlugin = plugin;
+      (mat as any)._fotoRingPlugin = plugin;
     }
     const setEvil = (v: number) => {
       plugin.evil = sat(v);
@@ -2954,11 +2954,11 @@ export class V7FX {
     return {
       uniforms: uni,
       patch: <T extends Material>(mat: T): T => {
-        if ((mat as any)._v7EvilTintPlugin || mat.metadata?.v7evil) return mat;
+        if ((mat as any)._evilTintPlugin || mat.metadata?.evilTint) return mat;
         const plugin = new EvilTintMaterialPlugin(mat, uni);
-        (mat as any)._v7EvilTintPlugin = plugin;
-        mat.metadata = Object.assign(mat.metadata || {}, { v7evil: true });
-        (mat as any).userData = Object.assign((mat as any).userData || {}, { v7evil: true });
+        (mat as any)._evilTintPlugin = plugin;
+        mat.metadata = Object.assign(mat.metadata || {}, { evilTint: true });
+        (mat as any).userData = Object.assign((mat as any).userData || {}, { evilTint: true });
         return mat;
       },
       setWave: (oxW, ozRef, waveK, antiGain, phase, sweepX, sweepZ, wFig8, wEcl) => {
@@ -3036,10 +3036,10 @@ export class V7FX {
   // =============================================================== Small helpers
   rim<T extends Material>(mat: T, color: number | Color3 = 0xe8f0ff, power = 2.0, strength = 0.9): T {
     const col = color instanceof Color3 ? color.clone() : hexToColor3(color);
-    let plugin: RimMaterialPlugin = (mat as any)._v7RimPlugin;
+    let plugin: RimMaterialPlugin = (mat as any)._rimPlugin;
     if (!plugin) {
       plugin = new RimMaterialPlugin(mat, { color: col, power, strength });
-      (mat as any)._v7RimPlugin = plugin;
+      (mat as any)._rimPlugin = plugin;
     } else {
       plugin.rimColor.copyFrom(col);
       plugin.rimPower = power;
@@ -3060,23 +3060,23 @@ export class V7FX {
       const mat = m.material;
       if (!mat) continue;
       if (mat instanceof PBRMaterial) {
-        if (!m.metadata?.v7base) {
-          const cloned = mat.clone(mat.name + '_v7glow');
+        if (!m.metadata?.baseGlow) {
+          const cloned = mat.clone(mat.name + '_fxGlow');
           m.material = cloned;
-          m.metadata = Object.assign(m.metadata || {}, { v7base: cloned.emissiveIntensity || 1 });
+          m.metadata = Object.assign(m.metadata || {}, { baseGlow: cloned.emissiveIntensity || 1 });
         }
         const pm = m.material as PBRMaterial;
         if (color !== undefined) {
           pm.emissiveColor = color instanceof Color3 ? color.clone() : hexToColor3(color);
         }
-        pm.emissiveIntensity = (m.metadata.v7base as number) * k;
+        pm.emissiveIntensity = (m.metadata.baseGlow as number) * k;
       } else if (mat instanceof StandardMaterial) {
-        if (!m.metadata?.v7baseCol) {
-          const cloned = mat.clone(mat.name + '_v7glow');
+        if (!m.metadata?.baseCol) {
+          const cloned = mat.clone(mat.name + '_fxGlow');
           m.material = cloned;
           m.metadata = Object.assign(m.metadata || {}, {
-            v7base: 1,
-            v7baseCol: cloned.emissiveColor.clone(),
+            baseGlow: 1,
+            baseCol: cloned.emissiveColor.clone(),
           });
         }
         const sm = m.material as StandardMaterial;
@@ -3085,8 +3085,8 @@ export class V7FX {
             ? color instanceof Color3
               ? color.clone()
               : hexToColor3(color)
-            : (m.metadata.v7baseCol as Color3);
-        if (color !== undefined) m.metadata.v7baseCol = baseCol.clone();
+            : (m.metadata.baseCol as Color3);
+        if (color !== undefined) m.metadata.baseCol = baseCol.clone();
         baseCol.scaleToRef(k, sm.emissiveColor);
       }
     }
@@ -3167,7 +3167,7 @@ export class V7FX {
     const mesh = meshes[0];
     if (!mesh || !mesh.material) return { set() {} };
 
-    const cloned = mesh.material.clone(mesh.material.name + '_v7louvre');
+    const cloned = mesh.material.clone(mesh.material.name + '_louvre');
     mesh.material = cloned;
     const plugin = new LouvreSlatPlugin(cloned, this.time);
     mesh.alwaysSelectAsActiveMesh = true;
@@ -3327,9 +3327,9 @@ export class V7FX {
     const uPx = { value: this.low ? 70 : 90 };
 
     const smMat = new ShaderMaterial(
-      'v7_blacktwin_smoke_mat',
+      'blacktwin_smoke_mat',
       this.scene,
-      { vertex: 'v7BlackTwinSmoke', fragment: 'v7BlackTwinSmoke' },
+      { vertex: 'BlackTwinSmoke', fragment: 'BlackTwinSmoke' },
       {
         attributes: ['position', 'aS'],
         uniforms: ['worldView', 'projection', 'uTime', 'uV', 'uR', 'uPx', 'uInkCol'],

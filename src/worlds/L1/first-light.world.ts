@@ -52,7 +52,7 @@ import { createL1GlowFx, GLOW_PARAMS } from './glowfx.js';
 export { GLOW_PARAMS };
 
 // Brook + Sluice ditch (local). Water surfaces sit on the terrain beds; collision is LD's water colBoxes, never a mesh.
-// v7.1.2 (design/levels 729c9c4, ART-L1.md "Water"): the brook ribbon is centred on its box (z 37.0), the ditch spans the whole lane.
+// (design/levels 729c9c4, ART-L1.md "Water"): the brook ribbon is centred on its box (z 37.0), the ditch spans the whole lane.
 export const L1_WATERS = [
   { id: 'brook', x: 0, y: 0.38, z: 37.0, w: 20.0, d: 2.2 },
   { id: 'sluice', x: 0, y: 2.36, z: 190.0, w: 29.6, d: 2.1 },
@@ -469,14 +469,14 @@ function polishL1Lamps(K: EngineKit, w: WorldInstance, quality: string): void {
   }
 }
 
-// v7.1.3 (design/levels 5a5fa01, ART-L1.md "Drift hedge"): move stale driftHedgeW onto the south-bank plateau
+// (design/levels 5a5fa01, ART-L1.md "Drift hedge"): move stale driftHedgeW onto the south-bank plateau
 // so the existing merged fx.umbralBand (veil 1.5, motes, violet-white rim — same path as hedgeS/hedgeN) draws the
 // new 6 x 5 m box and the leftover north-bank slab by the Sluice Bell goes away. 0 extra draw calls. Idempotent.
-export const DRIFT_HEDGE_V713 = Object.freeze({ x: -8.0, z: 180.5, w: 6.0, d: 5.0 });
+export const DRIFT_HEDGE_ART = Object.freeze({ x: -8.0, z: 180.5, w: 6.0, d: 5.0 });
 
-// v7.1.4 (design/levels af78c98, ART-L1.md): inject act3RidgeGate so the merged umbralBand can draw it
+// (design/levels af78c98, ART-L1.md): inject act3RidgeGate so the merged umbralBand can draw it
 // even if w.def still has a stale zone list. Idempotent. Also syncs driftCloudFront mech (veil already follows len).
-export function applyL1ArtV714(zones: any[]): any[] {
+export function applyL1ArtPass(zones: any[]): any[] {
   // Umbral walls removed from Level 1 — return empty list when no zones are defined
   return Array.isArray(zones) ? zones.slice() : [];
 }
@@ -491,7 +491,7 @@ export function buildWorld(K: EngineKit, w: WorldInstance, B?: { OX?: number; OZ
   const OZ = B?.OZ ?? spec?.origin?.[1] ?? w.def?.origin?.[1] ?? 0;
 
   // Keep w.def.zones clean (umbral walls removed)
-  if (w.def && w.def.zones) w.def.zones = applyL1ArtV714(w.def.zones);
+  if (w.def && w.def.zones) w.def.zones = applyL1ArtPass(w.def.zones);
 
   // 1) Exact heightfield + bounds + metadata from L1.json (or legacy grid fallback)
   let builtData: any;
@@ -523,8 +523,8 @@ export function buildWorld(K: EngineKit, w: WorldInstance, B?: { OX?: number; OZ
   const groundTex = loadGroundTextures(scene, texBase, quality);
   const groundMat = makeGroundMaterial(scene, groundTex, L1_BIOME, quality);
 
-  // CRITICAL: pass every terrain material to K.v7EvilTint.patch() so evil-sun tint works on terrain
-  if (K.v7EvilTint) K.v7EvilTint.patch(groundMat);
+  // CRITICAL: pass every terrain material to K.evilTint.patch() so evil-sun tint works on terrain
+  if (K.evilTint) K.evilTint.patch(groundMat);
 
   // 3) Build exact heightfield mesh (no y offset, exact L1.json heights, not a collider) + far skirt ring
   const builtTerrain = buildTerrainMesh(scene, terrain, {
@@ -794,7 +794,7 @@ export function buildWorld(K: EngineKit, w: WorldInstance, B?: { OX?: number; OZ
   };
 
   // 7b) Modelled props: movers.ts mazeWalls calls w.artWallGeo per wall segment (fences, logs, steps, shade walls);
-  //     gates / clouds / latch are swapped once attachV7 has built them (first tick). Colliders are untouched.
+  //     gates / clouds / latch are swapped once attachMechanics has built them (first tick). Colliders are untouched.
   const wallHook = makeWallHook(K, w, quality);
   w.artWallGeo = wallHook;
   const wallExtras = makeWallExtras(K, w, quality, {
@@ -822,7 +822,7 @@ export function buildWorld(K: EngineKit, w: WorldInstance, B?: { OX?: number; OZ
   };
 
   function syncSkyExtras(skyCtx: any) {
-    if (!propsUpgraded && w.v7 && w.v7.movers) propsUpgraded = upgradeL1Props(K, w, quality);
+    if (!propsUpgraded && w.mechanics && w.mechanics.movers) propsUpgraded = upgradeL1Props(K, w, quality);
     if (skyCtx.counterSun) setNodeVisible(skyCtx.counterSun.object, false);
   }
 
@@ -854,9 +854,9 @@ export function buildWorld(K: EngineKit, w: WorldInstance, B?: { OX?: number; OZ
       };
     },
 
-    // Called per frame from levels-v7 tick(w, K, dt, t)
+    // Called per frame from levels-shared tick(w, K, dt, t)
     tick(dt: number, t: number) {
-      if (!propsUpgraded && w.v7 && w.v7.movers) propsUpgraded = upgradeL1Props(K, w, quality);
+      if (!propsUpgraded && w.mechanics && w.mechanics.movers) propsUpgraded = upgradeL1Props(K, w, quality);
       polishL1Lamps(K, w, quality);
       for (const l of w.lamps || []) {
         if (l.light && l._l1BaseIntensity != null) {
@@ -897,7 +897,7 @@ export function buildWorld(K: EngineKit, w: WorldInstance, B?: { OX?: number; OZ
           sun: skyCtx.sun || K.sunLight,
           skyline,
           counterSun: skyCtx.counterSun,
-          antiSun: w.v7 ? w.v7.antiSun : null,
+          antiSun: w.mechanics ? w.mechanics.antiSun : null,
           camera: K.camera,
           sunDir: K.sunDir,
           _csDir: actCtx._csDir,

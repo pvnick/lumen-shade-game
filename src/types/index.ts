@@ -23,7 +23,7 @@ import type {
 export type QualityTier = 'high' | 'mobile' | 'low';
 export type RawQualityTier = QualityTier;
 export type LightStatus = 'sun' | 'dapple' | 'shade' | 'lamp';
-export type V7LightStatus = LightStatus | 'antiShade' | 'burning' | 'umbral';
+export type MechLightStatus = LightStatus | 'antiShade' | 'burning' | 'umbral';
 export type GameState = 'start' | 'play' | 'paused' | 'dead' | 'levelwon' | 'won';
 
 export type Vec2Tuple = [number, number];
@@ -200,7 +200,7 @@ export interface SundialEvent {
   f?: number;
   text?: string;
   go?: boolean;
-  v7Audio?: any;
+  levelAudio?: any;
   when?: any;
   fx?: any;
   onTrigger?: any;
@@ -294,7 +294,7 @@ export interface WorldInstance {
   floorSurface?: string;
   inGoalGlow?: (p: Vector3) => boolean;
   surfaceAt?: (x: number, y: number, z: number) => string | null;
-  v7?: any;
+  mechanics?: any;
   sandbox?: any;
   _groundedWorld?: any;
   _umbralWalls?: any[];
@@ -371,8 +371,8 @@ export interface EngineKit {
   readonly quality: 'high' | 'low';
   readonly rawQuality: QualityTier;
   readonly lib: any;
-  readonly v7fx: any;
-  readonly v7EvilTint: any;
+  readonly fxKit: any;
+  readonly evilTint: any;
 
   sunDir: Vector3;
   setSunAt: (t: number) => void;
@@ -385,7 +385,7 @@ export interface EngineKit {
   normalAt: (x: number, z: number) => { x: number; y: number; z: number };
   findGround: (x: number, z: number, maxY: number) => number;
   createTerrain: any;
-  v7: { mazeWalls: any; evalMotion: any };
+  mechanics: { mazeWalls: any; evalMotion: any };
   prompts: any;
   flashHint: (text: string, sec?: number) => void;
   sfx: any;
