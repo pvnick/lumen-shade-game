@@ -97,7 +97,7 @@ export interface EvilTintUniforms {
   uEvilSoft: { value: number };
   uWaveMeta: { value: Vector4 };   // (OX, OZ + 130, waveK, antiGain)
   uWaveParams: { value: Vector4 }; // (phase, sweepX, sweepZ, wFig8)
-  uWaveExtra: { value: Vector4 };  // (wEcl, 1/cells (field texel uv), dewFlag, villageFlag: 0=L1, 1+shV=L2)
+  uWaveExtra: { value: Vector4 };  // (wEcl, 1/cells (field texel uv), dewFlag, 0)
   uShadeLamps: { value: Vector4[] };
 }
 
@@ -125,8 +125,7 @@ export interface EvilTintHandle {
     sweepX: number,
     sweepZ: number,
     wFig8: number,
-    wEcl: number,
-    villageK?: number
+    wEcl: number
   ) => void;
   setLamps: (lamps: { pos: { x: number; z: number }; r?: number }[], px: number, pz: number) => void;
 }
@@ -893,9 +892,7 @@ export class EvilTintMaterialPlugin extends MaterialPluginBase {
             v7lg = min(v7lg, v7LampGapOne(vV7w.xz, uShadeLamp5));
             v7lg = min(v7lg, v7LampGapOne(vV7w.xz, uShadeLamp6));
             v7lg = min(v7lg, v7LampGapOne(vV7w.xz, uShadeLamp7));
-            float v7village = step(0.5, uWaveExtra.w);
-            float v7vAntiFloor = clamp(uWaveExtra.w - 1.0, 0.0, 1.0) * v7village;
-            float v7lampClear = mix(smoothstep(-0.12, 0.72, v7lg), smoothstep(0.06, 0.78, v7lg), v7village);
+            float v7lampClear = smoothstep(-0.12, 0.72, v7lg);
 
             if (uWaveMeta.w > 0.001) {
               // === UNIFIED 60 FPS DUAL-SUN GROUND SHADE & CREEPING ANTI-SUN WAVE ===
@@ -932,22 +929,14 @@ export class EvilTintMaterialPlugin extends MaterialPluginBase {
                 + texture2D(uEvilTex, clamp(v7fc + vec2(-v7tx, v7tx), 0.0, 1.0)) * 0.17
                 + texture2D(uEvilTex, clamp(v7fc + vec2(v7tx, v7tx), 0.0, 1.0)) * 0.17) * v7inBox;
               float v7objShade = v7f.r * v7lampClear;
-              // Golden Dew readability tell (Level 1 only; disabled on Level 2 village where cool violet-slate shadows rule).
-              float v7dew = clamp(uWaveExtra.z, 0.0, 1.0) * (1.0 - v7village);
+              float v7dew = clamp(uWaveExtra.z, 0.0, 1.0);
               float v7soonShade = v7f.g * v7lampClear;
               float v7cloudOnly = v7f.b * v7lampClear;
 
               // 1) Smooth gliding cloud shadows across the valley floor (frustum-free, 100% locked to moving clouds & physics!)
               if (v7cloudOnly > 0.015) {
-                if (v7village > 0.5) {
-                  float v7cK = smoothstep(0.04, 0.54, v7cloudOnly);
-                  float v7cLum = dot(${colorVar}, vec3(0.30, 0.59, 0.11));
-                  vec3 v7cloudTint = mix(${colorVar} * vec3(0.35, 0.29, 0.56), vec3(v7cLum) * vec3(0.37, 0.31, 0.59), 0.62) + vec3(0.026, 0.018, 0.058);
-                  ${colorVar} = mix(${colorVar}, v7cloudTint, clamp(v7cK * 0.88, 0.0, 0.88));
-                } else {
-                  vec3 v7cloudTint = ${colorVar} * vec3(0.24, 0.27, 0.40);
-                  ${colorVar} = mix(${colorVar}, v7cloudTint, clamp(v7cloudOnly * 0.82, 0.0, 0.82));
-                }
+                vec3 v7cloudTint = ${colorVar} * vec3(0.24, 0.27, 0.40);
+                ${colorVar} = mix(${colorVar}, v7cloudTint, clamp(v7cloudOnly * 0.82, 0.0, 0.82));
               }
 
               // 1b) Subtle cool ambient-shade reinforcement inside analytical object shadows (grounds non-mesh occluders
@@ -983,20 +972,7 @@ export class EvilTintMaterialPlugin extends MaterialPluginBase {
               }
 
               // 3) Creeping purple Anti-Sun twilight wave + luminous amethyst leading edge so you watch it roll across the valley!
-              if (v7village > 0.5) {
-                float v7vAnti = max(smoothstep(0.02, 0.34, v7anti), v7vAntiFloor * v7lampClear);
-                if (v7vAnti > 0.01) {
-                  float v7glum = dot(${colorVar}, vec3(0.30, 0.59, 0.11));
-                  vec3 v7vTw = mix(${colorVar} * vec3(0.52, 0.40, 0.80), vec3(v7glum) * vec3(0.54, 0.42, 0.78), 0.70) + vec3(0.075, 0.052, 0.112);
-                  ${colorVar} = mix(${colorVar}, v7vTw, clamp(v7vAnti * 0.84, 0.0, 0.84));
-                }
-                if (v7anti > 0.01) {
-                  float v7front = smoothstep(0.02, 0.32, v7anti) * (1.0 - smoothstep(0.34, 0.82, v7anti));
-                  float v7wisp = 0.68 + 0.32 * sin(v7s * 0.85 - uEvilTime * 3.6 + v7n2 * 4.5);
-                  vec3 v7frontCol = vec3(0.68, 0.34, 1.05);
-                  ${colorVar} = mix(${colorVar}, v7frontCol, clamp(v7front * v7wisp * 0.38, 0.0, 0.38));
-                }
-              } else if (v7anti > 0.01) {
+              if (v7anti > 0.01) {
                 float v7front = smoothstep(0.02, 0.32, v7anti) * (1.0 - smoothstep(0.34, 0.82, v7anti));
                 float v7wisp = 0.68 + 0.32 * sin(v7s * 0.85 - uEvilTime * 3.6 + v7n2 * 4.5);
                 vec3 v7twilight = ${colorVar} * vec3(0.56, 0.38, 0.80) + vec3(0.055, 0.014, 0.105);
@@ -1012,7 +988,7 @@ export class EvilTintMaterialPlugin extends MaterialPluginBase {
                 float v7cB = v7Noise2(vV7w.xz * 2.45 - vec2(uEvilTime * 0.68, uEvilTime * 0.36) + vec2(v7cA * 1.7));
                 float v7crack = smoothstep(0.38, 0.68, v7cB) * (0.76 + 0.24 * sin(uEvilTime * 5.8 + v7cA * 9.0));
                 float v7bRim = smoothstep(0.06, 0.36, v7burn) * (1.0 - smoothstep(0.45, 0.90, v7burn));
-                vec3 v7darkCore = mix(vec3(0.06, 0.02, 0.11), vec3(0.24, 0.18, 0.34), v7village);
+                vec3 v7darkCore = vec3(0.06, 0.02, 0.11);
                 vec3 v7sear = mix(vec3(0.95, 0.14, 0.48), vec3(1.55, 0.28, 0.22), v7crack);
                 ${colorVar} = mix(${colorVar}, v7darkCore, clamp(v7burn * 0.65, 0.0, 0.68));
                 ${colorVar} = mix(${colorVar}, v7sear, clamp((v7crack * 0.72 + v7bRim * 0.62) * v7burn, 0.0, 0.86));
@@ -2985,10 +2961,10 @@ export class V7FX {
         (mat as any).userData = Object.assign((mat as any).userData || {}, { v7evil: true });
         return mat;
       },
-      setWave: (oxW, ozRef, waveK, antiGain, phase, sweepX, sweepZ, wFig8, wEcl, villageK = 0) => {
+      setWave: (oxW, ozRef, waveK, antiGain, phase, sweepX, sweepZ, wFig8, wEcl) => {
         uni.uWaveMeta.value.set(oxW, ozRef, waveK, antiGain);
         uni.uWaveParams.value.set(phase, sweepX, sweepZ, wFig8);
-        uni.uWaveExtra.value.set(wEcl, 1 / N, activeAtmoPreset().id === 'dew' ? 1 : 0, villageK);
+        uni.uWaveExtra.value.set(wEcl, 1 / N, activeAtmoPreset().id === 'dew' ? 1 : 0, 0);
       },
       setLamps: (lamps, px, pz) => {
         const sorted = (lamps || [])

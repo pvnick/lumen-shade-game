@@ -29,7 +29,7 @@ export interface FotoController {
   rimPlugin: RimMaterialPlugin | null;
   groups: Record<string, AnimationGroup>;
   clips: string[];
-  play: (name: string, fade?: number, timeScale?: number) => void;
+  play: (name: string, fade?: number, timeScale?: number, opts?: { restart?: boolean }) => void;
   readonly current: string | null;
   setLuminescence: (m: number, flicker?: number) => void;
   update: (dt: number) => void;
@@ -131,16 +131,16 @@ export async function loadFoto(
     rimPlugin,
     groups,
     clips,
-    play(name: string, fade = 0.2, timeScale = 1) {
+    play(name: string, fade = 0.2, timeScale = 1, opts?: { restart?: boolean }) {
       const next = groups[name];
       if (!next) return;
       next.speedRatio = timeScale;
-      if (currentName === name) return;
+      if (currentName === name && next.isPlaying && !opts?.restart) return;
       // Babylon's built-in blending: the new clip fades in from the current pose over fade seconds
       for (const k of clips) if (groups[k].isPlaying) groups[k].stop();
       fadeSec = fade > 1e-4 ? fade : 0;
       next.enableBlending = fadeSec > 0;
-      next.blendingSpeed = fadeSec > 0 ? 1 / (60 * fadeSec) : 1;
+      next.blendingSpeed = fadeSec > 0 ? clamp(1 / (60 * fadeSec), 0.01, 0.5) : 1;
       next.start(!ONCE.has(name), timeScale);
       currentName = name;
     },

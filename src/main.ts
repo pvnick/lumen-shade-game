@@ -284,7 +284,7 @@ function useArrays(w: WorldInstance): void {
   activeTerrain = w.terrain || null;
 }
 
-setLampZoneSource(() => lamps, () => TUNE.lampSafeRadiusMul * (W.def?.id === 'village' ? 1.12 : 1));
+setLampZoneSource(() => lamps, () => TUNE.lampSafeRadiusMul);
 
 // Lighting & Physics engines
 const lighting = createLightingEngine(
@@ -543,6 +543,7 @@ loadFoto(scene, FOTO_SRC, {
     foto = f;
     f.root.parent = player;
     primRoot.setEnabled(false);
+    f.play('idle', 0, 1);
   })
   .catch((err) => console.warn('Lumen: Foto model failed to load, using simple Foto', err && err.message));
 
@@ -2958,14 +2959,9 @@ function animateFoto(dt: number, spd: number): void {
   else if (spd < 7) { clip = 'run'; ts = clamp(spd / 5.6, 0.6, 1.3); }
   else { clip = 'sprint'; ts = clamp(spd / 9, 0.8, 1.3); }
 
-  if (P.jumps > lastJumps && P.jumps === 2 && foto.groups.jump) {
-    // Double jump: restart the jump clip from frame 0 with no blend (a hard restart, as before)
-    foto.groups.jump.stop();
-    foto.groups.jump.enableBlending = false;
-    foto.groups.jump.start(false, 1);
-  }
+  const restartJump = P.jumps > lastJumps && P.jumps === 2 && clip === 'jump';
   lastJumps = P.jumps;
-  foto.play(clip, clip === 'death' ? 0.12 : 0.18, ts);
+  foto.play(clip, restartJump ? 0 : (clip === 'death' ? 0.12 : 0.18), restartJump ? 1 : ts, restartJump ? { restart: true } : undefined);
   foto.update(dt);
 }
 
@@ -3025,9 +3021,7 @@ function animate(dt: number): void {
   }
 
   pLight.intensity = (0.15 + 5 * mg) * flick;
-  // Phase A: the village's StandardMaterials attenuate point lights linearly to range, so Foto's 8 m light flooded his own
-  // shadow and the ground around him. The village keeps it tight; Level 1 (PBR, inverse-square) keeps 8 m.
-  pLight.range = W.def?.id === 'village' ? 3.2 : 8;
+  pLight.range = 8;
   halo.mat.alpha = (0.03 + 0.45 * mg) * flick * (foto ? 0.55 : 1);
   const hs = 1.2 + 1.4 * mg;
   halo.mesh.scaling.set(hs, hs, hs);
@@ -3110,7 +3104,6 @@ function animate(dt: number): void {
       }
     }
     l.light.intensity = 16 + Math.sin(animT * 7 + l.pos.x) * 1.5;
-    if (W.def?.id === 'village') l.light.range = 8; // Phase A: linear Standard falloff at 14 m washed out every shadow near a lamp
   }
 
   if (lampBeaconT > 0) {
@@ -3171,8 +3164,6 @@ function syncGroundShadeField(forceUpload = false): void {
   const isBin = !!(W.def && W.def.suns && W.def.suns.binary);
   if (!isBin) return;
 
-  const isVillage = W.def?.id === 'village';
-  const villageFlag = isVillage ? 1 + clamp((scene as any)._villageAntiCurve || 0, 0, 1) : 0;
   const pose = W.v7.binaryPose;
   const parked = !!(W.v7.antiSun && W.v7.antiSun.parked);
   const isDay = clockT < DAY;
@@ -3189,11 +3180,10 @@ function syncGroundShadeField(forceUpload = false): void {
       pose.sweepDir[0],
       pose.sweepDir[1],
       pose.wFig8,
-      pose.wEcl,
-      villageFlag
+      pose.wEcl
     );
   } else {
-    v7EvilTint.setWave(ox, oz + 130, 0, 0, 0, -1, 0, 0, 0, villageFlag);
+    v7EvilTint.setWave(ox, oz + 130, 0, 0, 0, -1, 0, 0, 0);
   }
   v7EvilTint.setLamps(lamps, P.pos.x, P.pos.z);
 
@@ -3228,7 +3218,6 @@ function syncGroundShadeField(forceUpload = false): void {
 
   // Project live + future (+2.0 s) cloud shadow discs directly from moving clouds so cloud shadows
   // glide across the valley floor with exact per-elevation projection & 2-second motion previews!
-  // Level 2 village also projects its box-shaped moving clouds (millSailA/B, audioKind='cloud') analytically.
   _fieldCloudsNow.length = 0;
   _fieldCloudsSoon.length = 0;
   const ctxM = { day: DAY, night: NIGHT, cycle: CYCLE };
@@ -3241,27 +3230,6 @@ function syncGroundShadeField(forceUpload = false): void {
       _fieldCloudsNow.push({ mx: m.world[0], my: m.world[1] ?? 28, mz: m.world[2], r });
       const fPose = evalMotion(m.motion, clockT + 2.0, W.sw, ctxM);
       _fieldCloudsSoon.push({ mx: ox + fPose.p[0], my: fPose.p[1], mz: oz + fPose.p[2], r });
-    } else if (isVillage && m.kind === 'wall' && m.audioKind === 'cloud' && m.footprint === 'box') {
-      const my = (m.world[1] ?? 6.5) + (m.h ?? 0.4) * 0.5;
-      const hw = m.hw ?? 4.5;
-      const hd = m.hd ?? 1.6;
-      const c = m.curC ?? 1;
-      const s = m.curS ?? 0;
-      _fieldCloudsNow.push({ mx: m.world[0], my, mz: m.world[2], r: 0, box: true, hw, hd, c, s });
-      const lead = (m.telegraph && typeof m.telegraph === 'object' ? m.telegraph.lead : null) ?? 1.2;
-      const fPose = evalMotion(m.motion, clockT + lead, W.sw, ctxM);
-      const fYaw = (m.target?.yaw ?? 0) + (fPose.yaw ?? 0);
-      _fieldCloudsSoon.push({
-        mx: ox + fPose.p[0],
-        my: fPose.p[1] + (m.h ?? 0.4) * 0.5,
-        mz: oz + fPose.p[2],
-        r: 0,
-        box: true,
-        hw,
-        hd,
-        c: Math.cos(fYaw),
-        s: Math.sin(fYaw),
-      });
     }
   }
 
@@ -3272,7 +3240,6 @@ function syncGroundShadeField(forceUpload = false): void {
   _gsUpK = smooth(0.04, 0.14, sunDir.y);
   _gsShDx = shDx;
   _gsShDz = shDz;
-  _gsIsVillage = isVillage;
   v7EvilTint.updateField(px, pz, sampleGroundShadeCell);
 }
 
@@ -3286,7 +3253,6 @@ let _gsPy = 0;
 let _gsUpK = 0;
 let _gsShDx = 0;
 let _gsShDz = 0;
-let _gsIsVillage = false;
 function sampleCloudList(
   list: typeof _fieldCloudsNow,
   wx: number,
@@ -3313,9 +3279,8 @@ function sampleCloudList(
       }
     } else {
       const d = Math.sqrt(ax * ax + az * az);
-      const rEdge = _gsIsVillage ? c.r * 1.04 : c.r;
-      if (d < rEdge) {
-        const s = 1 - smooth(c.r * (_gsIsVillage ? 0.68 : 0.56), rEdge, d);
+      if (d < c.r) {
+        const s = 1 - smooth(c.r * 0.56, c.r, d);
         if (s > best) best = s;
       }
     }
@@ -4250,13 +4215,6 @@ if (titleIdle && state === 'start' && !isIntroPlaying()) {
       if (state === 'start' && !isIntroPlaying() && !introPrep.promise && wantsFirstRunIntro()) void prepareLevelBehindIntro(V7_LEVEL ?? firstUnsolved(), true);
     }, +(params.get('titleprepdelay') ?? 1200) || 0);
   }
-} else if (state === 'start' && !CAPTURE && !FAST && !NORENDER && V7_LEVEL != null && LEVELS[V7_LEVEL]?.id === 'village' && params.get('titleprep') !== '0') {
-  // Level 2 Village only: pre-build & GPU-warm behind the title screen even when the first-run intro is skipped,
-  // eliminating post-Play spawn hitches (Sentinel Cycle 2). Level 1 is untouched.
-  titlePrepTimer = window.setTimeout(() => {
-    titlePrepTimer = 0;
-    if (state === 'start' && !isIntroPlaying() && !introPrep.promise) void prepareLevelBehindIntro(V7_LEVEL, true);
-  }, 120);
 }
 
 if (CAPTURE || FAST) loop();
