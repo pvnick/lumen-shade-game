@@ -795,18 +795,13 @@ export function createVillageEscort(
 
   // Shared materials (zero procedural canvas textures, zero custom shaders)
   const stoneMat = K.M(0x7e7d76, { roughness: 0.9, metalness: 0.04 });
-  stoneMat.maxSimultaneousLights = 8;
   const darkStoneMat = K.M(0x4b4e58, { roughness: 0.88, metalness: 0.08 });
-  darkStoneMat.maxSimultaneousLights = 8;
   const cobbleMat = K.M(0x8d887e, { roughness: 0.92, metalness: 0.02 });
   cobbleMat.zOffset = -1;
-  cobbleMat.maxSimultaneousLights = 8;
   const courtyardFlagMat = K.M(0x9a9386, { roughness: 0.9, metalness: 0.03 });
   courtyardFlagMat.zOffset = -1;
-  courtyardFlagMat.maxSimultaneousLights = 8;
   const rampStoneMat = K.M(0xa89f90, { roughness: 0.88, metalness: 0.03 });
   rampStoneMat.zOffset = -1;
-  rampStoneMat.maxSimultaneousLights = 8;
   const bronzeMat = K.M(0x9e8048, { roughness: 0.42, metalness: 0.66 });
   const cradleBrassMat = K.M(0xc49a45, {
     roughness: 0.34,
@@ -844,7 +839,6 @@ export function createVillageEscort(
     let m = plasterCache.get(hex);
     if (!m) {
       m = K.M(hex, { roughness: 0.92, metalness: 0.02 });
-      m.maxSimultaneousLights = 8;
       plasterCache.set(hex, m);
     }
     return m;
@@ -928,6 +922,7 @@ export function createVillageEscort(
 
   /** Thin emissive beam line between two world points (only enabled when source is active). */
   function makeBeamLine(name: string, hex = 0xffd460): {
+    mesh: Mesh;
     setEndpoints: (active: boolean, ax: number, ay: number, az: number, bx: number, by: number, bz: number) => void;
   } {
     const mat = makeEmissiveMat(name + '_mat', hex, 0.72, true);
@@ -936,6 +931,7 @@ export function createVillageEscort(
     mesh.parent = group;
     mesh.setEnabled(false);
     return {
+      mesh,
       setEndpoints(active, ax, ay, az, bx, by, bz) {
         const dx = bx - ax;
         const dy = by - ay;
@@ -956,6 +952,22 @@ export function createVillageEscort(
 
   const ownedLights: PointLight[] = [];
 
+  // Disable dynamic PointLights on LP1..LP7, Entry Gate Lamp, and owned post lights (emissive ground halos + billboards provide the warm pools).
+  // Keep enabled: hemi, sun, moon, fotoLight, Light Shrine lamp light, ShrineSanctuaryPointLight, ShrineEntranceFillLight.
+  function disablePostLampLights(): void {
+    for (const lamp of w.lamps || []) {
+      const lx = lamp.pos.x - OX;
+      const lz = lamp.pos.z - OZ;
+      if (Math.hypot(lx - SHRINE_POS[0], lz - SHRINE_POS[1]) < 1.5) continue;
+      if (lamp.light instanceof PointLight) {
+        lamp.light.setEnabled(false);
+      }
+    }
+    for (const pt of ownedLights) {
+      pt.setEnabled(false);
+    }
+  }
+
   // Upgrade level.json lamp radii (LP1..LP7 -> 4.6 m, Light Shrine -> 9.5 m) & warm golden pools
   for (const lamp of w.lamps || []) {
     const lx = lamp.pos.x - OX;
@@ -972,6 +984,7 @@ export function createVillageEscort(
             lamp.light.specular = warmCol.clone();
             lamp.light.intensity = 14;
             lamp.light.range = 13;
+            lamp.light.setEnabled(false);
           } else {
             const pt = new PointLight(`VillagePostLight_${lp.id}`, new Vector3(0.5, 2.35, 0), scene);
             pt.diffuse = warmCol.clone();
@@ -979,6 +992,7 @@ export function createVillageEscort(
             pt.intensity = 14;
             pt.range = 13;
             pt.parent = lamp.group;
+            pt.setEnabled(false);
             ownedLights.push(pt);
           }
           makeGroundHalo(`LampPool_${lp.id}`, lp.r, 0xffcf7a, lamp.group, 0.56, 0.18);
@@ -987,6 +1001,8 @@ export function createVillageEscort(
       }
     }
   }
+  disablePostLampLights();
+  let postLightsSynced = false;
 
   let lampsDirty = true;
   let lastLampSyncX = 1e9;
@@ -1559,12 +1575,12 @@ export function createVillageEscort(
         const mz = (z0 + z1) * 0.5;
         // Skip only the SW bridge abutment entrance and the NE quay entrance
         if (Math.hypot(mx - BRIDGE_START[0], mz - BRIDGE_START[1]) < 3.6) continue;
-        if (mx >= nqX0 - 0.6 && mx <= nqX1 + 0.6 && mz >= nqZ0 - 0.8 && mz <= nqZ1 + 0.8) continue;
+        if (mx >= nqX0 && mx <= nqX1 + 0.6 && mz >= nqZ0 - 0.8 && mz <= nqZ1 + 0.8) continue;
 
         const outX = mx + outNx * 1.4;
         const outZ = mz + outNz * 1.4;
         const rimY = Math.max(gAt(outX, outZ), 3.0);
-        const pieceLen = Math.hypot(x1 - x0, z1 - z0) + 0.55;
+        const pieceLen = Math.hypot(x1 - x0, z1 - z0) + 0.75;
         const yaw = Math.atan2(x1 - x0, z1 - z0);
 
         const wallBot = -5.8;
@@ -1729,28 +1745,25 @@ export function createVillageEscort(
   shrineGrp.parent = group;
   const shrineHalo = makeGroundHalo('ShrineSanctuaryHalo', SHRINE_SAFE_R, 0xffd268, shrineGrp, 0.44);
 
-  // Warm sanctuary materials (reusing K.M PBR + emissive glass; maxSimultaneousLights=8 for interior PointLights)
+  // Warm sanctuary materials (reusing K.M PBR + emissive glass)
   const shrineWallMat = K.M(0xeadcc2, {
     roughness: 0.84,
     metalness: 0.02,
     emissive: 0x6b4e24,
     emissiveIntensity: 0.2,
   });
-  shrineWallMat.maxSimultaneousLights = 8;
   const shrineFloorMat = K.M(0xc8b99e, {
     roughness: 0.82,
     metalness: 0.04,
     emissive: 0x5c4420,
     emissiveIntensity: 0.16,
   });
-  shrineFloorMat.maxSimultaneousLights = 8;
   const shrineTrimMat = K.M(0x9c8a72, {
     roughness: 0.85,
     metalness: 0.05,
     emissive: 0x3b2c16,
     emissiveIntensity: 0.08,
   });
-  shrineTrimMat.maxSimultaneousLights = 8;
   const shrineRoofMat = K.M(0x6b4532, { roughness: 0.84, metalness: 0.04 });
   const shrineWindowMat = makeEmissiveMat('ShrineWindowGlowMat', 0xffdb84);
   const shrineLanternGlowMat = makeEmissiveMat('ShrineInteriorLanternMat', 0xffe08a);
@@ -2476,6 +2489,7 @@ export function createVillageEscort(
     wz: number;
     beamY: number;
     yawAngles: readonly [number, number, number];
+    gimbal: TransformNode;
     setYaw: (yaw: number) => void;
     inter: Interactable;
   } {
@@ -2529,6 +2543,7 @@ export function createVillageEscort(
       wz,
       beamY: wy + 1.44,
       yawAngles,
+      gimbal,
       setYaw(yaw: number) {
         gimbal.rotation.y = yaw;
       },
@@ -3793,6 +3808,10 @@ export function createVillageEscort(
     _antiShade: number,
     _isDay: boolean
   ): void {
+    if (!postLightsSynced) {
+      postLightsSynced = true;
+      disablePostLampLights();
+    }
     const p = K.P.pos;
     const pFace = K.P.face || 0;
     const carried = lantern.host === 'carried';
@@ -4176,6 +4195,8 @@ export function createVillageEscort(
     }
 
     lampsDirty = true;
+    postLightsSynced = true;
+    disablePostLampLights();
     syncDynamicLamps();
   }
 
@@ -4196,27 +4217,32 @@ export function createVillageEscort(
     for (let i = 0; i < creatures.length; i++) {
       if (creatures[i].state === 'darkened') return DARKENED_HINT_TEXT;
     }
+    const L = K.ctl;
+    const isTouch = !!L?.touch;
+    const useInline = isTouch ? `(${L.act} ${L.use})` : `[${L?.use || 'F'}]`;
     const lx = p.x - OX;
     const lz = p.z - OZ;
     if (lz < -16) {
       return lantern.host === 'hook'
-        ? '[E] Pick up the Carryable Lantern in Lantern Court — creatures only follow while you carry it.'
+        ? isTouch
+          ? `${L.act} ${L.use}: pick up the Carryable Lantern in Lantern Court.`
+          : `[${L?.use || 'F'}] Pick up the Carryable Lantern in Lantern Court.`
         : 'Lead creatures along the lower loop to the Sunken Beacon Courtyard or the East Shade-Cart Trench.';
     }
     if (lz < 6) {
       if (lx < 0) {
         return beaconLit
           ? 'Reclamation Beacon lit! Bounce its beam through Prism 2 to lock the Light-Solid Bridge.'
-          : 'Beat 1: Park the lantern in the courtyard brazier [E], climb R2 to the rim, and aim Prism 1 at the Beacon.';
+          : `Beat 1: Park the lantern in the courtyard brazier ${useInline}, climb R2 to the rim, and aim Prism 1 at the Beacon.`;
       }
       return trenchShutterOpen
         ? 'Trench Shadow Shutter open! Gather LP3 & LP4 and head toward Upper Bell-Court.'
-        : 'Beat 2: Dock the lantern in the Shade-Cart cradle [E] and push it up the rail to trip the shutter.';
+        : `Beat 2: Dock the lantern in the Shade-Cart cradle ${useInline} and push it up the rail to trip the shutter.`;
     }
     if (lz < 26) {
       return shortcutShutterOpen
         ? 'Shortcut ramp R7 open! Gather all 13 companions and march up R5 to the Light Shrine.'
-        : 'Beat 4: Aim Prism 3 [E] into the Shortcut Shadow Shutter to open R7 back to the courtyard.';
+        : `Beat 4: Aim Prism 3 ${useInline} into the Shortcut Shadow Shutter to open R7 back to the courtyard.`;
     }
     return 'Lead all 13 companions into the Light Shrine beneath the Great Tree.';
   }
@@ -4326,6 +4352,44 @@ export function createVillageEscort(
       default:
         return false;
     }
+  }
+
+  // Freeze static escort meshes to cut per-frame world-matrix and picking overhead.
+  const dynamicRoots = new Set<object>([
+    lanGrp,
+    cartGrp,
+    trGateMesh,
+    trShadeSheet,
+    trSensorGem,
+    scGateMesh,
+    scSensorGem,
+    b1Flame,
+    b1Halo.mesh,
+    shrineHalo.mesh,
+    bridgeDeck,
+    bridgeCrystal,
+    beamBrazierToP1.mesh,
+    beamP1Out.mesh,
+    beamBeaconToP2.mesh,
+    beamP2Out.mesh,
+    beamP3Out.mesh,
+    prism1.gimbal,
+    prism2.gimbal,
+    prism3.gimbal,
+  ]);
+  for (let i = 0; i < creatures.length; i++) dynamicRoots.add(creatures[i].root);
+  for (let i = 0; i < smokePool.length; i++) dynamicRoots.add(smokePool[i].mesh);
+
+  const isDynamicNode = (m: any): boolean => {
+    for (let cur = m; cur && cur !== group; cur = cur.parent) {
+      if (dynamicRoots.has(cur)) return true;
+    }
+    return false;
+  };
+  for (const m of group.getChildMeshes(false)) {
+    if (isDynamicNode(m)) continue;
+    m.freezeWorldMatrix();
+    m.isPickable = false;
   }
 
   let disposed = false;

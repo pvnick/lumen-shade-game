@@ -94,7 +94,6 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
     const gTer = normalizeTerrain(VILLAGE_LEVEL_DEF.terrain, [OX, OZ]);
     const groundTex = loadGroundTextures(K.scene, 'assets/worlds/tex/', quality);
     const groundMat = makeGroundMaterial(K.scene, groundTex, L1_BIOME, quality);
-    groundMat.maxSimultaneousLights = 8;
     if (K.evilTint) K.evilTint.patch(groundMat);
     const builtTerrain = buildTerrainMesh(K.scene, gTer, {
       biome: L1_BIOME,
@@ -123,6 +122,10 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
 
     const escort = createVillageEscort(K, w, [OX, OZ], gAt);
     w.escort = escort;
+    w.canWin = () => {
+      const s = escort.getState();
+      return s.allAtShrine && s.rescuedCount === 13 && s.darkenedCount === 0;
+    };
     w.sandbox = escort;
 
     const navCtx = { OX, OZ, gAt, ter: physTerrain };

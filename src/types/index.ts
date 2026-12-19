@@ -293,6 +293,7 @@ export interface WorldInstance {
   killY: number;
   floorSurface?: string;
   inGoalGlow?: (p: Vector3) => boolean;
+  canWin?: () => boolean;
   surfaceAt?: (x: number, y: number, z: number) => string | null;
   mechanics?: any;
   sandbox?: any;

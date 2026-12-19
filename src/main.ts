@@ -3926,7 +3926,13 @@ function update(dt: number): void {
     }
 
     lampRestPressed = !!(lampNear && restTap && (waiting || resting));
-    if (W !== W0 && W.goal && Math.hypot(P.pos.x - W.goal.x, P.pos.z - W.goal.z) < W.goal.r && Math.abs(P.pos.y - W.goal.y) < 2.5) {
+    if (
+      W !== W0 &&
+      W.goal &&
+      (typeof W.canWin !== 'function' || W.canWin()) &&
+      Math.hypot(P.pos.x - W.goal.x, P.pos.z - W.goal.z) < W.goal.r &&
+      Math.abs(P.pos.y - W.goal.y) < 2.5
+    ) {
       levelDone();
     }
     playTime += effSimDt;
