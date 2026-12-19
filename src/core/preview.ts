@@ -30,31 +30,41 @@ export function exposedVariants(): Record<string, VariantSpec | null> {
 
 let active: { slot: string; spec: VariantSpec | null } = { slot: 'default', spec: null };
 
-function readRequested(): { slot: string; spec: VariantSpec | null } {
-  if (!__LUMEN_PREVIEW__ || typeof location === 'undefined') return { slot: 'default', spec: null };
+function readRequested(): { slot: string; spec: VariantSpec | null; mutateL1: boolean } {
+  if (!__LUMEN_PREVIEW__ || typeof location === 'undefined') return { slot: 'default', spec: null, mutateL1: false };
   const q = new URLSearchParams(location.search);
+  // Village sandbox (?level=village): recognize ?variant=a|b|c (and ?candidate=<id>) for the preview stamp
+  // without mutating Level 1's timing or drain rules.
+  if ((q.get('level') || '').toLowerCase() === 'village') {
+    const cand = (q.get('candidate') || '').trim().toLowerCase();
+    if (cand) return { slot: 'spec:' + cand, spec: null, mutateL1: false };
+    const v = (q.get('variant') || 'default').toLowerCase();
+    if (v === 'a' || v === 'b' || v === 'c') return { slot: v, spec: null, mutateL1: false };
+    return { slot: 'default', spec: null, mutateL1: false };
+  }
   // ?variantSpec=<url-encoded JSON> lets the offline solver gate test unexposed candidates.
   const raw = q.get('variantSpec');
   if (raw) {
     try {
       const spec = JSON.parse(raw) as VariantSpec;
-      if (spec && spec.overrides) return { slot: 'spec:' + (spec.id || 'custom'), spec };
+      if (spec && spec.overrides) return { slot: 'spec:' + (spec.id || 'custom'), spec, mutateL1: true };
     } catch {}
   }
   const v = (q.get('variant') || 'default').toLowerCase();
   if (v === 'a' || v === 'b' || v === 'c') {
     const spec = exposedVariants()[v];
-    if (spec) return { slot: v, spec };
+    if (spec) return { slot: v, spec, mutateL1: true };
     console.warn(`Lumen preview: ?variant=${v} has no solver-verified layout yet; using default.`);
   }
-  return { slot: 'default', spec: null };
+  return { slot: 'default', spec: null, mutateL1: false };
 }
 
 /** Apply the requested variant to the Level 1 definition in place (preview builds only). */
 export function applyLevelVariant(def: LevelDef | undefined): string {
   if (!__LUMEN_PREVIEW__ || !def) return 'default';
-  active = readRequested();
-  const o = active.spec?.overrides;
+  const req = readRequested();
+  active = { slot: req.slot, spec: req.spec };
+  const o = req.mutateL1 ? req.spec?.overrides : undefined;
   if (o) {
     const d = def as any;
     if (typeof o.day === 'number') d.day = o.day;
@@ -66,7 +76,9 @@ export function applyLevelVariant(def: LevelDef | undefined): string {
 }
 
 export function activeVariantId(): string {
-  return __LUMEN_PREVIEW__ ? active.slot : 'default';
+  if (!__LUMEN_PREVIEW__) return 'default';
+  if (active.slot !== 'default') return active.slot;
+  return readRequested().slot;
 }
 
 export function activeVariantSpec(): VariantSpec | null {

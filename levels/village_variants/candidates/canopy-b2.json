@@ -1,0 +1,719 @@
+{
+  "format": 1,
+  "id": "village",
+  "name": "The Hushed Village · Canopy B2",
+  "sub": "canopy-b2 · Pergola Canopy & Sun Seal",
+  "goalName": "Village Shrine",
+  "intro": "Draw back the pergola canopy, watch the drifting cloud, and hold the Sun Seal in clear light.",
+  "outro": "The Sun Seal blazes gold and unbars the gate.",
+  "origin": [
+    41000,
+    0
+  ],
+  "day": 160,
+  "night": 40,
+  "startF": 0.08,
+  "floorY": -12,
+  "killY": -10,
+  "theme": "first-light",
+  "switches": [
+    {
+      "sw": 0,
+      "name": "Pergola Canopy Cleat"
+    },
+    {
+      "sw": 1,
+      "name": "Courtyard Sun Seal (Exit Gate)"
+    }
+  ],
+  "terrain": {
+    "origin": [
+      -8,
+      0
+    ],
+    "size": [
+      16,
+      76
+    ],
+    "res": 2,
+    "nX": 9,
+    "nZ": 39,
+    "heights": "heights.json",
+    "surface": "grass",
+    "maxSlopeDeg": 50,
+    "stepHeight": 0.35,
+    "triangulation": "v00-v11",
+    "mesh": true,
+    "surfaces": [
+      {
+        "rect": [
+          -2.2,
+          4,
+          2.2,
+          62
+        ],
+        "surface": "stone"
+      },
+      {
+        "rect": [
+          -5.6,
+          27,
+          5.6,
+          39
+        ],
+        "surface": "stone"
+      }
+    ]
+  },
+  "bounds": {
+    "walkable": [
+      [
+        -8,
+        0
+      ],
+      [
+        8,
+        0
+      ],
+      [
+        8,
+        68
+      ],
+      [
+        -8,
+        68
+      ]
+    ],
+    "lips": 0.4
+  },
+  "startLamp": {
+    "x": 0,
+    "z": 4,
+    "kind": "post",
+    "name": "Entry Lamp",
+    "face": 0,
+    "offset": [
+      0,
+      1.2
+    ]
+  },
+  "lamps": [
+    {
+      "x": -4.6,
+      "z": 21,
+      "kind": "post",
+      "name": "Pergola Lamp"
+    },
+    {
+      "x": 0,
+      "z": 62,
+      "kind": "shrine",
+      "name": "Village Shrine",
+      "goal": true
+    }
+  ],
+  "goal": {
+    "x": 0,
+    "z": 62,
+    "r": 2.6
+  },
+  "colBoxes": [],
+  "groundBoxes": [],
+  "walls": [
+    {
+      "id": "pergola_post_sw",
+      "height": 4.45,
+      "thick": 0.45,
+      "color": 7295545,
+      "occlude": true,
+      "castShadow": true,
+      "segments": [
+        [
+          -5.2,
+          27.775,
+          -5.2,
+          28.225
+        ]
+      ]
+    },
+    {
+      "id": "pergola_post_se",
+      "height": 4.45,
+      "thick": 0.45,
+      "color": 7295545,
+      "occlude": true,
+      "castShadow": true,
+      "segments": [
+        [
+          5.2,
+          27.775,
+          5.2,
+          28.225
+        ]
+      ]
+    },
+    {
+      "id": "pergola_post_nw",
+      "height": 4.45,
+      "thick": 0.45,
+      "color": 7295545,
+      "occlude": true,
+      "castShadow": true,
+      "segments": [
+        [
+          -5.2,
+          37.775,
+          -5.2,
+          38.225
+        ]
+      ]
+    },
+    {
+      "id": "pergola_post_ne",
+      "height": 4.45,
+      "thick": 0.45,
+      "color": 7295545,
+      "occlude": true,
+      "castShadow": true,
+      "segments": [
+        [
+          5.2,
+          37.775,
+          5.2,
+          38.225
+        ]
+      ]
+    },
+    {
+      "id": "pergola_rail_s",
+      "y": 4.1,
+      "height": 0.35,
+      "thick": 0.45,
+      "color": 6046509,
+      "occlude": true,
+      "castShadow": true,
+      "segments": [
+        [
+          -5.425,
+          28,
+          5.425,
+          28
+        ]
+      ]
+    },
+    {
+      "id": "pergola_rail_n",
+      "y": 4.1,
+      "height": 0.35,
+      "thick": 0.45,
+      "color": 6046509,
+      "occlude": true,
+      "castShadow": true,
+      "segments": [
+        [
+          -5.425,
+          38,
+          5.425,
+          38
+        ]
+      ]
+    }
+  ],
+  "zones": [],
+  "movers": [
+    {
+      "id": "exitGate",
+      "audioKind": "gate",
+      "motion": {
+        "type": "keys",
+        "period": 1,
+        "unit": "f",
+        "mode": "clamp",
+        "trigger": {
+          "allSw": [
+            1
+          ],
+          "on": 1,
+          "rest": 0
+        },
+        "keys": [
+          {
+            "at": 0,
+            "p": [
+              0,
+              0,
+              50
+            ]
+          },
+          {
+            "at": 1,
+            "p": [
+              0,
+              -4.5,
+              50
+            ]
+          }
+        ]
+      },
+      "target": {
+        "kind": "wall",
+        "size": [
+          3.4,
+          3.2,
+          0.7
+        ],
+        "occlude": false,
+        "color": 8158068
+      }
+    },
+    {
+      "id": "pergolaCanopy",
+      "audioKind": "louvre",
+      "motion": {
+        "type": "keys",
+        "period": 1,
+        "unit": "f",
+        "mode": "clamp",
+        "trigger": {
+          "sw": 0,
+          "on": 1,
+          "rest": 0
+        },
+        "keys": [
+          {
+            "at": 0,
+            "p": [
+              0,
+              4.2,
+              33
+            ]
+          },
+          {
+            "at": 1,
+            "p": [
+              -2.9,
+              4.2,
+              33
+            ]
+          }
+        ]
+      },
+      "target": {
+        "kind": "wall",
+        "size": [
+          4.6,
+          0.28,
+          10
+        ],
+        "occlude": true,
+        "color": 10781275
+      }
+    },
+    {
+      "id": "pergolaCloud",
+      "audioKind": "cloud",
+      "telegraph": {
+        "lead": 2.5
+      },
+      "motion": {
+        "type": "path",
+        "points": [
+          [
+            4.8,
+            29,
+            44
+          ],
+          [
+            -4.8,
+            29,
+            24
+          ]
+        ],
+        "period": 24,
+        "phase": 0.21,
+        "mode": "pingpong",
+        "ease": "smooth"
+      },
+      "target": {
+        "kind": "cloud",
+        "r": 5.4,
+        "sy": 0.35,
+        "t": 0.06,
+        "puffs": 5
+      }
+    }
+  ],
+  "navigation": {
+    "start": [
+      0,
+      5.2
+    ],
+    "goal": [
+      0,
+      62
+    ],
+    "anchors": [
+      {
+        "name": "lamp_think",
+        "at": [
+          -4.6,
+          21
+        ]
+      },
+      {
+        "name": "canopy_cleat",
+        "at": [
+          4.8,
+          30
+        ],
+        "act": {
+          "sw": 0,
+          "kind": "set",
+          "v": 1,
+          "label": "Pull Canopy Cleat"
+        }
+      },
+      {
+        "name": "sun_seal",
+        "at": [
+          0,
+          33
+        ],
+        "act": {
+          "sw": 1,
+          "kind": "set",
+          "v": 1,
+          "label": "Charge Sun Seal",
+          "needsSun": true,
+          "dur": 1.5,
+          "needsSw": [
+            0
+          ]
+        }
+      },
+      {
+        "name": "gate_s",
+        "at": [
+          0,
+          48
+        ]
+      },
+      {
+        "name": "gate_n",
+        "at": [
+          0,
+          52
+        ]
+      }
+    ],
+    "lattice": {
+      "x": [
+        -6,
+        6
+      ],
+      "z": [
+        6,
+        62
+      ],
+      "step": 3,
+      "inBoundsPad": 0.8,
+      "anchorClear": 2,
+      "link": 5.5,
+      "sampleStep": 0.5
+    },
+    "blockers": [
+      {
+        "from": [
+          -8,
+          50
+        ],
+        "to": [
+          8,
+          50
+        ],
+        "radius": 0.9,
+        "note": "exit gate line"
+      },
+      {
+        "from": [
+          -5.45,
+          28
+        ],
+        "to": [
+          -4.95,
+          28
+        ],
+        "radius": 0.4,
+        "note": "pergola post sw"
+      },
+      {
+        "from": [
+          4.95,
+          28
+        ],
+        "to": [
+          5.45,
+          28
+        ],
+        "radius": 0.4,
+        "note": "pergola post se"
+      },
+      {
+        "from": [
+          -5.45,
+          38
+        ],
+        "to": [
+          -4.95,
+          38
+        ],
+        "radius": 0.4,
+        "note": "pergola post nw"
+      },
+      {
+        "from": [
+          4.95,
+          38
+        ],
+        "to": [
+          5.45,
+          38
+        ],
+        "radius": 0.4,
+        "note": "pergola post ne"
+      }
+    ],
+    "jumps": [],
+    "links": [
+      [
+        "start",
+        "lamp_think"
+      ],
+      [
+        "lamp_think",
+        "sun_seal"
+      ],
+      [
+        "canopy_cleat",
+        "sun_seal"
+      ]
+    ]
+  },
+  "gates": [
+    {
+      "id": "exitGate",
+      "trial": "trial1_canopy_seal",
+      "nav": [
+        "gate_s",
+        "gate_n"
+      ],
+      "solverNeeds": [
+        1
+      ],
+      "gameNeeds": [
+        1
+      ],
+      "barrier": {
+        "lz": 50,
+        "halfOpen": 1.7
+      }
+    }
+  ],
+  "gateBarrier": {
+    "halfWidth": 9,
+    "height": 14,
+    "depth": 0.7
+  },
+  "interactables": [],
+  "trials": [
+    {
+      "id": "trial1_canopy_seal",
+      "trialNum": 1,
+      "name": "Pergola Sun Seal",
+      "logic": {
+        "sets": [
+          0,
+          1
+        ],
+        "reads": [
+          0,
+          1
+        ],
+        "unlocks": "exitGate"
+      },
+      "gate": {
+        "id": "exitGate",
+        "trialNum": 1,
+        "name": "Pergola Gate",
+        "lx": 0,
+        "lz": 50,
+        "width": 3.4,
+        "orbs": [
+          {
+            "id": "exit_sun_orb",
+            "polarity": "sun",
+            "swIdx": 1
+          }
+        ]
+      },
+      "shutters": [
+        {
+          "id": "canopy_cleat_weight",
+          "name": "Canopy Cleat",
+          "swIdx": 0,
+          "lx": 5.2,
+          "lz": 28.8,
+          "w": 0.44,
+          "h": 0.72,
+          "d": 0.44,
+          "slideOffset": [
+            0,
+            0.42,
+            0
+          ],
+          "leverLx": 4.8,
+          "leverLz": 30,
+          "conduitPoints": [
+            [
+              4.8,
+              30
+            ],
+            [
+              5.2,
+              28.8
+            ]
+          ]
+        }
+      ],
+      "sunSeals": [
+        {
+          "id": "pergola_sun_seal",
+          "name": "Courtyard Sun Seal",
+          "swIdx": 1,
+          "lx": 0,
+          "lz": 33,
+          "chargeSec": 1.5,
+          "radius": 1.6,
+          "conduitPoints": [
+            [
+              0,
+              33
+            ],
+            [
+              0,
+              49.5
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "art": {
+    "models": {
+      "cloud": {
+        "node": "Cloud_Puff",
+        "cast": false
+      }
+    },
+    "walls": {},
+    "zones": {},
+    "sky": {},
+    "swap": {},
+    "organicTint": true
+  },
+  "suns": {
+    "good": {
+      "intensity": 1,
+      "effect": "charge"
+    },
+    "evil": {
+      "color": 12069119,
+      "intensity": 1,
+      "effect": "drain",
+      "rate": 27,
+      "threshold": 0.26,
+      "window": [
+        0,
+        1
+      ],
+      "telegraph": {
+        "lead": 2.75
+      }
+    }
+  },
+  "marks": [
+    {
+      "f": 0.25,
+      "label": "Morning",
+      "color": "#ffe082",
+      "go": true
+    },
+    {
+      "f": 0.5,
+      "label": "Noon",
+      "color": "#a8f0c0",
+      "go": true
+    },
+    {
+      "f": 0.75,
+      "label": "Dusk",
+      "color": "#c4a8f0",
+      "go": false
+    }
+  ],
+  "rooms": [
+    {
+      "id": "canopy-b2_courtyard",
+      "rect": [
+        -8,
+        0,
+        8,
+        68
+      ],
+      "role": "courtyard",
+      "counterSunMode": "full"
+    }
+  ],
+  "events": [],
+  "triggers": [
+    {
+      "id": "hint_canopy",
+      "once": true,
+      "when": {
+        "zMin": 12
+      },
+      "prompt": {
+        "title": "Pergola Sun Seal",
+        "body": "Pull the east cleat to slide the pergola canopy back, then stand on the Sun Seal in unbroken light.",
+        "short": "Slide the canopy open, then charge the Sun Seal.",
+        "at": [
+          4.8,
+          30
+        ],
+        "demo": {
+          "kind": "use",
+          "from": [
+            0,
+            22
+          ]
+        },
+        "tone": "info",
+        "dur": 6
+      }
+    }
+  ],
+  "dressing": {
+    "spawn": {
+      "x": 0,
+      "y": 0,
+      "z": 5.2,
+      "face": 0
+    },
+    "lamps": [],
+    "acts": [],
+    "walls": [],
+    "zones": [],
+    "rooms": [],
+    "waterEdges": []
+  }
+}

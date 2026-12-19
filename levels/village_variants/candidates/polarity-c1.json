@@ -1,0 +1,580 @@
+{
+  "format": 1,
+  "id": "village",
+  "name": "The Hushed Village · Polarity C1",
+  "sub": "polarity-c1 · Dual-Polarity Courtyard",
+  "goalName": "Village Shrine",
+  "intro": "Catch the Golden Sun on the west prism and wait safely for the Eclipse to charge the east prism.",
+  "outro": "Sun and Eclipse lock in harmony — the dual-orb gate descends.",
+  "origin": [
+    41000,
+    0
+  ],
+  "day": 160,
+  "night": 40,
+  "startF": 0.08,
+  "floorY": -12,
+  "killY": -10,
+  "theme": "first-light",
+  "switches": [
+    {
+      "sw": 0,
+      "name": "West Solar Receptor"
+    },
+    {
+      "sw": 1,
+      "name": "East Eclipse Receptor"
+    }
+  ],
+  "terrain": {
+    "origin": [
+      -8,
+      0
+    ],
+    "size": [
+      16,
+      76
+    ],
+    "res": 2,
+    "nX": 9,
+    "nZ": 39,
+    "heights": "heights.json",
+    "surface": "grass",
+    "maxSlopeDeg": 50,
+    "stepHeight": 0.35,
+    "triangulation": "v00-v11",
+    "mesh": true,
+    "surfaces": [
+      {
+        "rect": [
+          -5.5,
+          20,
+          -2,
+          52
+        ],
+        "surface": "stone"
+      },
+      {
+        "rect": [
+          2,
+          20,
+          5.5,
+          52
+        ],
+        "surface": "stone"
+      },
+      {
+        "rect": [
+          -2.2,
+          4,
+          2.2,
+          66
+        ],
+        "surface": "stone"
+      }
+    ]
+  },
+  "bounds": {
+    "walkable": [
+      [
+        -8,
+        0
+      ],
+      [
+        8,
+        0
+      ],
+      [
+        8,
+        72
+      ],
+      [
+        -8,
+        72
+      ]
+    ],
+    "lips": 0.4
+  },
+  "startLamp": {
+    "x": 0,
+    "z": 4,
+    "kind": "post",
+    "name": "Entry Lamp",
+    "face": 0,
+    "offset": [
+      0,
+      1.2
+    ]
+  },
+  "lamps": [
+    {
+      "x": -5.2,
+      "z": 22,
+      "kind": "post",
+      "name": "West Sanctuary Lamp"
+    },
+    {
+      "x": 5.2,
+      "z": 22,
+      "kind": "post",
+      "name": "East Sanctuary Lamp"
+    },
+    {
+      "x": 0,
+      "z": 66,
+      "kind": "shrine",
+      "name": "Village Shrine",
+      "goal": true
+    }
+  ],
+  "goal": {
+    "x": 0,
+    "z": 66,
+    "r": 2.6
+  },
+  "colBoxes": [],
+  "groundBoxes": [],
+  "walls": [
+    {
+      "id": "courtyard_monolith",
+      "height": 1.4,
+      "thick": 0.9,
+      "color": 8223348,
+      "occlude": true,
+      "castShadow": true,
+      "segments": [
+        [
+          0,
+          35.2,
+          0,
+          36.8
+        ]
+      ]
+    }
+  ],
+  "zones": [],
+  "movers": [
+    {
+      "id": "exitGate",
+      "audioKind": "gate",
+      "motion": {
+        "type": "keys",
+        "period": 1,
+        "unit": "f",
+        "mode": "clamp",
+        "trigger": {
+          "allSw": [
+            0,
+            1
+          ],
+          "on": 1,
+          "rest": 0
+        },
+        "keys": [
+          {
+            "at": 0,
+            "p": [
+              0,
+              0,
+              52
+            ]
+          },
+          {
+            "at": 1,
+            "p": [
+              0,
+              -4.5,
+              52
+            ]
+          }
+        ]
+      },
+      "target": {
+        "kind": "wall",
+        "size": [
+          3.6,
+          3.2,
+          0.7
+        ],
+        "occlude": false,
+        "color": 7301242
+      }
+    }
+  ],
+  "navigation": {
+    "start": [
+      0,
+      5.2
+    ],
+    "goal": [
+      0,
+      66
+    ],
+    "anchors": [
+      {
+        "name": "lamp_west",
+        "at": [
+          -5.2,
+          22
+        ]
+      },
+      {
+        "name": "lamp_east",
+        "at": [
+          5.2,
+          22
+        ]
+      },
+      {
+        "name": "sun_mirror",
+        "at": [
+          -3.8,
+          29
+        ],
+        "act": {
+          "sw": 0,
+          "kind": "set",
+          "v": 1,
+          "label": "Aim Sun Mirror",
+          "needsSun": true,
+          "dur": 0.6
+        }
+      },
+      {
+        "name": "eclipse_mirror",
+        "at": [
+          3.8,
+          29
+        ],
+        "act": {
+          "sw": 1,
+          "kind": "set",
+          "v": 1,
+          "label": "Aim Eclipse Mirror",
+          "needsEclipse": true,
+          "dur": 0.6
+        }
+      },
+      {
+        "name": "gate_s",
+        "at": [
+          0,
+          50
+        ]
+      },
+      {
+        "name": "gate_n",
+        "at": [
+          0,
+          54
+        ]
+      }
+    ],
+    "lattice": {
+      "x": [
+        -6,
+        6
+      ],
+      "z": [
+        6,
+        66
+      ],
+      "step": 3,
+      "inBoundsPad": 0.8,
+      "anchorClear": 2,
+      "link": 5.5,
+      "sampleStep": 0.5
+    },
+    "blockers": [
+      {
+        "from": [
+          -8,
+          52
+        ],
+        "to": [
+          8,
+          52
+        ],
+        "radius": 0.9,
+        "note": "exit gate line"
+      },
+      {
+        "from": [
+          0,
+          33.8
+        ],
+        "to": [
+          0,
+          38.2
+        ],
+        "radius": 0.85,
+        "note": "central monolith"
+      }
+    ],
+    "jumps": [],
+    "links": [
+      [
+        "lamp_west",
+        "sun_mirror"
+      ],
+      [
+        "lamp_east",
+        "eclipse_mirror"
+      ]
+    ]
+  },
+  "gates": [
+    {
+      "id": "exitGate",
+      "trial": "trial1_dual_polarity",
+      "nav": [
+        "gate_s",
+        "gate_n"
+      ],
+      "solverNeeds": [
+        0,
+        1
+      ],
+      "gameNeeds": [
+        0,
+        1
+      ],
+      "barrier": {
+        "lz": 52,
+        "halfOpen": 1.8
+      }
+    }
+  ],
+  "gateBarrier": {
+    "halfWidth": 9,
+    "height": 14,
+    "depth": 0.7
+  },
+  "interactables": [],
+  "trials": [
+    {
+      "id": "trial1_dual_polarity",
+      "trialNum": 1,
+      "name": "Twin Polarity Courtyard",
+      "logic": {
+        "sets": [
+          0,
+          1
+        ],
+        "reads": [
+          0,
+          1
+        ],
+        "unlocks": "exitGate"
+      },
+      "gate": {
+        "id": "exitGate",
+        "trialNum": 1,
+        "name": "Twin Polarity Gate",
+        "lx": 0,
+        "lz": 52,
+        "width": 3.6,
+        "orbs": [
+          {
+            "id": "exit_sun_orb",
+            "polarity": "sun",
+            "swIdx": 0
+          },
+          {
+            "id": "exit_eclipse_orb",
+            "polarity": "eclipse",
+            "swIdx": 1
+          }
+        ]
+      },
+      "receptors": [
+        {
+          "id": "west_sun_rec",
+          "name": "West Solar Receptor",
+          "polarity": "sun",
+          "lx": -3.8,
+          "lz": 43,
+          "swIdx": 0,
+          "hoodOpenDir": "-z",
+          "conduitPoints": [
+            [
+              -3.8,
+              43
+            ],
+            [
+              -3.8,
+              48
+            ],
+            [
+              -1.2,
+              51.5
+            ]
+          ]
+        },
+        {
+          "id": "east_eclipse_rec",
+          "name": "East Eclipse Receptor",
+          "polarity": "eclipse",
+          "lx": 3.8,
+          "lz": 43,
+          "swIdx": 1,
+          "hoodOpenDir": "-z",
+          "conduitPoints": [
+            [
+              3.8,
+              43
+            ],
+            [
+              3.8,
+              48
+            ],
+            [
+              1.2,
+              51.5
+            ]
+          ]
+        }
+      ],
+      "mirrors": [
+        {
+          "id": "west_sun_mirror",
+          "name": "West Sun Mirror",
+          "polarity": "sun",
+          "lx": -3.8,
+          "lz": 29,
+          "yawAngles": [
+            -0.85,
+            0,
+            0.85
+          ],
+          "initialIdx": 0,
+          "solutionIdx": 1,
+          "targetReceptorId": "west_sun_rec",
+          "maxRange": 18,
+          "swIdx": 0
+        },
+        {
+          "id": "east_eclipse_mirror",
+          "name": "East Eclipse Mirror",
+          "polarity": "eclipse",
+          "lx": 3.8,
+          "lz": 29,
+          "yawAngles": [
+            0.85,
+            0,
+            -0.85
+          ],
+          "initialIdx": 0,
+          "solutionIdx": 1,
+          "targetReceptorId": "east_eclipse_rec",
+          "maxRange": 18,
+          "swIdx": 1
+        }
+      ]
+    }
+  ],
+  "art": {
+    "models": {
+      "cloud": {
+        "node": "Cloud_Puff",
+        "cast": false
+      }
+    },
+    "walls": {},
+    "zones": {},
+    "sky": {},
+    "swap": {},
+    "organicTint": true
+  },
+  "suns": {
+    "good": {
+      "intensity": 1,
+      "effect": "charge"
+    },
+    "evil": {
+      "color": 12069119,
+      "intensity": 1,
+      "effect": "drain",
+      "rate": 27,
+      "threshold": 0.26,
+      "window": [
+        0,
+        1
+      ],
+      "telegraph": {
+        "lead": 2.75
+      }
+    }
+  },
+  "marks": [
+    {
+      "f": 0.25,
+      "label": "Morning",
+      "color": "#ffe082",
+      "go": true
+    },
+    {
+      "f": 0.5,
+      "label": "Noon",
+      "color": "#a8f0c0",
+      "go": true
+    },
+    {
+      "f": 0.75,
+      "label": "Dusk",
+      "color": "#c4a8f0",
+      "go": false
+    }
+  ],
+  "rooms": [
+    {
+      "id": "polarity-c1_courtyard",
+      "rect": [
+        -8,
+        0,
+        8,
+        72
+      ],
+      "role": "courtyard",
+      "counterSunMode": "full"
+    }
+  ],
+  "events": [],
+  "triggers": [
+    {
+      "id": "hint_polarity",
+      "once": true,
+      "when": {
+        "zMin": 12
+      },
+      "prompt": {
+        "title": "Twin Polarity",
+        "body": "Use the flanking Lamps to wait calmly: fire the West Sun Mirror in daylight and the East Eclipse Mirror during Anti-Sun.",
+        "short": "West prism in Sun; East prism in Eclipse.",
+        "at": [
+          0,
+          29
+        ],
+        "demo": {
+          "kind": "beacon"
+        },
+        "tone": "info",
+        "dur": 6
+      }
+    }
+  ],
+  "dressing": {
+    "spawn": {
+      "x": 0,
+      "y": 0,
+      "z": 5.2,
+      "face": 0
+    },
+    "lamps": [],
+    "acts": [],
+    "walls": [],
+    "zones": [],
+    "rooms": [],
+    "waterEdges": []
+  }
+}

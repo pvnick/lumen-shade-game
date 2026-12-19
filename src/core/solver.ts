@@ -1152,6 +1152,13 @@ function createQualitySim(K: EngineKit, w: WorldInstance, opts: QualityOptions) 
     return K.sunExposure(p);
   }
 
+  function antiAtAct(x: number, y: number, z: number, t: number, sw: number[]): number {
+    const tb = syncSky(t, sw, z);
+    if (tb >= DAY) return 0;
+    p.set(x, y, z);
+    return V7 && V7.light && V7.light.evilAt ? V7.light.evilAt(p) : 0;
+  }
+
   function gateOK(e: { gate?: (w: WorldInstance, sw: number[]) => boolean }, t: number, sw: number[], z: number): boolean {
     if (!e.gate) return true;
     syncSky(t, sw, z);
@@ -1311,6 +1318,9 @@ function createQualitySim(K: EngineKit, w: WorldInstance, opts: QualityOptions) 
   ): { ok: boolean; acted: boolean; t: number; m: number; minM: number; sw: number[]; reason: string } {
     const a = nd.act;
     if (!a) return { ok: true, acted: false, t: tStart, m: mStart, minM: mStart, sw: swStart, reason: 'ok' };
+    if (a.needsSw && !a.needsSw.every((i) => !!swStart[i])) {
+      return { ok: false, acted: false, t: tStart, m: mStart, minM: mStart, sw: swStart, reason: 'needs-sw' };
+    }
     const nextVal =
       a.kind === 'toggle'
         ? 1 - swStart[a.sw]
@@ -1327,16 +1337,20 @@ function createQualitySim(K: EngineKit, w: WorldInstance, opts: QualityOptions) 
     let minM = mStart;
     let at = tStart;
     const lit = (tt: number) => sunActLit(sunAtAct(P[0], ndY + SUN_ACT.probeUp, P[2], tt, swStart));
+    const ecl = (tt: number) => eclipseActLit(antiAtAct(P[0], ndY + SUN_ACT.probeUp, P[2], tt, swStart));
     let sunOK = !a.needsSun || lit(at);
-    for (let left = dur; left > 1e-9 && am > floor && sunOK && at <= tEnd; left -= SUN_ACT.solverStep) {
+    let eclOK = !a.needsEclipse || ecl(at);
+    for (let left = dur; left > 1e-9 && am > floor && sunOK && eclOK && at <= tEnd; left -= SUN_ACT.solverStep) {
       const dt = Math.min(SUN_ACT.solverStep, left);
       const st = sampleStep(P[0], ndY, P[2], at, swStart);
       am = Math.min(100, am + st.rate * dt);
       if (am < minM) minM = am;
       at += dt;
       if (a.needsSun) sunOK = lit(at);
+      if (a.needsEclipse) eclOK = ecl(at);
     }
     if (!sunOK) return { ok: false, acted: false, t: at, m: am, minM, sw: swStart, reason: 'sun-act' };
+    if (!eclOK) return { ok: false, acted: false, t: at, m: am, minM, sw: swStart, reason: 'eclipse-act' };
     if (am <= floor) return { ok: false, acted: false, t: at, m: Math.max(0, am), minM: Math.max(0, minM), sw: swStart, reason: 'dark' };
     if (at > tEnd) return { ok: false, acted: false, t: at, m: am, minM, sw: swStart, reason: 'timeout' };
     const nextSw = swStart.slice();

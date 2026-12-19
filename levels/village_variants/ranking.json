@@ -1,0 +1,375 @@
+{
+  "generatedAt": "2026-12-19T01:29:34.044Z",
+  "summary": {
+    "totalCandidates": 6,
+    "passingCandidates": 6,
+    "distinctBuckets": 5,
+    "finalists": [
+      {
+        "slot": "a",
+        "id": "shutter-a1",
+        "designBucket": "A:shutter-mirror",
+        "bucketKey": "backtrack-switch+shutter-or-awning+wait-shade",
+        "source": "bucket",
+        "score": 0.825,
+        "objectives": {
+          "ahaGap": 0.661,
+          "insightVsTedium": 0.87,
+          "tensionMargin": 1
+        }
+      },
+      {
+        "slot": "b",
+        "id": "polarity-c1",
+        "designBucket": "C:dual-polarity",
+        "bucketKey": "backtrack-switch+eclipse-timing+wait-shade",
+        "source": "bucket",
+        "score": 0.819,
+        "objectives": {
+          "ahaGap": 0.664,
+          "insightVsTedium": 0.843,
+          "tensionMargin": 1
+        }
+      },
+      {
+        "slot": "c",
+        "id": "canopy-b1",
+        "designBucket": "B:canopy-seal",
+        "bucketKey": "shutter-or-awning+sun-seal+wait-shade",
+        "source": "bucket",
+        "score": 0.814,
+        "objectives": {
+          "ahaGap": 0.661,
+          "insightVsTedium": 0.87,
+          "tensionMargin": 0.963
+        }
+      }
+    ]
+  },
+  "candidates": [
+    {
+      "id": "shutter-a1",
+      "designBucket": "A:shutter-mirror",
+      "chosenSlot": "a",
+      "pass": true,
+      "beatable": {
+        "pass": true,
+        "margin25": true,
+        "minMeter": 25,
+        "tEnd": 30.1,
+        "steps": 23,
+        "expansions": 664,
+        "ms": 161
+      },
+      "rushingFails": {
+        "pass": true,
+        "naiveBlocked": true,
+        "naiveRush": "exitGate shut at gate_n (f=0.11)",
+        "walkNoWait": false,
+        "sprintNoWait": false,
+        "noAct": false
+      },
+      "noSoftlocks": {
+        "pass": true,
+        "softlocks": 0,
+        "runs": 80,
+        "fails": [],
+        "ms": 9677
+      },
+      "ahaGap": 0.661,
+      "greedyReason": "gate-shut",
+      "greedyProgress": 0.754,
+      "insightVsTedium": 0.87,
+      "moveCount": 19,
+      "durationSec": 17.3,
+      "tensionMargin": 1,
+      "minMeter": 25,
+      "slackSec": 1.5,
+      "tensionBand": "sweet-spot",
+      "bucketKey": "backtrack-switch+shutter-or-awning+wait-shade",
+      "tags": [
+        "backtrack-switch",
+        "shutter-or-awning",
+        "wait-shade"
+      ],
+      "score": 0.825,
+      "planPreview": [
+        "act:shutter_lever(Open Courtyard Shutter)@t=16.7s,m=100%",
+        "wait:sun_mirror@t=23s,m=100%",
+        "act:sun_mirror(Aim Sun Mirror)@t=24.2s,m=100%",
+        "walk:gate_n@t=28.3s,m=37%",
+        "walk:goal@t=30.1s,m=60%"
+      ]
+    },
+    {
+      "id": "shutter-a2",
+      "designBucket": "A:shutter-mirror",
+      "chosenSlot": null,
+      "pass": true,
+      "beatable": {
+        "pass": true,
+        "margin25": true,
+        "minMeter": 43,
+        "tEnd": 34.6,
+        "steps": 22,
+        "expansions": 1693,
+        "ms": 258
+      },
+      "rushingFails": {
+        "pass": true,
+        "naiveBlocked": true,
+        "naiveRush": "exitGate shut at gate_n (f=0.11)",
+        "walkNoWait": false,
+        "sprintNoWait": false,
+        "noAct": false
+      },
+      "noSoftlocks": {
+        "pass": true,
+        "softlocks": 0,
+        "runs": 80,
+        "fails": [],
+        "ms": 12449
+      },
+      "ahaGap": 0.661,
+      "greedyReason": "gate-shut",
+      "greedyProgress": 0.754,
+      "insightVsTedium": 0.877,
+      "moveCount": 18,
+      "durationSec": 21.8,
+      "tensionMargin": 0.851,
+      "minMeter": 43,
+      "slackSec": 1.5,
+      "tensionBand": "sweet-spot",
+      "bucketKey": "backtrack-switch+chain-shadows+shutter-or-awning+wait-shade",
+      "tags": [
+        "backtrack-switch",
+        "chain-shadows",
+        "shutter-or-awning",
+        "wait-shade"
+      ],
+      "score": 0.783,
+      "planPreview": [
+        "act:shutter_lever(Open Courtyard Shutter)@t=17s,m=66%",
+        "wait:sun_mirror@t=27.2s,m=100%",
+        "act:sun_mirror(Aim Sun Mirror)@t=28.7s,m=100%",
+        "walk:gate_n@t=32.8s,m=55%",
+        "walk:goal@t=34.6s,m=78%"
+      ]
+    },
+    {
+      "id": "canopy-b1",
+      "designBucket": "B:canopy-seal",
+      "chosenSlot": "c",
+      "pass": true,
+      "beatable": {
+        "pass": true,
+        "margin25": true,
+        "minMeter": 37,
+        "tEnd": 28.1,
+        "steps": 23,
+        "expansions": 300,
+        "ms": 125
+      },
+      "rushingFails": {
+        "pass": true,
+        "naiveBlocked": true,
+        "naiveRush": "exitGate shut at gate_n (f=0.11)",
+        "walkNoWait": false,
+        "sprintNoWait": false,
+        "noAct": false
+      },
+      "noSoftlocks": {
+        "pass": true,
+        "softlocks": 0,
+        "runs": 80,
+        "fails": [],
+        "ms": 14930
+      },
+      "ahaGap": 0.661,
+      "greedyReason": "gate-shut",
+      "greedyProgress": 0.754,
+      "insightVsTedium": 0.87,
+      "moveCount": 19,
+      "durationSec": 15.3,
+      "tensionMargin": 0.963,
+      "minMeter": 37,
+      "slackSec": 1.5,
+      "tensionBand": "sweet-spot",
+      "bucketKey": "shutter-or-awning+sun-seal+wait-shade",
+      "tags": [
+        "shutter-or-awning",
+        "sun-seal",
+        "wait-shade"
+      ],
+      "score": 0.814,
+      "planPreview": [
+        "act:canopy_cleat(Pull Canopy Cleat)@t=18.1s,m=100%",
+        "wait:sun_seal@t=21.8s,m=100%",
+        "act:sun_seal(Charge Sun Seal)@t=23s,m=97%",
+        "walk:gate_n@t=26.3s,m=49%",
+        "walk:goal@t=28.1s,m=73%"
+      ]
+    },
+    {
+      "id": "canopy-b2",
+      "designBucket": "B:canopy-seal",
+      "chosenSlot": null,
+      "pass": true,
+      "beatable": {
+        "pass": true,
+        "margin25": true,
+        "minMeter": 57,
+        "tEnd": 27.8,
+        "steps": 24,
+        "expansions": 202,
+        "ms": 86
+      },
+      "rushingFails": {
+        "pass": true,
+        "naiveBlocked": true,
+        "naiveRush": "exitGate shut at gate_n (f=0.11)",
+        "walkNoWait": false,
+        "sprintNoWait": false,
+        "noAct": false
+      },
+      "noSoftlocks": {
+        "pass": true,
+        "softlocks": 0,
+        "runs": 80,
+        "fails": [],
+        "ms": 15901
+      },
+      "ahaGap": 0.661,
+      "greedyReason": "gate-shut",
+      "greedyProgress": 0.754,
+      "insightVsTedium": 0.856,
+      "moveCount": 21,
+      "durationSec": 15,
+      "tensionMargin": 0.591,
+      "minMeter": 57,
+      "slackSec": 1.5,
+      "tensionBand": "sweet-spot",
+      "bucketKey": "backtrack-switch+shutter-or-awning+sun-seal",
+      "tags": [
+        "backtrack-switch",
+        "shutter-or-awning",
+        "sun-seal"
+      ],
+      "score": 0.699,
+      "planPreview": [
+        "act:canopy_cleat(Pull Canopy Cleat)@t=18.1s,m=100%",
+        "act:sun_seal(Charge Sun Seal)@t=22.6s,m=100%",
+        "walk:gate_n@t=26s,m=70%",
+        "walk:goal@t=27.8s,m=93%"
+      ]
+    },
+    {
+      "id": "polarity-c1",
+      "designBucket": "C:dual-polarity",
+      "chosenSlot": "b",
+      "pass": true,
+      "beatable": {
+        "pass": true,
+        "margin25": true,
+        "minMeter": 20,
+        "tEnd": 30,
+        "steps": 27,
+        "expansions": 616,
+        "ms": 119
+      },
+      "rushingFails": {
+        "pass": true,
+        "naiveBlocked": true,
+        "naiveRush": "exitGate shut at gate_n (f=0.12)",
+        "walkNoWait": false,
+        "sprintNoWait": false,
+        "noAct": false
+      },
+      "noSoftlocks": {
+        "pass": true,
+        "softlocks": 0,
+        "runs": 124,
+        "fails": [],
+        "ms": 26661
+      },
+      "ahaGap": 0.664,
+      "greedyReason": "gate-shut",
+      "greedyProgress": 0.747,
+      "insightVsTedium": 0.843,
+      "moveCount": 23,
+      "durationSec": 17.2,
+      "tensionMargin": 1,
+      "minMeter": 15.53,
+      "slackSec": 1.04,
+      "tensionBand": "sweet-spot",
+      "bucketKey": "backtrack-switch+eclipse-timing+wait-shade",
+      "tags": [
+        "backtrack-switch",
+        "eclipse-timing",
+        "wait-shade"
+      ],
+      "score": 0.819,
+      "planPreview": [
+        "act:sun_mirror(Aim Sun Mirror)@t=18.1s,m=100%",
+        "wait:eclipse_mirror@t=22.5s,m=100%",
+        "act:eclipse_mirror(Aim Eclipse Mirror)@t=23.1s,m=97%",
+        "walk:gate_n@t=27.8s,m=35%",
+        "walk:goal@t=30s,m=49%"
+      ]
+    },
+    {
+      "id": "polarity-c2",
+      "designBucket": "C:dual-polarity",
+      "chosenSlot": null,
+      "pass": true,
+      "beatable": {
+        "pass": true,
+        "margin25": true,
+        "minMeter": 15,
+        "tEnd": 31.7,
+        "steps": 28,
+        "expansions": 945,
+        "ms": 151
+      },
+      "rushingFails": {
+        "pass": true,
+        "naiveBlocked": true,
+        "naiveRush": "exitGate shut at gate_n (f=0.12)",
+        "walkNoWait": false,
+        "sprintNoWait": false,
+        "noAct": false
+      },
+      "noSoftlocks": {
+        "pass": true,
+        "softlocks": 0,
+        "runs": 136,
+        "fails": [],
+        "ms": 20734
+      },
+      "ahaGap": 0.664,
+      "greedyReason": "gate-shut",
+      "greedyProgress": 0.747,
+      "insightVsTedium": 0.836,
+      "moveCount": 24,
+      "durationSec": 18.9,
+      "tensionMargin": 0.575,
+      "minMeter": 10.28,
+      "slackSec": 1.13,
+      "tensionBand": "sweet-spot",
+      "bucketKey": "backtrack-switch+eclipse-timing+wait-shade",
+      "tags": [
+        "backtrack-switch",
+        "eclipse-timing",
+        "wait-shade"
+      ],
+      "score": 0.689,
+      "planPreview": [
+        "act:sun_mirror(Aim Sun Mirror)@t=18.1s,m=100%",
+        "wait:g_6_24@t=23s,m=100%",
+        "act:eclipse_mirror(Aim Eclipse Mirror)@t=24.8s,m=94%",
+        "walk:gate_n@t=29.5s,m=30%",
+        "walk:goal@t=31.7s,m=44%"
+      ]
+    }
+  ]
+}
