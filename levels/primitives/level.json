@@ -1,0 +1,508 @@
+{
+  "format": 1,
+  "id": "primitives",
+  "name": "Primitive Sandbox · 15 Mechanics",
+  "sub": "15 Light & Darkness Puzzle Primitives",
+  "goalName": "Sanctuary Shrine",
+  "intro": "Walk the central promenade to test all 15 light and darkness puzzle primitives along the east and west alcoves.",
+  "outro": "All 15 light and shadow primitives lead home to the Sanctuary Shrine.",
+  "origin": [42000, 0],
+  "day": 60,
+  "night": 20,
+  "startF": 0.08,
+  "floorY": -12,
+  "killY": -10,
+  "theme": "first-light",
+  "switches": [
+    { "sw": 0, "name": "Station #1 Solar Receptor" },
+    { "sw": 1, "name": "Station #2 Shadow Shutter" },
+    { "sw": 2, "name": "Station #2 Solar Receptor" },
+    { "sw": 3, "name": "Station #3 Sun Seal" },
+    { "sw": 4, "name": "Station #3 Eclipse Receptor" }
+  ],
+  "terrain": {
+    "origin": [-22, 0],
+    "size": [44, 180],
+    "res": 2,
+    "nX": 23,
+    "nZ": 91,
+    "heights": "heights.json",
+    "surface": "grass",
+    "maxSlopeDeg": 50,
+    "stepHeight": 0.35,
+    "triangulation": "v00-v11",
+    "mesh": false,
+    "surfaces": [
+      { "rect": [-3.5, 0, 3.5, 175], "surface": "stone" },
+      { "rect": [-16, 9, -5, 21], "surface": "stone" },
+      { "rect": [5, 9, 17, 21], "surface": "stone" },
+      { "rect": [-16, 25, -5, 37], "surface": "stone" },
+      { "rect": [5, 25, 16, 36], "surface": "stone" },
+      { "rect": [-15, 42, -5, 55], "surface": "stone" },
+      { "rect": [5, 43, 16, 55], "surface": "stone" },
+      { "rect": [-16, 61, -5, 71], "surface": "stone" },
+      { "rect": [5, 58, 17, 74], "surface": "stone" },
+      { "rect": [-17, 79, -5, 90], "surface": "stone" },
+      { "rect": [5, 80, 16, 89], "surface": "stone" },
+      { "rect": [-17, 97, -5, 107], "surface": "stone" },
+      { "rect": [5, 98, 15, 107], "surface": "stone" },
+      { "rect": [-15, 115, -5, 126], "surface": "stone" },
+      { "rect": [5, 115, 16, 126], "surface": "stone" },
+      { "rect": [-6, 160, 6, 172], "surface": "stone" }
+    ]
+  },
+  "bounds": {
+    "walkable": [
+      [-22, 0],
+      [22, 0],
+      [22, 175],
+      [-22, 175]
+    ],
+    "lips": 0.4
+  },
+  "startLamp": {
+    "x": 0,
+    "z": 4,
+    "kind": "post",
+    "name": "Entry Lamp",
+    "face": 0,
+    "offset": [0, 1.2]
+  },
+  "lamps": [
+    { "x": 0, "z": 34, "kind": "post", "name": "Promenade Lamp I" },
+    { "x": 0, "z": 66, "kind": "post", "name": "Promenade Lamp II" },
+    { "x": 0, "z": 98, "kind": "post", "name": "Promenade Lamp III" },
+    { "x": 0, "z": 130, "kind": "post", "name": "Promenade Lamp IV" },
+    { "x": 0, "z": 166, "kind": "shrine", "name": "Sanctuary Shrine", "goal": true }
+  ],
+  "goal": {
+    "x": 0,
+    "z": 166,
+    "r": 3.2
+  },
+  "colBoxes": [],
+  "groundBoxes": [],
+  "walls": [],
+  "zones": [
+    {
+      "id": "st8_orrery_rotor",
+      "kind": "shade",
+      "mech": {
+        "type": "rotor",
+        "period": 16,
+        "phase": 0
+      },
+      "shape": {
+        "cx": 10,
+        "cz": 62.5,
+        "r0": 0.7,
+        "r1": 4.0,
+        "arms": 2,
+        "armW": 36
+      },
+      "visual": true
+    },
+    {
+      "id": "st8_louvre_shutter",
+      "kind": "shade",
+      "rect": [6.5, 67.2, 13.5, 72.2],
+      "mech": {
+        "type": "shutter",
+        "axis": "z",
+        "period": 12,
+        "open": 5.5,
+        "step": 1.8,
+        "phase": 0,
+        "segs": [
+          [67.4, 68.8],
+          [69.0, 70.4],
+          [70.6, 72.0]
+        ]
+      },
+      "visual": true
+    }
+  ],
+  "movers": [
+    {
+      "id": "s1_gate",
+      "audioKind": "gate",
+      "motion": {
+        "type": "keys",
+        "period": 1,
+        "unit": "f",
+        "mode": "clamp",
+        "trigger": { "allSw": [0], "on": 1, "rest": 0 },
+        "keys": [
+          { "at": 0, "p": [-14.5, 0, 19.5] },
+          { "at": 1, "p": [-14.5, -3.6, 19.5] }
+        ]
+      },
+      "target": { "kind": "wall", "size": [2.8, 3.0, 0.55], "occlude": false, "color": 8158068 }
+    },
+    {
+      "id": "s2_gate",
+      "audioKind": "gate",
+      "motion": {
+        "type": "keys",
+        "period": 1,
+        "unit": "f",
+        "mode": "clamp",
+        "trigger": { "allSw": [2], "on": 1, "rest": 0 },
+        "keys": [
+          { "at": 0, "p": [15.0, 0, 19.5] },
+          { "at": 1, "p": [15.0, -3.6, 19.5] }
+        ]
+      },
+      "target": { "kind": "wall", "size": [2.8, 3.0, 0.55], "occlude": false, "color": 8158068 }
+    },
+    {
+      "id": "s3_gate",
+      "audioKind": "gate",
+      "motion": {
+        "type": "keys",
+        "period": 1,
+        "unit": "f",
+        "mode": "clamp",
+        "trigger": { "allSw": [3, 4], "on": 1, "rest": 0 },
+        "keys": [
+          { "at": 0, "p": [-11.0, 0, 35.5] },
+          { "at": 1, "p": [-11.0, -3.6, 35.5] }
+        ]
+      },
+      "target": { "kind": "wall", "size": [3.2, 3.0, 0.55], "occlude": false, "color": 8158068 }
+    }
+  ],
+  "navigation": {
+    "start": [0, 5.2],
+    "goal": [0, 166],
+    "anchors": [
+      { "name": "prom_1", "at": [0, 34] },
+      { "name": "prom_2", "at": [0, 66] },
+      { "name": "prom_3", "at": [0, 98] },
+      { "name": "prom_4", "at": [0, 130] },
+      {
+        "name": "s1_mirror_act",
+        "at": [-10, 11.5],
+        "act": { "sw": 0, "kind": "set", "v": 1, "label": "Aim Station #1 Sun Mirror", "needsSun": true, "dur": 1.0 }
+      },
+      { "name": "s1_gate_s", "at": [-14.5, 18.0] },
+      { "name": "s1_gate_n", "at": [-14.5, 21.0] },
+      {
+        "name": "s2_lever_act",
+        "at": [8.2, 11.5],
+        "act": { "sw": 1, "kind": "set", "v": 1, "label": "Open Station #2 Shadow Shutter" }
+      },
+      {
+        "name": "s2_mirror_act",
+        "at": [11.5, 11.0],
+        "act": { "sw": 2, "kind": "set", "v": 1, "label": "Aim Station #2 Sun Mirror", "needsSw": [1], "needsSun": true, "dur": 1.0 }
+      },
+      { "name": "s2_gate_s", "at": [15.0, 18.0] },
+      { "name": "s2_gate_n", "at": [15.0, 21.0] },
+      {
+        "name": "s3_seal_act",
+        "at": [-9.0, 28.0],
+        "act": { "sw": 3, "kind": "set", "v": 1, "label": "Charge Station #3 Sun Seal", "needsSun": true, "dur": 2.0 }
+      },
+      {
+        "name": "s3_eclipse_act",
+        "at": [-13.0, 27.5],
+        "act": { "sw": 4, "kind": "set", "v": 1, "label": "Aim Station #3 Eclipse Mirror", "needsEclipse": true, "dur": 1.0 }
+      },
+      { "name": "s3_gate_s", "at": [-11.0, 34.0] },
+      { "name": "s3_gate_n", "at": [-11.0, 37.0] }
+    ],
+    "lattice": {
+      "x": [-18, 18],
+      "z": [6, 166],
+      "step": 6,
+      "inBoundsPad": 0.8,
+      "anchorClear": 2.0,
+      "link": 9.0,
+      "sampleStep": 0.8
+    },
+    "blockers": [],
+    "jumps": [],
+    "links": [
+      ["start", "prom_1"],
+      ["prom_1", "prom_2"],
+      ["prom_2", "prom_3"],
+      ["prom_3", "prom_4"],
+      ["prom_4", "goal"]
+    ]
+  },
+  "gates": [
+    {
+      "id": "s1_gate",
+      "trial": "trial1_prism_mirror",
+      "nav": ["s1_gate_s", "s1_gate_n"],
+      "solverNeeds": [0],
+      "gameNeeds": [0],
+      "barrier": { "lx": -14.5, "lz": 19.5, "halfOpen": 1.4, "halfWidth": 2.2 }
+    },
+    {
+      "id": "s2_gate",
+      "trial": "trial2_shadow_shutter",
+      "nav": ["s2_gate_s", "s2_gate_n"],
+      "solverNeeds": [2],
+      "gameNeeds": [2],
+      "barrier": { "lx": 15.0, "lz": 19.5, "halfOpen": 1.4, "halfWidth": 2.2 }
+    },
+    {
+      "id": "s3_gate",
+      "trial": "trial3_sun_seal_dual",
+      "nav": ["s3_gate_s", "s3_gate_n"],
+      "solverNeeds": [3, 4],
+      "gameNeeds": [3, 4],
+      "barrier": { "lx": -11.0, "lz": 35.5, "halfOpen": 1.6, "halfWidth": 2.4 }
+    }
+  ],
+  "gateBarrier": {
+    "halfWidth": 4.0,
+    "height": 8.0,
+    "depth": 0.6
+  },
+  "interactables": [],
+  "trials": [
+    {
+      "id": "trial1_prism_mirror",
+      "trialNum": 1,
+      "name": "#1 Prism Mirror",
+      "logic": {
+        "sets": [0],
+        "reads": [0],
+        "unlocks": "s1_gate"
+      },
+      "gate": {
+        "id": "s1_gate",
+        "trialNum": 1,
+        "name": "Station #1 Arch",
+        "lx": -14.5,
+        "lz": 19.5,
+        "width": 2.8,
+        "height": 3.0,
+        "orbs": [
+          { "id": "s1_orb", "polarity": "sun", "swIdx": 0 }
+        ]
+      },
+      "receptors": [
+        {
+          "id": "s1_sun_receptor",
+          "name": "Station #1 Solar Receptor",
+          "polarity": "sun",
+          "lx": -10.0,
+          "lz": 17.5,
+          "swIdx": 0,
+          "hoodOpenDir": "-z",
+          "conduitPoints": [[-10.0, 17.5], [-14.5, 17.5], [-14.5, 19.2]]
+        }
+      ],
+      "mirrors": [
+        {
+          "id": "s1_sun_mirror",
+          "name": "Station #1 Sun Prism Mirror",
+          "polarity": "sun",
+          "lx": -10.0,
+          "lz": 11.5,
+          "yawAngles": [0.85, 0, -0.85],
+          "initialIdx": 0,
+          "solutionIdx": 1,
+          "targetReceptorId": "s1_sun_receptor",
+          "maxRange": 12,
+          "swIdx": 0
+        }
+      ]
+    },
+    {
+      "id": "trial2_shadow_shutter",
+      "trialNum": 2,
+      "name": "#2 Shadow Shutter",
+      "logic": {
+        "sets": [1, 2],
+        "reads": [1, 2],
+        "unlocks": "s2_gate"
+      },
+      "gate": {
+        "id": "s2_gate",
+        "trialNum": 2,
+        "name": "Station #2 Arch",
+        "lx": 15.0,
+        "lz": 19.5,
+        "width": 2.8,
+        "height": 3.0,
+        "orbs": [
+          { "id": "s2_orb", "polarity": "sun", "swIdx": 2 }
+        ]
+      },
+      "shutters": [
+        {
+          "id": "s2_shutter",
+          "name": "Station #2 Shadow Shutter",
+          "swIdx": 1,
+          "lx": 11.5,
+          "lz": 14.5,
+          "w": 3.4,
+          "h": 3.1,
+          "d": 0.55,
+          "slideOffset": [0, -3.2, 0],
+          "leverLx": 8.2,
+          "leverLz": 11.5,
+          "conduitPoints": [[8.2, 11.5], [8.2, 14.5], [10.0, 14.5]]
+        }
+      ],
+      "receptors": [
+        {
+          "id": "s2_sun_receptor",
+          "name": "Station #2 Solar Receptor",
+          "polarity": "sun",
+          "lx": 11.5,
+          "lz": 18.0,
+          "swIdx": 2,
+          "hoodOpenDir": "-z",
+          "conduitPoints": [[11.5, 18.0], [15.0, 18.0], [15.0, 19.2]]
+        }
+      ],
+      "mirrors": [
+        {
+          "id": "s2_sun_mirror",
+          "name": "Station #2 Sun Mirror",
+          "polarity": "sun",
+          "lx": 11.5,
+          "lz": 11.0,
+          "yawAngles": [0.75, 0, -0.75],
+          "initialIdx": 1,
+          "solutionIdx": 1,
+          "targetReceptorId": "s2_sun_receptor",
+          "maxRange": 12,
+          "swIdx": 2
+        }
+      ]
+    },
+    {
+      "id": "trial3_sun_seal_dual",
+      "trialNum": 3,
+      "name": "#3 Sun Seal & Dual-Polarity Gate",
+      "logic": {
+        "sets": [3, 4],
+        "reads": [3, 4],
+        "unlocks": "s3_gate"
+      },
+      "gate": {
+        "id": "s3_gate",
+        "trialNum": 3,
+        "name": "Station #3 Dual-Polarity Arch",
+        "lx": -11.0,
+        "lz": 35.5,
+        "width": 3.2,
+        "height": 3.0,
+        "orbs": [
+          { "id": "s3_sun_orb", "polarity": "sun", "swIdx": 3 },
+          { "id": "s3_eclipse_orb", "polarity": "eclipse", "swIdx": 4 }
+        ]
+      },
+      "sunSeals": [
+        {
+          "id": "s3_sun_seal",
+          "name": "Station #3 Sun Seal",
+          "swIdx": 3,
+          "lx": -9.0,
+          "lz": 28.0,
+          "chargeSec": 1.8,
+          "radius": 1.6,
+          "conduitPoints": [[-9.0, 28.0], [-9.0, 34.0], [-10.0, 35.2]]
+        }
+      ],
+      "receptors": [
+        {
+          "id": "s3_eclipse_receptor",
+          "name": "Station #3 Eclipse Receptor",
+          "polarity": "eclipse",
+          "lx": -13.0,
+          "lz": 33.0,
+          "swIdx": 4,
+          "hoodOpenDir": "-z",
+          "conduitPoints": [[-13.0, 33.0], [-12.0, 35.2]]
+        }
+      ],
+      "mirrors": [
+        {
+          "id": "s3_eclipse_mirror",
+          "name": "Station #3 Eclipse Prism Mirror",
+          "polarity": "eclipse",
+          "lx": -13.0,
+          "lz": 27.5,
+          "yawAngles": [-0.85, 0, 0.85],
+          "initialIdx": 0,
+          "solutionIdx": 1,
+          "targetReceptorId": "s3_eclipse_receptor",
+          "maxRange": 10,
+          "swIdx": 4
+        }
+      ]
+    }
+  ],
+  "art": {
+    "models": {
+      "cloud": { "node": "Cloud_Puff", "cast": false }
+    },
+    "walls": {},
+    "zones": {},
+    "sky": {},
+    "swap": {},
+    "organicTint": true
+  },
+  "suns": {
+    "good": {
+      "intensity": 1,
+      "effect": "charge"
+    },
+    "evil": {
+      "color": 12069119,
+      "intensity": 1,
+      "effect": "drain",
+      "rate": 24,
+      "threshold": 0.26,
+      "window": [0, 1],
+      "telegraph": { "lead": 2.5 }
+    }
+  },
+  "marks": [
+    { "f": 0.25, "label": "Morning", "color": "#ffe082", "go": true },
+    { "f": 0.5, "label": "Noon", "color": "#a8f0c0", "go": true },
+    { "f": 0.75, "label": "Dusk", "color": "#c4a8f0", "go": false }
+  ],
+  "rooms": [
+    {
+      "id": "primitives_promenade",
+      "rect": [-22, 0, 22, 175],
+      "role": "sandbox",
+      "counterSunMode": "full"
+    }
+  ],
+  "events": [],
+  "triggers": [
+    {
+      "id": "hint_primitives_intro",
+      "once": true,
+      "when": { "zMin": 6 },
+      "prompt": {
+        "title": "Primitive Sandbox",
+        "body": "Walk north along the central promenade and visit the numbered alcoves (#1–#15) to test each light and shadow mechanic.",
+        "short": "Explore numbered alcoves #1–#15 along the promenade.",
+        "at": [0, 14],
+        "demo": { "kind": "walk", "from": [0, 6] },
+        "tone": "info",
+        "dur": 6
+      }
+    }
+  ],
+  "dressing": {
+    "spawn": { "x": 0, "y": 0, "z": 5.2, "face": 0 },
+    "lamps": [],
+    "acts": [],
+    "walls": [],
+    "zones": [],
+    "rooms": [],
+    "waterEdges": []
+  }
+}

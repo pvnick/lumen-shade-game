@@ -42,6 +42,9 @@ function readRequested(): { slot: string; spec: VariantSpec | null; mutateL1: bo
     if (v === 'a' || v === 'b' || v === 'c') return { slot: v, spec: null, mutateL1: false };
     return { slot: 'default', spec: null, mutateL1: false };
   }
+  if ((q.get('level') || '').toLowerCase() === 'primitives') {
+    return { slot: 'default', spec: null, mutateL1: false };
+  }
   // ?variantSpec=<url-encoded JSON> lets the offline solver gate test unexposed candidates.
   const raw = q.get('variantSpec');
   if (raw) {

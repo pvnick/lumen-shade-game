@@ -54,6 +54,7 @@ import { attachV7, resolveLevelParam, mazeWalls, evalMotion, makeExpAt } from '.
 
 import { V7_LEVELS } from './worlds/levels-v7.js';
 import { VILLAGE_LEVEL_DEF } from './worlds/village.js';
+import { PRIMITIVES_LEVEL_DEF } from './worlds/primitives.js';
 import { TUNE, TUNE_DEFAULTS, evilStageMul, evilStageAt } from './core/tune.js';
 import { activateLevelPhysics, activePhysics, levelPhysics } from './levels/physics.js';
 import { levelResolved, runHook, swSnapshot } from './levels/define.js';
@@ -185,7 +186,7 @@ const LEVELS: LevelDef[] = [VALE_STUB, ...V7_LEVELS];
 const BASE_LEVEL_COUNT = LEVELS.length;
 const MENU_ORDER = LEVELS.map((_, i) => i).slice(1, BASE_LEVEL_COUNT);
 // Preview-only sandbox levels: loaded only when ?level=<id> names them (Level 1 stays the default and the menu is unchanged).
-const V7_LEVEL = resolveLevelParam(params.get('level'), LEVELS, __LUMEN_PREVIEW__ ? [VILLAGE_LEVEL_DEF] : []);
+const V7_LEVEL = resolveLevelParam(params.get('level'), LEVELS, __LUMEN_PREVIEW__ ? [VILLAGE_LEVEL_DEF, PRIMITIVES_LEVEL_DEF] : []);
 // Debug solve/reach/naive take a level index and switch to it. A preview sandbox level (e.g. ?level=village, index past
 // the menu levels) is not reachable by the Level 1 indices QA passes (solve(1), solve(0)), so while a sandbox level is
 // loaded those calls solve the current level instead of leaving it. Menu levels keep the old switching behaviour.
@@ -2863,6 +2864,7 @@ function updateHUD(sky: { isDay: boolean; f: number }, lampNear: LampEntry | nul
     }
     else if (sky.isDay && sky.f > 0.8 && !inGoal) hint = 'The sun is setting. Find a lamp to rest at.';
     else if (P.touchClimb) hint = 'Push into the glowing vines to climb.';
+    if (!hint && W.sandbox && state === 'play') hint = W.sandbox.nearestHint(P.pos) || '';
   }
   ui.hint.textContent = touchCopy(hint);
 
@@ -4390,6 +4392,8 @@ const gameApi: any = {
   get particles() {
     return { embers: [embers.live, embers.cap], smoke: [smoke.live, smoke.cap], ambient: [ambient.live, ambient.cap], total: embers.live + smoke.live + ambient.live };
   },
+  get sandbox() { return W.sandbox ? W.sandbox.getState() : null; },
+  triggerSandboxStation: (id: string | number) => (W.sandbox ? W.sandbox.triggerStation(id) : false),
   babylon,
 };
 

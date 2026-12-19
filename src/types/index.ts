@@ -295,6 +295,7 @@ export interface WorldInstance {
   inGoalGlow?: (p: Vector3) => boolean;
   surfaceAt?: (x: number, y: number, z: number) => string | null;
   v7?: any;
+  sandbox?: any;
   _groundedWorld?: any;
   _umbralWalls?: any[];
   artWallGeo?: any;

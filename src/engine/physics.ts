@@ -346,6 +346,7 @@ export function createPhysicsEngine(deps: PhysicsDeps) {
     let speed = (sprintHeld ? activePhysics().movement.sprintMul : 1) * TUNE.walkSpeed;
     const W = deps.getWorld();
     if (W.v7 && W.v7.speedMul) speed *= W.v7.speedMul(P.pos, deps.getClockT(), W.sw);
+    if (W.sandbox && W.sandbox.speedMul) speed *= W.sandbox.speedMul();
     const ter = deps.getTerrain();
 
     // Gentle slope-aware momentum boost downhill (makes rolling meadows feel alive!)

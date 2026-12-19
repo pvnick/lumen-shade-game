@@ -321,6 +321,56 @@ const Dressing = z
   })
   .strict();
 
+const ShadeZone = z.union([
+  z
+    .object({
+      id: z.string().min(1),
+      kind: z.literal('shade'),
+      mech: z
+        .object({
+          type: z.literal('rotor'),
+          period: num.positive(),
+          phase: num.optional(),
+        })
+        .strict(),
+      shape: z
+        .object({
+          cx: num,
+          cz: num,
+          r0: num.min(0),
+          r1: num.positive(),
+          arms: int.min(1),
+          armW: num.positive(),
+        })
+        .strict(),
+      rect: Rect.optional(),
+      visual: z.boolean().optional(),
+      visY: num.optional(),
+    })
+    .strict(),
+  z
+    .object({
+      id: z.string().min(1),
+      kind: z.literal('shade'),
+      rect: Rect,
+      mech: z
+        .object({
+          type: z.literal('shutter'),
+          axis: z.enum(['x', 'z']),
+          period: num.positive(),
+          open: num.min(0),
+          step: num.optional(),
+          phase: num.optional(),
+          segs: z.array(V2).min(1),
+        })
+        .strict(),
+      shape: z.object({ axis: z.enum(['x', 'z']).optional() }).strict().optional(),
+      visual: z.boolean().optional(),
+      visY: num.optional(),
+    })
+    .strict(),
+]);
+
 // ---------------------------------------------------------------- the level file
 export const Rules = z.object({ shade: num, night: num, dapple: num, sun: num, wall: num, evil: num }).strict();
 export const LevelSchema = z
@@ -354,7 +404,7 @@ export const LevelSchema = z
     colBoxes: z.array(ColBox),
     groundBoxes: z.array(GroundBox),
     walls: z.array(Wall),
-    zones: z.array(z.never()),
+    zones: z.array(ShadeZone),
     movers: z.array(Mover),
     navigation: NavigationSchema,
     gates: z.array(GateSchema).min(1),
