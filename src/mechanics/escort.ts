@@ -7,9 +7,10 @@
 
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Constants } from '@babylonjs/core/Engines/constants';
-import { Vector3 } from '@babylonjs/core/Maths/math';
+import { Color3, Vector3 } from '@babylonjs/core/Maths/math';
 import type { Scene } from '@babylonjs/core/scene';
 
 import { clamp, lerp, hexToColor3, C, rand, rr } from '../core/math.js';
@@ -41,7 +42,8 @@ export type EscortCreatureState =
   | 'at_post'
   | 'following'
   | 'waiting_at_lantern'
-  | 'at_shrine';
+  | 'at_shrine'
+  | 'darkened';
 
 export interface EscortCreatureDebug {
   id: string;
@@ -72,6 +74,8 @@ export interface EscortDebugState {
   rescuedCount: number;
   followingCount: number;
   waitingCount: number;
+  darkenedCount: number;
+  livingCount: number;
   shadeViolations: number;
   allAtShrine: boolean;
 }
@@ -116,14 +120,31 @@ interface DarkAlcoveSpec {
   readonly side: -1 | 1;
 }
 
-interface CottageSpec {
+type BuildingKind = 'cottage' | 'hall' | 'tower' | 'workshop' | 'storehouse' | 'wall';
+
+interface BuildingPart {
   readonly x: number;
   readonly z: number;
   readonly w: number;
-  readonly h: number;
   readonly d: number;
+  readonly h: number;
+}
+
+interface BuildingSpec {
+  readonly id: string;
+  readonly kind: BuildingKind;
+  readonly parts: readonly BuildingPart[];
+  readonly yaw?: number;
   readonly plasterHex: number;
   readonly roofHex: number;
+}
+
+interface ShadeRectSpec {
+  readonly id: string;
+  readonly x0: number;
+  readonly z0: number;
+  readonly x1: number;
+  readonly z1: number;
 }
 
 interface ZoneHintSpec {
@@ -136,6 +157,10 @@ interface ZoneHintSpec {
 const LANTERN_HOOK_POS: Vec2Tuple = [1.6, 6.0];
 const LANTERN_POOL_R = 4.5;
 const LANTERN_CARRY_SPEED_MUL = 0.78;
+const UNLIT_DARKEN_SEC = 0.35;
+const SMOKE_PUFFS_PER_CREATURE = 6;
+const SMOKE_PUFF_DUR = 1.6;
+const DARKENED_HINT_TEXT = 'A companion was lost to the shade — restart the level to try again.';
 
 const ACT1_SHUTTER_POS: Vec2Tuple = [-4.5, 54.0];
 const ACT1_LEVER_POS: Vec2Tuple = [-6.2, 52.0];
@@ -164,19 +189,19 @@ const GREAT_TREE_POS: Vec2Tuple = [0.0, 243.0];
 
 const STATIC_POSTS: readonly StaticPostSpec[] = [
   { pos: [0.0, 4.0], r: 4.6 },
-  { pos: [-4.2, 18.0], r: 4.6 },
-  { pos: [5.2, 42.0], r: 4.6 },
-  { pos: [-5.5, 96.0], r: 4.6 },
-  { pos: [-5.5, 152.0], r: 4.6 },
-  { pos: [5.2, 184.0], r: 4.6 },
+  { pos: [-19.0, 20.0], r: 4.6 },
+  { pos: [22.0, 37.0], r: 4.6 },
+  { pos: [-20.0, 96.0], r: 4.6 },
+  { pos: [-14.0, 152.0], r: 4.6 },
+  { pos: [20.0, 178.0], r: 4.6 },
 ];
 
 const LIVING_CREATURE_SPECS: readonly LivingCreatureSpec[] = [
   {
     id: 'pip',
     name: 'Pip',
-    post: [-4.2, 18.0],
-    spawn: [-3.3, 18.0],
+    post: [-19.0, 20.0],
+    spawn: [-18.0, 20.0],
     bowl: [-2.0, 228.0],
     bowlStand: [-2.55, 227.45],
     coatHex: 0xf6dfaa,
@@ -186,8 +211,8 @@ const LIVING_CREATURE_SPECS: readonly LivingCreatureSpec[] = [
   {
     id: 'bramble',
     name: 'Bramble',
-    post: [5.2, 42.0],
-    spawn: [4.3, 42.0],
+    post: [22.0, 37.0],
+    spawn: [21.0, 37.0],
     bowl: [2.0, 228.0],
     bowlStand: [2.55, 227.45],
     coatHex: 0xe2a86e,
@@ -197,8 +222,8 @@ const LIVING_CREATURE_SPECS: readonly LivingCreatureSpec[] = [
   {
     id: 'clover',
     name: 'Clover',
-    post: [-5.5, 96.0],
-    spawn: [-4.6, 96.0],
+    post: [-20.0, 96.0],
+    spawn: [-19.0, 96.0],
     bowl: [-2.0, 232.0],
     bowlStand: [-2.55, 232.55],
     coatHex: 0xcadca0,
@@ -208,8 +233,8 @@ const LIVING_CREATURE_SPECS: readonly LivingCreatureSpec[] = [
   {
     id: 'fern',
     name: 'Fern',
-    post: [5.2, 184.0],
-    spawn: [4.3, 184.0],
+    post: [20.0, 178.0],
+    spawn: [19.0, 178.0],
     bowl: [2.0, 232.0],
     bowlStand: [2.55, 232.55],
     coatHex: 0xf0c28e,
@@ -218,31 +243,275 @@ const LIVING_CREATURE_SPECS: readonly LivingCreatureSpec[] = [
   },
 ];
 
-// 3 permanent shaded side alcoves holding still, ash-grey darkened creatures (never revived, never animated)
+// 3 permanent shaded side alcoves in dead-end pockets holding still, ash-grey darkened creatures
 const DARK_ALCOVES: readonly DarkAlcoveSpec[] = [
-  { pos: [-9.2, 28.0], side: -1 },
-  { pos: [9.2, 88.0], side: 1 },
-  { pos: [-9.2, 146.0], side: -1 },
+  { pos: [-30.0, 30.0], side: -1 },
+  { pos: [30.0, 90.0], side: 1 },
+  { pos: [-30.0, 150.0], side: -1 },
 ];
 
-// Grounded flanking village cottages (x = +/-10.8..11.6, keeping x: -8..8 completely open for sightline)
-const COTTAGE_SPECS: readonly CottageSpec[] = [
-  { x: -11.2, z: 14, w: 3.1, h: 3.2, d: 5.4, plasterHex: 0xc9beaa, roofHex: 0x624436 },
-  { x: 11.2, z: 18, w: 3.0, h: 3.5, d: 5.8, plasterHex: 0xbeb3a0, roofHex: 0x553b30 },
-  { x: -11.3, z: 36, w: 3.2, h: 3.6, d: 6.0, plasterHex: 0xc4b8a2, roofHex: 0x5d4133 },
-  { x: 11.3, z: 34, w: 3.0, h: 3.1, d: 5.2, plasterHex: 0xd0c4ae, roofHex: 0x684838 },
-  { x: -11.4, z: 72, w: 3.0, h: 3.4, d: 5.6, plasterHex: 0xbcb19d, roofHex: 0x573d31 },
-  { x: 11.4, z: 70, w: 3.1, h: 3.7, d: 5.8, plasterHex: 0xcac0ac, roofHex: 0x614435 },
-  { x: -11.3, z: 92, w: 3.0, h: 3.1, d: 5.0, plasterHex: 0xc2b6a1, roofHex: 0x5a3f32 },
-  { x: 11.3, z: 94, w: 3.0, h: 3.3, d: 5.0, plasterHex: 0xcdc2ad, roofHex: 0x654636 },
-  { x: -11.3, z: 134, w: 3.1, h: 3.5, d: 5.6, plasterHex: 0xc5b9a4, roofHex: 0x5d4134 },
-  { x: 11.3, z: 136, w: 3.1, h: 3.2, d: 5.4, plasterHex: 0xbdb29e, roofHex: 0x563c30 },
-  { x: -11.4, z: 154, w: 3.0, h: 3.3, d: 5.2, plasterHex: 0xcec3ae, roofHex: 0x644535 },
-  { x: 11.3, z: 162, w: 3.1, h: 3.6, d: 5.8, plasterHex: 0xc0b49f, roofHex: 0x583e31 },
-  { x: -11.3, z: 184, w: 3.1, h: 3.4, d: 5.4, plasterHex: 0xc7bba6, roofHex: 0x5f4234 },
-  { x: 11.3, z: 188, w: 3.0, h: 3.5, d: 5.4, plasterHex: 0xc2b6a0, roofHex: 0x593f32 },
-  { x: -11.3, z: 210, w: 3.0, h: 3.1, d: 5.0, plasterHex: 0xcbc0aa, roofHex: 0x614436 },
-  { x: 11.3, z: 210, w: 3.0, h: 3.2, d: 5.0, plasterHex: 0xbfb4a0, roofHex: 0x573d31 },
+// Permanently shaded side alleys & dead-end pockets (crossable by Foto; creatures need lantern pool)
+const SHADE_RECTS: readonly ShadeRectSpec[] = [
+  { id: 'shade_act1_west_alley', x0: -27.2, z0: 50.0, x1: -17.8, z1: 64.5 },
+  { id: 'shade_act1_east_alley', x0: 17.8, z0: 51.5, x1: 25.6, z1: 65.5 },
+  { id: 'shade_mkt_west_alley', x0: -28.0, z0: 162.0, x1: -18.4, z1: 173.5 },
+  { id: 'shade_mkt_west_rail', x0: -12.0, z0: 163.5, x1: -7.0, z1: 172.5 },
+  { id: 'shade_mkt_east_alley', x0: 14.2, z0: 162.5, x1: 25.6, z1: 172.0 },
+  { id: 'shade_alcove_south_west', x0: -33.6, z0: 27.5, x1: -27.5, z1: 32.5 },
+  { id: 'shade_alcove_brook_east', x0: 27.5, z0: 87.5, x1: 33.6, z1: 92.5 },
+  { id: 'shade_alcove_mkt_west', x0: -33.6, z0: 147.5, x1: -27.5, z1: 152.5 },
+];
+
+// Open village maze architecture: varied cottages, halls, towers, L-shaped workshops, storehouses & stone walls.
+// Keeps x in [-3.5, 3.5] open for the Great Tree sightline and >= 5.2 m passages between every solid block.
+const BUILDING_SPECS: readonly BuildingSpec[] = [
+  // District 1: Entry Plaza & West Alley (Pip at -19, 20)
+  {
+    id: 'b_entry_west_store',
+    kind: 'storehouse',
+    parts: [{ x: -30.0, z: 9.0, w: 8.0, d: 7.6, h: 4.3 }],
+    plasterHex: 0xbcb19d,
+    roofHex: 0x553b30,
+  },
+  {
+    id: 'b_entry_west_cot',
+    kind: 'cottage',
+    parts: [{ x: -12.2, z: 12.0, w: 5.6, d: 6.8, h: 3.4 }],
+    plasterHex: 0xc9beaa,
+    roofHex: 0x624436,
+  },
+  {
+    id: 'b_entry_nw_wall',
+    kind: 'wall',
+    parts: [{ x: -30.5, z: 21.5, w: 7.0, d: 1.0, h: 1.1 }],
+    plasterHex: 0x8d887e,
+    roofHex: 0x5a5752,
+  },
+  {
+    id: 'b_entry_east_store',
+    kind: 'storehouse',
+    parts: [{ x: 14.0, z: 14.0, w: 8.4, d: 6.4, h: 4.6 }],
+    plasterHex: 0xc4b8a2,
+    roofHex: 0x593e32,
+  },
+  {
+    id: 'b_entry_east_cot',
+    kind: 'cottage',
+    parts: [{ x: 29.8, z: 20.0, w: 8.4, d: 7.2, h: 3.3 }],
+    plasterHex: 0xd0c4ae,
+    roofHex: 0x684838,
+  },
+
+  // District 2: South District, Cross Street & East Courtyard (Bramble at 22, 37)
+  {
+    id: 'b_south_west_workshop',
+    kind: 'workshop',
+    parts: [
+      { x: -12.5, z: 29.5, w: 5.6, d: 6.8, h: 3.8 },
+      { x: -17.3, z: 28.0, w: 4.4, d: 3.8, h: 3.2 },
+    ],
+    plasterHex: 0xc2b6a0,
+    roofHex: 0x5d4133,
+  },
+  {
+    id: 'b_south_mid_east_cot',
+    kind: 'cottage',
+    parts: [{ x: 9.0, z: 27.5, w: 7.4, d: 6.2, h: 3.6 }],
+    plasterHex: 0xcbc0aa,
+    roofHex: 0x644535,
+  },
+  {
+    id: 'b_east_courtyard_wall',
+    kind: 'wall',
+    parts: [{ x: 21.5, z: 29.5, w: 6.4, d: 0.9, h: 1.1 }],
+    plasterHex: 0x8d887e,
+    roofHex: 0x5a5752,
+  },
+  {
+    id: 'b_bell_tower',
+    kind: 'tower',
+    parts: [{ x: -25.8, z: 44.0, w: 5.4, d: 5.4, h: 13.5 }],
+    plasterHex: 0xc6bba8,
+    roofHex: 0x4e3932,
+  },
+  {
+    id: 'b_east_courtyard_north',
+    kind: 'cottage',
+    parts: [{ x: 25.2, z: 43.8, w: 6.4, d: 4.8, h: 3.6 }],
+    plasterHex: 0xbeb3a0,
+    roofHex: 0x573d31,
+  },
+
+  // District 3: Act 1 Town Square & Shaded Flanking Alleys
+  {
+    id: 'b_sq_west_hall',
+    kind: 'hall',
+    parts: [{ x: -14.0, z: 57.0, w: 7.6, d: 15.0, h: 4.8 }],
+    plasterHex: 0xcac0ac,
+    roofHex: 0x614435,
+  },
+  {
+    id: 'b_sq_farwest_store',
+    kind: 'storehouse',
+    parts: [{ x: -30.6, z: 58.0, w: 6.8, d: 12.0, h: 4.6 }],
+    plasterHex: 0xbab09d,
+    roofHex: 0x533a2f,
+  },
+  {
+    id: 'b_sq_east_workshop',
+    kind: 'workshop',
+    parts: [
+      { x: 14.0, z: 57.0, w: 7.6, d: 14.4, h: 4.2 },
+      { x: 15.0, z: 66.5, w: 5.6, d: 5.0, h: 3.4 },
+    ],
+    plasterHex: 0xc5b9a4,
+    roofHex: 0x5d4134,
+  },
+  {
+    id: 'b_sq_fareast_store',
+    kind: 'storehouse',
+    parts: [{ x: 29.8, z: 59.5, w: 8.4, d: 12.0, h: 4.5 }],
+    plasterHex: 0xbdb29e,
+    roofHex: 0x563c30,
+  },
+
+  // District 4: North Square & Riverside Mill Courtyard (Clover at -20, 96)
+  {
+    id: 'b_northsq_west_cot',
+    kind: 'cottage',
+    parts: [{ x: -13.0, z: 79.0, w: 6.8, d: 6.0, h: 3.5 }],
+    plasterHex: 0xcec3ae,
+    roofHex: 0x654636,
+  },
+  {
+    id: 'b_riverside_mill',
+    kind: 'workshop',
+    parts: [
+      { x: -30.2, z: 93.5, w: 7.6, d: 10.4, h: 5.0 },
+      { x: -25.4, z: 86.5, w: 6.8, d: 4.8, h: 3.6 },
+    ],
+    plasterHex: 0xc2b6a1,
+    roofHex: 0x5a3f32,
+  },
+  {
+    id: 'b_riverside_mill_wall',
+    kind: 'wall',
+    parts: [{ x: -10.0, z: 90.5, w: 7.2, d: 0.9, h: 1.1 }],
+    plasterHex: 0x8d887e,
+    roofHex: 0x5a5752,
+  },
+  {
+    id: 'b_east_bank_cottage',
+    kind: 'cottage',
+    parts: [{ x: 16.5, z: 82.5, w: 6.6, d: 6.2, h: 3.5 }],
+    plasterHex: 0xc7bba6,
+    roofHex: 0x5f4234,
+  },
+  {
+    id: 'b_east_bank_store',
+    kind: 'storehouse',
+    parts: [{ x: 22.0, z: 98.0, w: 7.6, d: 6.4, h: 4.2 }],
+    plasterHex: 0xc0b49f,
+    roofHex: 0x583e31,
+  },
+
+  // District 5: Market District & North Market Courtyard (Fern at 20, 178)
+  {
+    id: 'b_mkt_south_west_cot',
+    kind: 'cottage',
+    parts: [{ x: -13.5, z: 135.5, w: 6.8, d: 6.4, h: 3.5 }],
+    plasterHex: 0xc9beaa,
+    roofHex: 0x624436,
+  },
+  {
+    id: 'b_mkt_south_east_store',
+    kind: 'storehouse',
+    parts: [{ x: 11.0, z: 136.5, w: 8.2, d: 6.8, h: 4.4 }],
+    plasterHex: 0xbcb19d,
+    roofHex: 0x553b30,
+  },
+  {
+    id: 'b_mkt_east_tower',
+    kind: 'tower',
+    parts: [{ x: 25.8, z: 137.0, w: 5.4, d: 5.4, h: 11.5 }],
+    plasterHex: 0xc4b9a6,
+    roofHex: 0x4f3b33,
+  },
+  {
+    id: 'b_mkt_hall',
+    kind: 'hall',
+    parts: [{ x: 13.0, z: 153.5, w: 11.0, d: 9.6, h: 5.2 }],
+    plasterHex: 0xd0c4ae,
+    roofHex: 0x684838,
+  },
+  {
+    id: 'b_mkt_west_workshop',
+    kind: 'workshop',
+    parts: [
+      { x: -15.2, z: 167.5, w: 6.4, d: 12.6, h: 4.2 },
+      { x: -19.8, z: 171.8, w: 4.0, d: 4.0, h: 3.4 },
+    ],
+    plasterHex: 0xc2b6a0,
+    roofHex: 0x5a3f32,
+  },
+  {
+    id: 'b_mkt_farwest_store',
+    kind: 'storehouse',
+    parts: [{ x: -31.0, z: 167.5, w: 6.0, d: 12.0, h: 4.5 }],
+    plasterHex: 0xbab09d,
+    roofHex: 0x543b2f,
+  },
+  {
+    id: 'b_mkt_east_cartblock',
+    kind: 'cottage',
+    parts: [{ x: 10.6, z: 167.5, w: 7.2, d: 7.6, h: 3.8 }],
+    plasterHex: 0xcbc0aa,
+    roofHex: 0x614436,
+  },
+  {
+    id: 'b_mkt_fareast_store',
+    kind: 'storehouse',
+    parts: [{ x: 29.8, z: 165.0, w: 8.4, d: 13.0, h: 4.6 }],
+    plasterHex: 0xbeb3a0,
+    roofHex: 0x573d31,
+  },
+  {
+    id: 'b_mkt_north_west_cot',
+    kind: 'cottage',
+    parts: [{ x: -16.5, z: 185.0, w: 7.4, d: 6.6, h: 3.6 }],
+    plasterHex: 0xc7bba6,
+    roofHex: 0x5f4234,
+  },
+  {
+    id: 'b_mkt_north_east_cot',
+    kind: 'cottage',
+    parts: [{ x: 24.0, z: 189.0, w: 7.6, d: 5.6, h: 3.6 }],
+    plasterHex: 0xcdc2ad,
+    roofHex: 0x654636,
+  },
+  {
+    id: 'b_mkt_fern_wall',
+    kind: 'wall',
+    parts: [{ x: 11.5, z: 181.0, w: 0.9, d: 6.2, h: 1.1 }],
+    plasterHex: 0x8d887e,
+    roofHex: 0x5a5752,
+  },
+
+  // Act 3 Town Wall sealing z = 198 outside the central Forest Gate opening (x = -4..4)
+  {
+    id: 'b_gate_wall_west',
+    kind: 'wall',
+    parts: [{ x: -19.2, z: 198.0, w: 29.6, d: 1.2, h: 3.8 }],
+    plasterHex: 0x7e7d76,
+    roofHex: 0x4b4e58,
+  },
+  {
+    id: 'b_gate_wall_east',
+    kind: 'wall',
+    parts: [{ x: 19.2, z: 198.0, w: 29.6, d: 1.2, h: 3.8 }],
+    plasterHex: 0x7e7d76,
+    roofHex: 0x4b4e58,
+  },
 ];
 
 // ========================================================================= 2. Factory
@@ -271,6 +540,19 @@ export function createVillageEscort(
   const crownLeafMat = K.M(0x4a7b44, { roughness: 0.8, metalness: 0.02 });
   const sunCrownMat = K.M(0x7c9c4a, { roughness: 0.76, metalness: 0.02, emissive: 0x263210, emissiveIntensity: 0.18 });
   const ashCreatureMat = K.M(0x565961, { roughness: 0.95, metalness: 0.02 });
+  const darkenedCreatureMat = K.M(new Color3(0.32, 0.33, 0.36), {
+    roughness: 0.96,
+    metalness: 0.02,
+    emissive: 0x000000,
+    emissiveIntensity: 0,
+  });
+  const smokeMat = new StandardMaterial('VillageDarkenSmokeMat', scene);
+  smokeMat.diffuseColor = hexToColor3(0x23242b);
+  smokeMat.emissiveColor = hexToColor3(0x16171d);
+  smokeMat.specularColor = new Color3(0, 0, 0);
+  smokeMat.alpha = 0.72;
+  smokeMat.disableDepthWrite = true;
+  smokeMat.alphaMode = Constants.ALPHA_COMBINE;
   const eyeMat = K.M(0x181a20, { roughness: 0.35, metalness: 0.1 });
   const bowlWoodMat = K.M(0x7c5739, { roughness: 0.82, metalness: 0.06 });
   const mossRockMat = K.M(0x636b64, { roughness: 0.92, metalness: 0.03 });
@@ -494,7 +776,38 @@ export function createVillageEscort(
 
   // ========================================================================= 3. Village Architecture & Landmarks
 
-  // 3a. Grounded flanking village cottages (x = +/-10.8..11.6, keeping x: -8..8 open)
+  function makeGablePrismVD(span: number, h: number, run: number, ridgeAlongZ: boolean): VertexData {
+    const hs = span * 0.5;
+    const hr = run * 0.5;
+    const pos: number[] = [];
+    const nrm: number[] = [];
+    const idx: number[] = [];
+    const addTri = (a: [number, number, number], b: [number, number, number], c: [number, number, number], n: [number, number, number]) => {
+      const base = pos.length / 3;
+      pos.push(...a, ...b, ...c);
+      nrm.push(...n, ...n, ...n);
+      idx.push(base, base + 1, base + 2);
+    };
+    if (ridgeAlongZ) {
+      // +Z and -Z triangular gable end walls closing the pitched roof cleanly
+      addTri([-hs, 0, hr], [hs, 0, hr], [0, h, hr], [0, 0, 1]);
+      addTri([hs, 0, hr], [-hs, 0, hr], [0, h, hr], [0, 0, -1]);
+      addTri([hs, 0, -hr], [-hs, 0, -hr], [0, h, -hr], [0, 0, -1]);
+      addTri([-hs, 0, -hr], [hs, 0, -hr], [0, h, -hr], [0, 0, 1]);
+    } else {
+      addTri([hr, 0, hs], [hr, 0, -hs], [hr, h, 0], [1, 0, 0]);
+      addTri([hr, 0, -hs], [hr, 0, hs], [hr, h, 0], [-1, 0, 0]);
+      addTri([-hr, 0, -hs], [-hr, 0, hs], [-hr, h, 0], [-1, 0, 0]);
+      addTri([-hr, 0, hs], [-hr, 0, -hs], [-hr, h, 0], [1, 0, 0]);
+    }
+    const vd = new VertexData();
+    vd.positions = pos;
+    vd.normals = nrm;
+    vd.indices = idx;
+    return vd;
+  }
+
+  // 3a. Open village maze architecture (cottages, halls, towers, L-workshops, storehouses & stone walls)
   const plasterCache = new Map<number, any>();
   const roofCache = new Map<number, any>();
   const getPlasterMat = (hex: number) => {
@@ -514,63 +827,222 @@ export function createVillageEscort(
     return m;
   };
 
-  for (let i = 0; i < COTTAGE_SPECS.length; i++) {
-    const c = COTTAGE_SPECS[i];
-    const wx = OX + c.x;
-    const wz = OZ + c.z;
-    const wy = gAt(c.x, c.z);
-    const cGrp = new TransformNode(`Cottage_${i}`, scene);
-    cGrp.position.set(wx, wy, wz);
-    cGrp.parent = group;
+  for (let bi = 0; bi < BUILDING_SPECS.length; bi++) {
+    const b = BUILDING_SPECS[bi];
+    const pMat = getPlasterMat(b.plasterHex);
+    const rMat = getRoofMat(b.roofHex);
+    const yaw = b.yaw ?? 0;
 
-    // Grounded stone plinth foundation sinking -0.25 m into gAt
-    const plinth = vdToMesh(`CotPlinth_${i}`, boxGeo(c.w + 0.25, 0.65, c.d + 0.25), darkStoneMat, scene);
-    plinth.position.y = 0.08;
-    plinth.receiveShadows = true;
-    plinth.parent = cGrp;
+    for (let pi = 0; pi < b.parts.length; pi++) {
+      const pt = b.parts[pi];
+      const tag = `${b.id}_${pi}`;
+      const wx = OX + pt.x;
+      const wz = OZ + pt.z;
+      const wy = gAt(pt.x, pt.z);
+      const bGrp = new TransformNode(`Bldg_${tag}`, scene);
+      bGrp.position.set(wx, wy, wz);
+      bGrp.rotation.y = yaw;
+      bGrp.parent = group;
 
-    const body = vdToMesh(`CotBody_${i}`, boxGeo(c.w, c.h, c.d), getPlasterMat(c.plasterHex), scene);
-    body.position.y = 0.35 + c.h * 0.5;
-    body.receiveShadows = true;
-    body.parent = cGrp;
-    K.addShadowCaster(body, false);
+      // Grounded stone plinth foundation sinking -0.25 m into gAt
+      const plinthH = b.kind === 'wall' ? 0.5 : 0.65;
+      const plinth = vdToMesh(`BPlinth_${tag}`, boxGeo(pt.w + 0.22, plinthH, pt.d + 0.22), darkStoneMat, scene);
+      plinth.position.y = plinthH * 0.5 - 0.25;
+      plinth.receiveShadows = true;
+      plinth.parent = bGrp;
 
-    // Pitched twin-slope roof (two angled slabs meeting cleanly at ridge)
-    const roofW = c.w * 0.66;
-    const roofH = 0.22;
-    const roofD = c.d + 0.45;
-    const eaveY = 0.35 + c.h + 0.38;
-    for (const s of [-1, 1]) {
-      const slope = vdToMesh(`CotRoof_${i}_${s}`, boxGeo(roofW, roofH, roofD), getRoofMat(c.roofHex), scene);
-      slope.position.set(s * (c.w * 0.26), eaveY, 0);
-      slope.rotation.z = -s * 0.56;
-      slope.receiveShadows = true;
-      slope.parent = cGrp;
-      K.addShadowCaster(slope, false);
+      if (b.kind === 'wall') {
+        const body = vdToMesh(`BWall_${tag}`, boxGeo(pt.w, pt.h, pt.d), pt.h >= 2.5 ? stoneMat : pMat, scene);
+        body.position.y = pt.h * 0.5;
+        body.receiveShadows = true;
+        body.parent = bGrp;
+        K.addShadowCaster(body, false);
+
+        const coping = vdToMesh(`BWallCap_${tag}`, boxGeo(pt.w + 0.2, 0.18, pt.d + 0.2), darkStoneMat, scene);
+        coping.position.y = pt.h + 0.08;
+        coping.receiveShadows = true;
+        coping.parent = bGrp;
+        K.addShadowCaster(coping, false);
+
+        K.colBox(wx, wy - 0.25, wz, pt.w + 0.15, pt.h + 0.45, pt.d + 0.15, yaw, {
+          occlude: false,
+          noCam: false,
+          surface: 'stone',
+        });
+        continue;
+      }
+
+      const baseTop = 0.35;
+      if (b.kind === 'tower') {
+        const shaftH = pt.h - 2.6;
+        const shaft = vdToMesh(`BTowerShaft_${tag}`, boxGeo(pt.w, shaftH, pt.d), pMat, scene);
+        shaft.position.y = baseTop + shaftH * 0.5;
+        shaft.receiveShadows = true;
+        shaft.parent = bGrp;
+        K.addShadowCaster(shaft, false);
+
+        // Dark stone mid-stringcourse & belfry sill
+        for (const bandY of [baseTop + shaftH * 0.5, baseTop + shaftH]) {
+          const band = vdToMesh(`BTowerBand_${tag}_${bandY.toFixed(1)}`, boxGeo(pt.w + 0.35, 0.32, pt.d + 0.35), darkStoneMat, scene);
+          band.position.y = bandY;
+          band.receiveShadows = true;
+          band.parent = bGrp;
+          K.addShadowCaster(band, false);
+        }
+
+        // Open belfry stage with 4 corner piers & bronze bell silhouette
+        const belfryH = 2.4;
+        const belfryY = baseTop + shaftH + belfryH * 0.5;
+        const pierOffX = pt.w * 0.38;
+        const pierOffZ = pt.d * 0.38;
+        for (const sx of [-1, 1]) {
+          for (const sz of [-1, 1]) {
+            const pier = vdToMesh(`BTowerPier_${tag}_${sx}_${sz}`, boxGeo(0.75, belfryH, 0.75), darkStoneMat, scene);
+            pier.position.set(sx * pierOffX, belfryY, sz * pierOffZ);
+            pier.receiveShadows = true;
+            pier.parent = bGrp;
+            K.addShadowCaster(pier, false);
+          }
+        }
+        const bell = vdToMesh(`BTowerBell_${tag}`, coneVD(0.68, 1.15, 8), bronzeMat, scene);
+        bell.position.set(0, belfryY + 0.1, 0);
+        bell.parent = bGrp;
+
+        // Steep spire cap
+        const spireH = 3.4;
+        const spire = vdToMesh(`BTowerCap_${tag}`, coneVD(Math.max(pt.w, pt.d) * 0.78, spireH, 4), rMat, scene);
+        spire.position.set(0, baseTop + shaftH + belfryH + spireH * 0.5 - 0.05, 0);
+        spire.rotation.y = Math.PI * 0.25;
+        spire.receiveShadows = true;
+        spire.parent = bGrp;
+        K.addShadowCaster(spire, false);
+
+        // Tall narrow slit windows on shaft
+        for (const side of [-1, 1]) {
+          const slit = vdToMesh(`BTowerSlit_${tag}_${side}`, boxGeo(0.1, 1.6, 0.45), shutterWindowMat, scene);
+          slit.position.set(side * (pt.w * 0.5 + 0.03), baseTop + shaftH * 0.72, 0);
+          slit.parent = bGrp;
+        }
+
+        K.colBox(wx, wy - 0.25, wz, pt.w + 0.2, pt.h + 1.5, pt.d + 0.2, yaw, {
+          occlude: false,
+          noCam: false,
+          surface: 'stone',
+        });
+        continue;
+      }
+
+      // Cottage, hall, workshop, storehouse: grounded box body + watertight pitched/hipped roof
+      const body = vdToMesh(`BBody_${tag}`, boxGeo(pt.w, pt.h, pt.d), pMat, scene);
+      body.position.y = baseTop + pt.h * 0.5;
+      body.receiveShadows = true;
+      body.parent = bGrp;
+      K.addShadowCaster(body, false);
+
+      const ridgeAlongZ = pt.d >= pt.w;
+      const span = ridgeAlongZ ? pt.w : pt.d;
+      const run = ridgeAlongZ ? pt.d : pt.w;
+      const wallTop = baseTop + pt.h;
+
+      if (b.kind === 'storehouse') {
+        const hipH = Math.min(2.2, span * 0.28);
+        const hip = vdToMesh(`BRoofHip_${tag}`, coneVD(0.74, hipH, 4), rMat, scene);
+        hip.scaling.set(pt.w + 0.45, 1, pt.d + 0.45);
+        hip.rotation.y = Math.PI * 0.25;
+        hip.position.y = wallTop + hipH * 0.5 - 0.04;
+        hip.receiveShadows = true;
+        hip.parent = bGrp;
+        K.addShadowCaster(hip, false);
+      } else {
+        const slopeAngle = b.kind === 'hall' ? 0.52 : 0.5;
+        const triH = span * 0.5 * Math.tan(slopeAngle);
+        const halfSlopeLen = (span * 0.5) / Math.cos(slopeAngle) + 0.42;
+        const roofRun = run + 0.45;
+        const roofThick = 0.22;
+        const eaveCenterY = wallTop + triH * 0.5 + 0.02;
+        const ridgeY = wallTop + triH + 0.1;
+
+        // Solid plaster gable end triangles closing the attic under the pitched roof
+        const gable = vdToMesh(`BGable_${tag}`, makeGablePrismVD(span - 0.04, triH + 0.05, run - 0.04, ridgeAlongZ), pMat, scene);
+        gable.position.y = wallTop;
+        gable.receiveShadows = true;
+        gable.parent = bGrp;
+        K.addShadowCaster(gable, false);
+
+        for (const s of [-1, 1]) {
+          const slope = vdToMesh(
+            `BRoof_${tag}_${s}`,
+            ridgeAlongZ ? boxGeo(halfSlopeLen, roofThick, roofRun) : boxGeo(roofRun, roofThick, halfSlopeLen),
+            rMat,
+            scene
+          );
+          if (ridgeAlongZ) {
+            slope.position.set(s * (span * 0.26), eaveCenterY, 0);
+            slope.rotation.z = -s * slopeAngle;
+          } else {
+            slope.position.set(0, eaveCenterY, s * (span * 0.26));
+            slope.rotation.x = s * slopeAngle;
+          }
+          slope.receiveShadows = true;
+          slope.parent = bGrp;
+          K.addShadowCaster(slope, false);
+        }
+
+        const ridge = vdToMesh(
+          `BRidge_${tag}`,
+          ridgeAlongZ ? boxGeo(0.24, 0.24, roofRun) : boxGeo(roofRun, 0.24, 0.24),
+          darkWoodMat,
+          scene
+        );
+        ridge.position.set(0, ridgeY, 0);
+        ridge.parent = bGrp;
+
+        // Chimney (cottage, workshop part 0, hall twin chimneys)
+        if (b.kind === 'cottage' || (b.kind === 'workshop' && pi === 0)) {
+          const chim = vdToMesh(`BChim_${tag}`, boxGeo(0.58, 1.4, 0.58), stoneMat, scene);
+          chim.position.set(pt.x < 0 ? -0.45 : 0.45, ridgeY + 0.35, pt.d * 0.2);
+          chim.parent = bGrp;
+        } else if (b.kind === 'hall') {
+          for (const czOff of [-pt.d * 0.28, pt.d * 0.28]) {
+            const chim = vdToMesh(`BHallChim_${tag}_${czOff.toFixed(1)}`, boxGeo(0.68, 1.55, 0.68), stoneMat, scene);
+            chim.position.set(pt.x < 0 ? -0.6 : 0.6, ridgeY + 0.45, czOff);
+            chim.parent = bGrp;
+          }
+        }
+      }
+
+      // Shuttered dark windows on the two long faces (hushed village mood)
+      const winCount = b.kind === 'hall' ? 3 : b.kind === 'storehouse' ? 1 : 2;
+      const winY = b.kind === 'storehouse' ? baseTop + pt.h * 0.72 : 1.75;
+      const winH = b.kind === 'storehouse' ? 0.55 : 0.85;
+      const winW = b.kind === 'hall' ? 0.82 : 0.68;
+      for (const side of [-1, 1]) {
+        for (let wi = 0; wi < winCount; wi++) {
+          const frac = winCount === 1 ? 0 : lerp(-0.28, 0.28, wi / (winCount - 1));
+          const win = vdToMesh(
+            `BWin_${tag}_${side}_${wi}`,
+            ridgeAlongZ ? boxGeo(0.08, winH, winW) : boxGeo(winW, winH, 0.08),
+            shutterWindowMat,
+            scene
+          );
+          if (ridgeAlongZ) win.position.set(side * (pt.w * 0.5 + 0.03), winY, pt.d * frac);
+          else win.position.set(pt.w * frac, winY, side * (pt.d * 0.5 + 0.03));
+          win.parent = bGrp;
+        }
+      }
+
+      K.colBox(wx, wy - 0.25, wz, pt.w + 0.2, pt.h + 1.4, pt.d + 0.2, yaw, {
+        occlude: false,
+        noCam: false,
+        surface: 'stone',
+      });
     }
+  }
 
-    // Timber ridge beam & stone chimney
-    const ridge = vdToMesh(`CotRidge_${i}`, boxGeo(0.24, 0.24, roofD), darkWoodMat, scene);
-    ridge.position.set(0, eaveY + 0.52, 0);
-    ridge.parent = cGrp;
-
-    const chim = vdToMesh(`CotChim_${i}`, boxGeo(0.55, 1.35, 0.55), stoneMat, scene);
-    chim.position.set(c.x < 0 ? -0.45 : 0.45, eaveY + 0.72, c.d * 0.22);
-    chim.parent = cGrp;
-
-    // Shuttered dark windows facing the boulevard (hushed village mood)
-    const faceX = c.x < 0 ? c.w * 0.5 + 0.03 : -c.w * 0.5 - 0.03;
-    for (const wzOff of [-c.d * 0.22, c.d * 0.22]) {
-      const win = vdToMesh(`CotWin_${i}_${wzOff}`, boxGeo(0.08, 0.82, 0.68), shutterWindowMat, scene);
-      win.position.set(faceX, 1.75, wzOff);
-      win.parent = cGrp;
-    }
-
-    K.colBox(wx, wy - 0.2, wz, c.w + 0.2, c.h + 1.2, c.d + 0.2, 0, {
-      occlude: false,
-      noCam: false,
-      surface: 'stone',
-    });
+  // Visual shade sheets for all permanently shaded side alleys & dead-end pockets
+  for (let i = 0; i < SHADE_RECTS.length; i++) {
+    const sr = SHADE_RECTS[i];
+    makeShadeSheet(sr.id, (sr.x0 + sr.x1) * 0.5, (sr.z0 + sr.z1) * 0.5, sr.x1 - sr.x0, sr.z1 - sr.z0);
   }
 
   // 3b. 3 permanent shade alcoves with still, ash-grey darkened creatures (never revived, never animated)
@@ -610,7 +1082,6 @@ export function createVillageEscort(
       s: 0,
       t: 0,
     });
-    makeShadeSheet(`AlcoveShade_${i}`, ax, az, 2.5, 2.8);
 
     // Still, curled ash-grey darkened creature (grounded, zero animation, zero glow)
     const fig = new TransformNode(`DarkCreature_${i}`, scene);
@@ -640,21 +1111,31 @@ export function createVillageEscort(
 
   // 3c. Act 2 Scenic Brook shimmering water plane + grounded riverside boulders + stone bridge abutments
   const brookWaterMat = makeEmissiveMat('BrookWaterMat', 0x4ca8c4, 0.58, false);
-  const brookWaterVD = planeVD(31.0, 17.0, true);
+  const brookWaterVD = planeVD(75.0, 17.0, true);
   rotateXVD(brookWaterVD, Math.PI / 2);
   const brookWater = vdToMesh('BrookWaterPlane', brookWaterVD, brookWaterMat, scene);
   brookWater.position.set(OX, -1.35, OZ + 115.0);
   brookWater.isPickable = false;
   brookWater.parent = group;
 
-  // Grounded mossy boulders along the brook edges (leaving x: -7..7 clear for step-out ramp & bridge)
+  // Grounded mossy boulders along both wider brook banks (leaving x: -7..7 clear for step-out ramp & bridge)
   const riverRocks: readonly [number, number, number][] = [
-    [-9.2, 108.5, 0.95],
-    [-11.0, 114.0, 1.15],
-    [-8.8, 121.0, 0.85],
-    [9.0, 109.0, 1.05],
-    [10.8, 116.0, 1.2],
-    [8.6, 121.5, 0.9],
+    [-31.5, 108.5, 1.15],
+    [-25.5, 114.5, 1.25],
+    [-28.5, 121.0, 1.0],
+    [-18.0, 109.0, 1.05],
+    [-19.5, 120.5, 1.1],
+    [-10.2, 108.5, 0.95],
+    [-11.5, 115.0, 1.15],
+    [-9.2, 121.0, 0.85],
+    [9.4, 109.0, 1.05],
+    [11.4, 116.0, 1.2],
+    [9.0, 121.5, 0.9],
+    [18.5, 108.5, 1.1],
+    [20.0, 121.0, 1.0],
+    [26.5, 113.5, 1.3],
+    [31.0, 109.0, 1.05],
+    [29.5, 120.5, 1.15],
   ];
   for (let i = 0; i < riverRocks.length; i++) {
     const [rx, rz, rs] = riverRocks[i];
@@ -777,24 +1258,50 @@ export function createVillageEscort(
     }
   }
 
-  // Flanking Forest Edge trees (z: 234..254, x: -12..-5 and 5..12) batched via ThinInstances
+  // Flanking Forest Edge trees (z: 234..254, x: -32..-6 and 6..32) batched via ThinInstances
   const forestCoords: readonly [number, number, number][] = [
+    [-31.5, 235.0, 1.1],
+    [-26.5, 237.5, 1.02],
+    [-21.5, 235.0, 1.15],
+    [-16.5, 237.0, 1.05],
     [-11.8, 234.5, 1.05],
     [-8.4, 236.0, 0.95],
-    [-5.8, 238.5, 0.92],
+    [-6.2, 238.5, 0.92],
+    [-30.5, 242.5, 1.2],
+    [-24.0, 243.0, 1.12],
+    [-18.0, 242.0, 1.18],
     [-11.4, 241.0, 1.15],
     [-7.8, 243.5, 1.1],
+    [-31.0, 249.5, 1.18],
+    [-25.5, 248.5, 1.22],
+    [-19.5, 250.0, 1.14],
+    [-14.5, 247.5, 1.16],
     [-10.6, 247.5, 1.2],
     [-6.6, 250.5, 1.05],
+    [-28.0, 253.5, 1.16],
+    [-17.0, 253.0, 1.12],
     [-11.2, 253.0, 1.15],
-    [11.8, 234.5, 1.0],
+    [6.2, 238.5, 0.92],
     [8.4, 236.0, 0.96],
-    [5.8, 238.5, 0.92],
-    [11.4, 241.0, 1.18],
+    [11.8, 234.5, 1.0],
+    [16.5, 237.0, 1.08],
+    [21.5, 235.0, 1.14],
+    [26.5, 237.5, 1.04],
+    [31.5, 235.0, 1.12],
     [7.8, 243.5, 1.08],
-    [10.6, 247.5, 1.22],
+    [11.4, 241.0, 1.18],
+    [18.0, 242.0, 1.16],
+    [24.0, 243.0, 1.1],
+    [30.5, 242.5, 1.22],
     [6.6, 250.5, 1.06],
+    [10.6, 247.5, 1.22],
+    [14.5, 247.5, 1.14],
+    [19.5, 250.0, 1.16],
+    [25.5, 248.5, 1.2],
+    [31.0, 249.5, 1.18],
     [11.2, 253.0, 1.14],
+    [17.0, 253.0, 1.12],
+    [28.0, 253.5, 1.18],
   ];
   const fTrunkMesh = vdToMesh('ForestEdgeTrunks', cylVD(0.28, 0.42, 4.4, 8), barkMat, scene);
   fTrunkMesh.receiveShadows = true;
@@ -821,7 +1328,7 @@ export function createVillageEscort(
     trunkInsts.push({ x: OX + fx, y: fy + 2.0 * sc - 0.25, z: OZ + fz, sx: sc, sy: sc, sz: sc, yaw });
     lowInsts.push({ x: OX + fx, y: fy + 5.2 * sc, z: OZ + fz, sx: sc, sy: sc, sz: sc, yaw });
     topInsts.push({ x: OX + fx, y: fy + 7.8 * sc, z: OZ + fz, sx: sc, sy: sc, sz: sc, yaw });
-    if (fz <= 247 && Math.abs(fx) <= 12.5) {
+    if (fz <= 247 && Math.abs(fx) <= 33.5) {
       K.colCyl(OX + fx, OZ + fz, 0.45 * sc, fy, fy + 4.0 * sc, { noCam: true, surface: 'wood' });
     }
   }
@@ -940,8 +1447,8 @@ export function createVillageEscort(
       lantern.carried = false;
       lantern.onHook = false;
       const p = K.P.pos;
-      const lx = clamp(p.x - OX, -12.2, 12.2);
-      const lz = clamp(p.z - OZ, -1.2, 246.0);
+      const lx = clamp(p.x - OX, -33.0, 33.0);
+      const lz = clamp(p.z - OZ, -3.0, 246.0);
       const gy = surfaceYAt(lx, lz);
       lantern.wx = OX + lx;
       lantern.wz = OZ + lz;
@@ -1026,7 +1533,7 @@ export function createVillageEscort(
     t: 0,
   };
   w.occ.push(act1Occ);
-  const act1ShadeSheet = makeShadeSheet('Act1ShadeBand', 0, 57.0, 16.4, 14.0);
+  const act1ShadeSheet = makeShadeSheet('Act1ShadeBand', 0, 57.0, 20.4, 14.0);
   let act1OpenFrac = 0;
 
   // Grounded Reclamation Beacon at (0, 68)
@@ -1479,10 +1986,32 @@ export function createVillageEscort(
     return gAt(lx, lz);
   }
 
+  /** True when local (lx, lz) falls inside any solid building footprint (with creature clearance pad). */
+  function isInsideBuilding(lx: number, lz: number, pad = 0.55): boolean {
+    for (let i = 0; i < BUILDING_SPECS.length; i++) {
+      const parts = BUILDING_SPECS[i].parts;
+      for (let j = 0; j < parts.length; j++) {
+        const pt = parts[j];
+        if (Math.abs(lx - pt.x) <= pt.w * 0.5 + pad && Math.abs(lz - pt.z) <= pt.d * 0.5 + pad) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  function isInShadeRect(lx: number, lz: number): boolean {
+    for (let i = 0; i < SHADE_RECTS.length; i++) {
+      const sr = SHADE_RECTS[i];
+      if (lx >= sr.x0 && lx <= sr.x1 && lz >= sr.z0 && lz <= sr.z1) return true;
+    }
+    return false;
+  }
+
   /**
-   * Strict Light-Boundary Check (enforces shadeViolations === 0):
-   * Checks static post rings, carried/parked lantern pool, lit Reclamation Beacon pool,
-   * lit Light-Solid Bridge deck, Light Shrine terrace pool, sunlit paths, and active shade bands.
+   * Strict Light-Boundary Check:
+   * Safe light pools (shrine, lit beacon, static posts, carried/parked lantern) are checked before
+   * authored shade alleys (SHADE_RECTS), permanent alcoves, and active puzzle shade bands.
    */
   function isLitForCreature(wx: number, wz: number): boolean {
     const lx = wx - OX;
@@ -1508,40 +2037,142 @@ export function createVillageEscort(
     // 4. Carryable Lantern safe pool (active whether carried or parked)
     if (Math.hypot(wx - lantern.wx, wz - lantern.wz) <= LANTERN_POOL_R) return true;
 
-    // 5. Active shade bands block creatures unless covered by a safe light pool above
+    // 5. Authored shade blocks creatures unless covered by a safe light pool above
     // Permanent darkened side alcoves
     for (let i = 0; i < DARK_ALCOVES.length; i++) {
       const [ax, az] = DARK_ALCOVES[i].pos;
       if (Math.abs(lx - ax) <= 1.65 && Math.abs(lz - az) <= 1.85) return false;
     }
-    // Flanking cottage eaves beyond the boulevard
-    if (Math.abs(lx) > 8.8) return false;
-    // Act 1 closed shutter shade band (z: 50..64)
-    if (!act1ShutterOpen && !act1BeaconLit && lz >= 50.0 && lz <= 64.0) return false;
+    // Permanently shaded side alleys & dead-end pockets
+    if (isInShadeRect(lx, lz)) return false;
+    // Act 1 closed shutter shade band (z: 50..64 across square between hall & workshop)
+    if (!act1ShutterOpen && !act1BeaconLit && lz >= 50.0 && lz <= 64.0 && Math.abs(lx) <= 10.4) return false;
     // Act 3 Shade-Cart shade band (z: 163.5..172.5 across lane when at stop 0)
     const clearFrac = clamp((ACT3_CART_STOP0_X - act3CartX) / (ACT3_CART_STOP0_X - ACT3_CART_STOP1_X), 0, 1);
     const cartShadeHW = lerp(7.0, 2.1, clearFrac);
     if (lz >= 163.5 && lz <= 172.5 && Math.abs(lx - act3CartX) <= cartShadeHW) return false;
-    // Act 3 closed Gate Shutter shade band (z: 193..205)
-    if (!act3ShutterOpen && lz >= 193.0 && lz <= 205.0) return false;
+    // Act 3 closed Gate Shutter shade band (z: 193..205 across gatehouse)
+    if (!act3ShutterOpen && lz >= 193.0 && lz <= 205.0 && Math.abs(lx) <= 8.5) return false;
 
-    // Otherwise open sunlit boulevard path
+    // Otherwise open sunlit village street, plaza, or courtyard
     return true;
   }
 
-  // ========================================================================= 9. Living Creatures (4 Wordless Escort Critters)
+  function canCreatureStandAt(wx: number, wz: number): boolean {
+    return isLitForCreature(wx, wz) && !isInsideBuilding(wx - OX, wz - OZ, 0.55);
+  }
+
+  // ========================================================================= 9. Living Creatures & Pooled Darkening Smoke
+
+  interface SmokePuffRuntime {
+    mesh: Mesh;
+    active: boolean;
+    age: number;
+    dur: number;
+    x0: number;
+    y0: number;
+    z0: number;
+    vx: number;
+    vz: number;
+    rise: number;
+    baseScale: number;
+  }
+
+  const smokePool: SmokePuffRuntime[] = [];
+  const smokePoolCount = LIVING_CREATURE_SPECS.length * SMOKE_PUFFS_PER_CREATURE;
+  for (let i = 0; i < smokePoolCount; i++) {
+    const mesh = vdToMesh(`VillageSmokePuff_${i}`, sphereVD(0.22, 6), smokeMat, scene);
+    mesh.isPickable = false;
+    mesh.setEnabled(false);
+    mesh.visibility = 0;
+    mesh.parent = group;
+    smokePool.push({
+      mesh,
+      active: false,
+      age: 0,
+      dur: SMOKE_PUFF_DUR,
+      x0: 0,
+      y0: 0,
+      z0: 0,
+      vx: 0,
+      vz: 0,
+      rise: 1.2,
+      baseScale: 0.8,
+    });
+  }
+
+  function spawnSmokePuffs(wx: number, wy: number, wz: number): void {
+    let spawned = 0;
+    for (let i = 0; i < smokePool.length && spawned < SMOKE_PUFFS_PER_CREATURE; i++) {
+      const sp = smokePool[i];
+      if (sp.active) continue;
+      const a = (spawned / SMOKE_PUFFS_PER_CREATURE) * Math.PI * 2 + rr(-0.35, 0.35);
+      const rad = rr(0.08, 0.26);
+      sp.active = true;
+      sp.age = 0;
+      sp.dur = SMOKE_PUFF_DUR + rr(-0.12, 0.15);
+      sp.x0 = wx + Math.cos(a) * rad;
+      sp.y0 = wy + rr(0.22, 0.42);
+      sp.z0 = wz + Math.sin(a) * rad;
+      sp.vx = Math.cos(a) * rr(0.12, 0.28);
+      sp.vz = Math.sin(a) * rr(0.12, 0.28);
+      sp.rise = rr(1.05, 1.35);
+      sp.baseScale = rr(0.75, 1.0);
+      sp.mesh.position.set(sp.x0, sp.y0, sp.z0);
+      sp.mesh.scaling.set(sp.baseScale, sp.baseScale, sp.baseScale);
+      sp.mesh.visibility = 1;
+      sp.mesh.setEnabled(true);
+      spawned++;
+    }
+  }
+
+  function updateSmokePuffs(dt: number): void {
+    for (let i = 0; i < smokePool.length; i++) {
+      const sp = smokePool[i];
+      if (!sp.active) continue;
+      sp.age += dt;
+      if (sp.age >= sp.dur) {
+        sp.active = false;
+        sp.mesh.visibility = 0;
+        sp.mesh.setEnabled(false);
+        continue;
+      }
+      const frac = sp.age / sp.dur;
+      const sc = sp.baseScale * (1 + 1.15 * frac);
+      sp.mesh.position.set(sp.x0 + sp.vx * sp.age, sp.y0 + sp.rise * frac, sp.z0 + sp.vz * sp.age);
+      sp.mesh.scaling.set(sc, sc * 0.92, sc);
+      const fade = 1 - frac;
+      sp.mesh.visibility = fade * fade;
+    }
+  }
+
+  function clearSmokePuffs(): void {
+    for (let i = 0; i < smokePool.length; i++) {
+      const sp = smokePool[i];
+      sp.active = false;
+      sp.age = 0;
+      sp.mesh.visibility = 0;
+      sp.mesh.setEnabled(false);
+    }
+  }
 
   interface LivingCreatureRuntime {
     spec: LivingCreatureSpec;
     root: TransformNode;
     bodyGrp: TransformNode;
+    torso: Mesh;
+    head: Mesh;
     earL: Mesh;
     earR: Mesh;
+    tail: Mesh;
+    coatMat: any;
+    glowTuftMat: StandardMaterial;
     wx: number;
     wz: number;
     yaw: number;
     state: EscortCreatureState;
     inLight: boolean;
+    unlitSec: number;
     hopPhase: number;
     reliedOnCarriedLantern: boolean;
   }
@@ -1602,19 +2233,46 @@ export function createVillageEscort(
       spec,
       root: cRoot,
       bodyGrp,
+      torso,
+      head,
       earL,
       earR,
+      tail,
+      coatMat,
+      glowTuftMat,
       wx,
       wz,
       yaw: 0,
       state: 'at_post',
       inLight: true,
+      unlitSec: 0,
       hopPhase: i * 1.4,
       reliedOnCarriedLantern: false,
     });
   }
 
-  /** Try moving a creature from (wx, wz) toward (tx, tz) strictly staying inside lit ground. */
+  /** Permanently darken a living creature caught in shade: smoke puffs, ash-grey coat, slumped & still. */
+  function darkenCreature(c: LivingCreatureRuntime): void {
+    if (c.state === 'darkened') return;
+    c.state = 'darkened';
+    c.reliedOnCarriedLantern = false;
+    c.torso.material = darkenedCreatureMat;
+    c.head.material = darkenedCreatureMat;
+    c.earL.material = darkenedCreatureMat;
+    c.earR.material = darkenedCreatureMat;
+    c.tail.material = darkenedCreatureMat;
+
+    const cy = surfaceYAt(c.wx - OX, c.wz - OZ);
+    c.root.position.set(c.wx, cy, c.wz);
+    c.bodyGrp.position.set(0, -0.1, 0);
+    c.bodyGrp.rotation.set(0.24, 0, 0.32);
+    c.earL.rotation.set(0.35, 0, 0.85);
+    c.earR.rotation.set(0.35, 0, -0.85);
+
+    spawnSmokePuffs(c.wx, cy, c.wz);
+  }
+
+  /** Try moving a creature from (wx, wz) toward (tx, tz) strictly staying inside lit, open ground. */
   function stepCreatureSafely(c: LivingCreatureRuntime, tx: number, tz: number, maxStep: number): number {
     const dx = tx - c.wx;
     const dz = tz - c.wz;
@@ -1627,31 +2285,31 @@ export function createVillageEscort(
     const nx = c.wx + ux * step;
     const nz = c.wz + uz * step;
 
-    if (isLitForCreature(nx, nz)) {
+    if (canCreatureStandAt(nx, nz)) {
       c.wx = nx;
       c.wz = nz;
       c.yaw = Math.atan2(ux, uz);
       return step;
     }
-    // Slide along Z or X cleanly along the light edge
-    if (Math.abs(dz) > 0.02 && isLitForCreature(c.wx, nz)) {
+    // Slide along Z or X cleanly along the light/wall edge
+    if (Math.abs(dz) > 0.02 && canCreatureStandAt(c.wx, nz)) {
       const movedZ = Math.abs(nz - c.wz);
       c.wz = nz;
       c.yaw = Math.atan2(0, uz);
       return movedZ;
     }
-    if (Math.abs(dx) > 0.02 && isLitForCreature(nx, c.wz)) {
+    if (Math.abs(dx) > 0.02 && canCreatureStandAt(nx, c.wz)) {
       const movedX = Math.abs(nx - c.wx);
       c.wx = nx;
       c.yaw = Math.atan2(ux, 0);
       return movedX;
     }
-    // Binary search right up to the exact light boundary so creature stops cleanly at edge of shade
+    // Binary search right up to the exact light/wall boundary so creature stops cleanly at edge of shade
     let lo = 0;
     let hi = 1;
     for (let iter = 0; iter < 6; iter++) {
       const mid = (lo + hi) * 0.5;
-      if (isLitForCreature(c.wx + ux * step * mid, c.wz + uz * step * mid)) lo = mid;
+      if (canCreatureStandAt(c.wx + ux * step * mid, c.wz + uz * step * mid)) lo = mid;
       else hi = mid;
     }
     if (lo > 0.02) {
@@ -1669,21 +2327,21 @@ export function createVillageEscort(
 
   const zoneHints: readonly ZoneHintSpec[] = [
     {
-      zMin: -2,
+      zMin: -4,
       zMax: 25,
       text: () =>
         !lantern.carried
-          ? '[E] Pick up the Carryable Lantern at the Entry Plaza, then greet Pip under the Plaza Post.'
-          : 'Walk beside the Plaza Post to invite Pip to follow in your lantern light.',
+          ? '[E] Pick up the Carryable Lantern at the Entry Plaza — creatures only follow while you carry the lantern.'
+          : 'Follow the West Alley into the courtyard with the lantern to invite Pip from the lamp post.',
     },
     {
       zMin: 25,
       zMax: 80,
       text: () =>
         act1BeaconLit
-          ? 'Reclamation Beacon lit! Lead Pip & Bramble north toward the brook.'
+          ? 'Reclamation Beacon lit! Check the East Courtyard for Bramble, then lead north toward the brook.'
           : !act1ShutterOpen
-            ? 'Act 1: Pull the west lever [E] to open the Shadow Shutter, then aim the east Prism Mirror at the Beacon.'
+            ? 'Act 1: Search the East Courtyard off the cross street, pull the west lever [E], and aim the Prism Mirror at the Beacon.'
             : 'Act 1: Rotate the east Prism Mirror [E] to aim golden light into the Reclamation Beacon.',
     },
     {
@@ -1693,7 +2351,7 @@ export function createVillageEscort(
         act2BridgeSolid
           ? 'Light-Solid Bridge solidified! Cross the brook with your companions.'
           : !act2ShutterOpen
-            ? 'Act 2: Greet Clover at the Riverside Post, then pull the east lever [E] to open the Bridge Shutter.'
+            ? 'Act 2: Carry the lantern west to the Riverside Mill courtyard for Clover, then pull the east lever [E].'
             : 'Act 2: Rotate the Bridge Mirror [E] into the archway crystal to solidify the Light-Solid Bridge.',
     },
     {
@@ -1701,9 +2359,9 @@ export function createVillageEscort(
       zMax: 205,
       text: () =>
         !act3CartCleared
-          ? 'Act 3: Push the Shade-Cart [E] aside on its rails to flood Market Lane with sunlight.'
+          ? 'Act 3: Push the Shade-Cart [E] aside on its rails, or guide companions through a side alley with the lantern.'
           : !act3ShutterOpen
-            ? 'Act 3: Greet Fern at the Gatehouse Post and pull the west lever [E] to open the Gate Shutter.'
+            ? 'Act 3: Carry the lantern into the North Market courtyard for Fern, then pull the west lever [E] to open the Gate.'
             : 'Forest Gate open! Lead everyone north up the terrace to the Light Shrine.',
     },
     {
@@ -1834,14 +2492,22 @@ export function createVillageEscort(
     // 5. Act 4 Shrine Halo shimmer
     shrineHalo.mat.alpha = 0.38 + 0.1 * Math.sin(animT * 2.4);
 
-    // 6. Living Creatures AI + Strict Light-Boundary Verification
+    // 5b. Pooled darkening smoke puffs
+    updateSmokePuffs(dt);
+
+    // 6. Living Creatures AI + Lantern-Gated Recruitment + Smoke-and-Darken Shade Failure
     const playerLocalZ = p.z - OZ;
     const playerNearShrine =
       playerLocalZ >= 220.0 || Math.hypot(p.x - (OX + SHRINE_POS[0]), p.z - (OZ + SHRINE_POS[1])) <= 10.0;
-    const playerDistToLantern = Math.hypot(p.x - lantern.wx, p.z - lantern.wz);
 
     for (let i = 0; i < creatures.length; i++) {
       const c = creatures[i];
+
+      // Darkened creatures are permanently frozen, slumped, ash-grey, and excluded from shadeViolations
+      if (c.state === 'darkened') {
+        c.inLight = isLitForCreature(c.wx, c.wz);
+        continue;
+      }
 
       // If a debug teleport instantaneously jumped Foto > 4 m while carrying the lantern,
       // keep creatures that were riding inside the carried lantern ring together with the lantern
@@ -1849,7 +2515,7 @@ export function createVillageEscort(
         const pullAngle = c.spec.followAngle;
         const candX = lantern.wx + Math.sin(pullAngle) * 1.4;
         const candZ = lantern.wz + Math.cos(pullAngle) * 1.4;
-        if (isLitForCreature(candX, candZ)) {
+        if (canCreatureStandAt(candX, candZ)) {
           c.wx = candX;
           c.wz = candZ;
         }
@@ -1860,14 +2526,17 @@ export function createVillageEscort(
 
       // State transitions
       if (c.state === 'at_post') {
-        const distFotoToPost = Math.hypot(p.x - (OX + c.spec.post[0]), p.z - (OZ + c.spec.post[1]));
-        if (distToFoto <= 5.0 || distFotoToPost <= 5.2) {
+        // Lantern-gated recruitment: ONLY leave post when Foto carries the lantern and its pool reaches the creature
+        if (lantern.carried && distToLantern <= LANTERN_POOL_R && distToFoto <= 5.5) {
           c.state = 'following';
           if (K.sfx) K.sfx('mote');
           emitSparkBurst(c.wx, surfaceYAt(c.wx - OX, c.wz - OZ) + 0.6, c.wz, 10);
         }
       } else if (c.state === 'following') {
-        if (playerNearShrine) {
+        if (
+          playerNearShrine &&
+          (distToFoto <= 18.0 || Math.hypot(c.wx - (OX + SHRINE_POS[0]), c.wz - (OZ + SHRINE_POS[1])) <= 18.0)
+        ) {
           c.state = 'at_shrine';
           if (K.sfx) K.sfx('mote');
         } else if (!lantern.carried) {
@@ -1918,10 +2587,12 @@ export function createVillageEscort(
         c.earL.rotation.z = 0.16;
         c.earR.rotation.z = -0.16;
       } else if (c.state === 'waiting_at_lantern') {
-        const waitAng = (i / LIVING_CREATURE_SPECS.length) * Math.PI * 2 + 0.4;
-        const tx = lantern.wx + Math.cos(waitAng) * 1.45;
-        const tz = lantern.wz + Math.sin(waitAng) * 1.45;
-        moved = stepCreatureSafely(c, tx, tz, 4.2 * dt);
+        if (!lantern.carried) {
+          const waitAng = (i / LIVING_CREATURE_SPECS.length) * Math.PI * 2 + 0.4;
+          const tx = lantern.wx + Math.cos(waitAng) * 1.45;
+          const tz = lantern.wz + Math.sin(waitAng) * 1.45;
+          moved = stepCreatureSafely(c, tx, tz, 4.2 * dt);
+        }
         if (moved < 0.005) c.yaw = Math.atan2(p.x - c.wx, p.z - c.wz);
         c.earL.rotation.z = 0.42;
         c.earR.rotation.z = -0.42;
@@ -1937,13 +2608,14 @@ export function createVillageEscort(
         c.earR.rotation.z = -0.14;
       }
 
-      // Track whether creature is currently inside a carried-lantern safe bubble over an active shade band
+      // Track whether creature is currently inside a carried-lantern safe bubble over an active shade area
       const lx = c.wx - OX;
       const lz = c.wz - OZ;
       const inActiveShadeBand =
-        (!act1ShutterOpen && !act1BeaconLit && lz >= 50.0 && lz <= 64.0) ||
+        isInShadeRect(lx, lz) ||
+        (!act1ShutterOpen && !act1BeaconLit && lz >= 50.0 && lz <= 64.0 && Math.abs(lx) <= 10.4) ||
         (!act3CartCleared && lz >= 163.5 && lz <= 172.5 && Math.abs(lx) <= 7.0) ||
-        (!act3ShutterOpen && lz >= 193.0 && lz <= 205.0);
+        (!act3ShutterOpen && lz >= 193.0 && lz <= 205.0 && Math.abs(lx) <= 8.5);
       c.reliedOnCarriedLantern = lantern.carried && inActiveShadeBand;
 
       // Grounding + gentle hop/bob animation
@@ -1959,9 +2631,22 @@ export function createVillageEscort(
         c.bodyGrp.position.y = 0.02 * Math.sin(animT * 2.4 + i);
       }
 
-      // Strict per-tick shade verification
+      // Per-tick shade check & smoke-and-darken shade failure (>= 0.35 s continuously unlit)
       c.inLight = isLitForCreature(c.wx, c.wz);
-      if (!c.inLight) shadeViolations++;
+      if (c.state !== 'at_shrine') {
+        if (!c.inLight) {
+          c.unlitSec += dt;
+          if (c.unlitSec >= UNLIT_DARKEN_SEC) {
+            darkenCreature(c);
+          } else {
+            shadeViolations++;
+          }
+        } else {
+          c.unlitSec = 0;
+        }
+      } else {
+        c.unlitSec = 0;
+      }
     }
 
     syncDynamicLamps();
@@ -2017,8 +2702,9 @@ export function createVillageEscort(
     syncAct3GateSwitch();
     applyAct3ShutterVisuals();
 
-    // Reset creatures & violations
+    // Reset creatures, materials, pose, smoke puffs & violations
     shadeViolations = 0;
+    clearSmokePuffs();
     for (let i = 0; i < creatures.length; i++) {
       const c = creatures[i];
       c.wx = OX + c.spec.spawn[0];
@@ -2026,10 +2712,19 @@ export function createVillageEscort(
       c.yaw = 0;
       c.state = 'at_post';
       c.inLight = true;
+      c.unlitSec = 0;
       c.reliedOnCarriedLantern = false;
+      c.torso.material = c.coatMat;
+      c.head.material = c.coatMat;
+      c.earL.material = c.coatMat;
+      c.earR.material = c.coatMat;
+      c.tail.material = c.glowTuftMat;
       c.root.position.set(c.wx, surfaceYAt(c.spec.spawn[0], c.spec.spawn[1]), c.wz);
       c.root.rotation.y = 0;
-      c.bodyGrp.position.y = 0;
+      c.bodyGrp.position.set(0, 0, 0);
+      c.bodyGrp.rotation.set(0, 0, 0);
+      c.earL.rotation.set(0, 0, 0.24);
+      c.earR.rotation.set(0, 0, -0.24);
     }
 
     lampsDirty = true;
@@ -2059,6 +2754,9 @@ export function createVillageEscort(
   }
 
   function nearestHint(p: Vector3): string {
+    for (let i = 0; i < creatures.length; i++) {
+      if (creatures[i].state === 'darkened') return DARKENED_HINT_TEXT;
+    }
     const lz = p.z - OZ;
     for (let i = 0; i < zoneHints.length; i++) {
       const zh = zoneHints[i];
@@ -2071,10 +2769,12 @@ export function createVillageEscort(
     let rescuedCount = 0;
     let followingCount = 0;
     let waitingCount = 0;
+    let darkenedCount = 0;
     const cList: EscortCreatureDebug[] = creatures.map((c) => {
       if (c.state === 'at_shrine') rescuedCount++;
       else if (c.state === 'following') followingCount++;
       else if (c.state === 'waiting_at_lantern') waitingCount++;
+      else if (c.state === 'darkened') darkenedCount++;
       return {
         id: c.spec.id,
         name: c.spec.name,
@@ -2102,6 +2802,8 @@ export function createVillageEscort(
       rescuedCount,
       followingCount,
       waitingCount,
+      darkenedCount,
+      livingCount: creatures.length - darkenedCount,
       shadeViolations,
       allAtShrine: rescuedCount === creatures.length,
     };

@@ -4,7 +4,7 @@
   "name": "The Hushed Village",
   "sub": "Four Acts · Lantern, Reclamation, Bridge & Light Shrine",
   "goalName": "Light Shrine",
-  "intro": "Carry the lantern down the hushed boulevard, clear each band of shade, and lead every stranded creature home to the Light Shrine.",
+  "intro": "Carry the lantern through the hushed village streets and alleys, clear each band of shade, and lead every stranded creature home to the Light Shrine.",
   "outro": "Beneath the Great Tree, the hushed village gathers in warm light once more.",
   "origin": [41000, 0],
   "day": 180,
@@ -17,11 +17,11 @@
     { "sw": 0, "name": "Act 3 Gate Shutter" }
   ],
   "terrain": {
-    "origin": [-16, -6],
-    "size": [32, 264],
+    "origin": [-38, -8],
+    "size": [76, 268],
     "res": 2,
-    "nX": 17,
-    "nZ": 133,
+    "nX": 39,
+    "nZ": 135,
     "heights": "heights.json",
     "surface": "grass",
     "maxSlopeDeg": 50,
@@ -29,19 +29,37 @@
     "triangulation": "v00-v11",
     "mesh": false,
     "surfaces": [
-      { "rect": [-3.4, -2, 3.4, 104], "surface": "stone" },
-      { "rect": [-7.5, 44, 7.5, 76], "surface": "stone" },
-      { "rect": [-3.4, 125, 3.4, 221], "surface": "stone" },
-      { "rect": [-7.5, 148, 7.5, 198], "surface": "stone" },
-      { "rect": [-7.5, 222, 7.5, 240], "surface": "stone" }
+      { "rect": [-10, -2, 10, 22], "surface": "stone" },
+      { "rect": [-24, 2, -15, 25], "surface": "stone" },
+      { "rect": [8, 4, 24, 10], "surface": "stone" },
+      { "rect": [18, 10, 25, 34], "surface": "stone" },
+      { "rect": [-8, 22, 3, 46], "surface": "stone" },
+      { "rect": [-30, 34, 30, 41], "surface": "stone" },
+      { "rect": [16, 31, 28, 42], "surface": "stone" },
+      { "rect": [-10, 44, 10, 78], "surface": "stone" },
+      { "rect": [-27, 46, -18, 76], "surface": "stone" },
+      { "rect": [18, 46, 26, 78], "surface": "stone" },
+      { "rect": [-8, 76, 12, 105], "surface": "stone" },
+      { "rect": [-26, 91, 4, 101], "surface": "stone" },
+      { "rect": [-8, 125, 8, 148], "surface": "stone" },
+      { "rect": [-6, 141, 24, 148], "surface": "stone" },
+      { "rect": [-22, 144, 6, 160], "surface": "stone" },
+      { "rect": [-8, 158, 7, 198], "surface": "stone" },
+      { "rect": [-28, 158, -18, 180], "surface": "stone" },
+      { "rect": [14, 158, 26, 174], "surface": "stone" },
+      { "rect": [12, 172, 28, 186], "surface": "stone" },
+      { "rect": [-12, 174, 14, 180], "surface": "stone" },
+      { "rect": [-11, 186, 11, 198], "surface": "stone" },
+      { "rect": [-4, 198, 4, 222], "surface": "stone" },
+      { "rect": [-12, 220, 12, 242], "surface": "stone" }
     ]
   },
   "bounds": {
     "walkable": [
-      [-13, -2],
-      [13, -2],
-      [13, 248],
-      [-13, 248]
+      [-34, -4],
+      [34, -4],
+      [34, 248],
+      [-34, 248]
     ],
     "lips": 0.4
   },
@@ -54,11 +72,11 @@
     "offset": [0, 1.2]
   },
   "lamps": [
-    { "x": -4.2, "z": 18, "kind": "post", "name": "Plaza Post" },
-    { "x": 5.2, "z": 42, "kind": "post", "name": "Square Post" },
-    { "x": -5.5, "z": 96, "kind": "post", "name": "Riverside Post" },
-    { "x": -5.5, "z": 152, "kind": "post", "name": "Market Post" },
-    { "x": 5.2, "z": 184, "kind": "post", "name": "Gatehouse Post" },
+    { "x": -19, "z": 20, "kind": "post", "name": "West Alley Post" },
+    { "x": 22, "z": 37, "kind": "post", "name": "East Courtyard Post" },
+    { "x": -20, "z": 96, "kind": "post", "name": "Riverside Mill Post" },
+    { "x": -14, "z": 152, "kind": "post", "name": "Market Square Post" },
+    { "x": 20, "z": 178, "kind": "post", "name": "North Market Post" },
     { "x": 0, "z": 230, "kind": "shrine", "name": "Light Shrine", "goal": true }
   ],
   "goal": {
@@ -97,14 +115,14 @@
     "start": [0, 5.2],
     "goal": [0, 230],
     "anchors": [
-      { "name": "plaza_post", "at": [-4.2, 18] },
-      { "name": "square_post", "at": [5.2, 42] },
+      { "name": "west_alley_post", "at": [-19, 20] },
+      { "name": "east_courtyard_post", "at": [22, 37] },
       { "name": "beacon_spot", "at": [0, 68] },
-      { "name": "riverside_post", "at": [-5.5, 96] },
+      { "name": "riverside_mill_post", "at": [-20, 96] },
       { "name": "bridge_s", "at": [0, 106] },
       { "name": "bridge_n", "at": [0, 124] },
-      { "name": "market_post", "at": [-5.5, 152] },
-      { "name": "gatehouse_post", "at": [5.2, 184] },
+      { "name": "market_square_post", "at": [-14, 152] },
+      { "name": "north_market_post", "at": [20, 178] },
       {
         "name": "act3_lever",
         "at": [-4.8, 194],
@@ -114,7 +132,7 @@
       { "name": "gate_n", "at": [0, 201] }
     ],
     "lattice": {
-      "x": [-9, 9],
+      "x": [-30, 30],
       "z": [6, 236],
       "step": 6,
       "inBoundsPad": 0.8,
@@ -123,19 +141,19 @@
       "sampleStep": 0.8
     },
     "blockers": [
-      { "from": [-13, 198], "to": [13, 198], "radius": 0.9, "note": "act 3 forest gate line" }
+      { "from": [-34, 198], "to": [34, 198], "radius": 0.9, "note": "act 3 forest gate line" }
     ],
     "jumps": [],
     "links": [
-      ["start", "plaza_post"],
-      ["plaza_post", "square_post"],
-      ["square_post", "beacon_spot"],
-      ["beacon_spot", "riverside_post"],
-      ["riverside_post", "bridge_s"],
+      ["start", "west_alley_post"],
+      ["west_alley_post", "east_courtyard_post"],
+      ["east_courtyard_post", "beacon_spot"],
+      ["beacon_spot", "riverside_mill_post"],
+      ["riverside_mill_post", "bridge_s"],
       ["bridge_s", "bridge_n"],
-      ["bridge_n", "market_post"],
-      ["market_post", "gatehouse_post"],
-      ["gatehouse_post", "act3_lever"],
+      ["bridge_n", "market_square_post"],
+      ["market_square_post", "north_market_post"],
+      ["north_market_post", "act3_lever"],
       ["act3_lever", "gate_s"],
       ["gate_n", "goal"]
     ]
@@ -151,7 +169,7 @@
     }
   ],
   "gateBarrier": {
-    "halfWidth": 14,
+    "halfWidth": 35,
     "height": 14,
     "depth": 0.7
   },
@@ -225,11 +243,11 @@
     { "f": 0.75, "label": "Dusk", "color": "#c4a8f0", "go": false }
   ],
   "rooms": [
-    { "id": "entry_plaza", "rect": [-13, -2, 13, 25], "role": "plaza", "counterSunMode": "faint" },
-    { "id": "town_square", "rect": [-13, 25, 13, 80], "role": "square", "counterSunMode": "smudge" },
-    { "id": "brook_crossing", "rect": [-13, 80, 13, 145], "role": "brook", "counterSunMode": "full" },
-    { "id": "market_lane", "rect": [-13, 145, 13, 205], "role": "market", "counterSunMode": "full" },
-    { "id": "shrine_terrace", "rect": [-13, 205, 13, 248], "role": "shrine", "counterSunMode": "faint" }
+    { "id": "entry_plaza", "rect": [-34, -4, 34, 25], "role": "plaza", "counterSunMode": "faint" },
+    { "id": "town_square", "rect": [-34, 25, 34, 80], "role": "square", "counterSunMode": "smudge" },
+    { "id": "brook_crossing", "rect": [-34, 80, 34, 145], "role": "brook", "counterSunMode": "full" },
+    { "id": "market_lane", "rect": [-34, 145, 34, 205], "role": "market", "counterSunMode": "full" },
+    { "id": "shrine_terrace", "rect": [-34, 205, 34, 248], "role": "shrine", "counterSunMode": "faint" }
   ],
   "events": [],
   "triggers": [
@@ -239,8 +257,8 @@
       "when": { "zMin": 4 },
       "prompt": {
         "title": "The Hushed Village",
-        "body": "Pick up the lantern beside the Entry Lamp and guide the stranded creatures north toward the Great Tree.",
-        "short": "Pick up the lantern and guide the creatures north.",
+        "body": "Pick up the lantern beside the Entry Lamp and search the side alleys and courtyards — creatures only follow while you carry the lantern.",
+        "short": "Carry the lantern into the alleys — creatures only follow while you carry it.",
         "at": [1.6, 6.0],
         "demo": { "kind": "use", "from": [0, 5.2] },
         "tone": "info",
@@ -252,9 +270,9 @@
       "once": true,
       "when": { "zMin": 38 },
       "prompt": {
-        "title": "Town Square Beacon",
-        "body": "Open the Act 1 Shadow Shutter and aim the Prism Mirror into the Reclamation Beacon to flood the square with safe light.",
-        "short": "Open the shutter and aim the mirror at the Reclamation Beacon.",
+        "title": "Town Square & Alleys",
+        "body": "Check the East Courtyard off the cross street, then open the Act 1 Shadow Shutter and aim the Prism Mirror into the Reclamation Beacon — creatures only follow while you carry the lantern.",
+        "short": "Search the courtyards, open the shutter, and light the Beacon.",
         "at": [-6.2, 52],
         "demo": { "kind": "use", "from": [0, 46] },
         "tone": "info",
@@ -266,9 +284,9 @@
       "once": true,
       "when": { "zMin": 90 },
       "prompt": {
-        "title": "Light-Solid Bridge",
-        "body": "Open the riverside shutter and aim the mirror into the bridge crystal so the Light-Solid Bridge solidifies in golden light.",
-        "short": "Open the shutter and aim the mirror into the bridge crystal.",
+        "title": "Riverside Mill & Bridge",
+        "body": "Carry the lantern west to the Riverside Mill courtyard for Clover, then open the east shutter and aim the mirror into the bridge crystal so the Light-Solid Bridge solidifies.",
+        "short": "Find Clover at the Riverside Mill, then light the bridge crystal.",
         "at": [6.4, 99],
         "demo": { "kind": "use", "from": [0, 96] },
         "tone": "info",
@@ -280,9 +298,9 @@
       "once": true,
       "when": { "zMin": 154 },
       "prompt": {
-        "title": "Market Lane & Forest Gate",
-        "body": "Push the Shade-Cart aside on its rails, gather Fern at the Gatehouse Post, and open the Act 3 Gate Shutter.",
-        "short": "Push the Shade-Cart aside and open the Gate Shutter.",
+        "title": "Market Alleys & Town Gate",
+        "body": "Push the Shade-Cart aside on its rails, carry the lantern into the North Market courtyard for Fern, and pull the west lever to open the Forest Gate.",
+        "short": "Clear the Shade-Cart, find Fern in the North Market courtyard, and open the gate.",
         "at": [0, 168],
         "demo": { "kind": "use", "from": [0, 160] },
         "tone": "info",
