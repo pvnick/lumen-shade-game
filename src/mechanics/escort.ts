@@ -100,6 +100,7 @@ export interface VillageEscortHandle {
   lightAt: (p: Vector3) => number;
   speedMul: () => number;
   nearestHint: (p: Vector3) => string;
+  resolveSafeRespawn: (cp: LampEntry) => { x: number; y: number; z: number } | null;
   getState: () => EscortDebugState;
   trigger: (id: string) => boolean;
   dispose: () => void;
@@ -1273,6 +1274,17 @@ export function createVillageEscort(
         wall.receiveShadows = true;
         wall.parent = group;
 
+        if (
+          distToSegment(mx, mz, BRIDGE_START[0], BRIDGE_START[1], BRIDGE_END[0], BRIDGE_END[1]) >=
+          BRIDGE_WIDTH * 0.5 + 1.2
+        ) {
+          K.colBox(OX + mx, botY, OZ + mz, 2.1, topY + 1.2 - botY, pieceLen, wallYaw, {
+            occlude: false,
+            noCam: true,
+            surface: 'stone',
+          });
+        }
+
         const cap = vdToMesh(`RetCap_${rw.id}_${i}_${k}`, boxGeo(2.35, 0.26, pieceLen + 0.08), stoneMat, scene);
         cap.position.set(OX + mx, topY + 0.13, OZ + mz);
         cap.rotation.y = wallYaw;
@@ -1515,7 +1527,11 @@ export function createVillageEscort(
     for (let i = 0; i < rimCCW.length; i++) {
       const [ax, az] = rimCCW[i];
       const [bx, bz] = rimCCW[(i + 1) % rimCCW.length];
-      const eLen = Math.hypot(bx - ax, bz - az);
+      const eLen = Math.hypot(bx - ax, bz - az) || 1;
+      const tanX = (bx - ax) / eLen;
+      const tanZ = (bz - az) / eLen;
+      const outNx = tanZ;
+      const outNz = -tanX;
       const subs = Math.max(2, Math.ceil(eLen / 2.6));
       for (let k = 0; k < subs; k++) {
         const x0 = lerp(ax, bx, k / subs);
@@ -1543,6 +1559,20 @@ export function createVillageEscort(
         par.rotation.y = pYaw;
         par.receiveShadows = true;
         par.parent = group;
+        let maxAdjG = gAt(mx, mz);
+        const halfP = pLen * 0.5;
+        for (const tOff of [-halfP - 1.2, -halfP, 0, halfP, halfP + 1.2]) {
+          for (const nOff of [-2.5, -1.25, 0, 1.25, 2.5]) {
+            const gy = gAt(mx + tanX * tOff + outNx * nOff, mz + tanZ * tOff + outNz * nOff);
+            if (gy > maxAdjG) maxAdjG = gy;
+          }
+        }
+        const pColTop = Math.max(pTop + 1.2, maxAdjG + 1.2);
+        K.colBox(OX + mx, pBot, OZ + mz, 0.55, pColTop - pBot, pLen, pYaw, {
+          occlude: false,
+          noCam: true,
+          surface: 'stone',
+        });
       }
     }
   }
@@ -1594,6 +1624,32 @@ export function createVillageEscort(
         cliff.receiveShadows = true;
         cliff.parent = group;
 
+        const cliffLx = mx + outNx * 0.25;
+        const cliffLz = mz + outNz * 0.25;
+        const overlapsBridge =
+          distToSegment(cliffLx, cliffLz, BRIDGE_START[0], BRIDGE_START[1], BRIDGE_END[0], BRIDGE_END[1]) <
+            BRIDGE_WIDTH * 0.5 + 1.5 ||
+          Math.hypot(cliffLx - BRIDGE_START[0], cliffLz - BRIDGE_START[1]) < 4.2 ||
+          (cliffLx >= nqX0 - 1.2 && cliffLx <= nqX1 + 1.2 && cliffLz >= nqZ0 - 1.2 && cliffLz <= nqZ1 + 1.2);
+        if (!overlapsBridge) {
+          let maxAdjG = rimY;
+          const tanX = dx / edgeLen;
+          const tanZ = dz / edgeLen;
+          const halfP = pieceLen * 0.5;
+          for (const tOff of [-halfP - 1.2, -halfP, 0, halfP, halfP + 1.2]) {
+            for (const nOff of [-1.1, 0, 1.4, 2.4]) {
+              const gy = gAt(cliffLx + tanX * tOff + outNx * nOff, cliffLz + tanZ * tOff + outNz * nOff);
+              if (gy > maxAdjG) maxAdjG = gy;
+            }
+          }
+          const colTop = Math.max(wallTop + 1.2, maxAdjG + 1.2);
+          K.colBox(wx, wallBot, wz, 2.2, colTop - wallBot, pieceLen, yaw, {
+            occlude: false,
+            noCam: true,
+            surface: 'stone',
+          });
+        }
+
         const ledgeTop = -0.8;
         const ledge = vdToMesh(`RavineLedge_${i}_${k}`, boxGeo(3.4, ledgeTop - wallBot, pieceLen), darkStoneMat, scene);
         ledge.position.set(OX + mx - outNx * 0.4, (wallBot + ledgeTop) * 0.5, OZ + mz - outNz * 0.4);
@@ -1632,6 +1688,11 @@ export function createVillageEscort(
       curb.rotation.y = yaw;
       curb.receiveShadows = true;
       curb.parent = group;
+      K.colBox(OX + mx, botY, OZ + mz, 0.5, topY + 1.2 - botY, segLen, yaw, {
+        occlude: false,
+        noCam: true,
+        surface: 'stone',
+      });
 
       const cap = vdToMesh(`LP6CliffParapetCap_${i}`, boxGeo(0.64, 0.16, segLen + 0.08), stoneMat, scene);
       cap.position.set(OX + mx, topY + 0.08, OZ + mz);
@@ -2071,6 +2132,7 @@ export function createVillageEscort(
     rim.receiveShadows = true;
     rim.parent = bGrp;
     K.addShadowCaster(rim, false);
+    K.colCyl(OX + bx, OZ + bz, 0.46, by - 0.1, by + 0.32, { noCam: true, surface: 'wood' });
 
     const grain = vdToMesh(`FoodBowlGrain_${i}`, sphereVD(0.32, 10), berryMat, scene);
     grain.scaling.set(1.0, 0.45, 1.0);
@@ -2113,13 +2175,21 @@ export function createVillageEscort(
     const rootLen = Math.hypot(dr, dy);
     const tilt = Math.atan2(dr, dy);
     const buttress = vdToMesh(`GreatTreeRoot_${i}`, cylVD(1.1, 2.35, rootLen, 8), barkMat, scene);
-    buttress.position.set(Math.sin(a) * ((r0 + r1) * 0.5), (y0 + y1) * 0.5, Math.cos(a) * ((r0 + r1) * 0.5));
+    const rMid = (r0 + r1) * 0.5;
+    buttress.position.set(Math.sin(a) * rMid, (y0 + y1) * 0.5, Math.cos(a) * rMid);
     buttress.rotation.y = a;
     buttress.rotation.x = -tilt;
     buttress.receiveShadows = true;
     buttress.alwaysSelectAsActiveMesh = true;
     buttress.parent = gtGrp;
     K.addShadowCaster(buttress, false);
+    if (rMid > 6.8) {
+      const rCol = rMid + 0.45;
+      K.colCyl(gtWx + Math.sin(a) * rCol, gtWz + Math.cos(a) * rCol, 1.65, gtWy - 1.0, gtWy + 5.0, {
+        noCam: true,
+        surface: 'wood',
+      });
+    }
   }
 
   // 6 massive angled primary boughs radiating outward at y = 30..44 m
@@ -2257,6 +2327,8 @@ export function createVillageEscort(
   const broadTrunks: ForestInst[] = [];
   const broadLow: ForestInst[] = [];
   const broadTop: ForestInst[] = [];
+  const walkablePoly = (w.def?.bounds?.walkable as Vec2Tuple[] | undefined) || null;
+  const forestTrunkCols: { x: number; z: number; r: number; y0: number; y1: number }[] = [];
 
   for (let fz = -38; fz <= 135; fz += 7.6) {
     for (let fx = -145; fx <= 72; fx += 7.6) {
@@ -2287,6 +2359,10 @@ export function createVillageEscort(
       const fy = inVillageTer ? gAt(jx, jz) : jz >= 46 ? 8.85 : westSkirtY(jx, jz);
       const yaw = r1 * Math.PI * 2;
       const isBroadleaf = ((Math.round(fx) * 7 + Math.round(fz) * 13) & 3) === 0;
+
+      if (walkablePoly && (pointInPoly(jx, jz, walkablePoly) || distToPolyEdge(jx, jz, walkablePoly) <= 1.5)) {
+        forestTrunkCols.push({ x: OX + jx, z: OZ + jz, r: 0.45 * sc, y0: fy - 0.5, y1: fy + 4 });
+      }
 
       if (isBroadleaf) {
         // Broadleaf tree: trunk base at fy - 0.65 (cyl h = 5.4 -> center at fy - 0.65 + 2.7 * sc)
@@ -2357,6 +2433,10 @@ export function createVillageEscort(
     applyThinInstances(fBroadTrunk, broadTrunks);
     applyThinInstances(fBroadLow, broadLow);
     applyThinInstances(fBroadTop, broadTop);
+  }
+
+  for (const tc of forestTrunkCols) {
+    K.colCyl(tc.x, tc.z, tc.r, tc.y0, tc.y1, { noCam: true, surface: 'wood' });
   }
 
   // ========================================================================= 7. Carryable Lantern (Lantern Court)
@@ -2748,19 +2828,19 @@ export function createVillageEscort(
     }
   }
 
-  // Shade-Cart with brass lantern cradle
+  // Shade-Cart with brass lantern cradle (build at local origin so rigid parts merge cleanly by material)
   const initCartPose = cartPoseAt(0);
   const cartGrp = new TransformNode('ShadeCartGrp', scene);
-  cartGrp.position.set(OX + initCartPose.x, initCartPose.y, OZ + initCartPose.z);
-  cartGrp.rotation.y = initCartPose.yaw;
   cartGrp.parent = group;
 
+  const cartSteelParts: Mesh[] = [];
   for (const wxOff of [-CART_GAUGE * 0.5, CART_GAUGE * 0.5]) {
     for (const wzOff of [-0.75, 0.75]) {
       const wh = vdToMesh(`CartWheel_${wxOff}_${wzOff}`, cylVD(0.22, 0.22, 0.12, 12), steelMat, scene);
       wh.rotation.z = Math.PI * 0.5;
       wh.position.set(wxOff, 0.24, wzOff);
       wh.parent = cartGrp;
+      cartSteelParts.push(wh);
     }
   }
   const cartDeck = vdToMesh('CartDeck', boxGeo(CART_GAUGE + 0.3, 0.24, 2.2), woodMat, scene);
@@ -2779,20 +2859,23 @@ export function createVillageEscort(
     const post = vdToMesh(`CartCradleIronPost_${sx}`, cylVD(0.055, 0.065, 0.95, 8), steelMat, scene);
     post.position.set(sx, 1.15, 0.55);
     post.parent = cartGrp;
-    K.addShadowCaster(post, false);
+    cartSteelParts.push(post);
 
     const brace = vdToMesh(`CartCradleIronBrace_${sx}`, boxGeo(0.08, 0.34, 0.08), steelMat, scene);
     brace.position.set(sx * 0.72, 1.48, 0.55);
     brace.rotation.z = sx < 0 ? -0.68 : 0.68;
     brace.parent = cartGrp;
+    cartSteelParts.push(brace);
   }
   const cartCradleArch = vdToMesh('CartCradleIronArch', boxGeo(0.94, 0.1, 0.1), steelMat, scene);
   cartCradleArch.position.set(0, 1.62, 0.55);
   cartCradleArch.parent = cartGrp;
+  cartSteelParts.push(cartCradleArch);
 
   const cartCradleHook = vdToMesh('CartCradleIronHook', cylVD(0.03, 0.03, 0.24, 6), steelMat, scene);
   cartCradleHook.position.set(0, 1.48, 0.55);
   cartCradleHook.parent = cartGrp;
+  cartSteelParts.push(cartCradleHook);
 
   const cartCradle = vdToMesh('CartLanternCradle', cylVD(0.54, 0.36, 0.32, 12), cradleBrassMat, scene);
   cartCradle.position.set(0, 0.85, 0.55);
@@ -2805,6 +2888,35 @@ export function createVillageEscort(
   const cartPushBar = vdToMesh('CartPushBar', boxGeo(1.5, 0.12, 0.12), darkWoodMat, scene);
   cartPushBar.position.set(0, 1.05, -0.95);
   cartPushBar.parent = cartGrp;
+
+  for (const m of [...cartSteelParts, cartCradle, cartCradleRim, cartCradleBlock, cartPushBar]) {
+    m.computeWorldMatrix(true);
+  }
+  const mergedCartSteel = Mesh.MergeMeshes(cartSteelParts, true, true, undefined, false, false);
+  if (mergedCartSteel) {
+    mergedCartSteel.name = 'CartSteelMerged';
+    mergedCartSteel.parent = cartGrp;
+    mergedCartSteel.receiveShadows = true;
+    mergedCartSteel.isPickable = false;
+    K.addShadowCaster(mergedCartSteel, false);
+  }
+  const mergedCartBrass = Mesh.MergeMeshes([cartCradle, cartCradleRim], true, true, undefined, false, false);
+  if (mergedCartBrass) {
+    mergedCartBrass.name = 'CartBrassMerged';
+    mergedCartBrass.parent = cartGrp;
+    mergedCartBrass.receiveShadows = true;
+    mergedCartBrass.isPickable = false;
+  }
+  const mergedCartWood = Mesh.MergeMeshes([cartCradleBlock, cartPushBar], true, true, undefined, false, false);
+  if (mergedCartWood) {
+    mergedCartWood.name = 'CartDarkWoodMerged';
+    mergedCartWood.parent = cartGrp;
+    mergedCartWood.receiveShadows = true;
+    mergedCartWood.isPickable = false;
+  }
+
+  cartGrp.position.set(OX + initCartPose.x, initCartPose.y, OZ + initCartPose.z);
+  cartGrp.rotation.y = initCartPose.yaw;
 
   const cartCol = K.colBox(OX + initCartPose.x, initCartPose.y, OZ + initCartPose.z, CART_GAUGE + 0.2, 1.15, 2.2, initCartPose.yaw, {
     occlude: false,
@@ -3151,6 +3263,7 @@ export function createVillageEscort(
   recPillar.receiveShadows = true;
   recPillar.parent = group;
   K.addShadowCaster(recPillar, false);
+  K.colCyl(recWx, recWz, 0.44, recPillarBot, recTopY + 0.4, { noCam: true, surface: 'stone' });
 
   const recCapital = vdToMesh('BridgeReceptorCapital', cylVD(0.56, 0.34, 0.24, 10), stoneMat, scene);
   recCapital.position.set(recWx, recTopY - 0.36, recWz);
@@ -3325,6 +3438,11 @@ export function createVillageEscort(
     wing.receiveShadows = true;
     wing.parent = group;
     K.addShadowCaster(wing, false);
+    K.colBox(OX + wingCx, wingBot, OZ + wingCz, 2.4, wingH, 0.82, scYaw, {
+      occlude: false,
+      noCam: true,
+      surface: 'stone',
+    });
 
     const wingCap = vdToMesh(`ShortcutWingCap_${tag}`, boxGeo(2.54, 0.22, 0.98), stoneMat, scene);
     wingCap.position.set(OX + wingCx, wingTop + 0.11, OZ + wingCz);
@@ -3626,10 +3744,7 @@ export function createVillageEscort(
     spec: LivingCreatureSpec;
     root: TransformNode;
     bodyGrp: TransformNode;
-    torso: Mesh;
-    head: Mesh;
-    earL: Mesh;
-    earR: Mesh;
+    body: Mesh;
     tail: Mesh;
     coatMat: any;
     glowTuftMat: StandardMaterial;
@@ -3653,10 +3768,9 @@ export function createVillageEscort(
     const wy = surfaceYAt(spec.spawn[0], spec.spawn[1]);
 
     const cRoot = new TransformNode(`Creature_${spec.id}`, scene);
-    cRoot.position.set(wx, wy, wz);
     cRoot.parent = group;
 
-    const bodyGrp = new TransformNode(`CreatureBody_${spec.id}`, scene);
+    const bodyGrp = new TransformNode(`CreatureBodyGrp_${spec.id}`, scene);
     bodyGrp.parent = cRoot;
 
     const coatMat = K.M(spec.coatHex, { roughness: 0.72, metalness: 0.04, emissive: spec.coatHex, emissiveIntensity: 0.14 });
@@ -3665,21 +3779,11 @@ export function createVillageEscort(
     const torso = vdToMesh(`CreatureTorso_${spec.id}`, sphereVD(0.32, 10), coatMat, scene);
     torso.scaling.set(0.95, 0.88, 1.12);
     torso.position.set(0, 0.3, 0);
-    torso.receiveShadows = true;
     torso.parent = bodyGrp;
-    K.addShadowCaster(torso, false);
 
     const head = vdToMesh(`CreatureHead_${spec.id}`, sphereVD(0.22, 10), coatMat, scene);
     head.position.set(0, 0.56, 0.22);
-    head.receiveShadows = true;
     head.parent = bodyGrp;
-    K.addShadowCaster(head, false);
-
-    for (const ex of [-0.085, 0.085]) {
-      const eye = vdToMesh(`CreatureEye_${spec.id}_${ex}`, sphereVD(0.042, 6), eyeMat, scene);
-      eye.position.set(ex, 0.6, 0.4);
-      eye.parent = bodyGrp;
-    }
 
     const earL = vdToMesh(`CreatureEarL_${spec.id}`, coneVD(0.068, 0.24, 6), coatMat, scene);
     earL.position.set(-0.12, 0.78, 0.18);
@@ -3691,18 +3795,41 @@ export function createVillageEscort(
     earR.rotation.z = -0.24;
     earR.parent = bodyGrp;
 
+    for (const m of [torso, head, earL, earR]) m.computeWorldMatrix(true);
+    const body = Mesh.MergeMeshes([torso, head, earL, earR], true, true, undefined, false, false) || torso;
+    body.name = `CreatureBody_${spec.id}`;
+    body.receiveShadows = true;
+    body.isPickable = false;
+    body.parent = bodyGrp;
+    K.addShadowCaster(body, false);
+
+    const eyeMeshes: Mesh[] = [];
+    for (const ex of [-0.085, 0.085]) {
+      const eye = vdToMesh(`CreatureEye_${spec.id}_${ex}`, sphereVD(0.042, 6), eyeMat, scene);
+      eye.position.set(ex, 0.6, 0.4);
+      eye.parent = bodyGrp;
+      eye.computeWorldMatrix(true);
+      eyeMeshes.push(eye);
+    }
+    const eyes = Mesh.MergeMeshes(eyeMeshes, true, true, undefined, false, false);
+    if (eyes) {
+      eyes.name = `CreatureEyes_${spec.id}`;
+      eyes.isPickable = false;
+      eyes.parent = bodyGrp;
+    }
+
     const tail = vdToMesh(`CreatureTail_${spec.id}`, sphereVD(0.11, 8), glowTuftMat, scene);
     tail.position.set(0, 0.34, -0.34);
+    tail.isPickable = false;
     tail.parent = bodyGrp;
+
+    cRoot.position.set(wx, wy, wz);
 
     creatures.push({
       spec,
       root: cRoot,
       bodyGrp,
-      torso,
-      head,
-      earL,
-      earR,
+      body,
       tail,
       coatMat,
       glowTuftMat,
@@ -3721,18 +3848,13 @@ export function createVillageEscort(
     if (c.state === 'darkened') return;
     c.state = 'darkened';
     c.reliedOnCarriedLantern = false;
-    c.torso.material = darkenedCreatureMat;
-    c.head.material = darkenedCreatureMat;
-    c.earL.material = darkenedCreatureMat;
-    c.earR.material = darkenedCreatureMat;
+    c.body.material = darkenedCreatureMat;
     c.tail.material = darkenedCreatureMat;
 
     const cy = surfaceYAt(c.wx - OX, c.wz - OZ);
     c.root.position.set(c.wx, cy, c.wz);
     c.bodyGrp.position.set(0, -0.1, 0);
     c.bodyGrp.rotation.set(0.24, 0, 0.32);
-    c.earL.rotation.set(0.35, 0, 0.85);
-    c.earR.rotation.set(0.35, 0, -0.85);
     spawnSmokePuffs(c.wx, cy, c.wz);
   }
 
@@ -4019,8 +4141,6 @@ export function createVillageEscort(
       let moved = 0;
       if (c.state === 'at_post') {
         c.yaw = Math.atan2(p.x - c.wx, p.z - c.wz);
-        c.earL.rotation.z = 0.28 + 0.05 * Math.sin(animT * 2.5 + i);
-        c.earR.rotation.z = -0.28 - 0.05 * Math.sin(animT * 2.5 + i);
       } else if (c.state === 'following') {
         const cLx = c.wx - OX;
         const cLz = c.wz - OZ;
@@ -4051,8 +4171,6 @@ export function createVillageEscort(
         }
         const speed = carried ? (distToLantern > 2.4 ? 10.2 : 6.8) : 5.6;
         moved = stepCreatureSafely(c, tx, tz, speed * dt);
-        c.earL.rotation.z = 0.16;
-        c.earR.rotation.z = -0.16;
       } else if (c.state === 'waiting_at_lantern') {
         // Stay huddled safely inside the parked / brazier / cart-carried / beacon light ring
         const inBeacon = beaconLit && Math.hypot(c.wx - beaconWx, c.wz - beaconWz) <= BEACON_SAFE_R - 0.5;
@@ -4065,8 +4183,6 @@ export function createVillageEscort(
           moved = stepCreatureSafely(c, tx, tz, spd * dt);
         }
         if (moved < 0.005) c.yaw = Math.atan2(p.x - c.wx, p.z - c.wz);
-        c.earL.rotation.z = 0.42;
-        c.earR.rotation.z = -0.42;
       } else if (c.state === 'at_shrine') {
         const cLx = c.wx - OX;
         const cLz = c.wz - OZ;
@@ -4081,8 +4197,6 @@ export function createVillageEscort(
         if (moved < 0.01) {
           c.yaw = Math.atan2(OX + c.spec.bowl[0] - c.wx, OZ + c.spec.bowl[1] - c.wz);
         }
-        c.earL.rotation.z = 0.14;
-        c.earR.rotation.z = -0.14;
       }
 
       c.reliedOnCarriedLantern = carried && c.state === 'following';
@@ -4181,17 +4295,12 @@ export function createVillageEscort(
       c.inLight = true;
       c.unlitSec = 0;
       c.reliedOnCarriedLantern = false;
-      c.torso.material = c.coatMat;
-      c.head.material = c.coatMat;
-      c.earL.material = c.coatMat;
-      c.earR.material = c.coatMat;
+      c.body.material = c.coatMat;
       c.tail.material = c.glowTuftMat;
       c.root.position.set(c.wx, surfaceYAt(c.spec.spawn[0], c.spec.spawn[1]), c.wz);
       c.root.rotation.y = 0;
       c.bodyGrp.position.set(0, 0, 0);
       c.bodyGrp.rotation.set(0, 0, 0);
-      c.earL.rotation.set(0, 0, 0.24);
-      c.earR.rotation.set(0, 0, -0.24);
     }
 
     lampsDirty = true;
@@ -4236,7 +4345,7 @@ export function createVillageEscort(
           : `Beat 1: Park the lantern in the courtyard brazier ${useInline}, climb R2 to the rim, and aim Prism 1 at the Beacon.`;
       }
       return trenchShutterOpen
-        ? 'Trench Shadow Shutter open! Gather LP3 & LP4 and head toward Upper Bell-Court.'
+        ? 'Trench Shutter open — gather the companions ahead and head for Upper Bell Court.'
         : `Beat 2: Dock the lantern in the Shade-Cart cradle ${useInline} and push it up the rail to trip the shutter.`;
     }
     if (lz < 26) {
@@ -4245,6 +4354,96 @@ export function createVillageEscort(
         : `Beat 4: Aim Prism 3 ${useInline} into the Shortcut Shadow Shutter to open R7 back to the courtyard.`;
     }
     return 'Lead all 13 companions into the Light Shrine beneath the Great Tree.';
+  }
+
+  function isBlockedBySolidCollider(wx: number, wy: number, wz: number): boolean {
+    const r = 0.42;
+    const yLo = wy + 0.35;
+    const yHi = wy + 1.5;
+    for (const b of w.boxes || []) {
+      if (b.thin || b.lip || b.gap || b.water) continue;
+      if (b.y1 <= yLo || b.y0 >= yHi) continue;
+      const px = wx - b.x;
+      const pz = wz - b.z;
+      const lx = b.c * px - b.s * pz;
+      const lz = b.s * px + b.c * pz;
+      if (Math.abs(lx) <= b.hw + r && Math.abs(lz) <= b.hd + r) return true;
+    }
+    for (const c of w.cyls || []) {
+      if (c.y1 <= yLo || c.y0 >= yHi) continue;
+      if (Math.hypot(wx - c.x, wz - c.z) <= c.r + r) return true;
+    }
+    return false;
+  }
+
+  function isSafeRespawnLocal(lx: number, lz: number): boolean {
+    if (walkablePoly && (!pointInPoly(lx, lz, walkablePoly) || distToPolyEdge(lx, lz, walkablePoly) < 0.6)) {
+      return false;
+    }
+    if (pointInPoly(lx, lz, RAVINE_POLY)) return false;
+    const gy = gAt(lx, lz);
+    if (gy < -0.5) return false;
+    if (isBlockedBySolidCollider(OX + lx, gy, OZ + lz)) return false;
+    return true;
+  }
+
+  function resolveSafeRespawn(cp: LampEntry): { x: number; y: number; z: number } | null {
+    const origX = cp.pos.x;
+    const origZ = cp.pos.z;
+    const ro = cp.respawn || [1.6, 1.6];
+    const candLx = origX + ro[0] - OX;
+    const candLz = origZ + ro[1] - OZ;
+
+    const lanLx = lantern.wx - OX;
+    const lanLz = lantern.wz - OZ;
+    const lanGroundUnsafe =
+      gAt(lanLx, lanLz) < -0.5 ||
+      pointInPoly(lanLx, lanLz, RAVINE_POLY) ||
+      (!!walkablePoly && !pointInPoly(lanLx, lanLz, walkablePoly));
+    const lanternStranded = lantern.host === 'ground' && lanGroundUnsafe;
+    if (lanternStranded) {
+      placeLanternAt('hook', hookWx, hookWy, hookWz, hookWy + 1.02);
+      syncAllPuzzles();
+      syncDynamicLamps();
+    }
+
+    const cpSafe =
+      isSafeRespawnLocal(candLx, candLz) &&
+      (cp !== lanLamp || (!lanternStranded && !lanGroundUnsafe && isSafeRespawnLocal(origX - OX, origZ - OZ)));
+    if (cpSafe) return null;
+
+    const fixedLamps = (w.lamps || [])
+      .filter((l) => l !== lanLamp && l.r > 0.01)
+      .sort((a, b) => Math.hypot(a.pos.x - origX, a.pos.z - origZ) - Math.hypot(b.pos.x - origX, b.pos.z - origZ));
+
+    for (const lamp of fixedLamps) {
+      const lLx = lamp.pos.x - OX;
+      const lLz = lamp.pos.z - OZ;
+      const lro = lamp.respawn || [1.6, 1.6];
+      const toCenterLen = Math.hypot(-lLx, -lLz) || 1;
+      const cands: Vec2Tuple[] = [
+        [lLx + lro[0], lLz + lro[1]],
+        [lLx + (-lLx / toCenterLen) * 1.6, lLz + (-lLz / toCenterLen) * 1.6],
+        [lLx, lLz + 1.6],
+        [lLx, lLz - 1.6],
+        [lLx + 1.6, lLz],
+        [lLx - 1.6, lLz],
+        [lLx, lLz],
+      ];
+      for (const [tx, tz] of cands) {
+        if (isSafeRespawnLocal(tx, tz)) {
+          return { x: OX + tx, y: gAt(tx, tz), z: OZ + tz };
+        }
+      }
+    }
+
+    const fb = w.startLamp || w.lamps?.[0];
+    if (fb) {
+      const fx = fb.pos.x - OX;
+      const fz = fb.pos.z - OZ;
+      return { x: OX + fx, y: gAt(fx, fz), z: OZ + fz };
+    }
+    return { x: OX + 43, y: gAt(43, -43), z: OZ - 43 };
   }
 
   function getState(): EscortDebugState {
@@ -4386,6 +4585,134 @@ export function createVillageEscort(
     }
     return false;
   };
+
+  // Merge static escort meshes by shared material + shadow/vertex signature to cut draw calls well below 200.
+  const isNoShadowFlat = (name: string): boolean =>
+    name.startsWith('RetCap_') ||
+    name.startsWith('RavineCap_') ||
+    name.startsWith('RavineLedge_') ||
+    name.startsWith('BowlRimParapet_') ||
+    name.startsWith('LP6CliffParapetCap_') ||
+    name.startsWith('YardWallCap_') ||
+    name.startsWith('ShortcutWingCap_') ||
+    name.startsWith('RampPaving_') ||
+    name.startsWith('Street_') ||
+    name.startsWith('LampPool_') ||
+    name.includes('_Curb_') ||
+    name === 'SunkenBowlFloorSlab' ||
+    name.startsWith('ForestFloor');
+
+  const shadowRenderList = K.shadowGen?.getShadowMap()?.renderList;
+  const shadowCasterSet = new Set<object>(shadowRenderList || []);
+  const mergedMatteMat = K.M(0xffffff, { roughness: 0.89, metalness: 0.03 });
+  mergedMatteMat.name = 'VillageMatte';
+  const mergedPavingMat = K.M(0xffffff, { roughness: 0.9, metalness: 0.03 });
+  mergedPavingMat.name = 'VillagePaving';
+  mergedPavingMat.zOffset = -1;
+
+  const bakeUniformVertexColor = (m: Mesh, col: Color3): void => {
+    const nVerts = m.getTotalVertices();
+    if (nVerts <= 0) return;
+    const cols = new Float32Array(nVerts * 4);
+    for (let i = 0; i < nVerts; i++) {
+      cols[i * 4] = col.r;
+      cols[i * 4 + 1] = col.g;
+      cols[i * 4 + 2] = col.b;
+      cols[i * 4 + 3] = 1;
+    }
+    m.setVerticesData('color', cols, false);
+  };
+
+  const isMergeableMattePBR = (mat: any): boolean => {
+    if (!mat || mat.albedoColor == null || mat.metallic == null || mat.roughness == null) return false;
+    if (mat.albedoTexture || mat.bumpTexture || mat.diffuseTexture || mat.emissiveTexture) return false;
+    if (mat.metallic > 0.1 || mat.roughness < 0.78) return false;
+    const em = mat.emissiveColor;
+    if (em && em.r + em.g + em.b > 0.01 && (mat.emissiveIntensity ?? 1) > 0.01) return false;
+    return true;
+  };
+
+  const staticBuckets = new Map<string, { mat: any; isFlat: boolean; anyCast: boolean; list: Mesh[] }>();
+  const matIds = new Map<object, number>();
+  let nextMatId = 1;
+
+  for (const m of group.getChildMeshes(false)) {
+    if (isDynamicNode(m)) continue;
+    if (!(m instanceof Mesh)) continue;
+    if (m.isDisposed() || !m.isEnabled(false) || !m.isVisible || m.visibility !== 1) continue;
+    if (m.getTotalVertices() === 0) continue;
+    if ((m.thinInstanceCount ?? 0) > 0) continue;
+    if (m.billboardMode !== 0 || m.hasVertexAlpha) continue;
+    if (m.name === 'lampGlowSp' || m.name.startsWith('LampPool_') || m.name.includes('Halo')) continue;
+    const rawMat: any = m.material;
+    if (!rawMat) continue;
+    if (rawMat.alpha !== undefined && rawMat.alpha < 1) continue;
+    if (typeof rawMat.needAlphaBlending === 'function' && rawMat.needAlphaBlending()) continue;
+    if (rawMat.alphaMode === Constants.ALPHA_ADD) continue;
+
+    const isFlat = isNoShadowFlat(m.name);
+    if (isFlat && shadowCasterSet.has(m)) {
+      K.removeShadowCaster(m, false);
+      shadowCasterSet.delete(m);
+    }
+
+    let mat = rawMat;
+    if (isMergeableMattePBR(rawMat)) {
+      bakeUniformVertexColor(m, rawMat.albedoColor);
+      mat = rawMat.zOffset === -1 ? mergedPavingMat : mergedMatteMat;
+      m.material = mat;
+    }
+
+    // Untextured village materials don't need UVs; removing UVs lets boxGeo and custom VertexData merge cleanly.
+    const textured = !!(mat.albedoTexture || mat.bumpTexture || mat.diffuseTexture || mat.emissiveTexture);
+    if (!textured && m.isVerticesDataPresent('uv')) {
+      m.removeVerticesData('uv');
+    }
+
+    const casts = !isFlat && shadowCasterSet.has(m);
+    let mid = matIds.get(mat);
+    if (!mid) {
+      mid = nextMatId++;
+      matIds.set(mat, mid);
+    }
+    const hasUV = textured && m.isVerticesDataPresent('uv') ? 1 : 0;
+    const hasColor = m.isVerticesDataPresent('color') ? 1 : 0;
+    const key = `${mid}:${isFlat ? 1 : 0}:${hasUV}:${hasColor}`;
+    let bucket = staticBuckets.get(key);
+    if (!bucket) {
+      bucket = { mat, isFlat, anyCast: false, list: [] };
+      staticBuckets.set(key, bucket);
+    }
+    if (casts) bucket.anyCast = true;
+    bucket.list.push(m);
+  }
+
+  for (const { mat, isFlat, anyCast, list } of staticBuckets.values()) {
+    if (list.length < 2) continue;
+    let keepAlwaysActive = false;
+    const origCasters: Mesh[] = [];
+    for (const m of list) {
+      if (m.alwaysSelectAsActiveMesh) keepAlwaysActive = true;
+      m.computeWorldMatrix(true);
+      if (shadowCasterSet.has(m)) {
+        origCasters.push(m);
+        K.removeShadowCaster(m, false);
+      }
+    }
+    const merged = Mesh.MergeMeshes(list, true, true, undefined, false, false);
+    if (!merged) {
+      for (const m of origCasters) K.addShadowCaster(m, false);
+      continue;
+    }
+    merged.name = `VillageStatic_${mat.name || 'mat'}`;
+    merged.parent = group;
+    merged.receiveShadows = true;
+    merged.isPickable = false;
+    if (keepAlwaysActive) merged.alwaysSelectAsActiveMesh = true;
+    if (!isFlat && anyCast) K.addShadowCaster(merged, false);
+    merged.freezeWorldMatrix();
+  }
+
   for (const m of group.getChildMeshes(false)) {
     if (isDynamicNode(m)) continue;
     m.freezeWorldMatrix();
@@ -4411,6 +4738,7 @@ export function createVillageEscort(
     lightAt,
     speedMul,
     nearestHint,
+    resolveSafeRespawn,
     getState,
     trigger,
     dispose,

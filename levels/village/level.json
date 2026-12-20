@@ -1946,7 +1946,9 @@
       "id": "village_beat4_hint",
       "once": true,
       "when": {
-        "zMin": 14
+        "zMin": 14,
+        "zMax": 30,
+        "xMin": 8
       },
       "prompt": {
         "title": "Victory Loop & Shrine Ascent",

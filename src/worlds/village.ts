@@ -122,6 +122,7 @@ export const VILLAGE_LEVEL_DEF: LevelDef = {
 
     const escort = createVillageEscort(K, w, [OX, OZ], gAt);
     w.escort = escort;
+    w.safeRespawn = (c) => escort.resolveSafeRespawn(c);
     w.canWin = () => {
       const s = escort.getState();
       return s.allAtShrine && s.rescuedCount === 13 && s.darkenedCount === 0;

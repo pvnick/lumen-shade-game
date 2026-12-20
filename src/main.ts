@@ -1701,6 +1701,7 @@ function enterWorld(i: number, opts: { noCard?: boolean; short?: boolean } = {})
   W = w;
   useArrays(w);
   w.group.setEnabled(true);
+  document.body.classList.toggle('lvl-village', w.def?.id === 'village');
   if (w.mechanics && w.mechanics.antiSun) {
     w.mechanics.antiSun.shade = 0;
     w.mechanics.antiSun.shadeTarget = 0;
@@ -2188,13 +2189,30 @@ function respawn(): void {
   } else {
     c = c || lamps[0];
     if (c) {
-      const ro = c.respawn || [1.6, 1.6];
-      const rx = c.pos.x + ro[0];
-      const rz = c.pos.z + ro[1];
-      const ry = activeTerrain ? Math.max(activeTerrain.groundAt(rx, rz), findGround(rx, rz, c.pos.y + 2)) : c.pos.y;
-      P.pos.set(rx, ry + 0.05, rz);
+      const safeSpot = typeof W.safeRespawn === 'function' ? W.safeRespawn(c) : null;
+      if (safeSpot) {
+        const sy = activeTerrain ? activeTerrain.groundAt(safeSpot.x, safeSpot.z) : safeSpot.y;
+        P.pos.set(safeSpot.x, sy + 0.05, safeSpot.z);
+      } else {
+        const ro = c.respawn || [1.6, 1.6];
+        const rx = c.pos.x + ro[0];
+        const rz = c.pos.z + ro[1];
+        const ry = activeTerrain ? Math.max(activeTerrain.groundAt(rx, rz), findGround(rx, rz, c.pos.y + 2)) : c.pos.y;
+        P.pos.set(rx, ry + 0.05, rz);
+      }
       const L = ctl();
       flashHint(`Foto rekindles at the ${c.name}${W === W0 ? '' : ` (${keepState}). ${L.act} ${L.rest} to wait for the next window.`}`, 3.5);
+    }
+  }
+  if (P.pos.y < W.killY) {
+    const fb = W.startLamp || lamps[0];
+    if (fb) {
+      const fro = fb.respawn || [1.6, 1.6];
+      const fx = fb.pos.x + fro[0];
+      const fz = fb.pos.z + fro[1];
+      const fy = activeTerrain ? activeTerrain.groundAt(fx, fz) : fb.pos.y;
+      P.pos.set(fx, fy + 0.05, fz);
+      checkpoint = fb;
     }
   }
   P.vel.set(0, 0, 0);
@@ -2823,16 +2841,24 @@ function updateHUD(sky: { isDay: boolean; f: number }, lampNear: LampEntry | nul
   ui.status.textContent = S[0];
   ui.status.style.color = S[1];
 
+  const isVillage = W.def?.id === 'village';
   const inShadeFx = state === 'play' && !isIntroHold() && !inGoal;
-  const vigAmt = inShadeFx ? clamp(shadeAmt * (0.65 + 0.35 * (1 - meter / 100)) + (hudStatus === 'shade' ? 0.15 : 0), 0, 1) : 0;
-  const desatAmt = inShadeFx ? clamp(shadeAmt * (0.55 + 0.35 * (1 - meter / 100)), 0, 0.78) : 0;
+  const vigAmt = inShadeFx
+    ? clamp(shadeAmt * (0.65 + 0.35 * (1 - meter / 100)) + (hudStatus === 'shade' ? 0.15 : 0), 0, isVillage ? 0.82 : 1)
+    : 0;
+  const desatAmt = inShadeFx ? clamp(shadeAmt * (0.55 + 0.35 * (1 - meter / 100)), 0, isVillage ? 0.52 : 0.78) : 0;
   ui.vig.style.opacity = String(vigAmt);
-  ui.vig.style.setProperty('--anti', (W.mechanics && W.mechanics.antiSun && W.mechanics.antiSun.enabled ? clamp(W.mechanics.antiSun.shade * 1.25, 0, 1) : 0).toFixed(2));
+  const antiCss =
+    W.mechanics && W.mechanics.antiSun && W.mechanics.antiSun.enabled
+      ? clamp(W.mechanics.antiSun.shade * 1.25, 0, isVillage ? 0.78 : 1)
+      : 0;
+  ui.vig.style.setProperty('--anti', antiCss.toFixed(2));
   canvas.style.filter = quality !== 'high' && desatAmt > 0.02 ? `saturate(${(1 - desatAmt * 0.6).toFixed(2)})` : '';
 
   babylon.gradeUniforms.uDark = inShadeFx ? clamp(shadeAmt * (0.55 + 0.45 * (1 - meter / 100)), 0, 1) : 0;
   babylon.gradeUniforms.uDesat = desatAmt;
   babylon.gradeUniforms.uAnti = W.mechanics && W.mechanics.antiSun && W.mechanics.antiSun.enabled ? W.mechanics.antiSun.shade : 0;
+  babylon.gradeUniforms.uSoftVig = isVillage;
 
   const cardUp = isIntroHold() || cardVisible();
   updateTutorialObjective(cardUp);
@@ -2865,7 +2891,10 @@ function updateHUD(sky: { isDay: boolean; f: number }, lampNear: LampEntry | nul
     }
     else if (sky.isDay && sky.f > 0.8 && !inGoal) hint = 'The sun is setting. Find a lamp to rest at.';
     else if (P.touchClimb) hint = 'Push into the glowing vines to climb.';
-    if (!hint && W.sandbox && state === 'play') hint = W.sandbox.nearestHint(P.pos) || '';
+    const tutActive = !!promptCtrl.state;
+    const tutBubbleVisible = tutActive && !($('tutHint')?.classList.contains('hidden') ?? true);
+    if (!hint && W.sandbox && state === 'play' && !tutActive) hint = W.sandbox.nearestHint(P.pos) || '';
+    if (tutBubbleVisible && !hudWarn) hint = '';
   }
   ui.hint.textContent = touchCopy(hint);
 

@@ -125,7 +125,7 @@ export interface BabylonContext {
   instrumentation: SceneInstrumentation;
   pipeline: DefaultRenderingPipeline | null;
   ssao: SSAO2RenderingPipeline | null;
-  gradeUniforms: { uDark: number; uDesat: number; uAnti: number };
+  gradeUniforms: { uDark: number; uDesat: number; uAnti: number; uSoftVig?: boolean };
   pxScale: { value: number };
   quality: QualityTier;
   setQuality: (q: QualityTier) => void;
@@ -288,7 +288,7 @@ export function createBabylonContext(canvas: HTMLCanvasElement, initialQuality: 
   instrumentation.captureFrameTime = false;
   instrumentation.captureRenderTime = false;
 
-  const gradeUniforms = { uDark: 0, uDesat: 0, uAnti: 0 };
+  const gradeUniforms: { uDark: number; uDesat: number; uAnti: number; uSoftVig?: boolean } = { uDark: 0, uDesat: 0, uAnti: 0, uSoftVig: false };
   const pxScale = { value: 1 };
 
   let pipeline: DefaultRenderingPipeline | null = null;
@@ -359,12 +359,13 @@ export function createBabylonContext(canvas: HTMLCanvasElement, initialQuality: 
     scene.environmentIntensity = lerp(0.22, 0.12, anti);
 
     const ip = pipeline ? pipeline.imageProcessing : imgCfg;
+    const softVig = !!gradeUniforms.uSoftVig;
     setExposureQuiet(
       pipeline ? pipeline.imageProcessing.imageProcessingConfiguration : imgCfg,
-      baseExposure - anti * 0.14 - dark * 0.12 + (lk > 0 ? LOOK_GRADE.exposure * lk : 0)
+      baseExposure - anti * (softVig ? 0.08 : 0.14) - dark * (softVig ? 0.06 : 0.12) + (lk > 0 ? LOOK_GRADE.exposure * lk : 0)
     );
     ip.vignetteEnabled = true;
-    ip.vignetteWeight = 1.1 + dark * 3.0 + anti * 0.8;
+    ip.vignetteWeight = 1.1 + dark * (softVig ? 1.0 : 3.0) + anti * (softVig ? 0.45 : 0.8);
     ip.vignetteColor.set(
       lerp(0.11, 0.14, anti),
       lerp(0.13, 0.09, anti),

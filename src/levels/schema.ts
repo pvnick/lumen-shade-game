@@ -197,9 +197,19 @@ const Mark = z.object({ f: num, label: z.string(), color: z.string(), go: z.bool
 const Room = z
   .object({ id: z.string(), rect: Rect, role: z.string(), counterSunMode: z.enum(['hidden', 'faint', 'smudge', 'full']), from: num.optional() })
   .strict();
-type When = { f?: number; zMin?: number; zMax?: number; goal?: string; or?: When[] };
+type When = { f?: number; zMin?: number; zMax?: number; xMin?: number; xMax?: number; goal?: string; or?: When[] };
 const When: z.ZodType<When> = z.lazy(() =>
-  z.object({ f: num.optional(), zMin: num.optional(), zMax: num.optional(), goal: z.string().optional(), or: z.array(When).optional() }).strict()
+  z
+    .object({
+      f: num.optional(),
+      zMin: num.optional(),
+      zMax: num.optional(),
+      xMin: num.optional(),
+      xMax: num.optional(),
+      goal: z.string().optional(),
+      or: z.array(When).optional(),
+    })
+    .strict()
 );
 const EventFx = z
   .object({

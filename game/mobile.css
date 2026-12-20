@@ -904,8 +904,8 @@ html.touch #tutSub { bottom: calc(160px + env(safe-area-inset-bottom)); }
   /* Portrait: the banner moves up beside the status row (left of the Anti-Sun line) so the sky under the objective
      pill (152-258 px) is the temple's. */
   html.touch #goalCallout {
-    top: calc(66px + env(safe-area-inset-top)); left: calc(48px + env(safe-area-inset-left)); transform: none;
-    font-size: 11px; letter-spacing: 0.2px; padding: 4px 10px; max-width: calc(100vw - 48px - 108px);
+    top: calc(68px + env(safe-area-inset-top)); left: calc(54px + env(safe-area-inset-left)); transform: none;
+    font-size: 11px; letter-spacing: 0.2px; padding: 4px 10px; max-width: calc(100vw - 54px - 108px);
   }
 }
 
@@ -932,7 +932,7 @@ html.touch body.lvl-village #dialMarks text { font-weight: 600; paint-order: str
 /* Mobile portrait village HUD: keep #goalCallout neatly below #clock/#evLine/#tMenu so it never collides with 'Moving shade approaching' */
 @media (orientation: portrait) {
   html.touch body.lvl-village #goalCallout {
-    top: calc(114px + env(safe-area-inset-top));
+    top: calc(118px + env(safe-area-inset-top));
     left: 50%;
     transform: translateX(-50%);
     max-width: calc(100vw - 24px);

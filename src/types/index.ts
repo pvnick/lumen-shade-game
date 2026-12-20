@@ -294,6 +294,7 @@ export interface WorldInstance {
   floorSurface?: string;
   inGoalGlow?: (p: Vector3) => boolean;
   canWin?: () => boolean;
+  safeRespawn?: (c: LampEntry) => { x: number; y: number; z: number } | null;
   surfaceAt?: (x: number, y: number, z: number) => string | null;
   mechanics?: any;
   sandbox?: any;
