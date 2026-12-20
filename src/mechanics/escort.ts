@@ -921,22 +921,29 @@ export function createVillageEscort(
     wy0: number,
     wz0: number,
     alpha = 0.48,
-    innerDiscAlpha = 0.18
-  ): { mesh: Mesh; mat: StandardMaterial } {
+    innerDiscAlpha = 0.18,
+    updatable = false
+  ): {
+    mesh: Mesh;
+    mat: StandardMaterial;
+    update: (wx: number, wy: number, wz: number, sampleY?: (lx: number, lz: number) => number) => void;
+  } {
     const segs = 48;
     const rOut = r;
     const rIn = Math.max(0.25, r - 0.24);
     const radSteps = 2; // 3 concentric circles across the ring band
-    const rPos: number[] = [];
+    const rPos = new Float32Array((radSteps + 1) * segs * 3);
     const rIdx: number[] = [];
+    let rPtr = 0;
     for (let ri = 0; ri <= radSteps; ri++) {
       const rad = lerp(rIn, rOut, ri / radSteps);
       for (let si = 0; si < segs; si++) {
         const a = (si / segs) * Math.PI * 2;
         const dx = Math.cos(a) * rad;
         const dz = Math.sin(a) * rad;
-        const ly = gAt(wx0 + dx - OX, wz0 + dz - OZ) + 0.08 - wy0;
-        rPos.push(dx, ly, dz);
+        rPos[rPtr++] = dx;
+        rPos[rPtr++] = gAt(wx0 + dx - OX, wz0 + dz - OZ) + 0.08 - wy0;
+        rPos[rPtr++] = dz;
       }
     }
     for (let ri = 0; ri < radSteps; ri++) {
@@ -950,18 +957,37 @@ export function createVillageEscort(
     const rvd = new VertexData();
     rvd.positions = rPos;
     rvd.indices = rIdx;
-    computeNormalsVD(rvd, false);
+    if (updatable) {
+      const rNrm = new Float32Array(rPos.length);
+      for (let k = 1; k < rNrm.length; k += 3) rNrm[k] = 1;
+      rvd.normals = rNrm;
+    } else {
+      computeNormalsVD(rvd, false);
+    }
     const mat = makeEmissiveMat(name + '_mat', hex, alpha, false);
     mat.zOffset = -2;
-    const mesh = vdToMesh(name, rvd, mat, scene);
+    let mesh: Mesh;
+    if (updatable) {
+      mesh = new Mesh(name, scene);
+      rvd.applyToMesh(mesh, true);
+      mesh.material = mat;
+    } else {
+      mesh = vdToMesh(name, rvd, mat, scene);
+    }
     mesh.isPickable = false;
     mesh.position.y = 0;
     mesh.parent = parent;
 
+    let disc: Mesh | null = null;
+    let dPos: Float32Array | null = null;
     if (innerDiscAlpha > 0) {
       const rDisc = Math.max(0.25, r - 0.22);
       const radRings = Math.max(6, Math.ceil(rDisc / 0.65));
-      const dPos: number[] = [0, gAt(wx0 - OX, wz0 - OZ) + 0.076 - wy0, 0];
+      dPos = new Float32Array((1 + radRings * segs) * 3);
+      let dPtr = 0;
+      dPos[dPtr++] = 0;
+      dPos[dPtr++] = gAt(wx0 - OX, wz0 - OZ) + 0.076 - wy0;
+      dPos[dPtr++] = 0;
       const dIdx: number[] = [];
       for (let ri = 1; ri <= radRings; ri++) {
         const rad = (ri / radRings) * rDisc;
@@ -969,8 +995,9 @@ export function createVillageEscort(
           const a = (si / segs) * Math.PI * 2;
           const dx = Math.cos(a) * rad;
           const dz = Math.sin(a) * rad;
-          const ly = gAt(wx0 + dx - OX, wz0 + dz - OZ) + 0.076 - wy0;
-          dPos.push(dx, ly, dz);
+          dPos[dPtr++] = dx;
+          dPos[dPtr++] = gAt(wx0 + dx - OX, wz0 + dz - OZ) + 0.076 - wy0;
+          dPos[dPtr++] = dz;
         }
       }
       for (let si = 0; si < segs; si++) {
@@ -988,15 +1015,49 @@ export function createVillageEscort(
       const dvd = new VertexData();
       dvd.positions = dPos;
       dvd.indices = dIdx;
-      computeNormalsVD(dvd, false);
+      if (updatable) {
+        const dNrm = new Float32Array(dPos.length);
+        for (let k = 1; k < dNrm.length; k += 3) dNrm[k] = 1;
+        dvd.normals = dNrm;
+      } else {
+        computeNormalsVD(dvd, false);
+      }
       const discMat = makeEmissiveMat(name + '_disc_mat', hex, innerDiscAlpha, false);
       discMat.zOffset = -2;
-      const disc = vdToMesh(name + '_disc', dvd, discMat, scene);
+      if (updatable) {
+        disc = new Mesh(name + '_disc', scene);
+        dvd.applyToMesh(disc, true);
+        disc.material = discMat;
+      } else {
+        disc = vdToMesh(name + '_disc', dvd, discMat, scene);
+      }
       disc.isPickable = false;
       disc.position.y = 0;
       disc.parent = mesh;
     }
-    return { mesh, mat };
+
+    const update = (wx: number, wy: number, wz: number, sampleY: (lx: number, lz: number) => number = gAt): void => {
+      if (!updatable) return;
+      mesh.position.y = 0;
+      for (let k = 0; k < rPos.length; k += 3) {
+        const dx = rPos[k];
+        const dz = rPos[k + 2];
+        rPos[k + 1] = sampleY(wx + dx - OX, wz + dz - OZ) + 0.075 - wy;
+      }
+      mesh.updateVerticesData('position', rPos);
+      mesh.refreshBoundingInfo();
+      if (disc && dPos) {
+        for (let k = 0; k < dPos.length; k += 3) {
+          const dx = dPos[k];
+          const dz = dPos[k + 2];
+          dPos[k + 1] = sampleY(wx + dx - OX, wz + dz - OZ) + 0.071 - wy;
+        }
+        disc.updateVerticesData('position', dPos);
+        disc.refreshBoundingInfo();
+      }
+    };
+
+    return { mesh, mat, update };
   }
 
   function emitSparkBurst(wx: number, wy: number, wz: number, count = 16): void {
@@ -1478,6 +1539,55 @@ export function createVillageEscort(
       }
     }
 
+    // Enforce that every top-surface triangle stays above terrain where ridges cross between vertices
+    const bump: number[][] = Array.from({ length: nS }, () => new Array(N_TOP).fill(0));
+    const checkTri = (i0: number, c0: number, i1: number, c1: number, i2: number, c2: number): void => {
+      const x0 = xGrid[i0][c0];
+      const z0 = zGrid[i0][c0];
+      const y0 = yGrid[i0][c0];
+      const x1 = xGrid[i1][c1];
+      const z1 = zGrid[i1][c1];
+      const y1 = yGrid[i1][c1];
+      const x2 = xGrid[i2][c2];
+      const z2 = zGrid[i2][c2];
+      const y2 = yGrid[i2][c2];
+      let maxExcess = gAt((x0 + x1 + x2) / 3, (z0 + z1 + z2) / 3) - (y0 + y1 + y2) / 3;
+      const e01 = gAt((x0 + x1) * 0.5, (z0 + z1) * 0.5) - (y0 + y1) * 0.5;
+      if (e01 > maxExcess) maxExcess = e01;
+      const e12 = gAt((x1 + x2) * 0.5, (z1 + z2) * 0.5) - (y1 + y2) * 0.5;
+      if (e12 > maxExcess) maxExcess = e12;
+      const e20 = gAt((x2 + x0) * 0.5, (z2 + z0) * 0.5) - (y2 + y0) * 0.5;
+      if (e20 > maxExcess) maxExcess = e20;
+      const need = maxExcess + 0.02;
+      if (need > 0) {
+        if (need > bump[i0][c0]) bump[i0][c0] = need;
+        if (need > bump[i1][c1]) bump[i1][c1] = need;
+        if (need > bump[i2][c2]) bump[i2][c2] = need;
+      }
+    };
+    for (let pass = 0; pass < 3; pass++) {
+      let anyBump = false;
+      for (let i = 0; i < nS; i++) bump[i].fill(0);
+      for (let i = 0; i < nS - 1; i++) {
+        const mx = (samples[i][0] + samples[i + 1][0]) * 0.5;
+        const mz = (samples[i][1] + samples[i + 1][1]) * 0.5;
+        if (pointInPoly(mx, mz, RAVINE_POLY)) continue;
+        for (let c = 0; c < N_TOP - 1; c++) {
+          checkTri(i, c, i + 1, c, i + 1, c + 1);
+          checkTri(i, c, i + 1, c + 1, i, c + 1);
+        }
+      }
+      for (let i = 0; i < nS; i++) {
+        for (let c = 0; c < N_TOP; c++) {
+          if (bump[i][c] > 0) {
+            yGrid[i][c] += bump[i][c];
+            anyBump = true;
+          }
+        }
+      }
+      if (!anyBump) break;
+    }
+
     const pos: number[] = [];
     const uvs: number[] = [];
     const idx: number[] = [];
@@ -1496,8 +1606,11 @@ export function createVillageEscort(
       leftPts.push([xs[0], ys[0] - 0.06, zs[0]]);
       rightPts.push([xs[N_TOP - 1], ys[N_TOP - 1] - 0.06, zs[N_TOP - 1]]);
 
-      // Left skirt bottom & top
-      pos.push(OX + xs[0] - rx * 0.03, ys[0] - skirtDrop, OZ + zs[0] - rz * 0.03);
+      // Left skirt bottom & top (extend down to terrain - 0.05 where road sits above terrain; never poke up)
+      const lxBot = xs[0] - rx * 0.03;
+      const lzBot = zs[0] - rz * 0.03;
+      const leftBotY = Math.min(ys[0] - skirtDrop, gAt(lxBot, lzBot) - 0.05, gAt(xs[0], zs[0]) - 0.05);
+      pos.push(OX + lxBot, leftBotY, OZ + lzBot);
       uvs.push(0, vCoord);
       pos.push(OX + xs[0], ys[0], OZ + zs[0]);
       uvs.push(0, vCoord);
@@ -1511,7 +1624,14 @@ export function createVillageEscort(
       // Right skirt top & bottom
       pos.push(OX + xs[N_TOP - 1], ys[N_TOP - 1], OZ + zs[N_TOP - 1]);
       uvs.push(1, vCoord);
-      pos.push(OX + xs[N_TOP - 1] + rx * 0.03, ys[N_TOP - 1] - skirtDrop, OZ + zs[N_TOP - 1] + rz * 0.03);
+      const rxBot = xs[N_TOP - 1] + rx * 0.03;
+      const rzBot = zs[N_TOP - 1] + rz * 0.03;
+      const rightBotY = Math.min(
+        ys[N_TOP - 1] - skirtDrop,
+        gAt(rxBot, rzBot) - 0.05,
+        gAt(xs[N_TOP - 1], zs[N_TOP - 1]) - 0.05
+      );
+      pos.push(OX + rxBot, rightBotY, OZ + rzBot);
       uvs.push(1, vCoord);
     }
 
@@ -2668,8 +2788,18 @@ export function createVillageEscort(
   lanCap.position.y = 0.62;
   lanCap.parent = lanGrp;
 
-  const lanHalo = makeGroundHalo('VillageLanHalo', LANTERN_POOL_R, 0xffcc60, lanGrp, 0.38);
-  lanHalo.mesh.position.y = hookWy - (hookWy + 1.02) + 0.06;
+  const lanHalo = makeTerrainGroundHalo(
+    'VillageLanHalo',
+    LANTERN_POOL_R,
+    0xffcc60,
+    lanGrp,
+    hookWx - 0.35,
+    hookWy + 1.02,
+    hookWz,
+    0.38,
+    0.18,
+    true
+  );
   const lanLamp = makeLampEntry('Carryable Lantern', hookWx, hookWy, hookWz, LANTERN_POOL_R);
 
   type LanternHost = 'hook' | 'carried' | 'ground' | 'brazier' | 'cart' | 'ravine_socket';
@@ -2682,6 +2812,31 @@ export function createVillageEscort(
     meshY: hookWy + 1.02,
   };
 
+  let lanHaloLastX = hookWx - 0.35;
+  let lanHaloLastY = hookWy + 1.02;
+  let lanHaloLastZ = hookWz;
+  let lanHaloLastHost: LanternHost = 'hook';
+
+  function syncLanternHalo(force = false): void {
+    const wx = lanGrp.position.x;
+    const wy = lanGrp.position.y;
+    const wz = lanGrp.position.z;
+    const moved =
+      force ||
+      lantern.host !== lanHaloLastHost ||
+      Math.hypot(wx - lanHaloLastX, wz - lanHaloLastZ) > 0.05 ||
+      Math.abs(wy - lanHaloLastY) > 0.25;
+    if (moved) {
+      lanHaloLastX = wx;
+      lanHaloLastY = wy;
+      lanHaloLastZ = wz;
+      lanHaloLastHost = lantern.host;
+      lanHalo.update(wx, wy, wz, (lx, lz) => Math.max(gAt(lx, lz), surfaceYAt(lx, lz)));
+    } else {
+      lanHalo.mesh.position.y = lanHaloLastY - wy;
+    }
+  }
+
   function placeLanternAt(host: LanternHost, wx: number, wy: number, wz: number, meshY: number): void {
     lantern.host = host;
     lantern.wx = wx;
@@ -2689,7 +2844,7 @@ export function createVillageEscort(
     lantern.wz = wz;
     lantern.meshY = meshY;
     lanGrp.position.set(wx, meshY, wz);
-    lanHalo.mesh.position.y = wy - meshY + 0.06;
+    syncLanternHalo(true);
     lanLamp.pos.set(wx, wy, wz);
     lanLamp.group.position.set(wx, wy, wz);
     if (host === 'hook' || host === 'ground') {
@@ -2865,14 +3020,19 @@ export function createVillageEscort(
   const brazier = buildBrassSocket(
     'brazier',
     BRAZIER_POS,
-    () => (lantern.host === 'brazier' ? 'Take Lantern from Brazier' : 'Park Lantern in Brazier'),
+    () =>
+      lantern.host === 'brazier'
+        ? 'Take Lantern from Brazier'
+        : lantern.host === 'carried'
+          ? 'Park Lantern in Brazier'
+          : 'Bring Lantern to Park in Brazier',
     () => {
       if (lantern.host === 'brazier') {
         pickUpLantern();
-      } else {
+        syncAllPuzzles();
+      } else if (lantern.host === 'carried') {
         dockLanternInBrazier();
       }
-      syncAllPuzzles();
     }
   );
 
@@ -3339,7 +3499,7 @@ export function createVillageEscort(
       lantern.wz = cradleWz;
       lantern.meshY = pose.y + 0.88;
       lanGrp.position.set(cradleWx, lantern.meshY, cradleWz);
-      lanHalo.mesh.position.y = pose.y - lantern.meshY + 0.06;
+      syncLanternHalo();
       lanLamp.pos.set(cradleWx, pose.y, cradleWz);
       lanLamp.group.position.set(cradleWx, pose.y, cradleWz);
       lampsDirty = true;
@@ -3374,14 +3534,19 @@ export function createVillageEscort(
   const ravineSocket = buildBrassSocket(
     'ravine_socket',
     RAVINE_SOCKET_POS,
-    () => (lantern.host === 'ravine_socket' ? 'Take Lantern from Ravine Socket' : 'Park Lantern in Ravine Socket'),
+    () =>
+      lantern.host === 'ravine_socket'
+        ? 'Take Lantern from Ravine Socket'
+        : lantern.host === 'carried'
+          ? 'Park Lantern in Ravine Socket'
+          : 'Bring Lantern to Park in Ravine Socket',
     () => {
       if (lantern.host === 'ravine_socket') {
         pickUpLantern();
-      } else {
+        syncAllPuzzles();
+      } else if (lantern.host === 'carried') {
         dockLanternInRavineSocket();
       }
-      syncAllPuzzles();
     }
   );
 
@@ -3735,7 +3900,6 @@ export function createVillageEscort(
         if (K.sfx) K.sfx('open');
         const msg = 'Shortcut Shutter open! The upper path to the Shrine is clear.';
         if (K.showToast) K.showToast(msg, 4.5);
-        if (K.flashHint) K.flashHint(msg, 4.5);
         emitSparkBurst(scSensorWx, scSensorWy, scSensorWz, 32);
       }
     }
@@ -4288,7 +4452,7 @@ export function createVillageEscort(
       lantern.wz = p.z;
       lantern.meshY = hy;
       lanGrp.position.set(hx, hy, hz);
-      lanHalo.mesh.position.y = gy - hy + 0.06;
+      syncLanternHalo();
       lanLamp.pos.set(p.x, gy, p.z);
       lanLamp.group.position.set(p.x, gy, p.z);
 
@@ -4306,8 +4470,7 @@ export function createVillageEscort(
       lanInter.pos.set(p.x, nearOther ? -1e4 : p.y + 0.7, p.z);
       lampsDirty = true;
     } else if (lantern.host === 'hook' || lantern.host === 'ground') {
-      const gy = surfaceYAt(lantern.wx - OX, lantern.wz - OZ);
-      lanHalo.mesh.position.y = gy - lantern.meshY + 0.06;
+      syncLanternHalo();
     }
 
     const oldLanWx = prevLanWx;
@@ -4655,6 +4818,7 @@ export function createVillageEscort(
     // Lantern back to hook post
     placeLanternAt('hook', hookWx, hookWy, hookWz, hookWy + 1.02);
     lanGrp.position.set(hookWx - 0.35, hookWy + 1.02, hookWz);
+    syncLanternHalo(true);
     lanInter.pos.set(hookWx, hookWy + 0.9, hookWz);
     prevLanWx = hookWx;
     prevLanWz = hookWz;
@@ -4771,9 +4935,19 @@ export function createVillageEscort(
         : `Beat 2: Dock the lantern in the Shade-Cart cradle ${useInline} and push it up the rail to trip the shutter.`;
     }
     if (lz < 26) {
-      return shortcutShutterOpen
-        ? 'Shortcut ramp R7 open! Gather all 13 companions and march up R5 to the Light Shrine.'
-        : `Beat 4: Aim Prism 3 ${useInline} into the Shortcut Shadow Shutter to open R7 back to the courtyard.`;
+      if (shortcutShutterOpen) {
+        return 'Shortcut ramp R7 open! Gather all 13 companions and march up R5 to the Light Shrine.';
+      }
+      if (bridgeLocked || bridgeSolid) {
+        return `Beat 4: Aim Prism 3 ${useInline} into the Shortcut Shadow Shutter to open R7 back to the courtyard.`;
+      }
+      if (lx >= 0 && !trenchShutterOpen) {
+        return `Beat 2: Dock the lantern in the Shade-Cart cradle ${useInline} and push it up the rail to trip the shutter.`;
+      }
+      if (!beaconLit) {
+        return `Beat 1: Park the lantern in the courtyard brazier ${useInline}, climb R2 to the rim, and aim Prism 1 at the Beacon.`;
+      }
+      return 'Reclamation Beacon lit! Bounce its beam through Prism 2 to lock the Light-Solid Bridge.';
     }
     return 'Lead all 13 companions into the Light Shrine beneath the Great Tree.';
   }

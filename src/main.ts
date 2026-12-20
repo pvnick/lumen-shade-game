@@ -775,26 +775,32 @@ function updateTutorialPresentation(dt: number, simDt: number, resting: boolean,
     const proj = (wp: Vector3) => Vector3.ProjectToRef(wp, Matrix.IdentityReadOnly, tm, vp, _hintProj).clone();
     let edge = false;
     let pr: Vector3 | null = null;
-    if (st.at && isL1) {
+    if (st.at) {
       const wp = tutToWorld(st.at[0], st.at[1]);
       wp.y += 2.6;
       const p = proj(wp);
       if (p.z > 0 && p.z < 1 && p.x > 20 && p.x < cw - 20 && p.y > 20 && p.y < ch - 20) pr = p;
     }
     if (!pr) {
-      pr = proj(new Vector3(P.pos.x, P.pos.y + 2.3, P.pos.z));
-      edge = !!(st.at && isL1);
+      if (!isL1 && st.at) {
+        hintEl.classList.add('hidden');
+      } else {
+        pr = proj(new Vector3(P.pos.x, P.pos.y + 2.3, P.pos.z));
+        edge = !!(st.at && isL1);
+      }
     }
-    const hw = (hintEl.offsetWidth || 200) / 2;
-    const hh = hintEl.offsetHeight || 40;
-    const x = clamp(pr.x, hw + 8, cw - hw - 8);
-    // keep clear of the top HUD + goal pill (portrait ~190 px, landscape ~96 px) and of the touch controls
-    // Phones in L1: also stay below the Temple of Light's sky slot (it is centred and sized to be seen at spawn).
-    const hintTop = isL1 && isTemplePhone() ? (ch > cw ? TEMPLE_PHONE_HINT_TOP.portrait : TEMPLE_PHONE_HINT_TOP.landscape) : ch > cw ? 196 : 96;
-    const y = clamp(pr.y, Math.min(hh + hintTop, ch * 0.58), ch * 0.58);
-    hintEl.style.left = `${x.toFixed(0)}px`;
-    hintEl.style.top = `${y.toFixed(0)}px`;
-    hintEl.classList.toggle('edge', edge || Math.abs(x - pr.x) > 2 || Math.abs(y - pr.y) > 2);
+    if (pr) {
+      const hw = (hintEl.offsetWidth || 200) / 2;
+      const hh = hintEl.offsetHeight || 40;
+      const x = clamp(pr.x, hw + 8, cw - hw - 8);
+      // keep clear of the top HUD + goal pill (portrait ~190 px, landscape ~96 px) and of the touch controls
+      // Phones in L1: also stay below the Temple of Light's sky slot (it is centred and sized to be seen at spawn).
+      const hintTop = isL1 && isTemplePhone() ? (ch > cw ? TEMPLE_PHONE_HINT_TOP.portrait : TEMPLE_PHONE_HINT_TOP.landscape) : ch > cw ? 196 : 96;
+      const y = clamp(pr.y, Math.min(hh + hintTop, ch * 0.58), ch * 0.58);
+      hintEl.style.left = `${x.toFixed(0)}px`;
+      hintEl.style.top = `${y.toFixed(0)}px`;
+      hintEl.classList.toggle('edge', edge || Math.abs(x - pr.x) > 2 || Math.abs(y - pr.y) > 2);
+    }
   }
   // b: glowing guide ring + ghost demo at the hint's spot (subtitle text is rendered by PromptController)
   tutGuide.update(dt, st && st.style === 'b' && st.at && isL1 ? { at: st.at, demo: st.demo, tone: st.tone } : null, tutToWorld, clamp((st?.remaining ?? 0) / 1.1, 0, 1));
