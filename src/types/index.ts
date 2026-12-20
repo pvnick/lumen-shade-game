@@ -391,6 +391,8 @@ export interface EngineKit {
   mechanics: { mazeWalls: any; evalMotion: any };
   prompts: any;
   flashHint: (text: string, sec?: number) => void;
+  showToast?: (text: string, sec?: number) => void;
+  finishLevel?: () => void;
   sfx: any;
   nudge: (pos: Vector3, dur?: number, slow?: number) => void;
   readonly ctl: { touch: boolean; act: string; actL: string; rest: string; use: string; next: string };

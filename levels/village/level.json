@@ -1896,7 +1896,9 @@
       "id": "village_beat2_hint",
       "once": true,
       "when": {
-        "zMin": -24
+        "xMin": 18,
+        "zMin": -24,
+        "zMax": -4
       },
       "prompt": {
         "title": "The Unattended Rail",

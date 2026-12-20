@@ -72,6 +72,8 @@ export interface KitBuilderDeps {
     ctl: any;
   };
   flashHint: (text: string, sec?: number) => void;
+  showToast?: (text: string, sec?: number) => void;
+  finishLevel?: () => void;
   nudge: (pos: Vector3, dur?: number, slow?: number) => void;
 }
 
@@ -508,6 +510,8 @@ export function createEngineKit(deps: KitBuilderDeps) {
     mechanics: { mazeWalls: deps.mazeWalls, evalMotion: deps.evalMotion },
     prompts: deps.prompts,
     flashHint: deps.flashHint,
+    showToast: deps.showToast,
+    finishLevel: deps.finishLevel,
     sfx: deps.sfx,
     nudge: deps.nudge,
     get ctl() { return deps.getStateRefs().ctl; },

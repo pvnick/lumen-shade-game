@@ -160,7 +160,7 @@ const SHRINE_SAFE_R = 9.5;
 const UNLIT_DARKEN_SEC = 0.35;
 const SMOKE_PUFFS_PER_CREATURE = 4;
 const SMOKE_PUFF_DUR = 1.5;
-const DARKENED_HINT_TEXT = 'A companion was lost to the shade — restart the level to try again.';
+const DARKENED_HINT_TEXT = 'A companion was lost to the shade.';
 
 const BRAZIER_POS: Vec2Tuple = [-36.0, -3.0];
 const BEACON_POS: Vec2Tuple = [-43.0, 1.0];
@@ -911,6 +911,94 @@ export function createVillageEscort(
     return { mesh, mat };
   }
 
+  /** Build a terrain-conforming ground halo (subdivided ring + concentric disc) sampled at world groundAt(wx, wz) + 0.08. */
+  function makeTerrainGroundHalo(
+    name: string,
+    r: number,
+    hex: number,
+    parent: TransformNode,
+    wx0: number,
+    wy0: number,
+    wz0: number,
+    alpha = 0.48,
+    innerDiscAlpha = 0.18
+  ): { mesh: Mesh; mat: StandardMaterial } {
+    const segs = 48;
+    const rOut = r;
+    const rIn = Math.max(0.25, r - 0.24);
+    const radSteps = 2; // 3 concentric circles across the ring band
+    const rPos: number[] = [];
+    const rIdx: number[] = [];
+    for (let ri = 0; ri <= radSteps; ri++) {
+      const rad = lerp(rIn, rOut, ri / radSteps);
+      for (let si = 0; si < segs; si++) {
+        const a = (si / segs) * Math.PI * 2;
+        const dx = Math.cos(a) * rad;
+        const dz = Math.sin(a) * rad;
+        const ly = gAt(wx0 + dx - OX, wz0 + dz - OZ) + 0.08 - wy0;
+        rPos.push(dx, ly, dz);
+      }
+    }
+    for (let ri = 0; ri < radSteps; ri++) {
+      const b0 = ri * segs;
+      const b1 = (ri + 1) * segs;
+      for (let si = 0; si < segs; si++) {
+        const sn = (si + 1) % segs;
+        rIdx.push(b0 + si, b0 + sn, b1 + sn, b0 + si, b1 + sn, b1 + si);
+      }
+    }
+    const rvd = new VertexData();
+    rvd.positions = rPos;
+    rvd.indices = rIdx;
+    computeNormalsVD(rvd, false);
+    const mat = makeEmissiveMat(name + '_mat', hex, alpha, false);
+    mat.zOffset = -2;
+    const mesh = vdToMesh(name, rvd, mat, scene);
+    mesh.isPickable = false;
+    mesh.position.y = 0;
+    mesh.parent = parent;
+
+    if (innerDiscAlpha > 0) {
+      const rDisc = Math.max(0.25, r - 0.22);
+      const radRings = Math.max(6, Math.ceil(rDisc / 0.65));
+      const dPos: number[] = [0, gAt(wx0 - OX, wz0 - OZ) + 0.076 - wy0, 0];
+      const dIdx: number[] = [];
+      for (let ri = 1; ri <= radRings; ri++) {
+        const rad = (ri / radRings) * rDisc;
+        for (let si = 0; si < segs; si++) {
+          const a = (si / segs) * Math.PI * 2;
+          const dx = Math.cos(a) * rad;
+          const dz = Math.sin(a) * rad;
+          const ly = gAt(wx0 + dx - OX, wz0 + dz - OZ) + 0.076 - wy0;
+          dPos.push(dx, ly, dz);
+        }
+      }
+      for (let si = 0; si < segs; si++) {
+        const sn = (si + 1) % segs;
+        dIdx.push(0, 1 + si, 1 + sn);
+      }
+      for (let ri = 1; ri < radRings; ri++) {
+        const b0 = 1 + (ri - 1) * segs;
+        const b1 = 1 + ri * segs;
+        for (let si = 0; si < segs; si++) {
+          const sn = (si + 1) % segs;
+          dIdx.push(b0 + si, b0 + sn, b1 + sn, b0 + si, b1 + sn, b1 + si);
+        }
+      }
+      const dvd = new VertexData();
+      dvd.positions = dPos;
+      dvd.indices = dIdx;
+      computeNormalsVD(dvd, false);
+      const discMat = makeEmissiveMat(name + '_disc_mat', hex, innerDiscAlpha, false);
+      discMat.zOffset = -2;
+      const disc = vdToMesh(name + '_disc', dvd, discMat, scene);
+      disc.isPickable = false;
+      disc.position.y = 0;
+      disc.parent = mesh;
+    }
+    return { mesh, mat };
+  }
+
   function emitSparkBurst(wx: number, wy: number, wz: number, count = 16): void {
     const c0 = C(3.2, 2.5, 0.9);
     const c1 = C(2.1, 1.4, 0.5);
@@ -996,7 +1084,17 @@ export function createVillageEscort(
             pt.setEnabled(false);
             ownedLights.push(pt);
           }
-          makeGroundHalo(`LampPool_${lp.id}`, lp.r, 0xffcf7a, lamp.group, 0.56, 0.18);
+          makeTerrainGroundHalo(
+            `LampPool_${lp.id}`,
+            lp.r,
+            0xffcf7a,
+            lamp.group,
+            lamp.pos.x,
+            lamp.pos.y,
+            lamp.pos.z,
+            0.56,
+            0.18
+          );
           break;
         }
       }
@@ -1296,7 +1394,7 @@ export function createVillageEscort(
 
   // ========================================================================= 5b. Ground Paving, Ravine Quarry Walls & Village Yard Walls
 
-  /** Build a terrain-conforming stone ribbon mesh sampled every 1.5 m along pts, with optional side stone curbs. */
+  /** Build a terrain-conforming stone ribbon mesh sampled <= 0.75 m along pts & subdivided laterally with edge skirts. */
   function buildPavedStrip(
     name: string,
     pts: readonly Vec2Tuple[],
@@ -1305,13 +1403,13 @@ export function createVillageEscort(
     curbMat?: any
   ): void {
     if (pts.length < 2) return;
-    // Resample polyline every 1.5 m preserving vertices
+    // Resample polyline at <= 0.75 m preserving vertices
     const samples: Vec2Tuple[] = [[pts[0][0], pts[0][1]]];
     for (let i = 0; i < pts.length - 1; i++) {
       const [ax, az] = pts[i];
       const [bx, bz] = pts[i + 1];
       const segLen = Math.hypot(bx - ax, bz - az);
-      const nSub = Math.max(1, Math.ceil(segLen / 1.5));
+      const nSub = Math.max(1, Math.ceil(segLen / 0.75));
       for (let k = 1; k <= nSub; k++) {
         const u = k / nSub;
         samples.push([lerp(ax, bx, u), lerp(az, bz, u)]);
@@ -1320,16 +1418,20 @@ export function createVillageEscort(
     const nS = samples.length;
     if (nS < 2) return;
 
-    const pos: number[] = [];
-    const uvs: number[] = [];
-    const idx: number[] = [];
-    const leftPts: [number, number, number][] = [];
-    const rightPts: [number, number, number][] = [];
+    const N_TOP = 7; // 7 lateral columns across width
+    const STRIDE = N_TOP + 4; // 0: L-skirt bot, 1: L-skirt top, 2..8: top cols, 9: R-skirt top, 10: R-skirt bot
+    const xGrid: number[][] = new Array(nS);
+    const zGrid: number[][] = new Array(nS);
+    const rawY: number[][] = new Array(nS);
+    const rxArr: number[] = new Array(nS);
+    const rzArr: number[] = new Array(nS);
+    const cumDists: number[] = new Array(nS);
     let cumDist = 0;
 
     for (let i = 0; i < nS; i++) {
       const [px, pz] = samples[i];
       if (i > 0) cumDist += Math.hypot(px - samples[i - 1][0], pz - samples[i - 1][1]);
+      cumDists[i] = cumDist;
       const prev = samples[Math.max(0, i - 1)];
       const next = samples[Math.min(nS - 1, i + 1)];
       const tx = next[0] - prev[0];
@@ -1340,34 +1442,94 @@ export function createVillageEscort(
       // Right vector when looking from +Y along (ux, uz): T x Y = (-uz, 0, ux)
       const rx = -uz;
       const rz = ux;
+      rxArr[i] = rx;
+      rzArr[i] = rz;
 
-      const lx = px - rx * halfWidth;
-      const lz = pz - rz * halfWidth;
-      const rEdgeX = px + rx * halfWidth;
-      const rEdgeZ = pz + rz * halfWidth;
+      const xs: number[] = new Array(N_TOP);
+      const zs: number[] = new Array(N_TOP);
+      const ys: number[] = new Array(N_TOP);
+      for (let c = 0; c < N_TOP; c++) {
+        const frac = -1 + (2 * c) / (N_TOP - 1);
+        const vx = px + rx * (halfWidth * frac);
+        const vz = pz + rz * (halfWidth * frac);
+        xs[c] = vx;
+        zs[c] = vz;
+        ys[c] = gAt(vx, vz) + 0.06;
+      }
+      xGrid[i] = xs;
+      zGrid[i] = zs;
+      rawY[i] = ys;
+    }
 
-      const ly = gAt(lx, lz) + 0.05;
-      const cy = gAt(px, pz) + 0.05;
-      const ry = gAt(rEdgeX, rEdgeZ) + 0.05;
+    // Never dip below straight interpolation between neighbours where terrain dips
+    const yGrid: number[][] = Array.from({ length: nS }, (_, i) => rawY[i].slice());
+    for (let i = 0; i < nS; i++) {
+      for (let c = 0; c < N_TOP; c++) {
+        let y = rawY[i][c];
+        if (i > 0 && i < nS - 1) {
+          const avgAlong = 0.5 * (rawY[i - 1][c] + rawY[i + 1][c]);
+          if (avgAlong > y) y = avgAlong;
+        }
+        if (c > 0 && c < N_TOP - 1) {
+          const avgAcross = 0.5 * (rawY[i][c - 1] + rawY[i][c + 1]);
+          if (avgAcross > y) y = avgAcross;
+        }
+        yGrid[i][c] = y;
+      }
+    }
 
-      leftPts.push([lx, ly - 0.05, lz]);
-      rightPts.push([rEdgeX, ry - 0.05, rEdgeZ]);
+    const pos: number[] = [];
+    const uvs: number[] = [];
+    const idx: number[] = [];
+    const leftPts: [number, number, number][] = [];
+    const rightPts: [number, number, number][] = [];
+    const skirtDrop = 0.14;
 
-      pos.push(OX + lx, ly, OZ + lz, OX + px, cy, OZ + pz, OX + rEdgeX, ry, OZ + rEdgeZ);
-      const vCoord = cumDist / 2.5;
-      uvs.push(0, vCoord, 0.5, vCoord, 1, vCoord);
+    for (let i = 0; i < nS; i++) {
+      const xs = xGrid[i];
+      const zs = zGrid[i];
+      const ys = yGrid[i];
+      const rx = rxArr[i];
+      const rz = rzArr[i];
+      const vCoord = cumDists[i] / 2.5;
+
+      leftPts.push([xs[0], ys[0] - 0.06, zs[0]]);
+      rightPts.push([xs[N_TOP - 1], ys[N_TOP - 1] - 0.06, zs[N_TOP - 1]]);
+
+      // Left skirt bottom & top
+      pos.push(OX + xs[0] - rx * 0.03, ys[0] - skirtDrop, OZ + zs[0] - rz * 0.03);
+      uvs.push(0, vCoord);
+      pos.push(OX + xs[0], ys[0], OZ + zs[0]);
+      uvs.push(0, vCoord);
+
+      // Top subdivided surface
+      for (let c = 0; c < N_TOP; c++) {
+        pos.push(OX + xs[c], ys[c], OZ + zs[c]);
+        uvs.push(c / (N_TOP - 1), vCoord);
+      }
+
+      // Right skirt top & bottom
+      pos.push(OX + xs[N_TOP - 1], ys[N_TOP - 1], OZ + zs[N_TOP - 1]);
+      uvs.push(1, vCoord);
+      pos.push(OX + xs[N_TOP - 1] + rx * 0.03, ys[N_TOP - 1] - skirtDrop, OZ + zs[N_TOP - 1] + rz * 0.03);
+      uvs.push(1, vCoord);
     }
 
     for (let i = 0; i < nS - 1; i++) {
       const mx = (samples[i][0] + samples[i + 1][0]) * 0.5;
       const mz = (samples[i][1] + samples[i + 1][1]) * 0.5;
       if (pointInPoly(mx, mz, RAVINE_POLY)) continue;
-      const r0 = i * 3;
-      const r1 = (i + 1) * 3;
-      // CW from +Y: (r0+c) -> (r1+c) -> (r1+c+1) and (r0+c) -> (r1+c+1) -> (r0+c+1)
-      for (let c = 0; c < 2; c++) {
+      const r0 = i * STRIDE;
+      const r1 = (i + 1) * STRIDE;
+      // Left skirt (col 0 -> 1)
+      idx.push(r0, r1, r1 + 1, r0, r1 + 1, r0 + 1);
+      // Top surface (cols 2 .. 2 + N_TOP - 2)
+      for (let c = 2; c < 2 + N_TOP - 1; c++) {
         idx.push(r0 + c, r1 + c, r1 + c + 1, r0 + c, r1 + c + 1, r0 + c + 1);
       }
+      // Right skirt (col 2 + N_TOP -> 3 + N_TOP)
+      const rs = 2 + N_TOP;
+      idx.push(r0 + rs, r1 + rs, r1 + rs + 1, r0 + rs, r1 + rs + 1, r0 + rs + 1);
     }
 
     if (idx.length > 0) {
@@ -2090,6 +2252,30 @@ export function createVillageEscort(
   shrineEntranceLight.intensity = 1.1;
   shrineEntranceLight.range = 12;
 
+  const shrineFinishInter: Interactable = {
+    pos: new Vector3(shrineWx, -1e4, shrineWz),
+    r: 2.4,
+    label: () => {
+      let rescued = 0;
+      for (let i = 0; i < creatures.length; i++) {
+        if (creatures[i].state === 'at_shrine') rescued++;
+      }
+      return `Finish Level (${rescued}/${LIVING_CREATURE_SPECS.length} saved)`;
+    },
+    use: () => {
+      let rescued = 0;
+      let living = 0;
+      for (let i = 0; i < creatures.length; i++) {
+        if (creatures[i].state === 'at_shrine') rescued++;
+        if (creatures[i].state !== 'darkened') living++;
+      }
+      if (rescued >= 1 && rescued < living && K.finishLevel) {
+        K.finishLevel();
+      }
+    },
+  };
+  w.inter.push(shrineFinishInter);
+
   // Sanctuary colliders: ONLY solid West, East, North walls & two South flanking piers (NEVER doorway or interior floor)
   const shrineColY0 = shrineWy - 0.4;
   K.colBox(shrineWx - 6.55, shrineColY0, shrineWz, sWallT, sWallH, 11.2, 0, {
@@ -2107,12 +2293,13 @@ export function createVillageEscort(
     noCam: false,
     surface: 'stone',
   });
-  K.colBox(shrineWx - 5.0, shrineColY0, shrineWz - 5.35, 3.6, sWallH, sWallT, 0, {
+  const sPierColD = 0.86; // matches ShrineDoorJamb depth (0.86 > wall 0.65) without narrowing the 6.4 m opening
+  K.colBox(shrineWx - 5.0, shrineColY0, shrineWz - 5.35, 3.6, sWallH, sPierColD, 0, {
     occlude: false,
     noCam: true,
     surface: 'stone',
   });
-  K.colBox(shrineWx + 5.0, shrineColY0, shrineWz - 5.35, 3.6, sWallH, sWallT, 0, {
+  K.colBox(shrineWx + 5.0, shrineColY0, shrineWz - 5.35, 3.6, sWallH, sPierColD, 0, {
     occlude: false,
     noCam: true,
     surface: 'stone',
@@ -2738,7 +2925,16 @@ export function createVillageEscort(
   b1Flame.setEnabled(false);
   b1Flame.parent = beaconGrp;
 
-  const b1Halo = makeGroundHalo('BeaconHavenHalo', BEACON_SAFE_R, 0xffca5a, beaconGrp, 0.42);
+  const b1Halo = makeTerrainGroundHalo(
+    'BeaconHavenHalo',
+    BEACON_SAFE_R,
+    0xffca5a,
+    beaconGrp,
+    beaconWx,
+    beaconWy,
+    beaconWz,
+    0.42
+  );
   b1Halo.mesh.setEnabled(false);
   K.colCyl(beaconWx, beaconWz, 0.95, beaconWy, beaconWy + 2.2, { noCam: true, surface: 'stone' });
   const beaconLamp = makeLampEntry('Reclamation Beacon', beaconWx, beaconWy, beaconWz, 0);
@@ -3394,6 +3590,11 @@ export function createVillageEscort(
     }
   );
   prism3CurYaw = prism3.yawAngles[0];
+  const lp5Spec = LIGHT_POSTS.find((lp) => lp.id === 'LP5')!;
+  const lp5HeadWx = OX + lp5Spec.pos[0] + 0.7;
+  const lp5HeadWy = gAt(lp5Spec.pos[0], lp5Spec.pos[1]) + 2.2;
+  const lp5HeadWz = OZ + lp5Spec.pos[1];
+  const beamLP5ToP3 = makeBeamLine('BeamLP5ToPrism3');
   const beamP3Out = makeBeamLine('BeamPrism3Out');
 
   // Shortcut Shadow Shutter from (-15, 18) to (-8, 21), sensor (-11, 19.5), blocking R7 when closed
@@ -3464,10 +3665,35 @@ export function createVillageEscort(
   scThreshold.receiveShadows = true;
   scThreshold.parent = group;
 
+  const scSensorWx = OX + SHORTCUT_SENSOR_POS[0];
+  const scSensorWy = scWy + 5.15;
+  const scSensorWz = OZ + SHORTCUT_SENSOR_POS[1];
+  const scSensorFaceYaw = Math.atan2(PRISM3_POS[0] - SHORTCUT_SENSOR_POS[0], PRISM3_POS[1] - SHORTCUT_SENSOR_POS[1]);
+
+  const scSensorMount = vdToMesh('ShortcutSensorMount', cylVD(0.46, 0.58, 0.34, 10), bronzeMat, scene);
+  scSensorMount.position.set(scSensorWx, scWy + 4.52, scSensorWz);
+  scSensorMount.parent = group;
+
   const scSensorMat = makeEmissiveMat('ShortcutSensorMat', 0x4b6285);
-  const scSensorGem = vdToMesh('ShortcutSensorCrystal', octaVD(0.34), scSensorMat, scene);
-  scSensorGem.position.set(OX + SHORTCUT_SENSOR_POS[0], scWy + 3.65, OZ + SHORTCUT_SENSOR_POS[1]);
+  const scSensorGem = vdToMesh('ShortcutSensorCrystal', octaVD(0.75), scSensorMat, scene);
+  scSensorGem.position.set(scSensorWx, scSensorWy, scSensorWz);
   scSensorGem.parent = group;
+
+  const scSensorRingMat = makeEmissiveMat('ShortcutSensorRingMat', 0x7cb0e8, 0.72, false);
+  const scSensorRing = vdToMesh('ShortcutSensorRing', ringVD(0.95, 1.18, 28), scSensorRingMat, scene);
+  scSensorRing.position.set(scSensorWx, scSensorWy, scSensorWz);
+  scSensorRing.rotation.y = scSensorFaceYaw;
+  scSensorRing.isPickable = false;
+  scSensorRing.parent = group;
+
+  const scSensorHaloMat = makeEmissiveMat('ShortcutSensorHaloMat', 0x6ea4e0, 0.22, true);
+  const scSensorHalo = vdToMesh('ShortcutSensorHalo', discVD(0.95, 24), scSensorHaloMat, scene);
+  scSensorHalo.position.set(scSensorWx, scSensorWy, scSensorWz);
+  scSensorHalo.rotation.y = scSensorFaceYaw;
+  scSensorHalo.isPickable = false;
+  scSensorHalo.parent = group;
+
+  let scSensorFlareT = 0;
 
   const scGateMesh = vdToMesh('ShortcutShutterBlade', boxGeo(scSpanW, 3.6, 0.55), darkWoodMat, scene);
   scGateMesh.position.set(OX + scCx, scWy + 1.8, OZ + scCz);
@@ -3478,7 +3704,7 @@ export function createVillageEscort(
 
   const scGateCol = K.colBox(OX + scCx, scWy - 0.5, OZ + scCz, scSpanW + 0.4, 4.2, 0.7, scYaw, {
     occlude: false,
-    noCam: true,
+    noCam: false,
     surface: 'wood',
   });
   const scGateOcc: BoxOccluder = {
@@ -3495,14 +3721,22 @@ export function createVillageEscort(
   };
   w.occ.push(scGateOcc);
 
+  function isPrism3Lit(): boolean {
+    // LP5 at (20, 19) is always lit with clear LOS to Prism 3 at (28, 23).
+    return true;
+  }
+
   function syncShortcutShutter(playCue: boolean): void {
-    // Prism 3 receives Bell-Court lamplight (LP5 at 20,19 is always lit; also accepts carried lantern within 6 m)
-    const p3Lit = true;
+    const p3Lit = isPrism3Lit();
     if (p3Lit && prism3Idx === 1 && !shortcutShutterOpen) {
       shortcutShutterOpen = true;
       if (playCue) {
+        scSensorFlareT = 1.6;
         if (K.sfx) K.sfx('open');
-        emitSparkBurst(OX + SHORTCUT_SENSOR_POS[0], scWy + 2.6, OZ + SHORTCUT_SENSOR_POS[1], 24);
+        const msg = 'Shortcut Shutter open! The upper path to the Shrine is clear.';
+        if (K.showToast) K.showToast(msg, 4.5);
+        if (K.flashHint) K.flashHint(msg, 4.5);
+        emitSparkBurst(scSensorWx, scSensorWy, scSensorWz, 32);
       }
     }
     if (w.sw) w.sw[2] = shortcutShutterOpen ? 1 : 0;
@@ -3513,7 +3747,13 @@ export function createVillageEscort(
     scGateCol.y1 = shortcutShutterOpen ? -1e4 + 1 : scWy + 3.8;
     scGateOcc.y0 = shortcutShutterOpen ? -1e4 : scWy;
     scGateOcc.y1 = shortcutShutterOpen ? -1e4 + 1 : scWy + 3.8;
-    scSensorMat.emissiveColor = shortcutShutterOpen ? new Color3(1.5, 1.24, 0.45) : hexToColor3(0x4b6285);
+    if (scSensorFlareT <= 0) {
+      scSensorMat.emissiveColor = shortcutShutterOpen ? new Color3(1.5, 1.24, 0.45) : hexToColor3(0x4b6285);
+      scSensorRingMat.emissiveColor = shortcutShutterOpen ? new Color3(1.6, 1.32, 0.5) : hexToColor3(0x7cb0e8);
+      scSensorRingMat.alpha = shortcutShutterOpen ? 0.9 : 0.68;
+      scSensorHaloMat.emissiveColor = shortcutShutterOpen ? new Color3(1.4, 1.15, 0.42) : hexToColor3(0x6ea4e0);
+      scSensorHaloMat.alpha = shortcutShutterOpen ? 0.36 : 0.22;
+    }
   }
 
   syncAllPuzzles = () => {
@@ -3637,13 +3877,46 @@ export function createVillageEscort(
     return false;
   }
 
-  function canCreatureStandAt(wx: number, wz: number): boolean {
+  function isBlockedBySolidCollider(
+    wx: number,
+    wy: number,
+    wz: number,
+    r = 0.42,
+    skipBox: any = null,
+    bodyLo = 0.35,
+    bodyHi = 1.5
+  ): boolean {
+    const yLo = wy + bodyLo;
+    const yHi = wy + bodyHi;
+    for (const b of w.boxes || []) {
+      if (b === skipBox || b.thin || b.lip || b.gap || b.water) continue;
+      if (b.y1 <= yLo || b.y0 >= yHi) continue;
+      const px = wx - b.x;
+      const pz = wz - b.z;
+      const lx = b.c * px - b.s * pz;
+      const lz = b.s * px + b.c * pz;
+      if (Math.abs(lx) <= b.hw + r && Math.abs(lz) <= b.hd + r) return true;
+    }
+    for (const c of w.cyls || []) {
+      if (c.y1 <= yLo || c.y0 >= yHi) continue;
+      if (Math.hypot(wx - c.x, wz - c.z) <= c.r + r) return true;
+    }
+    return false;
+  }
+
+  function isCreatureBlockedByObstacle(wx: number, wz: number): boolean {
     const lx = wx - OX;
     const lz = wz - OZ;
+    if (isBlockedByClosedShutter(lx, lz)) return true;
+    if (isInsideBuilding(lx, lz, 0.35)) return true;
+    const wy = surfaceYAt(lx, lz);
+    if (isBlockedBySolidCollider(wx, wy, wz, 0.35, cartCol, 0.34, 1.05)) return true;
+    return false;
+  }
+
+  function canCreatureStandAt(wx: number, wz: number): boolean {
     if (!isLitForCreature(wx, wz)) return false;
-    if (isBlockedByClosedShutter(lx, lz)) return false;
-    if (isInsideBuilding(lx, lz, 0.35)) return false;
-    return true;
+    return !isCreatureBlockedByObstacle(wx, wz);
   }
 
   // ========================================================================= 14. 13 Living Creatures & Pooled Darkening Smoke
@@ -3756,6 +4029,8 @@ export function createVillageEscort(
     unlitSec: number;
     hopPhase: number;
     reliedOnCarriedLantern: boolean;
+    steerSide: number;
+    steerHoldT: number;
   }
 
   const creatures: LivingCreatureRuntime[] = [];
@@ -3841,6 +4116,8 @@ export function createVillageEscort(
       unlitSec: 0,
       hopPhase: i * 1.1,
       reliedOnCarriedLantern: false,
+      steerSide: 0,
+      steerHoldT: 0,
     });
   }
 
@@ -3858,7 +4135,14 @@ export function createVillageEscort(
     spawnSmokePuffs(c.wx, cy, c.wz);
   }
 
-  function stepCreatureSafely(c: LivingCreatureRuntime, tx: number, tz: number, maxStep: number): number {
+  const STEER_OFFSETS_DEG = [25, 50, 75, 100, 130] as const;
+
+  function stepCreatureSafely(c: LivingCreatureRuntime, tx: number, tz: number, maxStep: number, dt = 0.016): number {
+    if (c.steerHoldT > 0) {
+      c.steerHoldT = Math.max(0, c.steerHoldT - dt);
+      if (c.steerHoldT === 0) c.steerSide = 0;
+    }
+
     const dx = tx - c.wx;
     const dz = tz - c.wz;
     const dist = Math.hypot(dx, dz);
@@ -3870,29 +4154,82 @@ export function createVillageEscort(
     const nx = c.wx + ux * step;
     const nz = c.wz + uz * step;
 
-    if (canCreatureStandAt(nx, nz)) {
+    const currentlyLit = isLitForCreature(c.wx, c.wz);
+    const curLanDist = Math.hypot(c.wx - lantern.wx, c.wz - lantern.wz);
+    const candAllowed = (cx: number, cz: number): boolean => {
+      if (canCreatureStandAt(cx, cz)) return true;
+      // Never voluntarily step into shade if currently lit. If already transiently unlit during grace window, allow stepping closer into nearby lantern pool.
+      if (currentlyLit) return false;
+      if (curLanDist > LANTERN_POOL_R + 2.5) return false;
+      const clx = cx - OX;
+      const clz = cz - OZ;
+      if (pointInPoly(clx, clz, RAVINE_POLY) && !isOnSolidBridgeDeck(clx, clz, -0.05)) return false;
+      if (isCreatureBlockedByObstacle(cx, cz)) return false;
+      return Math.hypot(cx - lantern.wx, cz - lantern.wz) < curLanDist - 0.002;
+    };
+
+    if (candAllowed(nx, nz)) {
       c.wx = nx;
       c.wz = nz;
       c.yaw = Math.atan2(ux, uz);
       return step;
     }
-    if (Math.abs(dz) > 0.02 && canCreatureStandAt(c.wx, nz)) {
-      const movedZ = Math.abs(nz - c.wz);
-      c.wz = nz;
-      c.yaw = Math.atan2(0, uz);
-      return movedZ;
+
+    // Intelligent angular steering around obstacles with ~0.6 s side hysteresis
+    const baseAng = Math.atan2(ux, uz);
+    const directBlockedBySolid = isCreatureBlockedByObstacle(nx, nz);
+    let bestScore = Infinity;
+    let bestX = c.wx;
+    let bestZ = c.wz;
+    let bestSide = 0;
+    let foundSteer = false;
+
+    for (let oi = 0; oi < STEER_OFFSETS_DEG.length; oi++) {
+      const deg = STEER_OFFSETS_DEG[oi];
+      if (deg > 90 && !directBlockedBySolid) continue;
+      const rad = (deg * Math.PI) / 180;
+      for (const side of [-1, 1]) {
+        if (c.steerHoldT > 0 && c.steerSide !== 0 && side !== c.steerSide) continue;
+        const ang = baseAng + side * rad;
+        const sx = Math.sin(ang);
+        const sz = Math.cos(ang);
+        let cx = c.wx + sx * step;
+        let cz = c.wz + sz * step;
+        if (!candAllowed(cx, cz)) {
+          cx = c.wx + sx * (step * 0.55);
+          cz = c.wz + sz * (step * 0.55);
+          if (!candAllowed(cx, cz)) continue;
+        }
+        const dCand = Math.hypot(cx - tx, cz - tz);
+        if (!directBlockedBySolid && dCand >= dist - 0.002) continue;
+        let score = dCand + (deg / 180) * 0.05 * step;
+        if (c.steerHoldT > 0 && side === c.steerSide) score -= 0.35 * step;
+        if (score < bestScore) {
+          bestScore = score;
+          bestX = cx;
+          bestZ = cz;
+          bestSide = side;
+          foundSteer = true;
+        }
+      }
     }
-    if (Math.abs(dx) > 0.02 && canCreatureStandAt(nx, c.wz)) {
-      const movedX = Math.abs(nx - c.wx);
-      c.wx = nx;
-      c.yaw = Math.atan2(ux, 0);
-      return movedX;
+
+    if (foundSteer) {
+      const mx = bestX - c.wx;
+      const mz = bestZ - c.wz;
+      c.wx = bestX;
+      c.wz = bestZ;
+      c.yaw = Math.atan2(mx, mz);
+      c.steerSide = bestSide;
+      c.steerHoldT = 0.6;
+      return Math.hypot(mx, mz);
     }
+
     let lo = 0;
     let hi = 1;
     for (let iter = 0; iter < 6; iter++) {
       const mid = (lo + hi) * 0.5;
-      if (canCreatureStandAt(c.wx + ux * step * mid, c.wz + uz * step * mid)) lo = mid;
+      if (candAllowed(c.wx + ux * step * mid, c.wz + uz * step * mid)) lo = mid;
       else hi = mid;
     }
     if (lo > 0.02) {
@@ -3921,6 +4258,7 @@ export function createVillageEscort(
 
   let prevLanWx = lantern.wx;
   let prevLanWz = lantern.wz;
+  let prevCarried = false;
 
   function tick(
     dt: number,
@@ -3972,6 +4310,8 @@ export function createVillageEscort(
       lanHalo.mesh.position.y = gy - lantern.meshY + 0.06;
     }
 
+    const oldLanWx = prevLanWx;
+    const oldLanWz = prevLanWz;
     const lanternJumpDist = Math.hypot(lantern.wx - prevLanWx, lantern.wz - prevLanWz);
     prevLanWx = lantern.wx;
     prevLanWz = lantern.wz;
@@ -4054,23 +4394,47 @@ export function createVillageEscort(
     prism3CurYaw += (p3TargetYaw - prism3CurYaw) * Math.min(1, dt * 10);
     prism3.setYaw(prism3CurYaw);
 
-    if (prism3Idx === 1) {
-      beamP3Out.setEndpoints(true, prism3.wx, prism3.beamY, prism3.wz, OX + SHORTCUT_SENSOR_POS[0], scWy + 3.65, OZ + SHORTCUT_SENSOR_POS[1]);
+    const p3Lit = isPrism3Lit();
+    beamLP5ToP3.setEndpoints(p3Lit, lp5HeadWx, lp5HeadWy, lp5HeadWz, prism3.wx, prism3.beamY, prism3.wz);
+    if (p3Lit) {
+      if (prism3Idx === 1) {
+        beamP3Out.setEndpoints(true, prism3.wx, prism3.beamY, prism3.wz, scSensorWx, scSensorWy, scSensorWz);
+      } else {
+        const outLen = 16.0;
+        beamP3Out.setEndpoints(
+          true,
+          prism3.wx,
+          prism3.beamY,
+          prism3.wz,
+          prism3.wx + Math.sin(prism3CurYaw) * outLen,
+          prism3.beamY,
+          prism3.wz + Math.cos(prism3CurYaw) * outLen
+        );
+      }
     } else {
-      const outLen = 16.0;
-      beamP3Out.setEndpoints(
-        true,
-        prism3.wx,
-        prism3.beamY,
-        prism3.wz,
-        prism3.wx + Math.sin(prism3CurYaw) * outLen,
-        prism3.beamY,
-        prism3.wz + Math.cos(prism3CurYaw) * outLen
-      );
+      beamP3Out.setEndpoints(false, 0, 0, 0, 0, 0, 0);
     }
     const scTargetFrac = shortcutShutterOpen ? 1 : 0;
     shortcutShutterFrac += (scTargetFrac - shortcutShutterFrac) * Math.min(1, dt * 6.0);
     if (Math.abs(scTargetFrac - shortcutShutterFrac) < 0.005) shortcutShutterFrac = scTargetFrac;
+    if (scSensorFlareT > 0) {
+      scSensorFlareT = Math.max(0, scSensorFlareT - dt);
+      const flare = scSensorFlareT / 1.6;
+      const sc = 1 + 0.36 * flare;
+      scSensorGem.scaling.set(sc, sc, sc);
+      scSensorRing.scaling.set(1 + 0.55 * flare, 1 + 0.55 * flare, 1);
+      scSensorHalo.scaling.set(1 + 0.75 * flare, 1 + 0.75 * flare, 1);
+      scSensorMat.emissiveColor = new Color3(1.5 + 1.5 * flare, 1.24 + 1.26 * flare, 0.45 + 0.65 * flare);
+      scSensorRingMat.emissiveColor = new Color3(1.6 + 1.4 * flare, 1.32 + 1.18 * flare, 0.5 + 0.6 * flare);
+      scSensorRingMat.alpha = Math.min(1, 0.9 + 0.1 * flare);
+      scSensorHaloMat.emissiveColor = new Color3(1.4 + 1.4 * flare, 1.15 + 1.15 * flare, 0.42 + 0.58 * flare);
+      scSensorHaloMat.alpha = 0.36 + 0.44 * flare;
+    } else {
+      const pulse = 1 + 0.04 * Math.sin(animT * 2.8);
+      scSensorGem.scaling.set(1, 1, 1);
+      scSensorRing.scaling.set(pulse, pulse, 1);
+      scSensorHalo.scaling.set(pulse, pulse, 1);
+    }
     syncShortcutShutter(false);
     scSensorGem.rotation.y = animT * (shortcutShutterOpen ? 2.2 : 0.6);
 
@@ -4088,6 +4452,11 @@ export function createVillageEscort(
     const pBrLat = Math.abs(-(pLx - brRampStartX) * brUz + (pLz - brRampStartZ) * brUx);
     const playerNearBridge = bridgeSolid && pBrS >= -4.0 && pBrS <= brRampLen + 6.0 && pBrLat <= 6.5;
 
+    let tickRescued = 0;
+    let tickLiving = 0;
+    let tickFollowing = 0;
+    let droppedOffThisTick = false;
+
     for (let i = 0; i < creatures.length; i++) {
       const c = creatures[i];
 
@@ -4097,7 +4466,9 @@ export function createVillageEscort(
         continue;
       }
 
-      // Debug teleport follow when carrying the lantern across > 4 m jump
+      const stateBefore = c.state;
+
+      // Debug teleport follow when carrying the lantern or pushing cart via instant trigger across > 4 m jump
       if (carried && c.state === 'following' && c.reliedOnCarriedLantern && lanternJumpDist > 4.0) {
         const pullAng = c.spec.followAngle;
         const candX = lantern.wx + Math.sin(pullAng) * Math.min(2.2, c.spec.followDist);
@@ -4105,6 +4476,23 @@ export function createVillageEscort(
         if (canCreatureStandAt(candX, candZ)) {
           c.wx = candX;
           c.wz = candZ;
+        }
+      } else if (
+        lantern.host === 'cart' &&
+        c.state === 'waiting_at_lantern' &&
+        lanternJumpDist > 4.0 &&
+        Math.hypot(oldLanWx - c.wx, oldLanWz - c.wz) <= LANTERN_POOL_R + 0.5
+      ) {
+        const waitAng = (i / LIVING_CREATURE_SPECS.length) * Math.PI * 2 + 0.4;
+        const waitRad = i % 2 === 0 ? 1.45 : 2.1;
+        const candX = lantern.wx + Math.cos(waitAng) * waitRad;
+        const candZ = lantern.wz + Math.sin(waitAng) * waitRad;
+        if (canCreatureStandAt(candX, candZ)) {
+          c.wx = candX;
+          c.wz = candZ;
+        } else if (canCreatureStandAt(lantern.wx, lantern.wz)) {
+          c.wx = lantern.wx;
+          c.wz = lantern.wz;
         }
       }
 
@@ -4130,9 +4518,11 @@ export function createVillageEscort(
           c.state = 'waiting_at_lantern';
         }
       } else if (c.state === 'waiting_at_lantern') {
+        const wasAtPickedLantern =
+          !prevCarried && lanternJumpDist <= 4.0 && Math.hypot(oldLanWx - c.wx, oldLanWz - c.wz) <= LANTERN_POOL_R + 1.0;
         if (playerNearShrine && distToFoto <= 14.0) {
           c.state = 'at_shrine';
-        } else if (carried && distToLantern <= LANTERN_POOL_R + 0.6 && distToFoto <= 6.8) {
+        } else if (carried && (distToLantern <= LANTERN_POOL_R + 1.0 || wasAtPickedLantern)) {
           c.state = 'following';
         }
       }
@@ -4168,19 +4558,27 @@ export function createVillageEscort(
           const ang = pFace + c.spec.followAngle;
           tx = p.x + Math.sin(ang) * c.spec.followDist;
           tz = p.z + Math.cos(ang) * c.spec.followDist;
+          if (!canCreatureStandAt(tx, tz)) {
+            tx = lantern.wx;
+            tz = lantern.wz;
+          }
         }
         const speed = carried ? (distToLantern > 2.4 ? 10.2 : 6.8) : 5.6;
-        moved = stepCreatureSafely(c, tx, tz, speed * dt);
+        moved = stepCreatureSafely(c, tx, tz, speed * dt, dt);
       } else if (c.state === 'waiting_at_lantern') {
         // Stay huddled safely inside the parked / brazier / cart-carried / beacon light ring
         const inBeacon = beaconLit && Math.hypot(c.wx - beaconWx, c.wz - beaconWz) <= BEACON_SAFE_R - 0.5;
         if (!inBeacon || distToLantern <= LANTERN_POOL_R + 1.5) {
           const waitAng = (i / LIVING_CREATURE_SPECS.length) * Math.PI * 2 + 0.4;
           const waitRad = i % 2 === 0 ? 1.25 : 2.1;
-          const tx = lantern.wx + Math.cos(waitAng) * waitRad;
-          const tz = lantern.wz + Math.sin(waitAng) * waitRad;
-          const spd = lantern.host === 'cart' ? 7.0 : 4.6;
-          moved = stepCreatureSafely(c, tx, tz, spd * dt);
+          let tx = lantern.wx + Math.cos(waitAng) * waitRad;
+          let tz = lantern.wz + Math.sin(waitAng) * waitRad;
+          if (!canCreatureStandAt(tx, tz)) {
+            tx = lantern.wx;
+            tz = lantern.wz;
+          }
+          const spd = lantern.host === 'cart' ? (distToLantern > 2.4 ? 9.5 : 7.0) : 4.6;
+          moved = stepCreatureSafely(c, tx, tz, spd * dt, dt);
         }
         if (moved < 0.005) c.yaw = Math.atan2(p.x - c.wx, p.z - c.wz);
       } else if (c.state === 'at_shrine') {
@@ -4193,7 +4591,7 @@ export function createVillageEscort(
           tx = OX + SHRINE_POS[0];
           tz = OZ + SHRINE_POS[1] - 4.4;
         }
-        moved = stepCreatureSafely(c, tx, tz, 6.2 * dt);
+        moved = stepCreatureSafely(c, tx, tz, 6.2 * dt, dt);
         if (moved < 0.01) {
           c.yaw = Math.atan2(OX + c.spec.bowl[0] - c.wx, OZ + c.spec.bowl[1] - c.wz);
         }
@@ -4217,11 +4615,13 @@ export function createVillageEscort(
 
       // Per-tick shade check & smoke-and-darken shade failure
       c.inLight = isLitForCreature(c.wx, c.wz);
+      let darkenedNow = false;
       if (c.state !== 'at_shrine') {
         if (!c.inLight) {
           c.unlitSec += dt;
           if (c.unlitSec >= UNLIT_DARKEN_SEC) {
             darkenCreature(c);
+            darkenedNow = true;
           } else {
             shadeViolations++;
           }
@@ -4231,8 +4631,21 @@ export function createVillageEscort(
       } else {
         c.unlitSec = 0;
       }
+
+      if (!darkenedNow) tickLiving++;
+      if (c.state === 'at_shrine') {
+        tickRescued++;
+        if (stateBefore !== 'at_shrine') droppedOffThisTick = true;
+      } else if (c.state === 'following') {
+        tickFollowing++;
+      }
     }
 
+    // Shrine hearth interact prompt when >= 1 rescued and living companions remain outside (never triggers accidentally on drop-off)
+    const canPartialFinish = tickRescued >= 1 && tickRescued < tickLiving && tickFollowing === 0 && !droppedOffThisTick;
+    shrineFinishInter.pos.set(shrineWx, canPartialFinish ? shrineWy + 0.9 : -1e4, shrineWz);
+
+    prevCarried = carried;
     syncDynamicLamps();
   }
 
@@ -4245,6 +4658,7 @@ export function createVillageEscort(
     lanInter.pos.set(hookWx, hookWy + 0.9, hookWz);
     prevLanWx = hookWx;
     prevLanWz = hookWz;
+    prevCarried = false;
 
     // Beat 1 reset
     prism1Idx = 0;
@@ -4280,10 +4694,16 @@ export function createVillageEscort(
     prism3.setYaw(prism3CurYaw);
     shortcutShutterOpen = false;
     shortcutShutterFrac = 0;
+    scSensorFlareT = 0;
+    scSensorGem.scaling.set(1, 1, 1);
+    scSensorRing.scaling.set(1, 1, 1);
+    scSensorHalo.scaling.set(1, 1, 1);
+    beamLP5ToP3.setEndpoints(false, 0, 0, 0, 0, 0, 0);
     beamP3Out.setEndpoints(false, 0, 0, 0, 0, 0, 0);
     syncShortcutShutter(false);
 
     // Reset all 13 living creatures (including any darkened) & smoke puffs
+    shrineFinishInter.pos.set(shrineWx, -1e4, shrineWz);
     shadeViolations = 0;
     clearSmokePuffs();
     for (let i = 0; i < creatures.length; i++) {
@@ -4295,6 +4715,8 @@ export function createVillageEscort(
       c.inLight = true;
       c.unlitSec = 0;
       c.reliedOnCarriedLantern = false;
+      c.steerSide = 0;
+      c.steerHoldT = 0;
       c.body.material = c.coatMat;
       c.tail.material = c.glowTuftMat;
       c.root.position.set(c.wx, surfaceYAt(c.spec.spawn[0], c.spec.spawn[1]), c.wz);
@@ -4354,26 +4776,6 @@ export function createVillageEscort(
         : `Beat 4: Aim Prism 3 ${useInline} into the Shortcut Shadow Shutter to open R7 back to the courtyard.`;
     }
     return 'Lead all 13 companions into the Light Shrine beneath the Great Tree.';
-  }
-
-  function isBlockedBySolidCollider(wx: number, wy: number, wz: number): boolean {
-    const r = 0.42;
-    const yLo = wy + 0.35;
-    const yHi = wy + 1.5;
-    for (const b of w.boxes || []) {
-      if (b.thin || b.lip || b.gap || b.water) continue;
-      if (b.y1 <= yLo || b.y0 >= yHi) continue;
-      const px = wx - b.x;
-      const pz = wz - b.z;
-      const lx = b.c * px - b.s * pz;
-      const lz = b.s * px + b.c * pz;
-      if (Math.abs(lx) <= b.hw + r && Math.abs(lz) <= b.hd + r) return true;
-    }
-    for (const c of w.cyls || []) {
-      if (c.y1 <= yLo || c.y0 >= yHi) continue;
-      if (Math.hypot(wx - c.x, wz - c.z) <= c.r + r) return true;
-    }
-    return false;
   }
 
   function isSafeRespawnLocal(lx: number, lz: number): boolean {
@@ -4548,6 +4950,9 @@ export function createVillageEscort(
         shortcutShutterFrac = 1;
         syncShortcutShutter(false);
         return true;
+      case 'finish_level':
+        shrineFinishInter.use();
+        return true;
       default:
         return false;
     }
@@ -4562,6 +4967,8 @@ export function createVillageEscort(
     trSensorGem,
     scGateMesh,
     scSensorGem,
+    scSensorRing,
+    scSensorHalo,
     b1Flame,
     b1Halo.mesh,
     shrineHalo.mesh,
@@ -4571,6 +4978,7 @@ export function createVillageEscort(
     beamP1Out.mesh,
     beamBeaconToP2.mesh,
     beamP2Out.mesh,
+    beamLP5ToP3.mesh,
     beamP3Out.mesh,
     prism1.gimbal,
     prism2.gimbal,

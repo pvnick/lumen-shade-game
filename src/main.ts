@@ -851,6 +851,8 @@ const kitBundle = createEngineKit({
     ctl: ctl(),
   }),
   flashHint,
+  showToast,
+  finishLevel: () => levelDone(),
   nudge: (pos, dur, slow) => physics.cameraNudge(pos, dur, slow),
 });
 const { K, flushBatches, updateGrassQuality, lodGroups } = kitBundle;
@@ -909,6 +911,8 @@ if (solved['v7-first-light'] && !solved['first-light']) solved['first-light'] = 
 let badges: Record<string, { best: number; clean: boolean }> = {};
 try { badges = JSON.parse(localStorage.getItem('lumenBadges2') || '{}') || {}; } catch {}
 if (badges['v7-first-light'] && !badges['first-light']) badges['first-light'] = badges['v7-first-light'];
+let bestCompanions: Record<string, number> = {};
+try { bestCompanions = JSON.parse(localStorage.getItem('lumenBestCompanions') || '{}') || {}; } catch {}
 const isSolved = (i: number) => !!solved[LEVELS[i]?.id];
 const saveBadges = () => { try { localStorage.setItem('lumenBadges2', JSON.stringify(badges)); } catch {} };
 const firstUnsolved = () => {
@@ -1620,6 +1624,17 @@ function hideToast(): void {
   toastT = 0;
 }
 
+function showToast(msg: string, dur = 4.2): void {
+  hideGoalCallout();
+  const el = $('lvlToast');
+  if (el) {
+    el.textContent = touchCopy(msg);
+    el.classList.remove('hidden');
+    el.style.opacity = '1';
+  }
+  toastT = dur;
+}
+
 function showShortCard(w: WorldInstance): void {
   hideCard(true);
   hideGoalCallout();
@@ -2264,6 +2279,17 @@ function levelDone(): void {
   const prev = badges[sid] || { best: 1e9, clean: false };
   badges[sid] = { best: Math.min(prev.best ?? 1e9, rec), clean: !!(prev.clean || deaths === 0) };
   saveBadges();
+  let savedLine: string | null = null;
+  if (W.escort && typeof W.escort.getState === 'function') {
+    const es = W.escort.getState();
+    const total = Array.isArray(es.creatures) ? es.creatures.length : 13;
+    const rescued = es.rescuedCount ?? 0;
+    const prevBest = bestCompanions[sid] ?? 0;
+    const best = Math.max(prevBest, rescued);
+    bestCompanions[sid] = best;
+    try { localStorage.setItem('lumenBestCompanions', JSON.stringify(bestCompanions)); } catch {}
+    savedLine = `Companions saved: ${rescued}/${total} · Best: ${best}/${total}`;
+  }
   if (!W.def.rimeLantern) sfx('chime');
   W._goalReached = true;
   if (W.mechanics && W.mechanics.onLevelDone) W.mechanics.onLevelDone();
@@ -2275,6 +2301,7 @@ function levelDone(): void {
   const bEl = $('lvlDoneBadges');
   if (bEl) {
     const bits = [`Best ${fmtTime(badges[sid].best)}`];
+    if (savedLine) bits.unshift(savedLine);
     if (deaths === 0) bits.push('Never went dark');
     else if (badges[sid].clean) bits.push('Never-went-dark earned');
     const L = ctl();
@@ -2327,9 +2354,10 @@ function toggleLevelMenu(): void {
       const b = document.createElement('button');
       b.className = 'lvlBtn' + (W.id === i && state !== 'start' ? ' cur' : '');
       const bd = badges[LEVELS[i].id];
+      const bc = bestCompanions[LEVELS[i].id];
       const extra =
         i && isSolved(i)
-          ? ` · best ${fmtTime(bd?.best ?? solved[LEVELS[i].id] ?? 0)}${bd?.clean ? ' · never went dark' : ''}`
+          ? ` · best ${fmtTime(bd?.best ?? solved[LEVELS[i].id] ?? 0)}${bc != null ? ` · best saved ${bc}/13` : ''}${bd?.clean ? ' · never went dark' : ''}`
           : '';
       b.innerHTML = `<span>${n.name}${i && isSolved(i) ? ' <i>✓</i>' : ''}</span><small>${n.sub}${extra}</small>`;
       b.onclick = (e) => {
@@ -2874,30 +2902,6 @@ function updateHUD(sky: { isDay: boolean; f: number }, lampNear: LampEntry | nul
   };
   const hudWarn = lowLightWarn(meter, currentDrainRate(hudDrainCtx), hudDrainCtx);
 
-  let hint = '';
-  if (!cardUp) {
-    if (hintTimer > 0) {
-      hint = hintOverride;
-      hintTimer -= hudDt;
-    } else if (readingPause) hint = '';
-    else if (resting) hint = 'Foto rests by the lamp until dawn...';
-    else if (!sky.isDay && !lampNear && !inGoal) hint = 'Night has fallen. Get Foto to a lamp!';
-    else if (hudStatus === 'shade') {
-      hint = hudWarn
-        ? 'Foto is going dark! Get into the light!'
-        : creepingDrainActive
-          ? "Creeping shade is draining Foto's light! Sprint away or reach a Lamp!"
-          : "The shade is drinking Foto's light...";
-    }
-    else if (sky.isDay && sky.f > 0.8 && !inGoal) hint = 'The sun is setting. Find a lamp to rest at.';
-    else if (P.touchClimb) hint = 'Push into the glowing vines to climb.';
-    const tutActive = !!promptCtrl.state;
-    const tutBubbleVisible = tutActive && !($('tutHint')?.classList.contains('hidden') ?? true);
-    if (!hint && W.sandbox && state === 'play' && !tutActive) hint = W.sandbox.nearestHint(P.pos) || '';
-    if (tutBubbleVisible && !hudWarn) hint = '';
-  }
-  ui.hint.textContent = touchCopy(hint);
-
   const it = state === 'play' && !cardUp ? nearestInter() : null;
   const L = ctl();
   let showLampArrow = false;
@@ -2939,9 +2943,36 @@ function updateHUD(sky: { isDay: boolean; f: number }, lampNear: LampEntry | nul
           ? 'Waiting... (tap Rest or move to stop)'
           : 'Waiting... (E or move to stop)'
         : `${L.act} ${L.rest}: wait here (hold ${L.rest} to skip)`;
-  ui.prompt.textContent =
+  const promptText =
     deadBanner || (it ? `${L.act} ${L.use}: ${it.label()}` : lampNear && state === 'play' && !cardUp ? lampWaitPrompt : sunSkipPrompt);
+  ui.prompt.textContent = promptText;
   showLampArrow = !deadBanner && !it && needLampSkip && !!nearL;
+
+  let hint = '';
+  if (!cardUp) {
+    const hasTimedHint = hintTimer > 0;
+    if (hasTimedHint) {
+      hint = hintOverride;
+      hintTimer -= hudDt;
+    } else if (readingPause) hint = '';
+    else if (resting) hint = 'Foto rests by the lamp until dawn...';
+    else if (!sky.isDay && !lampNear && !inGoal) hint = 'Night has fallen. Get Foto to a lamp!';
+    else if (hudStatus === 'shade') {
+      hint = hudWarn
+        ? 'Foto is going dark! Get into the light!'
+        : creepingDrainActive
+          ? "Creeping shade is draining Foto's light! Sprint away or reach a Lamp!"
+          : "The shade is drinking Foto's light...";
+    }
+    else if (sky.isDay && sky.f > 0.8 && !inGoal) hint = 'The sun is setting. Find a lamp to rest at.';
+    else if (P.touchClimb) hint = 'Push into the glowing vines to climb.';
+    const tutActive = !!promptCtrl.state;
+    const tutBubbleVisible = tutActive && !($('tutHint')?.classList.contains('hidden') ?? true);
+    if (!hint && W.sandbox && state === 'play' && !tutActive) hint = W.sandbox.nearestHint(P.pos) || '';
+    if (tutBubbleVisible && !hudWarn && (L.touch || !hasTimedHint)) hint = '';
+    if (L.touch && promptText && !hudWarn) hint = '';
+  }
+  ui.hint.textContent = touchCopy(hint);
 
   if (W.def && W.goal) {
     ui.dist.textContent = `${W.def.name} · ${W.def.goalName || 'Goal'}: ${Math.round(Math.hypot(P.pos.x - W.goal.x, P.pos.z - W.goal.z))} m · ${L.touch ? 'Menu for levels' : 'H: tip · L: levels'}`;

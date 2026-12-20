@@ -72,6 +72,32 @@ export function createPhysicsEngine(deps: PhysicsDeps) {
   const camTmp = new Vector3();
   const camLook = new Vector3();
   const nudgeDir = new Vector3();
+  let camAvoidSide = 0;
+
+  function pointInsideCamBox(boxes: BoxCollider[], x: number, y: number, z: number, pad = 0.22): boolean {
+    for (let i = 0; i < boxes.length; i++) {
+      const b = boxes[i];
+      if (b.thin || b.noCam) continue;
+      if (y < b.y0 - pad || y > b.y1 + pad) continue;
+      const px = x - b.x;
+      const pz = z - b.z;
+      const lx = b.c * px - b.s * pz;
+      const lz = b.s * px + b.c * pz;
+      if (Math.abs(lx) <= b.hw + pad && Math.abs(lz) <= b.hd + pad) return true;
+    }
+    return false;
+  }
+
+  function castCamDist(boxes: BoxCollider[], ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, maxD: number): number {
+    let d = maxD;
+    for (let i = 0; i < boxes.length; i++) {
+      const b = boxes[i];
+      if (b.thin || b.noCam) continue;
+      const t = rayBox(b, ox, oy, oz, dx, dy, dz);
+      if (t >= 0 && t < d) d = Math.max(0.45, t - 0.3);
+    }
+    return d;
+  }
 
   function boxLocalXZ(b: BoxCollider, x: number, z: number) {
     const px = x - b.x;
@@ -540,14 +566,59 @@ export function createPhysicsEngine(deps: PhysicsDeps) {
     camera.fov = (curFovDeg * Math.PI) / 180;
     dist *= 1 - 0.28 * celAmt;
     const boxes = deps.getBoxes();
-    for (let i = 0; i < boxes.length; i++) {
-      const b = boxes[i];
-      if (b.thin || b.noCam) continue;
-      const t = rayBox(b, tgt.x, tgt.y, tgt.z, off.x, off.y, off.z);
-      if (t >= 0 && t < dist) dist = Math.max(1.2, t - 0.3);
+    const ter = deps.getTerrain();
+    const maxDist = dist;
+    dist = castCamDist(boxes, tgt.x, tgt.y, tgt.z, off.x, off.y, off.z, maxDist);
+    // If a solid building/wall sits right behind Foto (< 4.5 m), swing/lift the camera smoothly to a clear vantage without mutating camYaw.
+    if (!deps.capture && dist < 4.5) {
+      let bestOx = off.x;
+      let bestOy = off.y;
+      let bestOz = off.z;
+      let bestDist = dist;
+      let bestScore = -1e9;
+      let bestSide = camAvoidSide;
+      const yawOffs = [0, 0.38, -0.38, 0.78, -0.78, 1.18, -1.18, 1.58, -1.58, 2.05, -2.05, 2.55, -2.55, Math.PI];
+      const pitchOffs = [0, 0.24, 0.48];
+      for (let pi = 0; pi < pitchOffs.length; pi++) {
+        const cp = clamp(camPitch + pitchOffs[pi], -0.25, 1.05);
+        const cosP = Math.cos(cp);
+        const sinP = Math.sin(cp);
+        for (let yi = 0; yi < yawOffs.length; yi++) {
+          const dyaw = yawOffs[yi];
+          if (pi === 0 && yi === 0) continue;
+          const cy = camYaw + dyaw;
+          const ox = Math.sin(cy) * cosP;
+          const oy = sinP;
+          const oz = Math.cos(cy) * cosP;
+          const cd = castCamDist(boxes, tgt.x, tgt.y, tgt.z, ox, oy, oz, maxDist);
+          if (cd < 2.2) continue;
+          const wx = tgt.x + ox * cd;
+          const wz = tgt.z + oz * cd;
+          const wy = Math.max(tgt.y + oy * cd, ter ? ter.groundAt(wx, wz) + 0.45 : 0.4);
+          if (pointInsideCamBox(boxes, wx, wy, wz, 0.25)) continue;
+          const side = dyaw === 0 ? 0 : dyaw > 0 ? 1 : -1;
+          const clearBonus = cd >= 4.5 ? 20 : 0;
+          const sideBonus = camAvoidSide !== 0 && side === camAvoidSide ? 0.45 : 0;
+          const score = clearBonus + Math.min(cd, maxDist) * 1.4 - Math.abs(dyaw) * 1.15 - pitchOffs[pi] * 1.6 + sideBonus;
+          if (score > bestScore) {
+            bestScore = score;
+            bestDist = cd;
+            bestOx = ox;
+            bestOy = oy;
+            bestOz = oz;
+            bestSide = side;
+          }
+        }
+      }
+      if (bestDist > dist + 0.5) {
+        off.set(bestOx, bestOy, bestOz);
+        dist = bestDist;
+        if (bestSide !== 0) camAvoidSide = bestSide;
+      }
+    } else if (dist >= 5.0) {
+      camAvoidSide = 0;
     }
     const want = tgt.add(off.scale(dist));
-    const ter = deps.getTerrain();
     const camFloor = ter ? ter.groundAt(want.x, want.z) + 0.45 : 0.4;
     want.y = Math.max(want.y, camFloor);
     if (snap) {
