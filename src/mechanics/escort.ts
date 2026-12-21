@@ -5237,15 +5237,12 @@ export function createVillageEscort(
         if (playerNearBridge || cOnBridge) {
           // Funnel cleanly along diagonal bridge axis (-13,1)->(-1.2,9.43) and NE lane (-2.2, 10..19)
           const laneOff = ((i % 3) - 1) * 0.72;
-          if (pBrS > 0.5 && cBrS < -0.5) {
-            tx = OX + brRampStartX - brUx * 0.5;
-            tz = OZ + brRampStartZ - brUz * 0.5;
-          } else if (pBrS > brRampLen - 0.5 && cBrS >= brRampLen - 2.0) {
+          if (pBrS > brRampLen - 0.5 && cBrS >= brRampLen - 2.0) {
             // Guide smoothly through the B26-B23 north lane onto Upper Bell-Court
             tx = OX - 2.2 + laneOff * 0.35;
             tz = p.z - 0.9 - (i % 4) * 0.45;
           } else {
-            const targetS = clamp(pBrS - 1.1 - (i % 5) * 0.45, -1.0, brRampLen + 0.4);
+            const targetS = clamp(pBrS - 1.1 - (i % 5) * 0.45, -5.0, brRampLen + 0.4);
             tx = OX + brRampStartX + brUx * targetS - brUz * laneOff;
             tz = OZ + brRampStartZ + brUz * targetS + brUx * laneOff;
           }
