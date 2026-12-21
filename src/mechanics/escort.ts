@@ -259,11 +259,12 @@ const VILLAGE_RAMPS: readonly { id: string; low: Vec2Tuple; high: Vec2Tuple; wid
 ];
 
 // Contour-locked road network (engine local XZ) from level2_hushed_village_parametric_spec.json road_network.roads
-const ROAD_NETWORK: readonly { id: string; width: number; pts: readonly Vec2Tuple[] }[] = [
-  { id: 'RD01_SPAWN_ENTRY', width: 6.0, pts: [[43.0, -43.5], [43.2, -42.2], [43.4, -41.0]] },
+const ROAD_NETWORK: readonly { id: string; width: number; pts: readonly Vec2Tuple[]; terrace: number | null }[] = [
+  { id: 'RD01_SPAWN_ENTRY', width: 6.0, terrace: 0, pts: [[43.0, -43.5], [43.2, -42.2], [43.4, -41.0]] },
   {
     id: 'RD02_WEST_ARM',
     width: 3.2,
+    terrace: 0,
     pts: [
       [21.0, -35.6],
       [18.5, -35.95],
@@ -287,6 +288,7 @@ const ROAD_NETWORK: readonly { id: string; width: number; pts: readonly Vec2Tupl
   {
     id: 'RD03_EAST_ARM',
     width: 6.0,
+    terrace: 0,
     pts: [
       [46.0, -27.6],
       [41.0, -27.6],
@@ -299,6 +301,7 @@ const ROAD_NETWORK: readonly { id: string; width: number; pts: readonly Vec2Tupl
   {
     id: 'RD04_BOWL_ENTRY',
     width: 6.0,
+    terrace: 1.5,
     pts: [
       [-47.0, -12.0],
       [-45.6, -10.4],
@@ -308,10 +311,11 @@ const ROAD_NETWORK: readonly { id: string; width: number; pts: readonly Vec2Tupl
       [-36.0, -3.0],
     ],
   },
-  { id: 'RD05_BOWL_TO_R2', width: 5.5, pts: [[-36.0, -3.0], [-33.0, -0.5], [-29.0, 3.0]] },
+  { id: 'RD05_BOWL_TO_R2', width: 5.5, terrace: 1.5, pts: [[-36.0, -3.0], [-33.0, -0.5], [-29.0, 3.0]] },
   {
     id: 'RD06_BOWL_TO_R3',
     width: 6.0,
+    terrace: null,
     pts: [
       [-36.0, -3.0],
       [-37.5, 0.5],
@@ -320,10 +324,11 @@ const ROAD_NETWORK: readonly { id: string; width: number; pts: readonly Vec2Tupl
       [-41.0, 8.0],
     ],
   },
-  { id: 'RD07_RIM_R2_TO_R7', width: 5.5, pts: [[-23.0, 8.0], [-21.5, 9.5], [-20.0, 11.0]] },
+  { id: 'RD07_RIM_R2_TO_R7', width: 5.5, terrace: 3, pts: [[-23.0, 8.0], [-21.5, 9.5], [-20.0, 11.0]] },
   {
     id: 'RD08_RIM_TO_BRIDGE_SW',
     width: 5.5,
+    terrace: 3,
     pts: [
       [-21.5, 9.5],
       [-20.6, 5.6],
@@ -334,10 +339,11 @@ const ROAD_NETWORK: readonly { id: string; width: number; pts: readonly Vec2Tupl
       [-17.6, -3.2],
     ],
   },
-  { id: 'RD09_TRENCH_TO_MID_WEST', width: 5.5, pts: [[27.6, -2.6], [27.5, -2.5], [12.0, -2.5], [10.5, -3.2]] },
+  { id: 'RD09_TRENCH_TO_MID_WEST', width: 5.5, terrace: 3, pts: [[27.6, -2.6], [27.5, -2.5], [12.0, -2.5], [10.5, -3.2]] },
   {
     id: 'RD10_TRENCH_TO_R4',
     width: 5.5,
+    terrace: 3,
     pts: [
       [27.6, -2.6],
       [28.5, -2.0],
@@ -351,6 +357,7 @@ const ROAD_NETWORK: readonly { id: string; width: number; pts: readonly Vec2Tupl
   {
     id: 'RD11_R4_TO_LP4',
     width: 5.5,
+    terrace: 3,
     pts: [
       [36.0, 2.0],
       [36.0, 1.0],
@@ -362,6 +369,7 @@ const ROAD_NETWORK: readonly { id: string; width: number; pts: readonly Vec2Tupl
   {
     id: 'RD12_R3TOP_TO_R5',
     width: 6.0,
+    terrace: 6,
     pts: [
       [-39.0, 18.0],
       [-38.5, 20.4],
@@ -374,6 +382,7 @@ const ROAD_NETWORK: readonly { id: string; width: number; pts: readonly Vec2Tupl
   {
     id: 'RD13_UPPER_BELL_COURT',
     width: 5.5,
+    terrace: 6,
     pts: [
       [-12.0, 23.0],
       [-11.3, 24.05],
@@ -389,10 +398,11 @@ const ROAD_NETWORK: readonly { id: string; width: number; pts: readonly Vec2Tupl
       [30.0, 27.0],
     ],
   },
-  { id: 'RD14_QUAY_LINK', width: 4.0, pts: [[-3.8, 18.3], [-3.8, 22.3]] },
+  { id: 'RD14_QUAY_LINK', width: 4.0, terrace: 6, pts: [[-3.8, 18.3], [-3.8, 22.3]] },
   {
     id: 'RD15_R4TOP_TO_BELL',
     width: 6.0,
+    terrace: 6,
     pts: [
       [34.0, 13.0],
       [33.0, 15.0],
@@ -404,6 +414,7 @@ const ROAD_NETWORK: readonly { id: string; width: number; pts: readonly Vec2Tupl
   {
     id: 'RD16_SHRINE_WEST_AMBULATORY',
     width: 5.5,
+    terrace: 9,
     pts: [
       [-23.0, 33.0],
       [-21.6, 35.3],
@@ -423,6 +434,7 @@ const ROAD_NETWORK: readonly { id: string; width: number; pts: readonly Vec2Tupl
   {
     id: 'RD17_R6TOP_TO_FORECOURT',
     width: 5.5,
+    terrace: 9,
     pts: [
       [24.0, 34.0],
       [22.9, 35.3],
@@ -1648,7 +1660,8 @@ export function createVillageEscort(
     pts: readonly Vec2Tuple[],
     halfWidth: number,
     mat: any,
-    curbMat?: any
+    curbMat?: any,
+    terrace: number | null = null
   ): void {
     if (pts.length < 2) return;
     // Resample polyline at <= 0.75 m preserving vertices
@@ -1669,9 +1682,14 @@ export function createVillageEscort(
     const N_TOP = 7; // 7 lateral columns across width
     const BASE_LIFT = 0.06;
     const MAX_LIFT = 0.12;
+    const TERRACE_TOL = 0.35;
+    const TERRACE_STEP = 0.05;
     const skirtDrop = 0.14;
-    // Top-surface vertices: [lx, y, lz, u, v, g]
+    const onTerrace = (x: number, z: number): boolean =>
+      terrace === null || Math.abs(gAt(x, z) - terrace) <= TERRACE_TOL;
+    // Top-surface vertices: [lx, y, lz, u, v, g] + per-vertex kept-on-terrace flag
     const verts: [number, number, number, number, number, number][] = [];
+    const vertOnTerrace: boolean[] = [];
     const gridIdx: number[][] = new Array(nS);
     const leftPts: [number, number, number][] = [];
     const rightPts: [number, number, number][] = [];
@@ -1689,14 +1707,33 @@ export function createVillageEscort(
       const rz = tx / tLen;
       const vCoord = cumDist / 2.5;
 
+      let leftLimit = halfWidth;
+      let rightLimit = halfWidth;
+      const centerOnTerrace = terrace !== null && onTerrace(px, pz);
+      if (centerOnTerrace) {
+        const marchSide = (sign: number): number => {
+          let limit = 0;
+          for (let stepIdx = 1; ; stepIdx++) {
+            const d = Math.min(halfWidth, stepIdx * TERRACE_STEP);
+            if (!onTerrace(px + rx * (sign * d), pz + rz * (sign * d))) break;
+            limit = d;
+            if (d >= halfWidth) break;
+          }
+          return limit;
+        };
+        leftLimit = marchSide(-1);
+        rightLimit = marchSide(1);
+      }
+
       const row: number[] = new Array(N_TOP);
       for (let c = 0; c < N_TOP; c++) {
-        const frac = -1 + (2 * c) / (N_TOP - 1);
-        const vx = px + rx * (halfWidth * frac);
-        const vz = pz + rz * (halfWidth * frac);
+        const lat = -leftLimit + ((leftLimit + rightLimit) * c) / (N_TOP - 1);
+        const vx = px + rx * lat;
+        const vz = pz + rz * lat;
         const g = gAt(vx, vz);
         row[c] = verts.length;
         verts.push([vx, g + BASE_LIFT, vz, c / (N_TOP - 1), vCoord, g]);
+        vertOnTerrace.push(centerOnTerrace);
       }
       gridIdx[i] = row;
       const vL = verts[row[0]];
@@ -1735,6 +1772,7 @@ export function createVillageEscort(
       const va = verts[a];
       const vb = verts[b];
       const vc = verts[c];
+      const allKept = terrace !== null && vertOnTerrace[a] && vertOnTerrace[b] && vertOnTerrace[c];
       let maxUnder = -99;
       for (let i = 0; i <= 4; i++) {
         for (let j = 0; j <= 4 - i; j++) {
@@ -1745,7 +1783,9 @@ export function createVillageEscort(
           const x = va[0] * u + vb[0] * v + vc[0] * w0;
           const y = va[1] * u + vb[1] * v + vc[1] * w0;
           const z = va[2] * u + vb[2] * v + vc[2] * w0;
-          const under = gAt(x, z) - y;
+          const g = gAt(x, z);
+          if (allKept && Math.abs(g - terrace) > TERRACE_TOL) continue;
+          const under = g - y;
           if (under > maxUnder) maxUnder = under;
         }
       }
@@ -1762,11 +1802,31 @@ export function createVillageEscort(
         if (m !== undefined) return m;
         const vu = verts[u];
         const vv = verts[v];
-        const mx = (vu[0] + vv[0]) * 0.5;
-        const mz = (vu[2] + vv[2]) * 0.5;
+        const keepOn = vertOnTerrace[u] && vertOnTerrace[v];
+        let tMid = 0.5;
+        let mx = lerp(vu[0], vv[0], tMid);
+        let mz = lerp(vu[2], vv[2], tMid);
+        if (terrace !== null && keepOn && !onTerrace(mx, mz)) {
+          for (let k = 1; k <= 20; k++) {
+            const dt = k * 0.025;
+            const t1 = Math.max(0, 0.5 - dt);
+            if (onTerrace(lerp(vu[0], vv[0], t1), lerp(vu[2], vv[2], t1))) {
+              tMid = t1;
+              break;
+            }
+            const t2 = Math.min(1, 0.5 + dt);
+            if (onTerrace(lerp(vu[0], vv[0], t2), lerp(vu[2], vv[2], t2))) {
+              tMid = t2;
+              break;
+            }
+          }
+          mx = lerp(vu[0], vv[0], tMid);
+          mz = lerp(vu[2], vv[2], tMid);
+        }
         const g = gAt(mx, mz);
         m = verts.length;
-        verts.push([mx, g + BASE_LIFT, mz, (vu[3] + vv[3]) * 0.5, (vu[4] + vv[4]) * 0.5, g]);
+        verts.push([mx, g + BASE_LIFT, mz, lerp(vu[3], vv[3], tMid), lerp(vu[4], vv[4], tMid), g]);
+        vertOnTerrace.push(keepOn);
         edgeMid.set(key, m);
         return m;
       };
@@ -2049,7 +2109,7 @@ export function createVillageEscort(
 
   // 1. Contour-locked cobblestone / flagstone road network, plazas & Hush Post pull-off pad
   for (const road of ROAD_NETWORK) {
-    buildPavedStrip('Street_' + road.id, road.pts, road.width / 2, cobbleMat);
+    buildPavedStrip('Street_' + road.id, road.pts, road.width / 2, cobbleMat, undefined, road.terrace);
   }
   for (const plaza of ROAD_PLAZAS) {
     buildPavedPoly(plaza.name, plaza.poly, plaza.lift, cobbleMat);
