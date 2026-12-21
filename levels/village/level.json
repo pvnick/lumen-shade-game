@@ -27,7 +27,11 @@
     },
     {
       "sw": 2,
-      "name": "Shortcut Shadow Shutter"
+      "name": "Beat 4 Shrine Gate & South Ledge Shortcut"
+    },
+    {
+      "sw": 3,
+      "name": "Reclamation Beacon"
     }
   ],
   "terrain": {
@@ -831,7 +835,7 @@
       }
     },
     {
-      "id": "shortcutShutter",
+      "id": "shrineGate",
       "audioKind": "gate",
       "motion": {
         "type": "keys",
@@ -849,17 +853,62 @@
           {
             "at": 0,
             "p": [
-              -11,
+              -26.75,
               -30,
-              19.5
+              25.5
             ]
           },
           {
             "at": 1,
             "p": [
-              -11,
+              -26.75,
               -35,
-              19.5
+              25.5
+            ]
+          }
+        ]
+      },
+      "target": {
+        "kind": "wall",
+        "size": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "occlude": false,
+        "color": 8158068
+      }
+    },
+    {
+      "id": "southLedgeShutter",
+      "audioKind": "gate",
+      "motion": {
+        "type": "keys",
+        "period": 1,
+        "unit": "f",
+        "mode": "clamp",
+        "trigger": {
+          "allSw": [
+            2
+          ],
+          "on": 1,
+          "rest": 0
+        },
+        "keys": [
+          {
+            "at": 0,
+            "p": [
+              -6,
+              -30,
+              -14.25
+            ]
+          },
+          {
+            "at": 1,
+            "p": [
+              -6,
+              -35,
+              -14.25
             ]
           }
         ]
@@ -933,7 +982,13 @@
         "at": [
           -43,
           1
-        ]
+        ],
+        "act": {
+          "sw": 3,
+          "kind": "set",
+          "v": 1,
+          "label": "Light the Reclamation Beacon"
+        }
       },
       {
         "name": "prism1",
@@ -1007,6 +1062,9 @@
           "sw": 1,
           "kind": "set",
           "v": 1,
+          "needsSw": [
+            3
+          ],
           "label": "Aim Prism 2 to Lock Bridge"
         }
       },
@@ -1055,7 +1113,7 @@
           "sw": 2,
           "kind": "set",
           "v": 1,
-          "label": "Aim Prism 3 at Shortcut Shutter"
+          "label": "Aim Prism 3 at Divider Relay Sensor"
         }
       },
       {
@@ -1073,6 +1131,20 @@
         ]
       },
       {
+        "name": "r4_low",
+        "at": [
+          36,
+          2
+        ]
+      },
+      {
+        "name": "r4_high",
+        "at": [
+          34,
+          13
+        ]
+      },
+      {
         "name": "r5_low",
         "at": [
           -28,
@@ -1084,6 +1156,20 @@
         "at": [
           -23,
           33
+        ]
+      },
+      {
+        "name": "ledge_w",
+        "at": [
+          -8.5,
+          -14
+        ]
+      },
+      {
+        "name": "ledge_e",
+        "at": [
+          -3.5,
+          -14
         ]
       }
     ],
@@ -1450,6 +1536,198 @@
         ],
         "radius": 1.1,
         "note": "shortcut shutter line"
+      },
+      {
+        "from": [
+          -46.5,
+          9
+        ],
+        "to": [
+          -35,
+          9
+        ],
+        "radius": 0.8,
+        "note": "CLIFF_R3"
+      },
+      {
+        "from": [
+          23,
+          28.5
+        ],
+        "to": [
+          34.5,
+          27.5
+        ],
+        "radius": 0.8,
+        "note": "CLIFF_R6"
+      },
+      {
+        "from": [
+          -19.5,
+          16
+        ],
+        "to": [
+          -15,
+          18
+        ],
+        "radius": 0.8,
+        "note": "R7_SEAL west flank"
+      },
+      {
+        "from": [
+          -8,
+          21
+        ],
+        "to": [
+          -11,
+          17.5
+        ],
+        "radius": 0.8,
+        "note": "R7_SEAL east flank"
+      },
+      {
+        "from": [
+          23.6,
+          -13.5
+        ],
+        "to": [
+          19,
+          -16.8
+        ],
+        "radius": 0.8,
+        "note": "TRENCH_FLANK_WALLS west"
+      },
+      {
+        "from": [
+          32.4,
+          -13.5
+        ],
+        "to": [
+          33.6,
+          -17
+        ],
+        "radius": 0.8,
+        "note": "TRENCH_FLANK_WALLS east"
+      },
+      {
+        "from": [
+          7.5,
+          16
+        ],
+        "to": [
+          7.5,
+          26.5
+        ],
+        "radius": 0.8,
+        "note": "UPPER_DIVIDER"
+      },
+      {
+        "from": [
+          -33,
+          26
+        ],
+        "to": [
+          -20.5,
+          25
+        ],
+        "radius": 0.8,
+        "note": "Shrine Gate line"
+      },
+      {
+        "from": [
+          -6,
+          -11
+        ],
+        "to": [
+          -6,
+          -17.5
+        ],
+        "radius": 0.8,
+        "note": "South ledge line"
+      },
+      {
+        "from": [
+          14,
+          -18
+        ],
+        "to": [
+          19.5,
+          -16.5
+        ],
+        "radius": 1.1,
+        "note": "RW_0_3 seg 5 west of trench"
+      },
+      {
+        "from": [
+          33,
+          -16.5
+        ],
+        "to": [
+          42,
+          -17
+        ],
+        "radius": 1.1,
+        "note": "RW_0_3 seg 6 east of trench"
+      },
+      {
+        "from": [
+          23.6,
+          -13.5
+        ],
+        "to": [
+          23.6,
+          -6
+        ],
+        "radius": 0.8,
+        "note": "trench vault west wall"
+      },
+      {
+        "from": [
+          32.4,
+          -13.5
+        ],
+        "to": [
+          32.4,
+          -6
+        ],
+        "radius": 0.8,
+        "note": "trench vault east wall"
+      },
+      {
+        "from": [
+          -20.5,
+          25
+        ],
+        "to": [
+          -16,
+          23
+        ],
+        "radius": 1.1,
+        "note": "RW_6_9 seg 2 east of R5"
+      },
+      {
+        "from": [
+          12,
+          24
+        ],
+        "to": [
+          26,
+          29
+        ],
+        "radius": 1.1,
+        "note": "RW_6_9 seg 5 (R6 closed)"
+      },
+      {
+        "from": [
+          26,
+          29
+        ],
+        "to": [
+          40,
+          25
+        ],
+        "radius": 1.1,
+        "note": "RW_6_9 seg 6 (R6 closed)"
       }
     ],
     "jumps": [],
@@ -1515,8 +1793,16 @@
         "lp4"
       ],
       [
-        "bridge_n",
-        "lp5"
+        "trench_n",
+        "r4_low"
+      ],
+      [
+        "r4_low",
+        "r4_high"
+      ],
+      [
+        "r4_high",
+        "lp7"
       ],
       [
         "bridge_n",
@@ -1531,20 +1817,8 @@
         "lp7"
       ],
       [
-        "prism2",
-        "shortcut_s"
-      ],
-      [
-        "shortcut_n",
-        "lp6"
-      ],
-      [
         "lp6",
         "r5_low"
-      ],
-      [
-        "r5_low",
-        "r5_high"
       ],
       [
         "r5_high",
@@ -1594,11 +1868,11 @@
       }
     },
     {
-      "id": "shortcutShutter",
+      "id": "shrineGate",
       "trial": "trial_shortcut",
       "nav": [
-        "shortcut_s",
-        "shortcut_n"
+        "r5_low",
+        "r5_high"
       ],
       "solverNeeds": [
         2
@@ -1607,8 +1881,28 @@
         2
       ],
       "barrier": {
-        "lx": -15.2,
-        "lz": 18,
+        "lx": -33,
+        "lz": 26,
+        "halfOpen": 0.2,
+        "halfWidth": 0.3
+      }
+    },
+    {
+      "id": "southLedgeShutter",
+      "trial": "trial_south_ledge",
+      "nav": [
+        "ledge_w",
+        "ledge_e"
+      ],
+      "solverNeeds": [
+        2
+      ],
+      "gameNeeds": [
+        2
+      ],
+      "barrier": {
+        "lx": -6,
+        "lz": -17.5,
         "halfOpen": 0.2,
         "halfWidth": 0.3
       }
@@ -1675,7 +1969,8 @@
       "name": "Quarry Ravine Light-Solid Bridge",
       "logic": {
         "sets": [
-          1
+          1,
+          3
         ],
         "reads": [
           1
@@ -1714,13 +2009,30 @@
           ],
           "leverLx": -21,
           "leverLz": 6
+        },
+        {
+          "id": "beacon_ignition",
+          "name": "Reclamation Beacon",
+          "swIdx": 3,
+          "lx": -43,
+          "lz": 1,
+          "w": 2,
+          "h": 2,
+          "d": 2,
+          "slideOffset": [
+            0,
+            -4,
+            0
+          ],
+          "leverLx": -27,
+          "leverLz": -7.5
         }
       ]
     },
     {
       "id": "trial_shortcut",
       "trialNum": 3,
-      "name": "Shortcut Shadow Shutter",
+      "name": "Beat 4 Shrine Gate",
       "logic": {
         "sets": [
           2
@@ -1728,18 +2040,18 @@
         "reads": [
           2
         ],
-        "unlocks": "shortcutShutter"
+        "unlocks": "shrineGate"
       },
       "gate": {
-        "id": "shortcutShutter",
+        "id": "shrineGate",
         "trialNum": 3,
-        "name": "Shortcut Shadow Shutter",
-        "lx": -11,
-        "lz": 19.5,
-        "width": 7.6,
+        "name": "Shrine Gate Shadow Shutter",
+        "lx": -26.75,
+        "lz": 25.5,
+        "width": 12.5,
         "orbs": [
           {
-            "id": "shortcut_shutter_orb",
+            "id": "shrine_gate_orb",
             "polarity": "sun",
             "swIdx": 2
           }
@@ -1747,14 +2059,14 @@
       },
       "shutters": [
         {
-          "id": "shortcut_shutter",
-          "name": "Shortcut Shadow Shutter",
+          "id": "shrine_gate_shutter",
+          "name": "Shrine Gate Shadow Shutter",
           "swIdx": 2,
-          "lx": -11,
-          "lz": 19.5,
-          "w": 7.6,
+          "lx": -26.75,
+          "lz": 25.5,
+          "w": 12.5,
           "h": 3.6,
-          "d": 0.6,
+          "d": 0.55,
           "slideOffset": [
             0,
             -4,
@@ -1764,6 +2076,41 @@
           "leverLz": 23
         }
       ]
+    },
+    {
+      "id": "trial_south_ledge",
+      "trialNum": 4,
+      "name": "Beat 4 South Ledge Shortcut",
+      "logic": {
+        "sets": [],
+        "reads": [
+          2
+        ],
+        "imports": [
+          {
+            "trial": "trial_shortcut",
+            "sw": [
+              2
+            ]
+          }
+        ],
+        "unlocks": "southLedgeShutter"
+      },
+      "gate": {
+        "id": "southLedgeShutter",
+        "trialNum": 4,
+        "name": "South Ledge Shortcut Shutter",
+        "lx": -6,
+        "lz": -14.25,
+        "width": 6.5,
+        "orbs": [
+          {
+            "id": "south_ledge_orb",
+            "polarity": "sun",
+            "swIdx": 2
+          }
+        ]
+      }
     }
   ],
   "art": {
@@ -1954,8 +2301,8 @@
       },
       "prompt": {
         "title": "Victory Loop & Shrine Ascent",
-        "body": "Aim Prism 3 at the Shortcut Shadow Shutter to open the return ramp, gather all thirteen companions, and lead them up to the Light Shrine beneath the Great Tree.",
-        "short": "Aim Prism 3 at the Shortcut Shutter, gather all 13, and climb to the Shrine.",
+        "body": "Aim Prism 3 at the relay sensor in the divider wall to open the Shrine Gate on R5 and the south ledge shortcut, gather all thirteen companions, and lead them up R5 to the Light Shrine beneath the Great Tree.",
+        "short": "Aim Prism 3 at the relay sensor in the divider wall to open the Shrine Gate on R5 and the south ledge shortcut, gather all thirteen companions, and lead them up R5 to the Light Shrine beneath the Great Tree.",
         "at": [
           28,
           23

@@ -29,6 +29,7 @@ import {
   vdToMesh,
 } from '../engine/geometry.js';
 import type {
+  BoxCollider,
   BoxOccluder,
   EngineKit,
   Interactable,
@@ -199,9 +200,29 @@ const BRIDGE_RECEPTOR_POS: Vec2Tuple = [-14.2, 3.2];
 const BRIDGE_NE_QUAY: readonly [number, number, number, number] = [-9.0, 10.0, 0.0, 19.6];
 
 const PRISM3_POS: Vec2Tuple = [28.0, 23.0];
+const RELAY_SENSOR_POS: Vec2Tuple = [7.5, 21.16];
 const SHORTCUT_SHUTTER_FROM: Vec2Tuple = [-15.0, 18.0];
 const SHORTCUT_SHUTTER_TO: Vec2Tuple = [-8.0, 21.0];
-const SHORTCUT_SENSOR_POS: Vec2Tuple = [-11.0, 19.5];
+
+type ProgressionWall = {
+  id: string;
+  a: Vec2Tuple;
+  b: Vec2Tuple;
+  kind: 'permanent' | 'beat4';
+  thickness: number;
+};
+
+const PROGRESSION_WALLS: readonly ProgressionWall[] = [
+  { id: 'CLIFF_R3', a: [-46.5, 9.0], b: [-35.0, 9.0], kind: 'permanent', thickness: 1.2 },
+  { id: 'CLIFF_R6', a: [23.0, 28.5], b: [34.5, 27.5], kind: 'permanent', thickness: 1.2 },
+  { id: 'R7_SEAL_W', a: [-19.5, 16.0], b: [-15.0, 18.0], kind: 'permanent', thickness: 0.8 },
+  { id: 'R7_SEAL_E', a: [-8.0, 21.0], b: [-11.0, 17.5], kind: 'permanent', thickness: 0.8 },
+  { id: 'TRENCH_FLANK_W', a: [23.6, -13.5], b: [19.0, -16.8], kind: 'permanent', thickness: 0.8 },
+  { id: 'TRENCH_FLANK_E', a: [32.4, -13.5], b: [33.6, -17.0], kind: 'permanent', thickness: 0.8 },
+  { id: 'UPPER_DIVIDER', a: [7.5, 16.0], b: [7.5, 26.5], kind: 'permanent', thickness: 0.8 },
+  { id: 'SHRINE_GATE_SHUTTER', a: [-33.0, 26.0], b: [-20.5, 25.0], kind: 'beat4', thickness: 0.55 },
+  { id: 'SOUTH_LEDGE_SHUTTER', a: [-6.0, -11.0], b: [-6.0, -17.5], kind: 'beat4', thickness: 0.55 },
+];
 
 const HUSH_POST_POS: Vec2Tuple = [-36.0, -34.0];
 const HUSH_MEMORIAL_ENTER_R = 5.8;
@@ -251,10 +272,8 @@ const BOWL_FLOOR_POLY: readonly Vec2Tuple[] = [
 const VILLAGE_RAMPS: readonly { id: string; low: Vec2Tuple; high: Vec2Tuple; width: number }[] = [
   { id: 'R1', low: [-48.5, -20.0], high: [-47.0, -12.0], width: 6.0 },
   { id: 'R2', low: [-29.0, 3.0], high: [-23.0, 8.0], width: 5.5 },
-  { id: 'R3', low: [-41.0, 8.0], high: [-39.0, 18.0], width: 6.0 },
   { id: 'R4', low: [36.0, 2.0], high: [34.0, 13.0], width: 6.0 },
   { id: 'R5', low: [-28.0, 25.0], high: [-23.0, 33.0], width: 6.5 },
-  { id: 'R6', low: [30.0, 27.0], high: [24.0, 34.0], width: 5.5 },
   { id: 'R7', low: [-20.0, 11.0], high: [-12.0, 23.0], width: 6.0 },
 ];
 
@@ -312,18 +331,6 @@ const ROAD_NETWORK: readonly { id: string; width: number; pts: readonly Vec2Tupl
     ],
   },
   { id: 'RD05_BOWL_TO_R2', width: 5.5, terrace: 1.5, pts: [[-36.0, -3.0], [-33.0, -0.5], [-29.0, 3.0]] },
-  {
-    id: 'RD06_BOWL_TO_R3',
-    width: 6.0,
-    terrace: null,
-    pts: [
-      [-36.0, -3.0],
-      [-37.5, 0.5],
-      [-39.0, 3.0],
-      [-41.0, 5.0],
-      [-41.0, 8.0],
-    ],
-  },
   { id: 'RD07_RIM_R2_TO_R7', width: 5.5, terrace: 3, pts: [[-23.0, 8.0], [-21.5, 9.5], [-20.0, 11.0]] },
   {
     id: 'RD08_RIM_TO_BRIDGE_SW',
@@ -380,7 +387,7 @@ const ROAD_NETWORK: readonly { id: string; width: number; pts: readonly Vec2Tupl
     ],
   },
   {
-    id: 'RD13_UPPER_BELL_COURT',
+    id: 'RD13W_QUAY_TO_DIVIDER',
     width: 5.5,
     terrace: 6,
     pts: [
@@ -390,7 +397,14 @@ const ROAD_NETWORK: readonly { id: string; width: number; pts: readonly Vec2Tupl
       [-9.0, 22.4],
       [-4.5, 22.5],
       [4.0, 22.65],
-      [7.0, 21.8],
+    ],
+  },
+  {
+    id: 'RD13_UPPER_BELL_COURT',
+    width: 5.5,
+    terrace: 6,
+    pts: [
+      [10.9, 21.56],
       [15.0, 21.3],
       [22.0, 21.8],
       [27.5, 22.6],
@@ -429,23 +443,6 @@ const ROAD_NETWORK: readonly { id: string; width: number; pts: readonly Vec2Tupl
       [-22.0, 28.8],
       [-16.0, 28.4],
       [-14.0, 28.2],
-    ],
-  },
-  {
-    id: 'RD17_R6TOP_TO_FORECOURT',
-    width: 5.5,
-    terrace: 9,
-    pts: [
-      [24.0, 34.0],
-      [22.9, 35.3],
-      [22.4, 34.2],
-      [21.4, 33.4],
-      [18.0, 33.2],
-      [8.0, 33.2],
-      [1.0, 33.0],
-      [-1.4, 32.6],
-      [-3.0, 31.8],
-      [-3.8, 31.2],
     ],
   },
 ];
@@ -555,10 +552,8 @@ const RETAINING_WALLS: readonly { id: string; lowY: number; highY: number; pts: 
 const RAMP_KEEP_CLEARS: readonly { ax: number; az: number; bx: number; bz: number; hw: number }[] = [
   { ax: -48.5, az: -20, bx: -47, bz: -12, hw: 4.5 },
   { ax: -29, az: 3, bx: -23, bz: 8, hw: 4.2 },
-  { ax: -41, az: 8, bx: -39, bz: 18, hw: 4.5 },
   { ax: 36, az: 2, bx: 34, bz: 13, hw: 4.5 },
   { ax: -28, az: 25, bx: -23, bz: 33, hw: 4.8 },
-  { ax: 30, az: 27, bx: 24, bz: 34, hw: 4.2 },
   { ax: -20, az: 11, bx: -12, bz: 23, hw: 4.5 },
   // Trench corridor crossing RW_0_3
   { ax: 26, az: -22, bx: 29, bz: 1, hw: 6.0 },
@@ -3451,6 +3446,7 @@ export function createVillageEscort(
   function igniteBeacon(): void {
     if (beaconLit) return;
     beaconLit = true;
+    if (w.sw) w.sw[3] = 1;
     b1Flame.setEnabled(true);
     b1Halo.mesh.setEnabled(true);
     beaconLamp.r = BEACON_SAFE_R;
@@ -4085,17 +4081,170 @@ export function createVillageEscort(
     }
   }
 
-  // ========================================================================= 12. Beat 4 — Prism 3 & Shortcut Shadow Shutter
+  // ========================================================================= 12. Progression Walls & Beat 4 — Prism 3, Divider Relay, Shrine Gate & South Ledge Shortcut
 
   let prism3Idx = 0;
   let prism3CurYaw = 0;
-  let shortcutShutterOpen = false;
-  let shortcutShutterFrac = 0;
+  let shrineGateOpen = false;
+  let southShortcutOpen = false;
+  let beat4ShutterFrac = 0;
+
+  interface Beat4ShutterRuntime {
+    id: string;
+    col: BoxCollider;
+    y0: number;
+    y1: number;
+    bladeMesh: Mesh;
+    baseY: number;
+    dropDist: number;
+  }
+  const beat4Shutters: Beat4ShutterRuntime[] = [];
+
+  for (const pw of PROGRESSION_WALLS) {
+    const dx = pw.b[0] - pw.a[0];
+    const dz = pw.b[1] - pw.a[1];
+    const spanLen = Math.hypot(dx, dz);
+    const cx = (pw.a[0] + pw.b[0]) * 0.5;
+    const cz = (pw.a[1] + pw.b[1]) * 0.5;
+    const yaw = Math.atan2(dx, dz);
+    let minG = Infinity;
+    let maxG = -Infinity;
+    for (let k = 0; k <= 8; k++) {
+      const u = k / 8;
+      const g = gAt(lerp(pw.a[0], pw.b[0], u), lerp(pw.a[1], pw.b[1], u));
+      if (g < minG) minG = g;
+      if (g > maxG) maxG = g;
+    }
+    const colBot = minG - 3.0;
+    const colTop = Math.max(
+      maxG + 4.2,
+      pw.id === 'CLIFF_R3' ? 9.0 : pw.id === 'CLIFF_R6' ? 12.0 : -Infinity
+    );
+
+    if (pw.kind === 'permanent') {
+      const meshLen = spanLen + 0.35;
+      const meshTop =
+        pw.id === 'CLIFF_R3'
+          ? Math.max(maxG + 0.6, 6.24)
+          : pw.id === 'CLIFF_R6'
+            ? Math.max(maxG + 0.6, 9.24)
+            : pw.id === 'TRENCH_FLANK_W' || pw.id === 'TRENCH_FLANK_E'
+              ? Math.max(maxG + 2.2, 3.24)
+              : pw.id === 'UPPER_DIVIDER'
+                ? Math.max(maxG + 3.2, 9.24)
+                : maxG + 2.8;
+
+      if (pw.id === 'UPPER_DIVIDER') {
+        // Visually split around z = RELAY_SENSOR_POS[1] (21.16) for the Prism 3 beam slot (1.0..1.9 m above ground);
+        // collider remains one solid box so the slot is never walkable.
+        const slotZ = RELAY_SENSOR_POS[1];
+        const slotHalf = 0.85;
+        const zLo = Math.min(pw.a[1], pw.b[1]) - 0.175;
+        const zHi = Math.max(pw.a[1], pw.b[1]) + 0.175;
+        const slotZ0 = slotZ - slotHalf;
+        const slotZ1 = slotZ + slotHalf;
+        const slotGy = gAt(pw.a[0], slotZ);
+        const slotBotY = slotGy + 1.0;
+        const slotTopY = slotGy + 1.9;
+
+        const addSeg = (tag: string, y0: number, y1: number, za: number, zb: number): void => {
+          const h = y1 - y0;
+          const len = zb - za;
+          if (h <= 0.05 || len <= 0.05) return;
+          const seg = vdToMesh(`ProgWall_${pw.id}_${tag}`, boxGeo(pw.thickness, h, len), darkStoneMat, scene);
+          seg.position.set(OX + pw.a[0], (y0 + y1) * 0.5, OZ + (za + zb) * 0.5);
+          seg.receiveShadows = true;
+          seg.parent = group;
+          K.addShadowCaster(seg, false);
+        };
+        addSeg('S', colBot, meshTop, zLo, slotZ0);
+        addSeg('N', colBot, meshTop, slotZ1, zHi);
+        addSeg('Sill', colBot, slotBotY, slotZ0, slotZ1);
+        addSeg('Lintel', slotTopY, meshTop, slotZ0, slotZ1);
+        const cap = vdToMesh(`ProgWallCap_${pw.id}`, boxGeo(pw.thickness + 0.24, 0.26, meshLen + 0.08), stoneMat, scene);
+        cap.position.set(OX + cx, meshTop + 0.13, OZ + cz);
+        cap.rotation.y = yaw;
+        cap.receiveShadows = true;
+        cap.parent = group;
+      } else {
+        const wallH = meshTop - colBot;
+        const wall = vdToMesh(`ProgWall_${pw.id}`, boxGeo(pw.thickness, wallH, meshLen), darkStoneMat, scene);
+        wall.position.set(OX + cx, (colBot + meshTop) * 0.5, OZ + cz);
+        wall.rotation.y = yaw;
+        wall.receiveShadows = true;
+        wall.parent = group;
+        K.addShadowCaster(wall, false);
+
+        const cap = vdToMesh(`ProgWallCap_${pw.id}`, boxGeo(pw.thickness + 0.24, 0.26, meshLen + 0.08), stoneMat, scene);
+        cap.position.set(OX + cx, meshTop + 0.13, OZ + cz);
+        cap.rotation.y = yaw;
+        cap.receiveShadows = true;
+        cap.parent = group;
+      }
+
+      K.colBox(OX + cx, colBot, OZ + cz, pw.thickness, colTop - colBot, meshLen, yaw, {
+        occlude: false,
+        noCam: true,
+        surface: 'stone',
+      });
+    } else {
+      // Beat 4 gated Shadow Shutter: grounded stone piers, overhead lintel, sliding darkWoodMat blade & toggleable collider
+      for (const [tag, px, pz] of [
+        ['A', pw.a[0], pw.a[1]],
+        ['B', pw.b[0], pw.b[1]],
+      ] as const) {
+        const py = gAt(px, pz);
+        const pBot = py - 3.0;
+        const pTop = maxG + 4.2;
+        const pH = pTop - pBot;
+        const pier = vdToMesh(`ProgPier_${pw.id}_${tag}`, boxGeo(0.78, pH, 0.78), darkStoneMat, scene);
+        pier.position.set(OX + px, (pBot + pTop) * 0.5, OZ + pz);
+        pier.rotation.y = yaw;
+        pier.receiveShadows = true;
+        pier.parent = group;
+        K.addShadowCaster(pier, false);
+        K.colBox(OX + px, pBot, OZ + pz, 0.78, pH, 0.78, yaw, { occlude: false, noCam: true, surface: 'stone' });
+      }
+
+      const lintel = vdToMesh(`ProgLintel_${pw.id}`, boxGeo(pw.thickness + 0.35, 0.45, spanLen + 1.0), stoneMat, scene);
+      lintel.position.set(OX + cx, maxG + 3.95, OZ + cz);
+      lintel.rotation.y = yaw;
+      lintel.receiveShadows = true;
+      lintel.parent = group;
+      K.addShadowCaster(lintel, false);
+
+      const bladeBot = minG - 0.5;
+      const bladeTop = maxG + 3.8;
+      const bladeH = bladeTop - bladeBot;
+      const baseY = (bladeBot + bladeTop) * 0.5;
+      const bladeMesh = vdToMesh(`ProgShutterBlade_${pw.id}`, boxGeo(pw.thickness, bladeH, spanLen), darkWoodMat, scene);
+      bladeMesh.position.set(OX + cx, baseY, OZ + cz);
+      bladeMesh.rotation.y = yaw;
+      bladeMesh.receiveShadows = true;
+      bladeMesh.parent = group;
+      K.addShadowCaster(bladeMesh, false);
+
+      const col = K.colBox(OX + cx, colBot, OZ + cz, pw.thickness, colTop - colBot, spanLen, yaw, {
+        occlude: false,
+        noCam: true,
+        surface: 'stone',
+      });
+      beat4Shutters.push({
+        id: pw.id,
+        col,
+        y0: colBot,
+        y1: colTop,
+        bladeMesh,
+        baseY,
+        dropDist: bladeH + 0.8,
+      });
+    }
+  }
 
   const prism3 = buildPrismMirror(
     'prism3',
     PRISM3_POS,
-    SHORTCUT_SENSOR_POS,
+    RELAY_SENSOR_POS,
     () => `Rotate Prism 3 (${prism3Idx + 1}/3)`,
     () => {
       prism3Idx = (prism3Idx + 1) % 3;
@@ -4111,7 +4260,7 @@ export function createVillageEscort(
   const beamLP5ToP3 = makeBeamLine('BeamLP5ToPrism3');
   const beamP3Out = makeBeamLine('BeamPrism3Out');
 
-  // Shortcut Shadow Shutter from (-15, 18) to (-8, 21), sensor (-11, 19.5), blocking R7 when closed
+  // Permanently sealed Shortcut Shadow Shutter on R7 from (-15, 18) to (-8, 21): never opens
   const scDx = SHORTCUT_SHUTTER_TO[0] - SHORTCUT_SHUTTER_FROM[0]; // +7
   const scDz = SHORTCUT_SHUTTER_TO[1] - SHORTCUT_SHUTTER_FROM[1]; // +3
   const scSpanW = Math.hypot(scDx, scDz); // 7.62
@@ -4121,7 +4270,7 @@ export function createVillageEscort(
   // Local +X of box runs along (scDx, scDz) -> engine yaw = -atan2(scDz, scDx)
   const scYaw = -Math.atan2(scDz, scDx);
 
-  // Grounded stone portal for Shortcut Shadow Shutter: deep piers, heavy overhead lintel, threshold sill & flanking wing walls
+  // Grounded stone portal for permanently sealed R7 gate: deep piers, heavy overhead lintel, threshold sill & flanking wing walls
   const scUx = scDx / scSpanW;
   const scUz = scDz / scSpanW;
   for (const [tag, px, pz, dir] of [
@@ -4179,36 +4328,6 @@ export function createVillageEscort(
   scThreshold.receiveShadows = true;
   scThreshold.parent = group;
 
-  const scSensorWx = OX + SHORTCUT_SENSOR_POS[0];
-  const scSensorWy = scWy + 5.15;
-  const scSensorWz = OZ + SHORTCUT_SENSOR_POS[1];
-  const scSensorFaceYaw = Math.atan2(PRISM3_POS[0] - SHORTCUT_SENSOR_POS[0], PRISM3_POS[1] - SHORTCUT_SENSOR_POS[1]);
-
-  const scSensorMount = vdToMesh('ShortcutSensorMount', cylVD(0.46, 0.58, 0.34, 10), bronzeMat, scene);
-  scSensorMount.position.set(scSensorWx, scWy + 4.52, scSensorWz);
-  scSensorMount.parent = group;
-
-  const scSensorMat = makeEmissiveMat('ShortcutSensorMat', 0x4b6285);
-  const scSensorGem = vdToMesh('ShortcutSensorCrystal', octaVD(0.75), scSensorMat, scene);
-  scSensorGem.position.set(scSensorWx, scSensorWy, scSensorWz);
-  scSensorGem.parent = group;
-
-  const scSensorRingMat = makeEmissiveMat('ShortcutSensorRingMat', 0x7cb0e8, 0.72, false);
-  const scSensorRing = vdToMesh('ShortcutSensorRing', ringVD(0.95, 1.18, 28), scSensorRingMat, scene);
-  scSensorRing.position.set(scSensorWx, scSensorWy, scSensorWz);
-  scSensorRing.rotation.y = scSensorFaceYaw;
-  scSensorRing.isPickable = false;
-  scSensorRing.parent = group;
-
-  const scSensorHaloMat = makeEmissiveMat('ShortcutSensorHaloMat', 0x6ea4e0, 0.22, true);
-  const scSensorHalo = vdToMesh('ShortcutSensorHalo', discVD(0.95, 24), scSensorHaloMat, scene);
-  scSensorHalo.position.set(scSensorWx, scSensorWy, scSensorWz);
-  scSensorHalo.rotation.y = scSensorFaceYaw;
-  scSensorHalo.isPickable = false;
-  scSensorHalo.parent = group;
-
-  let scSensorFlareT = 0;
-
   const scGateMesh = vdToMesh('ShortcutShutterBlade', boxGeo(scSpanW, 3.6, 0.55), darkWoodMat, scene);
   scGateMesh.position.set(OX + scCx, scWy + 1.8, OZ + scCz);
   scGateMesh.rotation.y = scYaw;
@@ -4216,7 +4335,7 @@ export function createVillageEscort(
   scGateMesh.parent = group;
   K.addShadowCaster(scGateMesh, false);
 
-  const scGateCol = K.colBox(OX + scCx, scWy - 0.5, OZ + scCz, scSpanW + 0.4, 4.2, 0.7, scYaw, {
+  K.colBox(OX + scCx, scWy - 0.5, OZ + scCz, scSpanW + 0.4, 4.2, 0.7, scYaw, {
     occlude: false,
     noCam: false,
     surface: 'wood',
@@ -4235,38 +4354,75 @@ export function createVillageEscort(
   };
   w.occ.push(scGateOcc);
 
+  // Beat 4 relay sensor on the EAST face of UPPER_DIVIDER at (7.5, 21.16), facing Prism 3 at (28, 23)
+  const relayGy = gAt(RELAY_SENSOR_POS[0], RELAY_SENSOR_POS[1]);
+  const relayWx = OX + RELAY_SENSOR_POS[0] + 0.45;
+  const relayWy = relayGy + 1.44;
+  const relayWz = OZ + RELAY_SENSOR_POS[1];
+  const relayFaceYaw = Math.atan2(PRISM3_POS[0] - RELAY_SENSOR_POS[0], PRISM3_POS[1] - RELAY_SENSOR_POS[1]);
+
+  const scSensorMount = vdToMesh('RelaySensorMount', cylVD(0.32, 0.42, 0.24, 10), bronzeMat, scene);
+  scSensorMount.position.set(relayWx, relayGy + 1.08, relayWz);
+  scSensorMount.parent = group;
+
+  const scSensorMat = makeEmissiveMat('RelaySensorMat', 0x4b6285);
+  const scSensorGem = vdToMesh('RelaySensorCrystal', octaVD(0.38), scSensorMat, scene);
+  scSensorGem.position.set(relayWx, relayWy, relayWz);
+  scSensorGem.parent = group;
+
+  const scSensorRingMat = makeEmissiveMat('RelaySensorRingMat', 0x7cb0e8, 0.72, false);
+  const scSensorRing = vdToMesh('RelaySensorRing', ringVD(0.48, 0.6, 28), scSensorRingMat, scene);
+  scSensorRing.position.set(relayWx, relayWy, relayWz);
+  scSensorRing.rotation.y = relayFaceYaw;
+  scSensorRing.isPickable = false;
+  scSensorRing.parent = group;
+
+  const scSensorHaloMat = makeEmissiveMat('RelaySensorHaloMat', 0x6ea4e0, 0.22, true);
+  const scSensorHalo = vdToMesh('RelaySensorHalo', discVD(0.48, 24), scSensorHaloMat, scene);
+  scSensorHalo.position.set(relayWx, relayWy, relayWz);
+  scSensorHalo.rotation.y = relayFaceYaw;
+  scSensorHalo.isPickable = false;
+  scSensorHalo.parent = group;
+
+  let scSensorFlareT = 0;
+
   function isPrism3Lit(): boolean {
     // LP5 at (20, 19) is always lit with clear LOS to Prism 3 at (28, 23).
     return true;
   }
 
-  function syncShortcutShutter(playCue: boolean): void {
+  function syncBeat4Shutters(playCue: boolean): void {
     const p3Lit = isPrism3Lit();
-    if (p3Lit && prism3Idx === 1 && !shortcutShutterOpen) {
-      shortcutShutterOpen = true;
+    if (p3Lit && prism3Idx === 1 && !shrineGateOpen) {
+      shrineGateOpen = true;
+      southShortcutOpen = true;
       if (K.prompts?.state?.id === 'village_beat4_hint') K.prompts.dismiss();
       if (playCue) {
         scSensorFlareT = 1.6;
         if (K.sfx) K.sfx('open');
-        const msg = 'Shortcut Shutter open! The upper path to the Shrine is clear.';
+        const msg = 'Shrine Gate open! The way up R5 to the Light Shrine is clear, and the south ledge shortcut is open.';
         if (K.showToast) K.showToast(msg, 4.5);
-        emitSparkBurst(scSensorWx, scSensorWy, scSensorWz, 32);
+        emitSparkBurst(relayWx, relayWy, relayWz, 32);
       }
     }
-    if (w.sw) w.sw[2] = shortcutShutterOpen ? 1 : 0;
-    const drop = shortcutShutterFrac * 4.4;
-    scGateMesh.position.set(OX + scCx, scWy + 1.8 - drop, OZ + scCz);
-    scGateMesh.setEnabled(shortcutShutterFrac < 0.98);
-    scGateCol.y0 = shortcutShutterOpen ? -1e4 : scWy - 0.5;
-    scGateCol.y1 = shortcutShutterOpen ? -1e4 + 1 : scWy + 3.8;
-    scGateOcc.y0 = shortcutShutterOpen ? -1e4 : scWy;
-    scGateOcc.y1 = shortcutShutterOpen ? -1e4 + 1 : scWy + 3.8;
+    if (w.sw) {
+      w.sw[2] = shrineGateOpen ? 1 : 0;
+      w.sw[3] = beaconLit ? 1 : 0;
+    }
+    for (let i = 0; i < beat4Shutters.length; i++) {
+      const sh = beat4Shutters[i];
+      const isOpen = sh.id === 'SOUTH_LEDGE_SHUTTER' ? southShortcutOpen : shrineGateOpen;
+      sh.col.y0 = isOpen ? -1e4 : sh.y0;
+      sh.col.y1 = isOpen ? -1e4 + 1 : sh.y1;
+      sh.bladeMesh.position.y = sh.baseY - beat4ShutterFrac * sh.dropDist;
+      sh.bladeMesh.setEnabled(beat4ShutterFrac < 0.98);
+    }
     if (scSensorFlareT <= 0) {
-      scSensorMat.emissiveColor = shortcutShutterOpen ? new Color3(1.5, 1.24, 0.45) : hexToColor3(0x4b6285);
-      scSensorRingMat.emissiveColor = shortcutShutterOpen ? new Color3(1.6, 1.32, 0.5) : hexToColor3(0x7cb0e8);
-      scSensorRingMat.alpha = shortcutShutterOpen ? 0.9 : 0.68;
-      scSensorHaloMat.emissiveColor = shortcutShutterOpen ? new Color3(1.4, 1.15, 0.42) : hexToColor3(0x6ea4e0);
-      scSensorHaloMat.alpha = shortcutShutterOpen ? 0.36 : 0.22;
+      scSensorMat.emissiveColor = shrineGateOpen ? new Color3(1.5, 1.24, 0.45) : hexToColor3(0x4b6285);
+      scSensorRingMat.emissiveColor = shrineGateOpen ? new Color3(1.6, 1.32, 0.5) : hexToColor3(0x7cb0e8);
+      scSensorRingMat.alpha = shrineGateOpen ? 0.9 : 0.68;
+      scSensorHaloMat.emissiveColor = shrineGateOpen ? new Color3(1.4, 1.15, 0.42) : hexToColor3(0x6ea4e0);
+      scSensorHaloMat.alpha = shrineGateOpen ? 0.36 : 0.22;
     }
   }
 
@@ -4276,10 +4432,10 @@ export function createVillageEscort(
     }
     syncCartAndTrench();
     syncBridgeState(true);
-    syncShortcutShutter(true);
+    syncBeat4Shutters(true);
   };
   syncBridgeState(false);
-  syncShortcutShutter(false);
+  syncBeat4Shutters(false);
 
   // ========================================================================= 13. Surface Elevation, Building Hit & Strict Creature Light Math
 
@@ -4385,8 +4541,17 @@ export function createVillageEscort(
     if (!trenchShutterOpen && Math.abs(lz - trCz) < 0.7 && lx >= TRENCH_SHUTTER_FROM[0] - 0.5 && lx <= TRENCH_SHUTTER_TO[0] + 0.5) {
       return true;
     }
-    if (!shortcutShutterOpen && distToSegment(lx, lz, SHORTCUT_SHUTTER_FROM[0], SHORTCUT_SHUTTER_FROM[1], SHORTCUT_SHUTTER_TO[0], SHORTCUT_SHUTTER_TO[1]) < 0.75) {
+    // R7 shutter is permanently sealed
+    if (distToSegment(lx, lz, SHORTCUT_SHUTTER_FROM[0], SHORTCUT_SHUTTER_FROM[1], SHORTCUT_SHUTTER_TO[0], SHORTCUT_SHUTTER_TO[1]) < 0.75) {
       return true;
+    }
+    for (let i = 0; i < PROGRESSION_WALLS.length; i++) {
+      const pw = PROGRESSION_WALLS[i];
+      if (pw.kind !== 'beat4') continue;
+      const isOpen = pw.id === 'SOUTH_LEDGE_SHUTTER' ? southShortcutOpen : shrineGateOpen;
+      if (!isOpen && distToSegment(lx, lz, pw.a[0], pw.a[1], pw.b[0], pw.b[1]) < 0.75) {
+        return true;
+      }
     }
     return false;
   }
@@ -4913,7 +5078,7 @@ export function createVillageEscort(
     syncBridgeState(false);
     bridgeCrystal.rotation.y = animT * (bridgeSolid ? 2.2 : 0.6);
 
-    // 5. Beat 4 — Prism 3 & Shortcut Shadow Shutter
+    // 5. Beat 4 — Prism 3, Divider Relay, Shrine Gate & South Ledge Shortcut
     const p3TargetYaw = prism3.yawAngles[prism3Idx];
     prism3CurYaw += (p3TargetYaw - prism3CurYaw) * Math.min(1, dt * 10);
     prism3.setYaw(prism3CurYaw);
@@ -4922,7 +5087,7 @@ export function createVillageEscort(
     beamLP5ToP3.setEndpoints(p3Lit, lp5HeadWx, lp5HeadWy, lp5HeadWz, prism3.wx, prism3.beamY, prism3.wz);
     if (p3Lit) {
       if (prism3Idx === 1) {
-        beamP3Out.setEndpoints(true, prism3.wx, prism3.beamY, prism3.wz, scSensorWx, scSensorWy, scSensorWz);
+        beamP3Out.setEndpoints(true, prism3.wx, prism3.beamY, prism3.wz, relayWx, relayWy, relayWz);
       } else {
         const outLen = 16.0;
         beamP3Out.setEndpoints(
@@ -4938,9 +5103,9 @@ export function createVillageEscort(
     } else {
       beamP3Out.setEndpoints(false, 0, 0, 0, 0, 0, 0);
     }
-    const scTargetFrac = shortcutShutterOpen ? 1 : 0;
-    shortcutShutterFrac += (scTargetFrac - shortcutShutterFrac) * Math.min(1, dt * 6.0);
-    if (Math.abs(scTargetFrac - shortcutShutterFrac) < 0.005) shortcutShutterFrac = scTargetFrac;
+    const beat4TargetFrac = shrineGateOpen ? 1 : 0;
+    beat4ShutterFrac += (beat4TargetFrac - beat4ShutterFrac) * Math.min(1, dt * 6.0);
+    if (Math.abs(beat4TargetFrac - beat4ShutterFrac) < 0.005) beat4ShutterFrac = beat4TargetFrac;
     if (scSensorFlareT > 0) {
       scSensorFlareT = Math.max(0, scSensorFlareT - dt);
       const flare = scSensorFlareT / 1.6;
@@ -4959,8 +5124,8 @@ export function createVillageEscort(
       scSensorRing.scaling.set(pulse, pulse, 1);
       scSensorHalo.scaling.set(pulse, pulse, 1);
     }
-    syncShortcutShutter(false);
-    scSensorGem.rotation.y = animT * (shortcutShutterOpen ? 2.2 : 0.6);
+    syncBeat4Shutters(false);
+    scSensorGem.rotation.y = animT * (shrineGateOpen ? 2.2 : 0.6);
 
     // 6. Shrine Halo, Smoke Puffs & Hush Post Memorial proximity (hysteresis 5.8 m enter / 6.2 m leave)
     shrineHalo.mat.alpha = 0.38 + 0.1 * Math.sin(animT * 2.4);
@@ -4968,7 +5133,7 @@ export function createVillageEscort(
     const distToHush = Math.hypot(p.x - (OX + HUSH_POST_POS[0]), p.z - (OZ + HUSH_POST_POS[1]));
     if (!hushMemorialNear && distToHush <= HUSH_MEMORIAL_ENTER_R) hushMemorialNear = true;
     else if (hushMemorialNear && distToHush > HUSH_MEMORIAL_EXIT_R) hushMemorialNear = false;
-    if (shortcutShutterOpen && K.prompts?.state?.id === 'village_beat4_hint') {
+    if (shrineGateOpen && K.prompts?.state?.id === 'village_beat4_hint') {
       K.prompts.dismiss();
     }
 
@@ -5248,15 +5413,20 @@ export function createVillageEscort(
     prism3Idx = 0;
     prism3CurYaw = prism3.yawAngles[0];
     prism3.setYaw(prism3CurYaw);
-    shortcutShutterOpen = false;
-    shortcutShutterFrac = 0;
+    shrineGateOpen = false;
+    southShortcutOpen = false;
+    beat4ShutterFrac = 0;
     scSensorFlareT = 0;
     scSensorGem.scaling.set(1, 1, 1);
     scSensorRing.scaling.set(1, 1, 1);
     scSensorHalo.scaling.set(1, 1, 1);
     beamLP5ToP3.setEndpoints(false, 0, 0, 0, 0, 0, 0);
     beamP3Out.setEndpoints(false, 0, 0, 0, 0, 0, 0);
-    syncShortcutShutter(false);
+    if (w.sw) {
+      w.sw[2] = 0;
+      w.sw[3] = 0;
+    }
+    syncBeat4Shutters(false);
 
     // Reset all 13 living creatures (including any darkened) & smoke puffs
     shrineFinishInter.pos.set(shrineWx, -1e4, shrineWz);
@@ -5338,11 +5508,11 @@ export function createVillageEscort(
         : `Beat 2: Dock the lantern in the Shade-Cart cradle ${useInline} and push it up the rail to trip the shutter.`;
     }
     if (lz < 26) {
-      if (shortcutShutterOpen) {
-        return 'Shortcut ramp R7 open! Gather all 13 companions and march up R5 to the Light Shrine.';
+      if (shrineGateOpen) {
+        return 'Shrine Gate open! Gather all 13 companions (use the south ledge shortcut) and march up R5 to the Light Shrine.';
       }
       if (bridgeLocked || bridgeSolid) {
-        return `Beat 4: Aim Prism 3 ${useInline} into the Shortcut Shadow Shutter to open R7 back to the courtyard.`;
+        return `Beat 4: Aim Prism 3 ${useInline} at the relay sensor in the divider wall to open the Shrine Gate on R5 and the south ledge shortcut.`;
       }
       if (lx >= 0 && !trenchShutterOpen) {
         return `Beat 2: Dock the lantern in the Shade-Cart cradle ${useInline} and push it up the rail to trip the shutter.`;
@@ -5461,7 +5631,7 @@ export function createVillageEscort(
         bridgeSolid,
         bridgeLocked,
         prism3Aimed: prism3Idx === 1,
-        shortcutShutterOpen,
+        shortcutShutterOpen: shrineGateOpen,
       },
       rescuedCount,
       followingCount,
@@ -5523,10 +5693,7 @@ export function createVillageEscort(
         syncCartAndTrench();
         return true;
       case 'shortcut_shutter':
-        shortcutShutterOpen = true;
-        shortcutShutterFrac = 1;
-        syncShortcutShutter(false);
-        return true;
+        return false;
       case 'finish_level':
         shrineFinishInter.use();
         return true;
@@ -5542,7 +5709,6 @@ export function createVillageEscort(
     trGateMesh,
     trShadeSheet,
     trSensorGem,
-    scGateMesh,
     scSensorGem,
     scSensorRing,
     scSensorHalo,
@@ -5560,6 +5726,7 @@ export function createVillageEscort(
     prism1.gimbal,
     prism2.gimbal,
     prism3.gimbal,
+    ...beat4Shutters.map((s) => s.bladeMesh),
   ]);
   for (let i = 0; i < creatures.length; i++) dynamicRoots.add(creatures[i].root);
   for (let i = 0; i < smokePool.length; i++) dynamicRoots.add(smokePool[i].mesh);
@@ -5574,6 +5741,7 @@ export function createVillageEscort(
   // Merge static escort meshes by shared material + shadow/vertex signature to cut draw calls well below 200.
   const isNoShadowFlat = (name: string): boolean =>
     name.startsWith('RetCap_') ||
+    name.startsWith('ProgWallCap_') ||
     name.startsWith('RavineCap_') ||
     name.startsWith('RavineLedge_') ||
     name.startsWith('BowlRimParapet_') ||

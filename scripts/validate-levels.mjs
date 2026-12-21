@@ -214,6 +214,83 @@ const selftest = [];
 }
 for (const t of selftest) console.log('[levels] selftest ' + (t.ok ? 'PASS' : 'FAIL') + ' ' + t.name);
 
+// ---- leave-one-out progression gate (levels/village only)
+const progResults = [];
+{
+  const vPath = path.join(levelsDir, 'village', 'level.json');
+  if (fs.existsSync(vPath)) {
+    const navOut = path.join(tmp, 'nav.mjs');
+    await esbuild.build({
+      entryPoints: [path.join(root, 'src/levels/nav.ts')],
+      bundle: true, format: 'esm', platform: 'node', target: ['node20'], outfile: navOut, logLevel: 'error',
+    });
+    const { buildNav } = await import(pathToFileURL(navOut).href);
+    const L = JSON.parse(fs.readFileSync(vPath, 'utf8'));
+    const [OX, OZ] = L.origin;
+    const poly = L.bounds.walkable;
+    const inBounds = (wx, wz, pad) => {
+      const x = wx - OX, z = wz - OZ;
+      let inside = false;
+      for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+        const [xi, zi] = poly[i], [xj, zj] = poly[j];
+        if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) inside = !inside;
+      }
+      if (!inside) return false;
+      if (pad > 0) {
+        for (let i = 0; i < poly.length; i++) {
+          const [ax, az] = poly[i], [bx, bz] = poly[(i + 1) % poly.length];
+          const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz;
+          const t = l2 > 1e-8 ? Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2)) : 0;
+          if (Math.hypot(x - (ax + dx * t), z - (az + dz * t)) < pad) return false;
+        }
+      }
+      return true;
+    };
+    const nav = buildNav(L.navigation, L.gates, { OX, OZ, gAt: () => 0, ter: { inBounds } });
+    const nSw = L.switches.length;
+    const nMasks = 1 << nSw;
+    const adj = Array.from({ length: nav.nodes.length }, () => []);
+    for (const e of nav.edges) { adj[e.a].push({ to: e.b, e }); adj[e.b].push({ to: e.a, e }); }
+    const canReachGoal = (forbidMask) => {
+      const seen = new Uint8Array(nav.nodes.length * nMasks);
+      const q = [nav.start, 0];
+      seen[nav.start * nMasks] = 1;
+      for (let head = 0; head < q.length; head += 2) {
+        const u = q[head], mask = q[head + 1];
+        if (u === nav.goal) return true;
+        const act = nav.nodes[u].act;
+        if (act && act.v && !(forbidMask & (1 << act.sw)) && !(mask & (1 << act.sw))) {
+          if ((act.needsSw || []).every((s) => (mask & (1 << s)) !== 0)) {
+            const nm = mask | (1 << act.sw);
+            if (!seen[u * nMasks + nm]) { seen[u * nMasks + nm] = 1; q.push(u, nm); }
+          }
+        }
+        const sw = Array.from({ length: nSw }, (_, i) => (mask >> i) & 1);
+        for (const { to, e } of adj[u]) {
+          if (e.gate && !e.gate(null, sw)) continue;
+          if (!seen[to * nMasks + mask]) { seen[to * nMasks + mask] = 1; q.push(to, mask); }
+        }
+      }
+      return false;
+    };
+    // Beat 1 = sw3, Beat 2 = sw0, Beat 3 = sw1, Beat 4 = sw2
+    const cases = [
+      { name: 'all', forbid: 0, want: true },
+      { name: 'without_beat1', forbid: 1 << 3, want: false },
+      { name: 'without_beat2', forbid: 1 << 0, want: false },
+      { name: 'without_beat3', forbid: 1 << 1, want: false },
+      { name: 'without_beat4', forbid: 1 << 2, want: false },
+      { name: 'none', forbid: (1 << 0) | (1 << 1) | (1 << 2) | (1 << 3), want: false },
+    ];
+    for (const c of cases) {
+      const got = canReachGoal(c.forbid);
+      const ok = got === c.want;
+      progResults.push({ name: c.name, pass: ok, state: got ? 'reachable' : 'blocked' });
+      console.log(`[levels] progression ${ok ? 'PASS' : 'FAIL'} village ${c.name}=${got ? 'reachable' : 'blocked'}`);
+    }
+  }
+}
+
 // ---- greedy-bot hard gate on the real built game in headless Chromium
 const GREEDY_EXEMPT = {
   primitives: 'primitive sandbox',
@@ -293,6 +370,7 @@ for (const d of folders) {
 
 const selfOk = selftest.every((t) => t.ok);
 const greedyOk = greedyResults.every((r) => r.pass);
-const pass = selfOk && greedyOk && folders.length > 0 && results.every((r) => r.pass);
-console.log('LEVELS_SUMMARY ' + JSON.stringify({ pass, levels: results, greedy: greedyResults, selftest: selftest.filter((t) => t.ok).length + '/' + selftest.length }));
+const progOk = progResults.every((r) => r.pass);
+const pass = selfOk && greedyOk && progOk && folders.length > 0 && results.every((r) => r.pass);
+console.log('LEVELS_SUMMARY ' + JSON.stringify({ pass, levels: results, greedy: greedyResults, progression: progResults, selftest: selftest.filter((t) => t.ok).length + '/' + selftest.length }));
 process.exit(pass ? 0 : 1);
