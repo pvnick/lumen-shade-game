@@ -203,7 +203,7 @@ const SHORTCUT_SHUTTER_FROM: Vec2Tuple = [-15.0, 18.0];
 const SHORTCUT_SHUTTER_TO: Vec2Tuple = [-8.0, 21.0];
 const SHORTCUT_SENSOR_POS: Vec2Tuple = [-11.0, 19.5];
 
-const HUSH_POST_POS: Vec2Tuple = [-9.0, -14.2];
+const HUSH_POST_POS: Vec2Tuple = [-36.0, -34.0];
 const HUSH_MEMORIAL_ENTER_R = 5.8;
 const HUSH_MEMORIAL_EXIT_R = 6.2;
 const HUSH_MEMORIAL_BUBBLE_TEXT = 'They are darkened. There is nothing you can do for them now.';
@@ -256,6 +256,224 @@ const VILLAGE_RAMPS: readonly { id: string; low: Vec2Tuple; high: Vec2Tuple; wid
   { id: 'R5', low: [-28.0, 25.0], high: [-23.0, 33.0], width: 6.5 },
   { id: 'R6', low: [30.0, 27.0], high: [24.0, 34.0], width: 5.5 },
   { id: 'R7', low: [-20.0, 11.0], high: [-12.0, 23.0], width: 6.0 },
+];
+
+// Contour-locked road network (engine local XZ) from level2_hushed_village_parametric_spec.json road_network.roads
+const ROAD_NETWORK: readonly { id: string; width: number; pts: readonly Vec2Tuple[] }[] = [
+  { id: 'RD01_SPAWN_ENTRY', width: 6.0, pts: [[43.0, -43.5], [43.2, -42.2], [43.4, -41.0]] },
+  {
+    id: 'RD02_WEST_ARM',
+    width: 3.2,
+    pts: [
+      [21.0, -35.6],
+      [18.5, -35.95],
+      [15.0, -35.95],
+      [12.6, -35.98],
+      [10.5, -35.5],
+      [6.0, -34.2],
+      [0.0, -33.1],
+      [-6.0, -32.3],
+      [-10.0, -31.5],
+      [-16.0, -31.3],
+      [-24.0, -31.2],
+      [-31.0, -31.2],
+      [-37.0, -31.2],
+      [-42.5, -30.4],
+      [-46.2, -27.4],
+      [-48.6, -22.8],
+      [-48.5, -20.0],
+    ],
+  },
+  {
+    id: 'RD03_EAST_ARM',
+    width: 6.0,
+    pts: [
+      [46.0, -27.6],
+      [41.0, -27.6],
+      [36.0, -27.5],
+      [31.5, -27.2],
+      [28.5, -26.4],
+      [26.2, -24.0],
+    ],
+  },
+  {
+    id: 'RD04_BOWL_ENTRY',
+    width: 6.0,
+    pts: [
+      [-47.0, -12.0],
+      [-45.6, -10.4],
+      [-44.8, -8.6],
+      [-42.4, -7.2],
+      [-39.0, -5.0],
+      [-36.0, -3.0],
+    ],
+  },
+  { id: 'RD05_BOWL_TO_R2', width: 5.5, pts: [[-36.0, -3.0], [-33.0, -0.5], [-29.0, 3.0]] },
+  {
+    id: 'RD06_BOWL_TO_R3',
+    width: 6.0,
+    pts: [
+      [-36.0, -3.0],
+      [-37.5, 0.5],
+      [-39.0, 3.0],
+      [-41.0, 5.0],
+      [-41.0, 8.0],
+    ],
+  },
+  { id: 'RD07_RIM_R2_TO_R7', width: 5.5, pts: [[-23.0, 8.0], [-21.5, 9.5], [-20.0, 11.0]] },
+  {
+    id: 'RD08_RIM_TO_BRIDGE_SW',
+    width: 5.5,
+    pts: [
+      [-21.5, 9.5],
+      [-20.6, 5.6],
+      [-19.6, 3.0],
+      [-19.2, 0.0],
+      [-19.0, -1.8],
+      [-18.0, -2.9],
+      [-17.6, -3.2],
+    ],
+  },
+  { id: 'RD09_TRENCH_TO_MID_WEST', width: 5.5, pts: [[27.6, -2.6], [27.5, -2.5], [12.0, -2.5], [10.5, -3.2]] },
+  {
+    id: 'RD10_TRENCH_TO_R4',
+    width: 5.5,
+    pts: [
+      [27.6, -2.6],
+      [28.5, -2.0],
+      [30.0, -2.0],
+      [31.5, -0.5],
+      [34.5, -0.5],
+      [36.0, 1.0],
+      [36.0, 2.0],
+    ],
+  },
+  {
+    id: 'RD11_R4_TO_LP4',
+    width: 5.5,
+    pts: [
+      [36.0, 2.0],
+      [36.0, 1.0],
+      [38.2, -1.0],
+      [47.5, -2.0],
+      [48.0, -2.5],
+    ],
+  },
+  {
+    id: 'RD12_R3TOP_TO_R5',
+    width: 6.0,
+    pts: [
+      [-39.0, 18.0],
+      [-38.5, 20.4],
+      [-36.0, 20.2],
+      [-33.0, 20.6],
+      [-30.5, 22.5],
+      [-28.0, 25.0],
+    ],
+  },
+  {
+    id: 'RD13_UPPER_BELL_COURT',
+    width: 5.5,
+    pts: [
+      [-12.0, 23.0],
+      [-11.3, 24.05],
+      [-10.4, 23.0],
+      [-9.0, 22.4],
+      [-4.5, 22.5],
+      [4.0, 22.65],
+      [7.0, 21.8],
+      [15.0, 21.3],
+      [22.0, 21.8],
+      [27.5, 22.6],
+      [31.4, 25.2],
+      [30.0, 27.0],
+    ],
+  },
+  { id: 'RD14_QUAY_LINK', width: 4.0, pts: [[-3.8, 18.3], [-3.8, 22.3]] },
+  {
+    id: 'RD15_R4TOP_TO_BELL',
+    width: 6.0,
+    pts: [
+      [34.0, 13.0],
+      [33.0, 15.0],
+      [32.5, 17.5],
+      [31.5, 20.0],
+      [29.0, 23.5],
+    ],
+  },
+  {
+    id: 'RD16_SHRINE_WEST_AMBULATORY',
+    width: 5.5,
+    pts: [
+      [-23.0, 33.0],
+      [-21.6, 35.3],
+      [-25.0, 37.0],
+      [-30.0, 37.2],
+      [-33.5, 35.8],
+      [-35.5, 33.0],
+      [-35.8, 30.6],
+      [-34.8, 29.4],
+      [-31.5, 29.2],
+      [-27.0, 29.0],
+      [-22.0, 28.8],
+      [-16.0, 28.4],
+      [-14.0, 28.2],
+    ],
+  },
+  {
+    id: 'RD17_R6TOP_TO_FORECOURT',
+    width: 5.5,
+    pts: [
+      [24.0, 34.0],
+      [22.9, 35.3],
+      [22.4, 34.2],
+      [21.4, 33.4],
+      [18.0, 33.2],
+      [8.0, 33.2],
+      [1.0, 33.0],
+      [-1.4, 32.6],
+      [-3.0, 31.8],
+      [-3.8, 31.2],
+    ],
+  },
+];
+
+// Paved plazas from road_network.plazas + Hush Post roadside pull-off pad (engine local XZ)
+const ROAD_PLAZAS: readonly { name: string; lift: number; poly: readonly Vec2Tuple[] }[] = [
+  {
+    name: 'Street_Plaza_LanternCourt',
+    lift: 0.05,
+    poly: [
+      [20.0, -41.0],
+      [51.0, -41.0],
+      [53.0, -26.0],
+      [36.0, -22.0],
+      [20.0, -26.0],
+    ],
+  },
+  {
+    name: 'Street_Plaza_ShrineForecourt',
+    lift: 0.05,
+    poly: [
+      [-20.0, 25.4],
+      [-11.0, 25.4],
+      [-7.0, 27.6],
+      [-3.4, 28.4],
+      [-2.6, 31.4],
+      [-6.8, 30.05],
+      [-20.0, 30.0],
+    ],
+  },
+  {
+    name: 'Street_HushPullOff',
+    lift: 0.045,
+    poly: [
+      [-39.0, -35.8],
+      [-33.0, -35.8],
+      [-33.0, -32.6],
+      [-39.0, -32.6],
+    ],
+  },
 ];
 
 const RAVINE_POLY: readonly Vec2Tuple[] = [
@@ -1725,90 +1943,117 @@ export function createVillageEscort(
     }
   }
 
-  // 1. Two-way cobblestone / flagstone street loop
-  buildPavedStrip(
-    'Street_LowerSouth',
-    [
-      [48, -36],
-      [34, -33],
-      [12, -34],
-      [-14, -33],
-      [-34, -33],
-      [-48, -28],
-    ],
-    2.6,
-    cobbleMat
-  );
-  buildPavedStrip(
-    'Street_WestSpine',
-    [
-      [-48, -28],
-      [-47, -12],
-      [-41, 4],
-      [-39, 18],
-      [-28, 25],
-      [-14, 30],
-    ],
-    2.5,
-    cobbleMat
-  );
-  buildPavedStrip(
-    'Street_EastLowerSpur',
-    [
-      [34, -33],
-      [42, -26],
-      [44, -20],
-    ],
-    2.4,
-    cobbleMat
-  );
-  buildPavedStrip(
-    'Street_EastMarket',
-    [
-      [28, -3],
-      [36, 2],
-      [34, 13],
-      [30, 27],
-      [24, 34],
-      [12, 34],
-      [-6, 34],
-    ],
-    2.5,
-    cobbleMat
-  );
-  buildPavedStrip(
-    'Street_MidCrossWest',
-    [
-      [-36, -3],
-      [-22, -4],
-      [-16, -2],
-    ],
-    2.3,
-    cobbleMat
-  );
-  buildPavedStrip(
-    'Street_MidCrossEast',
-    [
-      [8, -3],
-      [14, -3],
-      [28, -3],
-      [46, -3],
-    ],
-    2.5,
-    cobbleMat
-  );
-  buildPavedStrip(
-    'Street_UpperBellCourt',
-    [
-      [-26, 22],
-      [-12, 22],
-      [2, 21.8],
-      [20, 19.5],
-      [36, 20],
-    ],
-    2.5,
-    cobbleMat
-  );
+  /** Build a terrain-hugging paved polygon with conformal red-green subdivision wherever terrain varies across a triangle. */
+  function buildPavedPoly(name: string, poly: readonly Vec2Tuple[], lift: number, mat: any): void {
+    const ccw = ensureCCW(poly);
+    let tris = triangulateCCW(ccw);
+    if (tris.length === 0) return;
+
+    const verts: [number, number, number][] = ccw.map(([x, z]) => [x, gAt(x, z) + lift, z]);
+
+    const evalTriMaxDev = (a: number, b: number, c: number): number => {
+      const va = verts[a];
+      const vb = verts[b];
+      const vc = verts[c];
+      let maxDev = 0;
+      for (let i = 0; i <= 4; i++) {
+        for (let j = 0; j <= 4 - i; j++) {
+          const k = 4 - i - j;
+          const u = i * 0.25;
+          const v = j * 0.25;
+          const w0 = k * 0.25;
+          const x = va[0] * u + vb[0] * v + vc[0] * w0;
+          const y = va[1] * u + vb[1] * v + vc[1] * w0;
+          const z = va[2] * u + vb[2] * v + vc[2] * w0;
+          const dev = Math.abs(gAt(x, z) + lift - y);
+          if (dev > maxDev) maxDev = dev;
+        }
+      }
+      return maxDev;
+    };
+
+    for (let iter = 0; iter < 5; iter++) {
+      const edgeMid = new Map<string, number>();
+      const edgeKey = (u: number, v: number): string => (u < v ? `${u}_${v}` : `${v}_${u}`);
+      const getMid = (u: number, v: number): number => {
+        const key = edgeKey(u, v);
+        let m = edgeMid.get(key);
+        if (m !== undefined) return m;
+        const vu = verts[u];
+        const vv = verts[v];
+        const mx = (vu[0] + vv[0]) * 0.5;
+        const mz = (vu[2] + vv[2]) * 0.5;
+        m = verts.length;
+        verts.push([mx, gAt(mx, mz) + lift, mz]);
+        edgeMid.set(key, m);
+        return m;
+      };
+      let anySplit = false;
+      for (let ti = 0; ti < tris.length; ti++) {
+        const [a, b, c] = tris[ti];
+        if (evalTriMaxDev(a, b, c) > 0.03) {
+          getMid(a, b);
+          getMid(b, c);
+          getMid(c, a);
+          anySplit = true;
+        }
+      }
+      if (!anySplit) break;
+
+      const nextTris: [number, number, number][] = [];
+      for (let ti = 0; ti < tris.length; ti++) {
+        const [a, b, c] = tris[ti];
+        const mab = edgeMid.get(edgeKey(a, b));
+        const mbc = edgeMid.get(edgeKey(b, c));
+        const mca = edgeMid.get(edgeKey(c, a));
+        const cnt = (mab !== undefined ? 1 : 0) + (mbc !== undefined ? 1 : 0) + (mca !== undefined ? 1 : 0);
+        if (cnt === 0) {
+          nextTris.push([a, b, c]);
+        } else if (cnt === 3) {
+          nextTris.push([a, mab!, mca!], [mab!, b, mbc!], [mca!, mbc!, c], [mab!, mbc!, mca!]);
+        } else if (cnt === 1) {
+          if (mab !== undefined) nextTris.push([a, mab, c], [mab, b, c]);
+          else if (mbc !== undefined) nextTris.push([a, b, mbc], [a, mbc, c]);
+          else nextTris.push([a, b, mca!], [mca!, b, c]);
+        } else {
+          if (mab === undefined) nextTris.push([a, b, mbc!], [a, mbc!, mca!], [mca!, mbc!, c]);
+          else if (mbc === undefined) nextTris.push([b, c, mca!], [b, mca!, mab], [mab, mca!, a]);
+          else nextTris.push([c, a, mab], [c, mab, mbc], [mbc, mab, b]);
+        }
+      }
+      tris = nextTris;
+    }
+
+    const pos: number[] = [];
+    const uvs: number[] = [];
+    const idx: number[] = [];
+    for (let vi = 0; vi < verts.length; vi++) {
+      const v = verts[vi];
+      pos.push(OX + v[0], v[1], OZ + v[2]);
+      uvs.push(v[0] / 3.0, v[2] / 3.0);
+    }
+    for (let ti = 0; ti < tris.length; ti++) {
+      const [a, b, c] = tris[ti];
+      idx.push(a, b, c);
+    }
+    const vd = new VertexData();
+    vd.positions = pos;
+    vd.uvs = uvs;
+    vd.indices = idx;
+    computeNormalsVD(vd, false);
+    const mesh = vdToMesh(name, vd, mat, scene);
+    mesh.receiveShadows = true;
+    mesh.isPickable = false;
+    mesh.parent = group;
+  }
+
+  // 1. Contour-locked cobblestone / flagstone road network, plazas & Hush Post pull-off pad
+  for (const road of ROAD_NETWORK) {
+    buildPavedStrip('Street_' + road.id, road.pts, road.width / 2, cobbleMat);
+  }
+  for (const plaza of ROAD_PLAZAS) {
+    buildPavedPoly(plaza.name, plaza.poly, plaza.lift, cobbleMat);
+  }
 
   // 2. Paved Sunken Beacon Courtyard bowl floor slab + low stone rim parapet wall
   {
@@ -2065,7 +2310,7 @@ export function createVillageEscort(
 
   // ========================================================================= 6. Memorial, Shrine + 4 Bowls, Great Tree & NW Forest
 
-  // 6a. Hush Post Memorial at (-9, -14.2) on +3.0: darkened unlit post + 4 ash-grey darkened creatures lying on their sides
+  // 6a. Hush Post Memorial at (-36, -34) on +0.0, roadside south verge of RD02: darkened unlit post + 4 ash-grey darkened creatures lying on their sides
   const hushWy = gAt(HUSH_POST_POS[0], HUSH_POST_POS[1]);
   const hushGrp = new TransformNode('HushPostMemorial', scene);
   hushGrp.position.set(OX + HUSH_POST_POS[0], hushWy, OZ + HUSH_POST_POS[1]);
@@ -2086,17 +2331,16 @@ export function createVillageEscort(
   hushDeadLantern.parent = hushGrp;
   K.colCyl(OX + HUSH_POST_POS[0], OZ + HUSH_POST_POS[1], 0.25, hushWy, hushWy + 2.5, { noCam: true, surface: 'wood' });
 
-  // 4 still, ash-grey darkened creatures lying on their sides around the base (static, zero glow, never revived, never interactable)
-  const hushCreatureLayouts: readonly { ang: number; rad: number; yaw: number; side: 1 | -1; roll: number }[] = [
-    { ang: 0.42, rad: 0.88, yaw: 1.95, side: 1, roll: 1.48 },
-    { ang: 1.92, rad: 1.04, yaw: -1.15, side: -1, roll: 1.52 },
-    { ang: 3.48, rad: 0.94, yaw: 0.62, side: 1, roll: 1.46 },
-    { ang: 5.05, rad: 1.12, yaw: -2.45, side: -1, roll: 1.54 },
+  // 4 still, ash-grey darkened creatures lying on their sides around the base on the pull-off pad (static, zero glow, never revived, never interactable)
+  const hushCreatureLayouts: readonly { dx: number; dz: number; yaw: number; side: 1 | -1; roll: number }[] = [
+    { dx: -1.3, dz: -0.6, yaw: 1.95, side: 1, roll: 1.48 },
+    { dx: 1.2, dz: -0.7, yaw: -1.15, side: -1, roll: 1.52 },
+    { dx: -0.4, dz: -1.5, yaw: 1.45, side: 1, roll: 1.46 },
+    { dx: 0.9, dz: 0.9, yaw: -2.05, side: -1, roll: 1.54 },
   ];
   for (let i = 0; i < hushCreatureLayouts.length; i++) {
     const lay = hushCreatureLayouts[i];
-    const dx = Math.cos(lay.ang) * lay.rad;
-    const dz = Math.sin(lay.ang) * lay.rad;
+    const { dx, dz } = lay;
     const localY = gAt(HUSH_POST_POS[0] + dx, HUSH_POST_POS[1] + dz) - hushWy;
 
     const fig = new TransformNode(`HushDarkCreature_${i}`, scene);
