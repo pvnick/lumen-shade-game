@@ -762,14 +762,21 @@ function tutToWorld(lx: number, lz: number): Vector3 {
   return new Vector3(x, activeTerrain ? activeTerrain.groundAt(x, z) : findGround(x, z, 1e6), z);
 }
 const _hintProj = new Vector3();
+let villageBubbleFade = 0;
+let villageBubbleLast: { id: string; text: string; at: [number, number]; yOff: number; tone: string } | null = null;
 function updateTutorialPresentation(dt: number, simDt: number, resting: boolean, waiting: boolean, introHold: boolean): void {
-  const st = promptCtrl.state;
   const isL1 = W.def?.id === 'first-light';
+  // Village Beat 4 polish: hide Prism 3 world bubble as soon as the Shortcut Shutter is open
+  if (!isL1 && W.escort && promptCtrl.state?.id === 'village_beat4_hint' && W.escort.getState?.().puzzles?.shortcutShutterOpen) {
+    promptCtrl.dismiss();
+  }
+  const st = promptCtrl.state;
   // a: pin the in-world hint over the spot it teaches (falls back to just above Foto when that spot is off-screen)
   const hintEl = $('tutHint');
+  const cw = canvas.clientWidth || innerWidth;
+  const ch = canvas.clientHeight || innerHeight;
+  const hintTop = isL1 && isTemplePhone() ? (ch > cw ? TEMPLE_PHONE_HINT_TOP.portrait : TEMPLE_PHONE_HINT_TOP.landscape) : ch > cw ? 196 : 96;
   if (st && st.style === 'a' && hintEl && !hintEl.classList.contains('hidden')) {
-    const cw = canvas.clientWidth || innerWidth;
-    const ch = canvas.clientHeight || innerHeight;
     const vp = camera.viewport.toGlobal(cw, ch);
     const tm = scene.getTransformMatrix();
     const proj = (wp: Vector3) => Vector3.ProjectToRef(wp, Matrix.IdentityReadOnly, tm, vp, _hintProj).clone();
@@ -795,12 +802,56 @@ function updateTutorialPresentation(dt: number, simDt: number, resting: boolean,
       const x = clamp(pr.x, hw + 8, cw - hw - 8);
       // keep clear of the top HUD + goal pill (portrait ~190 px, landscape ~96 px) and of the touch controls
       // Phones in L1: also stay below the Temple of Light's sky slot (it is centred and sized to be seen at spawn).
-      const hintTop = isL1 && isTemplePhone() ? (ch > cw ? TEMPLE_PHONE_HINT_TOP.portrait : TEMPLE_PHONE_HINT_TOP.landscape) : ch > cw ? 196 : 96;
       const y = clamp(pr.y, Math.min(hh + hintTop, ch * 0.58), ch * 0.58);
       hintEl.style.left = `${x.toFixed(0)}px`;
       hintEl.style.top = `${y.toFixed(0)}px`;
       hintEl.classList.toggle('edge', edge || Math.abs(x - pr.x) > 2 || Math.abs(y - pr.y) > 2);
     }
+  }
+  // Village environmental narrator world bubble (e.g. Hush Post memorial) — yields immediately to active tutorial bubbles/modals
+  if (!isL1 && W.escort && hintEl) {
+    if (st || state !== 'play' || introHold || isMenuOpen()) {
+      villageBubbleFade = 0;
+      villageBubbleLast = null;
+    } else {
+      const wb = W.escort.getWorldBubble?.() || null;
+      if (wb) {
+        villageBubbleLast = wb;
+        villageBubbleFade = Math.min(1, villageBubbleFade + dt / 0.35);
+      } else if (villageBubbleFade > 0) {
+        villageBubbleFade = Math.max(0, villageBubbleFade - dt / 0.45);
+        if (villageBubbleFade === 0) villageBubbleLast = null;
+      }
+      if (villageBubbleLast && villageBubbleFade > 0.01) {
+        const vp = camera.viewport.toGlobal(cw, ch);
+        const tm = scene.getTransformMatrix();
+        const wp = tutToWorld(villageBubbleLast.at[0], villageBubbleLast.at[1]);
+        wp.y += villageBubbleLast.yOff;
+        const p = Vector3.ProjectToRef(wp, Matrix.IdentityReadOnly, tm, vp, _hintProj);
+        if (p.z > 0 && p.z < 1 && p.x > 20 && p.x < cw - 20 && p.y > 20 && p.y < ch - 20) {
+          if (hintEl.dataset.id !== villageBubbleLast.id || hintEl.textContent !== villageBubbleLast.text) {
+            hintEl.textContent = villageBubbleLast.text;
+            hintEl.dataset.id = villageBubbleLast.id;
+            hintEl.dataset.html = villageBubbleLast.text;
+          }
+          hintEl.dataset.tone = villageBubbleLast.tone || 'info';
+          hintEl.style.opacity = villageBubbleFade.toFixed(2);
+          hintEl.classList.remove('hidden');
+          const hw = (hintEl.offsetWidth || 220) / 2;
+          const hh = hintEl.offsetHeight || 40;
+          const x = clamp(p.x, hw + 8, cw - hw - 8);
+          const y = clamp(p.y, Math.min(hh + hintTop, ch * 0.58), ch * 0.58);
+          hintEl.style.left = `${x.toFixed(0)}px`;
+          hintEl.style.top = `${y.toFixed(0)}px`;
+          hintEl.classList.toggle('edge', Math.abs(x - p.x) > 2 || Math.abs(y - p.y) > 2);
+        } else {
+          hintEl.classList.add('hidden');
+        }
+      }
+    }
+  } else {
+    villageBubbleFade = 0;
+    villageBubbleLast = null;
   }
   // b: glowing guide ring + ghost demo at the hint's spot (subtitle text is rendered by PromptController)
   tutGuide.update(dt, st && st.style === 'b' && st.at && isL1 ? { at: st.at, demo: st.demo, tone: st.tone } : null, tutToWorld, clamp((st?.remaining ?? 0) / 1.1, 0, 1));
@@ -1802,8 +1853,11 @@ function enterWorld(i: number, opts: { noCard?: boolean; short?: boolean } = {})
   if (evilTint) {
     evilTint.uniforms.uEvilRect.value.w = 0;
     evilTint.setWave(0, 0, 0, 0, 0, -1, 0, 0, 0);
+    if (!w.escort) evilTint.setLanternPool(0, 0, 0, 0);
     evilTintAcc = 0;
   }
+  villageBubbleFade = 0;
+  villageBubbleLast = null;
   if (ui.fill && ui.fill.parentElement) {
     ui.fill.parentElement.style.boxShadow = '';
     ui.fill.parentElement.style.borderColor = '';
@@ -3113,13 +3167,18 @@ function animate(dt: number): void {
 
   // Light-state ground ring under Foto
   {
+    const isVillage = !!W.escort;
+    // Village: keep in renderingGroup 0 (shared depth buffer with walls) and drop slope-scaled negative depth bias; keep Level 1 identical
+    lightRing.renderingGroupId = isVillage ? 0 : 1;
+    ringMat.zOffset = isVillage ? 0 : -2;
+    ringMat.zOffsetUnits = isVillage ? -1 : -2;
     const gy = findGround(P.pos.x, P.pos.z, P.pos.y + 0.5);
     const inGoal = state === 'levelwon' || state === 'won' || !!(W.inGoalGlow && W.inGoalGlow(P.pos));
     const ringSt: LightStatus = inGoal ? 'sun' : status;
     const showRing = state !== 'start' && playerVisible && gy > -1e6 && P.pos.y - gy < 4.5;
     lightRing.setEnabled(showRing);
     if (showRing) {
-      lightRing.position.set(P.pos.x, gy + (activeTerrain ? 0.08 : 0.05), P.pos.z);
+      lightRing.position.set(P.pos.x, gy + (isVillage ? 0.095 : activeTerrain ? 0.08 : 0.05), P.pos.z);
       if (activeTerrain) {
         const tn = activeTerrain.normalAt(P.pos.x, P.pos.z);
         const n = new Vector3(tn.x, tn.y, tn.z).normalize();
@@ -3128,7 +3187,9 @@ function animate(dt: number): void {
         if (dot > 0.9999) lightRing.rotationQuaternion.set(0, 0, 0, 1);
         else {
           const axis = Vector3.Cross(upVec, n).normalize();
-          Quaternion.RotationAxisToRef(axis, Math.acos(clamp(dot, -1, 1)), lightRing.rotationQuaternion);
+          const rawAng = Math.acos(clamp(dot, -1, 1));
+          const ang = isVillage ? Math.min(rawAng, Math.PI / 6) : rawAng;
+          Quaternion.RotationAxisToRef(axis, ang, lightRing.rotationQuaternion);
         }
       }
       Color3.LerpToRef(ringMat.emissiveColor, ringCols[ringSt] || ringCols.sun, Math.min(1, dt * 8 || 1), ringMat.emissiveColor);

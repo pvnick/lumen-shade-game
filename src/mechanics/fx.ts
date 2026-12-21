@@ -99,11 +99,24 @@ export interface EvilTintUniforms {
   uWaveParams: { value: Vector4 }; // (phase, sweepX, sweepZ, wFig8)
   uWaveExtra: { value: Vector4 };  // (wEcl, 1/cells (field texel uv), dewFlag, 0)
   uShadeLamps: { value: Vector4[] };
+  uLanternPool: { value: Vector4 };      // (wx, wz, radius, yCenter) — radius <= 0 disables
+  uLanternPoolColor: { value: Vector4 }; // (linR, linG, linB, ringAlpha)
+  uLanternPoolMeta: { value: Vector4 };  // (discAlpha, 0, 0, 0)
 }
 
 export interface EvilTintHandle {
   uniforms: EvilTintUniforms;
   patch: <T extends Material>(mat: T) => T;
+  patchLanternPool: <T extends Material>(mat: T) => T;
+  setLanternPool: (
+    wx: number,
+    wy: number,
+    wz: number,
+    r: number,
+    hex?: number,
+    ringAlpha?: number,
+    discAlpha?: number
+  ) => void;
   update: (
     cx: number,
     cz: number,
@@ -763,12 +776,17 @@ export class FotoRingEvilPlugin extends MaterialPluginBase {
 /** World-space evil-sun ground tint plugin (24x24 RGBA RawTexture + organic warp + diagonal incoming hatch). */
 export class EvilTintMaterialPlugin extends MaterialPluginBase {
   uni: EvilTintUniforms;
-  private readonly _isPBR: boolean;
+  private readonly _poolOnly: boolean;
 
-  constructor(material: Material, uni?: EvilTintUniforms) {
-    super(material, 'LumenEvilTint', 230, { LUMEN_EVIL_TINT: true });
+  constructor(material: Material, uni?: EvilTintUniforms, poolOnly = false) {
+    super(
+      material,
+      'LumenEvilTint',
+      230,
+      poolOnly ? { LUMEN_EVIL_TINT: true, LUMEN_LANTERN_POOL_ONLY: true } : { LUMEN_EVIL_TINT: true }
+    );
     this.uni = uni as EvilTintUniforms;
-    this._isPBR = material instanceof PBRMaterial;
+    this._poolOnly = poolOnly;
     this._enable(true);
   }
 
@@ -781,7 +799,7 @@ export class EvilTintMaterialPlugin extends MaterialPluginBase {
   }
 
   override getSamplers(samplers: string[]): void {
-    samplers.push('uEvilTex');
+    if (!this._poolOnly) samplers.push('uEvilTex');
   }
 
   override getUniforms() {
@@ -801,6 +819,9 @@ export class EvilTintMaterialPlugin extends MaterialPluginBase {
         { name: 'uShadeLamp5', size: 4, type: 'vec4' },
         { name: 'uShadeLamp6', size: 4, type: 'vec4' },
         { name: 'uShadeLamp7', size: 4, type: 'vec4' },
+        { name: 'uLanternPool', size: 4, type: 'vec4' },
+        { name: 'uLanternPoolColor', size: 4, type: 'vec4' },
+        { name: 'uLanternPoolMeta', size: 4, type: 'vec4' },
       ],
       fragment: /* glsl */ `
         #ifdef LUMEN_EVIL_TINT
@@ -818,6 +839,9 @@ export class EvilTintMaterialPlugin extends MaterialPluginBase {
           uniform vec4 uShadeLamp5;
           uniform vec4 uShadeLamp6;
           uniform vec4 uShadeLamp7;
+          uniform vec4 uLanternPool;
+          uniform vec4 uLanternPoolColor;
+          uniform vec4 uLanternPoolMeta;
         #endif
       `,
     };
@@ -844,19 +868,73 @@ export class EvilTintMaterialPlugin extends MaterialPluginBase {
     uniformBuffer.updateVector4('uShadeLamp5', lps[5]);
     uniformBuffer.updateVector4('uShadeLamp6', lps[6]);
     uniformBuffer.updateVector4('uShadeLamp7', lps[7]);
-    const effect = subMesh.effect;
-    if (effect) {
-      effect.setTexture('uEvilTex', this.uni.uEvilTex.value);
+    uniformBuffer.updateVector4('uLanternPool', this.uni.uLanternPool.value);
+    uniformBuffer.updateVector4('uLanternPoolColor', this.uni.uLanternPoolColor.value);
+    uniformBuffer.updateVector4('uLanternPoolMeta', this.uni.uLanternPoolMeta.value);
+    if (!this._poolOnly) {
+      const effect = subMesh.effect;
+      if (effect) {
+        effect.setTexture('uEvilTex', this.uni.uEvilTex.value);
+      }
     }
   }
 
   override getCustomCode(shaderType: string): Record<string, string> | null {
     if (shaderType !== 'fragment') return null;
-    const colorVar = this._isPBR ? 'surfaceAlbedo' : 'baseColor.rgb';
-    const hook = this._isPBR ? 'CUSTOM_FRAGMENT_BEFORE_LIGHTS' : 'CUSTOM_FRAGMENT_UPDATE_DIFFUSE';
+    const isPBR =
+      this._material instanceof PBRMaterial || this._material?.getClassName?.() === 'PBRMaterial';
+    const colorVar = isPBR ? 'surfaceAlbedo' : 'baseColor.rgb';
+    const hook = isPBR ? 'CUSTOM_FRAGMENT_BEFORE_LIGHTS' : 'CUSTOM_FRAGMENT_UPDATE_DIFFUSE';
+    const poolHook = isPBR ? 'CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION' : 'CUSTOM_FRAGMENT_BEFORE_FOG';
+    const poolBlock = isPBR
+      ? /* glsl */ `
+        #ifdef LUMEN_EVIL_TINT
+          if (uLanternPool.z > 0.001) {
+            float lpUp = smoothstep(0.45, 0.62, geometricNormalW.y);
+            float lpVert = 1.0 - smoothstep(2.0, 3.2, abs(vPositionW.y - uLanternPool.w));
+            float lpMask = lpUp * lpVert;
+            if (lpMask > 0.001) {
+              float lpD = length(vPositionW.xz - uLanternPool.xy);
+              float lpR = uLanternPool.z;
+              float lpRing = smoothstep(lpR - 0.30, lpR - 0.16, lpD) * (1.0 - smoothstep(lpR - 0.06, lpR + 0.06, lpD));
+              float lpDisc = 1.0 - smoothstep(lpR - 0.30, lpR - 0.10, lpD);
+              float lpAlpha = clamp(max(lpRing * uLanternPoolColor.a, lpDisc * uLanternPoolMeta.x), 0.0, 0.85) * lpMask;
+              if (lpAlpha > 0.001) {
+                finalDiffuse *= (1.0 - lpAlpha);
+                finalAmbient *= (1.0 - lpAlpha);
+                finalEmissive += uLanternPoolColor.rgb * lpAlpha;
+              }
+            }
+          }
+        #endif
+      `
+      : /* glsl */ `
+        #ifdef LUMEN_EVIL_TINT
+          if (uLanternPool.z > 0.001) {
+            #ifdef NORMAL
+              float lpUp = smoothstep(0.45, 0.62, normalize(vNormalW).y);
+            #else
+              float lpUp = 1.0;
+            #endif
+            float lpVert = 1.0 - smoothstep(2.0, 3.2, abs(vPositionW.y - uLanternPool.w));
+            float lpMask = lpUp * lpVert;
+            if (lpMask > 0.001) {
+              float lpD = length(vPositionW.xz - uLanternPool.xy);
+              float lpR = uLanternPool.z;
+              float lpRing = smoothstep(lpR - 0.30, lpR - 0.16, lpD) * (1.0 - smoothstep(lpR - 0.06, lpR + 0.06, lpD));
+              float lpDisc = 1.0 - smoothstep(lpR - 0.30, lpR - 0.10, lpD);
+              float lpAlpha = clamp(max(lpRing * uLanternPoolColor.a, lpDisc * uLanternPoolMeta.x), 0.0, 0.85) * lpMask;
+              if (lpAlpha > 0.001) {
+                vec3 lpSrgb = pow(max(uLanternPoolColor.rgb, vec3(0.0)), vec3(1.0 / 2.2));
+                color.rgb = mix(color.rgb, lpSrgb, lpAlpha);
+              }
+            }
+          }
+        #endif
+      `;
     return {
       CUSTOM_FRAGMENT_DEFINITIONS: /* glsl */ `
-        #ifdef LUMEN_EVIL_TINT
+        #if defined(LUMEN_EVIL_TINT) && !defined(LUMEN_LANTERN_POOL_ONLY)
           uniform sampler2D uEvilTex;
           float fxHash21(vec2 p) {
             p = fract(p * vec2(123.34, 456.21));
@@ -879,7 +957,7 @@ export class EvilTintMaterialPlugin extends MaterialPluginBase {
         #endif
       `,
       [hook]: /* glsl */ `
-        #ifdef LUMEN_EVIL_TINT
+        #if defined(LUMEN_EVIL_TINT) && !defined(LUMEN_LANTERN_POOL_ONLY)
           {
             vec3 vFxW = vPositionW;
             // Golden Lamp sanctuary cutout (keeps all shade & burn cleanly outside every Lamp ring)
@@ -1022,6 +1100,7 @@ export class EvilTintMaterialPlugin extends MaterialPluginBase {
           }
         #endif
       `,
+      [poolHook]: poolBlock,
     };
   }
 }
@@ -2944,6 +3023,9 @@ export class FxKit {
       uShadeLamps: {
         value: Array.from({ length: 8 }, () => new Vector4(0, 0, 0, 0)),
       },
+      uLanternPool: { value: new Vector4(0, 0, 0, 0) },
+      uLanternPoolColor: { value: new Vector4(1, 0.61, 0.12, 0.38) },
+      uLanternPoolMeta: { value: new Vector4(0.18, 0, 0, 0) },
     };
 
     let row = 0;
@@ -2955,11 +3037,27 @@ export class FxKit {
       uniforms: uni,
       patch: <T extends Material>(mat: T): T => {
         if ((mat as any)._evilTintPlugin || mat.metadata?.evilTint) return mat;
-        const plugin = new EvilTintMaterialPlugin(mat, uni);
+        const plugin = new EvilTintMaterialPlugin(mat, uni, false);
         (mat as any)._evilTintPlugin = plugin;
         mat.metadata = Object.assign(mat.metadata || {}, { evilTint: true });
         (mat as any).userData = Object.assign((mat as any).userData || {}, { evilTint: true });
         return mat;
+      },
+      patchLanternPool: <T extends Material>(mat: T): T => {
+        if ((mat as any)._evilTintPlugin || mat.metadata?.evilTint) return mat;
+        const plugin = new EvilTintMaterialPlugin(mat, uni, true);
+        (mat as any)._evilTintPlugin = plugin;
+        mat.metadata = Object.assign(mat.metadata || {}, { evilTint: true });
+        (mat as any).userData = Object.assign((mat as any).userData || {}, { evilTint: true });
+        return mat;
+      },
+      setLanternPool: (wx, wy, wz, r, hex = 0xffcc60, ringAlpha = 0.38, discAlpha = 0.18) => {
+        uni.uLanternPool.value.set(wx, wz, r, wy);
+        if (r > 0) {
+          const lin = hexToLinearColor3(hex);
+          uni.uLanternPoolColor.value.set(lin.r, lin.g, lin.b, ringAlpha);
+          uni.uLanternPoolMeta.value.set(discAlpha, 0, 0, 0);
+        }
       },
       setWave: (oxW, ozRef, waveK, antiGain, phase, sweepX, sweepZ, wFig8, wEcl) => {
         uni.uWaveMeta.value.set(oxW, ozRef, waveK, antiGain);
