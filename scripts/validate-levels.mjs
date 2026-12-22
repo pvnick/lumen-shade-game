@@ -8,6 +8,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import * as esbuild from 'esbuild';
 import { startServer, launch, root } from './lib-browser.mjs';
+import { runVillage3dFloodCheck } from './village-3d-flood-check.mjs';
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lumen-levels-'));
 const outfile = path.join(tmp, 'schema.mjs');
@@ -310,6 +311,7 @@ const GREEDY_TARGETS = [
 
 execFileSync(process.execPath, [path.join(root, 'scripts/build.mjs')], { stdio: 'inherit' });
 const greedyResults = [];
+const flood3dResults = [];
 const profileDir = `/tmp/ch-prof-check-levels-${process.pid}`;
 const { srv, url } = await startServer();
 let browser;
@@ -351,6 +353,20 @@ try {
       await page.close();
     }
   }
+  if (fs.existsSync(path.join(levelsDir, 'village', 'level.json'))) {
+    try {
+      const res = await runVillage3dFloodCheck({
+        browser,
+        url,
+        negative: process.env.LUMEN_3D_FLOOD_NEGATIVE === '1',
+      });
+      flood3dResults.push({ level: 'village', ...res });
+    } catch (e) {
+      const msg = e && e.message ? e.message : String(e);
+      console.log(`[levels] 3d-flood FAIL village exception: ${msg}`);
+      flood3dResults.push({ level: 'village', pass: false, ms: 0, states: [], error: msg });
+    }
+  }
 } finally {
   if (browser) await browser.close();
   srv.close();
@@ -371,6 +387,7 @@ for (const d of folders) {
 const selfOk = selftest.every((t) => t.ok);
 const greedyOk = greedyResults.every((r) => r.pass);
 const progOk = progResults.every((r) => r.pass);
-const pass = selfOk && greedyOk && progOk && folders.length > 0 && results.every((r) => r.pass);
-console.log('LEVELS_SUMMARY ' + JSON.stringify({ pass, levels: results, greedy: greedyResults, progression: progResults, selftest: selftest.filter((t) => t.ok).length + '/' + selftest.length }));
+const floodOk = flood3dResults.every((r) => r.pass);
+const pass = selfOk && greedyOk && progOk && floodOk && folders.length > 0 && results.every((r) => r.pass);
+console.log('LEVELS_SUMMARY ' + JSON.stringify({ pass, levels: results, greedy: greedyResults, progression: progResults, flood3d: flood3dResults, selftest: selftest.filter((t) => t.ok).length + '/' + selftest.length }));
 process.exit(pass ? 0 : 1);
