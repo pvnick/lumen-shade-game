@@ -1211,11 +1211,22 @@ export function createVillageEscort(
     wy0: number,
     wz0: number,
     alpha = 0.48,
-    innerDiscAlpha = 0.18
+    innerDiscAlpha = 0.18,
+    opts?: {
+      sampleY?: (dx: number, dz: number) => number;
+      ringLift?: number;
+      discLift?: number;
+      zOffset?: number;
+      zOffsetUnits?: number;
+    }
   ): {
     mesh: Mesh;
     mat: StandardMaterial;
   } {
+    const sampleY = opts?.sampleY ?? ((dx: number, dz: number) => gAt(wx0 + dx - OX, wz0 + dz - OZ));
+    const ringLift = opts?.ringLift ?? 0.08;
+    const discLift = opts?.discLift ?? 0.076;
+    const zOffset = opts?.zOffset ?? -2;
     const segs = 48;
     const rOut = r;
     const rIn = Math.max(0.25, r - 0.24);
@@ -1230,7 +1241,7 @@ export function createVillageEscort(
         const dx = Math.cos(a) * rad;
         const dz = Math.sin(a) * rad;
         rPos[rPtr++] = dx;
-        rPos[rPtr++] = gAt(wx0 + dx - OX, wz0 + dz - OZ) + 0.08 - wy0;
+        rPos[rPtr++] = sampleY(dx, dz) + ringLift - wy0;
         rPos[rPtr++] = dz;
       }
     }
@@ -1247,7 +1258,8 @@ export function createVillageEscort(
     rvd.indices = rIdx;
     computeNormalsVD(rvd, false);
     const mat = makeEmissiveMat(name + '_mat', hex, alpha, false);
-    mat.zOffset = -2;
+    mat.zOffset = zOffset;
+    if (opts?.zOffsetUnits !== undefined) mat.zOffsetUnits = opts.zOffsetUnits;
     const mesh = vdToMesh(name, rvd, mat, scene);
     mesh.isPickable = false;
     mesh.position.y = 0;
@@ -1259,7 +1271,7 @@ export function createVillageEscort(
       const dPos = new Float32Array((1 + radRings * segs) * 3);
       let dPtr = 0;
       dPos[dPtr++] = 0;
-      dPos[dPtr++] = gAt(wx0 - OX, wz0 - OZ) + 0.076 - wy0;
+      dPos[dPtr++] = sampleY(0, 0) + discLift - wy0;
       dPos[dPtr++] = 0;
       const dIdx: number[] = [];
       for (let ri = 1; ri <= radRings; ri++) {
@@ -1269,7 +1281,7 @@ export function createVillageEscort(
           const dx = Math.cos(a) * rad;
           const dz = Math.sin(a) * rad;
           dPos[dPtr++] = dx;
-          dPos[dPtr++] = gAt(wx0 + dx - OX, wz0 + dz - OZ) + 0.076 - wy0;
+          dPos[dPtr++] = sampleY(dx, dz) + discLift - wy0;
           dPos[dPtr++] = dz;
         }
       }
@@ -1290,7 +1302,8 @@ export function createVillageEscort(
       dvd.indices = dIdx;
       computeNormalsVD(dvd, false);
       const discMat = makeEmissiveMat(name + '_disc_mat', hex, innerDiscAlpha, false);
-      discMat.zOffset = -2;
+      discMat.zOffset = zOffset;
+      if (opts?.zOffsetUnits !== undefined) discMat.zOffsetUnits = opts.zOffsetUnits;
       const disc = vdToMesh(name + '_disc', dvd, discMat, scene);
       disc.isPickable = false;
       disc.position.y = 0;
@@ -2513,7 +2526,28 @@ export function createVillageEscort(
   const shrineGrp = new TransformNode('ShrineTerraceGrp', scene);
   shrineGrp.position.set(shrineWx, shrineWy, shrineWz);
   shrineGrp.parent = group;
-  const shrineHalo = makeGroundHalo('ShrineSanctuaryHalo', SHRINE_SAFE_R, 0xffd268, shrineGrp, 0.44);
+  const shrineHalo = makeTerrainGroundHalo(
+    'ShrineSanctuaryHalo',
+    SHRINE_SAFE_R,
+    0xffd268,
+    shrineGrp,
+    shrineWx,
+    shrineWy,
+    shrineWz,
+    0.44,
+    0.18,
+    {
+      sampleY: (dx, dz) => {
+        const insideFloor = Math.abs(dx) <= 7.05 && Math.abs(dz) <= 5.85;
+        const gy = gAt(SHRINE_POS[0] + dx, SHRINE_POS[1] + dz);
+        return insideFloor ? Math.max(gy + 0.082, shrineWy + 0.088) : gy + 0.082;
+      },
+      ringLift: 0.006,
+      discLift: 0.002,
+      zOffset: -6,
+      zOffsetUnits: -4,
+    }
+  );
 
   // Warm sanctuary materials (reusing K.M PBR + emissive glass)
   const shrineWallMat = K.M(0xeadcc2, {
@@ -2846,12 +2880,12 @@ export function createVillageEscort(
   const sPierColD = 0.86; // matches ShrineDoorJamb depth (0.86 > wall 0.65) without narrowing the 6.4 m opening
   K.colBox(shrineWx - 5.0, shrineColY0, shrineWz - 5.35, 3.6, sWallH, sPierColD, 0, {
     occlude: false,
-    noCam: true,
+    noCam: false,
     surface: 'stone',
   });
   K.colBox(shrineWx + 5.0, shrineColY0, shrineWz - 5.35, 3.6, sWallH, sPierColD, 0, {
     occlude: false,
-    noCam: true,
+    noCam: false,
     surface: 'stone',
   });
 
@@ -3878,6 +3912,16 @@ export function createVillageEscort(
   trShadeSheet.position.set(OX + trCx, trWy + 0.05, OZ + trCz);
   trShadeSheet.parent = group;
 
+  const TRENCH_LAMP_POS: Vec2Tuple = [27.8, -8.5];
+  const TRENCH_LAMP_R = 6.8;
+  const trenchLamp = makeLampEntry(
+    'Trench Gate',
+    OX + TRENCH_LAMP_POS[0],
+    gAt(TRENCH_LAMP_POS[0], TRENCH_LAMP_POS[1]),
+    OZ + TRENCH_LAMP_POS[1],
+    0
+  );
+
   function syncCartAndTrench(): void {
     const pose = cartPoseAt(cartProgress);
     const wx = OX + pose.x;
@@ -3909,9 +3953,16 @@ export function createVillageEscort(
 
       if (!trenchShutterOpen && cartProgress >= cartSensorProgress - 0.24) {
         trenchShutterOpen = true;
+        lampsDirty = true;
         if (K.sfx) K.sfx('open');
         emitSparkBurst(OX + TRENCH_SENSOR_POS[0], trWy + 3.2, OZ + TRENCH_SENSOR_POS[1], 22);
       }
+    }
+
+    const nextTrenchLampR = trenchShutterOpen ? TRENCH_LAMP_R : 0;
+    if (trenchLamp.r !== nextTrenchLampR) {
+      trenchLamp.r = nextTrenchLampR;
+      lampsDirty = true;
     }
 
     if (w.sw) w.sw[0] = trenchShutterOpen ? 1 : 0;
@@ -4105,20 +4156,37 @@ export function createVillageEscort(
   };
   K.ramps.push(bridgeRamp);
 
-  // Flat top-apron collider covering the level +6.0 deck from s = brSlopeLen across the NE quay when solid
-  const seamS0 = brSlopeLen - 0.1;
+  // Flat top-apron collider covering the level +6.0 deck from s = brSlopeLen - 0.6 across the NE quay when solid
+  const seamS0 = brSlopeLen - 0.6;
   const seamS1 = brFlatEndS;
   const seamC = (seamS0 + seamS1) * 0.5;
   const bridgeTopSeamCol = K.colBox(
     OX + brRampStartX + brUx * seamC,
     -1e4,
     OZ + brRampStartZ + brUz * seamC,
-    BRIDGE_WIDTH,
+    BRIDGE_WIDTH + 0.3,
     0.5,
     seamS1 - seamS0,
     brYaw,
     { occlude: false, noCam: true, surface: 'stone' }
   );
+
+  // Dynamic lateral side-rail colliders along both edges of the bridge span (SW & NE mouths stay open)
+  const railSpanLen = brFlatEndS + 0.3;
+  const railMidS = (-0.3 + brFlatEndS) * 0.5;
+  const bridgeSideRailCols: BoxCollider[] = [];
+  for (const side of [-1, 1]) {
+    const latOff = side * (BRIDGE_WIDTH * 0.5 + 0.18);
+    const railCx = OX + brRampStartX + brUx * railMidS + brUz * latOff;
+    const railCz = OZ + brRampStartZ + brUz * railMidS - brUx * latOff;
+    bridgeSideRailCols.push(
+      K.colBox(railCx, -1e4, railCz, 0.36, 0.5, railSpanLen, brYaw, {
+        occlude: false,
+        noCam: true,
+        surface: 'stone',
+      })
+    );
+  }
 
   function syncBridgeState(playCue: boolean): void {
     if (beaconLit && prism2Idx === 1 && !bridgeLocked) {
@@ -4138,6 +4206,10 @@ export function createVillageEscort(
       bridgeRamp.by = BRIDGE_DECK_Y1;
       bridgeTopSeamCol.y0 = BRIDGE_DECK_Y1 - 0.45;
       bridgeTopSeamCol.y1 = BRIDGE_DECK_Y1 + 0.02;
+      for (let i = 0; i < bridgeSideRailCols.length; i++) {
+        bridgeSideRailCols[i].y0 = BRIDGE_DECK_Y0 - 0.5;
+        bridgeSideRailCols[i].y1 = BRIDGE_DECK_Y1 + 1.8;
+      }
       bridgeMat.alpha = 0.94;
       bridgeMat.disableDepthWrite = false;
       bridgeMat.emissiveColor.set(1.48, 1.18, 0.42);
@@ -4154,6 +4226,10 @@ export function createVillageEscort(
       bridgeRamp.by = -1e4 + brDy;
       bridgeTopSeamCol.y0 = -1e4;
       bridgeTopSeamCol.y1 = -1e4 + 0.5;
+      for (let i = 0; i < bridgeSideRailCols.length; i++) {
+        bridgeSideRailCols[i].y0 = -1e4;
+        bridgeSideRailCols[i].y1 = -1e4 + 0.5;
+      }
       bridgeMat.alpha = 0.13;
       bridgeMat.disableDepthWrite = true;
       bridgeMat.emissiveColor.set(0.48, 0.68, 0.86);
@@ -4200,8 +4276,16 @@ export function createVillageEscort(
     }
     const colBot = minG - 3.0;
     const colTop = Math.max(
-      maxG + 4.2,
-      pw.id === 'CLIFF_R3' ? 9.0 : pw.id === 'CLIFF_R6' ? 12.0 : -Infinity
+      maxG + 8.5,
+      pw.id === 'CLIFF_R3'
+        ? 14.0
+        : pw.id === 'CLIFF_R6'
+          ? 17.0
+          : pw.id === 'SHRINE_GATE_SHUTTER'
+            ? 17.5
+            : pw.id === 'SOUTH_LEDGE_SHUTTER'
+              ? 14.0
+              : -Infinity
     );
 
     if (pw.kind === 'permanent') {
@@ -4267,7 +4351,7 @@ export function createVillageEscort(
 
       K.colBox(OX + cx, colBot, OZ + cz, pw.thickness, colTop - colBot, meshLen, yaw, {
         occlude: false,
-        noCam: true,
+        noCam: false,
         surface: 'stone',
       });
     } else {
@@ -4286,7 +4370,7 @@ export function createVillageEscort(
         pier.receiveShadows = true;
         pier.parent = group;
         K.addShadowCaster(pier, false);
-        K.colBox(OX + px, pBot, OZ + pz, 0.78, pH, 0.78, yaw, { occlude: false, noCam: true, surface: 'stone' });
+        K.colBox(OX + px, pBot, OZ + pz, 0.78, colTop - pBot, 0.78, yaw, { occlude: false, noCam: true, surface: 'stone' });
       }
 
       const lintel = vdToMesh(`ProgLintel_${pw.id}`, boxGeo(pw.thickness + 0.35, 0.45, spanLen + 1.0), stoneMat, scene);
@@ -4354,6 +4438,7 @@ export function createVillageEscort(
   const scYaw = -Math.atan2(scDz, scDx);
 
   // Grounded stone portal for permanently sealed R7 gate: deep piers, heavy overhead lintel, threshold sill & flanking wing walls
+  const scColTop = Math.max(scWy, 9.0) + 8.5;
   const scUx = scDx / scSpanW;
   const scUz = scDz / scSpanW;
   for (const [tag, px, pz, dir] of [
@@ -4370,7 +4455,7 @@ export function createVillageEscort(
     pier.receiveShadows = true;
     pier.parent = group;
     K.addShadowCaster(pier, false);
-    K.colBox(OX + px, pBot, OZ + pz, 0.82, pH, 0.82, scYaw, { occlude: false, noCam: true, surface: 'stone' });
+    K.colBox(OX + px, pBot, OZ + pz, 0.82, scColTop - pBot, 0.82, scYaw, { occlude: false, noCam: false, surface: 'stone' });
 
     // Flanking stone wing wall (2.4 m wide, sunk -3.0 m deep into the slope; east wing runs N-S behind pier, west of RD14)
     const isEast = tag === 'E';
@@ -4389,9 +4474,9 @@ export function createVillageEscort(
     wing.receiveShadows = true;
     wing.parent = group;
     K.addShadowCaster(wing, false);
-    K.colBox(OX + wingCx, wingBot, OZ + wingCz, wingW, wingH, wingD, wingYaw, {
+    K.colBox(OX + wingCx, wingBot, OZ + wingCz, wingW, scColTop - wingBot, wingD, wingYaw, {
       occlude: false,
-      noCam: true,
+      noCam: false,
       surface: 'stone',
     });
 
@@ -4427,7 +4512,7 @@ export function createVillageEscort(
   scGateMesh.parent = group;
   K.addShadowCaster(scGateMesh, false);
 
-  K.colBox(OX + scCx, scWy - 0.5, OZ + scCz, scSpanW + 0.4, 4.2, 0.7, scYaw, {
+  K.colBox(OX + scCx, scWy - 0.5, OZ + scCz, scSpanW + 0.4, scColTop - (scWy - 0.5), 0.7, scYaw, {
     occlude: false,
     noCam: false,
     surface: 'wood',
@@ -4612,6 +4697,9 @@ export function createVillageEscort(
 
     // 2. Lit Reclamation Beacon (9.0 m halo)
     if (beaconLit && Math.hypot(lx - BEACON_POS[0], lz - BEACON_POS[1]) <= BEACON_SAFE_R) return true;
+
+    // 2b. Lit Trench Gate sensor sanctuary (6.8 m halo once Trench Shutter opens)
+    if (trenchShutterOpen && Math.hypot(lx - TRENCH_LAMP_POS[0], lz - TRENCH_LAMP_POS[1]) <= TRENCH_LAMP_R) return true;
 
     // 3. Static Light Posts (LP1..LP7, 4.6 m safe radius)
     for (let i = 0; i < LIGHT_POSTS.length; i++) {
@@ -5121,7 +5209,7 @@ export function createVillageEscort(
     }
 
     // 3. Beat 2 — Shade-Cart & Trench Shadow Shutter
-    const cartSpeed = 0.32;
+    const cartSpeed = 0.22;
     const cartClosedStop = 0.29; // cart leading edge stays ~0.29 m south of closed TrenchShutterBlade (z = -6.25)
     if (Math.abs(cartTargetProgress - cartProgress) > 0.002) {
       const dir = Math.sign(cartTargetProgress - cartProgress);
@@ -5542,6 +5630,8 @@ export function createVillageEscort(
     cartTargetProgress = 0;
     trenchShutterOpen = false;
     trenchShutterFrac = 0;
+    trenchLamp.r = 0;
+    lampsDirty = true;
     syncCartAndTrench();
 
     // Beat 3 reset
@@ -5840,6 +5930,7 @@ export function createVillageEscort(
         trenchShutterOpen = true;
         trenchShutterFrac = 1;
         syncCartAndTrench();
+        syncDynamicLamps();
         return true;
       case 'shortcut_shutter':
         return false;
