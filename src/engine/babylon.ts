@@ -198,7 +198,7 @@ export function createBabylonContext(canvas: HTMLCanvasElement, initialQuality: 
   const camera = new UniversalCamera('mainCam', new Vector3(0, 5, -7), scene);
   camera.fov = (60 * Math.PI) / 180;
   camera.minZ = 0.35;
-  camera.maxZ = 700;
+  camera.maxZ = 560;
   camera.setTarget(new Vector3(0, 1, 0));
   scene.activeCamera = camera;
 

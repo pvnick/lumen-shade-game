@@ -137,6 +137,11 @@ interface LightPostSpec {
   readonly count: number;
 }
 
+interface DarkenedSpot {
+  lx: number;
+  lz: number;
+}
+
 interface LivingCreatureSpec {
   readonly id: string;
   readonly name: string;
@@ -227,9 +232,8 @@ const PROGRESSION_WALLS: readonly ProgressionWall[] = [
 ];
 
 const HUSH_POST_POS: Vec2Tuple = [-36.0, -34.0];
-const HUSH_MEMORIAL_ENTER_R = 5.8;
-const HUSH_MEMORIAL_EXIT_R = 6.2;
-const HUSH_MEMORIAL_BUBBLE_TEXT = 'They are darkened. There is nothing you can do for them now.';
+const DARKENED_NEAR_ENTER_R = 5.8;
+const DARKENED_NEAR_EXIT_R = 6.2;
 const SHRINE_POS: Vec2Tuple = [-14.0, 36.0];
 const GREAT_TREE_POS: Vec2Tuple = [-36.0, 41.0];
 const FOOD_BOWLS: readonly Vec2Tuple[] = [
@@ -486,6 +490,33 @@ const ROAD_PLAZAS: readonly { name: string; lift: number; poly: readonly Vec2Tup
     ],
   },
 ];
+
+const PAVING_LAYER_MAP: Readonly<Record<string, 0 | 1 | 2>> = {
+  RD16_SHRINE_WEST_AMBULATORY: 0,
+  RD02_WEST_ARM: 0,
+  RD10_TRENCH_TO_R4: 0,
+  RD04_BOWL_ENTRY: 0,
+  RD15_R4TOP_TO_BELL: 0,
+  R2: 0,
+  RD01_SPAWN_ENTRY: 0,
+  RD03_EAST_ARM: 0,
+  RD14_QUAY_LINK: 0,
+  SunkenBowlFloorSlab: 0,
+  RD13W_QUAY_TO_DIVIDER: 1,
+  R4: 1,
+  Street_Plaza_LanternCourt: 1,
+  RD05_BOWL_TO_R2: 1,
+  RD12_R3TOP_TO_R5: 1,
+  R1: 1,
+  RD08_RIM_TO_BRIDGE_SW: 1,
+  RD09_TRENCH_TO_MID_WEST: 1,
+  RD13_UPPER_BELL_COURT: 1,
+  Street_HushPullOff: 1,
+  RD11_R4_TO_LP4: 2,
+  R5: 2,
+  Street_Plaza_ShrineForecourt: 2,
+};
+const PAVING_LAYER_UNITS: readonly [number, number, number] = [-4, -8, -12];
 
 const RAVINE_POLY: readonly Vec2Tuple[] = [
   [-19.0, -10.0],
@@ -1037,10 +1068,31 @@ export function createVillageEscort(
   const darkStoneMat = K.M(0x4b4e58, { roughness: 0.88, metalness: 0.08 });
   const cobbleMat = K.M(0x8d887e, { roughness: 0.92, metalness: 0.02 });
   cobbleMat.zOffset = -1;
+  cobbleMat.zOffsetUnits = -4;
   const courtyardFlagMat = K.M(0x9a9386, { roughness: 0.9, metalness: 0.03 });
   courtyardFlagMat.zOffset = -1;
+  courtyardFlagMat.zOffsetUnits = -4;
   const rampStoneMat = K.M(0xa89f90, { roughness: 0.88, metalness: 0.03 });
   rampStoneMat.zOffset = -1;
+  rampStoneMat.zOffsetUnits = -4;
+  const pavingLayerMats = new Map<object, Map<number, any>>();
+  const pavingMatForLayer = (baseMat: any, key: string): any => {
+    const layer = PAVING_LAYER_MAP[key] ?? 0;
+    if (layer === 0) return baseMat;
+    let byLayer = pavingLayerMats.get(baseMat);
+    if (!byLayer) {
+      byLayer = new Map<number, any>();
+      pavingLayerMats.set(baseMat, byLayer);
+    }
+    let m = byLayer.get(layer);
+    if (!m) {
+      m = baseMat.clone(`${baseMat.name || 'Paving'}_L${layer}`);
+      m.zOffset = baseMat.zOffset;
+      m.zOffsetUnits = PAVING_LAYER_UNITS[layer];
+      byLayer.set(layer, m);
+    }
+    return m;
+  };
   const bronzeMat = K.M(0x9e8048, { roughness: 0.42, metalness: 0.66 });
   const cradleBrassMat = K.M(0xc49a45, {
     roughness: 0.34,
@@ -2105,10 +2157,10 @@ export function createVillageEscort(
 
   // 1. Contour-locked cobblestone / flagstone road network, plazas & Hush Post pull-off pad
   for (const road of ROAD_NETWORK) {
-    buildPavedStrip('Street_' + road.id, road.pts, road.width / 2, cobbleMat, undefined, road.terrace);
+    buildPavedStrip('Street_' + road.id, road.pts, road.width / 2, pavingMatForLayer(cobbleMat, road.id), undefined, road.terrace);
   }
   for (const plaza of ROAD_PLAZAS) {
-    buildPavedPoly(plaza.name, plaza.poly, plaza.lift, cobbleMat);
+    buildPavedPoly(plaza.name, plaza.poly, plaza.lift, pavingMatForLayer(cobbleMat, plaza.name));
   }
 
   // 2. Paved Sunken Beacon Courtyard bowl floor slab + low stone rim parapet wall
@@ -2135,7 +2187,7 @@ export function createVillageEscort(
     bowlFloorVD.normals = fNrm;
     bowlFloorVD.uvs = fUv;
     bowlFloorVD.indices = fIdx;
-    const bowlFloorMesh = vdToMesh('SunkenBowlFloorSlab', bowlFloorVD, courtyardFlagMat, scene);
+    const bowlFloorMesh = vdToMesh('SunkenBowlFloorSlab', bowlFloorVD, pavingMatForLayer(courtyardFlagMat, 'SunkenBowlFloorSlab'), scene);
     bowlFloorMesh.receiveShadows = true;
     bowlFloorMesh.isPickable = false;
     bowlFloorMesh.parent = group;
@@ -2197,7 +2249,7 @@ export function createVillageEscort(
 
   // 3. All paved wide ramps (R1, R2, R4, R5) with low stone curbs along both sides
   for (const r of VILLAGE_RAMPS) {
-    buildPavedStrip(`RampPaving_${r.id}`, [r.low, r.high], r.width * 0.5, rampStoneMat, stoneMat);
+    buildPavedStrip(`RampPaving_${r.id}`, [r.low, r.high], r.width * 0.5, pavingMatForLayer(rampStoneMat, r.id), stoneMat);
   }
 
   // 4. Stepped cut-stone quarry rock walls lining RAVINE_POLY (replaces stretched vertical grass cliffs)
@@ -2394,6 +2446,10 @@ export function createVillageEscort(
     { dx: -0.4, dz: -1.5, yaw: 1.45, side: 1, roll: 1.46 },
     { dx: 0.9, dz: 0.9, yaw: -2.05, side: -1, roll: 1.54 },
   ];
+  const hushDarkenedSpots: readonly DarkenedSpot[] = hushCreatureLayouts.map((lay) => ({
+    lx: HUSH_POST_POS[0] + lay.dx,
+    lz: HUSH_POST_POS[1] + lay.dz,
+  }));
   for (let i = 0; i < hushCreatureLayouts.length; i++) {
     const lay = hushCreatureLayouts[i];
     const { dx, dz } = lay;
@@ -2482,6 +2538,7 @@ export function createVillageEscort(
   K.evilTint?.patchLanternPool?.(shrineTrimMat);
   const shrineRoofMat = K.M(0x6b4532, { roughness: 0.84, metalness: 0.04 });
   const shrineWindowMat = makeEmissiveMat('ShrineWindowGlowMat', 0xffdb84);
+  shrineWindowMat.zOffsetUnits = -2;
   const shrineLanternGlowMat = makeEmissiveMat('ShrineInteriorLanternMat', 0xffe08a);
 
   // Grounded sub-plinth (sunk -3.0 m below shrineWy so zero corners ever float on terrace slopes) + raised floor slab (14.0 x 11.6 x 0.35 m, top at +0.08 m)
@@ -2597,7 +2654,7 @@ export function createVillageEscort(
   for (const side of [-1, 1]) {
     for (let wi = 0; wi < 3; wi++) {
       const wz = -3.0 + wi * 3.0;
-      const pane = vdToMesh(`ShrineSideWin_${side}_${wi}`, boxGeo(0.74, 2.45, 1.65), shrineWindowMat, scene);
+      const pane = vdToMesh(`ShrineSideWin_${side}_${wi}`, boxGeo(0.84, 2.45, 1.65), shrineWindowMat, scene);
       pane.position.set(side * 6.55, 2.65, wz);
       pane.parent = shrineGrp;
 
@@ -2609,7 +2666,7 @@ export function createVillageEscort(
       head.position.set(side * 6.55, 3.92, wz);
       head.parent = shrineGrp;
 
-      const mullion = vdToMesh(`ShrineSideWinMul_${side}_${wi}`, boxGeo(0.82, 2.48, 0.12), woodMat, scene);
+      const mullion = vdToMesh(`ShrineSideWinMul_${side}_${wi}`, boxGeo(0.92, 2.48, 0.12), woodMat, scene);
       mullion.position.set(side * 6.55, 2.65, wz);
       mullion.parent = shrineGrp;
     }
@@ -2621,7 +2678,7 @@ export function createVillageEscort(
   ];
   for (let wi = 0; wi < northWinSpecs.length; wi++) {
     const [wx, wy, ww, wh] = northWinSpecs[wi];
-    const pane = vdToMesh(`ShrineNorthWin_${wi}`, boxGeo(ww, wh, 0.74), shrineWindowMat, scene);
+    const pane = vdToMesh(`ShrineNorthWin_${wi}`, boxGeo(ww, wh, 0.84), shrineWindowMat, scene);
     pane.position.set(wx, wy, 5.35);
     pane.parent = shrineGrp;
 
@@ -2633,7 +2690,7 @@ export function createVillageEscort(
     head.position.set(wx, wy + wh * 0.5 + 0.06, 5.35);
     head.parent = shrineGrp;
 
-    const mullion = vdToMesh(`ShrineNorthWinMul_${wi}`, boxGeo(0.12, wh + 0.04, 0.82), woodMat, scene);
+    const mullion = vdToMesh(`ShrineNorthWinMul_${wi}`, boxGeo(0.12, wh + 0.04, 0.92), woodMat, scene);
     mullion.position.set(wx, wy, 5.35);
     mullion.parent = shrineGrp;
   }
@@ -4435,7 +4492,7 @@ export function createVillageEscort(
       if (playCue) {
         scSensorFlareT = 1.6;
         if (K.sfx) K.sfx('open');
-        const msg = 'Shrine Gate open! The way up R5 to the Light Shrine is clear, and the south ledge shortcut is open.';
+        const msg = 'The Shrine Gate is open — the ramp up to the Light Shrine is clear, and the south ledge shortcut is open.';
         if (K.showToast) K.showToast(msg, 4.5);
         emitSparkBurst(relayWx, relayWy, relayWz, 32);
       }
@@ -4973,7 +5030,8 @@ export function createVillageEscort(
   let prevLanWx = lantern.wx;
   let prevLanWz = lantern.wz;
   let prevCarried = false;
-  let hushMemorialNear = false;
+  let darkenedNearCount = 0;
+  let darkenedNearAt: Vec2Tuple = [HUSH_POST_POS[0], HUSH_POST_POS[1]];
 
   function tick(
     dt: number,
@@ -5162,19 +5220,43 @@ export function createVillageEscort(
     syncBeat4Shutters(false);
     scSensorGem.rotation.y = animT * (shrineGateOpen ? 2.2 : 0.6);
 
-    // 6. Shrine Halo, Smoke Puffs & Hush Post Memorial proximity (hysteresis 5.8 m enter / 6.2 m leave)
+    // 6. Shrine Halo, Smoke Puffs & Darkened Creature proximity (hysteresis 5.8 m enter / 6.2 m leave)
     shrineHalo.mat.alpha = 0.38 + 0.1 * Math.sin(animT * 2.4);
     updateSmokePuffs(dt);
-    const distToHush = Math.hypot(p.x - (OX + HUSH_POST_POS[0]), p.z - (OZ + HUSH_POST_POS[1]));
-    if (!hushMemorialNear && distToHush <= HUSH_MEMORIAL_ENTER_R) hushMemorialNear = true;
-    else if (hushMemorialNear && distToHush > HUSH_MEMORIAL_EXIT_R) hushMemorialNear = false;
+    const pLx = p.x - OX;
+    const pLz = p.z - OZ;
+    const nearR = darkenedNearCount > 0 ? DARKENED_NEAR_EXIT_R : DARKENED_NEAR_ENTER_R;
+    let nearCount = 0;
+    let sumLx = 0;
+    let sumLz = 0;
+    const totalDarkenedSources = hushDarkenedSpots.length + creatures.length;
+    for (let i = 0; i < totalDarkenedSources; i++) {
+      let lx: number;
+      let lz: number;
+      if (i < hushDarkenedSpots.length) {
+        lx = hushDarkenedSpots[i].lx;
+        lz = hushDarkenedSpots[i].lz;
+      } else {
+        const c = creatures[i - hushDarkenedSpots.length];
+        if (c.state !== 'darkened') continue;
+        lx = c.wx - OX;
+        lz = c.wz - OZ;
+      }
+      if (Math.hypot(pLx - lx, pLz - lz) <= nearR) {
+        nearCount++;
+        sumLx += lx;
+        sumLz += lz;
+      }
+    }
+    darkenedNearCount = nearCount;
+    if (nearCount > 0) {
+      darkenedNearAt = [sumLx / nearCount, sumLz / nearCount];
+    }
     if (shrineGateOpen && K.prompts?.state?.id === 'village_beat4_hint') {
       K.prompts.dismiss();
     }
 
     // 7. 13 Living Creatures AI + Strict Light Canon + Diagonal Bridge Funnel
-    const pLx = p.x - OX;
-    const pLz = p.z - OZ;
     const playerNearShrine = Math.hypot(pLx - SHRINE_POS[0], pLz - SHRINE_POS[1]) <= 11.5;
 
     // Project player onto diagonal bridge axis for funneling
@@ -5441,7 +5523,8 @@ export function createVillageEscort(
     prevLanWx = hookWx;
     prevLanWz = hookWz;
     prevCarried = false;
-    hushMemorialNear = false;
+    darkenedNearCount = 0;
+    darkenedNearAt = [HUSH_POST_POS[0], HUSH_POST_POS[1]];
 
     // Beat 1 reset
     prism1Idx = 0;
@@ -5533,12 +5616,16 @@ export function createVillageEscort(
   }
 
   function getWorldBubble(): EscortWorldBubble | null {
-    if (!hushMemorialNear) return null;
+    if (darkenedNearCount === 0) return null;
+    const text =
+      darkenedNearCount === 1
+        ? 'It is darkened. There is nothing you can do for it now.'
+        : 'They are darkened. There is nothing you can do for them now.';
     return {
-      id: 'hush_post_memorial',
-      text: HUSH_MEMORIAL_BUBBLE_TEXT,
-      at: HUSH_POST_POS,
-      yOff: 2.85,
+      id: 'darkened_proximity',
+      text,
+      at: darkenedNearAt,
+      yOff: 1.6,
       tone: 'info',
     };
   }
@@ -5563,24 +5650,24 @@ export function createVillageEscort(
       if (lx < 0) {
         return beaconLit
           ? 'Reclamation Beacon lit! Bounce its beam through Prism 2 to lock the Light-Solid Bridge.'
-          : `Beat 1: Park the lantern in the courtyard brazier ${useInline}, climb R2 to the rim, and aim Prism 1 at the Beacon.`;
+          : `Park the lantern in the courtyard brazier ${useInline}, climb the ramp to the rim, and aim Prism 1 at the Beacon.`;
       }
       return trenchShutterOpen
         ? 'Trench Shutter open — gather the companions ahead and head for Upper Bell Court.'
-        : `Beat 2: Dock the lantern in the Shade-Cart cradle ${useInline} and push it up the rail to trip the shutter.`;
+        : `Dock the lantern in the Shade-Cart cradle ${useInline} and push it up the rail to trip the shutter.`;
     }
     if (lz < 26) {
       if (shrineGateOpen) {
-        return 'Shrine Gate open! Gather all 13 companions (use the south ledge shortcut) and march up R5 to the Light Shrine.';
+        return 'The Shrine Gate is open! Gather all 13 companions (use the south ledge shortcut) and take the ramp up to the Light Shrine.';
       }
       if (bridgeLocked || bridgeSolid) {
-        return `Beat 4: Aim Prism 3 ${useInline} at the relay sensor in the divider wall to open the Shrine Gate on R5 and the south ledge shortcut.`;
+        return `Aim Prism 3 ${useInline} at the relay sensor in the divider wall to open the Shrine Gate and the south ledge shortcut.`;
       }
       if (lx >= 0 && !trenchShutterOpen) {
-        return `Beat 2: Dock the lantern in the Shade-Cart cradle ${useInline} and push it up the rail to trip the shutter.`;
+        return `Dock the lantern in the Shade-Cart cradle ${useInline} and push it up the rail to trip the shutter.`;
       }
       if (!beaconLit) {
-        return `Beat 1: Park the lantern in the courtyard brazier ${useInline}, climb R2 to the rim, and aim Prism 1 at the Beacon.`;
+        return `Park the lantern in the courtyard brazier ${useInline}, climb the ramp to the rim, and aim Prism 1 at the Beacon.`;
       }
       return 'Reclamation Beacon lit! Bounce its beam through Prism 2 to lock the Light-Solid Bridge.';
     }
@@ -5825,7 +5912,21 @@ export function createVillageEscort(
   const mergedPavingMat = K.M(0xffffff, { roughness: 0.9, metalness: 0.03 });
   mergedPavingMat.name = 'VillagePaving';
   mergedPavingMat.zOffset = -1;
+  mergedPavingMat.zOffsetUnits = -4;
   K.evilTint?.patchLanternPool?.(mergedPavingMat);
+  const mergedPavingByUnits = new Map<number, any>([[-4, mergedPavingMat]]);
+  const getMergedPavingMat = (units: number): any => {
+    let pm = mergedPavingByUnits.get(units);
+    if (!pm) {
+      pm = K.M(0xffffff, { roughness: 0.9, metalness: 0.03 });
+      pm.name = `VillagePaving_u${units}`;
+      pm.zOffset = -1;
+      pm.zOffsetUnits = units;
+      K.evilTint?.patchLanternPool?.(pm);
+      mergedPavingByUnits.set(units, pm);
+    }
+    return pm;
+  };
 
   const bakeUniformVertexColor = (m: Mesh, col: Color3): void => {
     const nVerts = m.getTotalVertices();
@@ -5876,7 +5977,7 @@ export function createVillageEscort(
     let mat = rawMat;
     if (isMergeableMattePBR(rawMat)) {
       bakeUniformVertexColor(m, rawMat.albedoColor);
-      mat = rawMat.zOffset === -1 ? mergedPavingMat : mergedMatteMat;
+      mat = rawMat.zOffset === -1 ? getMergedPavingMat(rawMat.zOffsetUnits ?? -4) : mergedMatteMat;
       m.material = mat;
     }
 

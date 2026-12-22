@@ -2312,8 +2312,8 @@
       },
       "prompt": {
         "title": "Victory Loop & Shrine Ascent",
-        "body": "Aim Prism 3 at the relay sensor in the divider wall to open the Shrine Gate on R5 and the south ledge shortcut, gather all thirteen companions, and lead them up R5 to the Light Shrine beneath the Great Tree.",
-        "short": "Aim Prism 3 at the relay sensor in the divider wall to open the Shrine Gate on R5 and the south ledge shortcut, gather all thirteen companions, and lead them up R5 to the Light Shrine beneath the Great Tree.",
+        "body": "Aim Prism 3 at the relay sensor in the divider wall to open the Shrine Gate and the south ledge shortcut, gather all thirteen companions, and lead them up the ramp to the Light Shrine beneath the Great Tree.",
+        "short": "Aim Prism 3 at the relay sensor in the divider wall to open the Shrine Gate and the south ledge shortcut, gather all thirteen companions, and lead them up the ramp to the Light Shrine beneath the Great Tree.",
         "at": [
           28,
           23
