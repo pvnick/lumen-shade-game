@@ -191,13 +191,15 @@ const TRENCH_SENSOR_POS: Vec2Tuple = [28.0, -6.0];
 const RAVINE_SOCKET_POS: Vec2Tuple = [-16.0, -2.0];
 const PRISM2_POS: Vec2Tuple = [-21.0, 6.0];
 const BRIDGE_START: Vec2Tuple = [-13.0, 1.0];
-const BRIDGE_END: Vec2Tuple = [1.0, 11.0];
+const BRIDGE_END: Vec2Tuple = [-6.0, 13.0];
 const BRIDGE_WIDTH = 4.5;
 const BRIDGE_DECK_Y0 = 3.0;
 const BRIDGE_DECK_Y1 = 6.0;
-const BRIDGE_RECEPTOR_POS: Vec2Tuple = [-14.2, 3.2];
-// NE stone bridge-head quay on +6.0 connecting bridge exit between B26 and B23 to Upper Bell-Court
-const BRIDGE_NE_QUAY: readonly [number, number, number, number] = [-9.0, 10.0, 0.0, 19.6];
+const BRIDGE_RECEPTOR_POS: Vec2Tuple = [-15.94, 2.71];
+// NE stone bridge-head quay on +6.0 at the bridge end, connecting to +6 West (RD14 at x = -6)
+const BRIDGE_NE_QUAY: readonly [number, number, number, number] = [-9.0, 10.0, -3.5, 19.6];
+// SW bank staging point NW of ravine cliff end e7k0 (s = -1.55, lat = +3.15): clear straight lines from the SW approach and onto the deck
+const BRIDGE_SW_STAGE: Vec2Tuple = [-16.5, 1.25];
 
 const PRISM3_POS: Vec2Tuple = [28.0, 23.0];
 const RELAY_SENSOR_POS: Vec2Tuple = [7.5, 21.16];
@@ -274,7 +276,6 @@ const VILLAGE_RAMPS: readonly { id: string; low: Vec2Tuple; high: Vec2Tuple; wid
   { id: 'R2', low: [-29.0, 3.0], high: [-23.0, 8.0], width: 5.5 },
   { id: 'R4', low: [36.0, 2.0], high: [34.0, 13.0], width: 6.0 },
   { id: 'R5', low: [-28.0, 25.0], high: [-23.0, 33.0], width: 6.5 },
-  { id: 'R7', low: [-20.0, 11.0], high: [-12.0, 23.0], width: 6.0 },
 ];
 
 // Contour-locked road network (engine local XZ) from level2_hushed_village_parametric_spec.json road_network.roads
@@ -331,13 +332,14 @@ const ROAD_NETWORK: readonly { id: string; width: number; pts: readonly Vec2Tupl
     ],
   },
   { id: 'RD05_BOWL_TO_R2', width: 5.5, terrace: 1.5, pts: [[-36.0, -3.0], [-33.0, -0.5], [-29.0, 3.0]] },
-  { id: 'RD07_RIM_R2_TO_R7', width: 5.5, terrace: 3, pts: [[-23.0, 8.0], [-21.5, 9.5], [-20.0, 11.0]] },
   {
     id: 'RD08_RIM_TO_BRIDGE_SW',
     width: 5.5,
     terrace: 3,
     pts: [
-      [-21.5, 9.5],
+      [-23.0, 8.0],
+      [-21.8, 8.6],
+      [-21.0, 7.4],
       [-20.6, 5.6],
       [-19.6, 3.0],
       [-19.2, 0.0],
@@ -412,7 +414,7 @@ const ROAD_NETWORK: readonly { id: string; width: number; pts: readonly Vec2Tupl
       [30.0, 27.0],
     ],
   },
-  { id: 'RD14_QUAY_LINK', width: 4.0, terrace: 6, pts: [[-3.8, 18.3], [-3.8, 22.3]] },
+  { id: 'RD14_QUAY_LINK', width: 4.0, terrace: 6, pts: [[-6.0, 13.0], [-6.0, 22.5]] },
   {
     id: 'RD15_R4TOP_TO_BELL',
     width: 6.0,
@@ -559,7 +561,7 @@ const RAMP_KEEP_CLEARS: readonly { ax: number; az: number; bx: number; bz: numbe
   { ax: 26, az: -22, bx: 29, bz: 1, hw: 6.0 },
 ];
 
-// All 32 buildings from level2_hushed_village_parametric_spec.json (B02..B06 staggered for organic street rhythm; B23 exact for 0.67 m Prism 3 beam clearance)
+// All 31 buildings from level2_hushed_village_parametric_spec.json (B02..B06 staggered for organic street rhythm; B23 exact for 0.67 m Prism 3 beam clearance)
 const BUILDING_SPECS: readonly BuildingSpec[] = [
   { id: 'B01', archetype: 'gatehouse', height: 9, baseElev: 0, angleDeg: -10, centroid: [51, -36], plasterHex: 0xbdb4a2, roofHex: 0x4b4648, poly: [[47, -41.39], [52.91, -42.43], [54.65, -41.21], [56.21, -32.35], [55, -30.61], [49.09, -29.57], [47.35, -30.79], [45.79, -39.65]] },
   { id: 'B02', archetype: 'gabled', height: 5, baseElev: 0, angleDeg: 7, centroid: [30, -41.7], plasterHex: 0xbcb19d, roofHex: 0x553b30, poly: [[23.36, -45.03], [37.25, -43.32], [36.64, -38.37], [22.75, -40.08]] },
@@ -586,7 +588,6 @@ const BUILDING_SPECS: readonly BuildingSpec[] = [
   { id: 'B23', archetype: 'gabled', height: 6, baseElev: 6, angleDeg: -6, centroid: [2, 14], plasterHex: 0xd0c4ae, roofHex: 0x684838, poly: [[-1.56, 8.84], [4.41, 8.22], [5.56, 19.16], [-0.41, 19.78]] },
   { id: 'B24', archetype: 'courtyard_L', height: 5, baseElev: 6, angleDeg: -174, centroid: [-52, 16], plasterHex: 0xc2b6a0, roofHex: 0x5a3f32, poly: [[-48.49, 20.89], [-56.45, 20.06], [-55.98, 15.58], [-52, 16], [-51.53, 11.52], [-47.55, 11.94]] },
   { id: 'B25', archetype: 'shed', height: 4, baseElev: 6, angleDeg: 8, centroid: [44, 10.5], plasterHex: 0x9c8870, roofHex: 0x564334, poly: [[41.38, 7.61], [47.32, 8.44], [46.62, 13.39], [40.68, 12.56]] },
-  { id: 'B26', archetype: 'shed', height: 3.5, baseElev: 6, angleDeg: 0, centroid: [-6, 13], plasterHex: 0x9c8870, roofHex: 0x564334, poly: [[-8.5, 11], [-3.5, 11], [-3.5, 15], [-8.5, 15]] },
   { id: 'B27', archetype: 'gabled', height: 5, baseElev: 6, angleDeg: -8, centroid: [-32, 12], plasterHex: 0xbcb19d, roofHex: 0x553b30, poly: [[-35.88, 9.52], [-28.95, 8.54], [-28.12, 14.48], [-35.05, 15.46]] },
   { id: 'B28', archetype: 'courtyard_L', height: 6, baseElev: 9, angleDeg: -3, centroid: [19.67, 41.02], plasterHex: 0xd0c4ae, roofHex: 0x684838, poly: [[12.77, 36.87], [26.75, 36.14], [26.99, 40.63], [19, 41.05], [19.24, 45.55], [13.25, 45.86]] },
   { id: 'B29', archetype: 'hipped', height: 7, baseElev: 9, angleDeg: 8, centroid: [41, 36], plasterHex: 0xc2b6a0, roofHex: 0x5a3f32, poly: [[36.61, 31.34], [46.51, 32.73], [45.39, 40.66], [35.49, 39.27]] },
@@ -2194,7 +2195,7 @@ export function createVillageEscort(
     }
   }
 
-  // 3. All 7 paved wide ramps (R1..R7) with low stone curbs along both sides
+  // 3. All paved wide ramps (R1, R2, R4, R5) with low stone curbs along both sides
   for (const r of VILLAGE_RAMPS) {
     buildPavedStrip(`RampPaving_${r.id}`, [r.low, r.high], r.width * 0.5, rampStoneMat, stoneMat);
   }
@@ -3917,10 +3918,10 @@ export function createVillageEscort(
   const beamBeaconToP2 = makeBeamLine('BeamBeaconToPrism2');
   const beamP2Out = makeBeamLine('BeamPrism2Out');
 
-  // Diagonal Light-Solid Bridge geometry: (-13, 1) +3.0 -> (1, 11) +6.0, width 4.5 m
-  const brDx = BRIDGE_END[0] - BRIDGE_START[0]; // +14
-  const brDz = BRIDGE_END[1] - BRIDGE_START[1]; // +10
-  const brSpanLen = Math.hypot(brDx, brDz); // 17.205
+  // Diagonal Light-Solid Bridge geometry: (-13, 1) +3.0 -> (-6, 13) +6.0, width 4.5 m
+  const brDx = BRIDGE_END[0] - BRIDGE_START[0]; // +7
+  const brDz = BRIDGE_END[1] - BRIDGE_START[1]; // +12
+  const brSpanLen = Math.hypot(brDx, brDz); // 13.892
   const brUx = brDx / brSpanLen;
   const brUz = brDz / brSpanLen;
   const brYaw = Math.atan2(brDx, brDz);
@@ -3941,7 +3942,7 @@ export function createVillageEscort(
     surface: 'stone',
   });
 
-  // NE stone bridge-head quay (+6.0) anchoring B26 and connecting bridge exit between B26 & B23 to Upper Bell-Court
+  // NE stone bridge-head quay (+6.0) at the bridge end, connecting to +6 West (RD14 at x = -6)
   const [nqX0, nqZ0, nqX1, nqZ1] = BRIDGE_NE_QUAY;
   const nqW = nqX1 - nqX0;
   const nqD = nqZ1 - nqZ0;
@@ -3958,7 +3959,7 @@ export function createVillageEscort(
     surface: 'stone',
   });
 
-  // Bridge receptor crystal pedestal at (-14.2, 3.2) on the NW corner of the SW abutment (clean bridge sightline)
+  // Bridge receptor crystal pedestal at (-15.94, 2.71) on the NW outer side of the SW abutment mouth (clear of the deck, clean Prism 2 sightline)
   const recWx = OX + BRIDGE_RECEPTOR_POS[0];
   const recWz = OZ + BRIDGE_RECEPTOR_POS[1];
   const recTopY = BRIDGE_DECK_Y0 + 1.4;
@@ -3985,21 +3986,22 @@ export function createVillageEscort(
   bridgeCrystal.position.set(recWx, recTopY, recWz);
   bridgeCrystal.parent = group;
 
-  // Sloped Light-Solid Bridge deck mesh (reaches +6.0 right at the NE bridge-head quay before B23)
+  // Sloped Light-Solid Bridge deck mesh (climbs +3.0 -> +6.0 before entering NE quay, then runs flat at +6.0)
   const brRampStartX = BRIDGE_START[0];
   const brRampStartZ = BRIDGE_START[1];
-  const brRampLen = 14.5; // reaches (-1.2, 9.43) at +6.0 right onto NE quay
+  const brSlopeLen = 9.0; // deck climbs +3.0 -> +6.0 over 9.0 m, before the deck enters the NE quay footprint (capsule contact at s = 9.43)
+  const brFlatEndS = brSpanLen + 1.2; // flat +6.0 deck top runs to 1.2 m past BRIDGE_END
   const brDy = BRIDGE_DECK_Y1 - BRIDGE_DECK_Y0;
-  const brLen3 = Math.hypot(brRampLen, brDy);
-  const brPitch = -Math.atan2(brDy, brRampLen);
+  const brLen3 = Math.hypot(brSlopeLen, brDy);
+  const brPitch = -Math.atan2(brDy, brSlopeLen);
 
   const bridgeMat = makeEmissiveMat('LightSolidBridgeMat', 0x7aadcf, 0.13, false);
   bridgeMat.disableDepthWrite = true;
-  const bridgeDeck = vdToMesh('LightSolidBridgeDeck', boxGeo(BRIDGE_WIDTH, 0.24, brLen3 + 2.4), bridgeMat, scene);
+  const bridgeDeck = vdToMesh('LightSolidBridgeDeck', boxGeo(BRIDGE_WIDTH, 0.24, brLen3 + 1.2), bridgeMat, scene);
   bridgeDeck.position.set(
-    OX + brRampStartX + brUx * (brRampLen * 0.52),
+    OX + brRampStartX + brUx * (brSlopeLen * 0.5 - 0.6),
     (BRIDGE_DECK_Y0 + BRIDGE_DECK_Y1) * 0.5 - 0.1,
-    OZ + brRampStartZ + brUz * (brRampLen * 0.52)
+    OZ + brRampStartZ + brUz * (brSlopeLen * 0.5 - 0.6)
   );
   bridgeDeck.rotation.set(brPitch, brYaw, 0);
   bridgeDeck.parent = group;
@@ -4008,34 +4010,58 @@ export function createVillageEscort(
   const bridgeRailMat = makeEmissiveMat('LightSolidBridgeRailMat', 0x9ac8e8, 0.42, false);
   bridgeRailMat.disableDepthWrite = true;
   for (const side of [-1, 1]) {
-    const rail = vdToMesh(`LightSolidBridgeRail_${side}`, boxGeo(0.12, 0.14, brLen3 + 2.4), bridgeRailMat, scene);
+    const rail = vdToMesh(`LightSolidBridgeRail_${side}`, boxGeo(0.12, 0.14, brLen3 + 1.2), bridgeRailMat, scene);
     rail.position.set(side * (BRIDGE_WIDTH * 0.5 - 0.08), 0.18, 0);
     rail.parent = bridgeDeck;
   }
 
+  const brFlatLen = brFlatEndS - brSlopeLen;
+  const brFlatMidS = (brSlopeLen + brFlatEndS) * 0.5;
+  const bridgeDeckTop = vdToMesh('LightSolidBridgeDeckTop', boxGeo(BRIDGE_WIDTH, 0.24, brFlatLen), bridgeMat, scene);
+  bridgeDeckTop.position.set(
+    OX + brRampStartX + brUx * brFlatMidS,
+    BRIDGE_DECK_Y1 - 0.12 + 0.03,
+    OZ + brRampStartZ + brUz * brFlatMidS
+  );
+  bridgeDeckTop.rotation.set(0, brYaw, 0);
+  bridgeDeckTop.parent = group;
+  for (const side of [-1, 1]) {
+    const railTop = vdToMesh(`LightSolidBridgeRailTop_${side}`, boxGeo(0.12, 0.14, brFlatLen), bridgeRailMat, scene);
+    railTop.position.set(side * (BRIDGE_WIDTH * 0.5 - 0.08), 0.18, 0);
+    railTop.parent = bridgeDeckTop;
+  }
+
   // Dynamic sloped RampCollider in K.ramps (disabled at ay = -1e4 when unlit -> ZERO walkable surface!)
   const bridgeRamp: RampCollider = {
-    ax: OX + brRampStartX - brUx * 0.5,
+    ax: OX + brRampStartX,
     ay: -1e4,
-    az: OZ + brRampStartZ - brUz * 0.5,
-    bx: OX + brRampStartX + brUx * (brRampLen + 0.5),
+    az: OZ + brRampStartZ,
+    bx: OX + brRampStartX + brUx * brSlopeLen,
     by: -1e4 + brDy,
-    bz: OZ + brRampStartZ + brUz * (brRampLen + 0.5),
+    bz: OZ + brRampStartZ + brUz * brSlopeLen,
     ux: brUx,
     uz: brUz,
-    len: brRampLen + 1.0,
+    len: brSlopeLen,
     hw: BRIDGE_WIDTH * 0.5,
     dy: brDy,
     surface: 'stone',
   };
   K.ramps.push(bridgeRamp);
 
-  // Small flat top-apron collider bridging the seam between ramp top (-1.2, 9.43) and NE quay (z=10.0) when solid
-  const bridgeTopSeamCol = K.colBox(OX - 1.8, -1e4, OZ + 9.7, 3.6, 0.5, 2.2, brYaw, {
-    occlude: false,
-    noCam: true,
-    surface: 'stone',
-  });
+  // Flat top-apron collider covering the level +6.0 deck from s = brSlopeLen across the NE quay when solid
+  const seamS0 = brSlopeLen - 0.1;
+  const seamS1 = brFlatEndS;
+  const seamC = (seamS0 + seamS1) * 0.5;
+  const bridgeTopSeamCol = K.colBox(
+    OX + brRampStartX + brUx * seamC,
+    -1e4,
+    OZ + brRampStartZ + brUz * seamC,
+    BRIDGE_WIDTH,
+    0.5,
+    seamS1 - seamS0,
+    brYaw,
+    { occlude: false, noCam: true, surface: 'stone' }
+  );
 
   function syncBridgeState(playCue: boolean): void {
     if (beaconLit && prism2Idx === 1 && !bridgeLocked) {
@@ -4289,28 +4315,37 @@ export function createVillageEscort(
     K.addShadowCaster(pier, false);
     K.colBox(OX + px, pBot, OZ + pz, 0.82, pH, 0.82, scYaw, { occlude: false, noCam: true, surface: 'stone' });
 
-    // Flanking stone wing wall (2.4 m wide, sunk -3.0 m deep into the slope)
-    const wingCx = px + dir * scUx * 1.55;
-    const wingCz = pz + dir * scUz * 1.55;
+    // Flanking stone wing wall (2.4 m wide, sunk -3.0 m deep into the slope; east wing runs N-S behind pier, west of RD14)
+    const isEast = tag === 'E';
+    const wingCx = isEast ? -8.2 : px + dir * scUx * 1.55;
+    const wingCz = isEast ? 21.9 : pz + dir * scUz * 1.55;
+    const wingW = isEast ? 0.82 : 2.4;
+    const wingD = isEast ? 2.4 : 0.82;
+    const wingYaw = isEast ? 0 : scYaw;
     const wingG = Math.min(gAt(wingCx, wingCz), py);
     const wingBot = wingG - 3.0;
     const wingTop = Math.max(py, scWy) + 2.4;
     const wingH = wingTop - wingBot;
-    const wing = vdToMesh(`ShortcutWingWall_${tag}`, boxGeo(2.4, wingH, 0.82), darkStoneMat, scene);
+    const wing = vdToMesh(`ShortcutWingWall_${tag}`, boxGeo(wingW, wingH, wingD), darkStoneMat, scene);
     wing.position.set(OX + wingCx, (wingBot + wingTop) * 0.5, OZ + wingCz);
-    wing.rotation.y = scYaw;
+    wing.rotation.y = wingYaw;
     wing.receiveShadows = true;
     wing.parent = group;
     K.addShadowCaster(wing, false);
-    K.colBox(OX + wingCx, wingBot, OZ + wingCz, 2.4, wingH, 0.82, scYaw, {
+    K.colBox(OX + wingCx, wingBot, OZ + wingCz, wingW, wingH, wingD, wingYaw, {
       occlude: false,
       noCam: true,
       surface: 'stone',
     });
 
-    const wingCap = vdToMesh(`ShortcutWingCap_${tag}`, boxGeo(2.54, 0.22, 0.98), stoneMat, scene);
+    const wingCap = vdToMesh(
+      `ShortcutWingCap_${tag}`,
+      boxGeo(isEast ? 0.98 : 2.54, 0.22, isEast ? 2.54 : 0.98),
+      stoneMat,
+      scene
+    );
     wingCap.position.set(OX + wingCx, wingTop + 0.11, OZ + wingCz);
-    wingCap.rotation.y = scYaw;
+    wingCap.rotation.y = wingYaw;
     wingCap.receiveShadows = true;
     wingCap.parent = group;
   }
@@ -4445,7 +4480,7 @@ export function createVillageEscort(
     const pz = lz - brRampStartZ;
     const s = px * brUx + pz * brUz;
     const lat = Math.abs(-px * brUz + pz * brUx);
-    if (s >= -2.5 && s <= brRampLen + 1.8 && lat <= BRIDGE_WIDTH * 0.5 + extraPad) return true;
+    if (s >= -2.5 && s <= brFlatEndS + 0.6 && lat <= BRIDGE_WIDTH * 0.5 + extraPad) return true;
     // NE bridge-head quay connecting bridge exit to Upper Bell-Court
     if (lx >= nqX0 - extraPad && lx <= nqX1 + extraPad && lz >= nqZ0 - 0.8 && lz <= nqZ1 + 0.5) return true;
     return false;
@@ -4457,8 +4492,8 @@ export function createVillageEscort(
       const pz = lz - brRampStartZ;
       const s = px * brUx + pz * brUz;
       const lat = Math.abs(-px * brUz + pz * brUx);
-      if (s >= -1.0 && s <= brRampLen + 1.2 && lat <= BRIDGE_WIDTH * 0.5 + 0.2) {
-        return lerp(BRIDGE_DECK_Y0, BRIDGE_DECK_Y1, clamp(s / brRampLen, 0, 1)) + 0.02;
+      if (s >= -1.0 && s <= brFlatEndS && lat <= BRIDGE_WIDTH * 0.5 + 0.2) {
+        return lerp(BRIDGE_DECK_Y0, BRIDGE_DECK_Y1, clamp(s / brSlopeLen, 0, 1)) + 0.02;
       }
       if (lx >= nqX0 && lx <= nqX1 && lz >= nqZ0 - 0.6 && lz <= nqZ1 + 0.4) {
         return BRIDGE_DECK_Y1 + 0.02;
@@ -5145,7 +5180,7 @@ export function createVillageEscort(
     // Project player onto diagonal bridge axis for funneling
     const pBrS = (pLx - brRampStartX) * brUx + (pLz - brRampStartZ) * brUz;
     const pBrLat = Math.abs(-(pLx - brRampStartX) * brUz + (pLz - brRampStartZ) * brUx);
-    const playerNearBridge = bridgeSolid && pBrS >= -4.0 && pBrS <= brRampLen + 6.0 && pBrLat <= 6.5;
+    const playerNearBridge = bridgeSolid && pBrS >= -4.0 && pBrS <= brSpanLen + 9.0 && pBrLat <= 6.5;
 
     let tickRescued = 0;
     let tickLiving = 0;
@@ -5235,14 +5270,44 @@ export function createVillageEscort(
         let tx: number;
         let tz: number;
         if (playerNearBridge || cOnBridge) {
-          // Funnel cleanly along diagonal bridge axis (-13,1)->(-1.2,9.43) and NE lane (-2.2, 10..19)
+          // Funnel cleanly along diagonal bridge axis (-13,1)->(-6,13) and the RD14 exit lane (x = -6, z 13..22.5)
           const laneOff = ((i % 3) - 1) * 0.72;
-          if (pBrS > brRampLen - 0.5 && cBrS >= brRampLen - 2.0) {
-            // Guide smoothly through the B26-B23 north lane onto Upper Bell-Court
-            tx = OX - 2.2 + laneOff * 0.35;
+          if (
+            !cOnBridge &&
+            cBrS < -0.5 &&
+            pBrS > cBrS &&
+            Math.hypot(cLx - BRIDGE_SW_STAGE[0], cLz - BRIDGE_SW_STAGE[1]) > 0.9
+          ) {
+            // Still on the SW bank and Foto is ahead toward the NE: go around the north end of ravine cliff e7k0 via the staging point
+            tx = OX + BRIDGE_SW_STAGE[0];
+            tz = OZ + BRIDGE_SW_STAGE[1];
+          } else if (pBrS > brSpanLen - 0.5 && cBrS >= brSpanLen - 2.0) {
+            // Guide smoothly north along the RD14 exit lane (x = -6) onto +6 West
+            tx = OX - 6.0 + laneOff * 0.35;
             tz = p.z - 0.9 - (i % 4) * 0.45;
+          } else if (pBrS < 0.0 && pBrS <= cBrS) {
+            // NE -> SW return, Foto is on/past the SW exit: never aim along the axis behind the SW mouth (that lands inside ravine cliff e7k0)
+            if (cOnBridge && cBrS > 1.2) {
+              // Still on the bridge, far from the SW mouth: funnel down the bridge centerline toward the SW mouth (never s < 0)
+              const targetS = clamp(pBrS + 0.6 + (i % 4) * 0.35, 0.0, brSpanLen);
+              tx = OX + brRampStartX + brUx * targetS;
+              tz = OZ + brRampStartZ + brUz * targetS;
+            } else if (!cOnBridge && cBrS <= -1.0) {
+              // Already past the SW mouth on the SW bank: follow Foto directly
+              const ang = pFace + c.spec.followAngle;
+              tx = p.x + Math.sin(ang) * c.spec.followDist;
+              tz = p.z + Math.cos(ang) * c.spec.followDist;
+              if (!canCreatureStandAt(tx, tz)) {
+                tx = lantern.wx;
+                tz = lantern.wz;
+              }
+            } else {
+              // At/near the SW mouth (incl. stopped on the SW abutment, s >= -2.5 counts as on bridge): go around the NW side of e7k0 via the staging point
+              tx = OX + BRIDGE_SW_STAGE[0];
+              tz = OZ + BRIDGE_SW_STAGE[1];
+            }
           } else {
-            const targetS = clamp(pBrS - 1.1 - (i % 5) * 0.45, -5.0, brRampLen + 0.4);
+            const targetS = clamp(pBrS - 1.1 - (i % 5) * 0.45, -5.0, brSpanLen + 0.4);
             tx = OX + brRampStartX + brUx * targetS - brUz * laneOff;
             tz = OZ + brRampStartZ + brUz * targetS + brUx * laneOff;
           }
