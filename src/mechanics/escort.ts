@@ -1354,6 +1354,64 @@ export function createVillageEscort(
     return { mesh, mat };
   }
 
+  /** Build a terrain-conforming emissive strip along a local-XZ polyline (visual only, no collider). */
+  function buildEmissiveStrip(
+    name: string,
+    pts: readonly Vec2Tuple[],
+    halfW: number,
+    liftAt: (x: number, z: number) => number,
+    mat: StandardMaterial
+  ): Mesh {
+    const samples: Vec2Tuple[] = [];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [ax, az] = pts[i];
+      const [bx, bz] = pts[i + 1];
+      const steps = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 0.45));
+      const start = i === 0 ? 0 : 1;
+      for (let s = start; s <= steps; s++) {
+        const t = s / steps;
+        samples.push([lerp(ax, bx, t), lerp(az, bz, t)]);
+      }
+    }
+    const pos: number[] = [];
+    const idx: number[] = [];
+    for (let i = 0; i < samples.length; i++) {
+      const [x, z] = samples[i];
+      const prev = samples[Math.max(0, i - 1)];
+      const next = samples[Math.min(samples.length - 1, i + 1)];
+      let tx = next[0] - prev[0];
+      let tz = next[1] - prev[1];
+      const tl = Math.hypot(tx, tz) || 1;
+      tx /= tl;
+      tz /= tl;
+      const rx = -tz;
+      const rz = tx;
+      const lx = x - rx * halfW;
+      const lz = z - rz * halfW;
+      const rxp = x + rx * halfW;
+      const rzp = z + rz * halfW;
+      pos.push(
+        OX + lx, gAt(lx, lz) + liftAt(lx, lz), OZ + lz,
+        OX + rxp, gAt(rxp, rzp) + liftAt(rxp, rzp), OZ + rzp
+      );
+      if (i < samples.length - 1) {
+        const a = i * 2;
+        const b = a + 1;
+        const c = a + 2;
+        const d = a + 3;
+        idx.push(a, c, d, a, d, b);
+      }
+    }
+    const vd = new VertexData();
+    vd.positions = pos;
+    vd.indices = idx;
+    computeNormalsVD(vd, false);
+    const mesh = vdToMesh(name, vd, mat, scene);
+    mesh.isPickable = false;
+    mesh.parent = group;
+    return mesh;
+  }
+
   function emitSparkBurst(wx: number, wy: number, wz: number, count = 16): void {
     const c0 = C(3.2, 2.5, 0.9);
     const c1 = C(2.1, 1.4, 0.5);
@@ -2588,6 +2646,133 @@ export function createVillageEscort(
       zOffsetUnits: -4,
     }
   );
+
+  // Trim shrine halo ring + disc vertices off the south cliff slope back onto the +9 terrace lip
+  for (const haloMesh of [shrineHalo.mesh, ...shrineHalo.mesh.getChildMeshes(true)]) {
+    const rawPos = haloMesh.getVerticesData('position');
+    const indices = haloMesh.getIndices();
+    if (!rawPos || !indices) continue;
+    const pos = new Float32Array(rawPos);
+    let changed = false;
+    for (let vi = 0; vi < pos.length; vi += 3) {
+      const dx = pos[vi];
+      const oldY = pos[vi + 1];
+      const dz = pos[vi + 2];
+      const oldGy = gAt(SHRINE_POS[0] + dx, SHRINE_POS[1] + dz);
+      if (oldGy > 6.35 && oldGy < shrineWy - 0.35) {
+        let f = 1.0;
+        let newGy = oldGy;
+        for (let step = 1; step <= 99 && newGy < shrineWy - 0.35; step++) {
+          f = 1.0 - step * 0.01;
+          newGy = gAt(SHRINE_POS[0] + dx * f, SHRINE_POS[1] + dz * f);
+        }
+        pos[vi] = dx * f;
+        pos[vi + 1] = oldY + (newGy - oldGy);
+        pos[vi + 2] = dz * f;
+        changed = true;
+      }
+    }
+    if (changed) {
+      haloMesh.setVerticesData('position', pos, false);
+      const normals = new Float32Array(pos.length);
+      VertexData.ComputeNormals(pos, indices, normals, { useRightHandedSystem: false });
+      haloMesh.setVerticesData('normal', normals, false);
+      haloMesh.refreshBoundingInfo({});
+    }
+  }
+
+  // Shrine entrance signposting from ramp top around SW corner to south doorway
+  {
+    const shrineBollardPts: readonly Vec2Tuple[] = [
+      [-24.3, 31.6],
+      [-23.6, 30.0],
+      [-22.1, 28.5],
+      [-20.1, 28.0],
+      [-17.8, 28.1],
+      [-15.6, 28.3],
+    ];
+    const shrineBollardGlowMat = makeEmissiveMat('ShrineBollardGlowMat', 0xffd466);
+    for (let bi = 0; bi < shrineBollardPts.length; bi++) {
+      const [bx, bz] = shrineBollardPts[bi];
+      const gy = gAt(bx, bz);
+      const wx = OX + bx;
+      const wz = OZ + bz;
+      const post = vdToMesh(`ShrineGuideBollard_${bi}`, cylVD(0.16, 0.16, 0.55, 10), darkStoneMat, scene);
+      post.position.set(wx, gy + 0.225, wz);
+      post.receiveShadows = true;
+      post.isPickable = false;
+      post.parent = group;
+
+      const topY = gy + 0.5;
+      const foot = vdToMesh(`ShrineGuideBollardFoot_${bi}`, cylVD(0.132, 0.156, 0.048, 10), bronzeMat, scene);
+      foot.position.set(wx, topY + 0.024, wz);
+      foot.receiveShadows = true;
+      foot.isPickable = false;
+      foot.parent = group;
+
+      const core = vdToMesh(`ShrineGuideBollardCore_${bi}`, octaVD(0.144), shrineBollardGlowMat, scene);
+      core.position.set(wx, topY + 0.204, wz);
+      core.isPickable = false;
+      core.parent = group;
+
+      const cap = vdToMesh(`ShrineGuideBollardCap_${bi}`, coneVD(0.144, 0.108, 8), bronzeMat, scene);
+      cap.position.set(wx, topY + 0.372, wz);
+      cap.receiveShadows = true;
+      cap.isPickable = false;
+      cap.parent = group;
+    }
+
+    const shrineGuideTrimMat = makeEmissiveMat('ShrineGuideTrimMat', 0xffd27a, 0.75, false);
+    shrineGuideTrimMat.zOffset = -2;
+    shrineGuideTrimMat.zOffsetUnits = -4;
+    buildEmissiveStrip(
+      'ShrineGuideTrim',
+      [
+        [-23.2, 31.9],
+        [-22.6, 30.2],
+        [-21.4, 29.2],
+        [-19.5, 29.0],
+        [-16.5, 29.2],
+        [-14.0, 29.4],
+      ],
+      0.11,
+      () => 0.075,
+      shrineGuideTrimMat
+    );
+
+    const ax = -20.9;
+    const az = 34.4;
+    const bx = -25.6;
+    const bz = 34.0;
+    const mx = (ax + bx) * 0.5;
+    const mz = (az + bz) * 0.5;
+    const dx = bx - ax;
+    const dz = bz - az;
+    const len = Math.hypot(dx, dz);
+    const yaw = Math.atan2(dx, dz);
+    const minG = Math.min(gAt(ax, az), gAt(mx, mz), gAt(bx, bz));
+    const maxG = Math.max(gAt(ax, az), gAt(mx, mz), gAt(bx, bz));
+    const botY = minG - 0.3;
+    const topY = maxG + 0.95;
+    const balBody = vdToMesh('ShrineWestBalustrade', boxGeo(0.45, topY - botY, len), darkStoneMat, scene);
+    balBody.position.set(OX + mx, (botY + topY) * 0.5, OZ + mz);
+    balBody.rotation.y = yaw;
+    balBody.receiveShadows = true;
+    balBody.parent = group;
+    K.addShadowCaster(balBody, false);
+
+    const balCap = vdToMesh('ShrineWestBalustradeCap', boxGeo(0.58, 0.14, len + 0.08), stoneMat, scene);
+    balCap.position.set(OX + mx, topY + 0.07, OZ + mz);
+    balCap.rotation.y = yaw;
+    balCap.receiveShadows = true;
+    balCap.parent = group;
+
+    K.colBox(OX + mx, botY, OZ + mz, 0.45, maxG + 2.2 - botY, len, yaw, {
+      occlude: false,
+      noCam: true,
+      surface: 'stone',
+    });
+  }
 
   // Warm sanctuary materials (reusing K.M PBR + emissive glass)
   const shrineWallMat = K.M(0xeadcc2, {
@@ -4298,6 +4483,8 @@ export function createVillageEscort(
     dropDist: number;
   }
   const beat4Shutters: Beat4ShutterRuntime[] = [];
+  const relayBezelCrystalMat = makeEmissiveMat('RelayBezelCrystalMat', 0x4b6285);
+  const relayBezelCrystals: Mesh[] = [];
 
   for (const pw of PROGRESSION_WALLS) {
     const dx = pw.b[0] - pw.a[0];
@@ -4373,6 +4560,35 @@ export function createVillageEscort(
         cap.rotation.y = yaw;
         cap.receiveShadows = true;
         cap.parent = group;
+
+        // Brass frame + lintel relay crystal on both faces of the beam slot (visual only, no colliders)
+        const barW = 0.14;
+        const barDepth = 0.14;
+        const slotH = slotTopY - slotBotY;
+        const slotSpan = slotZ1 - slotZ0;
+        for (const [sideTag, side] of [
+          ['W', -1],
+          ['E', 1],
+        ] as const) {
+          const faceX = OX + pw.a[0] + side * (pw.thickness * 0.5 + 0.05);
+          const addBar = (part: string, h: number, zLen: number, y: number, z: number): void => {
+            const bar = vdToMesh(`RelayBezel_${sideTag}_${part}`, boxGeo(barDepth, h, zLen), bronzeMat, scene);
+            bar.position.set(faceX, y, OZ + z);
+            bar.receiveShadows = true;
+            bar.isPickable = false;
+            bar.parent = group;
+          };
+          addBar('Bot', barW, slotSpan + barW * 2, slotBotY - barW * 0.5, slotZ);
+          addBar('Top', barW, slotSpan + barW * 2, slotTopY + barW * 0.5, slotZ);
+          addBar('S', slotH, barW, (slotBotY + slotTopY) * 0.5, slotZ0 - barW * 0.5);
+          addBar('N', slotH, barW, (slotBotY + slotTopY) * 0.5, slotZ1 + barW * 0.5);
+
+          const crys = vdToMesh(`RelayBezelCrystal_${sideTag}`, octaVD(0.12), relayBezelCrystalMat, scene);
+          crys.position.set(OX + pw.a[0] + side * (pw.thickness * 0.5 + 0.12), slotTopY + 0.35, OZ + slotZ);
+          crys.isPickable = false;
+          crys.parent = group;
+          relayBezelCrystals.push(crys);
+        }
       } else {
         const wallH = meshTop - colBot;
         const wall = vdToMesh(`ProgWall_${pw.id}`, boxGeo(pw.thickness, wallH, meshLen), darkStoneMat, scene);
@@ -4452,8 +4668,9 @@ export function createVillageEscort(
     'prism3',
     PRISM3_POS,
     RELAY_SENSOR_POS,
-    () => `Rotate Prism 3 (${prism3Idx + 1}/3)`,
+    () => (shrineGateOpen ? 'Prism 3 is aligned' : `Rotate Prism 3 (${prism3Idx + 1}/3)`),
     () => {
+      if (shrineGateOpen) return;
       prism3Idx = (prism3Idx + 1) % 3;
       if (K.sfx) K.sfx('switch');
       syncAllPuzzles();
@@ -4601,6 +4818,26 @@ export function createVillageEscort(
   scSensorHalo.isPickable = false;
   scSensorHalo.parent = group;
 
+  const relayConduitMat = makeEmissiveMat('RelayConduitMat', 0x4b6285, 0.5, false);
+  relayConduitMat.zOffset = -2;
+  relayConduitMat.zOffsetUnits = -4;
+  const relayConduitMesh = buildEmissiveStrip(
+    'RelayDividerConduit',
+    [
+      [6.95, 21.16],
+      [3.0, 21.9],
+      [-6.0, 22.5],
+      [-14.0, 23.2],
+      [-21.0, 22.3],
+      [-24.5, 22.7],
+      [-26.3, 23.15],
+      [-27.0, 24.4],
+    ],
+    0.09,
+    (x) => (x <= -6.0 ? 0.09 : x >= -5.5 ? 0.035 : lerp(0.09, 0.035, (x + 6.0) / 0.5)),
+    relayConduitMat
+  );
+
   let scSensorFlareT = 0;
 
   function isPrism3Lit(): boolean {
@@ -4641,6 +4878,10 @@ export function createVillageEscort(
       scSensorHaloMat.emissiveColor = shrineGateOpen ? new Color3(1.4, 1.15, 0.42) : hexToColor3(0x6ea4e0);
       scSensorHaloMat.alpha = shrineGateOpen ? 0.36 : 0.22;
     }
+    const relayStateCol = shrineGateOpen ? new Color3(1.5, 1.24, 0.45) : hexToColor3(0x4b6285);
+    relayConduitMat.emissiveColor = relayStateCol;
+    relayConduitMat.alpha = shrineGateOpen ? 0.85 : 0.5;
+    relayBezelCrystalMat.emissiveColor = relayStateCol;
   }
 
   syncAllPuzzles = () => {
@@ -5992,6 +6233,8 @@ export function createVillageEscort(
     scSensorGem,
     scSensorRing,
     scSensorHalo,
+    relayConduitMesh,
+    ...relayBezelCrystals,
     b1Flame,
     b1Halo.mesh,
     shrineHalo.mesh,
@@ -6161,6 +6404,292 @@ export function createVillageEscort(
     if (!isFlat && anyCast) K.addShadowCaster(merged, false);
     merged.freezeWorldMatrix();
   }
+
+  // Post-merge vertex-lift pass: densify and raise glowing guide strips cleanly above topmost walkable surfaces.
+  (() => {
+    const stripMeshes: Mesh[] = [];
+    for (const m of group.getChildMeshes(false)) {
+      if (m instanceof Mesh && (m.name === 'RelayDividerConduit' || m.name === 'ShrineGuideTrim')) {
+        stripMeshes.push(m);
+      }
+    }
+    if (stripMeshes.length === 0) return;
+
+    let stripMinX = Infinity;
+    let stripMaxX = -Infinity;
+    let stripMinZ = Infinity;
+    let stripMaxZ = -Infinity;
+    for (const strip of stripMeshes) {
+      const p = strip.getVerticesData('position');
+      if (!p) continue;
+      for (let i = 0; i < p.length; i += 3) {
+        const x = p[i];
+        const z = p[i + 2];
+        if (x < stripMinX) stripMinX = x;
+        if (x > stripMaxX) stripMaxX = x;
+        if (z < stripMinZ) stripMinZ = z;
+        if (z > stripMaxZ) stripMaxZ = z;
+      }
+    }
+    stripMinX -= 0.5;
+    stripMaxX += 0.5;
+    stripMinZ -= 0.5;
+    stripMaxZ += 0.5;
+
+    const ensureWorldMatrix = (node: any): void => {
+      if (node.parent) ensureWorldMatrix(node.parent);
+      node.computeWorldMatrix(true);
+    };
+
+    const isLocalEnabled = (node: any): boolean => {
+      for (let cur = node; cur && cur !== w.group; cur = cur.parent) {
+        if (typeof cur.isEnabled === 'function' && !cur.isEnabled(false)) return false;
+      }
+      return true;
+    };
+
+    interface SurfaceTri {
+      ax: number;
+      ay: number;
+      az: number;
+      v0x: number;
+      v0z: number;
+      dy1: number;
+      v1x: number;
+      v1z: number;
+      dy2: number;
+      invDet: number;
+      minX: number;
+      maxX: number;
+      minZ: number;
+      maxZ: number;
+      isMatte: boolean;
+    }
+
+    const tris: SurfaceTri[] = [];
+    for (const sm of scene.meshes) {
+      if (!(sm instanceof Mesh) || sm.isDisposed() || !isLocalEnabled(sm)) continue;
+      const nm = sm.name;
+      if (
+        nm === 'RelayDividerConduit' ||
+        nm === 'ShrineGuideTrim' ||
+        nm.startsWith('Creature') ||
+        nm === 'lampGlowSp' ||
+        nm.includes('Bollard')
+      ) {
+        continue;
+      }
+      const isMatte = nm === 'VillageStatic_VillageMatte';
+      const isSurface =
+        nm === 'GroundedTerrain' ||
+        nm.includes('Paving') ||
+        nm.startsWith('Street_') ||
+        nm.startsWith('LampPool_') ||
+        nm === 'ShrineSanctuaryHalo' ||
+        nm === 'ShrineSanctuaryHalo_disc' ||
+        isMatte;
+      if (!isSurface) continue;
+
+      const pos = sm.getVerticesData('position');
+      const idx = sm.getIndices();
+      if (!pos || !idx || idx.length < 3) continue;
+
+      ensureWorldMatrix(sm);
+      const wm = sm.getWorldMatrix().m;
+      const m0 = wm[0], m1 = wm[1], m2 = wm[2];
+      const m4 = wm[4], m5 = wm[5], m6 = wm[6];
+      const m8 = wm[8], m9 = wm[9], m10 = wm[10];
+      const m12 = wm[12], m13 = wm[13], m14 = wm[14];
+
+      const worldPos = new Float32Array(pos.length);
+      let mMinX = Infinity;
+      let mMaxX = -Infinity;
+      let mMinZ = Infinity;
+      let mMaxZ = -Infinity;
+      for (let i = 0; i < pos.length; i += 3) {
+        const vx = pos[i];
+        const vy = pos[i + 1];
+        const vz = pos[i + 2];
+        const wx = vx * m0 + vy * m4 + vz * m8 + m12;
+        const wy = vx * m1 + vy * m5 + vz * m9 + m13;
+        const wz = vx * m2 + vy * m6 + vz * m10 + m14;
+        worldPos[i] = wx;
+        worldPos[i + 1] = wy;
+        worldPos[i + 2] = wz;
+        if (wx < mMinX) mMinX = wx;
+        if (wx > mMaxX) mMaxX = wx;
+        if (wz < mMinZ) mMinZ = wz;
+        if (wz > mMaxZ) mMaxZ = wz;
+      }
+      if (mMaxX < stripMinX || mMinX > stripMaxX || mMaxZ < stripMinZ || mMinZ > stripMaxZ) continue;
+
+      for (let t = 0; t + 2 < idx.length; t += 3) {
+        const i0 = idx[t] * 3;
+        const i1 = idx[t + 1] * 3;
+        const i2 = idx[t + 2] * 3;
+        const ax = worldPos[i0], ay = worldPos[i0 + 1], az = worldPos[i0 + 2];
+        const bx = worldPos[i1], by = worldPos[i1 + 1], bz = worldPos[i1 + 2];
+        const cx = worldPos[i2], cy = worldPos[i2 + 1], cz = worldPos[i2 + 2];
+        const tMinX = ax < bx ? (ax < cx ? ax : cx) : (bx < cx ? bx : cx);
+        const tMaxX = ax > bx ? (ax > cx ? ax : cx) : (bx > cx ? bx : cx);
+        const tMinZ = az < bz ? (az < cz ? az : cz) : (bz < cz ? bz : cz);
+        const tMaxZ = az > bz ? (az > cz ? az : cz) : (bz > cz ? bz : cz);
+        if (tMaxX < stripMinX || tMinX > stripMaxX || tMaxZ < stripMinZ || tMinZ > stripMaxZ) continue;
+
+        const v0x = bx - ax;
+        const v0z = bz - az;
+        const v1x = cx - ax;
+        const v1z = cz - az;
+        const det = v0x * v1z - v1x * v0z;
+        if (Math.abs(det) < 1e-10) continue;
+
+        const dy1 = by - ay;
+        const dy2 = cy - ay;
+        if (isMatte) {
+          const nx = dy1 * v1z - v0z * dy2;
+          const ny = -det;
+          const nz = v0x * dy2 - dy1 * v1x;
+          const nLen = Math.hypot(nx, ny, nz);
+          if (nLen < 1e-8 || Math.abs(ny) < 0.7 * nLen) continue;
+        }
+
+        tris.push({
+          ax, ay, az,
+          v0x, v0z, dy1,
+          v1x, v1z, dy2,
+          invDet: 1 / det,
+          minX: tMinX, maxX: tMaxX,
+          minZ: tMinZ, maxZ: tMaxZ,
+          isMatte,
+        });
+      }
+    }
+
+    const topSurfaceAt = (wx: number, wz: number, curY: number): number => {
+      let best = -Infinity;
+      const maxY = curY + 0.6;
+      const matteMaxY = gAt(wx - OX, wz - OZ) + 0.6;
+      for (let ti = 0; ti < tris.length; ti++) {
+        const tri = tris[ti];
+        if (wx < tri.minX - 1e-4 || wx > tri.maxX + 1e-4 || wz < tri.minZ - 1e-4 || wz > tri.maxZ + 1e-4) continue;
+        const dx = wx - tri.ax;
+        const dz = wz - tri.az;
+        const u = (dx * tri.v1z - tri.v1x * dz) * tri.invDet;
+        const v = (tri.v0x * dz - dx * tri.v0z) * tri.invDet;
+        if (u >= -1e-5 && v >= -1e-5 && u + v <= 1 + 1e-5) {
+          const y = tri.ay + u * tri.dy1 + v * tri.dy2;
+          if (y <= maxY && (!tri.isMatte || y <= matteMaxY) && y > best) {
+            best = y;
+          }
+        }
+      }
+      return best;
+    };
+
+    const SUB = 3; // 2 evenly spaced in-between rows per ~0.45 m segment (~0.15 m row spacing)
+    for (const strip of stripMeshes) {
+      const rawPos = strip.getVerticesData('position');
+      if (!rawPos || rawPos.length < 12) continue;
+      const origRows = Math.floor(rawPos.length / 6);
+      const newRows = (origRows - 1) * SUB + 1;
+      const newPos = new Float32Array(newRows * 6);
+      let ptr = 0;
+      for (let i = 0; i < origRows - 1; i++) {
+        const b0 = i * 6;
+        const b1 = (i + 1) * 6;
+        const steps = i === origRows - 2 ? SUB : SUB - 1;
+        for (let s = 0; s <= steps; s++) {
+          const t = s / SUB;
+          for (let k = 0; k < 6; k++) {
+            newPos[ptr++] = lerp(rawPos[b0 + k], rawPos[b1 + k], t);
+          }
+        }
+      }
+
+      for (let r = 0; r < newRows; r++) {
+        const b = r * 6;
+        const lx = newPos[b], ly = newPos[b + 1], lz = newPos[b + 2];
+        const rx = newPos[b + 3], ry = newPos[b + 4], rz = newPos[b + 5];
+        const topL = topSurfaceAt(lx, lz, ly);
+        const topR = topSurfaceAt(rx, rz, ry);
+        const nextLy = topL > -Infinity ? Math.max(ly, topL + 0.03) : ly;
+        const nextRy = topR > -Infinity ? Math.max(ry, topR + 0.03) : ry;
+        let deficit = 0;
+        for (const u of [0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875]) {
+          const stripY = lerp(nextLy, nextRy, u);
+          const topU = topSurfaceAt(lerp(lx, rx, u), lerp(lz, rz, u), stripY);
+          if (topU > -Infinity) {
+            const d = topU + 0.026 - stripY;
+            if (d > deficit) deficit = d;
+          }
+        }
+        newPos[b + 1] = nextLy + deficit;
+        newPos[b + 4] = nextRy + deficit;
+      }
+
+      // Guard 0.25/0.5/0.75 along both edges and the centre line so the ribbon never dips below 0.022 m over step corners or convex crests.
+      for (let r = 0; r < newRows - 1; r++) {
+        const r0 = r * 6;
+        const r1 = (r + 1) * 6;
+        for (const u of [0, 0.5, 1]) {
+          const x0 = lerp(newPos[r0], newPos[r0 + 3], u);
+          const z0 = lerp(newPos[r0 + 2], newPos[r0 + 5], u);
+          const x1 = lerp(newPos[r1], newPos[r1 + 3], u);
+          const z1 = lerp(newPos[r1 + 2], newPos[r1 + 5], u);
+          for (const f of [0.25, 0.5, 0.75]) {
+            const y0 = lerp(newPos[r0 + 1], newPos[r0 + 4], u);
+            const y1 = lerp(newPos[r1 + 1], newPos[r1 + 4], u);
+            const wx = lerp(x0, x1, f);
+            const wy = lerp(y0, y1, f);
+            const wz = lerp(z0, z1, f);
+            const topF = topSurfaceAt(wx, wz, wy);
+            if (topF > -Infinity) {
+              const need = topF + 0.022;
+              if (wy < need) {
+                const deficit = need - wy;
+                if (deficit <= 0.01) {
+                  newPos[r0 + 1] += deficit;
+                  newPos[r0 + 4] += deficit;
+                  newPos[r1 + 1] += deficit;
+                  newPos[r1 + 4] += deficit;
+                } else if (y0 < y1 - 1e-4) {
+                  const lift = deficit / (1 - f);
+                  newPos[r0 + 1] += lift;
+                  newPos[r0 + 4] += lift;
+                } else if (y1 < y0 - 1e-4) {
+                  const lift = deficit / f;
+                  newPos[r1 + 1] += lift;
+                  newPos[r1 + 4] += lift;
+                } else {
+                  newPos[r0 + 1] += deficit;
+                  newPos[r0 + 4] += deficit;
+                  newPos[r1 + 1] += deficit;
+                  newPos[r1 + 4] += deficit;
+                }
+              }
+            }
+          }
+        }
+      }
+
+      const newIdx: number[] = [];
+      for (let r = 0; r < newRows - 1; r++) {
+        const a = r * 2;
+        const b = a + 1;
+        const c = a + 2;
+        const d = a + 3;
+        newIdx.push(a, c, d, a, d, b);
+      }
+
+      const vd = new VertexData();
+      vd.positions = newPos;
+      vd.indices = newIdx;
+      computeNormalsVD(vd, false);
+      vd.applyToMesh(strip, false);
+      strip.refreshBoundingInfo({});
+      strip.isPickable = false;
+    }
+  })();
 
   for (const m of group.getChildMeshes(false)) {
     if (isDynamicNode(m)) continue;
