@@ -233,10 +233,18 @@ export async function runVillage3dFloodCheck({ browser, url, negative = false })
         return { seen, blk, HH };
       }
 
-      const reach = (F, p, r = 1.6) => {
+      const reach = (F, p, r = 1.6, maxDy = 1.5) => {
+        const ty = G(p[0], p[1]);
         for (let j = 0; j < NZ; j++) {
           for (let i = 0; i < NX; i++) {
-            if (F.seen[idx(i, j)] && Math.hypot(lx(i) - p[0], lz(j) - p[1]) <= r) return true;
+            const k = idx(i, j);
+            if (
+              F.seen[k] &&
+              Math.abs(F.HH[k] - ty) <= maxDy &&
+              Math.hypot(lx(i) - p[0], lz(j) - p[1]) <= r
+            ) {
+              return true;
+            }
           }
         }
         return false;

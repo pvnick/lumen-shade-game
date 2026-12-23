@@ -209,7 +209,7 @@ const BRIDGE_SW_STAGE: Vec2Tuple = [-16.5, 1.25];
 const PRISM3_POS: Vec2Tuple = [28.0, 23.0];
 const RELAY_SENSOR_POS: Vec2Tuple = [7.5, 21.16];
 const SHORTCUT_SHUTTER_FROM: Vec2Tuple = [-15.0, 18.0];
-const SHORTCUT_SHUTTER_TO: Vec2Tuple = [-8.0, 21.0];
+const SHORTCUT_SHUTTER_TO: Vec2Tuple = [-7.8, 19.3];
 
 type ProgressionWall = {
   id: string;
@@ -223,7 +223,7 @@ const PROGRESSION_WALLS: readonly ProgressionWall[] = [
   { id: 'CLIFF_R3', a: [-46.5, 9.0], b: [-35.0, 9.0], kind: 'permanent', thickness: 1.2 },
   { id: 'CLIFF_R6', a: [23.0, 28.5], b: [34.5, 27.5], kind: 'permanent', thickness: 1.2 },
   { id: 'R7_SEAL_W', a: [-19.5, 16.0], b: [-15.0, 18.0], kind: 'permanent', thickness: 0.8 },
-  { id: 'R7_SEAL_E', a: [-8.0, 21.0], b: [-11.0, 17.5], kind: 'permanent', thickness: 0.8 },
+  { id: 'R7_SEAL_E', a: [-7.8, 19.3], b: [-11.0, 17.5], kind: 'permanent', thickness: 0.8 },
   { id: 'TRENCH_FLANK_W', a: [23.6, -13.5], b: [19.0, -16.8], kind: 'permanent', thickness: 0.8 },
   { id: 'TRENCH_FLANK_E', a: [32.4, -13.5], b: [33.6, -17.0], kind: 'permanent', thickness: 0.8 },
   { id: 'UPPER_DIVIDER', a: [7.5, 16.0], b: [7.5, 26.5], kind: 'permanent', thickness: 0.8 },
@@ -352,7 +352,7 @@ const ROAD_NETWORK: readonly { id: string; width: number; pts: readonly Vec2Tupl
       [-17.6, -3.2],
     ],
   },
-  { id: 'RD09_TRENCH_TO_MID_WEST', width: 5.5, terrace: 3, pts: [[27.6, -2.6], [27.5, -2.5], [12.0, -2.5], [10.5, -3.2]] },
+  { id: 'RD09_TRENCH_TO_MID_WEST', width: 5.5, terrace: 3, pts: [[27.6, -2.6], [27.5, -2.5], [14.0, -2.6]] },
   {
     id: 'RD10_TRENCH_TO_R4',
     width: 5.5,
@@ -380,29 +380,24 @@ const ROAD_NETWORK: readonly { id: string; width: number; pts: readonly Vec2Tupl
     ],
   },
   {
-    id: 'RD12_R3TOP_TO_R5',
-    width: 6.0,
-    terrace: 6,
-    pts: [
-      [-39.0, 18.0],
-      [-38.5, 20.4],
-      [-36.0, 20.2],
-      [-33.0, 20.6],
-      [-30.5, 22.5],
-      [-28.0, 25.0],
-    ],
-  },
-  {
-    id: 'RD13W_QUAY_TO_DIVIDER',
+    id: 'RD13W_BRIDGE_PROMENADE',
     width: 5.5,
     terrace: 6,
     pts: [
-      [-12.0, 23.0],
-      [-11.3, 24.05],
-      [-10.4, 23.0],
-      [-9.0, 22.4],
-      [-4.5, 22.5],
-      [4.0, 22.65],
+      [-6.0, 22.5],
+      [-9.0, 22.9],
+      [-12.0, 23.1],
+      [-14.0, 23.25],
+      [-15.5, 23.15],
+      [-16.5, 23.05],
+      [-18.0, 22.7],
+      [-21.0, 22.3],
+      [-24.0, 22.0],
+      [-26.5, 21.8],
+      [-29.0, 21.4],
+      [-31.0, 21.6],
+      [-30.5, 22.5],
+      [-28.0, 25.0],
     ],
   },
   {
@@ -410,12 +405,11 @@ const ROAD_NETWORK: readonly { id: string; width: number; pts: readonly Vec2Tupl
     width: 5.5,
     terrace: 6,
     pts: [
-      [10.9, 21.56],
+      [9.2, 21.35],
       [15.0, 21.3],
       [22.0, 21.8],
       [27.5, 22.6],
-      [31.4, 25.2],
-      [30.0, 27.0],
+      [29.0, 23.5],
     ],
   },
   { id: 'RD14_QUAY_LINK', width: 4.0, terrace: 6, pts: [[-6.0, 13.0], [-6.0, 22.5]] },
@@ -449,6 +443,51 @@ const ROAD_NETWORK: readonly { id: string; width: number; pts: readonly Vec2Tupl
       [-22.0, 28.8],
       [-16.0, 28.4],
       [-14.0, 28.2],
+    ],
+  },
+  {
+    id: 'RD18_LP3_TO_SOUTH_SHORTCUT',
+    width: 3.2,
+    terrace: 3,
+    pts: [
+      [14.0, -2.6],
+      [17.4, -4.0],
+      [19.2, -6.6],
+      [19.3, -10.8],
+      [17.8, -13.0],
+      [14.0, -13.7],
+      [8.0, -13.7],
+      [2.0, -13.6],
+      [-3.0, -13.6],
+      [-6.0, -13.7],
+      [-10.0, -13.8],
+      [-14.0, -13.8],
+      [-17.5, -13.8],
+      [-20.0, -13.2],
+      [-21.4, -11.6],
+      [-21.6, -9.4],
+      [-21.0, -7.2],
+      [-20.0, -5.2],
+      [-18.8, -3.8],
+      [-17.6, -3.2],
+    ],
+  },
+  {
+    id: 'RD19_RIM_TO_PRISM1',
+    width: 2.6,
+    terrace: 3,
+    pts: [
+      [-19.5, -0.5],
+      [-20.5, -2.0],
+      [-21.0, -3.5],
+      [-21.5, -5.0],
+      [-22.0, -6.5],
+      [-21.5, -8.0],
+      [-22.5, -9.5],
+      [-24.0, -11.0],
+      [-25.5, -10.5],
+      [-26.5, -9.0],
+      [-27.0, -7.5],
     ],
   },
 ];
@@ -501,18 +540,19 @@ const PAVING_LAYER_MAP: Readonly<Record<string, 0 | 1 | 2>> = {
   RD01_SPAWN_ENTRY: 0,
   RD03_EAST_ARM: 0,
   RD14_QUAY_LINK: 0,
+  RD18_LP3_TO_SOUTH_SHORTCUT: 0,
   SunkenBowlFloorSlab: 0,
-  RD13W_QUAY_TO_DIVIDER: 1,
+  RD13W_BRIDGE_PROMENADE: 1,
   R4: 1,
   Street_Plaza_LanternCourt: 1,
   RD05_BOWL_TO_R2: 1,
-  RD12_R3TOP_TO_R5: 1,
   R1: 1,
   RD08_RIM_TO_BRIDGE_SW: 1,
   RD09_TRENCH_TO_MID_WEST: 1,
   RD13_UPPER_BELL_COURT: 1,
   Street_HushPullOff: 1,
   RD11_R4_TO_LP4: 2,
+  RD19_RIM_TO_PRISM1: 2,
   R5: 2,
   Street_Plaza_ShrineForecourt: 2,
 };
@@ -590,9 +630,11 @@ const RAMP_KEEP_CLEARS: readonly { ax: number; az: number; bx: number; bz: numbe
   { ax: -20, az: 11, bx: -12, bz: 23, hw: 4.5 },
   // Trench corridor crossing RW_0_3
   { ax: 26, az: -22, bx: 29, bz: 1, hw: 6.0 },
+  // RD13W_BRIDGE_PROMENADE shelf graded by TG2_PROMENADE_SHELF_NORTH_CUT (clears RW_6_9 off +6 m promenade)
+  { ax: -22.5, az: 22.3, bx: -14.0, bz: 23.25, hw: 4.0 },
 ];
 
-// All 31 buildings from level2_hushed_village_parametric_spec.json (B02..B06 staggered for organic street rhythm; B23 exact for 0.67 m Prism 3 beam clearance)
+// All 30 buildings from level2_hushed_village_parametric_spec.json (B15 and B26 removed; B02..B06 staggered for organic street rhythm; B23 exact for 0.67 m Prism 3 beam clearance)
 const BUILDING_SPECS: readonly BuildingSpec[] = [
   { id: 'B01', archetype: 'gatehouse', height: 9, baseElev: 0, angleDeg: -10, centroid: [51, -36], plasterHex: 0xbdb4a2, roofHex: 0x4b4648, poly: [[47, -41.39], [52.91, -42.43], [54.65, -41.21], [56.21, -32.35], [55, -30.61], [49.09, -29.57], [47.35, -30.79], [45.79, -39.65]] },
   { id: 'B02', archetype: 'gabled', height: 5, baseElev: 0, angleDeg: 7, centroid: [30, -41.7], plasterHex: 0xbcb19d, roofHex: 0x553b30, poly: [[23.36, -45.03], [37.25, -43.32], [36.64, -38.37], [22.75, -40.08]] },
@@ -608,7 +650,6 @@ const BUILDING_SPECS: readonly BuildingSpec[] = [
   { id: 'B12', archetype: 'gabled', height: 6, baseElev: 0, angleDeg: 5, centroid: [55, -20], plasterHex: 0xbcb19d, roofHex: 0x553b30, poly: [[52.4, -24.74], [58.38, -24.22], [57.6, -15.26], [51.62, -15.78]] },
   { id: 'B13', archetype: 'courtyard_L', height: 4, baseElev: 0, angleDeg: 10, centroid: [15.84, -30.03], plasterHex: 0xd0c4ae, roofHex: 0x684838, poly: [[12.18, -34.23], [21.04, -32.67], [20.43, -29.22], [15.51, -30.09], [14.9, -26.64], [10.96, -27.33]] },
   { id: 'B14', archetype: 'courtyard_L', height: 5.5, baseElev: 3, angleDeg: 180, centroid: [-54.17, -4], plasterHex: 0xc2b6a0, roofHex: 0x5a3f32, poly: [[-50.5, -10], [-57.5, -10], [-57.5, -4], [-54.5, -4], [-54.5, 2], [-50.5, 2]] },
-  { id: 'B15', archetype: 'shed', height: 4, baseElev: 3, angleDeg: -10, centroid: [-16, -14.5], plasterHex: 0x9c8870, roofHex: 0x564334, poly: [[-19.39, -16.44], [-13.48, -17.48], [-12.61, -12.56], [-18.52, -11.52]] },
   { id: 'B16', archetype: 'gabled', height: 6.5, baseElev: 3, angleDeg: 4, centroid: [10, -9], plasterHex: 0xc9beaa, roofHex: 0x624436, poly: [[5.19, -11.84], [15.16, -11.15], [14.81, -6.16], [4.84, -6.85]] },
   { id: 'B17', archetype: 'courtyard_L', height: 5.5, baseElev: 3, angleDeg: 6, centroid: [39.67, -11.03], plasterHex: 0xbcb19d, roofHex: 0x553b30, poly: [[34.5, -16.1], [46.44, -14.85], [45.97, -10.37], [39.01, -11.1], [38.54, -6.63], [33.56, -7.15]] },
   { id: 'B18', archetype: 'gabled', height: 7, baseElev: 3, angleDeg: -4, centroid: [54, -4], plasterHex: 0xd0c4ae, roofHex: 0x684838, poly: [[50.69, -8.28], [56.68, -8.7], [57.31, 0.28], [51.32, 0.7]] },
@@ -2385,11 +2426,10 @@ export function createVillageEscort(
     }
   }
 
-  // 6. Eight low stone village yard / garden boundary walls flanking east & mid-terrace streets (passages >= 5.5 m clear)
+  // 6. Seven low stone village yard / garden boundary walls flanking east & mid-terrace streets (passages >= 5.5 m clear)
   const YARD_WALLS: readonly { id: string; a: Vec2Tuple; b: Vec2Tuple }[] = [
     { id: 'YW_B07_B13', a: [9.0, -26.4], b: [12.0, -28.0] },
     { id: 'YW_B08_B09', a: [-21.2, -23.5], b: [-27.2, -22.2] },
-    { id: 'YW_B16_East', a: [15.0, -8.5], b: [20.5, -8.5] },
     { id: 'YW_B19_East', a: [19.0, 2.8], b: [24.2, 2.8] },
     { id: 'YW_B23_East', a: [5.4, 12.2], b: [11.2, 12.2] },
     { id: 'YW_B25_B32', a: [47.0, 9.8], b: [49.2, 8.6] },
@@ -4427,12 +4467,12 @@ export function createVillageEscort(
   const beamLP5ToP3 = makeBeamLine('BeamLP5ToPrism3');
   const beamP3Out = makeBeamLine('BeamPrism3Out');
 
-  // Permanently sealed Shortcut Shadow Shutter on R7 from (-15, 18) to (-8, 21): never opens
-  const scDx = SHORTCUT_SHUTTER_TO[0] - SHORTCUT_SHUTTER_FROM[0]; // +7
-  const scDz = SHORTCUT_SHUTTER_TO[1] - SHORTCUT_SHUTTER_FROM[1]; // +3
-  const scSpanW = Math.hypot(scDx, scDz); // 7.62
-  const scCx = (SHORTCUT_SHUTTER_FROM[0] + SHORTCUT_SHUTTER_TO[0]) * 0.5; // -11.5
-  const scCz = (SHORTCUT_SHUTTER_FROM[1] + SHORTCUT_SHUTTER_TO[1]) * 0.5; // 19.5
+  // Permanently sealed Shortcut Shadow Shutter on R7 from (-15, 18) to (-7.8, 19.3): never opens
+  const scDx = SHORTCUT_SHUTTER_TO[0] - SHORTCUT_SHUTTER_FROM[0]; // +7.2
+  const scDz = SHORTCUT_SHUTTER_TO[1] - SHORTCUT_SHUTTER_FROM[1]; // +1.3
+  const scSpanW = Math.hypot(scDx, scDz); // 7.32
+  const scCx = (SHORTCUT_SHUTTER_FROM[0] + SHORTCUT_SHUTTER_TO[0]) * 0.5; // -11.4
+  const scCz = (SHORTCUT_SHUTTER_FROM[1] + SHORTCUT_SHUTTER_TO[1]) * 0.5; // 18.65
   const scWy = gAt(scCx, scCz);
   // Local +X of box runs along (scDx, scDz) -> engine yaw = -atan2(scDz, scDx)
   const scYaw = -Math.atan2(scDz, scDx);
@@ -4457,12 +4497,12 @@ export function createVillageEscort(
     K.addShadowCaster(pier, false);
     K.colBox(OX + px, pBot, OZ + pz, 0.82, scColTop - pBot, 0.82, scYaw, { occlude: false, noCam: false, surface: 'stone' });
 
-    // Flanking stone wing wall (2.4 m wide, sunk -3.0 m deep into the slope; east wing runs N-S behind pier, west of RD14)
+    // Flanking stone wing wall (sunk -3.0 m deep into the slope; east wing runs N-S from (-8.2, 19.3) south to (-8.2, 17.4))
     const isEast = tag === 'E';
     const wingCx = isEast ? -8.2 : px + dir * scUx * 1.55;
-    const wingCz = isEast ? 21.9 : pz + dir * scUz * 1.55;
+    const wingCz = isEast ? 18.35 : pz + dir * scUz * 1.55;
     const wingW = isEast ? 0.82 : 2.4;
-    const wingD = isEast ? 2.4 : 0.82;
+    const wingD = isEast ? 1.9 : 0.82;
     const wingYaw = isEast ? 0 : scYaw;
     const wingG = Math.min(gAt(wingCx, wingCz), py);
     const wingBot = wingG - 3.0;
@@ -4482,7 +4522,7 @@ export function createVillageEscort(
 
     const wingCap = vdToMesh(
       `ShortcutWingCap_${tag}`,
-      boxGeo(isEast ? 0.98 : 2.54, 0.22, isEast ? 2.54 : 0.98),
+      boxGeo(isEast ? 0.98 : 2.54, 0.22, isEast ? 2.04 : 0.98),
       stoneMat,
       scene
     );
