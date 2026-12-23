@@ -940,3 +940,48 @@ html.touch body.lvl-village #dialMarks text { font-weight: 600; paint-order: str
   }
 }
 
+/* Level 2 (escort) spirit counter & mission brief (touch mode) */
+html.touch #spiritCount {
+  left: calc(12px + env(safe-area-inset-left));
+  top: calc(74px + env(safe-area-inset-top));
+  font-size: 14px;
+  padding: 4px 11px;
+}
+html.touch #spiritBrief {
+  top: calc(190px + env(safe-area-inset-top));
+  width: min(340px, 92vw);
+}
+html.touch #spiritBrief .sbText {
+  font-size: 16px;
+}
+html.touch #spiritBrief .sbDismiss {
+  min-height: 32px;
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  html.touch #spiritCount {
+    left: calc(12px + env(safe-area-inset-left));
+    top: calc(72px + env(safe-area-inset-top));
+    font-size: 13px;
+  }
+  html.touch #spiritBrief {
+    top: calc(96px + env(safe-area-inset-top));
+    width: min(440px, 56vw);
+    padding: 8px 14px;
+  }
+  html.touch #spiritBrief .sbText {
+    font-size: 15px;
+  }
+}
+@media (orientation: landscape) and (min-height: 541px) {
+  html.touch #spiritCount {
+    top: calc(76px + env(safe-area-inset-top));
+  }
+  html.touch #spiritBrief {
+    top: 24%;
+    width: min(520px, 86vw);
+  }
+  html.touch #spiritBrief .sbText {
+    font-size: 18px;
+  }
+}
+

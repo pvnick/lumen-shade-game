@@ -221,3 +221,22 @@ button.alt{background:rgba(255,255,255,.14);color:#e9fbff;box-shadow:0 0 12px rg
 
 /* keep bottom prompt clear of the version stamp and distance pill on small/short desktop windows */
 @media (max-width:1100px),(max-height:680px){html:not(.touch) #hudBottom{bottom:56px;max-width:min(600px,calc(100vw - 260px))}}
+
+/* Level 2 (escort) spirit counter & mission brief */
+#spiritCount{position:fixed;left:24px;top:140px;background:rgba(10,14,28,.72);border:1px solid rgba(255,224,138,.5);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);border-radius:16px;padding:5px 14px;font-size:16px;font-weight:700;color:#fff4d2;letter-spacing:.4px;text-shadow:0 1px 4px #000;pointer-events:none;z-index:17;white-space:nowrap}
+#spiritCount .scIcon{color:#ffd34d;text-shadow:0 0 8px rgba(255,211,77,.8);margin-right:6px}
+#spiritCount .scSaved{font-weight:400;opacity:.85;font-size:.86em}
+
+#spiritBrief{position:fixed;left:50%;top:24%;transform:translateX(-50%);width:min(520px,86vw);box-sizing:border-box;background:rgba(8,12,28,.84);border:1px solid rgba(255,224,138,.55);border-radius:16px;box-shadow:0 0 28px rgba(255,211,77,.18);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);padding:14px 20px 12px;text-align:center;color:#fbf6e6;pointer-events:none;z-index:25;transition:opacity .3s linear}
+#spiritBrief .sbKicker{text-transform:uppercase;letter-spacing:3px;color:#ffd982;font-size:12px}
+#spiritBrief .sbKicker::before{content:"✦ "}
+#spiritBrief .sbText{font-size:18px;line-height:1.4;margin-top:4px}
+#spiritBrief .sbDismiss{pointer-events:auto;touch-action:manipulation;margin-top:10px;font-size:13px;padding:4px 16px;border-radius:999px;background:rgba(255,224,138,.12);border:1px solid rgba(255,224,138,.5);color:#fff4d2;font-weight:600;box-shadow:none;cursor:pointer}
+#spiritBrief .sbDismiss:hover{background:rgba(255,224,138,.24);border-color:rgba(255,224,138,.78)}
+
+@media (max-width: 560px) {
+  html:not(.touch) #spiritCount { left: 10px; top: 96px; font-size: 14px; }
+}
+
+/* Level 2 mission brief: hide the in-world tutorial hint while the brief is showing (spirit-hud.ts toggles body.lumen-brief-open) */
+body.lumen-brief-open #tutHint{visibility:hidden;opacity:0}

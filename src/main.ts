@@ -63,6 +63,7 @@ import { atmoMoteColor, EVIL_STAGE_CUE } from './worlds/L1/atmosphere.js';
 import { isTemplePhone, TEMPLE_PHONE_HINT_TOP } from './worlds/L1/temple-horizon.js';
 import { applyLevelVariant, activeVariantId } from './core/preview.js';
 import { playIntro, preloadIntro, preloadState, isIntroPlaying, introSeen, markIntroSeen, introDebug, INTRO_SEEN_KEY, pickIntroVariant, holdBackgroundFetches, releaseBackgroundFetches, inputShielded } from './ui/cutscene.js';
+import { spiritHudOnEnter, spiritHudTick } from './ui/spirit-hud.js';
 
 import type {
   BoxCollider,
@@ -1772,6 +1773,7 @@ function enterWorld(i: number, opts: { noCard?: boolean; short?: boolean } = {})
   useArrays(w);
   w.group.setEnabled(true);
   document.body.classList.toggle('lvl-village', w.def?.id === 'village');
+  spiritHudOnEnter(!!w.escort);
   if (w.mechanics && w.mechanics.antiSun) {
     w.mechanics.antiSun.shade = 0;
     w.mechanics.antiSun.shadeTarget = 0;
@@ -3165,10 +3167,13 @@ function animate(dt: number): void {
   // Light-state ground ring under Foto
   {
     const isVillage = !!W.escort;
-    // Village: keep in renderingGroup 0 (shared depth buffer with walls) and drop slope-scaled negative depth bias; keep Level 1 identical
+    // Pass 1B: village ring stays in renderingGroup 0, beats paving depth bias, and clears paving; keep Level 1 identical
     lightRing.renderingGroupId = isVillage ? 0 : 1;
-    ringMat.zOffset = isVillage ? 0 : -2;
-    ringMat.zOffsetUnits = isVillage ? -1 : -2;
+    ringMat.zOffset = -2;
+    ringMat.zOffsetUnits = isVillage ? -16 : -2;
+    if (!isVillage && lightRing.metadata?.vPaveCache) {
+      lightRing.metadata.vPaveCache = null;
+    }
     const gy = findGround(P.pos.x, P.pos.z, P.pos.y + 0.5);
     const inGoal = state === 'levelwon' || state === 'won' || !!(W.inGoalGlow && W.inGoalGlow(P.pos));
     const ringSt: LightStatus = inGoal ? 'sun' : status;
@@ -3196,6 +3201,136 @@ function animate(dt: number): void {
       const op = ringSt === 'shade' ? 0.76 + 0.16 * pulse : ringSt === 'dapple' ? 0.58 : 0.4;
       lightRing.scaling.set(sc, sc, sc);
       ringMat.alpha = clamp(op * hFade, 0, 0.95);
+      if (isVillage) {
+        const meta = (lightRing.metadata ??= {});
+        let cache = meta.vPaveCache as
+          | {
+              escort: unknown;
+              paveTop: (wx: number, wz: number) => number;
+            }
+          | null
+          | undefined;
+        if (!cache || cache.escort !== W.escort) {
+          const CELL = 2;
+          const cellKey = (cx: number, cz: number): number => (cx + 131072) * 262144 + (cz + 131072);
+          const tris: {
+            ax: number;
+            ay: number;
+            az: number;
+            v0x: number;
+            v0z: number;
+            dy1: number;
+            v1x: number;
+            v1z: number;
+            dy2: number;
+            invDet: number;
+            minX: number;
+            maxX: number;
+            minZ: number;
+            maxZ: number;
+          }[] = [];
+          const buckets = new Map<number, number[]>();
+          for (const sm of scene.meshes) {
+            if (sm.isDisposed() || !sm.isEnabled() || !sm.name.startsWith('VillageStatic_VillagePaving')) continue;
+            const pos = sm.getVerticesData('position');
+            const idx = sm.getIndices();
+            if (!pos || !idx || idx.length < 3) continue;
+            sm.computeWorldMatrix(true);
+            const wm = sm.getWorldMatrix().m;
+            const m0 = wm[0], m1 = wm[1], m2 = wm[2];
+            const m4 = wm[4], m5 = wm[5], m6 = wm[6];
+            const m8 = wm[8], m9 = wm[9], m10 = wm[10];
+            const m12 = wm[12], m13 = wm[13], m14 = wm[14];
+            const wPos = new Float64Array(pos.length);
+            for (let i = 0; i < pos.length; i += 3) {
+              const vx = pos[i], vy = pos[i + 1], vz = pos[i + 2];
+              wPos[i] = vx * m0 + vy * m4 + vz * m8 + m12;
+              wPos[i + 1] = vx * m1 + vy * m5 + vz * m9 + m13;
+              wPos[i + 2] = vx * m2 + vy * m6 + vz * m10 + m14;
+            }
+            for (let t = 0; t + 2 < idx.length; t += 3) {
+              const i0 = idx[t] * 3;
+              const i1 = idx[t + 1] * 3;
+              const i2 = idx[t + 2] * 3;
+              const ax = wPos[i0], ay = wPos[i0 + 1], az = wPos[i0 + 2];
+              const bx = wPos[i1], by = wPos[i1 + 1], bz = wPos[i1 + 2];
+              const cx = wPos[i2], cy = wPos[i2 + 1], cz = wPos[i2 + 2];
+              const v0x = bx - ax, v0z = bz - az;
+              const v1x = cx - ax, v1z = cz - az;
+              const det = v0x * v1z - v1x * v0z;
+              if (Math.abs(det) < 1e-10) continue;
+              const minX = ax < bx ? (ax < cx ? ax : cx) : (bx < cx ? bx : cx);
+              const maxX = ax > bx ? (ax > cx ? ax : cx) : (bx > cx ? bx : cx);
+              const minZ = az < bz ? (az < cz ? az : cz) : (bz < cz ? bz : cz);
+              const maxZ = az > bz ? (az > cz ? az : cz) : (bz > cz ? bz : cz);
+              const ti = tris.length;
+              tris.push({
+                ax, ay, az,
+                v0x, v0z, dy1: by - ay,
+                v1x, v1z, dy2: cy - ay,
+                invDet: 1 / det,
+                minX, maxX, minZ, maxZ,
+              });
+              const gx0 = Math.floor((minX - 1e-4) / CELL);
+              const gx1 = Math.floor((maxX + 1e-4) / CELL);
+              const gz0 = Math.floor((minZ - 1e-4) / CELL);
+              const gz1 = Math.floor((maxZ + 1e-4) / CELL);
+              for (let gx = gx0; gx <= gx1; gx++) {
+                for (let gz = gz0; gz <= gz1; gz++) {
+                  const k = cellKey(gx, gz);
+                  let list = buckets.get(k);
+                  if (!list) {
+                    list = [];
+                    buckets.set(k, list);
+                  }
+                  list.push(ti);
+                }
+              }
+            }
+          }
+          const paveTop = (wx: number, wz: number): number => {
+            const list = buckets.get(cellKey(Math.floor(wx / CELL), Math.floor(wz / CELL)));
+            if (!list) return -Infinity;
+            let best = -Infinity;
+            for (let i = 0; i < list.length; i++) {
+              const tri = tris[list[i]];
+              if (wx < tri.minX - 1e-4 || wx > tri.maxX + 1e-4 || wz < tri.minZ - 1e-4 || wz > tri.maxZ + 1e-4) continue;
+              const dx = wx - tri.ax;
+              const dz = wz - tri.az;
+              const u = (dx * tri.v1z - tri.v1x * dz) * tri.invDet;
+              const v = (tri.v0x * dz - dx * tri.v0z) * tri.invDet;
+              if (u >= -1e-5 && v >= -1e-5 && u + v <= 1 + 1e-5) {
+                const y = tri.ay + u * tri.dy1 + v * tri.dy2;
+                if (y > best) best = y;
+              }
+            }
+            return best;
+          };
+          cache = { escort: W.escort, paveTop };
+          meta.vPaveCache = cache;
+        }
+        lightRing.computeWorldMatrix(true);
+        const rwm = lightRing.getWorldMatrix().m;
+        let need = 0;
+        for (let sx = -1; sx <= 1; sx++) {
+          const lx = sx * 0.875;
+          for (let sz = -1; sz <= 1; sz++) {
+            const lz = sz * 0.875;
+            const wx = lx * rwm[0] + lz * rwm[8] + rwm[12];
+            const wy = lx * rwm[1] + lz * rwm[9] + rwm[13];
+            const wz = lx * rwm[2] + lz * rwm[10] + rwm[14];
+            const top = cache.paveTop(wx, wz);
+            if (top > -Infinity) {
+              const d = top + 0.035 - wy;
+              if (d > need) need = d;
+            }
+          }
+        }
+        if (need > 0) {
+          lightRing.position.y += Math.min(need, 0.6);
+          lightRing.computeWorldMatrix(true);
+        }
+      }
     }
     const setEvil = (ringMat as any).userData?.setEvil || (ringMat as any).metadata?.setEvil;
     if (setEvil) {
@@ -3532,6 +3667,7 @@ function update(dt: number): void {
     if (el) el.style.opacity = String(clamp(goalCalloutT / 0.6, 0, 1));
     if (goalCalloutT <= 0) hideGoalCallout();
   }
+  spiritHudTick(dt, { escort: W.escort, playing: state === 'play', cardUp: cardVisible(), toastUp: toastT > 0 });
 
   const introHold = isIntroHold();
   if (!introHold) flushQueuedCues();

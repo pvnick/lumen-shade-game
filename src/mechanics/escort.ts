@@ -6737,6 +6737,241 @@ export function createVillageEscort(
     }
   })();
 
+  // Pass 1B: seat static ground halos above paving top and set depth bias.
+  (() => {
+    const HALO_PAVE_CLEAR = 0.035;
+    const HALO_INTERIOR_CLEAR = 0.03;
+    const CELL = 2;
+    const haloMeshes: Mesh[] = [];
+    for (const m of scene.meshes) {
+      if (
+        m instanceof Mesh &&
+        !m.isDisposed() &&
+        /^(LampPool_LP[1-7]|ShrineSanctuaryHalo|BeaconHavenHalo)(_disc)?$/.test(m.name)
+      ) {
+        haloMeshes.push(m);
+      }
+    }
+    if (haloMeshes.length === 0) return;
+
+    const ensureWorldMatrix = (node: any): void => {
+      if (node.parent) ensureWorldMatrix(node.parent);
+      node.computeWorldMatrix(true);
+    };
+
+    const isLocalEnabled = (node: any): boolean => {
+      for (let cur = node; cur && cur !== w.group; cur = cur.parent) {
+        if (typeof cur.isEnabled === 'function' && !cur.isEnabled(false)) return false;
+      }
+      return true;
+    };
+
+    interface PaveTri {
+      ax: number;
+      ay: number;
+      az: number;
+      v0x: number;
+      v0z: number;
+      dy1: number;
+      v1x: number;
+      v1z: number;
+      dy2: number;
+      invDet: number;
+      minX: number;
+      maxX: number;
+      minZ: number;
+      maxZ: number;
+    }
+
+    const tris: PaveTri[] = [];
+    const buckets = new Map<number, number[]>();
+    const cellKey = (cx: number, cz: number): number => (cx + 131072) * 262144 + (cz + 131072);
+
+    for (const sm of scene.meshes) {
+      if (!(sm instanceof Mesh) || sm.isDisposed() || !isLocalEnabled(sm)) continue;
+      if (!sm.name.startsWith('VillageStatic_VillagePaving')) continue;
+      const pos = sm.getVerticesData('position');
+      const idx = sm.getIndices();
+      if (!pos || !idx || idx.length < 3) continue;
+
+      ensureWorldMatrix(sm);
+      const wm = sm.getWorldMatrix().m;
+      const m0 = wm[0], m1 = wm[1], m2 = wm[2];
+      const m4 = wm[4], m5 = wm[5], m6 = wm[6];
+      const m8 = wm[8], m9 = wm[9], m10 = wm[10];
+      const m12 = wm[12], m13 = wm[13], m14 = wm[14];
+
+      const worldPos = new Float64Array(pos.length);
+      for (let i = 0; i < pos.length; i += 3) {
+        const vx = pos[i];
+        const vy = pos[i + 1];
+        const vz = pos[i + 2];
+        worldPos[i] = vx * m0 + vy * m4 + vz * m8 + m12;
+        worldPos[i + 1] = vx * m1 + vy * m5 + vz * m9 + m13;
+        worldPos[i + 2] = vx * m2 + vy * m6 + vz * m10 + m14;
+      }
+
+      for (let t = 0; t + 2 < idx.length; t += 3) {
+        const i0 = idx[t] * 3;
+        const i1 = idx[t + 1] * 3;
+        const i2 = idx[t + 2] * 3;
+        const ax = worldPos[i0], ay = worldPos[i0 + 1], az = worldPos[i0 + 2];
+        const bx = worldPos[i1], by = worldPos[i1 + 1], bz = worldPos[i1 + 2];
+        const cx = worldPos[i2], cy = worldPos[i2 + 1], cz = worldPos[i2 + 2];
+        const v0x = bx - ax;
+        const v0z = bz - az;
+        const v1x = cx - ax;
+        const v1z = cz - az;
+        const det = v0x * v1z - v1x * v0z;
+        if (Math.abs(det) < 1e-10) continue;
+
+        const minX = ax < bx ? (ax < cx ? ax : cx) : (bx < cx ? bx : cx);
+        const maxX = ax > bx ? (ax > cx ? ax : cx) : (bx > cx ? bx : cx);
+        const minZ = az < bz ? (az < cz ? az : cz) : (bz < cz ? bz : cz);
+        const maxZ = az > bz ? (az > cz ? az : cz) : (bz > cz ? bz : cz);
+        const ti = tris.length;
+        tris.push({
+          ax, ay, az,
+          v0x, v0z, dy1: by - ay,
+          v1x, v1z, dy2: cy - ay,
+          invDet: 1 / det,
+          minX, maxX, minZ, maxZ,
+        });
+        const gx0 = Math.floor((minX - 1e-4) / CELL);
+        const gx1 = Math.floor((maxX + 1e-4) / CELL);
+        const gz0 = Math.floor((minZ - 1e-4) / CELL);
+        const gz1 = Math.floor((maxZ + 1e-4) / CELL);
+        for (let gx = gx0; gx <= gx1; gx++) {
+          for (let gz = gz0; gz <= gz1; gz++) {
+            const k = cellKey(gx, gz);
+            let list = buckets.get(k);
+            if (!list) {
+              list = [];
+              buckets.set(k, list);
+            }
+            list.push(ti);
+          }
+        }
+      }
+    }
+
+    const paveTop = (wx: number, wz: number): number => {
+      const list = buckets.get(cellKey(Math.floor(wx / CELL), Math.floor(wz / CELL)));
+      if (!list) return -Infinity;
+      let best = -Infinity;
+      for (let i = 0; i < list.length; i++) {
+        const tri = tris[list[i]];
+        if (wx < tri.minX - 1e-4 || wx > tri.maxX + 1e-4 || wz < tri.minZ - 1e-4 || wz > tri.maxZ + 1e-4) continue;
+        const dx = wx - tri.ax;
+        const dz = wz - tri.az;
+        const u = (dx * tri.v1z - tri.v1x * dz) * tri.invDet;
+        const v = (tri.v0x * dz - dx * tri.v0z) * tri.invDet;
+        if (u >= -1e-5 && v >= -1e-5 && u + v <= 1 + 1e-5) {
+          const y = tri.ay + u * tri.dy1 + v * tri.dy2;
+          if (y > best) best = y;
+        }
+      }
+      return best;
+    };
+
+    for (const hm of haloMeshes) {
+      const mat: any = hm.material;
+      if (mat) {
+        mat.zOffset = -2;
+        mat.zOffsetUnits = -16;
+      }
+      const rawPos = hm.getVerticesData('position');
+      const idx = hm.getIndices();
+      if (!rawPos || !idx || idx.length < 3) continue;
+
+      ensureWorldMatrix(hm);
+      const wm = hm.getWorldMatrix().m;
+      const m0 = wm[0], m1 = wm[1], m2 = wm[2];
+      const m4 = wm[4], m5 = wm[5], m6 = wm[6];
+      const m8 = wm[8], m9 = wm[9], m10 = wm[10];
+      const m12 = wm[12], m13 = wm[13], m14 = wm[14];
+
+      const worldPos = new Float64Array(rawPos.length);
+      for (let i = 0; i < rawPos.length; i += 3) {
+        const vx = rawPos[i];
+        const vy = rawPos[i + 1];
+        const vz = rawPos[i + 2];
+        worldPos[i] = vx * m0 + vy * m4 + vz * m8 + m12;
+        worldPos[i + 1] = vx * m1 + vy * m5 + vz * m9 + m13;
+        worldPos[i + 2] = vx * m2 + vy * m6 + vz * m10 + m14;
+      }
+
+      let changed = false;
+      for (let i = 0; i < worldPos.length; i += 3) {
+        const top = paveTop(worldPos[i], worldPos[i + 2]);
+        if (top > -Infinity) {
+          const need = top + HALO_PAVE_CLEAR;
+          if (worldPos[i + 1] < need) {
+            worldPos[i + 1] = need;
+            changed = true;
+          }
+        }
+      }
+
+      for (let iter = 0; iter < 3; iter++) {
+        let iterChanged = false;
+        for (let t = 0; t + 2 < idx.length; t += 3) {
+          const i0 = idx[t] * 3;
+          const i1 = idx[t + 1] * 3;
+          const i2 = idx[t + 2] * 3;
+          const ax = worldPos[i0], ay = worldPos[i0 + 1], az = worldPos[i0 + 2];
+          const bx = worldPos[i1], by = worldPos[i1 + 1], bz = worldPos[i1 + 2];
+          const cx = worldPos[i2], cy = worldPos[i2 + 1], cz = worldPos[i2 + 2];
+
+          let maxDef = 0;
+          const topC = paveTop((ax + bx + cx) / 3, (az + bz + cz) / 3);
+          if (topC > -Infinity) {
+            const d = topC + HALO_INTERIOR_CLEAR - (ay + by + cy) / 3;
+            if (d > maxDef) maxDef = d;
+          }
+          const top01 = paveTop((ax + bx) * 0.5, (az + bz) * 0.5);
+          if (top01 > -Infinity) {
+            const d = top01 + HALO_INTERIOR_CLEAR - (ay + by) * 0.5;
+            if (d > maxDef) maxDef = d;
+          }
+          const top12 = paveTop((bx + cx) * 0.5, (bz + cz) * 0.5);
+          if (top12 > -Infinity) {
+            const d = top12 + HALO_INTERIOR_CLEAR - (by + cy) * 0.5;
+            if (d > maxDef) maxDef = d;
+          }
+          const top20 = paveTop((cx + ax) * 0.5, (cz + az) * 0.5);
+          if (top20 > -Infinity) {
+            const d = top20 + HALO_INTERIOR_CLEAR - (cy + ay) * 0.5;
+            if (d > maxDef) maxDef = d;
+          }
+
+          if (maxDef > 1e-6) {
+            worldPos[i0 + 1] += maxDef;
+            worldPos[i1 + 1] += maxDef;
+            worldPos[i2 + 1] += maxDef;
+            iterChanged = true;
+            changed = true;
+          }
+        }
+        if (!iterChanged) break;
+      }
+
+      if (changed) {
+        const localPos = new Float32Array(rawPos.length);
+        for (let i = 0; i < rawPos.length; i += 3) {
+          localPos[i] = rawPos[i];
+          localPos[i + 1] = worldPos[i + 1] - m13;
+          localPos[i + 2] = rawPos[i + 2];
+        }
+        hm.setVerticesData('position', localPos, false);
+        const normals = new Float32Array(localPos.length);
+        VertexData.ComputeNormals(localPos, idx, normals, { useRightHandedSystem: false });
+        hm.setVerticesData('normal', normals, false);
+        hm.refreshBoundingInfo({});
+      }
+    }
+  })();
+
   for (const m of group.getChildMeshes(false)) {
     if (isDynamicNode(m)) continue;
     m.freezeWorldMatrix();
