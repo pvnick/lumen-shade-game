@@ -47,11 +47,27 @@ interface CamOccluders {
   srcWorld: WorldInstance | null;
   srcGroup: TransformNode | null;
   srcChildCount: number;
+  srcBridgeSolid: boolean;
   triGrid: StaticTriGrid | null;
 }
 
 function packCellKey(cx: number, cz: number): number {
   return ((cx + 32768) & 0xffff) * 65536 + ((cz + 32768) & 0xffff);
+}
+
+function isBridgeDeckMesh(name: string): boolean {
+  return name === 'LightSolidBridgeDeck' || name === 'LightSolidBridgeDeckTop';
+}
+
+function isBridgeDeckSolid(childMeshes: ReturnType<TransformNode['getChildMeshes']> | null): boolean {
+  if (!childMeshes) return false;
+  for (let i = 0; i < childMeshes.length; i++) {
+    const m = childMeshes[i];
+    if (isBridgeDeckMesh(m.name) && !m.isDisposed() && m.isEnabled() && (m.material?.alpha ?? 0) >= 0.5) {
+      return true;
+    }
+  }
+  return false;
 }
 
 function buildStaticTriGrid(childMeshes: ReturnType<TransformNode['getChildMeshes']>): StaticTriGrid | null {
@@ -60,7 +76,9 @@ function buildStaticTriGrid(childMeshes: ReturnType<TransformNode['getChildMeshe
   for (let i = 0; i < childMeshes.length; i++) {
     const m = childMeshes[i];
     if (m.isDisposed() || !m.isEnabled() || m.getTotalVertices() <= 0) continue;
-    if (!m.name.startsWith('VillageStatic_') || STATIC_MESH_EXCLUDE.test(m.name)) continue;
+    const isVillageStatic = m.name.startsWith('VillageStatic_') && !STATIC_MESH_EXCLUDE.test(m.name);
+    const isSolidBridgeDeck = isBridgeDeckMesh(m.name) && (m.material?.alpha ?? 0) >= 0.5;
+    if (!isVillageStatic && !isSolidBridgeDeck) continue;
     const pos = m.getVerticesData('position');
     const idx = m.getIndices();
     if (!pos || pos.length < 9 || !idx || idx.length < 3) continue;
@@ -680,6 +698,7 @@ export function createPhysicsEngine(deps: PhysicsDeps) {
     srcWorld: null,
     srcGroup: null,
     srcChildCount: -1,
+    srcBridgeSolid: false,
     triGrid: null,
   };
 
@@ -708,11 +727,18 @@ export function createPhysicsEngine(deps: PhysicsDeps) {
     const group = world.group || null;
     const childMeshes = group ? group.getChildMeshes(false) : null;
     const childCount = childMeshes ? childMeshes.length : 0;
-    if (world !== camOcc.srcWorld || group !== camOcc.srcGroup || childCount !== camOcc.srcChildCount) {
+    const bridgeSolid = isBridgeDeckSolid(childMeshes);
+    if (
+      world !== camOcc.srcWorld ||
+      group !== camOcc.srcGroup ||
+      childCount !== camOcc.srcChildCount ||
+      bridgeSolid !== camOcc.srcBridgeSolid
+    ) {
       camOcc.triGrid = childMeshes ? buildStaticTriGrid(childMeshes) : null;
       camOcc.srcWorld = world;
       camOcc.srcGroup = group;
       camOcc.srcChildCount = childCount;
+      camOcc.srcBridgeSolid = bridgeSolid;
     }
     return camOcc;
   }
@@ -1222,6 +1248,7 @@ export function createPhysicsEngine(deps: PhysicsDeps) {
       camOcc.srcWorld = null;
       camOcc.srcGroup = null;
       camOcc.srcChildCount = -1;
+      camOcc.srcBridgeSolid = false;
     }
     const maxDist = dist;
     let rawHit = maxDist;
