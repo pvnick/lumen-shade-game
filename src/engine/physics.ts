@@ -20,11 +20,13 @@ export const STEP = 0.5;
 
 const CAM_YAW_OFFS: readonly number[] = [0, 0.38, -0.38, 0.78, -0.78, 1.18, -1.18, 1.58, -1.58, 2.05, -2.05, 2.55, -2.55, Math.PI];
 const CAM_PITCH_OFFS: readonly number[] = [0, 0.24, 0.48];
+const ESCORT_RESCUE_PITCH_OFFS: readonly number[] = [0, 0.3, 0.55, 0.8];
 const ESCORT_CAM_MIN_DIST = 2.0;
 const ESCORT_CAM_MARGIN = 0.35;
 const ESCORT_WHISKER_START = 0.45;
 const STATIC_GRID_CELL = 4.0;
 const STATIC_MESH_EXCLUDE = /paving|decal|halo|pool|glow|particle|mote|ring|sparkle|sky|beam|creature|foto|wisp|spirit|conduit|trim|bollard|shutter|water|cloud/i;
+const _escortProbe = new Vector3();
 
 interface StaticTriGrid {
   cellSize: number; // 4.0 m
@@ -462,6 +464,152 @@ function castEscortHit(
   return castEscortWhiskers(occ, ter, ox, oy, oz, ndx, ndy, ndz, hit, minY);
 }
 
+function escortSightBlocked(occ: CamOccluders, ter: any, tgt: Vector3, cam: Vector3): boolean {
+  if (pointInsideEscortSolid(occ, ter, cam.x, cam.y, cam.z, 0.2)) return true;
+  const dx = cam.x - tgt.x;
+  const dy = cam.y - tgt.y;
+  const dz = cam.z - tgt.z;
+  const len = Math.hypot(dx, dy, dz);
+  if (len <= 0.15) return false;
+  const invLen = 1 / len;
+  const minY = (tgt.y < cam.y ? tgt.y : cam.y) - 0.15;
+  const hit = castEscortRay(occ, ter, tgt.x, tgt.y, tgt.z, dx * invLen, dy * invLen, dz * invLen, len, minY);
+  return hit < len - 0.15;
+}
+
+function findClearEscortCamPos(
+  occ: CamOccluders,
+  ter: any,
+  fotoPos: Vector3,
+  tgt: Vector3,
+  curCam: Vector3,
+  off: Vector3,
+  camYaw: number,
+  camPitch: number,
+  maxDist: number,
+  out: Vector3
+): boolean {
+  let curDx = curCam.x - tgt.x;
+  let curDy = curCam.y - tgt.y;
+  let curDz = curCam.z - tgt.z;
+  const curLen = Math.hypot(curDx, curDy, curDz);
+  if (curLen > 1e-4) {
+    const inv = 1 / curLen;
+    curDx *= inv;
+    curDy *= inv;
+    curDz *= inv;
+  } else {
+    curDx = off.x;
+    curDy = off.y;
+    curDz = off.z;
+  }
+
+  let found = false;
+  let bestD = -1;
+  let bestDot = -2;
+  let bestX = 0;
+  let bestY = 0;
+  let bestZ = 0;
+
+  const curYaw = Math.atan2(curDx, curDz);
+  const curPitch = Math.asin(clamp(curDy, -1, 1));
+  const offYaw = Math.atan2(off.x, off.z);
+  const offPitch = Math.asin(clamp(off.y, -1, 1));
+  const skipOff = curDx * off.x + curDy * off.y + curDz * off.z > 0.9999;
+
+  const baseCount = 2 + CAM_YAW_OFFS.length;
+  if (maxDist >= ESCORT_CAM_MIN_DIST) {
+    for (let bi = 0; bi < baseCount; bi++) {
+      let baseYaw: number;
+      let basePitch: number;
+      if (bi === 0) {
+        baseYaw = curYaw;
+        basePitch = curPitch;
+      } else if (bi === 1) {
+        if (skipOff) continue;
+        baseYaw = offYaw;
+        basePitch = offPitch;
+      } else {
+        baseYaw = camYaw + CAM_YAW_OFFS[bi - 2];
+        basePitch = camPitch;
+      }
+      let prevPitch = -1e9;
+      for (let pi = 0; pi < ESCORT_RESCUE_PITCH_OFFS.length; pi++) {
+        const lift = ESCORT_RESCUE_PITCH_OFFS[pi];
+        const cp = pi === 0 ? basePitch : Math.min(1.25, basePitch + lift);
+        if (pi > 0 && cp <= prevPitch + 1e-4) continue;
+        prevPitch = cp;
+        const cosP = Math.cos(cp);
+        const dx = Math.sin(baseYaw) * cosP;
+        const dy = Math.sin(cp);
+        const dz = Math.cos(baseYaw) * cosP;
+
+        let d = maxDist;
+        for (;;) {
+          if (found && d < bestD - 1e-3) break;
+          const cx = tgt.x + dx * d;
+          const cz = tgt.z + dz * d;
+          const floorY = ter ? ter.groundAt(cx, cz) + 0.65 : 0.4;
+          const cy = Math.max(tgt.y + dy * d, floorY);
+          const df = Math.hypot(cx - fotoPos.x, cy - fotoPos.y, cz - fotoPos.z);
+          if (df >= ESCORT_CAM_MIN_DIST) {
+            const vx = cx - tgt.x;
+            const vy = cy - tgt.y;
+            const vz = cz - tgt.z;
+            const vLen = Math.hypot(vx, vy, vz);
+            const dot = vLen > 1e-4 ? (vx * curDx + vy * curDy + vz * curDz) / vLen : -1;
+            if (!found || d > bestD + 1e-3 || (Math.abs(d - bestD) <= 1e-3 && dot > bestDot)) {
+              _escortProbe.set(cx, cy, cz);
+              if (!escortSightBlocked(occ, ter, tgt, _escortProbe)) {
+                found = true;
+                bestD = d;
+                bestDot = dot;
+                bestX = cx;
+                bestY = cy;
+                bestZ = cz;
+                break;
+              }
+            }
+          }
+          if (d <= ESCORT_CAM_MIN_DIST + 1e-4) break;
+          d = Math.max(ESCORT_CAM_MIN_DIST, d - 0.5);
+        }
+      }
+    }
+  }
+
+  const curFloorY = ter ? ter.groundAt(curCam.x, curCam.z) + 0.65 : 0.4;
+  for (let lift = 0.5; lift <= 4.0 + 1e-4; lift += 0.5) {
+    const cx = curCam.x;
+    const cz = curCam.z;
+    const cy = Math.max(curCam.y + lift, curFloorY);
+    const df = Math.hypot(cx - fotoPos.x, cy - fotoPos.y, cz - fotoPos.z);
+    if (df < ESCORT_CAM_MIN_DIST) continue;
+    const vx = cx - tgt.x;
+    const vy = cy - tgt.y;
+    const vz = cz - tgt.z;
+    const vLen = Math.hypot(vx, vy, vz);
+    const scoreD = Math.min(vLen, maxDist);
+    if (found && scoreD < bestD - 1e-3) continue;
+    const dot = vLen > 1e-4 ? (vx * curDx + vy * curDy + vz * curDz) / vLen : -1;
+    if (!found || scoreD > bestD + 1e-3 || (Math.abs(scoreD - bestD) <= 1e-3 && dot > bestDot)) {
+      _escortProbe.set(cx, cy, cz);
+      if (!escortSightBlocked(occ, ter, tgt, _escortProbe)) {
+        found = true;
+        bestD = scoreD;
+        bestDot = dot;
+        bestX = cx;
+        bestY = cy;
+        bestZ = cz;
+      }
+    }
+  }
+
+  if (!found) return false;
+  out.set(bestX, bestY, bestZ);
+  return true;
+}
+
 export interface PhysicsDeps {
   getWorld: () => WorldInstance;
   getBoxes: () => BoxCollider[];
@@ -510,6 +658,7 @@ export function createPhysicsEngine(deps: PhysicsDeps) {
   let camDist = 8.2;
   let curFovDeg = 60;
   let driveYaw: number | null = null;
+  let escortViewYaw: number | null = null; // heading of the rendered escort camera toward Foto on the ground plane; null on non-escort levels
   let nudgeT = 0;
   let nudgeDur = 0.85;
   let nudgeSlow = 0;
@@ -854,7 +1003,10 @@ export function createPhysicsEngine(deps: PhysicsDeps) {
       iz /= il;
     }
 
-    const my = deps.capture && driveYaw !== null ? driveYaw : camYaw;
+    const driveOverride = deps.capture && driveYaw !== null;
+    const my = driveOverride
+      ? (driveYaw as number)
+      : (deps.getWorld().escort && escortViewYaw !== null ? escortViewYaw : camYaw);
     const fx = -Math.sin(my);
     const fz = -Math.cos(my);
     const rx = Math.cos(my);
@@ -1178,6 +1330,12 @@ export function createPhysicsEngine(deps: PhysicsDeps) {
         camera.position.copyFrom(want);
       }
     }
+    if (isEscort && escortSightBlocked(occ!, ter, tgt, camera.position)) {
+      if (findClearEscortCamPos(occ!, ter, P.pos, tgt, camera.position, off, camYaw, camPitch, maxDist, camWant)) {
+        camera.position.copyFrom(camWant);
+        camArm = Math.hypot(camera.position.x - tgt.x, camera.position.y - tgt.y, camera.position.z - tgt.z);
+      }
+    }
     camLook.copyFrom(tgt);
     // Look-ahead: lead the target toward where Foto is heading (smoothed; visual only, never in capture runs)
     if (!deps.capture && TUNE.camLookAhead > 0 && !snap) {
@@ -1204,6 +1362,17 @@ export function createPhysicsEngine(deps: PhysicsDeps) {
       }
     }
     camera.setTarget(camLook);
+    if (isEscort) {
+      const dx = P.pos.x - camera.position.x;
+      const dz = P.pos.z - camera.position.z;
+      if (Math.hypot(dx, dz) > 0.05) {
+        escortViewYaw = Math.atan2(-dx, -dz);
+      } else if (escortViewYaw === null) {
+        escortViewYaw = camYaw;
+      }
+    } else {
+      escortViewYaw = null;
+    }
   }
 
   return {

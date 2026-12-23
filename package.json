@@ -1,6 +1,6 @@
 {
   "name": "lumen-shade-game",
-  "version": "8.1.0-village.54",
+  "version": "8.1.0-village.55",
   "private": true,
   "type": "module",
   "description": "Lumen: a dreamy 3D shade game built with TypeScript and Babylon.js",
