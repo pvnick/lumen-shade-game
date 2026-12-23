@@ -3,6 +3,7 @@ import { activePhysics } from '../levels/physics.js';
 import { TUNE } from '../core/tune.js';
 import { Vector3 } from '@babylonjs/core/Maths/math';
 import type { UniversalCamera } from '@babylonjs/core/Cameras/universalCamera';
+import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 
 import { clamp, rand, rr, C } from '../core/math.js';
 import { consume, held } from '../core/input.js';
@@ -16,6 +17,450 @@ import type {
 } from '../types/index.js';
 
 export const STEP = 0.5;
+
+const CAM_YAW_OFFS: readonly number[] = [0, 0.38, -0.38, 0.78, -0.78, 1.18, -1.18, 1.58, -1.58, 2.05, -2.05, 2.55, -2.55, Math.PI];
+const CAM_PITCH_OFFS: readonly number[] = [0, 0.24, 0.48];
+const ESCORT_CAM_MIN_DIST = 2.0;
+const ESCORT_CAM_MARGIN = 0.35;
+const ESCORT_WHISKER_START = 0.45;
+const STATIC_GRID_CELL = 4.0;
+const STATIC_MESH_EXCLUDE = /paving|decal|halo|pool|glow|particle|mote|ring|sparkle|sky|beam|creature|foto|wisp|spirit|conduit|trim|bollard|shutter|water|cloud/i;
+
+interface StaticTriGrid {
+  cellSize: number; // 4.0 m
+  tris: Float32Array; // stride 10: ax, ay, az, e1x, e1y, e1z, e2x, e2y, e2z, maxY
+  triCount: number;
+  cells: Map<number, Int32Array>; // packed (cx, cz) -> triangle indices
+  seenStamp: Int32Array; // length triCount; dedupes triangles across cells
+  stamp: number;
+}
+
+interface CamOccluders {
+  boxes: BoxCollider[];
+  cyls: CylCollider[];
+  srcBoxes: BoxCollider[];
+  srcBoxLen: number;
+  srcCyls: CylCollider[];
+  srcCylLen: number;
+  srcWorld: WorldInstance | null;
+  srcGroup: TransformNode | null;
+  srcChildCount: number;
+  triGrid: StaticTriGrid | null;
+}
+
+function packCellKey(cx: number, cz: number): number {
+  return ((cx + 32768) & 0xffff) * 65536 + ((cz + 32768) & 0xffff);
+}
+
+function buildStaticTriGrid(childMeshes: ReturnType<TransformNode['getChildMeshes']>): StaticTriGrid | null {
+  let maxTris = 0;
+  const included: ReturnType<TransformNode['getChildMeshes']> = [];
+  for (let i = 0; i < childMeshes.length; i++) {
+    const m = childMeshes[i];
+    if (m.isDisposed() || !m.isEnabled() || m.getTotalVertices() <= 0) continue;
+    if (!m.name.startsWith('VillageStatic_') || STATIC_MESH_EXCLUDE.test(m.name)) continue;
+    const pos = m.getVerticesData('position');
+    const idx = m.getIndices();
+    if (!pos || pos.length < 9 || !idx || idx.length < 3) continue;
+    included.push(m);
+    maxTris += Math.floor(idx.length / 3);
+  }
+  if (maxTris === 0) return null;
+
+  const rawTris = new Float32Array(maxTris * 10);
+  const buckets = new Map<number, number[]>();
+  const invCell = 1 / STATIC_GRID_CELL;
+  let triCount = 0;
+
+  for (let i = 0; i < included.length; i++) {
+    const m = included[i];
+    const pos = m.getVerticesData('position')!;
+    const idx = m.getIndices()!;
+    m.computeWorldMatrix(true);
+    const wm = m.getWorldMatrix().m;
+    const m0 = wm[0], m1 = wm[1], m2 = wm[2];
+    const m4 = wm[4], m5 = wm[5], m6 = wm[6];
+    const m8 = wm[8], m9 = wm[9], m10 = wm[10];
+    const m12 = wm[12], m13 = wm[13], m14 = wm[14];
+    const posLen = pos.length;
+
+    for (let k = 0; k + 2 < idx.length; k += 3) {
+      const o0 = idx[k] * 3;
+      const o1 = idx[k + 1] * 3;
+      const o2 = idx[k + 2] * 3;
+      if (o0 + 2 >= posLen || o1 + 2 >= posLen || o2 + 2 >= posLen) continue;
+
+      const x0 = pos[o0], y0 = pos[o0 + 1], z0 = pos[o0 + 2];
+      const ax = x0 * m0 + y0 * m4 + z0 * m8 + m12;
+      const ay = x0 * m1 + y0 * m5 + z0 * m9 + m13;
+      const az = x0 * m2 + y0 * m6 + z0 * m10 + m14;
+
+      const x1 = pos[o1], y1 = pos[o1 + 1], z1 = pos[o1 + 2];
+      const bx = x1 * m0 + y1 * m4 + z1 * m8 + m12;
+      const by = x1 * m1 + y1 * m5 + z1 * m9 + m13;
+      const bz = x1 * m2 + y1 * m6 + z1 * m10 + m14;
+
+      const x2 = pos[o2], y2 = pos[o2 + 1], z2 = pos[o2 + 2];
+      const cx = x2 * m0 + y2 * m4 + z2 * m8 + m12;
+      const cy = x2 * m1 + y2 * m5 + z2 * m9 + m13;
+      const cz = x2 * m2 + y2 * m6 + z2 * m10 + m14;
+
+      const e1x = bx - ax, e1y = by - ay, e1z = bz - az;
+      const e2x = cx - ax, e2y = cy - ay, e2z = cz - az;
+      const nx = e1y * e2z - e1z * e2y;
+      const ny = e1z * e2x - e1x * e2z;
+      const nz = e1x * e2y - e1y * e2x;
+      if (nx * nx + ny * ny + nz * nz < 1e-10) continue;
+
+      const maxY = ay > by ? (ay > cy ? ay : cy) : (by > cy ? by : cy);
+      const triIdx = triCount++;
+      const dst = triIdx * 10;
+      rawTris[dst] = ax;
+      rawTris[dst + 1] = ay;
+      rawTris[dst + 2] = az;
+      rawTris[dst + 3] = e1x;
+      rawTris[dst + 4] = e1y;
+      rawTris[dst + 5] = e1z;
+      rawTris[dst + 6] = e2x;
+      rawTris[dst + 7] = e2y;
+      rawTris[dst + 8] = e2z;
+      rawTris[dst + 9] = maxY;
+
+      const minX = ax < bx ? (ax < cx ? ax : cx) : (bx < cx ? bx : cx);
+      const maxX = ax > bx ? (ax > cx ? ax : cx) : (bx > cx ? bx : cx);
+      const minZ = az < bz ? (az < cz ? az : cz) : (bz < cz ? bz : cz);
+      const maxZ = az > bz ? (az > cz ? az : cz) : (bz > cz ? bz : cz);
+      const gx0 = Math.floor(minX * invCell);
+      const gx1 = Math.floor(maxX * invCell);
+      const gz0 = Math.floor(minZ * invCell);
+      const gz1 = Math.floor(maxZ * invCell);
+      for (let gx = gx0; gx <= gx1; gx++) {
+        for (let gz = gz0; gz <= gz1; gz++) {
+          const key = packCellKey(gx, gz);
+          let list = buckets.get(key);
+          if (!list) {
+            list = [];
+            buckets.set(key, list);
+          }
+          list.push(triIdx);
+        }
+      }
+    }
+  }
+  if (triCount === 0) return null;
+
+  const cells = new Map<number, Int32Array>();
+  buckets.forEach((list, key) => {
+    cells.set(key, Int32Array.from(list));
+  });
+  return {
+    cellSize: STATIC_GRID_CELL,
+    tris: triCount === maxTris ? rawTris : rawTris.slice(0, triCount * 10),
+    triCount,
+    cells,
+    seenStamp: new Int32Array(triCount),
+    stamp: 0,
+  };
+}
+
+function castStaticTriRay(
+  grid: StaticTriGrid,
+  ox: number,
+  oy: number,
+  oz: number,
+  dx: number,
+  dy: number,
+  dz: number,
+  minT: number,
+  maxT: number,
+  minY: number
+): number {
+  if (maxT <= minT || grid.triCount === 0) return maxT;
+  let stamp = (grid.stamp + 1) | 0;
+  if (stamp <= 0) {
+    grid.seenStamp.fill(0);
+    stamp = 1;
+  }
+  grid.stamp = stamp;
+
+  const cellSize = grid.cellSize;
+  const invCell = 1 / cellSize;
+  const sx = ox + dx * minT;
+  const sz = oz + dz * minT;
+  let cx = Math.floor(sx * invCell);
+  let cz = Math.floor(sz * invCell);
+  const endCx = Math.floor((ox + dx * maxT) * invCell);
+  const endCz = Math.floor((oz + dz * maxT) * invCell);
+
+  let stepX = 0;
+  let tMaxX = Infinity;
+  let tDeltaX = Infinity;
+  if (dx > 1e-8) {
+    stepX = 1;
+    tMaxX = minT + ((cx + 1) * cellSize - sx) / dx;
+    tDeltaX = cellSize / dx;
+  } else if (dx < -1e-8) {
+    stepX = -1;
+    tMaxX = minT + (cx * cellSize - sx) / dx;
+    tDeltaX = -cellSize / dx;
+  }
+
+  let stepZ = 0;
+  let tMaxZ = Infinity;
+  let tDeltaZ = Infinity;
+  if (dz > 1e-8) {
+    stepZ = 1;
+    tMaxZ = minT + ((cz + 1) * cellSize - sz) / dz;
+    tDeltaZ = cellSize / dz;
+  } else if (dz < -1e-8) {
+    stepZ = -1;
+    tMaxZ = minT + (cz * cellSize - sz) / dz;
+    tDeltaZ = -cellSize / dz;
+  }
+
+  const tris = grid.tris;
+  const seen = grid.seenStamp;
+  const cells = grid.cells;
+  let bestT = maxT;
+
+  for (;;) {
+    const cell = cells.get(packCellKey(cx, cz));
+    if (cell) {
+      for (let i = 0; i < cell.length; i++) {
+        const ti = cell[i];
+        if (seen[ti] === stamp) continue;
+        seen[ti] = stamp;
+        const o = ti * 10;
+        if (tris[o + 9] < minY) continue;
+        const e1x = tris[o + 3];
+        const e1y = tris[o + 4];
+        const e1z = tris[o + 5];
+        const e2x = tris[o + 6];
+        const e2y = tris[o + 7];
+        const e2z = tris[o + 8];
+        const px = dy * e2z - dz * e2y;
+        const py = dz * e2x - dx * e2z;
+        const pz = dx * e2y - dy * e2x;
+        const det = e1x * px + e1y * py + e1z * pz;
+        if (Math.abs(det) <= 1e-7) continue;
+        const invDet = 1 / det;
+        const tx = ox - tris[o];
+        const ty = oy - tris[o + 1];
+        const tz = oz - tris[o + 2];
+        const u = (tx * px + ty * py + tz * pz) * invDet;
+        if (u < 0 || u > 1) continue;
+        const qx = ty * e1z - tz * e1y;
+        const qy = tz * e1x - tx * e1z;
+        const qz = tx * e1y - ty * e1x;
+        const v = (dx * qx + dy * qy + dz * qz) * invDet;
+        if (v < 0 || u + v > 1) continue;
+        const t = (e2x * qx + e2y * qy + e2z * qz) * invDet;
+        if (t >= minT && t < bestT) bestT = t;
+      }
+    }
+    if (cx === endCx && cz === endCz) break;
+    let nextT: number;
+    if (tMaxX <= tMaxZ) {
+      nextT = tMaxX;
+      cx += stepX;
+      tMaxX += tDeltaX;
+    } else {
+      nextT = tMaxZ;
+      cz += stepZ;
+      tMaxZ += tDeltaZ;
+    }
+    if (!(nextT <= bestT)) break;
+  }
+  return bestT;
+}
+
+function rayCyl(
+  c: CylCollider,
+  ox: number,
+  oy: number,
+  oz: number,
+  dx: number,
+  dy: number,
+  dz: number
+): number {
+  const px = ox - c.x;
+  const pz = oz - c.z;
+  const cc = px * px + pz * pz - c.r * c.r;
+  const a = dx * dx + dz * dz;
+  let tx0: number;
+  let tx1: number;
+  if (a < 1e-10) {
+    if (cc > 0) return -1;
+    tx0 = 0;
+    tx1 = 400;
+  } else {
+    const b = px * dx + pz * dz;
+    const disc = b * b - a * cc;
+    if (disc < 0) return -1;
+    const sq = Math.sqrt(disc);
+    tx0 = (-b - sq) / a;
+    tx1 = (-b + sq) / a;
+    if (tx1 < 0) return -1;
+  }
+  let t0 = tx0 > 0 ? tx0 : 0;
+  let t1 = tx1 < 400 ? tx1 : 400;
+  if (Math.abs(dy) < 1e-8) {
+    if (oy < c.y0 || oy > c.y1) return -1;
+  } else {
+    let ya = (c.y0 - oy) / dy;
+    let yb = (c.y1 - oy) / dy;
+    if (ya > yb) {
+      const tmp = ya;
+      ya = yb;
+      yb = tmp;
+    }
+    if (ya > t0) t0 = ya;
+    if (yb < t1) t1 = yb;
+    if (t0 > t1) return -1;
+  }
+  return t0;
+}
+
+function pointInsideEscortSolid(
+  occ: CamOccluders,
+  ter: any,
+  x: number,
+  y: number,
+  z: number,
+  pad: number
+): boolean {
+  const boxes = occ.boxes;
+  for (let i = 0; i < boxes.length; i++) {
+    const b = boxes[i];
+    if (y < b.y0 - pad || y > b.y1 + pad) continue;
+    const px = x - b.x;
+    const pz = z - b.z;
+    const lx = b.c * px - b.s * pz;
+    const lz = b.s * px + b.c * pz;
+    if (Math.abs(lx) <= b.hw + pad && Math.abs(lz) <= b.hd + pad) return true;
+  }
+  const cyls = occ.cyls;
+  for (let i = 0; i < cyls.length; i++) {
+    const c = cyls[i];
+    if (y < c.y0 - pad || y > c.y1 + pad) continue;
+    const dx = x - c.x;
+    const dz = z - c.z;
+    const rad = c.r + pad;
+    if (dx * dx + dz * dz <= rad * rad) return true;
+  }
+  if (ter && y < ter.groundAt(x, z) + 0.35) return true;
+  return false;
+}
+
+function castEscortRay(
+  occ: CamOccluders,
+  ter: any,
+  ox: number,
+  oy: number,
+  oz: number,
+  dx: number,
+  dy: number,
+  dz: number,
+  maxD: number,
+  minY: number,
+  minTriT = ESCORT_WHISKER_START
+): number {
+  let hit = maxD;
+  const boxes = occ.boxes;
+  for (let i = 0; i < boxes.length; i++) {
+    const b = boxes[i];
+    if (b.y1 < minY) continue;
+    const t = rayBox(b, ox, oy, oz, dx, dy, dz);
+    if (t >= 0 && t < hit) hit = t;
+  }
+  const cyls = occ.cyls;
+  for (let i = 0; i < cyls.length; i++) {
+    const c = cyls[i];
+    if (c.y1 < minY) continue;
+    const t = rayCyl(c, ox, oy, oz, dx, dy, dz);
+    if (t >= 0 && t < hit) hit = t;
+  }
+  if (ter && hit > 0.8) {
+    const step = Math.max(0.5, (hit - 0.8) / 20);
+    let prevT = 0.8;
+    let prevClr = oy + dy * prevT - (ter.groundAt(ox + dx * prevT, oz + dz * prevT) + 0.35);
+    if (prevClr < 0) return prevT;
+    for (let s = 1; s <= 20; s++) {
+      const t = Math.min(hit, prevT + step);
+      const clr = oy + dy * t - (ter.groundAt(ox + dx * t, oz + dz * t) + 0.35);
+      if (clr < 0) {
+        const denom = prevClr - clr;
+        const frac = denom > 1e-6 ? prevClr / denom : 0;
+        const th = prevT + (t - prevT) * frac;
+        if (th < hit) hit = th;
+        break;
+      }
+      if (t >= hit) break;
+      prevT = t;
+      prevClr = clr;
+    }
+  }
+  if (occ.triGrid && hit > minTriT) {
+    hit = castStaticTriRay(occ.triGrid, ox, oy, oz, dx, dy, dz, minTriT, hit, minY);
+  }
+  return hit;
+}
+
+function castEscortWhiskers(
+  occ: CamOccluders,
+  ter: any,
+  ox: number,
+  oy: number,
+  oz: number,
+  ndx: number,
+  ndy: number,
+  ndz: number,
+  hit: number,
+  minY: number
+): number {
+  if (hit <= ESCORT_WHISKER_START) return hit;
+  const hLen = Math.hypot(ndx, ndz);
+  const rx = hLen > 1e-6 ? -ndz / hLen : 1;
+  const rz = hLen > 1e-6 ? ndx / hLen : 0;
+  const w = 0.35;
+  const rxw = rx * w;
+  const rzw = rz * w;
+  const sx = ox + ndx * ESCORT_WHISKER_START;
+  const sy = oy + ndy * ESCORT_WHISKER_START;
+  const sz = oz + ndz * ESCORT_WHISKER_START;
+  let rem = hit - ESCORT_WHISKER_START;
+  rem = castEscortRay(occ, ter, sx + rxw, sy, sz + rzw, ndx, ndy, ndz, rem, minY, 0);
+  if (rem > 0) rem = castEscortRay(occ, ter, sx - rxw, sy, sz - rzw, ndx, ndy, ndz, rem, minY, 0);
+  if (rem > 0) rem = castEscortRay(occ, ter, sx + rxw, sy + w, sz + rzw, ndx, ndy, ndz, rem, minY, 0);
+  if (rem > 0) rem = castEscortRay(occ, ter, sx - rxw, sy + w, sz - rzw, ndx, ndy, ndz, rem, minY, 0);
+  return ESCORT_WHISKER_START + rem;
+}
+
+function escortPullback(hit: number, maxD: number): number {
+  if (hit >= maxD) return maxD;
+  return Math.min(maxD, Math.max(Math.min(ESCORT_CAM_MIN_DIST, maxD), hit - ESCORT_CAM_MARGIN));
+}
+
+function castEscortHit(
+  occ: CamOccluders,
+  ter: any,
+  ox: number,
+  oy: number,
+  oz: number,
+  dx: number,
+  dy: number,
+  dz: number,
+  maxD: number
+): number {
+  const dirLen = Math.hypot(dx, dy, dz);
+  if (dirLen < 1e-6) return maxD;
+  const ndx = dx / dirLen;
+  const ndy = dy / dirLen;
+  const ndz = dz / dirLen;
+  const minY = oy - 0.15;
+  const hit = castEscortRay(occ, ter, ox, oy, oz, ndx, ndy, ndz, maxD, minY);
+  return castEscortWhiskers(occ, ter, ox, oy, oz, ndx, ndy, ndz, hit, minY);
+}
 
 export interface PhysicsDeps {
   getWorld: () => WorldInstance;
@@ -70,9 +515,58 @@ export function createPhysicsEngine(deps: PhysicsDeps) {
   let nudgeSlow = 0;
   const nudgePos = new Vector3();
   const camTmp = new Vector3();
+  const camOff = new Vector3();
+  const camWant = new Vector3();
   const camLook = new Vector3();
   const nudgeDir = new Vector3();
   let camAvoidSide = 0;
+  let camArm = -1;
+  const camOcc: CamOccluders = {
+    boxes: [],
+    cyls: [],
+    srcBoxes: [],
+    srcBoxLen: -1,
+    srcCyls: [],
+    srcCylLen: -1,
+    srcWorld: null,
+    srcGroup: null,
+    srcChildCount: -1,
+    triGrid: null,
+  };
+
+  function syncCamOccluders(world: WorldInstance, boxes: BoxCollider[], cyls: CylCollider[]): CamOccluders {
+    if (
+      camOcc.srcBoxes !== boxes ||
+      camOcc.srcBoxLen !== boxes.length ||
+      camOcc.srcCyls !== cyls ||
+      camOcc.srcCylLen !== cyls.length
+    ) {
+      camOcc.boxes.length = 0;
+      for (let i = 0; i < boxes.length; i++) {
+        const b = boxes[i];
+        if (!b.thin) camOcc.boxes.push(b);
+      }
+      camOcc.cyls.length = 0;
+      for (let i = 0; i < cyls.length; i++) {
+        const c = cyls[i];
+        if (c.y1 - c.y0 >= 1.0 && c.r >= 0.2) camOcc.cyls.push(c);
+      }
+      camOcc.srcBoxes = boxes;
+      camOcc.srcBoxLen = boxes.length;
+      camOcc.srcCyls = cyls;
+      camOcc.srcCylLen = cyls.length;
+    }
+    const group = world.group || null;
+    const childMeshes = group ? group.getChildMeshes(false) : null;
+    const childCount = childMeshes ? childMeshes.length : 0;
+    if (world !== camOcc.srcWorld || group !== camOcc.srcGroup || childCount !== camOcc.srcChildCount) {
+      camOcc.triGrid = childMeshes ? buildStaticTriGrid(childMeshes) : null;
+      camOcc.srcWorld = world;
+      camOcc.srcGroup = group;
+      camOcc.srcChildCount = childCount;
+    }
+    return camOcc;
+  }
 
   function pointInsideCamBox(boxes: BoxCollider[], x: number, y: number, z: number, pad = 0.22): boolean {
     for (let i = 0; i < boxes.length; i++) {
@@ -551,7 +1045,7 @@ export function createPhysicsEngine(deps: PhysicsDeps) {
 
   function updateCamera(camera: UniversalCamera, dt: number, celT: number, snap = false): void {
     const tgt = camTmp.set(P.pos.x, P.pos.y + 1.0, P.pos.z);
-    const off = new Vector3(
+    const off = camOff.set(
       Math.sin(camYaw) * Math.cos(camPitch),
       Math.sin(camPitch),
       Math.cos(camYaw) * Math.cos(camPitch)
@@ -567,18 +1061,35 @@ export function createPhysicsEngine(deps: PhysicsDeps) {
     dist *= 1 - 0.28 * celAmt;
     const boxes = deps.getBoxes();
     const ter = deps.getTerrain();
+    const world = deps.getWorld();
+    const isEscort = !!world.escort;
+    const occ = isEscort ? syncCamOccluders(world, boxes, deps.getCyls()) : null;
+    if (!isEscort) {
+      camArm = -1;
+      camOcc.triGrid = null;
+      camOcc.srcWorld = null;
+      camOcc.srcGroup = null;
+      camOcc.srcChildCount = -1;
+    }
     const maxDist = dist;
-    dist = castCamDist(boxes, tgt.x, tgt.y, tgt.z, off.x, off.y, off.z, maxDist);
+    let rawHit = maxDist;
+    if (isEscort) {
+      rawHit = castEscortHit(occ!, ter, tgt.x, tgt.y, tgt.z, off.x, off.y, off.z, maxDist);
+      dist = escortPullback(rawHit, maxDist);
+    } else {
+      dist = castCamDist(boxes, tgt.x, tgt.y, tgt.z, off.x, off.y, off.z, maxDist);
+    }
     // If a solid building/wall sits right behind Foto (< 4.5 m), swing/lift the camera smoothly to a clear vantage without mutating camYaw.
-    if (!deps.capture && dist < 4.5) {
+    const escortBlockedClose = isEscort && rawHit < ESCORT_CAM_MIN_DIST + ESCORT_CAM_MARGIN;
+    if (!deps.capture && (dist < 4.5 || escortBlockedClose)) {
       let bestOx = off.x;
       let bestOy = off.y;
       let bestOz = off.z;
       let bestDist = dist;
       let bestScore = -1e9;
       let bestSide = camAvoidSide;
-      const yawOffs = [0, 0.38, -0.38, 0.78, -0.78, 1.18, -1.18, 1.58, -1.58, 2.05, -2.05, 2.55, -2.55, Math.PI];
-      const pitchOffs = [0, 0.24, 0.48];
+      const yawOffs = CAM_YAW_OFFS;
+      const pitchOffs = CAM_PITCH_OFFS;
       for (let pi = 0; pi < pitchOffs.length; pi++) {
         const cp = clamp(camPitch + pitchOffs[pi], -0.25, 1.05);
         const cosP = Math.cos(cp);
@@ -590,15 +1101,33 @@ export function createPhysicsEngine(deps: PhysicsDeps) {
           const ox = Math.sin(cy) * cosP;
           const oy = sinP;
           const oz = Math.cos(cy) * cosP;
-          const cd = castCamDist(boxes, tgt.x, tgt.y, tgt.z, ox, oy, oz, maxDist);
-          if (cd < 2.2) continue;
+          const side = dyaw === 0 ? 0 : dyaw > 0 ? 1 : -1;
+          const sideBonus = camAvoidSide !== 0 && side === camAvoidSide ? 0.45 : 0;
+          let cd: number;
+          if (isEscort) {
+            const minY = tgt.y - 0.15;
+            const centerHit = castEscortRay(occ!, ter, tgt.x, tgt.y, tgt.z, ox, oy, oz, maxDist, minY);
+            const centerCd = escortPullback(centerHit, maxDist);
+            if (centerCd < 2.2) continue;
+            const upperScore =
+              (centerCd >= 4.5 ? 20 : 0) +
+              Math.min(centerCd, maxDist) * 1.4 -
+              Math.abs(dyaw) * 1.15 -
+              pitchOffs[pi] * 1.6 +
+              sideBonus;
+            if (upperScore <= bestScore) continue;
+            const fullHit = castEscortWhiskers(occ!, ter, tgt.x, tgt.y, tgt.z, ox, oy, oz, centerHit, minY);
+            cd = escortPullback(fullHit, maxDist);
+            if (cd < 2.2) continue;
+          } else {
+            cd = castCamDist(boxes, tgt.x, tgt.y, tgt.z, ox, oy, oz, maxDist);
+            if (cd < 2.2) continue;
+          }
           const wx = tgt.x + ox * cd;
           const wz = tgt.z + oz * cd;
-          const wy = Math.max(tgt.y + oy * cd, ter ? ter.groundAt(wx, wz) + 0.45 : 0.4);
-          if (pointInsideCamBox(boxes, wx, wy, wz, 0.25)) continue;
-          const side = dyaw === 0 ? 0 : dyaw > 0 ? 1 : -1;
+          const wy = Math.max(tgt.y + oy * cd, ter ? ter.groundAt(wx, wz) + (isEscort ? 0.65 : 0.45) : 0.4);
+          if (isEscort ? pointInsideEscortSolid(occ!, ter, wx, wy, wz, 0.25) : pointInsideCamBox(boxes, wx, wy, wz, 0.25)) continue;
           const clearBonus = cd >= 4.5 ? 20 : 0;
-          const sideBonus = camAvoidSide !== 0 && side === camAvoidSide ? 0.45 : 0;
           const score = clearBonus + Math.min(cd, maxDist) * 1.4 - Math.abs(dyaw) * 1.15 - pitchOffs[pi] * 1.6 + sideBonus;
           if (score > bestScore) {
             bestScore = score;
@@ -610,7 +1139,7 @@ export function createPhysicsEngine(deps: PhysicsDeps) {
           }
         }
       }
-      if (bestDist > dist + 0.5) {
+      if (bestDist > dist + 0.5 || (escortBlockedClose && bestScore > -1e9)) {
         off.set(bestOx, bestOy, bestOz);
         dist = bestDist;
         if (bestSide !== 0) camAvoidSide = bestSide;
@@ -618,14 +1147,36 @@ export function createPhysicsEngine(deps: PhysicsDeps) {
     } else if (dist >= 5.0) {
       camAvoidSide = 0;
     }
-    const want = tgt.add(off.scale(dist));
-    const camFloor = ter ? ter.groundAt(want.x, want.z) + 0.45 : 0.4;
+    if (isEscort && dist < 3.5) {
+      const closeT = clamp((3.5 - dist) / (3.5 - ESCORT_CAM_MIN_DIST), 0, 1);
+      const effPitch = Math.asin(clamp(off.y, -1, 1));
+      if (effPitch < 0.75) {
+        const liftPitch = Math.min(1.05, effPitch + 0.22 * closeT);
+        const effYaw = Math.atan2(off.x, off.z);
+        const cosP = Math.cos(liftPitch);
+        off.set(Math.sin(effYaw) * cosP, Math.sin(liftPitch), Math.cos(effYaw) * cosP);
+      }
+    }
+    let armDist = dist;
+    if (isEscort) {
+      if (snap || camArm < 0 || dist < camArm) {
+        camArm = dist;
+      } else {
+        camArm += (dist - camArm) * clamp(dt * 3, 0, 1);
+      }
+      armDist = camArm;
+    }
+    const want = camWant.set(tgt.x + off.x * armDist, tgt.y + off.y * armDist, tgt.z + off.z * armDist);
+    const camFloor = ter ? ter.groundAt(want.x, want.z) + (isEscort ? 0.65 : 0.45) : 0.4;
     want.y = Math.max(want.y, camFloor);
     if (snap) {
       camera.position.copyFrom(want);
     } else {
       const rate = Math.max(1, TUNE.camSmooth) * (1 - 0.6 * celAmt);
       Vector3.LerpToRef(camera.position, want, Math.min(1, dt * rate), camera.position);
+      if (isEscort && pointInsideEscortSolid(occ!, ter, camera.position.x, camera.position.y, camera.position.z, 0.2)) {
+        camera.position.copyFrom(want);
+      }
     }
     camLook.copyFrom(tgt);
     // Look-ahead: lead the target toward where Foto is heading (smoothed; visual only, never in capture runs)
