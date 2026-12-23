@@ -345,7 +345,6 @@ let readingPause = false;
 let forceReadingPause = false;
 const tutCoached = new Set<string>();
 let prevSw0 = 0;
-let prevSw1 = 0;
 let prevT2Solved = 0;
 let prevT3Solved = 0;
 let lastTutObjKey = '';
@@ -377,7 +376,7 @@ function showCurrentTutorialTip(): void {
     title = 'JOURNEY TO TRIAL II · FIGURE-8 ORBIT';
     body = 'Weave through the **pink-flowering hedgerows** while dodging drifting cloud shadows and shelter at **Hedgewatch Lamp** for Trial II!';
     tone = 'info';
-  } else if (!t2Done && lz < 200) {
+  } else if (!t2Done && lz < 204) {
     title = 'TRIAL II / 3 · SHADOW-SHUTTER & SLUICE BELL';
     body = 'Gate II needs **2 Lock Orbs**! **Left**: pull the **Shutter Lever** (`F`) to slide the stone Shadow-Shutter aside, then rotate the **Sun-Prism** (`F`) so its golden beam crosses the ditch into the Receptor. **Right**: jump Sluice Ditch (`Space`) and ring the **Sluice Bell** (`F`)!';
     tone = 'warn';
@@ -428,10 +427,10 @@ function tutorialObjective(): { step: string; html: string } {
   } else if (lz < 48) {
     step = 'Warmup · Brook & Log';
     html = 'Jump (<kbd>Space</kbd>) over Brook &amp; Oak Log · double-jump for height';
-  } else if (!t1Done && lz < 64) {
+  } else if (!t1Done && lz < 86) {
     step = 'Trial I / 3 · The Sun-Prism (0/1 ☀)';
     html = 'Rotate the left <b>Sun-Prism Mirror</b> (<kbd>F</kbd>) to shine into the right Receptor';
-  } else if (lz < 86) {
+  } else if (t1Done && lz < 86) {
     step = 'Trial I Solved · Stile Lamp';
     html = 'Reach <b>Stile Lamp</b> ahead — tap/hold <kbd>E</kbd> to wait for sun';
   } else if (lz < 137) {
@@ -440,13 +439,13 @@ function tutorialObjective(): { step: string; html: string } {
   } else if (lz < 175) {
     step = 'Journey · Bramble Meadow';
     html = 'Pass pink hedgerows &amp; clouds to <b>Hedgewatch Lamp</b>';
-  } else if (!t2Done && lz < 200) {
+  } else if (!t2Done && lz < 204) {
     step = `Trial II / 3 · Shadow & Chime (${t2Orbs}/2)`;
     const parts: string[] = [];
     if (!sw[3]) parts.push(sw[2] ? 'aim left <b>Mirror</b> (<kbd>F</kbd>)' : 'open left <b>Shutter</b> &amp; aim Mirror (<kbd>F</kbd>)');
     if (!sw[1]) parts.push('jump right ditch &amp; ring <b>Sluice Bell</b> (<kbd>F</kbd>)');
     html = parts.join(' &middot; ');
-  } else if (lz < 204) {
+  } else if (t2Done && lz < 204) {
     step = 'Trial II Solved · Crestwatch Lamp';
     html = 'Cross through opened <b>Gate II</b> north to <b>Crestwatch Lamp</b>!';
   } else if (!t3Done && lz < 245) {
@@ -578,9 +577,8 @@ let l1PacksPromise: Promise<any> | null = null;
 let gestureUnlockArmed = false;
 
 function prefetchL1Packs(): void {
-  for (const n of L1_PACK_NAMES) {
-    fetch(new URL('assets/packs/' + n + '.glb', location.href)).catch(() => {});
-  }
+  if (!lib || l1PacksPromise) return;
+  lib.prefetch(L1_PACK_NAMES);
 }
 
 function loadL1PacksIfNeeded(): Promise<any> {
@@ -1803,7 +1801,6 @@ function enterWorld(i: number, opts: { noCard?: boolean; short?: boolean } = {})
   wasInLamp = true;
   tutCoached.clear();
   prevSw0 = 0;
-  prevSw1 = 0;
   prevT2Solved = 0;
   prevT3Solved = 0;
   lastTutObjKey = '';
@@ -3889,7 +3886,6 @@ function update(dt: number): void {
     if (W.def?.id === 'first-light' && !isIntroHold() && !cardVisible()) {
       const antiNow = W.mechanics && W.mechanics.antiSun ? W.mechanics.antiSun.shade : 0;
       const curSw0 = W.sw && W.sw[0] ? 1 : 0;
-      const curSw1 = W.sw && W.sw[1] ? 1 : 0;
       const curT2Solved = W.sw && W.sw[1] && W.sw[3] ? 1 : 0;
       const curT3Solved = W.sw && W.sw[4] && W.sw[6] ? 1 : 0;
       if (curSw0 && !prevSw0) {
@@ -3941,7 +3937,6 @@ function update(dt: number): void {
         }
       }
       prevSw0 = curSw0;
-      prevSw1 = curSw1;
       prevT2Solved = curT2Solved;
       prevT3Solved = curT3Solved;
 

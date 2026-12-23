@@ -1497,7 +1497,7 @@ export function createVillageEscort(
             pt.setEnabled(false);
             ownedLights.push(pt);
           }
-          makeTerrainGroundHalo(
+          const pool = makeTerrainGroundHalo(
             `LampPool_${lp.id}`,
             lp.r,
             0xffcf7a,
@@ -1508,6 +1508,47 @@ export function createVillageEscort(
             0.56,
             0.18
           );
+          if (lp.id === 'LP6') {
+            const lp6BaseY = lamp.pos.y;
+            const lp6Lx = lamp.pos.x - OX;
+            const lp6Lz = lamp.pos.z - OZ;
+            for (const haloMesh of [pool.mesh, ...pool.mesh.getChildMeshes(true)]) {
+              const rawPos = haloMesh.getVerticesData('position');
+              const indices = haloMesh.getIndices();
+              if (!rawPos || !indices) continue;
+              const pos = new Float32Array(rawPos);
+              let changed = false;
+              for (let vi = 0; vi < pos.length; vi += 3) {
+                const dx = pos[vi];
+                const oldY = pos[vi + 1];
+                const dz = pos[vi + 2];
+                const gy = gAt(lp6Lx + dx, lp6Lz + dz);
+                if (gy > lp6BaseY + 0.05 || gy < lp6BaseY - 0.45) {
+                  let f = 1.0;
+                  let newGy = gy;
+                  for (
+                    let step = 1;
+                    step <= 99 && (newGy > lp6BaseY + 0.05 || newGy < lp6BaseY - 0.45);
+                    step++
+                  ) {
+                    f = 1.0 - step * 0.01;
+                    newGy = gAt(lp6Lx + dx * f, lp6Lz + dz * f);
+                  }
+                  pos[vi] = dx * f;
+                  pos[vi + 1] = oldY + (newGy - gy);
+                  pos[vi + 2] = dz * f;
+                  changed = true;
+                }
+              }
+              if (changed) {
+                haloMesh.setVerticesData('position', pos, false);
+                const normals = new Float32Array(pos.length);
+                VertexData.ComputeNormals(pos, indices, normals, { useRightHandedSystem: false });
+                haloMesh.setVerticesData('normal', normals, false);
+                haloMesh.refreshBoundingInfo({});
+              }
+            }
+          }
           break;
         }
       }
@@ -2892,18 +2933,23 @@ export function createVillageEscort(
   // Corner pilasters & doorway jamb pilasters (timber/stone framing)
   for (const sx of [-1, 1]) {
     for (const sz of [-1, 1]) {
-      const pil = vdToMesh(`ShrineCornerPil_${sx}_${sz}`, boxGeo(0.92, sWallH + 0.08, 0.92), shrineTrimMat, scene);
-      pil.position.set(sx * 6.72, sWallCy + 0.04, sz * 5.52);
+      const pil = vdToMesh(`ShrineCornerPil_${sx}_${sz}`, boxGeo(0.92, 4.92, 0.92), shrineTrimMat, scene);
+      pil.position.set(sx * 6.72, 2.54, sz * 5.52);
       pil.receiveShadows = true;
       pil.parent = shrineGrp;
       K.addShadowCaster(pil, false);
+
+      const base = vdToMesh(`ShrineCornerBase_${sx}_${sz}`, boxGeo(1.06, 0.24, 1.06), darkStoneMat, scene);
+      base.position.set(sx * 6.72, 0.06, sz * 5.52);
+      base.receiveShadows = true;
+      base.parent = shrineGrp;
 
       const cap = vdToMesh(`ShrineCornerCap_${sx}_${sz}`, boxGeo(1.06, 0.26, 1.06), woodMat, scene);
       cap.position.set(sx * 6.72, 4.98, sz * 5.52);
       cap.parent = shrineGrp;
     }
-    const jamb = vdToMesh(`ShrineDoorJamb_${sx}`, boxGeo(0.54, 5.0, 0.86), shrineTrimMat, scene);
-    jamb.position.set(sx * 3.47, 2.1, -5.35);
+    const jamb = vdToMesh(`ShrineDoorJamb_${sx}`, boxGeo(0.56, 4.92, 0.88), shrineTrimMat, scene);
+    jamb.position.set(sx * 3.45, 2.54, -5.35);
     jamb.receiveShadows = true;
     jamb.parent = shrineGrp;
     K.addShadowCaster(jamb, false);

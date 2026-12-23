@@ -545,12 +545,23 @@ try {
       G.step(1 / 60, 80);
       const t2Half = G.puzzles.trials[1];
       const gate2StillLockedAtHalf = (G.mechanics.pose('sluiceGate')?.p?.[1] ?? -99) > 0;
+      // Objective pill at 1/2 (mirror+shutter solved, bell not rung) must NOT claim Trial II Solved, even near Gate II (lz=201)
+      G.teleport(ox, G.groundAt(ox, oz + 201) + 0.1, oz + 201);
+      G.step(1 / 60, 2);
+      const t2MirrorHalfObj = document.getElementById('tutObj')?.textContent || '';
+      const t2MirrorHalfUiOk =
+        !/Trial II Solved|Cross through opened Gate II/i.test(t2MirrorHalfObj) &&
+        /1\/2/.test(t2MirrorHalfObj);
       // Ring Sluice Bell -> 2/2 Orbs lit & Gate II opens!
       G.teleport(ox - 7.5, G.groundAt(ox - 7.5, oz + 192) + 0.1, oz + 192);
       G.interact();
       G.step(1 / 60, 10);
       const t2Solved = G.puzzles.trials[1];
       const gate2Y = G.mechanics.pose('sluiceGate')?.p?.[1] ?? 99;
+      const t2SolvedObj = document.getElementById('tutObj')?.textContent || '';
+      const t2SolvedUiOk =
+        /Trial II Solved/i.test(t2SolvedObj) &&
+        /Cross through opened Gate II/i.test(t2SolvedObj);
 
       // --- TRIAL III: Twin-Sun Conjunction (Regular Sun Orb + Anti-Sun Eclipse Orb through Basin Shutter!) ---
       G.setTime(startF); // Regular Sun dominant
@@ -575,13 +586,33 @@ try {
       const t3Solved = G.puzzles.trials[2];
       const gate3Y = G.mechanics.pose('sanctumGate')?.p?.[1] ?? 99;
 
+      // Verify Sluice Bell alone (sw[1]=1, sw[3]=0 -> 1/2) also never shows Trial II Solved
+      G.enter(1);
+      G.setOrbitPattern('binary');
+      G.setTime(startF);
+      G.teleport(ox - 7.5, G.groundAt(ox - 7.5, oz + 192) + 0.1, oz + 192);
+      G.interact();
+      G.step(1 / 60, 10);
+      const t2BellOnlyAtBellObj = document.getElementById('tutObj')?.textContent || '';
+      G.teleport(ox, G.groundAt(ox, oz + 201) + 0.1, oz + 201);
+      G.step(1 / 60, 2);
+      const t2BellOnlyAtGateObj = document.getElementById('tutObj')?.textContent || '';
+      const t2BellOnly = G.puzzles.trials[1];
+      const t2BellOnlyUiOk =
+        t2BellOnly.orbsLit === 1 &&
+        !t2BellOnly.solved &&
+        !/Trial II Solved|Cross through opened Gate II/i.test(t2BellOnlyAtBellObj) &&
+        !/Trial II Solved|Cross through opened Gate II/i.test(t2BellOnlyAtGateObj) &&
+        /1\/2/.test(t2BellOnlyAtBellObj) &&
+        /1\/2/.test(t2BellOnlyAtGateObj);
+
       return {
         t1Ok: !t1Init.solved && t1After.solved && beamExp >= 0.99 && gate1Y < 0,
-        t2Ok: blockedByShutter && t2Half.orbsLit === 1 && gate2StillLockedAtHalf && t2Solved.solved && gate2Y < 0,
+        t2Ok: blockedByShutter && t2Half.orbsLit === 1 && gate2StillLockedAtHalf && t2MirrorHalfUiOk && t2BellOnlyUiOk && t2Solved.solved && t2SolvedUiOk && gate2Y < 0,
         t3Ok: t3SunLit && t3EclBlocked && t3UnchargedInSun && t3Solved.solved && gate3Y < 0,
         detail: {
           t1Solved: t1After.solved, beamExp: +beamExp.toFixed(2), gate1Y: +gate1Y.toFixed(1),
-          blockedByShutter, t2HalfOrbs: t2Half.orbsLit, gate2StillLockedAtHalf, t2Solved: t2Solved.solved, gate2Y: +gate2Y.toFixed(1),
+          blockedByShutter, t2HalfOrbs: t2Half.orbsLit, gate2StillLockedAtHalf, t2MirrorHalfUiOk, t2BellOnlyUiOk, t2Solved: t2Solved.solved, t2SolvedUiOk, gate2Y: +gate2Y.toFixed(1),
           t3SunLit, t3EclBlocked, t3UnchargedInSun, t3Solved: t3Solved.solved, gate3Y: +gate3Y.toFixed(1),
         },
       };

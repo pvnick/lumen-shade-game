@@ -62,6 +62,8 @@ export class AssetLib {
   readonly base: string;
   readonly nodes = new Map<string, TransformNode>();
   private readonly _partCache = new Map<string, AssetPart[]>();
+  private readonly _packLoads = new Map<string, Promise<void>>();
+  private readonly _prefetchedBlobs = new Map<string, Promise<Blob | null>>();
   private readonly seen = new WeakSet<Material>();
   private readonly tweak?: (m: Material, nodeName: string) => void;
   private readonly addShadowCaster?: (m: AbstractMesh, includeDescendants?: boolean) => void;
@@ -114,59 +116,94 @@ export class AssetLib {
     if (this.tweak) this.tweak(m, nodeName);
   }
 
+  prefetch(packs: string[]): void {
+    for (const p of packs) {
+      const url = this.base + p + '.glb';
+      if (this._packLoads.has(url) || this._prefetchedBlobs.has(url)) continue;
+      this._prefetchedBlobs.set(
+        url,
+        fetch(url)
+          .then((r) => (r.ok ? r.blob() : null))
+          .catch(() => null)
+      );
+    }
+  }
+
   async load(packs: string[]): Promise<this> {
     await Promise.all(
-      packs.map(async (p) => {
+      packs.map((p) => {
         const url = this.base + p + '.glb';
-        try {
-          const container = await LoadAssetContainerAsync(url, this.scene);
-          // glTF loader creates a __root__ node whose direct children are the top-level scene nodes
-          const topNodes: TransformNode[] = [];
-          for (const tn of container.transformNodes) {
-            if (!tn.parent || tn.parent.name === '__root__') topNodes.push(tn);
-          }
-          for (const mesh of container.meshes) {
-            if (mesh.name === '__root__') continue;
-            if (!mesh.parent || mesh.parent.name === '__root__') topNodes.push(mesh);
-          }
-          // Add materials/textures/geometries into the scene so cloned/instanced meshes can render them,
-          // while keeping template nodes disabled under storageRoot.
-          for (const mat of container.materials) {
-            if (!this.scene.materials.includes(mat)) this.scene.addMaterial(mat);
-          }
-          for (const tex of container.textures) {
-            if (!this.scene.textures.includes(tex)) this.scene.addTexture(tex);
-          }
-          for (const geo of container.geometries) {
-            if (!this.scene.geometries.includes(geo)) this.scene.addGeometry(geo);
-          }
+        const existing = this._packLoads.get(url);
+        if (existing) return existing;
+        const loadPromise = (async () => {
+          try {
+            let blob: Blob | null = null;
+            const prefetched = this._prefetchedBlobs.get(url);
+            if (prefetched) {
+              this._prefetchedBlobs.delete(url);
+              blob = await prefetched;
+            }
+            let container;
+            if (blob) {
+              const blobUrl = URL.createObjectURL(blob);
+              try {
+                container = await LoadAssetContainerAsync(blobUrl, this.scene, { pluginExtension: '.glb' });
+              } finally {
+                URL.revokeObjectURL(blobUrl);
+              }
+            } else {
+              container = await LoadAssetContainerAsync(url, this.scene);
+            }
+            // glTF loader creates a __root__ node whose direct children are the top-level scene nodes
+            const topNodes: TransformNode[] = [];
+            for (const tn of container.transformNodes) {
+              if (!tn.parent || tn.parent.name === '__root__') topNodes.push(tn);
+            }
+            for (const mesh of container.meshes) {
+              if (mesh.name === '__root__') continue;
+              if (!mesh.parent || mesh.parent.name === '__root__') topNodes.push(mesh);
+            }
+            // Add materials/textures/geometries into the scene so cloned/instanced meshes can render them,
+            // while keeping template nodes disabled under storageRoot.
+            for (const mat of container.materials) {
+              if (!this.scene.materials.includes(mat)) this.scene.addMaterial(mat);
+            }
+            for (const tex of container.textures) {
+              if (!this.scene.textures.includes(tex)) this.scene.addTexture(tex);
+            }
+            for (const geo of container.geometries) {
+              if (!this.scene.geometries.includes(geo)) this.scene.addGeometry(geo);
+            }
 
-          const seenTop = new Set<TransformNode>();
-          for (const n of topNodes) {
-            if (seenTop.has(n) || !n.name || n.name === '__root__') continue;
-            seenTop.add(n);
-            n.parent = this.storageRoot;
-            // Ensure the template and all descendants exist in scene lists but remain disabled
-            const registerNode = (node: TransformNode) => {
-              if (node instanceof Mesh) {
-                if (!this.scene.meshes.includes(node)) this.scene.addMesh(node, false);
-                node.receiveShadows = true;
-                node.isPickable = false;
-                if (node.material) this._fixMaterial(node.material, n.name);
-              } else {
-                if (!this.scene.transformNodes.includes(node)) this.scene.addTransformNode(node);
-              }
-              node.setEnabled(false);
-              for (const ch of node.getChildren(undefined, true)) {
-                if (ch instanceof TransformNode) registerNode(ch);
-              }
-            };
-            registerNode(n);
-            this.nodes.set(n.name, n);
+            const seenTop = new Set<TransformNode>();
+            for (const n of topNodes) {
+              if (seenTop.has(n) || !n.name || n.name === '__root__') continue;
+              seenTop.add(n);
+              n.parent = this.storageRoot;
+              // Ensure the template and all descendants exist in scene lists but remain disabled
+              const registerNode = (node: TransformNode) => {
+                if (node instanceof Mesh) {
+                  if (!this.scene.meshes.includes(node)) this.scene.addMesh(node, false);
+                  node.receiveShadows = true;
+                  node.isPickable = false;
+                  if (node.material) this._fixMaterial(node.material, n.name);
+                } else {
+                  if (!this.scene.transformNodes.includes(node)) this.scene.addTransformNode(node);
+                }
+                node.setEnabled(false);
+                for (const ch of node.getChildren(undefined, true)) {
+                  if (ch instanceof TransformNode) registerNode(ch);
+                }
+              };
+              registerNode(n);
+              this.nodes.set(n.name, n);
+            }
+          } catch (err: any) {
+            console.warn('AssetLib: failed to load pack', url, err && err.message);
           }
-        } catch (err: any) {
-          console.warn('AssetLib: failed to load pack', url, err && err.message);
-        }
+        })();
+        this._packLoads.set(url, loadPromise);
+        return loadPromise;
       })
     );
     return this;
